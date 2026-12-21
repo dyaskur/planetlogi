@@ -48,6 +48,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
     onSuccess: (data) => {
       queryClient.setQueryData(sessionCacheKey, data.session);
       void queryClient.invalidateQueries({ queryKey: ["streak-status"] });
+      void useAuthStore.getState().hydrate();
     },
   });
 
@@ -55,6 +56,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
     mutationFn: (slotIndex: number) => apiClient.skipDailyOrbit(slotIndex, locale, grade),
     onSuccess: (data) => {
       queryClient.setQueryData(sessionCacheKey, data.session);
+      void useAuthStore.getState().hydrate();
     },
   });
 
@@ -357,7 +359,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
             </div>
             <div className="flex justify-end">
               <GalaxyButton variant="secondary" onClick={() => setShowTierModal(false)}>
-                Close
+                {t("common:common.close")}
               </GalaxyButton>
             </div>
           </GalaxyCard>

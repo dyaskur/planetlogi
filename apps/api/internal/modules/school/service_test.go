@@ -1,9 +1,15 @@
 package school
 
 import (
+	"context"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
 )
 
 func TestTeacherRBACAnd500StudentCSVImport(t *testing.T) {
@@ -75,5 +81,72 @@ func TestAnnualPromotionRolloverIsIdempotent(t *testing.T) {
 	r2 := svc.RunAnnualPromotion(2027)
 	if !r2.AlreadyRan {
 		t.Fatalf("expected second rollover for 2027 to report AlreadyRan=true, got %+v", r2)
+	}
+}
+
+func TestDemoTeacherAccessRealHeatmapSkillsAndValidation(t *testing.T) {
+	svc := NewService()
+
+	// Seeded demo teacher UUID sees cls-3a and cls-6b
+	classes := svc.ListClasses(DemoTeacherUUID, "TEACHER")
+	if len(classes) != 2 {
+		t.Fatalf("expected 2 demo classes for DemoTeacherUUID, got %d", len(classes))
+	}
+
+	// Heatmap cells map to real mathengine skill codes for Grade 3
+	cells, err := svc.GetClassHeatmapLocalized(DemoTeacherUUID, "TEACHER", "cls-3a", "id")
+	if err != nil {
+		t.Fatalf("GetClassHeatmapLocalized: %v", err)
+	}
+	if len(cells) == 0 {
+		t.Fatal("expected non-empty heatmap cells")
+	}
+	validG3 := make(map[string]bool)
+	for _, tpl := range mathengine.TemplatesForGrade(3) {
+		validG3[tpl.SkillCode] = true
+	}
+	for _, c := range cells {
+		if !validG3[c.SkillCode] {
+			t.Errorf("heatmap skill code %q is not a real Grade 3 mathengine skill", c.SkillCode)
+		}
+	}
+
+	// Empty title or dueDate rejected
+	if _, err := svc.CreateBulkAssignment(DemoTeacherUUID, "TEACHER", "cls-3a", "", "2027-02-01", nil, 10); err != ErrInvalidInput {
+		t.Fatalf("expected ErrInvalidInput for empty title, got %v", err)
+	}
+	if _, err := svc.CreateBulkAssignment(DemoTeacherUUID, "TEACHER", "cls-3a", "Title", "", nil, 10); err != ErrInvalidInput {
+		t.Fatalf("expected ErrInvalidInput for empty dueDate, got %v", err)
+	}
+}
+
+func TestSchoolPortalPersistsAcrossRestartPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM shared_state WHERE scope = $1 AND key = $2`, schoolStateScope, schoolStateKey)
+	})
+	_, _ = pool.Exec(ctx, `DELETE FROM shared_state WHERE scope = $1 AND key = $2`, schoolStateScope, schoolStateKey)
+
+	svc1 := NewServiceWithPG(pool)
+	if _, err := svc1.CreateBulkAssignment(DemoTeacherUUID, "TEACHER", "cls-3a", "Persisted Revision", "2027-03-01", []string{"g3_fractions_add"}, 10); err != nil {
+		t.Fatalf("CreateBulkAssignment: %v", err)
+	}
+
+	svc2 := NewServiceWithPG(pool)
+	list, err := svc2.ListBulkAssignments(DemoTeacherUUID, "TEACHER", "cls-3a")
+	if err != nil {
+		t.Fatalf("ListBulkAssignments after restart: %v", err)
+	}
+	if len(list) != 1 || list[0].Title != "Persisted Revision" {
+		t.Fatalf("expected persisted bulk assignment after restart, got %+v", list)
 	}
 }

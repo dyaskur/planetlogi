@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 type pgPracticePayload struct {
@@ -15,25 +16,7 @@ type pgPracticePayload struct {
 	Answered map[int]bool `json:"answered"`
 }
 
-func isUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < 36; i++ {
-		c := s[i]
-		switch i {
-		case 8, 13, 18, 23:
-			if c != '-' {
-				return false
-			}
-		default:
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-				return false
-			}
-		}
-	}
-	return true
-}
+func isUUID(s string) bool { return reqguard.IsUUID(s) }
 
 func (s *Service) ensureStatsLoadedPG(ctx context.Context, studentID string) (map[string]*skillStat, error) {
 	if s.pool != nil && isUUID(studentID) {

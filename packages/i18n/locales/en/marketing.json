@@ -7,6 +7,7 @@
     "ctaPricing": "View Plans (IDR & USD)",
     "demoTitle": "Try a Live Math Mission (No Login Required!)",
     "demoStem": "Captain Raka collects 3/4 kg of star crystals on Planet Sprout and 1/4 kg more on Moon Orbit. How many kg of crystals does Raka have in total?",
+    "demoInputLabel": "Your answer",
     "demoPlaceholder": "Type your answer (e.g. 1)",
     "demoCheck": "Check Answer",
     "demoCorrect": "Spot on! 3/4 + 1/4 = 4/4 = 1 kg! Ready to launch your Daily Orbit?",

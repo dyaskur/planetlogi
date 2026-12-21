@@ -47,7 +47,6 @@ func New(deps Dependencies) *App {
 
 	metrics := observability.NewMetrics()
 	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(requestTimeoutMiddleware(30 * time.Second))
 	r.Use(securityHeadersMiddleware)
@@ -55,7 +54,7 @@ func New(deps Dependencies) *App {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   deps.Config.AllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID", "X-Role"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"},
 		ExposedHeaders:   []string{"X-Request-ID"},
 		AllowCredentials: true,
 		MaxAge:           300,

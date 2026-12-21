@@ -234,7 +234,20 @@ func (s *Service) GetShowcase(ctx context.Context, grade int) []ShowcaseEntry {
 		if err == nil && found {
 			entries = durable
 		} else if err == nil {
-			_ = s.store.SaveShared(ctx, showcaseScope, showcaseKey, s.showcase)
+			// Seed missing showcase atomically under row lock so concurrent readers
+			// or writers cannot clobber each other's showcase entries (#15).
+			var seeded []ShowcaseEntry
+			if mergeErr := s.store.SaveSharedMerged(ctx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
+				var existing []ShowcaseEntry
+				if len(current) > 0 && json.Unmarshal(current, &existing) == nil && len(existing) > 0 {
+					seeded = existing
+					return existing, nil
+				}
+				seeded = append([]ShowcaseEntry(nil), s.showcase...)
+				return seeded, nil
+			}); mergeErr == nil && len(seeded) > 0 {
+				entries = seeded
+			}
 		}
 	}
 	filtered := make([]ShowcaseEntry, 0, len(entries))

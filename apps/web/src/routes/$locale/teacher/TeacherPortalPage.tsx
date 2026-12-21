@@ -4,12 +4,13 @@ import { useTranslation } from "react-i18next";
 import { ClipboardList, Flame, Printer, Upload, Users } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient, useAuthStore } from "../../../store/authStore";
+import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 
 export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("teacher-admin");
   const qc = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
+  const account = useAccountScope();
 
   const [tab, setTab] = useState<"roster" | "heatmap" | "assignments" | "slips">("roster");
   const [selectedClassId, setSelectedClassId] = useState<string>("cls-3a");
@@ -23,7 +24,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const [actionError, setActionError] = useState<"import" | "bulk" | "rollover" | null>(null);
 
   const classesQuery = useQuery({
-    queryKey: ["teacher-classes", locale],
+    queryKey: ["teacher-classes", account, locale],
     queryFn: () => apiClient.getTeacherClasses(),
   });
 
@@ -32,8 +33,8 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const classId = activeClass?.id ?? selectedClassId;
 
   const heatmapQuery = useQuery({
-    queryKey: ["teacher-heatmap", classId],
-    queryFn: () => apiClient.getTeacherClassHeatmap(classId),
+    queryKey: ["teacher-heatmap", account, classId, locale],
+    queryFn: () => apiClient.getTeacherClassHeatmap(classId, locale),
     enabled: Boolean(classId),
   });
 
@@ -45,24 +46,32 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
         t("teacher.csvResult", { imported: rep.importedCount, skipped: rep.skippedCount })
       );
       setCsvIssues(rep.issues);
-      void qc.invalidateQueries({ queryKey: ["teacher-classes"] });
-      void qc.invalidateQueries({ queryKey: ["teacher-heatmap", classId] });
+      void qc.invalidateQueries({ queryKey: ["teacher-classes", account] });
+      void qc.invalidateQueries({ queryKey: ["teacher-heatmap", account, classId] });
     },
     onError: () => setActionError("import"),
   });
 
   const bulkMut = useMutation({
     onMutate: () => { setActionError(null); setBulkMsg(null); },
-    mutationFn: () =>
-      apiClient.createTeacherBulkAssignment(classId, {
+    mutationFn: () => {
+      const heatmapSkillCodes = (heatmapQuery.data?.cells ?? [])
+        .slice(0, 2)
+        .map((cell) => cell.skillCode);
+      const fallbackSkills =
+        heatmapSkillCodes.length > 0
+          ? heatmapSkillCodes
+          : [`g${activeClass?.grade ?? 3}_fractions_add`];
+      return apiClient.createTeacherBulkAssignment(classId, {
         title: bulkTitle,
         dueDate: bulkDue,
-        skillCodes: ["g3_fractions", "g3_word_hots"],
+        skillCodes: fallbackSkills,
         questionCount: 10,
-      }),
+      });
+    },
     onSuccess: (rec) => {
       setBulkMsg(t("teacher.bulkCreated", { count: rec.assignedCount }));
-      void qc.invalidateQueries({ queryKey: ["teacher-heatmap", classId] });
+      void qc.invalidateQueries({ queryKey: ["teacher-heatmap", account, classId] });
     },
     onError: () => setActionError("bulk"),
   });

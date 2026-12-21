@@ -87,9 +87,9 @@ func main() {
 	customSvc := customization.NewServiceWithPG(pool, ledger)
 	socialSvc := social.NewServiceWithPG(pool, ledger)
 	lbSvc := leaderboards.NewServiceWithPG(pool, ledger)
-	brainSvc := braingalaxy.NewService(ledger)
-	schoolSvc := school.NewService()
-	cmsSvc := admincms.NewService()
+	brainSvc := braingalaxy.NewServiceWithPG(pool, ledger)
+	schoolSvc := school.NewServiceWithPG(pool)
+	cmsSvc := admincms.NewServiceWithPG(pool)
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
 	billingSvc := billing.NewService(cfg.BillingEnabled)
 

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyButton, GalaxyCard, ProficiencyPill } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 
 export function ParentPortalPage({ locale }: { locale: Locale }) {
@@ -37,8 +37,12 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
           <h1 className="text-2xl font-extrabold text-white">🛰️ {t("portals:parentPortal.title")}</h1>
           <p className="text-sm text-slate-300">{t("portals:parentPortal.subtitle")}</p>
         </div>
-        <Link to="/$locale/assignments" params={{ locale }}>
-          <GalaxyButton variant="gold">{t("portals:parentPortal.quickAssignFocus")} →</GalaxyButton>
+        <Link
+          to="/$locale/assignments"
+          params={{ locale }}
+          className={galaxyButtonClass("gold")}
+        >
+          {t("portals:parentPortal.quickAssignFocus")} →
         </Link>
       </GalaxyCard>
 

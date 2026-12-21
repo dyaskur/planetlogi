@@ -1,10 +1,13 @@
 package admincms
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func saveQuestion(t *testing.T, svc *Service, actor string, q CMSQuestion) CMSQuestion {
@@ -150,5 +153,52 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 		if g.EmptyCount != 0 || g.SkillCount == 0 || len(g.Locales) != 2 {
 			t.Fatalf("grade %d has invalid planning targets: %+v", g.Grade, g)
 		}
+	}
+}
+
+func TestAdminCMSPersistsAcrossRestartPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM shared_state WHERE scope = $1 AND key = $2`, cmsStateScope, cmsStateKey)
+	})
+	_, _ = pool.Exec(ctx, `DELETE FROM shared_state WHERE scope = $1 AND key = $2`, cmsStateScope, cmsStateKey)
+
+	svc1 := NewServiceWithPG(pool)
+	saved, err := svc1.SaveQuestion("admin-1", CMSQuestion{
+		Code:          "g4_pg_persist_test",
+		Grade:         4,
+		SkillCode:     "g4_area",
+		StemEN:        "What is 6 + 7?",
+		StemID:        "Berapa 6 + 7?",
+		CorrectAnswer: "13",
+	})
+	if err != nil {
+		t.Fatalf("SaveQuestion: %v", err)
+	}
+	if _, err := svc1.PublishQuestion("admin-1", saved.ID); err != nil {
+		t.Fatalf("PublishQuestion: %v", err)
+	}
+
+	svc2 := NewServiceWithPG(pool)
+	var found bool
+	for _, q := range svc2.ListQuestions() {
+		if q.Code == "g4_pg_persist_test" && q.Status == "PUBLISHED" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("expected published CMS question to persist across restart")
+	}
+	if _, err := svc2.SaveQuestion("admin-1", CMSQuestion{Code: "g4_pg_persist_test", Grade: 4}); err != ErrDuplicateCode {
+		t.Fatalf("expected ErrDuplicateCode across restart, got %v", err)
 	}
 }

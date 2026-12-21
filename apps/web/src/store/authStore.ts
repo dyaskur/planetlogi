@@ -2,8 +2,12 @@ import { create } from "zustand";
 import { ApiError, createApiClient, type Principal } from "@planetlogi/api-client";
 import { queryClient } from "./queryClient";
 
+// Default to same-origin relative URLs in the browser so Vite's /api proxy and
+// reverse-proxied deployments keep HttpOnly SameSite=Lax cookies first-party
+// across localhost, 127.0.0.1, and LAN tablet/mobile devices.
 const API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:8080";
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+  (typeof window !== "undefined" ? "" : "http://localhost:8080");
 
 export const apiClient = createApiClient(API_BASE);
 

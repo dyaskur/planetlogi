@@ -151,6 +151,26 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) erro
 		return fmt.Errorf("seed parent: %w", err)
 	}
 
+	// Seed demo Teacher & Admin accounts with stable UUIDs so all 4 portals can log in cleanly.
+	const (
+		demoTeacherUUID = "00000000-0000-0000-0000-000000000010"
+		demoAdminUUID   = "00000000-0000-0000-0000-000000000020"
+	)
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO user_accounts (id, role, email, display_name, password_hash, otp_enabled, preferred_locale, timezone)
+		VALUES ($1::uuid, 'TEACHER', 'teacher@planetlogi.local', 'Ibu Sari Wijaya', $2, FALSE, 'id', 'Asia/Jakarta')
+		ON CONFLICT (LOWER(email)) WHERE email IS NOT NULL DO UPDATE SET display_name = EXCLUDED.display_name
+	`, demoTeacherUUID, string(hash)); err != nil {
+		return fmt.Errorf("seed teacher: %w", err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO user_accounts (id, role, email, display_name, password_hash, otp_enabled, preferred_locale, timezone)
+		VALUES ($1::uuid, 'ADMIN', 'admin@planetlogi.local', 'Admin Galaksi', $2, FALSE, 'en', 'Asia/Jakarta')
+		ON CONFLICT (LOWER(email)) WHERE email IS NOT NULL DO UPDATE SET display_name = EXCLUDED.display_name
+	`, demoAdminUUID, string(hash)); err != nil {
+		return fmt.Errorf("seed admin: %w", err)
+	}
+
 	var studentID string
 	err = pool.QueryRow(ctx, `
 		INSERT INTO student_profiles (

@@ -75,6 +75,7 @@ type duelsStateDoc struct {
 const (
 	duelsStateModule = "star_duels_v1"
 	duelsStateCap    = 50
+	activeDuelTTL    = 7 * 24 * time.Hour
 )
 
 // newDuelID returns a random duel ID so the reward ledger idempotency key
@@ -344,12 +345,15 @@ func (s *Service) persistDuels(ctx context.Context, studentID string) {
 	}
 	retained := doc.Duels[:0]
 	completed := 0
+	now := s.nowClock()
 	for _, duel := range doc.Duels {
 		if duel.Record.Status == "COMPLETED" {
 			completed++
 			if completed > duelsStateCap {
 				continue
 			}
+		} else if !duel.Record.CreatedAt.IsZero() && now.Sub(duel.Record.CreatedAt) > activeDuelTTL {
+			continue
 		}
 		retained = append(retained, duel)
 	}
@@ -357,40 +361,50 @@ func (s *Service) persistDuels(ctx context.Context, studentID string) {
 	_ = s.store.Save(ctx, studentID, duelsStateModule, doc)
 }
 
-// hydrateCrew loads the student's durable crew membership and crew roster
-// into the in-memory working set on first touch. Caller must hold s.mu.
-func (s *Service) hydrateCrew(ctx context.Context, studentID string) {
-	if s.store == nil || s.crewLoaded[studentID] {
-		return
-	}
-	s.crewLoaded[studentID] = true
-	if code, ok := s.studentCrew[studentID]; ok {
-		// Membership already known in memory; make sure the crew roster is
-		// loaded too (it may have been created by another instance).
-		s.loadCrewDoc(ctx, code)
-		return
+// hydrateCrew loads or refreshes the student's durable crew membership and
+// crew roster from PostgreSQL. Store errors are returned so callers never
+// swallow a read failure and create a duplicate crew (#10). Caller must hold s.mu.
+func (s *Service) hydrateCrew(ctx context.Context, studentID string) error {
+	if s.store == nil {
+		return nil
 	}
 	var m crewMembershipDoc
 	found, err := s.store.LoadShared(ctx, crewScope, memberKeyPrefix+studentID, &m)
-	if err != nil || !found || m.Code == "" {
-		return
+	if err != nil {
+		return err
 	}
-	if s.loadCrewDoc(ctx, m.Code) {
+	if !found || m.Code == "" {
+		delete(s.studentCrew, studentID)
+		s.crewLoaded[studentID] = true
+		return nil
+	}
+	rosterFound, err := s.loadCrewDoc(ctx, m.Code)
+	if err != nil {
+		return err
+	}
+	if rosterFound {
 		s.studentCrew[studentID] = m.Code
+	} else {
+		delete(s.studentCrew, studentID)
 	}
+	s.crewLoaded[studentID] = true
+	return nil
 }
 
 // loadCrewDoc loads (or refreshes) the durable crew roster into the in-memory
 // cache. The durable document is authoritative for the roster after any
 // locked merge. Caller must hold s.mu.
-func (s *Service) loadCrewDoc(ctx context.Context, code string) bool {
+func (s *Service) loadCrewDoc(ctx context.Context, code string) (bool, error) {
 	var doc crewStateDoc
 	found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+code, &doc)
-	if err != nil || !found || doc.Code == "" {
-		return false
+	if err != nil {
+		return false, err
+	}
+	if !found || doc.Code == "" {
+		return false, nil
 	}
 	s.crewsByCode[code] = &crewInternal{code: doc.Code, name: doc.Name, members: doc.Members}
-	return true
+	return true, nil
 }
 
 // persistNewCrew writes a freshly created crew roster and the student's
@@ -434,7 +448,7 @@ func (s *Service) removeMemberDurable(ctx context.Context, code, studentID strin
 		doc.Members = filtered
 		return doc, nil
 	}); err == nil {
-		s.loadCrewDoc(ctx, code)
+		_, _ = s.loadCrewDoc(ctx, code)
 	}
 }
 
@@ -781,36 +795,48 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 // crewCodeAvailable reports whether a 9-digit code is unused in memory and in
 // the durable crew roster (so restarts cannot hand out a code again).
 // Caller must hold s.mu.
-func (s *Service) crewCodeAvailable(ctx context.Context, code string) bool {
+func (s *Service) crewCodeAvailable(ctx context.Context, code string) (bool, error) {
 	if _, exists := s.crewsByCode[code]; exists {
-		return false
+		return false, nil
 	}
 	if s.store != nil {
-		if found, _ := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+code, &crewStateDoc{}); found {
-			return false
+		found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+code, &crewStateDoc{})
+		if err != nil {
+			return false, err
+		}
+		if found {
+			return false, nil
 		}
 	}
-	return true
+	return true, nil
 }
 
-func (s *Service) generateUniqueCrewCode(ctx context.Context) string {
+func (s *Service) generateUniqueCrewCode(ctx context.Context) (string, error) {
 	for attempt := 0; attempt < 100; attempt++ {
 		n, err := rand.Int(rand.Reader, big.NewInt(900000000))
 		if err != nil {
 			s.seq++
 			code := fmt.Sprintf("%09d", 100000000+s.seq)
-			if s.crewCodeAvailable(ctx, code) {
-				return code
+			ok, checkErr := s.crewCodeAvailable(ctx, code)
+			if checkErr != nil {
+				return "", checkErr
+			}
+			if ok {
+				return code, nil
 			}
 			continue
 		}
 		code := fmt.Sprintf("%09d", 100000000+n.Int64())
-		if s.crewCodeAvailable(ctx, code) {
-			return code
+		ok, checkErr := s.crewCodeAvailable(ctx, code)
+		if checkErr != nil {
+			return "", checkErr
+		}
+		if ok {
+			return code, nil
 		}
 	}
 	s.seq++
-	return fmt.Sprintf("%09d", 999000000+s.seq)
+	return fmt.Sprintf("%09d", 999000000+s.seq), nil
 }
 
 func formatCrewCode(code string) string {
@@ -829,7 +855,8 @@ func maskDisplayName(name string) string {
 		return parts[0] + " P."
 	}
 	last := parts[len(parts)-1]
-	return parts[0] + " " + strings.ToUpper(last[:1]) + "."
+	initial := []rune(last)[0]
+	return parts[0] + " " + strings.ToUpper(string(initial)) + "."
 }
 
 func buildCrewView(c *crewInternal) StarCrewView {
@@ -851,18 +878,30 @@ func buildCrewView(c *crewInternal) StarCrewView {
 // GetOrCreateCrew returns the student's Star Crew, creating (and durably
 // persisting) a personal crew when they have none.
 func (s *Service) GetOrCreateCrew(ctx context.Context, studentID, displayName string, grade int) StarCrewView {
+	view, _ := s.GetOrCreateCrewE(ctx, studentID, displayName, grade)
+	return view
+}
+
+// GetOrCreateCrewE refreshes durable crew state and returns any store error
+// instead of silently creating a duplicate crew.
+func (s *Service) GetOrCreateCrewE(ctx context.Context, studentID, displayName string, grade int) (StarCrewView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.hydrateCrew(ctx, studentID)
+	if err := s.hydrateCrew(ctx, studentID); err != nil {
+		return StarCrewView{}, err
+	}
 	if code, ok := s.studentCrew[studentID]; ok {
 		if crew, exists := s.crewsByCode[code]; exists {
-			return buildCrewView(crew)
+			return buildCrewView(crew), nil
 		}
 	}
 	if grade < 1 || grade > 6 {
 		grade = 1
 	}
-	code := s.generateUniqueCrewCode(ctx)
+	code, err := s.generateUniqueCrewCode(ctx)
+	if err != nil {
+		return StarCrewView{}, err
+	}
 	crew := &crewInternal{
 		code: code,
 		name: "Star Crew #" + code[0:3],
@@ -880,13 +919,15 @@ func (s *Service) GetOrCreateCrew(ctx context.Context, studentID, displayName st
 	s.crewsByCode[code] = crew
 	s.studentCrew[studentID] = code
 	s.persistNewCrew(ctx, studentID, crew)
-	return buildCrewView(crew)
+	return buildCrewView(crew), nil
 }
 
 func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, grade int, rawCode string) (StarCrewView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.hydrateCrew(ctx, studentID)
+	if err := s.hydrateCrew(ctx, studentID); err != nil {
+		return StarCrewView{}, err
+	}
 	clean := strings.ReplaceAll(strings.ReplaceAll(strings.TrimSpace(rawCode), "-", ""), " ", "")
 	if len(clean) != 9 {
 		return StarCrewView{}, ErrInvalidCode
@@ -896,13 +937,12 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 			return StarCrewView{}, ErrInvalidCode
 		}
 	}
-	target, ok := s.crewsByCode[clean]
-	if !ok && s.store != nil {
-		// The roster may live only in the durable store (created by another
-		// instance or before this process started).
-		s.loadCrewDoc(ctx, clean)
-		target, ok = s.crewsByCode[clean]
+	if s.store != nil {
+		if _, err := s.loadCrewDoc(ctx, clean); err != nil {
+			return StarCrewView{}, err
+		}
 	}
+	target, ok := s.crewsByCode[clean]
 	if !ok {
 		return StarCrewView{}, ErrCrewNotFound
 	}
@@ -958,7 +998,7 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 			}
 			return doc, nil
 		}); err == nil {
-			s.loadCrewDoc(ctx, clean)
+			_, _ = s.loadCrewDoc(ctx, clean)
 			target = s.crewsByCode[clean]
 		}
 		_ = s.store.SaveShared(ctx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: clean})
@@ -968,8 +1008,16 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 }
 
 func (s *Service) LeaveCrew(ctx context.Context, studentID, displayName string, grade int) StarCrewView {
+	view, _ := s.LeaveCrewE(ctx, studentID, displayName, grade)
+	return view
+}
+
+func (s *Service) LeaveCrewE(ctx context.Context, studentID, displayName string, grade int) (StarCrewView, error) {
 	s.mu.Lock()
-	s.hydrateCrew(ctx, studentID)
+	if err := s.hydrateCrew(ctx, studentID); err != nil {
+		s.mu.Unlock()
+		return StarCrewView{}, err
+	}
 	if oldCode, ok := s.studentCrew[studentID]; ok {
 		if oldCrew, exists := s.crewsByCode[oldCode]; exists {
 			filtered := make([]CrewMember, 0, len(oldCrew.members))
@@ -987,7 +1035,7 @@ func (s *Service) LeaveCrew(ctx context.Context, studentID, displayName string, 
 		}
 	}
 	s.mu.Unlock()
-	return s.GetOrCreateCrew(ctx, studentID, displayName, grade)
+	return s.GetOrCreateCrewE(ctx, studentID, displayName, grade)
 }
 
 type Handler struct {
@@ -1144,7 +1192,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body StarCrewView }{Body: h.svc.GetOrCreateCrew(ctx, ident.ID, ident.DisplayName, ident.Grade)}, nil
+		view, err := h.svc.GetOrCreateCrewE(ctx, ident.ID, ident.DisplayName, ident.Grade)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load star crew")
+		}
+		return &struct{ Body StarCrewView }{Body: view}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -1168,7 +1220,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, ErrCrewNotFound) {
 				return nil, huma.Error404NotFound(err.Error())
 			}
-			return nil, huma.Error400BadRequest(err.Error())
+			if errors.Is(err, ErrInvalidCode) || errors.Is(err, ErrAlreadyInCrew) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to join star crew")
 		}
 		return &struct{ Body StarCrewView }{Body: view}, nil
 	})
@@ -1184,6 +1239,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body StarCrewView }{Body: h.svc.LeaveCrew(ctx, ident.ID, ident.DisplayName, ident.Grade)}, nil
+		view, err := h.svc.LeaveCrewE(ctx, ident.ID, ident.DisplayName, ident.Grade)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to update star crew")
+		}
+		return &struct{ Body StarCrewView }{Body: view}, nil
 	})
 }

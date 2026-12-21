@@ -366,3 +366,54 @@ func TestStarCrewPersistsAcrossRestartPG(t *testing.T) {
 		t.Fatalf("expected 1 member after pilot B left, got %d", len(crewA3.Members))
 	}
 }
+
+func TestMaskDisplayNameUnicode(t *testing.T) {
+	cases := map[string]string{
+		"Alya élan":   "Alya É.",
+		"Budi 李":      "Budi 李.",
+		"Raka Pratama": "Raka P.",
+		"Solo":        "Solo P.",
+	}
+	for input, want := range cases {
+		if got := maskDisplayName(input); got != want {
+			t.Errorf("maskDisplayName(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestExpiredActiveDuelsPrunedOnPersistPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	studentID := newSocialTestStudent(t, pool)
+	now := time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC)
+	svc := NewServiceWithPG(pool, nil)
+	svc.SetClockForTest(func() time.Time { return now })
+
+	svc.duels["stale-duel"] = &duelInternal{
+		studentID: studentID,
+		record:    DuelRecord{ID: "stale-duel", Status: "IN_PROGRESS", CreatedAt: now.Add(-activeDuelTTL - time.Hour)},
+	}
+	svc.duels["fresh-duel"] = &duelInternal{
+		studentID: studentID,
+		record:    DuelRecord{ID: "fresh-duel", Status: "IN_PROGRESS", CreatedAt: now.Add(-time.Hour)},
+	}
+	svc.studentDuels[studentID] = []string{"fresh-duel", "stale-duel"}
+	svc.persistDuels(ctx, studentID)
+
+	reloaded := NewServiceWithPG(pool, nil)
+	reloaded.hydrateDuels(ctx, studentID)
+	if reloaded.duels["stale-duel"] != nil {
+		t.Fatal("expected expired active duel to be pruned")
+	}
+	if reloaded.duels["fresh-duel"] == nil {
+		t.Fatal("expected fresh active duel to be retained")
+	}
+}

@@ -6,7 +6,7 @@ for (const locale of LOCALES) {
   test.describe(`PlanetLogi Bilingual E2E (${locale.toUpperCase()})`, () => {
     test("Student Portal: Login -> Daily Orbit -> Training -> Stories -> Brain Galaxy", async ({ page }) => {
       await page.goto(`/${locale}/login`);
-      await expect(page.getByText("PlanetLogi")).toBeVisible();
+      await expect(page.getByText("PlanetLogi", { exact: true }).first()).toBeVisible();
 
       // Navigate across core student learning surfaces
       for (const slug of [

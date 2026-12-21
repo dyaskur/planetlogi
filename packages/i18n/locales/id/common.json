@@ -24,6 +24,9 @@
     "editProfile": "Ubah Profil",
     "settings": "Pengaturan",
     "mySubscription": "Langganan Saya",
+    "parentPortal": "Portal Orang Tua",
+    "teacherPortal": "Portal Guru",
+    "adminCms": "CMS Admin",
     "help": "Bantuan",
     "logout": "Keluar",
     "primaryNav": "Navigasi utama"
@@ -56,7 +59,8 @@
   "language": {
     "label": "Bahasa",
     "en": "English",
-    "id": "Bahasa Indonesia"
+    "id": "Bahasa Indonesia",
+    "switchTo": "Ubah bahasa ke {{lang}}"
   },
   "pwa": {
     "offlineTitle": "Kamu sedang terbang offline!",
@@ -68,7 +72,8 @@
     "level": "Lvl {{level}}",
     "loading": "Menyiapkan landasan roket...",
     "comingInPhase": "Hadir di Phase {{phase}}",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "close": "Tutup"
   },
   "a11y": {
     "stars": "{{stars}} dari 3 bintang",
