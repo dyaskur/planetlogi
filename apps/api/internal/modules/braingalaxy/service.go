@@ -493,43 +493,63 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale s
 	alreadyPaid := s.enteredGames[entryKey]
 	s.mu.Unlock()
 
-	// Deduct 1 AC ONLY ONCE per game per local day (re-entering same day is free!).
-	// Because the ledger uses an idempotency key per student/date/game, retrying after
-	// a transient durable-state save failure never double-charges 1 AC.
-	if !alreadyPaid && s.ledger != nil {
-		_, err := s.ledger.Apply(ctx, economy.MutationRequest{
-			StudentID:      studentID,
-			Currency:       economy.CurrencyAC,
-			Delta:          -GameEntryCostAC,
-			SourceType:     "BRAIN_GALAXY_ENTRY",
-			SourceID:       gameID,
-			IdempotencyKey: fmt.Sprintf("brain-galaxy:entry:%s:%s:%s", studentID, eval.LocalDate, gameID),
-		})
-		if err != nil {
-			return MiniGameZone{}, HeartbeatResult{}, err
-		}
-	}
-
 	var committedTr trackerDoc
 	var bestScore int
-	if s.store != nil && reqguard.IsUUID(studentID) {
-		var committedDoc brainGalaxyDoc
-		if err := s.store.SaveMerged(ctx, studentID, brainGalaxyStateModule, func(current []byte) (any, error) {
-			var doc brainGalaxyDoc
-			_ = json.Unmarshal(current, &doc)
-			ensureDocMaps(&doc)
-			curTr := doc.DailyTrack[eval.LocalDate]
-			if curTr.UsedSec >= capSec {
-				return nil, ErrDailyLimitReached
+	if s.store != nil && s.pool != nil && reqguard.IsUUID(studentID) {
+		pgLedger, useTxLedger := s.ledger.(*economy.PGLedger)
+		if !useTxLedger && !alreadyPaid && s.ledger != nil {
+			if _, err := s.ledger.Apply(ctx, economy.MutationRequest{
+				StudentID:      studentID,
+				Currency:       economy.CurrencyAC,
+				Delta:          -GameEntryCostAC,
+				SourceType:     "BRAIN_GALAXY_ENTRY",
+				SourceID:       gameID,
+				IdempotencyKey: fmt.Sprintf("brain-galaxy:entry:%s:%s:%s", studentID, eval.LocalDate, gameID),
+			}); err != nil {
+				return MiniGameZone{}, HeartbeatResult{}, err
 			}
-			curTr.ActiveGameID = gameID
-			curTr.LastBeatAt = now
-			doc.DailyTrack[eval.LocalDate] = curTr
-			doc.EnteredGames[eval.LocalDate+":"+gameID] = true
-			committedDoc = doc
-			committedTr = curTr
-			bestScore = doc.HighScores[found.id]
-			return doc, nil
+		}
+
+		// Commit durable quota check, entry unlock, and 1 AC debit in ONE
+		// PostgreSQL transaction so a rejected entry automatically rolls back
+		// any ledger charge.
+		var committedDoc brainGalaxyDoc
+		if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			needCharge := false
+			if err := s.store.SaveMergedTx(ctx, tx, studentID, brainGalaxyStateModule, func(current []byte) (any, error) {
+				var doc brainGalaxyDoc
+				_ = json.Unmarshal(current, &doc)
+				ensureDocMaps(&doc)
+				curTr := doc.DailyTrack[eval.LocalDate]
+				if curTr.UsedSec >= capSec {
+					return nil, ErrDailyLimitReached
+				}
+				entryDateKey := eval.LocalDate + ":" + gameID
+				needCharge = !doc.EnteredGames[entryDateKey]
+				curTr.ActiveGameID = gameID
+				curTr.LastBeatAt = now
+				doc.DailyTrack[eval.LocalDate] = curTr
+				doc.EnteredGames[entryDateKey] = true
+				committedDoc = doc
+				committedTr = curTr
+				bestScore = doc.HighScores[found.id]
+				return doc, nil
+			}); err != nil {
+				return err
+			}
+			if useTxLedger && needCharge {
+				if _, err := pgLedger.ApplyBatchTx(ctx, tx, []economy.MutationRequest{{
+					StudentID:      studentID,
+					Currency:       economy.CurrencyAC,
+					Delta:          -GameEntryCostAC,
+					SourceType:     "BRAIN_GALAXY_ENTRY",
+					SourceID:       gameID,
+					IdempotencyKey: fmt.Sprintf("brain-galaxy:entry:%s:%s:%s", studentID, eval.LocalDate, gameID),
+				}}); err != nil {
+					return err
+				}
+			}
+			return nil
 		}); err != nil {
 			if errors.Is(err, ErrDailyLimitReached) {
 				return MiniGameZone{}, HeartbeatResult{UsedSec: capSec, RemainingSec: 0, IsLockedByTimer: true}, ErrDailyLimitReached
@@ -540,6 +560,19 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale s
 		s.applyDocLocked(studentID, committedDoc)
 		s.mu.Unlock()
 	} else {
+		// In-memory / non-PG fallback: charge 1 AC once per game per local day.
+		if !alreadyPaid && s.ledger != nil {
+			if _, err := s.ledger.Apply(ctx, economy.MutationRequest{
+				StudentID:      studentID,
+				Currency:       economy.CurrencyAC,
+				Delta:          -GameEntryCostAC,
+				SourceType:     "BRAIN_GALAXY_ENTRY",
+				SourceID:       gameID,
+				IdempotencyKey: fmt.Sprintf("brain-galaxy:entry:%s:%s:%s", studentID, eval.LocalDate, gameID),
+			}); err != nil {
+				return MiniGameZone{}, HeartbeatResult{}, err
+			}
+		}
 		s.mu.Lock()
 		s.enteredGames[entryKey] = true
 		tr = s.getTrackerLocked(studentID, eval.LocalDate)

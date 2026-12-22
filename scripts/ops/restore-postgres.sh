@@ -16,15 +16,17 @@ CHECKSUM_FILE="${ENC_FILE}.sha256"
 if [ -f "$CHECKSUM_FILE" ]; then
   echo "[restore] Verifying SHA-256 checksum..."
   EXPECTED_HASH="$(awk 'NR==1 { print $1 }' "$CHECKSUM_FILE")"
+  # Strip optional GNU sha256sum leading backslash escape from legacy manifests
+  EXPECTED_HASH="${EXPECTED_HASH#\\}"
   MANIFEST_PATH="$(awk 'NR==1 { sub(/^[^ \t]+[ \t]+\*?/, ""); print }' "$CHECKSUM_FILE")"
   ENC_BASE="$(basename "$ENC_FILE")"
   if [ -z "$EXPECTED_HASH" ] || [ "$(basename "$MANIFEST_PATH")" != "$ENC_BASE" ]; then
     echo "[restore] Checksum manifest does not match archive ${ENC_BASE}" >&2
     exit 1
   fi
-  # Support both legacy path-bearing manifests (e.g. backups/foo.enc) and new basename manifests (foo.enc)
-  # while always verifying the exact selected archive file.
-  ACTUAL_HASH="$(sha256sum "$ENC_FILE" | awk '{ print $1 }')"
+  # Hash through stdin to avoid GNU sha256sum filename-escaping prefixes on paths
+  # containing backslashes, while supporting both legacy path-bearing and basename manifests.
+  ACTUAL_HASH="$(sha256sum < "$ENC_FILE" | awk '{ print $1 }')"
   if [ "$ACTUAL_HASH" != "$EXPECTED_HASH" ]; then
     echo "[restore] SHA-256 checksum mismatch for ${ENC_FILE}" >&2
     exit 1

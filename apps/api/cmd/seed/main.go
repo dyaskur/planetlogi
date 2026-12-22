@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -153,7 +154,7 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger
 
 	// Seed demo Teacher & Admin accounts ONLY when explicitly opted in via
 	// SEED_DEMO_STAFF=true in a non-production environment (defaults off).
-	if os.Getenv("SEED_DEMO_STAFF") == "true" && cfg.AppEnv != "production" && cfg.AppEnv != "PRODUCTION" {
+	if os.Getenv("SEED_DEMO_STAFF") == "true" && !strings.EqualFold(cfg.AppEnv, "production") {
 		const (
 			demoTeacherUUID = "00000000-0000-0000-0000-000000000010"
 			demoAdminUUID   = "00000000-0000-0000-0000-000000000020"

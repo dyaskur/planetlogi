@@ -78,6 +78,12 @@ func (s *PGStore) LoadShared(ctx context.Context, scope, key string, dest any) (
 	return true, json.Unmarshal(raw, dest)
 }
 
+// RunInTx executes fn inside a single PostgreSQL transaction, rolling back
+// automatically if fn returns an error.
+func (s *PGStore) RunInTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.pool, fn)
+}
+
 // SaveShared upserts one shared JSON document.
 func (s *PGStore) SaveShared(ctx context.Context, scope, key string, value any) error {
 	raw, err := json.Marshal(value)
@@ -94,16 +100,34 @@ func (s *PGStore) SaveShared(ctx context.Context, scope, key string, value any) 
 	return err
 }
 
+// SaveSharedTx upserts one shared JSON document inside an existing transaction.
+func (s *PGStore) SaveSharedTx(ctx context.Context, tx pgx.Tx, scope, key string, value any) error {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO shared_state (scope, key, payload, updated_at)
+		VALUES ($1, $2, $3::jsonb, NOW())
+		ON CONFLICT (scope, key) DO UPDATE SET
+			payload = EXCLUDED.payload,
+			updated_at = NOW()
+	`, scope, key, raw)
+	return err
+}
+
 // SaveSharedMerged serializes a read-modify-write of one shared document under
 // a row lock, so concurrent joins or leaves from multiple instances cannot
 // drop each other's changes.
 func (s *PGStore) SaveSharedMerged(ctx context.Context, scope, key string, merge func(current []byte) (any, error)) error {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	return s.RunInTx(ctx, func(tx pgx.Tx) error {
+		return s.SaveSharedMergedTx(ctx, tx, scope, key, merge)
+	})
+}
 
+// SaveSharedMergedTx performs a row-locked read-modify-write of one shared
+// document inside the caller's transaction so multi-key updates commit atomically.
+func (s *PGStore) SaveSharedMergedTx(ctx context.Context, tx pgx.Tx, scope, key string, merge func(current []byte) (any, error)) error {
 	// Ensure the row exists before locking it, so two first writers serialize
 	// instead of both merging an absent document.
 	if _, err := tx.Exec(ctx, `
@@ -135,7 +159,7 @@ func (s *PGStore) SaveSharedMerged(ctx context.Context, scope, key string, merge
 	`, scope, key, raw); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 // DeleteShared removes one shared document (for example a Star Crew
