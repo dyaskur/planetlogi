@@ -48,7 +48,10 @@ for (const locale of ["en", "id"] as const) {
 }
 
 test.describe("Live Full-Stack 4-Portal E2E", () => {
-  test.skip(!LIVE_API, "Set E2E_LIVE_API=1 with running API + Postgres + Redis to run live portal flows");
+  test.skip(
+    !LIVE_API,
+    "Set E2E_LIVE_API=1 with running API + Postgres + Redis (seeded via `make api-seed-e2e` / SEED_DEMO_STAFF=true in non-production) to run live portal flows"
+  );
 
   test("Student portal real login and full learning navigation", async ({ page }) => {
     const pageErrors: string[] = [];
