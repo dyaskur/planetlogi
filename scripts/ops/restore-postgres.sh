@@ -15,9 +15,21 @@ fi
 CHECKSUM_FILE="${ENC_FILE}.sha256"
 if [ -f "$CHECKSUM_FILE" ]; then
   echo "[restore] Verifying SHA-256 checksum..."
-  ENC_DIR="$(dirname "$ENC_FILE")"
-  CHECKSUM_BASE="$(basename "$CHECKSUM_FILE")"
-  (cd "$ENC_DIR" && sha256sum -c "$CHECKSUM_BASE")
+  EXPECTED_HASH="$(awk 'NR==1 { print $1 }' "$CHECKSUM_FILE")"
+  MANIFEST_PATH="$(awk 'NR==1 { sub(/^[^ \t]+[ \t]+\*?/, ""); print }' "$CHECKSUM_FILE")"
+  ENC_BASE="$(basename "$ENC_FILE")"
+  if [ -z "$EXPECTED_HASH" ] || [ "$(basename "$MANIFEST_PATH")" != "$ENC_BASE" ]; then
+    echo "[restore] Checksum manifest does not match archive ${ENC_BASE}" >&2
+    exit 1
+  fi
+  # Support both legacy path-bearing manifests (e.g. backups/foo.enc) and new basename manifests (foo.enc)
+  # while always verifying the exact selected archive file.
+  ACTUAL_HASH="$(sha256sum "$ENC_FILE" | awk '{ print $1 }')"
+  if [ "$ACTUAL_HASH" != "$EXPECTED_HASH" ]; then
+    echo "[restore] SHA-256 checksum mismatch for ${ENC_FILE}" >&2
+    exit 1
+  fi
+  echo "${ENC_BASE}: OK"
 elif [ "${ALLOW_UNVERIFIED_BACKUP:-0}" != "1" ]; then
   echo "[restore] Missing checksum file ${CHECKSUM_FILE} (set ALLOW_UNVERIFIED_BACKUP=1 to bypass)" >&2
   exit 1

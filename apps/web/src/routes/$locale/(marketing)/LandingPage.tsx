@@ -37,7 +37,10 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <Link
               to="/$locale/landing"
               params={{ locale: nextLocale }}
-              aria-label={t("common:language.switchTo", { lang: nextLocaleLabel })}
+              aria-label={t("common:language.switchTo", {
+                code: nextLocale.toUpperCase(),
+                lang: nextLocaleLabel,
+              })}
               className="flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-400/30 px-3 text-xs font-bold uppercase text-cyan-200 hover:bg-white/10"
             >
               <Globe className="h-4 w-4" aria-hidden="true" />

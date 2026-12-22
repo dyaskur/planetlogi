@@ -40,18 +40,6 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) =>
-              url.origin === self.location.origin &&
-              /^\/api\/v1\/(training|academy|stories)\//.test(url.pathname),
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "planetlogi-api-cache",
-              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 },
-            },
-          },
-        ],
       },
     }),
   ],

@@ -41,6 +41,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, logout } = useAuthStore();
+  const isStudent = user?.role === "STUDENT";
 
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
@@ -62,14 +63,14 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   });
 
   const bonusQuery = useQuery({
-    queryKey: ["shell-bonus-gift"],
+    queryKey: ["shell-bonus-gift", user?.id ?? "guest"],
     queryFn: () => apiClient.getBonusGift(),
-    enabled: Boolean(user),
+    enabled: isStudent,
   });
   const claimBonusMut = useMutation({
     mutationFn: () => apiClient.claimBonusGift(),
     onSuccess: (status) => {
-      qc.setQueryData(["shell-bonus-gift"], status);
+      qc.setQueryData(["shell-bonus-gift", user?.id ?? "guest"], status);
       setBonusToast(t("social:shell.bonusGiftSuccess", { ac: status.rewardAc }));
     },
   });
@@ -218,26 +219,25 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               <span>{user ? (user.currentStreak ?? 0) : 0}</span>
             </Link>
 
-            {/* Bonus Gift Button */}
-            <button
-              type="button"
-              title={t("nav.bonusGift")}
-              aria-label={t("nav.bonusGift")}
-              onClick={() => {
-                // Auth guard: the gift modal (and its claim mutation) is for
-                // signed-in students only.
-                if (!user) return;
-                setOpenMenu(null);
-                setBonusToast(null);
-                setShowBonusModal(true);
-              }}
-              className="relative hidden sm:flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 cursor-pointer"
-            >
-              <Gift className="h-5 w-5" aria-hidden="true" />
-              {bonusQuery.data && !bonusQuery.data.claimed ? (
-                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" />
-              ) : null}
-            </button>
+            {/* Bonus Gift Button (student-only) */}
+            {isStudent ? (
+              <button
+                type="button"
+                title={t("nav.bonusGift")}
+                aria-label={t("nav.bonusGift")}
+                onClick={() => {
+                  setOpenMenu(null);
+                  setBonusToast(null);
+                  setShowBonusModal(true);
+                }}
+                className="relative hidden sm:flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 cursor-pointer"
+              >
+                <Gift className="h-5 w-5" aria-hidden="true" />
+                {bonusQuery.data && !bonusQuery.data.claimed ? (
+                  <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" />
+                ) : null}
+              </button>
+            ) : null}
 
             {/* Notifications */}
             <div className="relative hidden sm:block">
@@ -455,7 +455,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       <span>🪐 {t("nav.subjectMath")}</span>
                       <span className="text-[#22D3EE]">{t("nav.subjectActive")}</span>
                     </div>
-                    {user ? (
+                    {isStudent ? (
                       <button
                         type="button"
                         onClick={() => {
@@ -503,8 +503,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">{children}</main>
 
-      {/* Daily Bonus Gift Modal */}
-      {showBonusModal ? (
+      {/* Daily Bonus Gift Modal (student-only) */}
+      {showBonusModal && isStudent ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <GalaxyCard className="max-w-md w-full space-y-4 text-center">
             <Gift className="mx-auto h-10 w-10 text-purple-300" />
@@ -525,12 +525,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               ) : (
                 <GalaxyButton
                   onClick={() => {
-                    // Auth guard: never fire the claim request without a
-                    // signed-in student session.
-                    if (!user) return;
+                    if (!isStudent) return;
                     claimBonusMut.mutate();
                   }}
-                  disabled={claimBonusMut.isPending || !user}
+                  disabled={claimBonusMut.isPending || !isStudent}
                 >
                   {t("social:shell.bonusGiftClaim", { ac: bonusQuery.data?.rewardAc ?? 2 })}
                 </GalaxyButton>

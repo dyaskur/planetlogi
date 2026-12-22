@@ -164,31 +164,52 @@ func (s *Service) importDocLocked(doc schoolStateDoc) {
 	s.seq = doc.Seq
 }
 
-func (s *Service) hydrateLocked(ctx context.Context) {
+func (s *Service) hydrateLocked(ctx context.Context) error {
 	if s.store == nil {
-		return
+		return nil
 	}
 	var doc schoolStateDoc
 	found, err := s.store.LoadShared(ctx, schoolStateScope, schoolStateKey, &doc)
-	if err == nil && found {
+	if err != nil {
+		return err
+	}
+	if found {
 		s.importDocLocked(doc)
 	}
+	return nil
 }
 
-func (s *Service) mutateDurableLocked(ctx context.Context, fn func() error) error {
+// mutateDurableLocked runs fn against an isolated state clone and installs the
+// result into live memory only after the PostgreSQL transaction commits.
+func (s *Service) mutateDurableLocked(ctx context.Context, fn func(work *Service) error) error {
 	if s.store == nil {
-		return fn()
+		return fn(s)
 	}
-	return s.store.SaveSharedMerged(ctx, schoolStateScope, schoolStateKey, func(current []byte) (any, error) {
-		var doc schoolStateDoc
-		if len(current) > 0 && json.Unmarshal(current, &doc) == nil {
-			s.importDocLocked(doc)
+	baseSnap := s.exportDocLocked()
+	var committed schoolStateDoc
+	err := s.store.SaveSharedMerged(ctx, schoolStateScope, schoolStateKey, func(current []byte) (any, error) {
+		work := &Service{
+			classes:     make(map[string]*Classroom),
+			assignments: make(map[string][]BulkAssignmentRecord),
+			rollovers:   make(map[int]RolloverResult),
 		}
-		if err := fn(); err != nil {
+		var doc schoolStateDoc
+		if len(current) > 0 && json.Unmarshal(current, &doc) == nil && len(doc.Classes) > 0 {
+			work.importDocLocked(doc)
+		} else {
+			work.importDocLocked(baseSnap)
+		}
+		if err := fn(work); err != nil {
 			return nil, err
 		}
-		return s.exportDocLocked(), nil
+		committed = work.exportDocLocked()
+		return committed, nil
 	})
+	if err != nil {
+		return err
+	}
+	s.importDocLocked(committed)
+	return nil
 }
 
 func NewService() *Service {
@@ -249,9 +270,16 @@ func (s *Service) canAccessLocked(teacherID, role string, cls *Classroom) bool {
 }
 
 func (s *Service) ListClasses(teacherID, role string) []Classroom {
+	out, _ := s.ListClassesContext(context.Background(), teacherID, role)
+	return out
+}
+
+func (s *Service) ListClassesContext(ctx context.Context, teacherID, role string) ([]Classroom, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.hydrateLocked(context.Background())
+	if err := s.hydrateLocked(ctx); err != nil {
+		return nil, err
+	}
 	out := make([]Classroom, 0)
 	for _, cls := range s.classes {
 		if s.canAccessLocked(teacherID, role, cls) {
@@ -261,20 +289,25 @@ func (s *Service) ListClasses(teacherID, role string) []Classroom {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	return out, nil
 }
 
 func (s *Service) CreateClass(teacherID, schoolName, name string, grade int) Classroom {
+	created, _ := s.CreateClassContext(context.Background(), teacherID, schoolName, name, grade)
+	return created
+}
+
+func (s *Service) CreateClassContext(ctx context.Context, teacherID, schoolName, name string, grade int) (Classroom, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var created Classroom
-	_ = s.mutateDurableLocked(context.Background(), func() error {
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
 		g := grade
 		if g < 1 || g > 6 {
 			g = 1
 		}
-		s.seq++
-		id := fmt.Sprintf("cls-%d", s.seq+10)
+		work.seq++
+		id := fmt.Sprintf("cls-%d", work.seq+10)
 		cls := &Classroom{
 			ID:           id,
 			SchoolName:   strings.TrimSpace(schoolName),
@@ -287,11 +320,14 @@ func (s *Service) CreateClass(teacherID, schoolName, name string, grade int) Cla
 		if cls.SchoolName == "" {
 			cls.SchoolName = "PlanetLogi Demo Primary School"
 		}
-		s.classes[id] = cls
+		work.classes[id] = cls
 		created = *cls
 		return nil
 	})
-	return created
+	if err != nil {
+		return Classroom{}, err
+	}
+	return created, nil
 }
 
 func maskName(name string) string {
@@ -309,15 +345,19 @@ func maskName(name string) string {
 
 // ImportCSV parses CSV lines ("display_name,grade" or with header) and generates login credentials cleanly for 500+ rows.
 func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImportReport, error) {
+	return s.ImportCSVContext(context.Background(), teacherID, role, classID, csvContent)
+}
+
+func (s *Service) ImportCSVContext(ctx context.Context, teacherID, role, classID, csvContent string) (CSVImportReport, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var report CSVImportReport
-	err := s.mutateDurableLocked(context.Background(), func() error {
-		cls, ok := s.classes[classID]
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
+		cls, ok := work.classes[classID]
 		if !ok {
 			return ErrClassNotFound
 		}
-		if !s.canAccessLocked(teacherID, role, cls) {
+		if !work.canAccessLocked(teacherID, role, cls) {
 			return ErrForbiddenClass
 		}
 
@@ -373,12 +413,12 @@ func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImp
 				}
 				grade = g
 			}
-			s.seq++
+			work.seq++
 			slug := strings.ToLower(strings.Fields(firstCol)[0])
 			pilot := StudentRosterItem{
-				StudentID:    fmt.Sprintf("stu-csv-%d", s.seq),
-				Username:     fmt.Sprintf("%s%d", slug, 100+s.seq),
-				TempPassword: fmt.Sprintf("orbit-%04d", (s.seq*73)%9000+1000),
+				StudentID:    fmt.Sprintf("stu-csv-%d", work.seq),
+				Username:     fmt.Sprintf("%s%d", slug, 100+work.seq),
+				TempPassword: fmt.Sprintf("orbit-%04d", (work.seq*73)%9000+1000),
 				DisplayName:  firstCol,
 				MaskedName:   maskName(firstCol),
 				Grade:        grade,
@@ -399,13 +439,19 @@ func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImp
 }
 
 func (s *Service) GetClassHeatmap(teacherID, role, classID string) ([]TopicHeatmapCell, error) {
-	return s.GetClassHeatmapLocalized(teacherID, role, classID, "en")
+	return s.GetClassHeatmapLocalizedContext(context.Background(), teacherID, role, classID, "en")
 }
 
 func (s *Service) GetClassHeatmapLocalized(teacherID, role, classID, locale string) ([]TopicHeatmapCell, error) {
+	return s.GetClassHeatmapLocalizedContext(context.Background(), teacherID, role, classID, locale)
+}
+
+func (s *Service) GetClassHeatmapLocalizedContext(ctx context.Context, teacherID, role, classID, locale string) ([]TopicHeatmapCell, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.hydrateLocked(context.Background())
+	if err := s.hydrateLocked(ctx); err != nil {
+		return nil, err
+	}
 	cls, ok := s.classes[classID]
 	if !ok {
 		return nil, ErrClassNotFound
@@ -457,27 +503,31 @@ func (s *Service) GetClassHeatmapLocalized(teacherID, role, classID, locale stri
 }
 
 func (s *Service) CreateBulkAssignment(teacherID, role, classID, title, dueDate string, skillCodes []string, questionCount int) (BulkAssignmentRecord, error) {
+	return s.CreateBulkAssignmentContext(context.Background(), teacherID, role, classID, title, dueDate, skillCodes, questionCount)
+}
+
+func (s *Service) CreateBulkAssignmentContext(ctx context.Context, teacherID, role, classID, title, dueDate string, skillCodes []string, questionCount int) (BulkAssignmentRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if strings.TrimSpace(title) == "" || strings.TrimSpace(dueDate) == "" {
 		return BulkAssignmentRecord{}, ErrInvalidInput
 	}
 	var rec BulkAssignmentRecord
-	err := s.mutateDurableLocked(context.Background(), func() error {
-		cls, ok := s.classes[classID]
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
+		cls, ok := work.classes[classID]
 		if !ok {
 			return ErrClassNotFound
 		}
-		if !s.canAccessLocked(teacherID, role, cls) {
+		if !work.canAccessLocked(teacherID, role, cls) {
 			return ErrForbiddenClass
 		}
 		qc := questionCount
 		if qc <= 0 {
 			qc = 10
 		}
-		s.seq++
+		work.seq++
 		rec = BulkAssignmentRecord{
-			ID:            fmt.Sprintf("bulk-%d", s.seq),
+			ID:            fmt.Sprintf("bulk-%d", work.seq),
 			ClassID:       classID,
 			Title:         strings.TrimSpace(title),
 			SkillCodes:    skillCodes,
@@ -486,7 +536,7 @@ func (s *Service) CreateBulkAssignment(teacherID, role, classID, title, dueDate 
 			AssignedCount: len(cls.Students),
 			CreatedAt:     time.Now().UTC(),
 		}
-		s.assignments[classID] = append([]BulkAssignmentRecord{rec}, s.assignments[classID]...)
+		work.assignments[classID] = append([]BulkAssignmentRecord{rec}, work.assignments[classID]...)
 		return nil
 	})
 	if err != nil {
@@ -496,9 +546,15 @@ func (s *Service) CreateBulkAssignment(teacherID, role, classID, title, dueDate 
 }
 
 func (s *Service) ListBulkAssignments(teacherID, role, classID string) ([]BulkAssignmentRecord, error) {
+	return s.ListBulkAssignmentsContext(context.Background(), teacherID, role, classID)
+}
+
+func (s *Service) ListBulkAssignmentsContext(ctx context.Context, teacherID, role, classID string) ([]BulkAssignmentRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.hydrateLocked(context.Background())
+	if err := s.hydrateLocked(ctx); err != nil {
+		return nil, err
+	}
 	cls, ok := s.classes[classID]
 	if !ok {
 		return nil, ErrClassNotFound
@@ -511,17 +567,22 @@ func (s *Service) ListBulkAssignments(teacherID, role, classID string) ([]BulkAs
 
 // RunAnnualPromotion performs an idempotent academic year rollover (e.g., July 1): P1->P2...P5->P6, P6->Alumni.
 func (s *Service) RunAnnualPromotion(targetAcademicYear int) RolloverResult {
+	res, _ := s.RunAnnualPromotionContext(context.Background(), targetAcademicYear)
+	return res
+}
+
+func (s *Service) RunAnnualPromotionContext(ctx context.Context, targetAcademicYear int) (RolloverResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var res RolloverResult
-	_ = s.mutateDurableLocked(context.Background(), func() error {
-		if prev, done := s.rollovers[targetAcademicYear]; done {
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
+		if prev, done := work.rollovers[targetAcademicYear]; done {
 			prev.AlreadyRan = true
 			res = prev
 			return nil
 		}
 		r := RolloverResult{TargetYear: targetAcademicYear}
-		for _, cls := range s.classes {
+		for _, cls := range work.classes {
 			if cls.AcademicYear >= targetAcademicYear {
 				continue
 			}
@@ -542,11 +603,14 @@ func (s *Service) RunAnnualPromotion(targetAcademicYear int) RolloverResult {
 				}
 			}
 		}
-		s.rollovers[targetAcademicYear] = r
+		work.rollovers[targetAcademicYear] = r
 		res = r
 		return nil
 	})
-	return res
+	if err != nil {
+		return RolloverResult{}, err
+	}
+	return res, nil
 }
 
 // --- Huma HTTP Handler ---
@@ -605,12 +669,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		classes, err := h.svc.ListClassesContext(ctx, tid, role)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load classrooms")
+		}
 		out := &struct {
 			Body struct {
 				Classes []Classroom `json:"classes"`
 			}
 		}{}
-		out.Body.Classes = h.svc.ListClasses(tid, role)
+		out.Body.Classes = classes
 		return out, nil
 	})
 
@@ -632,7 +700,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body Classroom }{Body: h.svc.CreateClass(tid, in.Body.SchoolName, in.Body.Name, in.Body.Grade)}, nil
+		created, err := h.svc.CreateClassContext(ctx, tid, in.Body.SchoolName, in.Body.Name, in.Body.Grade)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to create classroom")
+		}
+		return &struct{ Body Classroom }{Body: created}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -652,12 +724,18 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		rep, err := h.svc.ImportCSV(tid, role, in.ClassID, in.Body.CSVContent)
+		rep, err := h.svc.ImportCSVContext(ctx, tid, role, in.ClassID, in.Body.CSVContent)
 		if err != nil {
 			if errors.Is(err, ErrForbiddenClass) {
 				return nil, huma.Error403Forbidden(err.Error())
 			}
-			return nil, huma.Error400BadRequest(err.Error())
+			if errors.Is(err, ErrClassNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			if strings.Contains(err.Error(), "invalid csv format") {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to import csv roster")
 		}
 		return &struct{ Body CSVImportReport }{Body: rep}, nil
 	})
@@ -682,14 +760,20 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		cells, err := h.svc.GetClassHeatmapLocalized(tid, role, in.ClassID, in.Locale)
+		cells, err := h.svc.GetClassHeatmapLocalizedContext(ctx, tid, role, in.ClassID, in.Locale)
 		if err != nil {
 			if errors.Is(err, ErrClassNotFound) {
 				return nil, huma.Error404NotFound(err.Error())
 			}
-			return nil, huma.Error403Forbidden(err.Error())
+			if errors.Is(err, ErrForbiddenClass) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to load class heatmap")
 		}
-		assigns, _ := h.svc.ListBulkAssignments(tid, role, in.ClassID)
+		assigns, err := h.svc.ListBulkAssignmentsContext(ctx, tid, role, in.ClassID)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load class assignments")
+		}
 		out := &struct {
 			Body struct {
 				Cells       []TopicHeatmapCell     `json:"cells"`
@@ -721,7 +805,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		rec, err := h.svc.CreateBulkAssignment(tid, role, in.ClassID, in.Body.Title, in.Body.DueDate, in.Body.SkillCodes, in.Body.QuestionCount)
+		rec, err := h.svc.CreateBulkAssignmentContext(ctx, tid, role, in.ClassID, in.Body.Title, in.Body.DueDate, in.Body.SkillCodes, in.Body.QuestionCount)
 		if err != nil {
 			if errors.Is(err, ErrInvalidInput) {
 				return nil, huma.Error400BadRequest(err.Error())
@@ -729,7 +813,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, ErrClassNotFound) {
 				return nil, huma.Error404NotFound(err.Error())
 			}
-			return nil, huma.Error403Forbidden(err.Error())
+			if errors.Is(err, ErrForbiddenClass) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to create bulk assignment")
 		}
 		return &struct{ Body BulkAssignmentRecord }{Body: rec}, nil
 	})
@@ -757,6 +844,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if yr < 2026 {
 			yr = 2027
 		}
-		return &struct{ Body RolloverResult }{Body: h.svc.RunAnnualPromotion(yr)}, nil
+		res, err := h.svc.RunAnnualPromotionContext(ctx, yr)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to execute annual promotion")
+		}
+		return &struct{ Body RolloverResult }{Body: res}, nil
 	})
 }

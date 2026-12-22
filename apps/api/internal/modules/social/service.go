@@ -409,25 +409,27 @@ func (s *Service) loadCrewDoc(ctx context.Context, code string) (bool, error) {
 
 // persistNewCrew writes a freshly created crew roster and the student's
 // membership pointer durably. Caller must hold s.mu.
-func (s *Service) persistNewCrew(ctx context.Context, studentID string, crew *crewInternal) {
+func (s *Service) persistNewCrew(ctx context.Context, studentID string, crew *crewInternal) error {
 	if s.store == nil {
-		return
+		return nil
 	}
-	_ = s.store.SaveShared(ctx, crewScope, crewKeyPrefix+crew.code, crewStateDoc{
+	if err := s.store.SaveShared(ctx, crewScope, crewKeyPrefix+crew.code, crewStateDoc{
 		Code:    crew.code,
 		Name:    crew.name,
 		Members: crew.members,
-	})
-	_ = s.store.SaveShared(ctx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: crew.code})
+	}); err != nil {
+		return err
+	}
+	return s.store.SaveShared(ctx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: crew.code})
 }
 
 // removeMemberDurable removes the student from the durable crew roster under a
 // row lock. When the durable document does not exist yet (for example the
 // in-memory demo seed crew), the in-memory snapshot seeds it. Caller must
 // hold s.mu.
-func (s *Service) removeMemberDurable(ctx context.Context, code, studentID string, base *crewInternal) {
+func (s *Service) removeMemberDurable(ctx context.Context, code, studentID string, base *crewInternal) error {
 	if s.store == nil {
-		return
+		return nil
 	}
 	b := crewStateDoc{}
 	if base != nil {
@@ -447,9 +449,18 @@ func (s *Service) removeMemberDurable(ctx context.Context, code, studentID strin
 		}
 		doc.Members = filtered
 		return doc, nil
-	}); err == nil {
-		_, _ = s.loadCrewDoc(ctx, code)
+	}); err != nil {
+		return err
 	}
+	_, _ = s.loadCrewDoc(ctx, code)
+	return nil
+}
+
+func (s *Service) isDuelExpiredLocked(d *duelInternal) bool {
+	if d == nil || d.record.Status == "COMPLETED" || d.record.CreatedAt.IsZero() {
+		return false
+	}
+	return s.nowClock().Sub(d.record.CreatedAt) > activeDuelTTL
 }
 
 func seedPeers() []OpponentProfile {
@@ -497,7 +508,7 @@ func templatesForGrade(grade int) []string {
 
 func (s *Service) ensureIncomingLocked(ctx context.Context, studentID string, grade int, locale string) {
 	for _, id := range s.studentDuels[studentID] {
-		if d := s.duels[id]; d != nil && d.record.Direction == "INCOMING" {
+		if d := s.duels[id]; d != nil && d.record.Direction == "INCOMING" && !s.isDuelExpiredLocked(d) {
 			return
 		}
 	}
@@ -594,7 +605,9 @@ func (s *Service) GetLobby(ctx context.Context, studentID string, grade int, tz,
 		summary := d.record
 		summary.Questions = nil
 		if d.record.Direction == "INCOMING" && d.record.Status == "PENDING" {
-			incoming = append(incoming, summary)
+			if !s.isDuelExpiredLocked(d) {
+				incoming = append(incoming, summary)
+			}
 		} else if d.record.Status == "COMPLETED" {
 			history = append(history, summary)
 		}
@@ -701,12 +714,18 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 	if d.record.Status == "IN_PROGRESS" {
 		return DuelRecord{}, ErrDuelNotActive
 	}
+	if s.isDuelExpiredLocked(d) {
+		return DuelRecord{}, ErrDuelNotFound
+	}
 	// Accepting an incoming challenge consumes an energy cell under the same
 	// daily quota as launching a duel, enforced durably.
 	if err := s.consumeEnergy(ctx, studentID, s.localDateFor(tz)); err != nil {
 		return DuelRecord{}, err
 	}
 	d.record.Status = "IN_PROGRESS"
+	// Reset timestamp on acceptance so an incoming duel accepted before expiry
+	// gets a fresh active window and is never pruned before submission.
+	d.record.CreatedAt = s.nowClock()
 	s.persistDuels(ctx, studentID)
 	qs := make([]mathengine.RenderedQuestion, 0, len(d.templates))
 	for i, tpl := range d.templates {
@@ -916,9 +935,11 @@ func (s *Service) GetOrCreateCrewE(ctx context.Context, studentID, displayName s
 			},
 		},
 	}
+	if err := s.persistNewCrew(ctx, studentID, crew); err != nil {
+		return StarCrewView{}, err
+	}
 	s.crewsByCode[code] = crew
 	s.studentCrew[studentID] = code
-	s.persistNewCrew(ctx, studentID, crew)
 	return buildCrewView(crew), nil
 }
 
@@ -951,18 +972,6 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 			return buildCrewView(target), ErrAlreadyInCrew
 		}
 	}
-	if oldCode, ok := s.studentCrew[studentID]; ok {
-		if oldCrew, exists := s.crewsByCode[oldCode]; exists {
-			filtered := make([]CrewMember, 0, len(oldCrew.members))
-			for _, m := range oldCrew.members {
-				if m.StudentID != studentID {
-					filtered = append(filtered, m)
-				}
-			}
-			oldCrew.members = filtered
-			s.removeMemberDurable(ctx, oldCode, studentID, oldCrew)
-		}
-	}
 	if grade < 1 || grade > 6 {
 		grade = 1
 	}
@@ -974,17 +983,15 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 		WeeklySP:   35,
 		IsLeader:   false,
 	}
-	target.members = append(target.members, member)
+
 	if s.store != nil {
-		// Lock the durable roster and add the member there, so concurrent
-		// joins from other instances cannot drop each other's member. If the
-		// durable document does not exist yet (demo seed crew), the in-memory
-		// snapshot seeds it.
+		// 1. Add member to target durable roster first (under row lock).
+		baseMembers := append(append([]CrewMember(nil), target.members...), member)
 		if err := s.store.SaveSharedMerged(ctx, crewScope, crewKeyPrefix+clean, func(current []byte) (any, error) {
 			var doc crewStateDoc
 			_ = json.Unmarshal(current, &doc)
 			if doc.Code == "" {
-				doc = crewStateDoc{Code: target.code, Name: target.name, Members: append([]CrewMember(nil), target.members...)}
+				doc = crewStateDoc{Code: target.code, Name: target.name, Members: baseMembers}
 			}
 			present := false
 			for _, m := range doc.Members {
@@ -997,12 +1004,37 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 				doc.Members = append(doc.Members, member)
 			}
 			return doc, nil
-		}); err == nil {
-			_, _ = s.loadCrewDoc(ctx, clean)
-			target = s.crewsByCode[clean]
+		}); err != nil {
+			return StarCrewView{}, err
 		}
-		_ = s.store.SaveShared(ctx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: clean})
+		// 2. Point durable membership to the new crew.
+		if err := s.store.SaveShared(ctx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: clean}); err != nil {
+			return StarCrewView{}, err
+		}
+		// 3. Remove from old crew if switching.
+		if oldCode, hadOld := s.studentCrew[studentID]; hadOld && oldCode != clean {
+			if oldCrew, exists := s.crewsByCode[oldCode]; exists {
+				_ = s.removeMemberDurable(ctx, oldCode, studentID, oldCrew)
+			}
+		}
+		_, _ = s.loadCrewDoc(ctx, clean)
+		target = s.crewsByCode[clean]
+		s.studentCrew[studentID] = clean
+		return buildCrewView(target), nil
 	}
+
+	if oldCode, ok := s.studentCrew[studentID]; ok {
+		if oldCrew, exists := s.crewsByCode[oldCode]; exists {
+			filtered := make([]CrewMember, 0, len(oldCrew.members))
+			for _, m := range oldCrew.members {
+				if m.StudentID != studentID {
+					filtered = append(filtered, m)
+				}
+			}
+			oldCrew.members = filtered
+		}
+	}
+	target.members = append(target.members, member)
 	s.studentCrew[studentID] = clean
 	return buildCrewView(target), nil
 }
@@ -1019,7 +1051,18 @@ func (s *Service) LeaveCrewE(ctx context.Context, studentID, displayName string,
 		return StarCrewView{}, err
 	}
 	if oldCode, ok := s.studentCrew[studentID]; ok {
-		if oldCrew, exists := s.crewsByCode[oldCode]; exists {
+		if s.store != nil {
+			if oldCrew, exists := s.crewsByCode[oldCode]; exists {
+				if err := s.removeMemberDurable(ctx, oldCode, studentID, oldCrew); err != nil {
+					s.mu.Unlock()
+					return StarCrewView{}, err
+				}
+			}
+			if err := s.store.DeleteShared(ctx, crewScope, memberKeyPrefix+studentID); err != nil {
+				s.mu.Unlock()
+				return StarCrewView{}, err
+			}
+		} else if oldCrew, exists := s.crewsByCode[oldCode]; exists {
 			filtered := make([]CrewMember, 0, len(oldCrew.members))
 			for _, m := range oldCrew.members {
 				if m.StudentID != studentID {
@@ -1027,12 +1070,8 @@ func (s *Service) LeaveCrewE(ctx context.Context, studentID, displayName string,
 				}
 			}
 			oldCrew.members = filtered
-			s.removeMemberDurable(ctx, oldCode, studentID, oldCrew)
 		}
 		delete(s.studentCrew, studentID)
-		if s.store != nil {
-			_ = s.store.DeleteShared(ctx, crewScope, memberKeyPrefix+studentID)
-		}
 	}
 	s.mu.Unlock()
 	return s.GetOrCreateCrewE(ctx, studentID, displayName, grade)

@@ -25,6 +25,7 @@ interface AuthState {
 }
 
 let sessionGeneration = 0;
+let loginGeneration = 0;
 
 // Cached queries hold one account's data. Drop them whenever the signed-in identity changes,
 // on every path that can change it (login, hydration, refresh, logout).
@@ -54,6 +55,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hydrationError: false,
   setUser: (user) => {
     sessionGeneration += 1;
+    if (user !== null) {
+      loginGeneration += 1;
+    }
     clearIfAccountChanged(get().user, user);
     set({ user, hydrated: true, hydrationError: false });
   },
@@ -93,13 +97,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
   logout: async () => {
-    const gen = ++sessionGeneration;
+    const startLoginGen = loginGeneration;
+    sessionGeneration += 1;
     try {
       await apiClient.logout();
     } catch {
       // Clear local session even if offline
     }
-    if (gen === sessionGeneration) {
+    if (startLoginGen === loginGeneration) {
+      sessionGeneration += 1;
       queryClient.clear();
       set({ user: null, hydrated: true, hydrationError: false });
     }

@@ -78,7 +78,9 @@ type ParentLimitConfig struct {
 	AccountType string // SCHOOL (08-18) | INDIVIDUAL (08-20)
 	DailyCapMin int    // 0..25
 	StartHour   int
+	StartMinute int
 	EndHour     int
+	EndMinute   int
 }
 
 type sessionTracker struct {
@@ -146,21 +148,25 @@ func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
 	return s
 }
 
-func parseHourHHMM(raw string) (int, bool) {
+func parseClockHHMM(raw string) (int, int, bool) {
 	parts := strings.Split(strings.TrimSpace(raw), ":")
 	if len(parts) < 2 {
-		return 0, false
+		return 0, 0, false
 	}
 	h, err := strconv.Atoi(parts[0])
 	if err != nil || h < 0 || h > 23 {
-		return 0, false
+		return 0, 0, false
 	}
-	return h, true
+	m, err := strconv.Atoi(parts[1])
+	if err != nil || m < 0 || m > 59 {
+		return 0, 0, false
+	}
+	return h, m, true
 }
 
-func (s *Service) loadParentLimitPG(ctx context.Context, studentID string) (ParentLimitConfig, bool) {
+func (s *Service) loadParentLimitPG(ctx context.Context, studentID string) (ParentLimitConfig, bool, error) {
 	if s.pool == nil || !reqguard.IsUUID(studentID) {
-		return ParentLimitConfig{}, false
+		return ParentLimitConfig{}, false, nil
 	}
 	var capSec int
 	var winStart, winEnd string
@@ -174,10 +180,10 @@ func (s *Service) loadParentLimitPG(ctx context.Context, studentID string) (Pare
 		WHERE id = $1::uuid
 	`, studentID).Scan(&capSec, &winStart, &winEnd, &hasSchool)
 	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return ParentLimitConfig{}, false
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ParentLimitConfig{}, false, nil
 		}
-		return ParentLimitConfig{}, false
+		return ParentLimitConfig{}, false, err
 	}
 	acct := "INDIVIDUAL"
 	if hasSchool {
@@ -190,25 +196,19 @@ func (s *Service) loadParentLimitPG(ctx context.Context, studentID string) (Pare
 	if capMin > 25 {
 		capMin = 25
 	}
-	sh, _ := parseHourHHMM(winStart)
-	eh, _ := parseHourHHMM(winEnd)
+	sh, sm, _ := parseClockHHMM(winStart)
+	eh, em, _ := parseClockHHMM(winEnd)
 	return ParentLimitConfig{
 		AccountType: acct,
 		DailyCapMin: capMin,
 		StartHour:   sh,
+		StartMinute: sm,
 		EndHour:     eh,
-	}, true
+		EndMinute:   em,
+	}, true, nil
 }
 
-func (s *Service) hydrateStudentPG(ctx context.Context, studentID string) {
-	if s.store == nil || !reqguard.IsUUID(studentID) {
-		return
-	}
-	var doc brainGalaxyDoc
-	found, err := s.store.Load(ctx, studentID, brainGalaxyStateModule, &doc)
-	if err != nil || !found {
-		return
-	}
+func (s *Service) applyDocLocked(studentID string, doc brainGalaxyDoc) {
 	for date, tr := range doc.DailyTrack {
 		s.dailyTrack[studentID+":"+date] = &sessionTracker{
 			usedSec:      tr.UsedSec,
@@ -222,56 +222,58 @@ func (s *Service) hydrateStudentPG(ctx context.Context, studentID string) {
 		}
 	}
 	for gameID, score := range doc.HighScores {
-		if score > s.highScores[studentID+":"+gameID] {
-			s.highScores[studentID+":"+gameID] = score
-		}
+		s.highScores[studentID+":"+gameID] = score
 	}
 }
 
-func (s *Service) persistStudentPG(ctx context.Context, studentID, localDate string, tr *sessionTracker, enteredGameID string, scoreGameID string, bestScore int) {
+func (s *Service) hydrateStudentPG(ctx context.Context, studentID string) (brainGalaxyDoc, error) {
+	var doc brainGalaxyDoc
 	if s.store == nil || !reqguard.IsUUID(studentID) {
-		return
-	}
-	_ = s.store.SaveMerged(ctx, studentID, brainGalaxyStateModule, func(current []byte) (any, error) {
-		var doc brainGalaxyDoc
-		_ = json.Unmarshal(current, &doc)
-		if doc.DailyTrack == nil {
-			doc.DailyTrack = make(map[string]trackerDoc)
-		}
-		if doc.EnteredGames == nil {
-			doc.EnteredGames = make(map[string]bool)
-		}
-		if doc.HighScores == nil {
-			doc.HighScores = make(map[string]int)
-		}
-		if tr != nil && localDate != "" {
-			prev := doc.DailyTrack[localDate]
-			used := tr.usedSec
-			if prev.UsedSec > used {
-				used = prev.UsedSec
-			}
-			lastBeat := tr.lastBeatAt
-			if prev.LastBeatAt.After(lastBeat) {
-				lastBeat = prev.LastBeatAt
-			}
-			activeGame := tr.activeGameID
-			if activeGame == "" {
-				activeGame = prev.ActiveGameID
-			}
-			doc.DailyTrack[localDate] = trackerDoc{
-				UsedSec:      used,
-				LastBeatAt:   lastBeat,
-				ActiveGameID: activeGame,
-			}
-		}
-		if enteredGameID != "" && localDate != "" {
-			doc.EnteredGames[localDate+":"+enteredGameID] = true
-		}
-		if scoreGameID != "" && bestScore > doc.HighScores[scoreGameID] {
-			doc.HighScores[scoreGameID] = bestScore
-		}
 		return doc, nil
-	})
+	}
+	found, err := s.store.Load(ctx, studentID, brainGalaxyStateModule, &doc)
+	if err != nil {
+		return brainGalaxyDoc{}, err
+	}
+	if found {
+		s.applyDocLocked(studentID, doc)
+	}
+	return doc, nil
+}
+
+func ensureDocMaps(doc *brainGalaxyDoc) {
+	if doc.DailyTrack == nil {
+		doc.DailyTrack = make(map[string]trackerDoc)
+	}
+	if doc.EnteredGames == nil {
+		doc.EnteredGames = make(map[string]bool)
+	}
+	if doc.HighScores == nil {
+		doc.HighScores = make(map[string]int)
+	}
+}
+
+func advanceTracker(tr trackerDoc, now time.Time, capSec int, gameID string) trackerDoc {
+	deltaSec := 0
+	if !tr.LastBeatAt.IsZero() && now.After(tr.LastBeatAt) {
+		elapsed := now.Sub(tr.LastBeatAt)
+		deltaSec = int(elapsed / time.Second)
+		if elapsed > 120*time.Second {
+			// Cap idle gaps to 120s per heartbeat burst if tab slept
+			deltaSec = 120
+			tr.LastBeatAt = now
+		} else {
+			tr.LastBeatAt = tr.LastBeatAt.Add(time.Duration(deltaSec) * time.Second)
+		}
+	} else if tr.LastBeatAt.IsZero() {
+		tr.LastBeatAt = now
+	}
+	tr.UsedSec += deltaSec
+	if tr.UsedSec > capSec {
+		tr.UsedSec = capSec
+	}
+	tr.ActiveGameID = gameID
+	return tr
 }
 
 func defaultGames() []gameMeta {
@@ -356,11 +358,18 @@ func (s *Service) effectiveWindowLocked(studentID string) (timewindow.Window, in
 		if cfg.DailyCapMin >= 0 && cfg.DailyCapMin <= 25 {
 			capSec = cfg.DailyCapMin * 60
 		}
-		if cfg.StartHour > w.StartHour && cfg.StartHour < 23 {
-			w.StartHour = cfg.StartHour
+		defaultStart := w.StartHour*60 + w.StartMinute
+		defaultEnd := w.EndHour*60 + w.EndMinute
+		parentStart := cfg.StartHour*60 + cfg.StartMinute
+		parentEnd := cfg.EndHour*60 + cfg.EndMinute
+		if parentStart > defaultStart && parentStart < 24*60 {
+			w.StartHour = parentStart / 60
+			w.StartMinute = parentStart % 60
 		}
-		if cfg.EndHour > w.StartHour && cfg.EndHour < w.EndHour {
-			w.EndHour = cfg.EndHour
+		effectiveStart := w.StartHour*60 + w.StartMinute
+		if parentEnd > effectiveStart && parentEnd < defaultEnd {
+			w.EndHour = parentEnd / 60
+			w.EndMinute = parentEnd % 60
 		}
 	}
 	return w, capSec, acct
@@ -377,16 +386,23 @@ func (s *Service) getTrackerLocked(studentID, localDate string) *sessionTracker 
 }
 
 func (s *Service) GetHub(studentID, tz, locale string) HubStatus {
-	return s.GetHubContext(context.Background(), studentID, tz, locale)
+	hub, _ := s.GetHubContext(context.Background(), studentID, tz, locale)
+	return hub
 }
 
-func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale string) HubStatus {
-	if cfg, ok := s.loadParentLimitPG(ctx, studentID); ok {
+func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale string) (HubStatus, error) {
+	cfg, hasCfg, err := s.loadParentLimitPG(ctx, studentID)
+	if err != nil {
+		return HubStatus{}, err
+	}
+	if hasCfg {
 		s.SetParentLimit(studentID, cfg)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.hydrateStudentPG(ctx, studentID)
+	if _, err := s.hydrateStudentPG(ctx, studentID); err != nil {
+		return HubStatus{}, err
+	}
 
 	now := s.nowClock()
 	w, capSec, acct := s.effectiveWindowLocked(studentID)
@@ -417,8 +433,8 @@ func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale strin
 	}
 
 	notice := mathengine.LocaleText{
-		EN: fmt.Sprintf("Open %02d:00–%02d:00 local time • Healthy cap: %d min/day", w.StartHour, w.EndHour, capSec/60),
-		ID: fmt.Sprintf("Buka %02d:00–%02d:00 waktu lokal • Batas sehat: %d menit/hari", w.StartHour, w.EndHour, capSec/60),
+		EN: fmt.Sprintf("Open %02d:%02d–%02d:%02d local time • Healthy cap: %d min/day", w.StartHour, w.StartMinute, w.EndHour, w.EndMinute, capSec/60),
+		ID: fmt.Sprintf("Buka %02d:%02d–%02d:%02d waktu lokal • Batas sehat: %d menit/hari", w.StartHour, w.StartMinute, w.EndHour, w.EndMinute, capSec/60),
 	}.For(locale)
 
 	return HubStatus{
@@ -431,15 +447,22 @@ func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale strin
 		RemainingSec:    remaining,
 		IsLockedByTimer: locked,
 		Zones:           zones,
-	}
+	}, nil
 }
 
 func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale string) (MiniGameZone, HeartbeatResult, error) {
-	if cfg, ok := s.loadParentLimitPG(ctx, studentID); ok {
+	cfg, hasCfg, err := s.loadParentLimitPG(ctx, studentID)
+	if err != nil {
+		return MiniGameZone{}, HeartbeatResult{}, err
+	}
+	if hasCfg {
 		s.SetParentLimit(studentID, cfg)
 	}
 	s.mu.Lock()
-	s.hydrateStudentPG(ctx, studentID)
+	if _, err := s.hydrateStudentPG(ctx, studentID); err != nil {
+		s.mu.Unlock()
+		return MiniGameZone{}, HeartbeatResult{}, err
+	}
 	var found *gameMeta
 	for i := range s.games {
 		if s.games[i].id == gameID {
@@ -470,7 +493,9 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale s
 	alreadyPaid := s.enteredGames[entryKey]
 	s.mu.Unlock()
 
-	// Deduct 1 AC ONLY ONCE per game per local day (re-entering same day is free!)
+	// Deduct 1 AC ONLY ONCE per game per local day (re-entering same day is free!).
+	// Because the ledger uses an idempotency key per student/date/game, retrying after
+	// a transient durable-state save failure never double-charges 1 AC.
 	if !alreadyPaid && s.ledger != nil {
 		_, err := s.ledger.Apply(ctx, economy.MutationRequest{
 			StudentID:      studentID,
@@ -485,18 +510,47 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale s
 		}
 	}
 
-	s.mu.Lock()
-	s.enteredGames[entryKey] = true
-	tr = s.getTrackerLocked(studentID, eval.LocalDate)
-	tr.activeGameID = gameID
-	tr.lastBeatAt = now
-	trSnap := *tr
-	bestScore := s.highScores[studentID+":"+found.id]
-	s.mu.Unlock()
+	var committedTr trackerDoc
+	var bestScore int
+	if s.store != nil && reqguard.IsUUID(studentID) {
+		var committedDoc brainGalaxyDoc
+		if err := s.store.SaveMerged(ctx, studentID, brainGalaxyStateModule, func(current []byte) (any, error) {
+			var doc brainGalaxyDoc
+			_ = json.Unmarshal(current, &doc)
+			ensureDocMaps(&doc)
+			curTr := doc.DailyTrack[eval.LocalDate]
+			if curTr.UsedSec >= capSec {
+				return nil, ErrDailyLimitReached
+			}
+			curTr.ActiveGameID = gameID
+			curTr.LastBeatAt = now
+			doc.DailyTrack[eval.LocalDate] = curTr
+			doc.EnteredGames[eval.LocalDate+":"+gameID] = true
+			committedDoc = doc
+			committedTr = curTr
+			bestScore = doc.HighScores[found.id]
+			return doc, nil
+		}); err != nil {
+			if errors.Is(err, ErrDailyLimitReached) {
+				return MiniGameZone{}, HeartbeatResult{UsedSec: capSec, RemainingSec: 0, IsLockedByTimer: true}, ErrDailyLimitReached
+			}
+			return MiniGameZone{}, HeartbeatResult{}, err
+		}
+		s.mu.Lock()
+		s.applyDocLocked(studentID, committedDoc)
+		s.mu.Unlock()
+	} else {
+		s.mu.Lock()
+		s.enteredGames[entryKey] = true
+		tr = s.getTrackerLocked(studentID, eval.LocalDate)
+		tr.activeGameID = gameID
+		tr.lastBeatAt = now
+		committedTr = trackerDoc{UsedSec: tr.usedSec, LastBeatAt: tr.lastBeatAt, ActiveGameID: tr.activeGameID}
+		bestScore = s.highScores[studentID+":"+found.id]
+		s.mu.Unlock()
+	}
 
-	s.persistStudentPG(ctx, studentID, eval.LocalDate, &trSnap, gameID, "", 0)
-
-	rem := capSec - trSnap.usedSec
+	rem := capSec - committedTr.UsedSec
 	if rem < 0 {
 		rem = 0
 	}
@@ -511,7 +565,7 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale s
 		UnlockedToday: true,
 		BestScore:     bestScore,
 	}
-	return zone, HeartbeatResult{UsedSec: trSnap.usedSec, RemainingSec: rem, IsLockedByTimer: rem <= 0}, nil
+	return zone, HeartbeatResult{UsedSec: committedTr.UsedSec, RemainingSec: rem, IsLockedByTimer: rem <= 0}, nil
 }
 
 // Heartbeat advances the authoritative server-side 25-minute daily timer using the SERVER clock only.
@@ -521,12 +575,15 @@ func (s *Service) Heartbeat(studentID, tz, gameID string, elapsed int) (Heartbea
 }
 
 func (s *Service) HeartbeatContext(ctx context.Context, studentID, tz, gameID string, _ int) (HeartbeatResult, error) {
-	if cfg, ok := s.loadParentLimitPG(ctx, studentID); ok {
+	cfg, hasCfg, err := s.loadParentLimitPG(ctx, studentID)
+	if err != nil {
+		return HeartbeatResult{}, err
+	}
+	if hasCfg {
 		s.SetParentLimit(studentID, cfg)
 	}
-	s.mu.Lock()
-	s.hydrateStudentPG(ctx, studentID)
 
+	s.mu.Lock()
 	now := s.nowClock()
 	w, capSec, _ := s.effectiveWindowLocked(studentID)
 	eval := timewindow.Evaluate(now, tz, w)
@@ -535,40 +592,50 @@ func (s *Service) HeartbeatContext(ctx context.Context, studentID, tz, gameID st
 		return HeartbeatResult{IsLockedByTimer: true}, ErrBrainGalaxyClosed
 	}
 
-	tr := s.getTrackerLocked(studentID, eval.LocalDate)
-	deltaSec := 0
-	if !tr.lastBeatAt.IsZero() && now.After(tr.lastBeatAt) {
-		elapsed := now.Sub(tr.lastBeatAt)
-		deltaSec = int(elapsed / time.Second)
-		if elapsed > 120*time.Second {
-			// Cap idle gaps to 120s per heartbeat burst if tab slept
-			deltaSec = 120
-			tr.lastBeatAt = now
-		} else {
-			tr.lastBeatAt = tr.lastBeatAt.Add(time.Duration(deltaSec) * time.Second)
+	if s.store != nil && reqguard.IsUUID(studentID) {
+		s.mu.Unlock()
+		var committedDoc brainGalaxyDoc
+		var updatedTr trackerDoc
+		if err := s.store.SaveMerged(ctx, studentID, brainGalaxyStateModule, func(current []byte) (any, error) {
+			var doc brainGalaxyDoc
+			_ = json.Unmarshal(current, &doc)
+			ensureDocMaps(&doc)
+			updatedTr = advanceTracker(doc.DailyTrack[eval.LocalDate], now, capSec, gameID)
+			doc.DailyTrack[eval.LocalDate] = updatedTr
+			committedDoc = doc
+			return doc, nil
+		}); err != nil {
+			return HeartbeatResult{}, err
 		}
-	} else if tr.lastBeatAt.IsZero() {
-		tr.lastBeatAt = now
+		s.mu.Lock()
+		s.applyDocLocked(studentID, committedDoc)
+		s.mu.Unlock()
+
+		rem := capSec - updatedTr.UsedSec
+		if rem < 0 {
+			rem = 0
+		}
+		if rem <= 0 {
+			return HeartbeatResult{UsedSec: updatedTr.UsedSec, RemainingSec: 0, IsLockedByTimer: true}, ErrDailyLimitReached
+		}
+		return HeartbeatResult{UsedSec: updatedTr.UsedSec, RemainingSec: rem, IsLockedByTimer: false}, nil
 	}
-	tr.usedSec += deltaSec
-	if tr.usedSec > capSec {
-		tr.usedSec = capSec
-	}
-	tr.activeGameID = gameID
-	trSnap := *tr
+
+	tr := s.getTrackerLocked(studentID, eval.LocalDate)
+	updated := advanceTracker(trackerDoc{UsedSec: tr.usedSec, LastBeatAt: tr.lastBeatAt, ActiveGameID: tr.activeGameID}, now, capSec, gameID)
+	tr.usedSec = updated.UsedSec
+	tr.lastBeatAt = updated.LastBeatAt
+	tr.activeGameID = updated.ActiveGameID
 	s.mu.Unlock()
 
-	s.persistStudentPG(ctx, studentID, eval.LocalDate, &trSnap, "", "", 0)
-
-	rem := capSec - trSnap.usedSec
+	rem := capSec - updated.UsedSec
 	if rem < 0 {
 		rem = 0
 	}
-	locked := rem <= 0
-	if locked {
-		return HeartbeatResult{UsedSec: trSnap.usedSec, RemainingSec: 0, IsLockedByTimer: true}, ErrDailyLimitReached
+	if rem <= 0 {
+		return HeartbeatResult{UsedSec: updated.UsedSec, RemainingSec: 0, IsLockedByTimer: true}, ErrDailyLimitReached
 	}
-	return HeartbeatResult{UsedSec: trSnap.usedSec, RemainingSec: rem, IsLockedByTimer: false}, nil
+	return HeartbeatResult{UsedSec: updated.UsedSec, RemainingSec: rem, IsLockedByTimer: false}, nil
 }
 
 func (s *Service) SubmitScore(studentID, tz, gameID string, score int) (ScoreSubmitResult, error) {
@@ -576,17 +643,65 @@ func (s *Service) SubmitScore(studentID, tz, gameID string, score int) (ScoreSub
 }
 
 func (s *Service) SubmitScoreContext(ctx context.Context, studentID, tz, gameID string, score int) (ScoreSubmitResult, error) {
-	if cfg, ok := s.loadParentLimitPG(ctx, studentID); ok {
+	cfg, hasCfg, err := s.loadParentLimitPG(ctx, studentID)
+	if err != nil {
+		return ScoreSubmitResult{}, err
+	}
+	if hasCfg {
 		s.SetParentLimit(studentID, cfg)
 	}
-	s.mu.Lock()
-	s.hydrateStudentPG(ctx, studentID)
 	if score < 0 {
 		score = 0
 	}
+
+	s.mu.Lock()
 	now := s.nowClock()
 	w, capSec, _ := s.effectiveWindowLocked(studentID)
 	eval := timewindow.Evaluate(now, tz, w)
+
+	if s.store != nil && reqguard.IsUUID(studentID) {
+		s.mu.Unlock()
+		var committedDoc brainGalaxyDoc
+		var prevBest int
+		var isNew bool
+		var usedSec int
+		if err := s.store.SaveMerged(ctx, studentID, brainGalaxyStateModule, func(current []byte) (any, error) {
+			var doc brainGalaxyDoc
+			_ = json.Unmarshal(current, &doc)
+			ensureDocMaps(&doc)
+			if !doc.EnteredGames[eval.LocalDate+":"+gameID] {
+				return nil, ErrEntryNotPaid
+			}
+			prevBest = doc.HighScores[gameID]
+			isNew = false
+			if score > prevBest {
+				doc.HighScores[gameID] = score
+				prevBest = score
+				isNew = true
+			}
+			usedSec = doc.DailyTrack[eval.LocalDate].UsedSec
+			committedDoc = doc
+			return doc, nil
+		}); err != nil {
+			return ScoreSubmitResult{}, err
+		}
+		s.mu.Lock()
+		s.applyDocLocked(studentID, committedDoc)
+		s.mu.Unlock()
+
+		rem := capSec - usedSec
+		if rem < 0 {
+			rem = 0
+		}
+		return ScoreSubmitResult{
+			GameID:       gameID,
+			Score:        score,
+			BestScore:    prevBest,
+			IsNewRecord:  isNew,
+			RemainingSec: rem,
+		}, nil
+	}
+
 	entryKey := fmt.Sprintf("%s:%s:%s", studentID, eval.LocalDate, gameID)
 	if !s.enteredGames[entryKey] {
 		s.mu.Unlock()
@@ -606,10 +721,6 @@ func (s *Service) SubmitScoreContext(ctx context.Context, studentID, tz, gameID 
 		rem = 0
 	}
 	s.mu.Unlock()
-
-	if isNew {
-		s.persistStudentPG(ctx, studentID, eval.LocalDate, nil, "", gameID, prev)
-	}
 
 	return ScoreSubmitResult{
 		GameID:       gameID,
@@ -679,7 +790,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body HubStatus }{Body: h.svc.GetHubContext(ctx, id, tz, locale)}, nil
+		hub, err := h.svc.GetHubContext(ctx, id, tz, locale)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load brain galaxy status")
+		}
+		return &struct{ Body HubStatus }{Body: hub}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -744,7 +859,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		hb, err := h.svc.HeartbeatContext(ctx, id, tz, in.Body.GameID, in.Body.ElapsedSec)
 		if err != nil && !errors.Is(err, ErrDailyLimitReached) {
-			return nil, huma.Error403Forbidden(err.Error())
+			if errors.Is(err, ErrBrainGalaxyClosed) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to record play time")
 		}
 		return &struct{ Body HeartbeatResult }{Body: hb}, nil
 	})
@@ -768,7 +886,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		res, err := h.svc.SubmitScoreContext(ctx, id, tz, in.GameID, in.Body.Score)
 		if err != nil {
-			return nil, huma.Error403Forbidden(err.Error())
+			if errors.Is(err, ErrEntryNotPaid) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to save high score")
 		}
 		return &struct{ Body ScoreSubmitResult }{Body: res}, nil
 	})

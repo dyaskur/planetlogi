@@ -125,7 +125,7 @@ func TestBrainGalaxyPersistsAcrossRestartPG(t *testing.T) {
 			grade, crew_code, brain_galaxy_daily_cap_sec, brain_galaxy_window_start, brain_galaxy_window_end
 		)
 		SELECT parent_account_id, 'bg-test-' || gen_random_uuid(), password_hash, 'BG Pilot', 'BG P.',
-			2, left(replace(gen_random_uuid()::text, '-', ''), 9), 600, '08:00', '20:00'
+			2, left(replace(gen_random_uuid()::text, '-', ''), 9), 600, '09:30', '17:45'
 		FROM student_profiles WHERE login_id = 'pilot1'
 		RETURNING id::text
 	`).Scan(&studentID); err != nil {
@@ -138,11 +138,22 @@ func TestBrainGalaxyPersistsAcrossRestartPG(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	now := time.Date(2026, 11, 27, 3, 0, 0, 0, time.UTC) // 10:00 Asia/Jakarta
+	// 09:15 Asia/Jakarta (02:15 UTC) MUST be closed when parent window starts at 09:30
+	beforeOpen := time.Date(2026, 11, 27, 2, 15, 0, 0, time.UTC)
 	svc1 := NewServiceWithPG(pool, economy.NewPGLedger(pool))
+	svc1.SetClockForTest(func() time.Time { return beforeOpen })
+	if _, _, err := svc1.EnterGame(ctx, studentID, "Asia/Jakarta", "orbit-pairs", "en"); err != ErrBrainGalaxyClosed {
+		t.Fatalf("expected closed at 09:15 for 09:30 parent start, got %v", err)
+	}
+
+	// 10:00 Asia/Jakarta (03:00 UTC) -> open
+	now := time.Date(2026, 11, 27, 3, 0, 0, 0, time.UTC)
 	svc1.SetClockForTest(func() time.Time { return now })
 
-	hub1 := svc1.GetHubContext(ctx, studentID, "Asia/Jakarta", "en")
+	hub1, err := svc1.GetHubContext(ctx, studentID, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatalf("GetHubContext: %v", err)
+	}
 	if hub1.DailyCapSec != 600 {
 		t.Fatalf("expected parent-configured 600s cap from PG, got %d", hub1.DailyCapSec)
 	}
@@ -160,7 +171,10 @@ func TestBrainGalaxyPersistsAcrossRestartPG(t *testing.T) {
 	// Simulate process restart
 	svc2 := NewServiceWithPG(pool, economy.NewPGLedger(pool))
 	svc2.SetClockForTest(func() time.Time { return now })
-	hub2 := svc2.GetHubContext(ctx, studentID, "Asia/Jakarta", "en")
+	hub2, err := svc2.GetHubContext(ctx, studentID, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatalf("GetHubContext after restart: %v", err)
+	}
 	if hub2.UsedSec != 45 || hub2.RemainingSec != 555 {
 		t.Fatalf("expected persisted timer 45/555 after restart, got used=%d rem=%d", hub2.UsedSec, hub2.RemainingSec)
 	}

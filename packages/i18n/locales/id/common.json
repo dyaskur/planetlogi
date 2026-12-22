@@ -60,7 +60,7 @@
     "label": "Bahasa",
     "en": "English",
     "id": "Bahasa Indonesia",
-    "switchTo": "Ubah bahasa ke {{lang}}"
+    "switchTo": "{{code}} — Ubah bahasa ke {{lang}}"
   },
   "pwa": {
     "offlineTitle": "Kamu sedang terbang offline!",
