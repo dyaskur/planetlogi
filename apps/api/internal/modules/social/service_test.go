@@ -366,3 +366,86 @@ func TestStarCrewPersistsAcrossRestartPG(t *testing.T) {
 		t.Fatalf("expected 1 member after pilot B left, got %d", len(crewA3.Members))
 	}
 }
+
+func TestMaskDisplayNameUnicode(t *testing.T) {
+	cases := map[string]string{
+		"Alya élan":   "Alya É.",
+		"Budi 李":      "Budi 李.",
+		"Raka Pratama": "Raka P.",
+		"Solo":        "Solo P.",
+	}
+	for input, want := range cases {
+		if got := maskDisplayName(input); got != want {
+			t.Errorf("maskDisplayName(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestExpiredActiveDuelsPrunedOnPersistPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	studentID := newSocialTestStudent(t, pool)
+	now := time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC)
+	svc := NewServiceWithPG(pool, nil)
+	svc.SetClockForTest(func() time.Time { return now })
+
+	svc.duels["stale-duel"] = &duelInternal{
+		studentID: studentID,
+		record:    DuelRecord{ID: "stale-duel", Status: "IN_PROGRESS", CreatedAt: now.Add(-activeDuelTTL - time.Hour)},
+	}
+	svc.duels["fresh-duel"] = &duelInternal{
+		studentID: studentID,
+		record:    DuelRecord{ID: "fresh-duel", Status: "IN_PROGRESS", CreatedAt: now.Add(-time.Hour)},
+	}
+	svc.studentDuels[studentID] = []string{"fresh-duel", "stale-duel"}
+	svc.persistDuels(ctx, studentID)
+
+	reloaded := NewServiceWithPG(pool, nil)
+	reloaded.hydrateDuels(ctx, studentID)
+	if reloaded.duels["stale-duel"] != nil {
+		t.Fatal("expected expired active duel to be pruned")
+	}
+	if reloaded.duels["fresh-duel"] == nil {
+		t.Fatal("expected fresh active duel to be retained")
+	}
+
+	// Expired incoming duel MUST be rejected before consuming energy, while a
+	// near-expiry incoming duel accepted in time survives restart for submission.
+	svc.duels["expired-incoming"] = &duelInternal{
+		studentID: studentID,
+		record:    DuelRecord{ID: "expired-incoming", Direction: "INCOMING", Status: "PENDING", CreatedAt: now.Add(-activeDuelTTL - time.Hour)},
+		templates: templatesForGrade(1),
+		seeds:     []int64{1, 2, 3, 4, 5},
+	}
+	svc.duels["near-expiry-incoming"] = &duelInternal{
+		studentID: studentID,
+		record:    DuelRecord{ID: "near-expiry-incoming", Direction: "INCOMING", Status: "PENDING", CreatedAt: now.Add(-activeDuelTTL + time.Minute)},
+		templates: templatesForGrade(1),
+		seeds:     []int64{1, 2, 3, 4, 5},
+	}
+	svc.studentDuels[studentID] = append(svc.studentDuels[studentID], "expired-incoming", "near-expiry-incoming")
+
+	if _, err := svc.AcceptIncoming(ctx, studentID, "expired-incoming", "Asia/Jakarta", "en"); err != ErrDuelNotFound {
+		t.Fatalf("expected ErrDuelNotFound for expired incoming duel, got %v", err)
+	}
+	if _, err := svc.AcceptIncoming(ctx, studentID, "near-expiry-incoming", "Asia/Jakarta", "en"); err != nil {
+		t.Fatalf("expected near-expiry incoming duel to accept cleanly, got %v", err)
+	}
+
+	// Advance clock by 2 minutes (past original CreatedAt+7d) and verify a fresh
+	// instance still loads and grades the accepted duel.
+	svcAfter := NewServiceWithPG(pool, nil)
+	svcAfter.SetClockForTest(func() time.Time { return now.Add(2 * time.Minute) })
+	res, err := svcAfter.SubmitDuel(ctx, studentID, "near-expiry-incoming", "en", map[int]map[string]string{})
+	if err != nil || res.Status != "COMPLETED" {
+		t.Fatalf("expected accepted duel to survive restart and complete, err=%v res=%+v", err, res)
+	}
+}

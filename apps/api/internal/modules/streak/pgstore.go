@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 type pgExecutor interface {
@@ -16,25 +18,7 @@ type pgExecutor interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
-func isUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < 36; i++ {
-		c := s[i]
-		switch i {
-		case 8, 13, 18, 23:
-			if c != '-' {
-				return false
-			}
-		default:
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-				return false
-			}
-		}
-	}
-	return true
-}
+func isUUID(s string) bool { return reqguard.IsUUID(s) }
 
 func (s *Service) subjectIDPG(ctx context.Context, db pgExecutor) (string, error) {
 	s.subjectMu.Lock()

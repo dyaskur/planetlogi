@@ -27,6 +27,14 @@ const SIZE_CLASSES = {
   lg: "min-h-12 px-6 py-3 text-base rounded-2xl",
 };
 
+export function galaxyButtonClass(
+  variant: GalaxyButtonVariant = "primary",
+  size: "md" | "lg" = "md",
+  className = ""
+): string {
+  return `inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
+}
+
 export function GalaxyButton({
   variant = "primary",
   size = "md",
@@ -38,7 +46,7 @@ export function GalaxyButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={galaxyButtonClass(variant, size, className)}
       {...props}
     >
       {children}

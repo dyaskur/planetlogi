@@ -10,7 +10,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, ...(process.env.E2E_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } } : {}) } },
-    { name: "chromium-tablet", use: { ...devices["iPad (gen 7)"] } },
+    { name: "chromium-tablet", use: { ...devices["iPad (gen 7)"], browserName: "chromium", defaultBrowserType: "chromium", ...(process.env.E2E_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } } : {}) } },
     { name: "webkit-mobile", use: { ...devices["iPhone 13"] } },
   ],
 });

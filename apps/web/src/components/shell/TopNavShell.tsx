@@ -41,6 +41,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, logout } = useAuthStore();
+  const isStudent = user?.role === "STUDENT";
 
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
@@ -62,14 +63,14 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   });
 
   const bonusQuery = useQuery({
-    queryKey: ["shell-bonus-gift"],
+    queryKey: ["shell-bonus-gift", user?.id ?? "guest"],
     queryFn: () => apiClient.getBonusGift(),
-    enabled: Boolean(user),
+    enabled: isStudent,
   });
   const claimBonusMut = useMutation({
     mutationFn: () => apiClient.claimBonusGift(),
     onSuccess: (status) => {
-      qc.setQueryData(["shell-bonus-gift"], status);
+      qc.setQueryData(["shell-bonus-gift", user?.id ?? "guest"], status);
       setBonusToast(t("social:shell.bonusGiftSuccess", { ac: status.rewardAc }));
     },
   });
@@ -128,21 +129,21 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       {/* Persistent Responsive Top Navigation Bar (docs/02 §2.1) */}
       <header className="sticky top-0 z-40 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-5">
           {/* Left Cluster: Logo + Subject Switcher */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Link
               to="/$locale/dashboard"
               params={{ locale }}
-              className="flex min-h-11 items-center gap-2 rounded-xl px-2 font-extrabold tracking-tight text-white hover:bg-white/5"
+              className="flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl px-1.5 sm:px-2 font-extrabold tracking-tight text-white hover:bg-white/5"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] text-white shadow">
-                <Rocket className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] text-white shadow">
+                <Rocket className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
-              <span className="text-lg">{t("brand")}</span>
+              <span className="text-base sm:text-lg">{t("brand")}</span>
             </Link>
 
-            <div className="relative">
+            <div className="relative hidden sm:block">
               <button
                 type="button"
                 aria-expanded={openMenu === "subject"}
@@ -206,38 +207,37 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           </nav>
 
           {/* Right Utility Cluster */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* Streak Counter */}
             <Link
               to="/$locale/$"
               params={{ locale, _splat: "streak" }}
               title={t("nav.streak")}
-              className="flex min-h-11 items-center gap-1 rounded-xl border border-orange-400/30 bg-orange-500/15 px-2.5 text-sm font-bold text-orange-300 hover:bg-orange-500/25 planetlogi-tabular"
+              className="flex min-h-11 items-center gap-1 rounded-xl border border-orange-400/30 bg-orange-500/15 px-2 sm:px-2.5 text-sm font-bold text-orange-300 hover:bg-orange-500/25 planetlogi-tabular"
             >
               <Flame className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
-              <span>{user ? (user.currentStreak ?? 0) : 3}</span>
+              <span>{user ? (user.currentStreak ?? 0) : 0}</span>
             </Link>
 
-            {/* Bonus Gift Button */}
-            <button
-              type="button"
-              title={t("nav.bonusGift")}
-              aria-label={t("nav.bonusGift")}
-              onClick={() => {
-                // Auth guard: the gift modal (and its claim mutation) is for
-                // signed-in students only.
-                if (!user) return;
-                setOpenMenu(null);
-                setBonusToast(null);
-                setShowBonusModal(true);
-              }}
-              className="relative hidden sm:flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 cursor-pointer"
-            >
-              <Gift className="h-5 w-5" aria-hidden="true" />
-              {bonusQuery.data && !bonusQuery.data.claimed ? (
-                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" />
-              ) : null}
-            </button>
+            {/* Bonus Gift Button (student-only) */}
+            {isStudent ? (
+              <button
+                type="button"
+                title={t("nav.bonusGift")}
+                aria-label={t("nav.bonusGift")}
+                onClick={() => {
+                  setOpenMenu(null);
+                  setBonusToast(null);
+                  setShowBonusModal(true);
+                }}
+                className="relative hidden sm:flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 cursor-pointer"
+              >
+                <Gift className="h-5 w-5" aria-hidden="true" />
+                {bonusQuery.data && !bonusQuery.data.claimed ? (
+                  <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" />
+                ) : null}
+              </button>
+            ) : null}
 
             {/* Notifications */}
             <div className="relative hidden sm:block">
@@ -302,7 +302,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                 <Grid3x3 className="h-5 w-5" aria-hidden="true" />
               </button>
               {openMenu === "launcher" ? (
-                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-3 shadow-2xl">
+                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1rem)] sm:w-80 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-3 shadow-2xl">
                   <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
                     {t("nav.appLauncher")}
                   </p>
@@ -352,6 +352,36 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               </button>
               {openMenu === "account" ? (
                 <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
+                  {user?.role === "PARENT" ? (
+                    <Link
+                      to="/$locale/parent"
+                      params={{ locale }}
+                      onClick={() => setOpenMenu(null)}
+                      className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10"
+                    >
+                      {t("nav.parentPortal")}
+                    </Link>
+                  ) : null}
+                  {user?.role === "TEACHER" || user?.role === "ADMIN" ? (
+                    <Link
+                      to="/$locale/teacher"
+                      params={{ locale }}
+                      onClick={() => setOpenMenu(null)}
+                      className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10"
+                    >
+                      {t("nav.teacherPortal")}
+                    </Link>
+                  ) : null}
+                  {user?.role === "ADMIN" || user?.role === "CONTENT_EDITOR" ? (
+                    <Link
+                      to="/$locale/admin"
+                      params={{ locale }}
+                      onClick={() => setOpenMenu(null)}
+                      className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10"
+                    >
+                      {t("nav.adminCms")}
+                    </Link>
+                  ) : null}
                   {[
                     { label: t("nav.editAvatar"), slug: "astro-buddy" },
                     { label: t("nav.editProfile"), slug: "profile-settings" },
@@ -420,6 +450,27 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                     )}
                     <hr className="my-1 border-indigo-400/20" />
                   </div>
+                  <div className="sm:hidden">
+                    <div className="flex min-h-11 items-center justify-between rounded-xl px-3 text-xs font-semibold text-indigo-200">
+                      <span>🪐 {t("nav.subjectMath")}</span>
+                      <span className="text-[#22D3EE]">{t("nav.subjectActive")}</span>
+                    </div>
+                    {isStudent ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenu(null);
+                          setBonusToast(null);
+                          setShowBonusModal(true);
+                        }}
+                        className="flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-purple-200 hover:bg-white/10 cursor-pointer"
+                      >
+                        <span>{t("nav.bonusGift")}</span>
+                        <Gift className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    ) : null}
+                    <hr className="my-1 border-indigo-400/20" />
+                  </div>
                   <button
                     type="button"
                     onClick={() => handleLocaleSwitch(locale === "en" ? "id" : "en")}
@@ -452,8 +503,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">{children}</main>
 
-      {/* Daily Bonus Gift Modal */}
-      {showBonusModal ? (
+      {/* Daily Bonus Gift Modal (student-only) */}
+      {showBonusModal && isStudent ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <GalaxyCard className="max-w-md w-full space-y-4 text-center">
             <Gift className="mx-auto h-10 w-10 text-purple-300" />
@@ -474,12 +525,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               ) : (
                 <GalaxyButton
                   onClick={() => {
-                    // Auth guard: never fire the claim request without a
-                    // signed-in student session.
-                    if (!user) return;
+                    if (!isStudent) return;
                     claimBonusMut.mutate();
                   }}
-                  disabled={claimBonusMut.isPending || !user}
+                  disabled={claimBonusMut.isPending || !isStudent}
                 >
                   {t("social:shell.bonusGiftClaim", { ac: bonusQuery.data?.rewardAc ?? 2 })}
                 </GalaxyButton>

@@ -52,7 +52,15 @@ export function LoginPage({ locale }: { locale: Locale }) {
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
       await setAppLocale(targetLocale);
-      void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
+      if (res.user.role === "PARENT") {
+        void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+      } else if (res.user.role === "TEACHER") {
+        void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
+      } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {
+        void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });
+      } else {
+        void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setErrorMsg(t("auth:errorInvalidCredentials"));
@@ -87,7 +95,7 @@ export function LoginPage({ locale }: { locale: Locale }) {
         </button>
       </div>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-8 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-8 px-4 py-6 sm:px-6 lg:grid-cols-12">
         {/* Left Panel: Live Anonymized Star Points Feed */}
         <section aria-label={t("auth:liveFeedTitle")} className="order-2 lg:order-1 lg:col-span-6">
           <GalaxyCard className="space-y-4">
@@ -213,7 +221,7 @@ export function LoginPage({ locale }: { locale: Locale }) {
             </div>
           </GalaxyCard>
         </section>
-      </div>
+      </main>
     </div>
   );
 }

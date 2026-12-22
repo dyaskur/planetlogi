@@ -1,4 +1,4 @@
-.PHONY: dev-up dev-down api-run api-worker api-test api-vet api-build api-migrate-up api-migrate-down api-sqlc api-seed api-openapi web-dev web-build check
+.PHONY: dev-up dev-down api-run api-worker api-test api-vet api-build api-migrate-up api-migrate-down api-sqlc api-seed api-seed-e2e api-openapi web-dev web-build check
 
 DB_URL ?= $(or $(DATABASE_URL),postgres://planetlogi:planetlogi_dev@localhost:5432/planetlogi?sslmode=disable)
 
@@ -34,6 +34,11 @@ api-sqlc:
 
 api-seed:
 	cd apps/api && DATABASE_URL="$(DB_URL)" go run ./cmd/seed
+
+# Non-production local/live-E2E seed including demo Teacher & Admin accounts.
+# Preserves APP_ENV if already set so cmd/seed's production guard still blocks APP_ENV=production.
+api-seed-e2e:
+	cd apps/api && APP_ENV=$${APP_ENV:-development} SEED_DEMO_STAFF=true DATABASE_URL="$(DB_URL)" go run ./cmd/seed
 
 api-openapi:
 	cd apps/api && go run ./cmd/openapi > ../../packages/api-client/openapi.json && cd ../.. && pnpm api:gen

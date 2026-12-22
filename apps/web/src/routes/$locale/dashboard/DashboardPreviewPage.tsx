@@ -5,11 +5,11 @@ import { useTranslation } from "react-i18next";
 import { formatNumber, type Locale } from "@planetlogi/i18n";
 import {
   CurrencyPill,
-  GalaxyButton,
   GalaxyCard,
+  galaxyButtonClass,
   getPlanetForGrade,
 } from "@planetlogi/ui";
-import { apiClient, useAuthStore } from "../../../store/authStore";
+import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 
 const PILLARS = ["challenges", "training", "academy", "fun"] as const;
 type PillarKey = (typeof PILLARS)[number];
@@ -17,6 +17,7 @@ type PillarKey = (typeof PILLARS)[number];
 export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["dashboard", "common", "training"]);
   const user = useAuthStore((s) => s.user);
+  const account = useAccountScope();
   const [pillar, setPillar] = useState<PillarKey>("challenges");
   const tabRefs = useRef<Record<PillarKey, HTMLButtonElement | null>>({
     challenges: null,
@@ -45,19 +46,21 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const name = user?.displayName ?? "Raka";
 
   const orbitQuery = useQuery({
-    queryKey: ["daily-orbit-today", locale, grade],
+    queryKey: ["daily-orbit-today", account, locale, grade],
     queryFn: () => apiClient.getDailyOrbitToday(locale, grade),
     retry: false,
   });
 
   const streakQuery = useQuery({
-    queryKey: ["streak-status"],
+    queryKey: ["streak-status", account],
     queryFn: () => apiClient.getStreakStatus(),
     retry: false,
   });
 
   const todaySp = orbitQuery.data?.todaySpBreakdown.totalToday ?? 0;
-  const totalSp = (user ? (user.totalSp ?? 0) : 12) + todaySp;
+  // user.totalSp comes from student_wallets.total_sp which already includes today's SP;
+  // never add todaySp on top of it (use Math.max in case wallet hydration lags behind).
+  const totalSp = user ? Math.max(user.totalSp ?? 0, todaySp) : 12 + todaySp;
   const astroCoins = user ? (user.astroCoins ?? 0) : 25;
   const cryoShields = streakQuery.data?.cryoShields ?? 2;
 
@@ -96,15 +99,19 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
           </p>
 
           <div className="grid grid-cols-2 gap-2">
-            <Link to="/$locale/streak" params={{ locale }}>
-              <GalaxyButton variant="secondary" className="w-full text-xs">
-                🔥 {streakQuery.data?.currentStreak ?? (user ? (user.currentStreak ?? 0) : 3)}d
-              </GalaxyButton>
+            <Link
+              to="/$locale/streak"
+              params={{ locale }}
+              className={galaxyButtonClass("secondary", "md", "w-full text-xs")}
+            >
+              🔥 {streakQuery.data?.currentStreak ?? (user ? (user.currentStreak ?? 0) : 0)}d
             </Link>
-            <Link to="/$locale/report" params={{ locale }}>
-              <GalaxyButton variant="secondary" className="w-full text-xs">
-                📊 {t("common:nav.report")}
-              </GalaxyButton>
+            <Link
+              to="/$locale/report"
+              params={{ locale }}
+              className={galaxyButtonClass("secondary", "md", "w-full text-xs")}
+            >
+              📊 {t("common:nav.report")}
             </Link>
           </div>
         </GalaxyCard>
@@ -195,7 +202,9 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 </h2>
                 <p className="text-sm text-slate-300">{t("dashboard:cards.galaxyTrainingDesc")}</p>
                 <div className="pt-2">
-                  <GalaxyButton variant="primary">{t("training:practiceBtn")} →</GalaxyButton>
+                  <span className={galaxyButtonClass("primary")}>
+                    {t("training:practiceBtn")} →
+                  </span>
                 </div>
               </GalaxyCard>
             </Link>

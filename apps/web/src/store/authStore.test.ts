@@ -64,4 +64,45 @@ describe("useAuthStore session resilience", () => {
 
     expect(useAuthStore.getState().user?.id).toBe("stu-1");
   });
+
+  it("clears session even if a background hydrate() starts while logout() is pending", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let resolveLogout!: () => void;
+    vi.spyOn(apiClient, "logout").mockImplementation(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          resolveLogout = () => resolve({ ok: true });
+        })
+    );
+    vi.spyOn(apiClient, "me").mockRejectedValue(new TypeError("Failed to fetch"));
+
+    const logoutPromise = useAuthStore.getState().logout();
+    await useAuthStore.getState().hydrate();
+    resolveLogout();
+    await logoutPromise;
+
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().hydrated).toBe(true);
+    expect(useAuthStore.getState().hydrationError).toBe(false);
+  });
+
+  it("ignores a late hydrate() response that settles after logout() completes", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let resolveMe!: (value: { user: Principal }) => void;
+    vi.spyOn(apiClient, "me").mockImplementation(
+      () =>
+        new Promise<{ user: Principal }>((resolve) => {
+          resolveMe = resolve;
+        })
+    );
+    vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true });
+
+    const hydratePromise = useAuthStore.getState().hydrate();
+    await useAuthStore.getState().logout();
+    resolveMe({ user: demoStudent });
+    await hydratePromise;
+
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().hydrated).toBe(true);
+  });
 });

@@ -2,6 +2,7 @@ package admincms
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,9 +12,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
 )
 
 var (
@@ -81,14 +84,125 @@ type AuditLogEntry struct {
 	RecordedAt time.Time `json:"recordedAt"`
 }
 
+type cmsStateDoc struct {
+	Questions map[string]CMSQuestion    `json:"questions"`
+	QOrder    []string                  `json:"qOrder"`
+	Feedback  map[string]FeedbackTicket `json:"feedback"`
+	FBOrder   []string                  `json:"fbOrder"`
+	AuditLogs []AuditLogEntry           `json:"auditLogs"`
+	Seq       int                       `json:"seq"`
+}
+
+const (
+	cmsStateScope = "admin_cms"
+	cmsStateKey   = "state_v1"
+)
+
 type Service struct {
 	mu        sync.Mutex
+	store     *state.PGStore
 	questions map[string]*CMSQuestion
 	qOrder    []string
 	feedback  map[string]*FeedbackTicket
 	fbOrder   []string
 	auditLogs []AuditLogEntry
 	seq       int
+}
+
+func NewServiceWithPG(pool *pgxpool.Pool) *Service {
+	s := NewService()
+	s.store = state.NewPGStore(pool)
+	return s
+}
+
+func (s *Service) exportDocLocked() cmsStateDoc {
+	doc := cmsStateDoc{
+		Questions: make(map[string]CMSQuestion, len(s.questions)),
+		QOrder:    append([]string(nil), s.qOrder...),
+		Feedback:  make(map[string]FeedbackTicket, len(s.feedback)),
+		FBOrder:   append([]string(nil), s.fbOrder...),
+		AuditLogs: append([]AuditLogEntry(nil), s.auditLogs...),
+		Seq:       s.seq,
+	}
+	for id, q := range s.questions {
+		if q != nil {
+			doc.Questions[id] = *q
+		}
+	}
+	for id, f := range s.feedback {
+		if f != nil {
+			doc.Feedback[id] = *f
+		}
+	}
+	return doc
+}
+
+func (s *Service) importDocLocked(doc cmsStateDoc) {
+	if len(doc.Questions) == 0 && len(doc.Feedback) == 0 && len(doc.AuditLogs) == 0 {
+		return
+	}
+	s.questions = make(map[string]*CMSQuestion, len(doc.Questions))
+	for id, q := range doc.Questions {
+		cp := q
+		s.questions[id] = &cp
+	}
+	s.qOrder = append([]string(nil), doc.QOrder...)
+	s.feedback = make(map[string]*FeedbackTicket, len(doc.Feedback))
+	for id, f := range doc.Feedback {
+		cp := f
+		s.feedback[id] = &cp
+	}
+	s.fbOrder = append([]string(nil), doc.FBOrder...)
+	s.auditLogs = append([]AuditLogEntry(nil), doc.AuditLogs...)
+	s.seq = doc.Seq
+}
+
+func (s *Service) hydrateLocked(ctx context.Context) error {
+	if s.store == nil {
+		return nil
+	}
+	var doc cmsStateDoc
+	found, err := s.store.LoadShared(ctx, cmsStateScope, cmsStateKey, &doc)
+	if err != nil {
+		return err
+	}
+	if found {
+		s.importDocLocked(doc)
+	}
+	return nil
+}
+
+// mutateDurableLocked runs fn against an isolated state clone so that a failed
+// database write/commit NEVER mutates live in-memory state.
+func (s *Service) mutateDurableLocked(ctx context.Context, fn func(work *Service) error) error {
+	if s.store == nil {
+		return fn(s)
+	}
+	baseSnap := s.exportDocLocked()
+	var committed cmsStateDoc
+	err := s.store.SaveSharedMerged(ctx, cmsStateScope, cmsStateKey, func(current []byte) (any, error) {
+		work := &Service{
+			questions: make(map[string]*CMSQuestion),
+			feedback:  make(map[string]*FeedbackTicket),
+		}
+		var doc cmsStateDoc
+		if len(current) > 0 && json.Unmarshal(current, &doc) == nil &&
+			(len(doc.Questions) > 0 || len(doc.Feedback) > 0 || len(doc.AuditLogs) > 0) {
+			work.importDocLocked(doc)
+		} else {
+			work.importDocLocked(baseSnap)
+		}
+		if err := fn(work); err != nil {
+			return nil, err
+		}
+		committed = work.exportDocLocked()
+		return committed, nil
+	})
+	if err != nil {
+		return err
+	}
+	s.importDocLocked(committed)
+	return nil
 }
 
 func NewService() *Service {
@@ -143,107 +257,140 @@ func (s *Service) appendAuditLocked(actorID, action, targetType, targetID, summa
 }
 
 func (s *Service) ListQuestions() []CMSQuestion {
+	out, _ := s.ListQuestionsContext(context.Background())
+	return out
+}
+
+func (s *Service) ListQuestionsContext(ctx context.Context) ([]CMSQuestion, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.hydrateLocked(ctx); err != nil {
+		return nil, err
+	}
 	out := make([]CMSQuestion, 0, len(s.qOrder))
 	for _, id := range s.qOrder {
 		if q := s.questions[id]; q != nil {
 			out = append(out, *q)
 		}
 	}
-	return out
+	return out, nil
 }
 
 func (s *Service) SaveQuestion(actorID string, q CMSQuestion) (CMSQuestion, error) {
+	return s.SaveQuestionContext(context.Background(), actorID, q)
+}
+
+func (s *Service) SaveQuestionContext(ctx context.Context, actorID string, q CMSQuestion) (CMSQuestion, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if q.Code != "" {
-		for id, existing := range s.questions {
-			if id != q.ID && existing.Code == q.Code {
-				return CMSQuestion{}, ErrDuplicateCode
+	var saved CMSQuestion
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
+		cur := q
+		if cur.Code != "" {
+			for id, existing := range work.questions {
+				if id != cur.ID && existing.Code == cur.Code {
+					return ErrDuplicateCode
+				}
 			}
 		}
-	}
-	if q.Grade < 1 || q.Grade > 6 {
-		q.Grade = 1
-	}
-	if q.Difficulty < 1 || q.Difficulty > 5 {
-		q.Difficulty = 2
-	}
-	if q.ID == "" {
-		for {
-			s.seq++
-			q.ID = fmt.Sprintf("cms-q-%d", s.seq+10)
-			if _, exists := s.questions[q.ID]; !exists {
-				break
-			}
+		if cur.Grade < 1 || cur.Grade > 6 {
+			cur.Grade = 1
 		}
-		q.Status = "DRAFT"
-		s.qOrder = append([]string{q.ID}, s.qOrder...)
-	} else if existing, ok := s.questions[q.ID]; ok {
-		q.Status = existing.Status
-		if q.Status == "PUBLISHED" {
-			q.Status = "DRAFT"
+		if cur.Difficulty < 1 || cur.Difficulty > 5 {
+			cur.Difficulty = 2
 		}
-	} else {
-		q.Status = "DRAFT"
-		s.qOrder = append([]string{q.ID}, s.qOrder...)
-	}
-	if q.Code == "" {
-		base := fmt.Sprintf("g%d_cms_%s", q.Grade, q.ID)
-		q.Code = base
-		for suffix := 2; ; suffix++ {
-			used := false
-			for id, existing := range s.questions {
-				if id != q.ID && existing.Code == q.Code {
-					used = true
+		if cur.ID == "" {
+			for {
+				work.seq++
+				cur.ID = fmt.Sprintf("cms-q-%d", work.seq+10)
+				if _, exists := work.questions[cur.ID]; !exists {
 					break
 				}
 			}
-			if !used {
-				break
+			cur.Status = "DRAFT"
+			work.qOrder = append([]string{cur.ID}, work.qOrder...)
+		} else if existing, ok := work.questions[cur.ID]; ok {
+			cur.Status = existing.Status
+			if cur.Status == "PUBLISHED" {
+				cur.Status = "DRAFT"
 			}
-			q.Code = fmt.Sprintf("%s-%d", base, suffix)
+		} else {
+			cur.Status = "DRAFT"
+			work.qOrder = append([]string{cur.ID}, work.qOrder...)
 		}
+		if cur.Code == "" {
+			base := fmt.Sprintf("g%d_cms_%s", cur.Grade, cur.ID)
+			cur.Code = base
+			for suffix := 2; ; suffix++ {
+				used := false
+				for id, existing := range work.questions {
+					if id != cur.ID && existing.Code == cur.Code {
+						used = true
+						break
+					}
+				}
+				if !used {
+					break
+				}
+				cur.Code = fmt.Sprintf("%s-%d", base, suffix)
+			}
+		}
+		cur.UpdatedAt = time.Now().UTC()
+		cp := cur
+		work.questions[cur.ID] = &cp
+		work.appendAuditLocked(actorID, "SAVE_QUESTION", "QUESTION", cur.ID, fmt.Sprintf("Saved question %s (G%d)", cur.Code, cur.Grade))
+		saved = cp
+		return nil
+	})
+	if err != nil {
+		return CMSQuestion{}, err
 	}
-	q.UpdatedAt = time.Now().UTC()
-	cp := q
-	s.questions[q.ID] = &cp
-	s.appendAuditLocked(actorID, "SAVE_QUESTION", "QUESTION", q.ID, fmt.Sprintf("Saved question %s (G%d)", q.Code, q.Grade))
-	return cp, nil
+	return saved, nil
 }
 
 // PublishQuestion checks the bilingual stems and answer format, not mathematical correctness.
 func (s *Service) PublishQuestion(actorID, id string) (CMSQuestion, error) {
+	return s.PublishQuestionContext(context.Background(), actorID, id)
+}
+
+func (s *Service) PublishQuestionContext(ctx context.Context, actorID, id string) (CMSQuestion, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	q, ok := s.questions[id]
-	if !ok {
-		return CMSQuestion{}, ErrQuestionNotFound
+	var published CMSQuestion
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
+		q, ok := work.questions[id]
+		if !ok {
+			return ErrQuestionNotFound
+		}
+		if strings.TrimSpace(q.StemEN) == "" || strings.TrimSpace(q.StemID) == "" || strings.TrimSpace(q.CorrectAnswer) == "" {
+			return ErrBilingualRequired
+		}
+		// Fraction equivalence requires both answers to parse as numbers or fractions.
+		prob := mathengine.GeneratedProblem{
+			Question: mathengine.RenderedQuestion{
+				ID:        q.ID,
+				InputType: "single_numeric",
+				Locale:    "en",
+				Stem:      q.StemEN,
+			},
+			Solution: mathengine.WorkedSolution{
+				CorrectAnswers: map[string]string{"answer": strings.TrimSpace(q.CorrectAnswer)},
+			},
+			GradingStrategy: "fraction_equiv",
+		}
+		if !mathengine.Grade(prob, map[string]string{"answer": strings.TrimSpace(q.CorrectAnswer)}).IsCorrect {
+			return ErrBilingualRequired
+		}
+		q.Status = "PUBLISHED"
+		q.UpdatedAt = time.Now().UTC()
+		work.appendAuditLocked(actorID, "PUBLISH_QUESTION", "QUESTION", q.ID, fmt.Sprintf("Published bilingual question %s", q.Code))
+		published = *q
+		return nil
+	})
+	if err != nil {
+		return CMSQuestion{}, err
 	}
-	if strings.TrimSpace(q.StemEN) == "" || strings.TrimSpace(q.StemID) == "" || strings.TrimSpace(q.CorrectAnswer) == "" {
-		return CMSQuestion{}, ErrBilingualRequired
-	}
-	// Fraction equivalence requires both answers to parse as numbers or fractions.
-	prob := mathengine.GeneratedProblem{
-		Question: mathengine.RenderedQuestion{
-			ID:        q.ID,
-			InputType: "single_numeric",
-			Locale:    "en",
-			Stem:      q.StemEN,
-		},
-		Solution: mathengine.WorkedSolution{
-			CorrectAnswers: map[string]string{"answer": strings.TrimSpace(q.CorrectAnswer)},
-		},
-		GradingStrategy: "fraction_equiv",
-	}
-	if !mathengine.Grade(prob, map[string]string{"answer": strings.TrimSpace(q.CorrectAnswer)}).IsCorrect {
-		return CMSQuestion{}, ErrBilingualRequired
-	}
-	q.Status = "PUBLISHED"
-	q.UpdatedAt = time.Now().UTC()
-	s.appendAuditLocked(actorID, "PUBLISH_QUESTION", "QUESTION", q.ID, fmt.Sprintf("Published bilingual question %s", q.Code))
-	return *q, nil
+	return published, nil
 }
 
 func (s *Service) PreviewGenerator(templateCode string, seed int64) (mathengine.RenderedQuestion, mathengine.RenderedQuestion, error) {
@@ -256,37 +403,65 @@ func (s *Service) PreviewGenerator(templateCode string, seed int64) (mathengine.
 }
 
 func (s *Service) ListFeedback() []FeedbackTicket {
+	out, _ := s.ListFeedbackContext(context.Background())
+	return out
+}
+
+func (s *Service) ListFeedbackContext(ctx context.Context) ([]FeedbackTicket, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.hydrateLocked(ctx); err != nil {
+		return nil, err
+	}
 	out := make([]FeedbackTicket, 0, len(s.fbOrder))
 	for _, id := range s.fbOrder {
 		if f := s.feedback[id]; f != nil {
 			out = append(out, *f)
 		}
 	}
-	return out
+	return out, nil
 }
 
 func (s *Service) UpdateFeedbackStatus(actorID, id, status string) (FeedbackTicket, error) {
+	return s.UpdateFeedbackStatusContext(context.Background(), actorID, id, status)
+}
+
+func (s *Service) UpdateFeedbackStatusContext(ctx context.Context, actorID, id, status string) (FeedbackTicket, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	f, ok := s.feedback[id]
-	if !ok {
-		return FeedbackTicket{}, ErrFeedbackNotFound
+	var updated FeedbackTicket
+	err := s.mutateDurableLocked(ctx, func(work *Service) error {
+		f, ok := work.feedback[id]
+		if !ok {
+			return ErrFeedbackNotFound
+		}
+		st := strings.ToUpper(strings.TrimSpace(status))
+		if st != "OPEN" && st != "IN_REVIEW" && st != "RESOLVED" {
+			return ErrFeedbackStatus
+		}
+		f.Status = st
+		work.appendAuditLocked(actorID, "TRIAGE_FEEDBACK", "FEEDBACK", f.ID, fmt.Sprintf("Marked ticket %s as %s", f.ID, st))
+		updated = *f
+		return nil
+	})
+	if err != nil {
+		return FeedbackTicket{}, err
 	}
-	status = strings.ToUpper(strings.TrimSpace(status))
-	if status != "OPEN" && status != "IN_REVIEW" && status != "RESOLVED" {
-		return FeedbackTicket{}, ErrFeedbackStatus
-	}
-	f.Status = status
-	s.appendAuditLocked(actorID, "TRIAGE_FEEDBACK", "FEEDBACK", f.ID, fmt.Sprintf("Marked ticket %s as %s", f.ID, status))
-	return *f, nil
+	return updated, nil
 }
 
 func (s *Service) ListAuditLogs() []AuditLogEntry {
+	out, _ := s.ListAuditLogsContext(context.Background())
+	return out
+}
+
+func (s *Service) ListAuditLogsContext(ctx context.Context) ([]AuditLogEntry, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]AuditLogEntry(nil), s.auditLogs...)
+	if err := s.hydrateLocked(ctx); err != nil {
+		return nil, err
+	}
+	return append([]AuditLogEntry(nil), s.auditLogs...), nil
 }
 
 // --- Huma HTTP Handler ---
@@ -359,10 +534,22 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				allTpls = append(allTpls, CMSTemplate{Code: tpl.Code, Grade: tpl.Grade, SkillCode: tpl.SkillCode})
 			}
 		}
-		out.Body.Questions = h.svc.ListQuestions()
+		questions, err := h.svc.ListQuestionsContext(ctx)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load cms questions")
+		}
+		feedback, err := h.svc.ListFeedbackContext(ctx)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load cms feedback")
+		}
+		auditLogs, err := h.svc.ListAuditLogsContext(ctx)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load cms audit logs")
+		}
+		out.Body.Questions = questions
 		out.Body.Templates = allTpls
-		out.Body.Feedback = h.svc.ListFeedback()
-		out.Body.AuditLogs = h.svc.ListAuditLogs()
+		out.Body.Feedback = feedback
+		out.Body.AuditLogs = auditLogs
 		return out, nil
 	})
 
@@ -385,12 +572,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		q := CMSQuestion{ID: d.ID, Code: d.Code, Grade: d.Grade, SkillCode: d.SkillCode, Difficulty: d.Difficulty,
 			StemEN: d.StemEN, StemID: d.StemID, HintEN: d.HintEN, HintID: d.HintID,
 			CorrectAnswer: d.CorrectAnswer, SolutionStepEN: d.SolutionStepEN, SolutionStepID: d.SolutionStepID}
-		saved, err := h.svc.SaveQuestion(actor, q)
+		saved, err := h.svc.SaveQuestionContext(ctx, actor, q)
 		if errors.Is(err, ErrDuplicateCode) {
 			return nil, huma.Error409Conflict(err.Error())
 		}
 		if err != nil {
-			return nil, err
+			return nil, huma.Error503ServiceUnavailable("unable to save cms question")
 		}
 		return &struct{ Body CMSQuestion }{Body: saved}, nil
 	})
@@ -409,12 +596,15 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		q, err := h.svc.PublishQuestion(actor, in.ID)
+		q, err := h.svc.PublishQuestionContext(ctx, actor, in.ID)
 		if err != nil {
 			if errors.Is(err, ErrBilingualRequired) {
 				return nil, huma.Error400BadRequest(err.Error())
 			}
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, ErrQuestionNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to publish cms question")
 		}
 		return &struct{ Body CMSQuestion }{Body: q}, nil
 	})
@@ -470,12 +660,15 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		f, err := h.svc.UpdateFeedbackStatus(actor, in.ID, in.Body.Status)
+		f, err := h.svc.UpdateFeedbackStatusContext(ctx, actor, in.ID, in.Body.Status)
 		if err != nil {
 			if errors.Is(err, ErrFeedbackStatus) {
 				return nil, huma.Error400BadRequest(err.Error())
 			}
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, ErrFeedbackNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to update feedback ticket")
 		}
 		return &struct{ Body FeedbackTicket }{Body: f}, nil
 	})

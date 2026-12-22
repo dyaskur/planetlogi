@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 type pgExecutor interface {
@@ -74,25 +76,7 @@ type pgSessionPayload struct {
 	CompletionBonusAward bool            `json:"completionBonusAward"`
 }
 
-func isUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < 36; i++ {
-		c := s[i]
-		switch i {
-		case 8, 13, 18, 23:
-			if c != '-' {
-				return false
-			}
-		default:
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-				return false
-			}
-		}
-	}
-	return true
-}
+func isUUID(s string) bool { return reqguard.IsUUID(s) }
 
 func (s *Service) subjectIDPG(ctx context.Context) (string, error) {
 	if s.subjectID != "" {

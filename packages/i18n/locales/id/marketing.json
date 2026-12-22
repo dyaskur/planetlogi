@@ -7,6 +7,7 @@
     "ctaPricing": "Lihat Paket (IDR & USD)",
     "demoTitle": "Coba Misi Matematika Langsung (Tanpa Login!)",
     "demoStem": "Kapten Raka mengumpulkan 3/4 kg kristal bintang di Planet Tunas dan 1/4 kg lagi di Orbit Bulan. Berapa kg total kristal yang dimiliki Raka?",
+    "demoInputLabel": "Jawabanmu",
     "demoPlaceholder": "Ketik jawabanmu (cth. 1)",
     "demoCheck": "Periksa Jawaban",
     "demoCorrect": "Tepat sekali! 3/4 + 1/4 = 4/4 = 1 kg! Siap meluncurkan Orbit Harianmu?",

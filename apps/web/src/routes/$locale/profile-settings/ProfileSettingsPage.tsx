@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
@@ -94,8 +94,12 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold text-white">⚙️ {t("portals:profile.title")}</h1>
-        <Link to="/$locale/parent" params={{ locale }}>
-          <GalaxyButton variant="gold">{t("portals:profile.openParentPortal")} →</GalaxyButton>
+        <Link
+          to="/$locale/parent"
+          params={{ locale }}
+          className={galaxyButtonClass("gold")}
+        >
+          {t("portals:profile.openParentPortal")} →
         </Link>
       </div>
 

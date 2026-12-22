@@ -24,6 +24,9 @@
     "editProfile": "Edit Profile",
     "settings": "Settings",
     "mySubscription": "My Subscription",
+    "parentPortal": "Parent Portal",
+    "teacherPortal": "Teacher Portal",
+    "adminCms": "Admin CMS",
     "help": "Help",
     "logout": "Logout",
     "primaryNav": "Primary navigation"
@@ -56,7 +59,8 @@
   "language": {
     "label": "Language",
     "en": "English",
-    "id": "Bahasa Indonesia"
+    "id": "Bahasa Indonesia",
+    "switchTo": "{{code}} — Switch language to {{lang}}"
   },
   "pwa": {
     "offlineTitle": "You are flying offline!",
@@ -68,7 +72,8 @@
     "level": "Lvl {{level}}",
     "loading": "Preparing launchpad...",
     "comingInPhase": "Arriving in Phase {{phase}}",
-    "retry": "Try again"
+    "retry": "Try again",
+    "close": "Close"
   },
   "a11y": {
     "stars": "{{stars}} of 3 stars",

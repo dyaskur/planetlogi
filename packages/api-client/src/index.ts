@@ -1299,9 +1299,10 @@ export function createApiClient(baseUrl: string) {
         { method: "POST", body: JSON.stringify({ csvContent }) }
       );
     },
-    getTeacherClassHeatmap(classId: string) {
+    getTeacherClassHeatmap(classId: string, locale?: string) {
+      const qs = locale ? `?locale=${encodeURIComponent(locale)}` : "";
       return request<{ cells: TopicHeatmapCell[]; assignments: BulkAssignmentRecord[] }>(
-        `/api/v1/teacher/classes/${encodeURIComponent(classId)}/heatmap`
+        `/api/v1/teacher/classes/${encodeURIComponent(classId)}/heatmap${qs}`
       );
     },
     createTeacherBulkAssignment(

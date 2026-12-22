@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -42,7 +43,7 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := seedCore(ctx, pool, logger); err != nil {
+	if err := seedCore(ctx, pool, cfg, logger); err != nil {
 		logger.Error("seed failed", "error", err)
 		os.Exit(1)
 	}
@@ -67,7 +68,7 @@ func resolveContentFile(rel string) (string, bool) {
 	return "", false
 }
 
-func seedCore(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) error {
+func seedCore(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) error {
 	// 1. Seed multi-subject catalog (only Math active at launch)
 	subjects := []struct {
 		code   string
@@ -149,6 +150,30 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) erro
 	`, string(hash)).Scan(&parentID)
 	if err != nil {
 		return fmt.Errorf("seed parent: %w", err)
+	}
+
+	// Seed demo Teacher & Admin accounts ONLY when explicitly opted in via
+	// SEED_DEMO_STAFF=true in a non-production environment (defaults off).
+	if os.Getenv("SEED_DEMO_STAFF") == "true" && !strings.EqualFold(cfg.AppEnv, "production") {
+		const (
+			demoTeacherUUID = "00000000-0000-0000-0000-000000000010"
+			demoAdminUUID   = "00000000-0000-0000-0000-000000000020"
+		)
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO user_accounts (id, role, email, display_name, password_hash, otp_enabled, preferred_locale, timezone)
+			VALUES ($1::uuid, 'TEACHER', 'teacher@planetlogi.local', 'Ibu Sari Wijaya', $2, FALSE, 'id', 'Asia/Jakarta')
+			ON CONFLICT (LOWER(email)) WHERE email IS NOT NULL DO UPDATE SET display_name = EXCLUDED.display_name
+		`, demoTeacherUUID, string(hash)); err != nil {
+			return fmt.Errorf("seed teacher: %w", err)
+		}
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO user_accounts (id, role, email, display_name, password_hash, otp_enabled, preferred_locale, timezone)
+			VALUES ($1::uuid, 'ADMIN', 'admin@planetlogi.local', 'Admin Galaksi', $2, FALSE, 'en', 'Asia/Jakarta')
+			ON CONFLICT (LOWER(email)) WHERE email IS NOT NULL DO UPDATE SET display_name = EXCLUDED.display_name
+		`, demoAdminUUID, string(hash)); err != nil {
+			return fmt.Errorf("seed admin: %w", err)
+		}
+		logger.Info("seeded non-production demo teacher and admin accounts")
 	}
 
 	var studentID string
