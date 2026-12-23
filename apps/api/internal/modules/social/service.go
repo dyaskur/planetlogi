@@ -519,55 +519,6 @@ func (s *Service) loadCrewDoc(ctx context.Context, code string) (bool, error) {
 	return true, nil
 }
 
-// persistNewCrew writes a freshly created crew roster and the student's
-// membership pointer durably. Caller must hold s.mu.
-func (s *Service) persistNewCrew(ctx context.Context, studentID string, crew *crewInternal) error {
-	if s.store == nil {
-		return nil
-	}
-	if err := s.store.SaveShared(ctx, crewScope, crewKeyPrefix+crew.code, crewStateDoc{
-		Code:    crew.code,
-		Name:    crew.name,
-		Members: crew.members,
-	}); err != nil {
-		return err
-	}
-	return s.store.SaveShared(ctx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: crew.code})
-}
-
-// removeMemberDurable removes the student from the durable crew roster under a
-// row lock. When the durable document does not exist yet (for example the
-// in-memory demo seed crew), the in-memory snapshot seeds it. Caller must
-// hold s.mu.
-func (s *Service) removeMemberDurable(ctx context.Context, code, studentID string, base *crewInternal) error {
-	if s.store == nil {
-		return nil
-	}
-	b := crewStateDoc{}
-	if base != nil {
-		b = crewStateDoc{Code: base.code, Name: base.name, Members: append([]CrewMember(nil), base.members...)}
-	}
-	if err := s.store.SaveSharedMerged(ctx, crewScope, crewKeyPrefix+code, func(current []byte) (any, error) {
-		var doc crewStateDoc
-		_ = json.Unmarshal(current, &doc)
-		if doc.Code == "" {
-			doc = b
-		}
-		filtered := make([]CrewMember, 0, len(doc.Members))
-		for _, m := range doc.Members {
-			if m.StudentID != studentID {
-				filtered = append(filtered, m)
-			}
-		}
-		doc.Members = filtered
-		return doc, nil
-	}); err != nil {
-		return err
-	}
-	_, _ = s.loadCrewDoc(ctx, code)
-	return nil
-}
-
 func (s *Service) isDuelExpiredLocked(d *duelInternal) bool {
 	if d == nil {
 		return false
@@ -1508,6 +1459,10 @@ func (s *Service) GetOrCreateCrewE(ctx context.Context, studentID, displayName s
 			return buildCrewView(crew), nil
 		}
 	}
+	return s.createPersonalCrewLocked(ctx, studentID, displayName, grade)
+}
+
+func (s *Service) createPersonalCrewLocked(ctx context.Context, studentID, displayName string, grade int) (StarCrewView, error) {
 	if grade < 1 || grade > 6 {
 		grade = 1
 	}
@@ -1529,8 +1484,8 @@ func (s *Service) GetOrCreateCrewE(ctx context.Context, studentID, displayName s
 			},
 		},
 	}
-	if err := s.persistNewCrew(ctx, studentID, crew); err != nil {
-		return StarCrewView{}, err
+	if s.store != nil {
+		return s.moveCrewLocked(ctx, studentID, crew, crew.members[0], true)
 	}
 	s.crewsByCode[code] = crew
 	s.studentCrew[studentID] = code
@@ -1579,123 +1534,7 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 	}
 
 	if s.store != nil {
-		// Atomically commit target roster addition, old crew removal (if switching),
-		// and durable membership pointer update in ONE transaction so partial writes
-		// can never leave a student stuck in ErrAlreadyInCrew on retry.
-		oldCode := ""
-		var oldBase crewStateDoc
-		if prevCode, hadOld := s.studentCrew[studentID]; hadOld && prevCode != clean {
-			oldCode = prevCode
-			if oldCrew, exists := s.crewsByCode[oldCode]; exists && oldCrew != nil {
-				oldBase = crewStateDoc{
-					Code:    oldCrew.code,
-					Name:    oldCrew.name,
-					Members: append([]CrewMember(nil), oldCrew.members...),
-				}
-			}
-		}
-		targetBase := crewStateDoc{
-			Code:    target.code,
-			Name:    target.name,
-			Members: append([]CrewMember(nil), target.members...),
-		}
-
-		var committedTarget crewStateDoc
-		var committedOld *crewStateDoc
-
-		addTarget := func(tx pgx.Tx) error {
-			return s.store.SaveSharedMergedTx(ctx, tx, crewScope, crewKeyPrefix+clean, func(current []byte) (any, error) {
-				var doc crewStateDoc
-				_ = json.Unmarshal(current, &doc)
-				if doc.Code == "" {
-					doc = targetBase
-				}
-				present := false
-				for _, m := range doc.Members {
-					if m.StudentID == studentID {
-						present = true
-						break
-					}
-				}
-				if !present {
-					doc.Members = append(doc.Members, member)
-				}
-				committedTarget = doc
-				return doc, nil
-			})
-		}
-		removeOld := func(tx pgx.Tx) error {
-			if oldCode == "" {
-				return nil
-			}
-			return s.store.SaveSharedMergedTx(ctx, tx, crewScope, crewKeyPrefix+oldCode, func(current []byte) (any, error) {
-				var doc crewStateDoc
-				_ = json.Unmarshal(current, &doc)
-				if doc.Code == "" {
-					doc = oldBase
-				}
-				filtered := make([]CrewMember, 0, len(doc.Members))
-				for _, m := range doc.Members {
-					if m.StudentID != studentID {
-						filtered = append(filtered, m)
-					}
-				}
-				doc.Members = filtered
-				cp := doc
-				committedOld = &cp
-				return doc, nil
-			})
-		}
-
-		if err := s.store.RunInTx(ctx, func(tx pgx.Tx) error {
-			// Lock crew rows in deterministic lexicographical order to avoid deadlocks
-			// when two students switch crews in opposite directions concurrently.
-			if oldCode != "" && oldCode < clean {
-				if err := removeOld(tx); err != nil {
-					return err
-				}
-				if err := addTarget(tx); err != nil {
-					return err
-				}
-			} else {
-				if err := addTarget(tx); err != nil {
-					return err
-				}
-				if err := removeOld(tx); err != nil {
-					return err
-				}
-			}
-			return s.store.SaveSharedMergedTx(ctx, tx, crewScope, memberKeyPrefix+studentID, func(raw []byte) (any, error) {
-				var current crewMembershipDoc
-				if err := json.Unmarshal(raw, &current); err != nil {
-					return nil, err
-				}
-				if current.Code != oldCode {
-					return nil, errors.New("crew membership changed during join")
-				}
-				return crewMembershipDoc{Code: clean}, nil
-			})
-		}); err != nil {
-			return StarCrewView{}, err
-		}
-
-		// Install the exact committed documents into memory immediately so the
-		// response always reflects the post-join roster even without a separate reload.
-		updatedTarget := &crewInternal{
-			code:    committedTarget.Code,
-			name:    committedTarget.Name,
-			members: append([]CrewMember(nil), committedTarget.Members...),
-		}
-		s.crewsByCode[clean] = updatedTarget
-		if committedOld != nil && committedOld.Code != "" {
-			s.crewsByCode[oldCode] = &crewInternal{
-				code:    committedOld.Code,
-				name:    committedOld.Name,
-				members: append([]CrewMember(nil), committedOld.Members...),
-			}
-		}
-		s.studentCrew[studentID] = clean
-		return buildCrewView(updatedTarget), nil
+		return s.moveCrewLocked(ctx, studentID, target, member, false)
 	}
 
 	if oldCode, ok := s.studentCrew[studentID]; ok {
@@ -1714,6 +1553,137 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 	return buildCrewView(target), nil
 }
 
+// moveCrewLocked commits both rosters and the observed membership together.
+// The caller holds s.mu. A stale transition rolls back all roster changes.
+func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *crewInternal, member CrewMember, creating bool) (StarCrewView, error) {
+	clean := target.code
+	// Atomically commit target roster addition, old crew removal (if switching),
+	// and durable membership pointer update in ONE transaction so partial writes
+	// can never leave a student stuck in ErrAlreadyInCrew on retry.
+	observed := s.studentCrew[studentID]
+	oldCode := ""
+	var oldBase crewStateDoc
+	if observed != "" && observed != clean {
+		oldCode = observed
+		if oldCrew, exists := s.crewsByCode[oldCode]; exists && oldCrew != nil {
+			oldBase = crewStateDoc{
+				Code:    oldCrew.code,
+				Name:    oldCrew.name,
+				Members: append([]CrewMember(nil), oldCrew.members...),
+			}
+		}
+	}
+	targetBase := crewStateDoc{
+		Code:    target.code,
+		Name:    target.name,
+		Members: append([]CrewMember(nil), target.members...),
+	}
+
+	var committedTarget crewStateDoc
+	var committedOld *crewStateDoc
+
+	addTarget := func(tx pgx.Tx) error {
+		return s.store.SaveSharedMergedTx(ctx, tx, crewScope, crewKeyPrefix+clean, func(current []byte) (any, error) {
+			var doc crewStateDoc
+			if err := json.Unmarshal(current, &doc); err != nil {
+				return nil, err
+			}
+			if creating && doc.Code != "" {
+				return nil, errors.New("crew code already assigned")
+			}
+			if doc.Code == "" {
+				doc = targetBase
+			}
+			present := false
+			for _, m := range doc.Members {
+				if m.StudentID == studentID {
+					present = true
+					break
+				}
+			}
+			if !present {
+				doc.Members = append(doc.Members, member)
+			}
+			committedTarget = doc
+			return doc, nil
+		})
+	}
+	removeOld := func(tx pgx.Tx) error {
+		if oldCode == "" {
+			return nil
+		}
+		return s.store.SaveSharedMergedTx(ctx, tx, crewScope, crewKeyPrefix+oldCode, func(current []byte) (any, error) {
+			var doc crewStateDoc
+			if err := json.Unmarshal(current, &doc); err != nil {
+				return nil, err
+			}
+			if doc.Code == "" {
+				doc = oldBase
+			}
+			filtered := make([]CrewMember, 0, len(doc.Members))
+			for _, m := range doc.Members {
+				if m.StudentID != studentID {
+					filtered = append(filtered, m)
+				}
+			}
+			doc.Members = filtered
+			cp := doc
+			committedOld = &cp
+			return doc, nil
+		})
+	}
+
+	if err := s.store.RunInTx(ctx, func(tx pgx.Tx) error {
+		// Lock crew rows in deterministic lexicographical order to avoid deadlocks
+		// when two students switch crews in opposite directions concurrently.
+		if oldCode != "" && oldCode < clean {
+			if err := removeOld(tx); err != nil {
+				return err
+			}
+			if err := addTarget(tx); err != nil {
+				return err
+			}
+		} else {
+			if err := addTarget(tx); err != nil {
+				return err
+			}
+			if err := removeOld(tx); err != nil {
+				return err
+			}
+		}
+		return s.store.SaveSharedMergedTx(ctx, tx, crewScope, memberKeyPrefix+studentID, func(raw []byte) (any, error) {
+			var current crewMembershipDoc
+			if err := json.Unmarshal(raw, &current); err != nil {
+				return nil, err
+			}
+			if current.Code != observed {
+				return nil, errors.New("crew membership changed during update")
+			}
+			return crewMembershipDoc{Code: clean}, nil
+		})
+	}); err != nil {
+		return StarCrewView{}, err
+	}
+
+	// Install the exact committed documents into memory immediately so the
+	// response always reflects the post-join roster even without a separate reload.
+	updatedTarget := &crewInternal{
+		code:    committedTarget.Code,
+		name:    committedTarget.Name,
+		members: append([]CrewMember(nil), committedTarget.Members...),
+	}
+	s.crewsByCode[clean] = updatedTarget
+	if committedOld != nil && committedOld.Code != "" {
+		s.crewsByCode[oldCode] = &crewInternal{
+			code:    committedOld.Code,
+			name:    committedOld.Name,
+			members: append([]CrewMember(nil), committedOld.Members...),
+		}
+	}
+	s.studentCrew[studentID] = clean
+	return buildCrewView(updatedTarget), nil
+}
+
 func (s *Service) LeaveCrew(ctx context.Context, studentID, displayName string, grade int) StarCrewView {
 	view, _ := s.LeaveCrewE(ctx, studentID, displayName, grade)
 	return view
@@ -1721,35 +1691,24 @@ func (s *Service) LeaveCrew(ctx context.Context, studentID, displayName string, 
 
 func (s *Service) LeaveCrewE(ctx context.Context, studentID, displayName string, grade int) (StarCrewView, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := s.hydrateCrew(ctx, studentID); err != nil {
-		s.mu.Unlock()
 		return StarCrewView{}, err
 	}
-	if oldCode, ok := s.studentCrew[studentID]; ok {
-		if s.store != nil {
-			if oldCrew, exists := s.crewsByCode[oldCode]; exists {
-				if err := s.removeMemberDurable(ctx, oldCode, studentID, oldCrew); err != nil {
-					s.mu.Unlock()
-					return StarCrewView{}, err
-				}
-			}
-			if err := s.store.DeleteShared(ctx, crewScope, memberKeyPrefix+studentID); err != nil {
-				s.mu.Unlock()
-				return StarCrewView{}, err
-			}
-		} else if oldCrew, exists := s.crewsByCode[oldCode]; exists {
-			filtered := make([]CrewMember, 0, len(oldCrew.members))
-			for _, m := range oldCrew.members {
+	// A leave moves the student directly to a fresh personal crew. There is
+	// never a committed interval with a removed roster and a stale pointer.
+	if s.store == nil {
+		if old := s.crewsByCode[s.studentCrew[studentID]]; old != nil {
+			filtered := old.members[:0]
+			for _, m := range old.members {
 				if m.StudentID != studentID {
 					filtered = append(filtered, m)
 				}
 			}
-			oldCrew.members = filtered
+			old.members = filtered
 		}
-		delete(s.studentCrew, studentID)
 	}
-	s.mu.Unlock()
-	return s.GetOrCreateCrewE(ctx, studentID, displayName, grade)
+	return s.createPersonalCrewLocked(ctx, studentID, displayName, grade)
 }
 
 type Handler struct {

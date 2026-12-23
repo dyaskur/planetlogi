@@ -1619,3 +1619,63 @@ func TestConcurrentCrewJoinKeepsOneRosterPG(t *testing.T) {
 		t.Fatalf("found %d memberships", count)
 	}
 }
+
+func TestCrewRepairAndStaleLeavePG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	student := newSocialTestStudent(t, pool)
+	svc := NewServiceWithPG(pool, nil)
+	first, err := svc.GetOrCreateCrewE(ctx, student, "Test Pilot", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := svc.store.DeleteShared(ctx, crewScope, crewKeyPrefix+first.CrewCode); err != nil {
+			t.Error(err)
+		}
+	})
+	// A legacy leave removed the roster entry but left the pointer intact.
+	if err := svc.store.SaveShared(ctx, crewScope, crewKeyPrefix+first.CrewCode, crewStateDoc{Code: first.CrewCode, Name: first.Name}); err != nil {
+		t.Fatal(err)
+	}
+	repaired, err := svc.JoinCrew(ctx, student, "Test Pilot", 1, first.CrewCode)
+	if err != nil || len(repaired.Members) != 1 || repaired.Members[0].StudentID != student {
+		t.Fatalf("repair failed: %v", err)
+	}
+
+	// Pause a leave after hydration, then let another instance commit a join.
+	other := NewServiceWithPG(pool, nil)
+	target, err := other.GetOrCreateCrewE(ctx, newSocialTestStudent(t, pool), "Other Pilot", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.JoinCrew(ctx, student, "Test Pilot", 1, target.CrewCode); err != nil {
+		t.Fatal(err)
+	}
+	svc.mu.Lock()
+	_, err = svc.createPersonalCrewLocked(ctx, student, "Test Pilot", 1)
+	svc.mu.Unlock()
+	if err == nil {
+		t.Fatal("stale leave replaced a newer membership")
+	}
+	current, err := NewServiceWithPG(pool, nil).GetOrCreateCrewE(ctx, student, "Test Pilot", 1)
+	if err != nil || current.CrewCode != target.CrewCode || len(current.Members) != 2 {
+		t.Fatalf("committed join lost: %v", err)
+	}
+	left, err := other.LeaveCrewE(ctx, student, "Test Pilot", 1)
+	if err != nil || left.CrewCode == target.CrewCode || len(left.Members) != 1 {
+		t.Fatalf("fresh leave failed: %v", err)
+	}
+	var old crewStateDoc
+	if found, err := svc.store.LoadShared(ctx, crewScope, crewKeyPrefix+target.CrewCode, &old); err != nil || !found || len(old.Members) != 1 {
+		t.Fatalf("old roster after leave: %v", err)
+	}
+}

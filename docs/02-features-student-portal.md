@@ -220,6 +220,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
 
 ### 11.1 Star Duels — 1v1 Peer Challenge (`/star-duels`)
 - The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Unsubmitted answers remain in the current page only. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
+- After a failed submission, the player checks the refreshed lobby. A frozen grade offers only the save-result action. When grading rolled back, the student can edit the original answers and resubmit.
 - If the lobby cannot load, show a retry action and withhold launch controls until the server confirms the balance.
 - **Daily Energy Cap**: **3 energy cells per day** (prevents grinding; resets midnight user TZ).
 - **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules**.
@@ -230,6 +231,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
 - Awards **Star Points (SP)** based on duel score & win bonus (counted in Today's SP breakdown).
 
 ### 11.2 Star Crew — Best Friends Team (`/star-crew`)
+- Creating, joining or leaving a crew commits both rosters and the student membership in one transaction. A concurrent change cancels the stale request. Rejoining repairs an earlier incomplete leave when the membership still points to the same crew.
 - Each student receives a unique **9-digit Crew Code** to invite friends safely (no open chat, no public search by personal details).
 - Crew members pool weekly SP to compete on the weekly **Star Crew** leaderboard.
 

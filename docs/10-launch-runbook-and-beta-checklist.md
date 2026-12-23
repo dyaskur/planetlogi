@@ -31,6 +31,6 @@
    - Verify Prometheus `/metrics` scraping (`planetlogi-api` target `up == 1`), alert routing, and external `/metrics` denial are active.
 
 ## 3. Instant Rollback Procedure
-- **Frontend (Cloudflare Pages)**: One-click rollback to previous deployment hash in Cloudflare Pages Dashboard (`<15s` global edge propagation).
+- **Frontend (Cloudflare Pages)**. Deploy the compatible web build before reopening duel traffic. Roll back only to a build that supports `active`, `rewardPending`, `scoreUnavailable` and unavailable lobbies. Verify the retry flow and a 503 lobby with an empty cache. Older cached clients can show misleading scores or energy. Require a client refresh before resuming play if these checks fail.
 - **Backend (Go API on Coolify / VPS)**: Use a previous immutable image only if it supports the current transactional duel writes. Before rolling back across the cutover, block all duel routes and drain all writers again. Keep duel traffic disabled until compatible writers are restored and the cross-node check passes.
 - **Database**: A verified restore procedure is not yet available; do not use the current scripts as a production recovery guarantee.

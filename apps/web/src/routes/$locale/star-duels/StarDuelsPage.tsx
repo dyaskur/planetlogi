@@ -69,9 +69,9 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
       });
       return apiClient.submitDuel(duel.id, payload, locale);
     },
-    onError: () => {
+    onError: async () => {
       setErrMsg(t("duels.submitError"));
-      void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
+      await qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
     onSuccess: (done) => {
       setErrMsg(null);
@@ -117,6 +117,23 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
     );
   }
 
+  const pendingResult = activeDuel && lobbyQuery.data?.active?.find(
+    (duel) => duel.id === activeDuel.id && duel.rewardPending
+  );
+  if (pendingResult) {
+    return (
+      <GalaxyCard className="space-y-4">
+        {errMsg && <p role="alert">{errMsg}</p>}
+        <GalaxyButton disabled={submitMut.isPending} onClick={() => submitMut.mutate(pendingResult)}>
+          {t("duels.finishPending", { name: pendingResult.opponent.maskedName })}
+        </GalaxyButton>
+        <GalaxyButton variant="secondary" disabled={submitMut.isPending} onClick={() => setActiveDuel(null)}>
+          {t("duels.backToLobby")}
+        </GalaxyButton>
+      </GalaxyCard>
+    );
+  }
+
   // Active 5-Question Duel Player
   if (activeDuel?.questions) {
     return (
@@ -133,7 +150,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
           </GalaxyButton>
         </div>
 
-        <div className="space-y-3">
+        <fieldset disabled={submitMut.isPending} className="min-w-0 space-y-3">
           {activeDuel.questions.map((q, idx) => (
             <GalaxyCard key={q.id} className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
@@ -208,7 +225,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
               )}
             </GalaxyCard>
           ))}
-        </div>
+        </fieldset>
 
         {errMsg && <p role="alert" className="text-rose-200">{errMsg}</p>}
         <GalaxyButton onClick={() => submitMut.mutate(activeDuel)} disabled={submitMut.isPending}>
