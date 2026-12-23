@@ -1,14 +1,34 @@
 global:
   scrape_interval: 15s
+  scrape_timeout: 5s
   evaluation_interval: 15s
 
+rule_files:
+  - "alerts.yml"
+
 scrape_configs:
-  - job_name: "planetlogi-api-ha"
+  # Aligned with the `api` service in docker/docker-compose.prod.yml on the shared
+  # Docker bridge network (never expose /metrics through the public reverse proxy).
+  #
+  # Current target availability:
+  # - api:8080          -> AVAILABLE (GET /metrics, protected by observability.ProtectMetrics)
+  # - worker            -> NOT SCRAPED (asynq worker exposes no HTTP metrics endpoint yet)
+  # - postgres / redis  -> NOT SCRAPED (no exporters deployed yet; probed via GET /readyz)
+  - job_name: "planetlogi-api"
     metrics_path: /metrics
     static_configs:
       - targets:
-          - "api-node-1:8080"
-          - "api-node-2:8080"
+          - "api:8080"
         labels:
           service: "planetlogi-api"
           env: "production"
+    # Optional Bearer token when METRICS_BEARER_TOKEN is configured on the API service:
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/metrics_bearer_token
+    #
+    # Alternative target when Prometheus runs directly on the VPS host network:
+    # - targets: ["127.0.0.1:18080"]
+    #
+    # Planned Multi-VPS HA expansion (only after private VPC/VPN nodes exist):
+    # - targets: ["api-node-1:8080", "api-node-2:8080"]

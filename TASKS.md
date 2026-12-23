@@ -425,6 +425,8 @@
   - Removed persistent-mode memory copies and sanitized reward failures in internal/modules/social. Updated docs/05 and reconciled main handoffs. Go vet/build, PostgreSQL social race tests and scoped golangci-lint passed. Regenerated OpenAPI and TypeScript after integrating auth and Super Nova from main. No migration.
 
 ## Section 7 — Handoff & Activity Log
+- [x] **PR37-MERGE** Reconcile rollout instructions *(Owner: agent-be-review | Done: 2026-12-23T14:14Z)*
+  - Combined monitoring and duel writer cutover in docs/10. Go vet, build, four race-tested packages, schema regeneration checks, TS typechecks, 34 client and web tests and Vite build passed. No new configuration.
 
 - [x] **PR37-RETRY** Resume duels and reconcile lobby snapshots *(Owner: agent-be-review | Done: 2026-12-23T10:57Z)*
   - Updated social, StarDuelsPage, API client and EN/ID locales for active duels, consistent energy, duplicate rewards, classmate limits and concurrent joins. See docs/02, 05 and 10 for recovery and mandatory legacy writer drain. No migrations or new settings.
@@ -484,6 +486,10 @@
   - **Spec**: `docs/02-features-student-portal.md` §12.2
   - **Acceptance Criteria**: The PostgreSQL showcase test fails if seed-on-missing does not write its shared row; run only against a disposable isolated database.
   - **Handoff**: Assert the stored row exists and matches the seed before writing the distinct fixture. The targeted PostgreSQL test passed on a newly created disposable database, and customization `go test` and `go vet` passed. Singleton-key concurrency remains tracked in issue #15.
+
+
+- [x] **PR35-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:35Z)*
+  - Updated customization, AchievementBadgesPage, API schema/client and docs/02 + docs/05. Run go generate ./internal/modules/customization from apps/api after catalog edits. Go vet/build, scoped lint, PostgreSQL race tests, standalone calendar test, web lint/build, TS checks, unit tests and six EN/ID Chromium cases passed. No migration.
 
 - [!] **PR6-REVIEW-ROUND4-EASY** — Address the owner-approved easy PR #6 findings, excluding the pending ID-format decision. *(Owner: agent-pr6-fixer | Blocked: #10 requires coordinated crew lookup error handling and creation semantics; defer with #11 rather than swallow a read error.)*
   - **Depends On**: `P3-BE-03`, `P3-BE-04`, `P3-BE-05`
@@ -558,3 +564,6 @@
 | 2026-11-26T23:16Z | `agent-phase1` | `P1-ENG-01..P1-CNT-02` | `[x]` | Completed all 12 Phase 1 MVP tasks on branch `feat/p1-core-learning-mvp`: Go server-authoritative `mathengine` (24 deterministic bilingual G1–G6 procedural templates, dot/comma decimal & fraction equivalence grader, EN/ID TTS verbalizer), bilingual `content/curricula/` (6 tracks + HOTS 4 quadrants/9 heuristics) & `content/questions/` packs, Go APIs for Daily Orbit (`dailyorbit`: 10-Q tiered path, 4 tiers, 3x change question, 409 lock, skip, +5 AC bonus), Orbit Streak (`streak`: 5-correct milestone, Nova Pet, max-3 Cryo Shields midnight reconcile), Galaxy Training (`training`: 6 curricula, HOTS wheel, Proficiency % & High Score stars), Reports (`reports`), synced OpenAPI 3.1 → `@planetlogi/api-client`, 4 interactive on-screen Math Tools (`StarSketchpad`, `EquationPad`, `BarModelBuilder`, `ColumnOperationsGrid`), Unified `QuestionPlayer` (4 modes + TTS + SVG diagrams), and full Dashboard/Exp-Level/Daily Orbit/Streak/Training/HOTS/Reports UI in `en` & `id`. Verified: `go vet`, `go test -race` (all 9 packages), 3 Go binaries, `pnpm i18n:check` (6 namespaces), `typecheck`, `lint`, `vitest`, `vite build` + PWA all green. Phase 2 tasks unblocked. |
 | 2026-11-26T15:45Z | `agent-phase0` | `P0-01..P0-08` | `[x]` | Completed all 8 Phase 0 tasks: polyglot monorepo (`apps/web` Vite+React+TanStack Router+PWA for Cloudflare Pages, `apps/api` Go Chi/Huma+`asynq`+`/healthz`+`/readyz`+graceful shutdown, Docker/CI), multi-subject PostgreSQL 16 `goose` migration + seed CLI (`pilot1`/`planet123`), bilingual `@planetlogi/i18n` (`en`/`id` + CI parity script), `@planetlogi/ui` Galaxy Design System, Go Auth/RBAC/OTP module + OpenAPI→`@planetlogi/api-client`, atomic double-entry Economy Ledger + Timezone Operating-Window service, Login (Live SP feed) + Persistent App Shell, and Workbox PWA build (`dist/sw.js`, `manifest.webmanifest`, `_redirects`). Verified: `pnpm i18n:check`, `pnpm -r typecheck`, `pnpm -r lint`, `pnpm -r test`, `pnpm -r build`, `go vet ./...`, `go test -race ./...`, `pnpm api:gen` all green. Phase 1 tasks are now unblocked. |
 | 2026-11-26T07:45Z | `architect-planner` | `PLAN-INIT` | `[x]` | Created PlanetLogi A–Z Master Plan (`PLAN.md`), Multi-Agent Protocol (`AGENTS.md`), Task Board (`TASKS.md`), and modular specifications (`docs/01`–`09`). Ready for Phase 0 (`P0-01`) kickoff. |
+
+- [x] **PR36-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:32Z)*
+  - Updated internal/platform/observability, docs/08 and docs/10 for panic-safe response accounting, timeout isolation and proxy detection. Go vet/build, race tests (observability and server) and scoped golangci-lint passed. No configuration changes.

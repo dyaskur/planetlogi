@@ -1303,7 +1303,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     getDailyBadgesCalendar(month: string, locale: string) {
       return request<{ cards: DailyBadgeCard[] }>(
-        `/api/v1/badges/calendar?month=${encodeURIComponent(month)}&locale=${locale}`
+        `/api/v1/badges/calendar?${month ? `month=${encodeURIComponent(month)}&` : ""}locale=${locale}`
       );
     },
     recoverDailyBadge(date: string, locale: string) {

@@ -1,0 +1,62 @@
+groups:
+  - name: planetlogi-api-alerts
+    rules:
+      - alert: PlanetLogiAPIDown
+        expr: up{job="planetlogi-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: planetlogi-api
+        annotations:
+          summary: "PlanetLogi API target is unreachable"
+          description: "Prometheus failed to scrape {{ $labels.instance }} (/metrics) for at least 1 minute."
+
+      - alert: PlanetLogiHigh5xxErrorRate
+        expr: (sum(rate(planetlogi_http_errors_total{job="planetlogi-api"}[5m])) / clamp_min(sum(rate(planetlogi_http_requests_total{job="planetlogi-api"}[5m])), 1e-9)) > 0.01 and sum(increase(planetlogi_http_errors_total{job="planetlogi-api"}[5m])) >= 5
+        for: 5m
+        labels:
+          severity: critical
+          service: planetlogi-api
+        annotations:
+          summary: "PlanetLogi API 5xx error ratio above 1%"
+          description: "Over the last 5 minutes, more than 1% of HTTP requests returned 5xx (with at least 5 errors)."
+
+      - alert: PlanetLogiHighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(planetlogi_http_request_duration_seconds_bucket{job="planetlogi-api"}[5m]))) > 0.25 and sum(rate(planetlogi_http_request_duration_seconds_count{job="planetlogi-api"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: planetlogi-api
+        annotations:
+          summary: "PlanetLogi API P95 latency above 250ms"
+          description: "HTTP P95 request duration has exceeded 250ms over the last 5 minutes."
+
+      - alert: PlanetLogiHTTPPanicsDetected
+        expr: increase(planetlogi_http_panics_total{job="planetlogi-api"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: planetlogi-api
+        annotations:
+          summary: "PlanetLogi API HTTP handler panic detected"
+          description: "One or more HTTP handler panics were recorded on {{ $labels.instance }} in the last 5 minutes."
+
+      - alert: PlanetLogiHTTPTimeoutsSpike
+        expr: increase(planetlogi_http_timeouts_total{job="planetlogi-api"}[5m]) >= 5
+        for: 2m
+        labels:
+          severity: warning
+          service: planetlogi-api
+        annotations:
+          summary: "PlanetLogi API request timeouts spiking"
+          description: "At least 5 HTTP requests exceeded the server timeout deadline in the last 5 minutes."
+
+      - alert: PlanetLogiAPIRestarted
+        expr: planetlogi_uptime_seconds{job="planetlogi-api"} < 300 and max_over_time(planetlogi_uptime_seconds{job="planetlogi-api"}[15m]) > 300
+        for: 0m
+        labels:
+          severity: warning
+          service: planetlogi-api
+        annotations:
+          summary: "PlanetLogi API process restarted"
+          description: "Uptime on {{ $labels.instance }} dropped below 300s after previously running longer than 300s."
