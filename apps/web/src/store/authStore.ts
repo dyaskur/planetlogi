@@ -13,7 +13,8 @@ export const apiClient = createApiClient(API_BASE, {
   captureSessionToken: () => authEpoch,
   canRefresh: () => {
     if (logoutInFlight > 0) return false;
-    const { user, hydrated } = useAuthStore.getState();
+    const { user, hydrated, logoutError } = useAuthStore.getState();
+    if (logoutError) return false;
     return user !== null || !hydrated;
   },
   onSessionRefreshed: (user, token) => {
@@ -33,13 +34,15 @@ interface AuthState {
   hydrated: boolean;
   hydrationError: boolean;
   sessionExpired: boolean;
+  logoutError: boolean;
   setUser: (user: Principal | null) => void;
   syncRefreshedUser: (user: Principal, capturedToken?: number) => void;
   markSessionExpired: (capturedToken?: number) => void;
   openLoginModal: () => void;
   dismissSessionExpired: () => void;
+  clearLogoutError: () => void;
   hydrate: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => Promise<boolean>;
 }
 
 let sessionGeneration = 0;
@@ -74,6 +77,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hydrated: false,
   hydrationError: false,
   sessionExpired: false,
+  logoutError: false,
   setUser: (user) => {
     sessionGeneration += 1;
     authEpoch += 1;
@@ -81,7 +85,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       loginGeneration += 1;
     }
     clearIfAccountChanged(get().user, user);
-    set({ user, hydrated: true, hydrationError: false, sessionExpired: false });
+    set({
+      user,
+      hydrated: true,
+      hydrationError: false,
+      sessionExpired: false,
+      logoutError: false,
+    });
   },
   syncRefreshedUser: (user, capturedToken) => {
     if (logoutInFlight > 0) return;
@@ -111,6 +121,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
   dismissSessionExpired: () => {
     set({ sessionExpired: false });
+  },
+  clearLogoutError: () => {
+    set({ logoutError: false });
   },
   hydrate: async () => {
     const gen = ++sessionGeneration;
@@ -163,19 +176,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     sessionGeneration += 1;
     authEpoch += 1;
     logoutInFlight += 1;
-    set({ sessionExpired: false });
+    set({ logoutError: false });
+    let succeeded = false;
     try {
       await apiClient.logout();
+      succeeded = true;
     } catch {
-      // Clear local session even if offline
+      // Fail closed: keep local session intact and surface the error so the user
+      // can retry server-side session revocation once the backend/Redis recovers.
     } finally {
       logoutInFlight = Math.max(0, logoutInFlight - 1);
+      if (startLoginGen === loginGeneration) {
+        sessionGeneration += 1;
+        authEpoch += 1;
+      }
     }
-    if (startLoginGen === loginGeneration) {
-      sessionGeneration += 1;
-      authEpoch += 1;
-      queryClient.clear();
-      set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });
+    if (startLoginGen !== loginGeneration) {
+      return false;
     }
+    if (!succeeded) {
+      set({ logoutError: true });
+      return false;
+    }
+    queryClient.clear();
+    set({
+      user: null,
+      hydrated: true,
+      hydrationError: false,
+      sessionExpired: false,
+      logoutError: false,
+    });
+    return true;
   },
 }));

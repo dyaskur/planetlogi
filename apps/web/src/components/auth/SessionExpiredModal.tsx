@@ -28,6 +28,7 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const identifierInputRef = useRef<HTMLInputElement | null>(null);
@@ -188,11 +189,21 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   }
 
   async function handleGoToLogin() {
+    if (submitting || loggingOut) return;
     setErrorMsg(null);
     setPassword("");
+    setLoggingOut(true);
     shouldRestoreFocusRef.current = false;
-    await logout();
-    void navigate({ to: "/$locale/login", params: { locale } });
+    try {
+      const ok = await logout();
+      if (ok) {
+        void navigate({ to: "/$locale/login", params: { locale } });
+      } else {
+        setErrorMsg(t("auth:errorLogoutFailed"));
+      }
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -294,12 +305,12 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
             <GalaxyButton
               type="button"
               variant="secondary"
-              disabled={submitting}
+              disabled={submitting || loggingOut}
               onClick={handleGoToLogin}
             >
-              {t("auth:sessionExpiredGoToLogin")}
+              {loggingOut ? t("auth:loggingOut") : t("auth:sessionExpiredGoToLogin")}
             </GalaxyButton>
-            <GalaxyButton type="submit" disabled={submitting}>
+            <GalaxyButton type="submit" disabled={submitting || loggingOut}>
               {submitting ? t("auth:signingIn") : t("auth:sessionExpiredSubmit")}
             </GalaxyButton>
           </div>

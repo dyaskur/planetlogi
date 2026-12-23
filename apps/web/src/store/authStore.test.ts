@@ -19,6 +19,7 @@ describe("useAuthStore session resilience", () => {
       hydrated: false,
       hydrationError: false,
       sessionExpired: false,
+      logoutError: false,
     });
   });
 
@@ -250,7 +251,7 @@ describe("useAuthStore session resilience", () => {
     expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
 
-  it("does not run hydrate fallback refresh or restore user after offline logout", async () => {
+  it("does not run hydrate fallback refresh after failed logout and preserves session until retry succeeds", async () => {
     useAuthStore.getState().setUser(demoStudent);
     let rejectMe!: (err: unknown) => void;
     const refreshSpy = vi.spyOn(apiClient, "refresh").mockResolvedValue({ user: demoStudent });
@@ -260,14 +261,25 @@ describe("useAuthStore session resilience", () => {
           rejectMe = reject;
         })
     );
-    vi.spyOn(apiClient, "logout").mockRejectedValue(new TypeError("Offline"));
+    const logoutSpy = vi
+      .spyOn(apiClient, "logout")
+      .mockRejectedValueOnce(new TypeError("Offline"))
+      .mockResolvedValueOnce({ ok: true });
 
     const hydratePromise = useAuthStore.getState().hydrate();
-    await useAuthStore.getState().logout();
+    const firstLogout = await useAuthStore.getState().logout();
     rejectMe(new ApiError(401, "expired"));
     await hydratePromise;
 
+    expect(firstLogout).toBe(false);
     expect(refreshSpy).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().logoutError).toBe(true);
+    expect(useAuthStore.getState().user?.id).toBe("stu-1");
+
+    const retryLogout = await useAuthStore.getState().logout();
+    expect(retryLogout).toBe(true);
+    expect(logoutSpy).toHaveBeenCalledTimes(2);
+    expect(useAuthStore.getState().logoutError).toBe(false);
     expect(useAuthStore.getState().user).toBeNull();
   });
 
@@ -307,31 +319,55 @@ describe("useAuthStore session resilience", () => {
     expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
 
-  it("invalidates refreshes started while logout is pending even if logout fails offline", async () => {
+  it("invalidates delayed protected-request refresh started while logout is pending", async () => {
     useAuthStore.getState().setUser(demoStudent);
-    let resolveLogout!: () => void;
-    let rejectLogout!: (err: unknown) => void;
-    vi.spyOn(apiClient, "logout").mockImplementation(
-      () =>
-        new Promise<{ ok: boolean }>((resolve, reject) => {
-          resolveLogout = () => resolve({ ok: true });
-          rejectLogout = reject;
-        })
-    );
-    void resolveLogout;
+    let resolveLogout!: (res: Response) => void;
+    let resolveStreak!: (res: Response) => void;
+    let refreshCalls = 0;
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/logout")) {
+        return new Promise<Response>((resolve) => {
+          resolveLogout = resolve;
+        });
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return Promise.resolve(
+          new Response(JSON.stringify({ user: demoStudent }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      return new Promise<Response>((resolve) => {
+        resolveStreak = resolve;
+      });
+    });
 
     const logoutPromise = useAuthStore.getState().logout();
-    // Simulate a refresh callback arriving from a request started while logout was pending
-    useAuthStore.getState().syncRefreshedUser(demoStudent);
-    expect(useAuthStore.getState().user?.id).toBe("stu-1"); // still blocked by logoutInFlight
+    // Start a protected request WHILE logout is in flight so it captures the mid-logout authEpoch.
+    const delayedReq = apiClient.getStreakStatus().catch((e) => e);
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
 
-    rejectLogout(new TypeError("Offline"));
-    await logoutPromise;
+    resolveLogout(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    const ok = await logoutPromise;
+    expect(ok).toBe(true);
+    expect(useAuthStore.getState().user).toBeNull();
 
+    // Now the delayed protected request fails with 401 — authEpoch was bumped on logout finish.
+    resolveStreak(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }));
+    await delayedReq;
+
+    expect(refreshCalls).toBe(0);
     expect(useAuthStore.getState().user).toBeNull();
-    // Even if a pre-clear token arrives after logout finished, it is rejected
-    useAuthStore.getState().syncRefreshedUser(demoStudent, 0);
-    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
 
   it("aborts in-flight refresh when logout() or login() is called", async () => {
@@ -431,6 +467,60 @@ describe("useAuthStore session resilience", () => {
       sessionExpired: false,
     });
     expect(refreshCalls).toBe(0);
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("fails closed on 503 logout revocation failure, blocks refresh, and completes on retry after recovery", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let logoutAttempts = 0;
+    let refreshCalls = 0;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/logout")) {
+        logoutAttempts += 1;
+        if (logoutAttempts === 1) {
+          return new Response(
+            JSON.stringify({ detail: "unable to revoke session; please try again" }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return new Response(JSON.stringify({ user: demoStudent }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/daily-orbit/today")) {
+        return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    const firstAttempt = await useAuthStore.getState().logout();
+    expect(firstAttempt).toBe(false);
+    expect(useAuthStore.getState().user?.id).toBe("stu-1");
+    expect(useAuthStore.getState().logoutError).toBe(true);
+
+    // Background refresh stays blocked while logout revocation has failed.
+    await expect(apiClient.getDailyOrbitToday("en", 1)).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(refreshCalls).toBe(0);
+
+    // Once Redis recovers, retry completes logout and clears local state.
+    const retryAttempt = await useAuthStore.getState().logout();
+    expect(retryAttempt).toBe(true);
+    expect(logoutAttempts).toBe(2);
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().logoutError).toBe(false);
     expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
 });

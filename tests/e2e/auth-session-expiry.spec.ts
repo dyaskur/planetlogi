@@ -485,3 +485,71 @@ test("multi-part Daily Orbit restores focus to the second answer field after sam
   await expect(secondInput).toHaveValue("7");
   await expect(secondInput).toBeFocused();
 });
+
+test("logout 503 preserves session and real cookies until Redis recovers and retry succeeds", async ({
+  page,
+  baseURL,
+}) => {
+  const accountA = { ...MOCK_STUDENT, preferredLocale: "en" as const };
+  let logoutAttempts = 0;
+
+  await page.context().addCookies([
+    {
+      name: "pl_access",
+      value: "token-A",
+      url: baseURL ?? "http://localhost:5173",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const cookieHeader = (await route.request().headerValue("cookie")) ?? "";
+    if (cookieHeader.includes("pl_access=token-A")) {
+      return route.fulfill({ json: { user: accountA } });
+    }
+    return route.fulfill({ status: 401, json: { detail: "unauthenticated" } });
+  });
+  await page.route("**/api/v1/notifications**", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/v1/bonus-gift", (route) =>
+    route.fulfill({ json: { claimed: true, rewardAc: 2 } })
+  );
+  await page.route("**/api/v1/daily-orbit/today**", (route) =>
+    route.fulfill({ json: makeDailyOrbitSession("en", false) })
+  );
+  await page.route("**/api/v1/auth/live-feed", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/v1/auth/logout", (route) => {
+    logoutAttempts += 1;
+    if (logoutAttempts === 1) {
+      return route.fulfill({
+        status: 503,
+        json: { detail: "unable to revoke session; please try again" },
+      });
+    }
+    return route.fulfill({
+      json: { ok: true },
+      headers: { "Set-Cookie": "pl_access=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" },
+    });
+  });
+
+  await page.goto("/en/daily-orbit");
+  await page.locator("header button").filter({ hasText: "R" }).click();
+  await page.getByRole("button", { name: "Logout" }).click();
+
+  // First logout fails closed with 503: stays on page, shows retry alert, keeps cookie intact.
+  await expect(page).toHaveURL(/\/en\/daily-orbit$/);
+  await expect(page.getByRole("alert")).toContainText("Could not sign out safely");
+  const retryBtn = page.getByRole("button", { name: "Retry Logout" });
+  await expect(retryBtn).toBeVisible();
+
+  const cookiesBeforeRetry = await page.context().cookies();
+  expect(cookiesBeforeRetry.find((c) => c.name === "pl_access")?.value).toBe("token-A");
+
+  // Redis recovers -> retry succeeds, clears cookie, and navigates to login.
+  await retryBtn.click();
+  await expect(page).toHaveURL(/\/en\/login$/);
+  expect(logoutAttempts).toBe(2);
+
+  const cookiesAfterRetry = await page.context().cookies();
+  expect(cookiesAfterRetry.find((c) => c.name === "pl_access" && c.value)).toBeUndefined();
+});
