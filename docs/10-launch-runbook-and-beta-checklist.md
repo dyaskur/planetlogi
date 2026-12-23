@@ -18,7 +18,7 @@
 - [ ] **Security & Privacy Audit (`P5-QA-01`)**: Verify security controls and implement cross-store data export and erasure.
 - [ ] **Feature-First Policy**: Keep `BILLING_ENABLED=false`; payment endpoints are disabled and gateway keys alone are insufficient to enable billing safely.
 - [ ] **HA Failover & Load Balancing**: Verify deployment topology, health checks and failover.
-- [ ] **Backups & DR (`P5-INFRA-01`)**: Implement and test authenticated backup integrity, safe storage, and restore before relying on these scripts.
+- [ ] **Backups & DR (`P5-INFRA-01`)**: Authenticated backup/restore scripts ([`scripts/ops/backup-postgres.sh`](../scripts/ops/backup-postgres.sh), [`scripts/ops/restore-postgres.sh`](../scripts/ops/restore-postgres.sh)) and automated staged PostgreSQL 16 drill ([`tests/ops/run-all.sh`](../tests/ops/run-all.sh)) are implemented and verified (see Section 4). **Still required before live launch**: provision production KMS/key rotation, live off-host object storage credentials with lifecycle/Object Lock, scheduled production backup jobs with failure alerting, and confirm `pg_dump`/`psql` major version parity with the production PostgreSQL container.
 
 ## 2. Staged Beta Rollout Plan
 1. **Stage 1 — Staging Soak (48h)**: Run `tests/load/peak-daily-orbit.k6.js` targeting P95 `<250ms` and `<1%` error rate; inspect Grafana dashboard (`docker/monitoring/grafana-dashboard.json`) using the monitoring overlay (`docker/monitoring/docker-compose.monitoring.yml`).
@@ -33,4 +33,63 @@
 ## 3. Instant Rollback Procedure
 - **Frontend (Cloudflare Pages)**. Deploy the compatible web build before reopening duel traffic. Roll back only to a build that supports `active`, `rewardPending`, `scoreUnavailable` and unavailable lobbies. Verify the retry flow and a 503 lobby with an empty cache. Older cached clients can show misleading scores or energy. Require a client refresh before resuming play if these checks fail.
 - **Backend (Go API on Coolify / VPS)**: Use a previous immutable image only if it supports the current transactional duel writes. Before rolling back across the cutover, block all duel routes and drain all writers again. Keep duel traffic disabled until compatible writers are restored and the cross-node check passes.
-- **Database**: A verified restore procedure is not yet available; do not use the current scripts as a production recovery guarantee.
+- **Database**: Follow Section 4 (`scripts/ops/restore-postgres.sh`) to verify and restore into an isolated target database (`CREATE_ISOLATED_TARGET=1`) before cutting traffic over. Live production off-host backup schedules and KMS key custody remain unverified pre-launch items; do not claim live production recoverability until scheduled off-host restores are exercised in production.
+
+## 4. PostgreSQL Backup & Disaster Recovery Procedure (`scripts/ops/`)
+
+### Usage — Encrypted Off-Host Backup
+```bash
+# Preferred: pass encryption key via a mode 0600 file (never inline CLI args).
+BACKUP_ENCRYPTION_KEY_FILE=/etc/planetlogi/backup.key \
+DATABASE_URL="postgres://backup_role@db:5432/planetlogi?sslmode=require" \
+BACKUP_DIR=/var/backups/planetlogi \
+BACKUP_OFFHOST_TARGET="s3://planetlogi-dr/postgres" \
+BACKUP_S3_ENDPOINT_URL="https://<account-id>.r2.cloudflarestorage.com" \
+BACKUP_RETENTION_DAYS=14 \
+BACKUP_RETENTION_MIN_KEEP=3 \
+./scripts/ops/backup-postgres.sh
+```
+- **Key requirements**: Set **either** `BACKUP_ENCRYPTION_KEY_FILE` (preferred, regular readable file with mode `0600` or stricter) **or** `BACKUP_ENCRYPTION_KEY` (not both). Empty, short (`<32` chars), low-distinct (`<8` distinct chars), multi-line/control-character, and placeholder keys are rejected before connecting to PostgreSQL.
+- **Off-host modes (`BACKUP_OFFHOST_MODE`)**:
+  - `required` (default): requires `BACKUP_OFFHOST_TARGET` (`s3://<bucket>/<prefix>`, `rclone:<remote>:<path>`, `dir:<absolute-path>`, or `hook:<absolute-executable-path>`) and fails closed before dumping if unconfigured or missing required tooling/permissions.
+  - `dry-run`: requires and validates `BACKUP_OFFHOST_TARGET`, prints the planned upload action, and warns explicitly that the archive is **local only**.
+  - `local-only`: explicitly opts out of replication with a warning.
+- **Retention**: Runs only after backup and off-host transfer succeed. Prunes archives older than `BACKUP_RETENTION_DAYS` (and beyond optional `BACKUP_RETENTION_COUNT`) while always preserving the newly created archive and at least `BACKUP_RETENTION_MIN_KEEP` newest archives (plus mirroring retention on `dir:` off-host targets).
+
+### Usage — Safe Isolated Restore
+```bash
+BACKUP_ENCRYPTION_KEY_FILE=/etc/planetlogi/backup.key \
+TARGET_DATABASE_URL="postgres://restore_role@db:5432/planetlogi_dr_isolated?sslmode=require" \
+EXPECTED_TARGET_DB=planetlogi_dr_isolated \
+CREATE_ISOLATED_TARGET=1 \
+./scripts/ops/restore-postgres.sh /path/to/planetlogi-YYYYMMDDTHHMMSSZ.sql.gz.enc
+```
+- Restoring into an existing **non-empty** database is refused unless `CONFIRM_DESTRUCTIVE_RESTORE="DESTROY:${EXPECTED_TARGET_DB}"` is set explicitly. System databases (`postgres`, `template0`, `template1`) and URL/expected-DB mismatches are always refused.
+- Legacy `ALLOW_UNVERIFIED_BACKUP=1` is rejected unconditionally (HMAC-SHA256 authentication cannot be bypassed). Set `ALLOW_MISSING_CHECKSUM=1` only if the optional unkeyed `.sha256` transport sidecar is absent; mandatory Encrypt-then-MAC verification still executes before decryption or database access.
+
+### Security & Integrity Controls
+- **Authenticated envelope (`PLANETLOGI-PG-BACKUP-V2`)**: Streams `pg_dump --no-owner --no-acl | gzip -9 | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256` (zero plaintext SQL on disk), then computes an RFC 2104 **HMAC-SHA256** tag over the canonical header and ciphertext using a domain-separated PBKDF2-HMAC-SHA256 key (`planetlogi-pgbackup-v2:mac:...` vs `:enc:...`).
+- **Transport checksum (`.sha256`)**: Verified strictly against the explicitly selected archive basename; never invokes `sha256sum -c` and rejects producer-supplied paths (`/`/`\`/`..`) or filename mismatches. Unkeyed `.sha256` is treated strictly as a transport check, never a security guarantee.
+- **Credential & temp-file hygiene**: Strips passwords from URL userinfo and `?password=` query parameters into a mode `0600` `PGPASSFILE` (never in process `argv`); unsets `PGPASSWORD`, `BACKUP_ENCRYPTION_KEY`, and `BACKUP_ENCRYPTION_KEY_FILE` for `pg_dump`, `psql`, and off-host hooks; enforces `umask 077`, `0700` work/backup dirs, `0600` archives/sidecars; removes all temp data via `EXIT`/`INT`/`TERM` traps.
+- **Atomic restore & rollback**: Runs inside `psql -X --single-transaction -v ON_ERROR_STOP=1` (in confirmed replace mode, schema drops execute inside the same transaction so mid-restore SQL failures roll back cleanly). In `CREATE_ISOLATED_TARGET=1` mode, any failure or interrupt automatically terminates backends and drops the newly created isolated database.
+
+### Staged Verification Evidence (Synthetic Non-PII Data Only)
+Run the automated suites with `./tests/ops/run-all.sh` (`bash -n`, optional `shellcheck`, security/failure-path suite, and isolated `postgres:16-alpine` drill).
+
+| Metric | Measured Result (`2026-12-23T15:43:50Z`) |
+|---|---|
+| **Test Suites** | `tests/ops/test-backup-restore-security.sh`: **105 passed, 0 failed**; `tests/ops/test-postgres16-drill.sh`: **20 passed, 0 failed** |
+| **PostgreSQL Environment** | `postgres:16-alpine` (`server_version=16.16`) on isolated bridge network `planetlogi-net-i26` (`pg-i26`, no host ports) |
+| **Schema & Fixture** | 5 migrations applied (`apps/api/db/migrations/*.sql`), 42 user tables + `pgcrypto` extension, synthetic `*.synthetic.planetlogi.test` rows (zero real child data) |
+| **Backup Duration** | **1,268 ms** (default 600,000 PBKDF2 iterations + Encrypt-then-MAC + local `dir:` off-host copy & SHA-256 verification) |
+| **Archive Size** | **8,607 bytes** (synthetic fixture volume; production archives scale with row count and media metadata) |
+| **Isolated Restore RTO** | **2,733 ms** (transport `.sha256` check + mandatory HMAC-SHA256 verification + `CREATE DATABASE` + single-transaction restore + table-count verification) |
+| **Logical Snapshot RPO** | Equals elapsed time since the last completed off-host backup (e.g., up to 24 h for a daily schedule). Drill confirmed pre-backup `T0` rows restored and post-backup `T1` marker absent. |
+| **Tamper & Rollback Checks** | 1-byte ciphertext flip (with recomputed `.sha256`) rejected before DB creation; non-empty overwrite refused without confirmation; mid-restore SQL error rolled back `DROP SCHEMA` on existing DB and dropped newly created `planetlogi_rollback_db`; zero secret leaks in client `argv` |
+
+### Remaining External & Production Gaps (Not Verified Yet)
+- **Live KMS & Key Rotation**: Store `BACKUP_ENCRYPTION_KEY_FILE` in a dedicated secret manager / KMS (separate from the PostgreSQL host), document break-glass recovery, and run scheduled key rotation drills.
+- **Live Off-Host Storage**: Provision Cloudflare R2 / S3 credentials with least-privilege append/put permissions, versioning, Object Lock / immutability, and bucket lifecycle rules; verify real `s3://` or `rclone:` upload and download restore.
+- **Production Schedule & Alerting**: Configure automated cron/systemd/container scheduling with dead-man's-switch / Prometheus alerts on missed or failed backups and run periodic automated restore tests into ephemeral staging DBs.
+- **Near-Zero RPO (Optional)**: Logical `pg_dump` snapshots provide RPO bounded by backup frequency. Add continuous WAL archiving / point-in-time recovery (PITR) if tighter RPO is required.
+- **Major-Version Parity**: `docker/docker-compose.prod.yml` currently references `postgres:19-alpine`, while CI (`.github/workflows/ci.yml`) and the verified drill use `postgres:16-alpine`. Verify backup client (`pg_dump`/`psql`) major-version compatibility before enabling production backups.
