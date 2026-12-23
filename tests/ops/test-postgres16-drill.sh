@@ -4,7 +4,7 @@ set -euo pipefail
 # PlanetLogi staged PostgreSQL 16 backup, tamper-rejection, isolated restore,
 # rollback, and RPO/RTO drill using synthetic non-PII data ONLY.
 #
-# Uses dedicated bridge network `planetlogi-net-i26` and container `pg-i26`
+# Uses a unique bridge network and container per run
 # (no --network=host, no published host ports).
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -12,8 +12,11 @@ BACKUP_SCRIPT="${REPO_ROOT}/scripts/ops/backup-postgres.sh"
 RESTORE_SCRIPT="${REPO_ROOT}/scripts/ops/restore-postgres.sh"
 MIGRATIONS_DIR="${REPO_ROOT}/apps/api/db/migrations"
 
-DOCKER_NET="planetlogi-net-i26"
-PG_CONTAINER="pg-i26"
+RUN_ID="$(openssl rand -hex 8)"
+DOCKER_NET="planetlogi-net-$RUN_ID"
+PG_CONTAINER="pg-$RUN_ID"
+NETWORK_ID=""
+CONTAINER_ID=""
 PG_IMAGE="postgres:16-alpine"
 DB_USER="pl_drill_user"
 DB_PASS_PLAIN="Dr1ll@Pg16:SynthVault99"
@@ -28,12 +31,14 @@ chmod 700 "$WORK_ROOT"
 
 cleanup() {
   local rc=$?
-  docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
-  docker network rm "$DOCKER_NET" >/dev/null 2>&1 || true
+  if [ -n "$CONTAINER_ID" ]; then docker rm -fv "$CONTAINER_ID" >/dev/null || true; fi
+  if [ -n "$NETWORK_ID" ]; then docker network rm "$NETWORK_ID" >/dev/null || true; fi
   rm -rf "$WORK_ROOT"
   return "$rc"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -64,19 +69,16 @@ now_ms() {
 }
 
 echo "=== Starting isolated PostgreSQL 16 drill environment (${DOCKER_NET} / ${PG_CONTAINER}) ==="
-docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
-docker network rm "$DOCKER_NET" >/dev/null 2>&1 || true
-docker network create "$DOCKER_NET" >/dev/null
-
-docker run -d --name "$PG_CONTAINER" \
+NETWORK_ID="$(docker network create --internal "$DOCKER_NET")"
+CONTAINER_ID="$(docker run -d --name "$PG_CONTAINER" \
   --network "$DOCKER_NET" \
   -e "POSTGRES_USER=${DB_USER}" \
   -e "POSTGRES_PASSWORD=${DB_PASS_PLAIN}" \
   -e "POSTGRES_DB=${SRC_DB}" \
-  "$PG_IMAGE" >/dev/null
+  "$PG_IMAGE")"
 
 for i in $(seq 1 40); do
-  if docker exec "$PG_CONTAINER" pg_isready -U "$DB_USER" -d "$SRC_DB" >/dev/null 2>&1; then
+  if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U "$DB_USER" -d "$SRC_DB" >/dev/null 2>&1; then
     break
   fi
   if [ "$i" -eq 40 ]; then
@@ -321,6 +323,25 @@ fi
 # Insert a sentinel row, then run confirmed destructive replace and confirm sentinel is cleared.
 docker exec "$PG_CONTAINER" psql -U "$DB_USER" -d "$ISO_DB" -v ON_ERROR_STOP=1 -c \
   "INSERT INTO phase2_state (student_id, module, payload) VALUES ('00000000-0000-4000-8000-000000000101', 'sentinel-before-replace', '{}'::jsonb);" >/dev/null
+# Simulate a producer that reports failure only after emitting all valid SQL.
+cat > "$SHIM_BIN/gunzip" <<EOF
+#!/usr/bin/env bash
+"$(command -v gunzip)" "\$@" || exit 1
+touch "$WORK_ROOT/producer-failed"
+exit 42
+EOF
+chmod 700 "$SHIM_BIN/gunzip"
+if BACKUP_ENCRYPTION_KEY_FILE="$KEY_FILE" TARGET_DATABASE_URL="$ISO_URL" \
+   EXPECTED_TARGET_DB="$ISO_DB" CONFIRM_DESTRUCTIVE_RESTORE="DESTROY:$ISO_DB" \
+   "$RESTORE_SCRIPT" "$OFFHOST_ENC" 2>/dev/null; then
+  fail "Late producer failure reported success"
+fi
+rm "$SHIM_BIN/gunzip"
+test -f "$WORK_ROOT/producer-failed"
+assert_eq "1" "$(docker exec "$PG_CONTAINER" psql -U "$DB_USER" -d "$ISO_DB" -At -c \
+  "SELECT count(*) FROM phase2_state WHERE module = 'sentinel-before-replace';")" \
+  "Late producer failure rolled back schema drops and preserved sentinel"
+
 BACKUP_ENCRYPTION_KEY_FILE="$KEY_FILE" \
 TARGET_DATABASE_URL="$ISO_URL" \
 EXPECTED_TARGET_DB="$ISO_DB" \
@@ -417,7 +438,7 @@ printf '  User Tables Restored : %s\n' "$ISO_TABLE_COUNT"
 printf '  Backup Duration      : %d ms\n' "$BACKUP_MS"
 printf '  Archive Size         : %d bytes\n' "$ARCHIVE_BYTES"
 printf '  Isolated Restore RTO : %d ms\n' "$RESTORE_RTO_MS"
-printf '  Logical Snapshot RPO : Equals time since last completed off-host backup (T1 absent, T0 present)\n'
+printf '  Logical Snapshot RPO : Age of newest verified off-host snapshot from snapshot start (T1 absent, T0 present)\n'
 printf '  Assertions           : %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
 
 [ "$FAIL_COUNT" -eq 0 ]

@@ -18,8 +18,12 @@ umask 077
 #   - Zero secrets in process arguments (PGPASSFILE mode 0600, OpenSSL -pass file:).
 #   - Refuses system DBs (postgres, template0, template1) and mismatched EXPECTED_TARGET_DB.
 #   - Refuses non-empty target DBs unless CONFIRM_DESTRUCTIVE_RESTORE="DESTROY:<db>".
-#   - Restores inside a single PostgreSQL transaction (psql -1 -v ON_ERROR_STOP=1).
+#   - Restores inside a single PostgreSQL transaction (psql -X -v ON_ERROR_STOP=1).
 #   - Automatically drops newly created isolated target DB if restore fails or is interrupted.
+
+# Keep inputs available to this shell only. Clients receive a selected passfile.
+export -n DATABASE_URL TARGET_DATABASE_URL PGPASSWORD PGPASSFILE BACKUP_ENCRYPTION_KEY BACKUP_ENCRYPTION_KEY_FILE
+unset PGSERVICE PGSERVICEFILE PGSSLPASSWORD
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PL_LOG_PREFIX="restore"
@@ -271,12 +275,14 @@ SQL
 CREATE DATABASE "${EXPECTED_TARGET_DB}";
 SQL
   CREATED_TARGET_DB=1
-else
-  ACTUAL_DB="$(run_psql "$TGT_SANITIZED_URL" -At -v ON_ERROR_STOP=1 -c "SELECT current_database();" </dev/null)"
-  if [ "$ACTUAL_DB" != "$EXPECTED_TARGET_DB" ]; then
-    die "Connected database '${ACTUAL_DB}' does not match EXPECTED_TARGET_DB '${EXPECTED_TARGET_DB}'"
-  fi
+fi
 
+ACTUAL_DB="$(run_psql "$TGT_SANITIZED_URL" -At -v ON_ERROR_STOP=1 -c "SELECT current_database();" </dev/null)"
+if [ "$ACTUAL_DB" != "$EXPECTED_TARGET_DB" ]; then
+  die "Connected database '${ACTUAL_DB}' does not match EXPECTED_TARGET_DB '${EXPECTED_TARGET_DB}'"
+fi
+
+if [ "$CREATE_ISOLATED_TARGET" -eq 0 ]; then
   OBJ_COUNT="$(run_psql "$TGT_SANITIZED_URL" -At -v ON_ERROR_STOP=1 <<'SQL'
 SELECT (
   SELECT count(*)
@@ -330,24 +336,26 @@ log_info "Decrypting and restoring into isolated target '${EXPECTED_TARGET_DB}' 
   set -euo pipefail
   umask 077
   {
+    # Recheck the actual writer connection before any schema changes.
+    cat <<'SQL' || exit 1
+BEGIN;
+SELECT current_database() = :'expected' AS correct_target \gset
+\if :correct_target
+\else
+DO $$ BEGIN RAISE EXCEPTION 'Unexpected restore database'; END $$;
+\endif
+SQL
     if [ -n "$REPLACE_PREAMBLE" ]; then
-      printf '%s' "$REPLACE_PREAMBLE"
+      printf '%s' "$REPLACE_PREAMBLE" || exit 1
     fi
     openssl enc -d -aes-256-cbc -pbkdf2 -iter "$PBKDF2_ITER" -md sha256 \
       -S "$ENC_SALT_HEX" \
       -in "$CIPHERTEXT_FILE" \
       -pass "file:${ENC_PASS_FILE}" \
-      | gunzip -c
-  } | {
-    if [ -n "$TGT_PGPASSFILE" ]; then
-      env -u BACKUP_ENCRYPTION_KEY -u BACKUP_ENCRYPTION_KEY_FILE -u PGPASSWORD \
-        PGPASSFILE="$TGT_PGPASSFILE" \
-        psql -X "$TGT_SANITIZED_URL" --single-transaction -v ON_ERROR_STOP=1 >/dev/null
-    else
-      env -u BACKUP_ENCRYPTION_KEY -u BACKUP_ENCRYPTION_KEY_FILE -u PGPASSWORD \
-        psql -X "$TGT_SANITIZED_URL" --single-transaction -v ON_ERROR_STOP=1 >/dev/null
-    fi
-  }
+      | gunzip -c || exit 1
+    # EOF without COMMIT closes the connection with the transaction open.
+    printf '\nCOMMIT;\n'
+  } | run_psql "$TGT_SANITIZED_URL" -v expected="$EXPECTED_TARGET_DB" -v ON_ERROR_STOP=1 >/dev/null
 ) &
 ACTIVE_PID=$!
 RESTORE_RC=0

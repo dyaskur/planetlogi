@@ -25,6 +25,10 @@ umask 077
 #   BACKUP_RETENTION_COUNT       optional max archive count (respects MIN_KEEP)
 #   BACKUP_S3_ENDPOINT_URL       optional S3-compatible endpoint (e.g. Cloudflare R2)
 
+# Keep inputs available to this shell only. Clients receive a selected passfile.
+export -n DATABASE_URL TARGET_DATABASE_URL PGPASSWORD PGPASSFILE BACKUP_ENCRYPTION_KEY BACKUP_ENCRYPTION_KEY_FILE
+unset PGSERVICE PGSERVICEFILE PGSSLPASSWORD
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PL_LOG_PREFIX="backup"
 # shellcheck source=scripts/ops/lib-postgres-backup.sh
@@ -192,6 +196,9 @@ cleanup() {
   if [ -n "${WORK_DIR:-}" ] && [ -d "$WORK_DIR" ]; then
     rm -rf "$WORK_DIR"
   fi
+  if [ -n "$OFFHOST_STAGE" ]; then
+    rm -rf -- "$OFFHOST_STAGE"
+  fi
   if [ "$BACKUP_COMMITTED" -eq 0 ]; then
     rm -f "${OUT_DIR}/${ENC_BASE}.tmp"* "${OUT_DIR}/${ENC_BASE}.sha256.tmp"* 2>/dev/null || true
   fi
@@ -212,6 +219,7 @@ on_signal() {
   exit "$exit_code"
 }
 
+OFFHOST_STAGE=""
 trap cleanup EXIT
 trap 'on_signal INT 130' INT
 trap 'on_signal TERM 143' TERM
@@ -353,8 +361,9 @@ upload_offhost() {
       fi
       mkdir -p "$dest_dir"
       chmod 700 "$dest_dir"
-      local tmp_enc="${dest_dir}/.${ENC_BASE}.tmp.$$"
-      local tmp_sum="${dest_dir}/.${ENC_BASE}.sha256.tmp.$$"
+      OFFHOST_STAGE="$(mktemp -d "${dest_dir}/.planetlogi-copy.XXXXXX")"
+      local tmp_enc="$OFFHOST_STAGE/$ENC_BASE"
+      local tmp_sum="$tmp_enc.sha256"
       cp "$ENC_FILE" "$tmp_enc"
       cp "$CHECKSUM_FILE" "$tmp_sum"
       chmod 600 "$tmp_enc" "$tmp_sum"

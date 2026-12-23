@@ -430,12 +430,16 @@ prepare_pg_connection() {
         passfile)
           # Strip caller-supplied passfile parameter; controlled via PGPASSFILE env var.
           ;;
-        *)
+        sslmode|connect_timeout|application_name|sslrootcert|sslcert|sslkey|target_session_attrs)
           if [ -n "$safe_query" ]; then
             safe_query+="&${param}"
           else
             safe_query="$param"
           fi
+          ;;
+        *)
+          # Reject encoded names too. libpq decodes them before interpretation.
+          die "Unsupported database URL parameter for ${prefix}"
           ;;
       esac
     done

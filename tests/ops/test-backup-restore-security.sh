@@ -96,6 +96,10 @@ printf '0\n' > "$PSQL_CALLS_FILE"
 
 cat > "${MOCK_BIN}/openssl" <<EOF
 #!/usr/bin/env bash
+if [[ -v DATABASE_URL || -v TARGET_DATABASE_URL || -v BACKUP_ENCRYPTION_KEY_FILE || -v PGPASSWORD || -v BACKUP_ENCRYPTION_KEY || -v PGSSLPASSWORD ]]; then
+  echo "Sensitive environment inherited" >&2
+  exit 97
+fi
 printf 'openssl %s\n' "\$*" >> "${ARGV_LOG}"
 exec "${REAL_OPENSSL}" "\$@"
 EOF
@@ -104,6 +108,10 @@ chmod 755 "${MOCK_BIN}/openssl"
 cat > "${MOCK_BIN}/pg_dump" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -v DATABASE_URL || -v TARGET_DATABASE_URL || -v BACKUP_ENCRYPTION_KEY_FILE || -v PGPASSWORD || -v BACKUP_ENCRYPTION_KEY || -v PGSSLPASSWORD ]]; then
+  echo "Sensitive environment inherited" >&2
+  exit 97
+fi
 printf 'pg_dump %s\n' "\$*" >> "${ARGV_LOG}"
 if [ "\${PGPASSWORD+x}" = "x" ] && [ -n "\${PGPASSWORD}" ]; then
   echo "MOCK_ERR: PGPASSWORD was exposed to pg_dump" >&2
@@ -138,6 +146,10 @@ chmod 755 "${MOCK_BIN}/pg_dump"
 cat > "${MOCK_BIN}/psql" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -v DATABASE_URL || -v TARGET_DATABASE_URL || -v BACKUP_ENCRYPTION_KEY_FILE || -v PGPASSWORD || -v BACKUP_ENCRYPTION_KEY || -v PGSSLPASSWORD ]]; then
+  echo "Sensitive environment inherited" >&2
+  exit 97
+fi
 printf 'psql %s\n' "\$*" >> "${ARGV_LOG}"
 count="\$(cat "${PSQL_CALLS_FILE}")"
 printf '%d\n' "\$((count + 1))" > "${PSQL_CALLS_FILE}"
@@ -340,6 +352,10 @@ HOOK_OK="${TEST_ROOT}/offhost-hook.sh"
 cat > "$HOOK_OK" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -v DATABASE_URL || -v TARGET_DATABASE_URL || -v BACKUP_ENCRYPTION_KEY_FILE || -v PGPASSWORD || -v BACKUP_ENCRYPTION_KEY || -v PGSSLPASSWORD ]]; then
+  echo "Sensitive environment inherited" >&2
+  exit 97
+fi
 if [ "\${BACKUP_ENCRYPTION_KEY+x}" = "x" ] || [ "\${BACKUP_ENCRYPTION_KEY_FILE+x}" = "x" ] || [ "\${PGPASSWORD+x}" = "x" ]; then
   echo "SECRET ENV LEAKED TO HOOK" >&2
   exit 88
@@ -350,6 +366,7 @@ chmod 700 "$HOOK_OK"
 
 BACKUP_ENCRYPTION_KEY_FILE="$KEY_FILE_OK" \
 DATABASE_URL="$SRC_URL" BACKUP_DIR="$BACKUP_DIR" \
+TARGET_DATABASE_URL="$TGT_URL" PGSSLPASSWORD=synthetic PGPASSWORD=synthetic \
 BACKUP_OFFHOST_TARGET="hook:${HOOK_OK}" \
 BACKUP_PBKDF2_ITER="100000" BACKUP_TIMESTAMP="20261223T020000Z" \
 "$BACKUP_SCRIPT" >/dev/null
@@ -400,8 +417,59 @@ CREATE_ISOLATED_TARGET=1 \
 "$RESTORE_SCRIPT" "$OFFHOST_ENC" >/dev/null
 pass "Valid authenticated archive passes restore check"
 
+for param in dbname=postgres %64bname=postgres service=test host=elsewhere sslpassword=PrivateTest %70assword=PrivateTest %73slpassword=PrivateTest; do
+  reset_psql_calls
+  expect_fail "Reject unsafe parameter $param" env BACKUP_ENCRYPTION_KEY_FILE="$KEY_FILE_OK" \
+    TARGET_DATABASE_URL="$TGT_URL&$param" EXPECTED_TARGET_DB=planetlogi_dr_isolated \
+    CREATE_ISOLATED_TARGET=1 "$RESTORE_SCRIPT" "$OFFHOST_ENC"
+  assert_eq 0 "$(get_psql_calls)" "No database access with $param"
+done
+for isolated in 0 1; do
+  expect_fail "Reject wrong connected database (isolated=$isolated)" env MOCK_CURRENT_DB=postgres \
+    BACKUP_ENCRYPTION_KEY_FILE="$KEY_FILE_OK" TARGET_DATABASE_URL="$TGT_URL" \
+    EXPECTED_TARGET_DB=planetlogi_dr_isolated CREATE_ISOLATED_TARGET="$isolated" "$RESTORE_SCRIPT" "$OFFHOST_ENC"
+  assert_contains "$LAST_OUTPUT" "Connected database 'postgres'" "Identity checked before restore"
+done
+
+# Fail or signal after both directory copies have been written.
+cat > "$MOCK_BIN/cp" <<EOF
+#!/usr/bin/env bash
+"$(command -v cp)" "\$@" || exit 1
+if [[ "\$1" == *.sha256 ]]; then
+  touch "$TEST_ROOT/copy-reached"
+  if [[ "\$COPY_CASE" == TERM ]]; then kill -TERM "\$PPID"; fi
+  exit 42
+fi
+EOF
+chmod 700 "$MOCK_BIN/cp"
+for scenario in failure TERM; do
+  dest="$TEST_ROOT/copy-$scenario"
+  expect_fail "Directory copy $scenario aborts backup" env COPY_CASE="$scenario" \
+    DATABASE_URL="$SRC_URL" BACKUP_DIR="$dest-local" BACKUP_OFFHOST_TARGET="dir:$dest" \
+    BACKUP_ENCRYPTION_KEY_FILE="$KEY_FILE_OK" BACKUP_PBKDF2_ITER=100000 "$BACKUP_SCRIPT"
+  rm "$TEST_ROOT/copy-reached"
+  assert_eq "" "$(ls -A "$dest")" "Directory copy $scenario leaves no staging files"
+done
+rm "$MOCK_BIN/cp"
+
+# A failed container launch must never remove a container by name.
+cat > "$MOCK_BIN/docker" <<'EOF'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "network create") echo owned-network ;;
+  "run -d") exit 42 ;;
+  *) echo "$*" >> "$CLEANUP_LOG" ;;
+esac
+EOF
+chmod 700 "$MOCK_BIN/docker"
+expect_fail "Drill aborts on failed container creation" env CLEANUP_LOG="$TEST_ROOT/docker.log" \
+  "$REPO_ROOT/tests/ops/test-postgres16-drill.sh"
+assert_eq "network rm owned-network" "$(cat "$TEST_ROOT/docker.log")" "Drill removes only the network ID it created"
+rm "$MOCK_BIN/docker"
+
 echo "=== 3. Zero-argv secret audit & independent RFC 2104 MAC verification ==="
 ARGV_CONTENT="$(cat "$ARGV_LOG")"
+assert_not_contains "$ARGV_CONTENT" PrivateTest "No rejected query credentials in argv"
 assert_not_contains "$ARGV_CONTENT" "$DB_PASS_PLAIN" "No decoded DB password in tool argv"
 assert_not_contains "$ARGV_CONTENT" "$DB_PASS_ENC" "No encoded DB password in tool argv"
 assert_not_contains "$ARGV_CONTENT" "$DB_PASS_QUERY_PLAIN" "No decoded query password in tool argv"

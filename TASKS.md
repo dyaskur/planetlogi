@@ -425,6 +425,9 @@
   - Removed persistent-mode memory copies and sanitized reward failures in internal/modules/social. Updated docs/05 and reconciled main handoffs. Go vet/build, PostgreSQL social race tests and scoped golangci-lint passed. Regenerated OpenAPI and TypeScript after integrating auth and Super Nova from main. No migration.
 
 ## Section 7 — Handoff & Activity Log
+
+- [x] **PR39-FIX** `[INFRA/QA]` Address six PostgreSQL backup review findings in scripts/ops, tests/ops and docs/10 *(Owner: agent-ops-39 | Done: 2026-12-23T23:57Z)*
+  - Hardened restore with an explicit commit after verified producer completion, destination identity checks in both modes, a strict URI option allowlist, sanitized child environments, temp-copy traps, unique drill Docker resources and corrected RPO documentation. `tests/ops/run-all.sh` passed: 138/138 security and failure-path assertions plus the PostgreSQL 16 drill (21/21, 42 tables).
 - [x] **PR37-RECONCILE** Atomic crew transitions and pending duel retry *(Owner: agent-be-review | Done: 2026-12-23T14:29Z)*
   - Updated social, StarDuelsPage and docs/02 + docs/10. PostgreSQL social race tests, Go vet/build, scoped lint, locale parity, web lint/typecheck/build, 28 unit tests and 13 Chromium cases passed. No migration or new settings.
 - [x] **PR37-MERGE** Reconcile rollout instructions *(Owner: agent-be-review | Done: 2026-12-23T14:14Z)*
