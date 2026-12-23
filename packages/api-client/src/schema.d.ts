@@ -5281,10 +5281,16 @@ export interface operations {
     };
     "crew-join": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -5688,10 +5694,16 @@ export interface operations {
     };
     "duels-start": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -5721,12 +5733,18 @@ export interface operations {
     };
     "duels-accept": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 id: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -5752,12 +5770,18 @@ export interface operations {
     };
     "duels-submit": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 id: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6910,7 +6934,9 @@ export interface operations {
     };
     "teacher-class-heatmap": {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: {
                 Authorization?: string;
             };
