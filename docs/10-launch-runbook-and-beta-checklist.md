@@ -8,7 +8,7 @@
 - [ ] **Code & Tests**: From `apps/api`, run `go vet ./...` and `go test -race ./...`; from the repository root, run pnpm i18n, typecheck, lint, test and build.
 - [ ] **Metrics Endpoint Protection (`GET /metrics`)**: Confirm:
   - Direct loopback/private scrape (`http://127.0.0.1:18080/metrics` or `http://api:8080/metrics` on the internal Docker bridge) returns `200` with `Cache-Control: no-store`.
-  - Requests arriving with `X-Forwarded-For`, `Forwarded`, or `CF-Connecting-IP` (when `METRICS_BEARER_TOKEN` is unset) return `403`, and the public reverse proxy explicitly denies `/metrics`.
+  - Requests arriving with any `X-Forwarded-*`, `Forwarded`, `Via`, `X-Real-IP`, `True-Client-IP`, or `CF-Connecting-IP` header (even empty) (when `METRICS_BEARER_TOKEN` is unset) return `403`, and the public reverse proxy explicitly denies `/metrics`.
   - When `METRICS_BEARER_TOKEN` is configured, unauthenticated requests return `401` and valid `Authorization: Bearer <token>` requests return `200`. If `METRICS_ALLOWED_CIDRS` is set, confirm non-matching peer IPs return `403`.
 - [ ] **Prometheus Config, Targets & Alert Rules**:
   - Validate configs with `promtool check config /etc/prometheus/prometheus.yml` and `promtool check rules /etc/prometheus/alerts.yml`.

@@ -209,7 +209,7 @@ Alert rules in `docker/monitoring/alerts.yml` (`planetlogi-api-alerts`) monitor:
 `GET /metrics` is guarded across four layers:
 1. **Network / Host Binding**: `docker/docker-compose.prod.yml` binds API to `127.0.0.1:18080:8080`; Prometheus scrapes `api:8080` over the private Docker bridge network.
 2. **Reverse Proxy Policy**: Public reverse proxies (Cloudflare/Caddy/Nginx/Traefik) must block or deny external access to `/metrics`.
-3. **Application Proxy-Header Rejection (`observability.ProtectMetrics`)**: When `METRICS_BEARER_TOKEN` is unset, any request containing `X-Forwarded-For`, `Forwarded`, or `CF-Connecting-IP` is rejected with `403 Forbidden`, preventing accidental exposure even if the reverse proxy connects over loopback or Docker bridge.
+3. **Application Proxy-Header Rejection (`observability.ProtectMetrics`)**: When `METRICS_BEARER_TOKEN` is unset, any request containing any `X-Forwarded-*`, `Forwarded`, `Via`, `X-Real-IP`, `True-Client-IP`, or `CF-Connecting-IP` header (even empty) is rejected with `403 Forbidden`, preventing accidental exposure even if the reverse proxy connects over loopback or Docker bridge.
 4. **CIDR Allowlist & Optional Bearer Auth**:
    - In `APP_ENV=production` without `METRICS_BEARER_TOKEN`, peer IPs must match private/loopback ranges (`127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`).
    - Optional `METRICS_BEARER_TOKEN` enforces constant-time `Authorization: Bearer <token>` validation (`401 Unauthorized` with `WWW-Authenticate` on failure).

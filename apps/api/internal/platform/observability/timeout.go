@@ -44,8 +44,8 @@ func (tw *timeoutWriter) WriteHeader(code int) {
 		tw.w.WriteHeader(code)
 		return
 	}
-	tw.wroteHeader = true
 	tw.w.WriteHeader(code)
+	tw.wroteHeader = true
 }
 
 func (tw *timeoutWriter) Write(p []byte) (int, error) {
@@ -56,9 +56,10 @@ func (tw *timeoutWriter) Write(p []byte) (int, error) {
 	}
 	if !tw.wroteHeader {
 		copyHeaders(tw.w.Header(), tw.h)
-		tw.wroteHeader = true
 	}
-	return tw.w.Write(p)
+	n, err := tw.w.Write(p)
+	tw.wroteHeader = true
+	return n, err
 }
 
 func (tw *timeoutWriter) Flush() {
@@ -69,10 +70,10 @@ func (tw *timeoutWriter) Flush() {
 	}
 	if !tw.wroteHeader {
 		copyHeaders(tw.w.Header(), tw.h)
-		tw.wroteHeader = true
 	}
 	if f, ok := tw.w.(http.Flusher); ok {
 		f.Flush()
+		tw.wroteHeader = true
 	}
 }
 
@@ -88,10 +89,8 @@ func (tw *timeoutWriter) isTimedOut() bool {
 	return tw.timedOut
 }
 
-func (tw *timeoutWriter) Unwrap() http.ResponseWriter {
-	return tw.w
-}
-
+// Deliberately omit Unwrap so a timed handler cannot hijack the connection
+// or change its deadlines through http.ResponseController.
 func copyHeaders(dst, src http.Header) {
 	for k, vv := range src {
 		dst[k] = append([]string(nil), vv...)

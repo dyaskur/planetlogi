@@ -2,7 +2,9 @@ package observability
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -248,5 +250,74 @@ func TestRecordPanicAndTimeoutDeduplicatedPerRequest(t *testing.T) {
 	// Confirm fmt.Sprint on MetricsSnapshot works without panic
 	if !strings.Contains(fmt.Sprint(snap), "1") {
 		t.Fatal("unexpected empty snapshot")
+	}
+}
+
+type panicResponse struct{ *httptest.ResponseRecorder }
+
+func (panicResponse) WriteHeader(int)           { panic("header") }
+func (panicResponse) Write([]byte) (int, error) { panic("write") }
+func (panicResponse) Flush()                    { panic("flush") }
+
+func TestWriterPanicLeavesRecoveryAvailable(t *testing.T) {
+	for _, op := range []func(*timeoutWriter){
+		func(w *timeoutWriter) { w.WriteHeader(503) },
+		func(w *timeoutWriter) { _, _ = w.Write(nil) },
+		func(w *timeoutWriter) { w.Flush() },
+	} {
+		sw := WrapResponseWriter(panicResponse{httptest.NewRecorder()})
+		tw := newTimeoutWriter(sw)
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Fatal("expected panic")
+				}
+			}()
+			op(tw)
+		}()
+		if !sw.mu.TryLock() {
+			t.Fatal("writer remained locked")
+		}
+		sw.mu.Unlock()
+		if sw.WroteHeader() || tw.WroteHeader() {
+			t.Fatal("panic committed response")
+		}
+	}
+}
+
+type hijackResponse struct{ *httptest.ResponseRecorder }
+
+func (hijackResponse) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	c, peer := net.Pipe()
+	_ = peer.Close()
+	return c, nil, nil
+}
+
+func TestTimeoutControllerIsolation(t *testing.T) {
+	sw := WrapResponseWriter(hijackResponse{httptest.NewRecorder()})
+	controller := http.NewResponseController(newTimeoutWriter(sw))
+	if _, _, err := controller.Hijack(); !errors.Is(err, http.ErrNotSupported) {
+		t.Fatal(err)
+	}
+	if sw.WroteHeader() {
+		t.Fatal("timed handler hijacked connection")
+	}
+	conn, _, err := http.NewResponseController(sw).Hijack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	if !HeaderWritten(sw) {
+		t.Fatal("recovery could write to hijacked connection")
+	}
+}
+
+func TestDetectProxyHeaderPresence(t *testing.T) {
+	for _, name := range []string{"X-Forwarded-For", "Forwarded", "Via", "X-Real-IP", "CF-Connecting-IP", "True-Client-IP", "x-forwarded-host"} {
+		r := httptest.NewRequest("GET", "/metrics", nil)
+		r.Header[name] = []string{"", "proxy"}
+		if !hasProxyHeaders(r) {
+			t.Error(name)
+		}
 	}
 }

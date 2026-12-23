@@ -154,9 +154,17 @@ func addrInPrefixes(addr netip.Addr, prefixes []netip.Prefix) bool {
 }
 
 func hasProxyHeaders(r *http.Request) bool {
-	return strings.TrimSpace(r.Header.Get("X-Forwarded-For")) != "" ||
-		strings.TrimSpace(r.Header.Get("Forwarded")) != "" ||
-		strings.TrimSpace(r.Header.Get("CF-Connecting-IP")) != ""
+	for key := range r.Header {
+		name := strings.ToLower(key)
+		if strings.HasPrefix(name, "x-forwarded-") {
+			return true
+		}
+		switch name {
+		case "forwarded", "cf-connecting-ip", "via", "x-real-ip", "true-client-ip":
+			return true
+		}
+	}
+	return false
 }
 
 func hasValidBearerToken(authHeader, expected string) bool {

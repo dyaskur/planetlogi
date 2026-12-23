@@ -1,8 +1,10 @@
 package observability
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -128,43 +130,44 @@ func isInterimStatus(code int) bool {
 
 func (sw *StatusWriter) WriteHeader(code int) {
 	sw.mu.Lock()
+	defer sw.mu.Unlock()
 	if sw.wroteHeader {
-		sw.mu.Unlock()
 		return
 	}
-	if isInterimStatus(code) {
-		sw.ResponseWriter.WriteHeader(code)
-		sw.mu.Unlock()
-		return
-	}
-	sw.status = code
-	sw.wroteHeader = true
 	sw.ResponseWriter.WriteHeader(code)
-	sw.mu.Unlock()
+	if !isInterimStatus(code) {
+		sw.status = code
+		sw.wroteHeader = true
+	}
 }
 
 func (sw *StatusWriter) Write(b []byte) (int, error) {
 	sw.mu.Lock()
-	if !sw.wroteHeader {
-		sw.status = http.StatusOK
-		sw.wroteHeader = true
-	}
+	defer sw.mu.Unlock()
 	n, err := sw.ResponseWriter.Write(b)
+	sw.wroteHeader = true
 	sw.bytes += int64(n)
-	sw.mu.Unlock()
 	return n, err
 }
 
 func (sw *StatusWriter) Flush() {
 	sw.mu.Lock()
-	if !sw.wroteHeader {
-		sw.status = http.StatusOK
-		sw.wroteHeader = true
-	}
+	defer sw.mu.Unlock()
 	if f, ok := sw.ResponseWriter.(http.Flusher); ok {
 		f.Flush()
+		sw.wroteHeader = true
 	}
-	sw.mu.Unlock()
+}
+
+// Hijack transfers the connection away from HTTP recovery on success.
+func (sw *StatusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	sw.mu.Lock()
+	defer sw.mu.Unlock()
+	conn, rw, err := http.NewResponseController(sw.ResponseWriter).Hijack()
+	if err == nil {
+		sw.wroteHeader = true
+	}
+	return conn, rw, err
 }
 
 // Unwrap exposes the underlying http.ResponseWriter for http.ResponseController.
