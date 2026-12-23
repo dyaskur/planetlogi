@@ -19,6 +19,7 @@
   "errorLoadFailed": "Could not load today's Daily Orbit. Check your connection and try again.",
   "errorSessionExpired": "Your session has expired. Please sign in again to submit your answer.",
   "errorActionFailed": "Could not save your answer right now. Please try again.",
+  "errorGenericAction": "Could not complete this action right now. Please try again.",
   "signInAction": "Sign In",
   "tiers": {
     "ELEMENTARY": "Elementary",

@@ -234,3 +234,128 @@ func TestAuthCookiesSupportSameSiteNoneForCrossOriginPages(t *testing.T) {
 		}
 	}
 }
+
+func TestLogoutRevokesInFlightRotatedSessionFamily(t *testing.T) {
+	ctx := context.Background()
+	hash, err := bcrypt.GenerateFromPassword([]byte("planet123"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"pilotA": {
+				PasswordHash: string(hash),
+				Principal: Principal{
+					ID: "stu-a", Role: RoleStudent, DisplayName: "Pilot A", Grade: 2, PreferredLocale: "en", Timezone: "UTC",
+				},
+			},
+			"pilotB": {
+				PasswordHash: string(hash),
+				Principal: Principal{
+					ID: "stu-b", Role: RoleStudent, DisplayName: "Pilot B", Grade: 4, PreferredLocale: "id", Timezone: "UTC",
+				},
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	svc := NewService(cfg, store, nil, nil)
+
+	// 1. Account A logs in -> pairA1.
+	_, pairA1, err := svc.Login(ctx, "pilotA", "planet123")
+	if err != nil {
+		t.Fatalf("login A failed: %v", err)
+	}
+
+	// 2. Simulate an in-flight refresh that rotates A's token server-side -> pairA2.
+	_, pairA2, err := svc.Refresh(ctx, pairA1.RefreshToken)
+	if err != nil {
+		t.Fatalf("refresh A failed: %v", err)
+	}
+
+	// 3. Logout arrives carrying A's PRE-rotation cookies (pairA1).
+	svc.RevokeSession(ctx, pairA1.RefreshToken, pairA1.AccessToken, "")
+
+	// 4. Account B logs in -> pairB.
+	_, pairB, err := svc.Login(ctx, "pilotB", "planet123")
+	if err != nil {
+		t.Fatalf("login B failed: %v", err)
+	}
+
+	// 5. Even A's rotated credentials (pairA2) MUST now be unusable.
+	if _, err := svc.ResolvePrincipal(ctx, pairA2.AccessToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated access token A2 to be revoked, got %v", err)
+	}
+	if _, _, err := svc.Refresh(ctx, pairA2.RefreshToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated refresh token A2 to be revoked, got %v", err)
+	}
+
+	// 6. Account B's session MUST remain completely valid.
+	pB, err := svc.ResolvePrincipal(ctx, pairB.AccessToken)
+	if err != nil || pB.ID != "stu-b" {
+		t.Fatalf("expected account B to remain valid, got principal=%+v err=%v", pB, err)
+	}
+
+	// 7. Also verify via HTTP handler: logout with pre-rotation cookies revokes rotated family.
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+	loginBody, _ := json.Marshal(map[string]string{"identifier": "pilotA", "password": "planet123"})
+	lReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginBody))
+	lReq.Header.Set("Content-Type", "application/json")
+	lRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(lRec, lReq)
+	if lRec.Code != http.StatusOK {
+		t.Fatalf("http login A failed: %d", lRec.Code)
+	}
+	preCookies := lRec.Result().Cookies()
+	var preRefresh *http.Cookie
+	for _, c := range preCookies {
+		if c.Name == RefreshCookieName {
+			preRefresh = c
+		}
+	}
+	rReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	rReq.AddCookie(preRefresh)
+	rRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rRec, rReq)
+	if rRec.Code != http.StatusOK {
+		t.Fatalf("http refresh A failed: %d", rRec.Code)
+	}
+	rotatedCookies := rRec.Result().Cookies()
+
+	// Logout sends the OLD pre-rotation cookies.
+	outReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	for _, c := range preCookies {
+		outReq.AddCookie(c)
+	}
+	outRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(outRec, outReq)
+	if outRec.Code != http.StatusOK {
+		t.Fatalf("http logout A failed: %d", outRec.Code)
+	}
+
+	// Rotated access cookie MUST fail /api/v1/auth/me with 401.
+	meA := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	for _, c := range rotatedCookies {
+		meA.AddCookie(c)
+	}
+	meARec := httptest.NewRecorder()
+	app.Router.ServeHTTP(meARec, meA)
+	if meARec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected rotated access cookie A to return 401 after logout, got %d", meARec.Code)
+	}
+
+	// Rotated refresh cookie MUST fail /api/v1/auth/refresh with 401.
+	refA := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	for _, c := range rotatedCookies {
+		refA.AddCookie(c)
+	}
+	refARec := httptest.NewRecorder()
+	app.Router.ServeHTTP(refARec, refA)
+	if refARec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected rotated refresh cookie A to return 401 after logout, got %d", refARec.Code)
+	}
+}

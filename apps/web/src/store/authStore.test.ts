@@ -249,4 +249,162 @@ describe("useAuthStore session resilience", () => {
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
+
+  it("does not run hydrate fallback refresh or restore user after offline logout", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let rejectMe!: (err: unknown) => void;
+    const refreshSpy = vi.spyOn(apiClient, "refresh").mockResolvedValue({ user: demoStudent });
+    vi.spyOn(apiClient, "me").mockImplementation(
+      () =>
+        new Promise<{ user: Principal }>((_, reject) => {
+          rejectMe = reject;
+        })
+    );
+    vi.spyOn(apiClient, "logout").mockRejectedValue(new TypeError("Offline"));
+
+    const hydratePromise = useAuthStore.getState().hydrate();
+    await useAuthStore.getState().logout();
+    rejectMe(new ApiError(401, "expired"));
+    await hydratePromise;
+
+    expect(refreshSpy).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("advances authEpoch and skips replaying write when refresh returns a different account", async () => {
+    const otherStudent: Principal = {
+      id: "stu-2",
+      role: "STUDENT",
+      displayName: "Maya",
+      grade: 4,
+      preferredLocale: "en",
+      timezone: "UTC",
+    };
+    useAuthStore.getState().setUser(demoStudent);
+
+    let submitCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ user: otherStudent }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/daily-orbit/submit")) {
+        submitCalls += 1;
+        return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await expect(apiClient.submitDailyOrbit(1, { answer: "42" }, "id", 1)).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(submitCalls).toBe(1);
+    expect(useAuthStore.getState().user?.id).toBe("stu-2");
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("invalidates refreshes started while logout is pending even if logout fails offline", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let resolveLogout!: () => void;
+    let rejectLogout!: (err: unknown) => void;
+    vi.spyOn(apiClient, "logout").mockImplementation(
+      () =>
+        new Promise<{ ok: boolean }>((resolve, reject) => {
+          resolveLogout = () => resolve({ ok: true });
+          rejectLogout = reject;
+        })
+    );
+    void resolveLogout;
+
+    const logoutPromise = useAuthStore.getState().logout();
+    // Simulate a refresh callback arriving from a request started while logout was pending
+    useAuthStore.getState().syncRefreshedUser(demoStudent);
+    expect(useAuthStore.getState().user?.id).toBe("stu-1"); // still blocked by logoutInFlight
+
+    rejectLogout(new TypeError("Offline"));
+    await logoutPromise;
+
+    expect(useAuthStore.getState().user).toBeNull();
+    // Even if a pre-clear token arrives after logout finished, it is rejected
+    useAuthStore.getState().syncRefreshedUser(demoStudent, 0);
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("aborts in-flight refresh when logout() or login() is called", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    let resolveRefresh!: (res: Response) => void;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        capturedSignal = init?.signal as AbortSignal | undefined;
+        return new Promise<Response>((resolve) => {
+          resolveRefresh = resolve;
+        });
+      }
+      if (url.endsWith("/api/v1/auth/logout")) {
+        return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }));
+    });
+
+    const refreshedSpy = vi.fn();
+    const expiredSpy = vi.fn();
+    const client = createApiClient("", {
+      onSessionRefreshed: refreshedSpy,
+      onSessionExpired: expiredSpy,
+    });
+
+    const reqPromise = client.getStreakStatus().catch((e) => e);
+    await vi.waitFor(() => expect(capturedSignal).toBeDefined());
+    expect(capturedSignal?.aborted).toBe(false);
+
+    await client.logout();
+    expect(capturedSignal?.aborted).toBe(true);
+
+    resolveRefresh(
+      new Response(JSON.stringify({ user: demoStudent }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    const err = await reqPromise;
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).sessionExpired).toBe(false);
+    expect(refreshedSpy).not.toHaveBeenCalled();
+    expect(expiredSpy).not.toHaveBeenCalled();
+  });
+
+  it("sets ApiError.sessionExpired only on confirmed 401/403 refresh failure, not 503", async () => {
+    const expiredSpy = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ detail: "db unavailable" }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+    });
+
+    const client = createApiClient("", { onSessionExpired: expiredSpy });
+    const err = await client.getDailyOrbitToday("id", 1).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).sessionExpired).toBe(false);
+    expect(expiredSpy).not.toHaveBeenCalled();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ detail: "revoked" }), { status: 401 });
+      }
+      return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+    });
+    const confirmedErr = await client.getDailyOrbitToday("id", 1).catch((e) => e);
+    expect(confirmedErr).toBeInstanceOf(ApiError);
+    expect((confirmedErr as ApiError).sessionExpired).toBe(true);
+    expect(expiredSpy).toHaveBeenCalledTimes(1);
+  });
 });

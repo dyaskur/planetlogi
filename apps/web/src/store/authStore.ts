@@ -11,6 +11,7 @@ const API_BASE =
 
 export const apiClient = createApiClient(API_BASE, {
   captureSessionToken: () => authEpoch,
+  canRefresh: () => logoutInFlight === 0,
   onSessionRefreshed: (user, token) => {
     useAuthStore.getState().syncRefreshedUser(user, token);
   },
@@ -81,6 +82,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   syncRefreshedUser: (user, capturedToken) => {
     if (logoutInFlight > 0) return;
     if (capturedToken !== undefined && capturedToken !== authEpoch) return;
+    if (get().user?.id !== user.id) {
+      // Advance authEpoch when refresh returns a different account so request()
+      // skips replaying the originating account's action against the new cookie.
+      authEpoch += 1;
+    }
     clearIfAccountChanged(get().user, user);
     set({ user, hydrated: true, hydrationError: false, sessionExpired: false });
   },
@@ -104,6 +110,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
   hydrate: async () => {
     const gen = ++sessionGeneration;
+    const startEpoch = authEpoch;
     set({ hydrationError: false });
     try {
       const res = await apiClient.me();
@@ -112,15 +119,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ user: res.user, hydrated: true, hydrationError: false, sessionExpired: false });
       }
     } catch (meErr) {
+      if (gen !== sessionGeneration || startEpoch !== authEpoch) return;
       if (!isUnauthenticatedError(meErr)) {
-        if (gen === sessionGeneration) {
-          set(get().user !== null ? { hydrated: true } : { hydrationError: true });
-        }
+        set(get().user !== null ? { hydrated: true } : { hydrationError: true });
         return;
       }
       try {
-        const refreshed = await apiClient.refresh();
-        if (gen === sessionGeneration) {
+        const refreshed = await apiClient.refresh(startEpoch);
+        if (gen === sessionGeneration && logoutInFlight === 0) {
           clearIfAccountChanged(get().user, refreshed.user);
           set({
             user: refreshed.user,
@@ -163,6 +169,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     if (startLoginGen === loginGeneration) {
       sessionGeneration += 1;
+      authEpoch += 1;
       queryClient.clear();
       set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });
     }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -29,6 +29,82 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const shouldRestoreFocusRef = useRef(false);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (sessionExpired && !wasOpenRef.current) {
+      wasOpenRef.current = true;
+      shouldRestoreFocusRef.current = false;
+      const active = document.activeElement;
+      previousFocusRef.current =
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        active !== document.documentElement
+          ? active
+          : null;
+    } else if (!sessionExpired && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      if (shouldRestoreFocusRef.current) {
+        shouldRestoreFocusRef.current = false;
+        const target = previousFocusRef.current;
+        previousFocusRef.current = null;
+        requestAnimationFrame(() => {
+          const isFocusableTarget =
+            target !== null &&
+            target.isConnected &&
+            !(target as HTMLButtonElement | HTMLInputElement).disabled;
+          if (isFocusableTarget) {
+            target.focus();
+            return;
+          }
+          // When submit button blur left activeElement on document.body, restore
+          // focus directly to the active question answer field if present.
+          const answerField = document.querySelector<HTMLElement>(
+            'main input[id^="ans-"]:not(:disabled), main button[type="submit"]:not(:disabled)'
+          );
+          answerField?.focus();
+        });
+      } else {
+        previousFocusRef.current = null;
+      }
+    }
+  }, [sessionExpired]);
+
+  useEffect(() => {
+    if (!sessionExpired) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const root = dialogRef.current;
+      if (!root) return;
+      const focusable = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => !el.hasAttribute("aria-hidden") && el.offsetParent !== null);
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!active || active === first || !root.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !root.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [sessionExpired]);
+
   if (!sessionExpired) {
     return null;
   }
@@ -40,12 +116,14 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
     try {
       const previousUserId = user?.id ?? null;
       const res = await apiClient.login(identifier.trim(), password);
+      const isDifferentAccount = previousUserId !== null && res.user.id !== previousUserId;
+      shouldRestoreFocusRef.current = !isDifferentAccount;
       setUser(res.user);
       setIdentifier("");
       setPassword("");
       setShowPassword(false);
 
-      if (previousUserId !== null && res.user.id !== previousUserId) {
+      if (isDifferentAccount) {
         // Different account signed in on a shared device: switch to the new user's home portal.
         const targetLocale = res.user.preferredLocale ?? locale;
         await setAppLocale(targetLocale);
@@ -79,12 +157,14 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   async function handleGoToLogin() {
     setErrorMsg(null);
     setPassword("");
+    shouldRestoreFocusRef.current = false;
     await logout();
     void navigate({ to: "/$locale/login", params: { locale } });
   }
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="session-expired-title"
