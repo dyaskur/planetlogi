@@ -1,5 +1,14 @@
 {
   "duels": {
+    "resume": "Resume against {{name}}",
+    "finishPending": "Finish saving your result against {{name}}",
+    "submitError": "We couldn’t save your result. Try again.",
+    "lobbyError": "We couldn’t load your duels.",
+    "retry": "Try again",
+    "classmateLimit": "You already challenged this classmate today. Choose another pilot.",
+    "startError": "We couldn’t start this duel. Check your active duels and try again.",
+    "scoreUnavailable": "Score unavailable",
+    "loading": "Loading duels…",
     "title": "Star Duels (1v1)",
     "subtitle": "Challenge same-grade pilots in friendly 5-question math duels to earn bonus Star Points!",
     "energyTitle": "Daily Energy Cells",

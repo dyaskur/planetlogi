@@ -67,6 +67,8 @@ Evaluated per calendar day in the student's configured IANA timezone (e.g., `Asi
 - **Zero Free-Text Child-to-Child Chat**: Prevents cyberbullying, grooming, and PII sharing. All social interactions use structured game actions, preset cosmic reactions (e.g., *"Great Duel!"*, *"Star Job!"*), 9-digit **Star Crew Codes**, and preset 2-part **Astro Buddy** adjective names.
 - **Star Duels Anti-Farming**:
   - PostgreSQL-backed duels read authoritative snapshots without a per-student memory cache. A pending reward returns HTTP 503 with a generic retry message. Retrying the same duel uses the original reward key.
+  - The lobby reads energy and duel records together. Active challenges expire after seven days unless a frozen grade still needs settlement. When a legacy ledger outcome conflicts with the retry score, the UI reports the score as unavailable.
+  - Starting or accepting a duel reserves that classmate for the student’s local day. A repeat attempt returns HTTP 422 before spending energy.
   - Hard cap of **3 energy cells/day** per student.
   - Cannot duel the exact same classmate more than once per day for SP.
   - Random matchmaking pairs students of the **same grade** and similar skill band, returning masked display info only.

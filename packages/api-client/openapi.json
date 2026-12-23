@@ -2160,6 +2160,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "active": {
+            "items": {
+              "$ref": "#/components/schemas/DuelRecord"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "energyLeft": {
             "format": "int64",
             "type": "integer"
@@ -2209,6 +2218,7 @@
           }
         },
         "required": [
+          "active",
           "localDate",
           "energyLeft",
           "energyMax",
@@ -2271,9 +2281,15 @@
               "null"
             ]
           },
+          "rewardPending": {
+            "type": "boolean"
+          },
           "rewardSp": {
             "format": "int64",
             "type": "integer"
+          },
+          "scoreUnavailable": {
+            "type": "boolean"
           },
           "status": {
             "type": "string"

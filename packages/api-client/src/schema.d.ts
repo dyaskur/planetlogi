@@ -2395,6 +2395,7 @@ export interface components {
              * @example https://example.com/schemas/DuelLobby.json
              */
             readonly $schema?: string;
+            active: components["schemas"]["DuelRecord"][] | null;
             /** Format: int64 */
             energyLeft: number;
             /** Format: int64 */
@@ -2426,8 +2427,10 @@ export interface components {
             /** Format: int64 */
             playerScore: number;
             questions?: components["schemas"]["RenderedQuestion"][] | null;
+            rewardPending?: boolean;
             /** Format: int64 */
             rewardSp: number;
+            scoreUnavailable?: boolean;
             status: string;
         };
         "Duels-startRequest": {

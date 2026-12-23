@@ -16,10 +16,12 @@
 2. **Stage 2 — Closed Pilot Beta (G1–G6 Families & 2 Pilot Schools)**: Onboard 100–300 elementary students (`en` & `id`). Track D1 retention (`>=45%`), D7 retention (`>=25%`), Daily Orbit completion rate (`>=60%`), and crash-free sessions (`>=99.5%`).
 3. **Stage 3 — Public Launch Cutover**:
    - Promote static build to Cloudflare Pages production (`planetlogi.com`).
-   - Run zero-downtime rolling deploy across Go API VPS nodes (`api-node-1`, `api-node-2`) verifying `/readyz` returns `200` on each node before draining the next.
+   - **Star Duel transaction cutover (PR #37)**. Before the first upgrade, block all traffic to `/api/v1/duels/*` at every ingress, including lobby GETs that can seed invitations. Drain in-flight requests and stop all legacy API processes with database access. Disable automatic restarts of legacy images. Verify zero legacy replicas and no in-flight requests before starting the new version. Keep traffic blocked if this cannot be confirmed.
+   - Start only transaction-aware nodes. Check readiness on each node, then use a synthetic account to start on one node and resume on another. Verify a single energy debit and one reward after retry before reopening duel traffic.
+   - For subsequent upgrades with compatible writers, run a zero-downtime rolling deploy across Go API VPS nodes (`api-node-1`, `api-node-2`) verifying `/readyz` returns `200` on each node before draining the next.
    - Verify Prometheus `/metrics` scraping and uptime alerts active.
 
 ## 3. Instant Rollback Procedure
 - **Frontend (Cloudflare Pages)**: One-click rollback to previous deployment hash in Cloudflare Pages Dashboard (`<15s` global edge propagation).
-- **Backend (Go API on Coolify / VPS)**: Redeploy previous immutable Docker image tag; because all `goose` SQL migrations are strictly additive, rollback never requires destructive schema down-migrations.
+- **Backend (Go API on Coolify / VPS)**: Use a previous immutable image only if it supports the current transactional duel writes. Before rolling back across the cutover, block all duel routes and drain all writers again. Keep duel traffic disabled until compatible writers are restored and the cross-node check passes.
 - **Database**: A verified restore procedure is not yet available; do not use the current scripts as a production recovery guarantee.

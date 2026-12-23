@@ -219,6 +219,8 @@ Structured exam and revision paper hub across **Grades 1–6**:
 ## 11. Social Features: Star Duels, Star Crew & Galaxy Leaderboards
 
 ### 11.1 Star Duels — 1v1 Peer Challenge (`/star-duels`)
+- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Unsubmitted answers remain in the current page only. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
+- If the lobby cannot load, show a retry action and withhold launch controls until the server confirms the balance.
 - **Daily Energy Cap**: **3 energy cells per day** (prevents grinding; resets midnight user TZ).
 - **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules**.
 - **3 Matchmaking Options**:

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -1056,7 +1057,7 @@ func TestDuelsSubmitPartialFailureAndRewardConsistency(t *testing.T) {
 		if err != nil {
 			t.Fatalf("retry SubmitDuel on fresh instance: %v", err)
 		}
-		if res.Status != "COMPLETED" || res.Outcome != "LOSS" || res.RewardSP != DuelLossSP {
+		if res.ScoreUnavailable || res.Status != "COMPLETED" || res.Outcome != "LOSS" || res.RewardSP != DuelLossSP {
 			t.Fatalf("expected reconciled LOSS/%d SP, got %+v", DuelLossSP, res)
 		}
 		probe, err := mem.Apply(ctx, economy.MutationRequest{
@@ -1095,7 +1096,7 @@ func TestDuelsSubmitPartialFailureAndRewardConsistency(t *testing.T) {
 		if err != nil {
 			t.Fatalf("SubmitDuel: %v", err)
 		}
-		if res.Status != "COMPLETED" || res.Outcome != "LOSS" || res.RewardSP != DuelLossSP {
+		if !res.ScoreUnavailable || res.Status != "COMPLETED" || res.Outcome != "LOSS" || res.RewardSP != DuelLossSP {
 			t.Fatalf("expected LOSS/%d SP from existing ledger entry, got %+v", DuelLossSP, res)
 		}
 		probe, err := mem.Apply(ctx, economy.MutationRequest{
@@ -1441,7 +1442,20 @@ func TestStarDuelsPartialFailureAndLedgerAtomicityPG(t *testing.T) {
 	// Healthy fresh instance retries d1 and commits completion + reward atomically.
 	svcHealthy := NewServiceWithPG(pool, pgLedger)
 	svcHealthy.SetClockForTest(func() time.Time { return fixedNow })
-	res1, err := svcHealthy.SubmitDuel(ctx, studentID, d1.ID, "en", map[int]map[string]string{})
+	retryLobby, err := svcHealthy.GetLobbyE(ctx, studentID, 1, "Asia/Jakarta", "en")
+	if err != nil || retryLobby.EnergyLeft != 0 || len(retryLobby.Active) != 3 {
+		t.Fatalf("reload after failed submit: %v, active=%d energy=%d", err, len(retryLobby.Active), retryLobby.EnergyLeft)
+	}
+	var resumeID string
+	for _, active := range retryLobby.Active {
+		if active.ID == d1.ID && reflect.DeepEqual(active.Questions, d1.Questions) {
+			resumeID = active.ID
+		}
+	}
+	if resumeID == "" {
+		t.Fatal("original questions unavailable on reload")
+	}
+	res1, err := svcHealthy.SubmitDuel(ctx, studentID, resumeID, "en", map[int]map[string]string{})
 	if err != nil || res1.Status != "COMPLETED" || res1.RewardSP <= 0 {
 		t.Fatalf("retry d1: res=%+v err=%v", res1, err)
 	}
@@ -1471,7 +1485,7 @@ func TestStarDuelsPartialFailureAndLedgerAtomicityPG(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SubmitDuel d2: %v", err)
 	}
-	if res2.Status != "COMPLETED" || res2.Outcome != "LOSS" || res2.RewardSP != DuelLossSP {
+	if !res2.ScoreUnavailable || res2.Status != "COMPLETED" || res2.Outcome != "LOSS" || res2.RewardSP != DuelLossSP {
 		t.Fatalf("expected d2 reconciled to LOSS/%d SP, got %+v", DuelLossSP, res2)
 	}
 	if err := pool.QueryRow(ctx, `SELECT total_sp FROM student_wallets WHERE student_id = $1::uuid`, studentID).Scan(&totalSP); err != nil {
@@ -1510,5 +1524,98 @@ func TestStarDuelsPartialFailureAndLedgerAtomicityPG(t *testing.T) {
 	}
 	if len(reloadedLobby.History) != duelsStateCap || reloadedLobby.History[0].ID != "tail-active" {
 		t.Fatalf("expected tail-active promoted to history[0] within cap %d, got len=%d first=%+v", duelsStateCap, len(reloadedLobby.History), reloadedLobby.History)
+	}
+}
+
+func TestResumeAcceptedDuelAndClassmateLimit(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeDuelStore(false)
+	ledger := &flakyMemoryLedger{MemoryLedger: economy.NewMemoryLedger()}
+	svc := newFakeDuelService(store, ledger)
+	now := time.Date(2026, 12, 23, 16, 59, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return now })
+	lobby, err := svc.GetLobbyE(ctx, "student", 1, "Asia/Jakarta", "en")
+	if err != nil || len(lobby.Incoming) != 1 {
+		t.Fatal("missing invitation", err)
+	}
+	duel, err := svc.AcceptIncoming(ctx, "student", lobby.Incoming[0].ID, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.StartDuel(ctx, "student", 1, "Asia/Jakarta", "en", "RANDOM", duel.Opponent.ID); !errors.Is(err, ErrClassmateLimit) {
+		t.Fatal("repeat opponent via alternate mode", err)
+	}
+	fresh := newFakeDuelService(store, ledger)
+	fresh.SetClockForTest(func() time.Time { return now })
+	lobby, err = fresh.GetLobbyE(ctx, "student", 1, "Asia/Jakarta", "en")
+	if err != nil || len(lobby.Active) != 1 || lobby.Active[0].ID != duel.ID || len(lobby.Active[0].Questions) != 5 || lobby.EnergyLeft != 2 {
+		t.Fatal("accepted duel unavailable", err)
+	}
+	ledger.failNext = errors.New("unavailable")
+	if _, err = fresh.SubmitDuel(ctx, "student", duel.ID, "en", allCorrectAnswers(t, duel, "en")); !errors.Is(err, ErrRewardPending) {
+		t.Fatal(err)
+	}
+	now = now.Add(activeDuelTTL + time.Hour)
+	lobby, err = svc.GetLobbyE(ctx, "student", 1, "Asia/Jakarta", "id")
+	if err != nil || len(lobby.Active) != 1 || !lobby.Active[0].RewardPending {
+		t.Fatal("lost pending reward", err)
+	}
+	done, err := svc.SubmitDuel(ctx, "student", duel.ID, "id", nil)
+	if err != nil || done.PlayerScore != 5 {
+		t.Fatal("lost original score", err)
+	}
+	if _, _, err := svc.StartDuel(ctx, "student", 1, "Asia/Jakarta", "en", "CLASSMATE", duel.Opponent.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestConcurrentCrewJoinKeepsOneRosterPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	student := newSocialTestStudent(t, pool)
+	var crews []string
+	for range 2 {
+		svc := NewServiceWithPG(pool, nil)
+		crew, err := svc.GetOrCreateCrewE(ctx, newSocialTestStudent(t, pool), "Test Pilot", 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		crews = append(crews, crew.CrewCode)
+	}
+	var wg sync.WaitGroup
+	for _, code := range crews {
+		wg.Go(func() { _, _ = NewServiceWithPG(pool, nil).JoinCrew(ctx, student, "Test Pilot", 1, code) })
+	}
+	wg.Wait()
+	var pointer crewMembershipDoc
+	svc := NewServiceWithPG(pool, nil)
+	if found, err := svc.store.LoadShared(ctx, crewScope, memberKeyPrefix+student, &pointer); err != nil || !found {
+		t.Fatal("missing membership", err)
+	}
+	count := 0
+	for _, code := range crews {
+		var roster crewStateDoc
+		if _, err := svc.store.LoadShared(ctx, crewScope, crewKeyPrefix+code, &roster); err != nil {
+			t.Fatal(err)
+		}
+		for _, member := range roster.Members {
+			if member.StudentID == student {
+				count++
+				if pointer.Code != code {
+					t.Fatal("stale roster")
+				}
+			}
+		}
+	}
+	if count != 1 {
+		t.Fatalf("found %d memberships", count)
 	}
 }

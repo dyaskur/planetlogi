@@ -35,13 +35,14 @@ const (
 )
 
 var (
-	ErrNoEnergy      = errors.New("no Star Duel energy cells remaining today (resets at midnight)")
-	ErrDuelNotFound  = errors.New("star duel not found")
-	ErrDuelCompleted = errors.New("star duel already completed")
-	ErrDuelNotActive = errors.New("star duel is not in progress; accept it first")
-	ErrCrewNotFound  = errors.New("star crew code not found")
-	ErrAlreadyInCrew = errors.New("already a member of this star crew")
-	ErrInvalidCode   = errors.New("star crew code must be 9 digits")
+	ErrClassmateLimit = errors.New("classmate already challenged today")
+	ErrNoEnergy       = errors.New("no Star Duel energy cells remaining today (resets at midnight)")
+	ErrDuelNotFound   = errors.New("star duel not found")
+	ErrDuelCompleted  = errors.New("star duel already completed")
+	ErrDuelNotActive  = errors.New("star duel is not in progress; accept it first")
+	ErrCrewNotFound   = errors.New("star crew code not found")
+	ErrAlreadyInCrew  = errors.New("already a member of this star crew")
+	ErrInvalidCode    = errors.New("star crew code must be 9 digits")
 	// ErrRewardPending signals the Star Points ledger could not be reached, so
 	// the completion was not recorded; the client can safely retry.
 	ErrRewardPending = errors.New("star duel reward could not be recorded; try again")
@@ -181,21 +182,24 @@ type OpponentProfile struct {
 }
 
 type DuelRecord struct {
-	ID            string                        `json:"id"`
-	Mode          string                        `json:"mode"`      // CLASSMATE | CREW | RANDOM
-	Direction     string                        `json:"direction"` // OUTGOING | INCOMING
-	Opponent      OpponentProfile               `json:"opponent"`
-	Status        string                        `json:"status"`            // PENDING | IN_PROGRESS | COMPLETED
-	Outcome       string                        `json:"outcome,omitempty"` // WIN | DRAW | LOSS
-	PlayerScore   int                           `json:"playerScore"`
-	OpponentScore int                           `json:"opponentScore"`
-	RewardSP      int64                         `json:"rewardSp"`
-	CreatedAt     time.Time                     `json:"createdAt"`
-	CompletedAt   *time.Time                    `json:"completedAt,omitempty"`
-	Questions     []mathengine.RenderedQuestion `json:"questions,omitempty"`
+	ScoreUnavailable bool                          `json:"scoreUnavailable,omitempty"`
+	RewardPending    bool                          `json:"rewardPending,omitempty"`
+	ID               string                        `json:"id"`
+	Mode             string                        `json:"mode"`      // CLASSMATE | CREW | RANDOM
+	Direction        string                        `json:"direction"` // OUTGOING | INCOMING
+	Opponent         OpponentProfile               `json:"opponent"`
+	Status           string                        `json:"status"`            // PENDING | IN_PROGRESS | COMPLETED
+	Outcome          string                        `json:"outcome,omitempty"` // WIN | DRAW | LOSS
+	PlayerScore      int                           `json:"playerScore"`
+	OpponentScore    int                           `json:"opponentScore"`
+	RewardSP         int64                         `json:"rewardSp"`
+	CreatedAt        time.Time                     `json:"createdAt"`
+	CompletedAt      *time.Time                    `json:"completedAt,omitempty"`
+	Questions        []mathengine.RenderedQuestion `json:"questions,omitempty"`
 }
 
 type DuelLobby struct {
+	Active     []DuelRecord      `json:"active"`
 	LocalDate  string            `json:"localDate"`
 	EnergyLeft int               `json:"energyLeft"`
 	EnergyMax  int               `json:"energyMax"`
@@ -744,6 +748,65 @@ func (s *Service) pickOpponentLocked(grade int, mode, opponentID string) Opponen
 	return s.peers[0]
 }
 
+// Read both modules in one PostgreSQL statement so a concurrent start or
+// acceptance cannot appear without its corresponding energy debit.
+func (s *Service) lobbySnapshot(ctx context.Context, studentID, date string) (duelsStateDoc, int, error) {
+	if s.pool == nil {
+		doc, err := s.refreshDuels(ctx, studentID)
+		if err != nil {
+			return doc, 0, err
+		}
+		used, err := s.energyUsedFor(ctx, studentID, date)
+		return doc, used, err
+	}
+	var doc duelsStateDoc
+	var energy duelEnergyDoc
+	err := s.pool.QueryRow(ctx, `SELECT
+ COALESCE((SELECT payload FROM phase2_state WHERE student_id=$1::uuid AND module=$2),'{}'::jsonb),
+ COALESCE((SELECT payload FROM phase2_state WHERE student_id=$1::uuid AND module=$3),'{}'::jsonb)`,
+		studentID, duelsStateModule, duelEnergyModule(date)).Scan(&doc, &energy)
+	return doc, energy.Used, err
+}
+
+func alreadyChallenged(records []persistedDuel, opponent OpponentProfile, date, tz string) bool {
+	if opponent.Relation != "CLASSMATE" {
+		return false
+	}
+	for _, p := range records {
+		r := p.Record
+		if r.Status != "PENDING" && r.Opponent.ID == opponent.ID && timewindow.LocalDateString(r.CreatedAt, tz) == date {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Service) memoryRecordsLocked(studentID string) []persistedDuel {
+	records := make([]persistedDuel, 0, len(s.studentDuels[studentID]))
+	for _, id := range s.studentDuels[studentID] {
+		if d := s.duels[id]; d != nil {
+			records = append(records, persistedDuel{ID: id, Record: d.record, Templates: d.templates, Seeds: d.seeds, PendingGrade: d.pendingGrade})
+		}
+	}
+	return records
+}
+
+func duelQuestions(p persistedDuel, locale string) []mathengine.RenderedQuestion {
+	if len(p.Templates) == 0 {
+		return p.Record.Questions
+	}
+	qs := make([]mathengine.RenderedQuestion, 0, len(p.Templates))
+	for i, tpl := range p.Templates {
+		if i >= len(p.Seeds) {
+			break
+		}
+		if prob, ok := mathengine.GenerateByCode(tpl, p.Seeds[i], locale); ok {
+			qs = append(qs, prob.Question)
+		}
+	}
+	return qs
+}
+
 func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, locale string, now time.Time, records []persistedDuel) DuelLobby {
 	left := DailyEnergyMax - used
 	if left < 0 {
@@ -758,10 +821,17 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 	}
 	s.mu.Unlock()
 
+	active := make([]DuelRecord, 0)
 	incoming := make([]DuelRecord, 0)
 	history := make([]DuelRecord, 0)
 	for _, p := range records {
 		summary := p.Record
+		if summary.Status == "IN_PROGRESS" && (p.PendingGrade != nil || !isDuelExpiredRecord(summary, now)) {
+			summary.RewardPending = p.PendingGrade != nil
+			summary.Questions = duelQuestions(p, locale)
+			active = append(active, summary)
+			continue
+		}
 		summary.Questions = nil
 		if summary.Direction == "INCOMING" && summary.Status == "PENDING" {
 			if !isDuelExpiredRecord(summary, now) {
@@ -792,6 +862,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 		EnergyLeft: left,
 		EnergyMax:  DailyEnergyMax,
 		Opponents:  opps,
+		Active:     active,
 		Incoming:   incoming,
 		History:    history,
 		Rules:      rules,
@@ -811,35 +882,32 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 	localDate := timewindow.LocalDateString(now, tz)
 
 	if s.duelStore != nil {
-		used, err := s.energyUsedFor(ctx, studentID, localDate)
-		if err != nil {
-			return DuelLobby{}, err
-		}
-		doc, err := s.refreshDuels(ctx, studentID)
+		doc, used, err := s.lobbySnapshot(ctx, studentID, localDate)
 		if err != nil {
 			return DuelLobby{}, err
 		}
 		if !hasActiveOrCompletedIncoming(doc.Duels, now) {
 			candidate := s.buildIncomingDuel(grade, locale, now)
-			var committedDoc duelsStateDoc
+
 			err := s.duelStore.SaveMerged(ctx, studentID, duelsStateModule, func(current []byte) (any, error) {
 				cur, err := unmarshalDuelsDoc(current)
 				if err != nil {
 					return nil, err
 				}
 				if hasActiveOrCompletedIncoming(cur.Duels, now) {
-					committedDoc = cur
 					return nil, errIncomingExists
 				}
 				cur.Duels = append([]persistedDuel{candidate}, cur.Duels...)
 				cur.Duels = pruneDuels(cur.Duels, now)
-				committedDoc = cur
 				return cur, nil
 			})
 			if err != nil && !errors.Is(err, errIncomingExists) {
 				return DuelLobby{}, err
 			}
-			doc = committedDoc
+			doc, used, err = s.lobbySnapshot(ctx, studentID, localDate)
+			if err != nil {
+				return DuelLobby{}, err
+			}
 		}
 		return s.buildLobbyFromRecords(localDate, used, grade, locale, now, doc.Duels), nil
 	}
@@ -847,12 +915,7 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 	s.mu.Lock()
 	s.ensureIncomingLocked(studentID, grade, locale)
 	used := s.energyUsed[studentID+":"+localDate]
-	records := make([]persistedDuel, 0, len(s.studentDuels[studentID]))
-	for _, id := range s.studentDuels[studentID] {
-		if d := s.duels[id]; d != nil {
-			records = append(records, persistedDuel{ID: d.record.ID, Record: d.record})
-		}
-	}
+	records := s.memoryRecordsLocked(studentID)
 	s.mu.Unlock()
 	return s.buildLobbyFromRecords(localDate, used, grade, locale, now, records), nil
 }
@@ -878,6 +941,9 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 				doc, err := unmarshalDuelsDoc(current)
 				if err != nil {
 					return nil, err
+				}
+				if alreadyChallenged(doc.Duels, candidate.Record.Opponent, localDate, tz) {
+					return nil, ErrClassmateLimit
 				}
 				doc.Duels = append([]persistedDuel{candidate}, doc.Duels...)
 				doc.Duels = pruneDuels(doc.Duels, now)
@@ -910,6 +976,9 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 		return DuelRecord{}, 0, ErrNoEnergy
 	}
 	opp := s.pickOpponentLocked(grade, mode, opponentID)
+	if alreadyChallenged(s.memoryRecordsLocked(studentID), opp, localDate, tz) {
+		return DuelRecord{}, 0, ErrClassmateLimit
+	}
 	s.energyUsed[key]++
 	energyLeft := DailyEnergyMax - s.energyUsed[key]
 
@@ -973,6 +1042,9 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 				if isDuelExpiredRecord(d.Record, now) {
 					return nil, ErrDuelNotFound
 				}
+				if alreadyChallenged(doc.Duels, d.Record.Opponent, localDate, tz) {
+					return nil, ErrClassmateLimit
+				}
 				d.Record.Status = "IN_PROGRESS"
 				// Reset timestamp on acceptance so an incoming duel accepted before expiry
 				// gets a fresh active window and is never pruned before submission.
@@ -997,17 +1069,8 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 		}); err != nil {
 			return DuelRecord{}, err
 		}
-		qs := make([]mathengine.RenderedQuestion, 0, len(accepted.Templates))
-		for i, tpl := range accepted.Templates {
-			if i >= len(accepted.Seeds) {
-				break
-			}
-			if prob, ok := mathengine.GenerateByCode(tpl, accepted.Seeds[i], locale); ok {
-				qs = append(qs, prob.Question)
-			}
-		}
 		out := accepted.Record
-		out.Questions = qs
+		out.Questions = duelQuestions(accepted, locale)
 		return out, nil
 	}
 
@@ -1029,6 +1092,9 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 	key := studentID + ":" + localDate
 	if s.energyUsed[key] >= DailyEnergyMax {
 		return DuelRecord{}, ErrNoEnergy
+	}
+	if alreadyChallenged(s.memoryRecordsLocked(studentID), d.record.Opponent, localDate, tz) {
+		return DuelRecord{}, ErrClassmateLimit
 	}
 	s.energyUsed[key]++
 	d.record.Status = "IN_PROGRESS"
@@ -1124,7 +1190,11 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return rec, nil
 	}
 	completedAt := frozen.CompletedAt
+	d.record.ScoreUnavailable = outcome != frozen.Outcome
 	d.record.PlayerScore = frozen.PlayerScore
+	if d.record.ScoreUnavailable {
+		d.record.PlayerScore = 0
+	}
 	d.record.Outcome = outcome
 	d.record.RewardSP = rewardSP
 	d.record.Status = "COMPLETED"
@@ -1181,6 +1251,7 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 				score, outcome, rewardSP = gradeDuel(d.Templates, d.Seeds, d.Record.OpponentScore, locale, answers)
 				completedAt = now
 			}
+			gradedOutcome := outcome
 			if s.ledger != nil && rewardSP > 0 {
 				results, err := txLedger.ApplyBatchTx(ctx, tx.RawTx(), []economy.MutationRequest{{
 					StudentID:      studentID,
@@ -1200,7 +1271,11 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 					}
 				}
 			}
+			d.Record.ScoreUnavailable = outcome != gradedOutcome
 			d.Record.PlayerScore = score
+			if d.Record.ScoreUnavailable {
+				d.Record.PlayerScore = 0
+			}
 			d.Record.Outcome = outcome
 			d.Record.RewardSP = rewardSP
 			d.Record.Status = "COMPLETED"
@@ -1305,7 +1380,11 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 			return nil, errDuelAlreadyCompleted
 		}
 		completedAt := frozen.CompletedAt
+		d.Record.ScoreUnavailable = outcome != frozen.Outcome
 		d.Record.PlayerScore = frozen.PlayerScore
+		if d.Record.ScoreUnavailable {
+			d.Record.PlayerScore = 0
+		}
 		d.Record.Outcome = outcome
 		d.Record.RewardSP = rewardSP
 		d.Record.Status = "COMPLETED"
@@ -1586,7 +1665,16 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 					return err
 				}
 			}
-			return s.store.SaveSharedTx(ctx, tx, crewScope, memberKeyPrefix+studentID, crewMembershipDoc{Code: clean})
+			return s.store.SaveSharedMergedTx(ctx, tx, crewScope, memberKeyPrefix+studentID, func(raw []byte) (any, error) {
+				var current crewMembershipDoc
+				if err := json.Unmarshal(raw, &current); err != nil {
+					return nil, err
+				}
+				if current.Code != oldCode {
+					return nil, errors.New("crew membership changed during join")
+				}
+				return crewMembershipDoc{Code: clean}, nil
+			})
 		}); err != nil {
 			return StarCrewView{}, err
 		}
@@ -1739,6 +1827,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		duel, left, err := h.svc.StartDuel(ctx, ident.ID, ident.Grade, ident.Timezone, locale, in.Body.Mode, in.Body.OpponentID)
 		if err != nil {
+			if errors.Is(err, ErrClassmateLimit) {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
 			if errors.Is(err, ErrNoEnergy) {
 				return nil, huma.Error429TooManyRequests(err.Error())
 			}
@@ -1773,6 +1864,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			if errors.Is(err, ErrDuelNotActive) || errors.Is(err, ErrDuelCompleted) {
 				return nil, huma.Error409Conflict(err.Error())
+			}
+			if errors.Is(err, ErrClassmateLimit) {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
 			if errors.Is(err, ErrNoEnergy) {
 				return nil, huma.Error429TooManyRequests(err.Error())

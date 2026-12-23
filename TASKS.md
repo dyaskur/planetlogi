@@ -426,6 +426,10 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- [x] **PR37-RETRY** Resume duels and reconcile lobby snapshots *(Owner: agent-be-review | Done: 2026-12-23T10:57Z)*
+  - Updated social, StarDuelsPage, API client and EN/ID locales for active duels, consistent energy, duplicate rewards, classmate limits and concurrent joins. See docs/02, 05 and 10 for recovery and mandatory legacy writer drain. No migrations or new settings.
+  - Go vet/build, scoped lint, 27 race-tested packages with PostgreSQL, API generation, web lint/typecheck/build, 34 unit tests, locale parity and 7 mocked Chromium tests passed.
+
 > Correction to the 2026-11-27 Phase 4 handoff below: its completion and Phase 5 readiness claims are not verified. P4-QA-01 and P4-CNT-01 remain blocked; the release-candidate manifest lists planning targets, not evidence of corpus completeness or bilingual QA sign-off.
 
 - [!] **PR23-DEMO-FOLLOWUP** `[BE/FE]` Correct validated demo contract and localization defects *(Owner: agent-pr23-fix | Blocked: golangci-lint and full cross-browser/PostgreSQL verification unavailable)*

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BatteryCharging, History, Inbox, ShieldCheck, Swords, Users } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { DuelRecord } from "@planetlogi/api-client";
+import { ApiError, type DuelRecord } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
 import { apiClient } from "../../../store/authStore";
@@ -22,7 +22,14 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
   const lobbyQuery = useQuery({
     queryKey: ["duels-lobby", locale],
     queryFn: () => apiClient.getDuelLobby(locale),
+    retry: false,
   });
+
+  function showStartError(error: Error) {
+    const status = error instanceof ApiError ? error.status : undefined;
+    setErrMsg(t(status === 429 ? "duels.noEnergy" : status === 422 ? "duels.classmateLimit" : "duels.startError"));
+    void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
+  }
 
   const startMut = useMutation({
     mutationFn: (vars: { mode: "CLASSMATE" | "CREW" | "RANDOM"; opponentId?: string }) =>
@@ -34,7 +41,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
       setErrMsg(null);
       void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
-    onError: () => setErrMsg(t("duels.noEnergy")),
+    onError: showStartError,
   });
 
   const acceptMut = useMutation({
@@ -44,11 +51,14 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
       setAnswers({});
       setCompletedDuel(null);
       setErrMsg(null);
+      void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
+    onError: showStartError,
   });
 
   const submitMut = useMutation({
-    mutationFn: (duelId: string) => {
+    mutationFn: (duel: DuelRecord) => {
+      if (duel.rewardPending) return apiClient.submitDuel(duel.id, {}, locale);
       const payload: Record<number, Record<string, string>> = {};
       Object.entries(answers).forEach(([idx, fields]) => {
         const trimmed: Record<string, string> = {};
@@ -57,9 +67,14 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
         });
         payload[Number(idx)] = trimmed;
       });
-      return apiClient.submitDuel(duelId, payload, locale);
+      return apiClient.submitDuel(duel.id, payload, locale);
+    },
+    onError: () => {
+      setErrMsg(t("duels.submitError"));
+      void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
     onSuccess: (done) => {
+      setErrMsg(null);
       setActiveDuel(null);
       setCompletedDuel(done);
       void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
@@ -84,7 +99,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
             <div className="rounded-2xl bg-indigo-500/20 p-4">
               <p className="text-xs font-bold text-slate-300">{t("duels.yourScore")}</p>
               <p className="text-3xl font-extrabold text-white planetlogi-tabular">
-                {completedDuel.playerScore} / 5
+                {completedDuel.scoreUnavailable ? t("duels.scoreUnavailable") : `${completedDuel.playerScore} / 5`}
               </p>
             </div>
             <div className="rounded-2xl bg-cyan-500/20 p-4">
@@ -113,7 +128,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
             </p>
             <h1 className="text-2xl font-extrabold text-white">{t("duels.title")}</h1>
           </div>
-          <GalaxyButton variant="secondary" onClick={() => setActiveDuel(null)}>
+          <GalaxyButton variant="secondary" disabled={submitMut.isPending} onClick={() => setActiveDuel(null)}>
             {t("duels.backToLobby")}
           </GalaxyButton>
         </div>
@@ -195,7 +210,8 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
           ))}
         </div>
 
-        <GalaxyButton onClick={() => submitMut.mutate(activeDuel.id)} disabled={submitMut.isPending}>
+        {errMsg && <p role="alert" className="text-rose-200">{errMsg}</p>}
+        <GalaxyButton onClick={() => submitMut.mutate(activeDuel)} disabled={submitMut.isPending}>
           {t("duels.submitDuel")}
         </GalaxyButton>
       </div>
@@ -204,8 +220,16 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
 
   // Duel Lobby
   const lobby = lobbyQuery.data;
-  const energyLeft = lobby?.energyLeft ?? 3;
-  const energyMax = lobby?.energyMax ?? 3;
+  if (lobbyQuery.isError) {
+    return (
+      <GalaxyCard className="space-y-4">
+        <p role="alert">{t("duels.lobbyError")}</p>
+        <GalaxyButton onClick={() => void lobbyQuery.refetch()}>{t("duels.retry")}</GalaxyButton>
+      </GalaxyCard>
+    );
+  }
+  if (!lobby) return <p role="status">{t("duels.loading")}</p>;
+  const { energyLeft, energyMax } = lobby;
 
   return (
     <div className="space-y-6">
@@ -251,6 +275,26 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
 
+      <div className="flex flex-wrap gap-3">
+        {lobby.active?.map((duel) => (
+          <GalaxyButton
+            key={duel.id}
+            disabled={submitMut.isPending || startMut.isPending || acceptMut.isPending}
+            onClick={() => {
+              setErrMsg(null);
+              if (duel.rewardPending) {
+                submitMut.mutate(duel);
+              } else {
+                setAnswers({});
+                setActiveDuel(duel);
+              }
+            }}
+          >
+            {t(duel.rewardPending ? "duels.finishPending" : "duels.resume", { name: duel.opponent.maskedName })}
+          </GalaxyButton>
+        ))}
+      </div>
+
       {/* Lobby Tabs */}
       <div className="flex flex-wrap gap-2">
         {(
@@ -285,7 +329,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
               <GalaxyButton
                 key={mode}
                 variant={mode === "RANDOM" ? "primary" : "secondary"}
-                disabled={energyLeft <= 0 || startMut.isPending}
+                disabled={energyLeft <= 0 || startMut.isPending || submitMut.isPending}
                 onClick={() => startMut.mutate({ mode })}
               >
                 ⚔️ {t(`duels.modes.${mode}`)}
@@ -305,7 +349,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
                   </div>
                 </div>
                 <GalaxyButton
-                  disabled={energyLeft <= 0 || startMut.isPending}
+                  disabled={energyLeft <= 0 || startMut.isPending || submitMut.isPending}
                   onClick={() => startMut.mutate({ mode: opp.relation, opponentId: opp.id })}
                 >
                   {t("duels.launchDuel")}
@@ -325,7 +369,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
                   <p className="font-bold text-white">{inc.opponent.maskedName}</p>
                   <p className="text-xs text-slate-300">{inc.opponent.buddyName}</p>
                 </div>
-                <GalaxyButton onClick={() => acceptMut.mutate(inc.id)} disabled={acceptMut.isPending}>
+                <GalaxyButton onClick={() => acceptMut.mutate(inc.id)} disabled={energyLeft <= 0 || acceptMut.isPending || submitMut.isPending}>
                   {t("duels.acceptDuel")}
                 </GalaxyButton>
               </GalaxyCard>
@@ -347,7 +391,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
                     {t(`duels.outcome.${h.outcome}`)}
                   </p>
                   <p className="text-xs text-slate-300">
-                    {h.playerScore} - {h.opponentScore}
+                    {h.scoreUnavailable ? t("duels.scoreUnavailable") : `${h.playerScore} - ${h.opponentScore}`}
                   </p>
                 </div>
                 <span className="rounded-lg bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300">
