@@ -112,5 +112,15 @@
     "bonusGiftSuccess": "Yay! +{{ac}} Astro Coins added to your wallet!",
     "markAllRead": "Mark all read",
     "close": "Close"
+  },
+  "superWarp": {
+    "finalizingTitle": "Locking In Your Super Warp Answers...",
+    "finalizingBody": "Your answers are locked and gameplay has stopped while we save your score.",
+    "lockedAnswersCount": "Locked answers: {{count}} / {{total}}",
+    "finishErrorTitle": "Could not save your Super Warp score",
+    "finishErrorBody": "Something went wrong while recording your score. Your answers stay safely locked — tap Retry to submit the exact same answers again.",
+    "finishAmbiguousError": "The connection dropped or timed out before we got a reply. Your locked answers may already have been graded — tap Retry to safely check or submit the exact same answers.",
+    "retryFinish": "Retry Submission",
+    "retryingFinish": "Retrying..."
   }
 }
