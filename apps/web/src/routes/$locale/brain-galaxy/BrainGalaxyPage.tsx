@@ -11,15 +11,44 @@ import {
   generatePathfinderLevel,
   generateSpeedRound,
   isScaleBalanced,
+  type BrainGameMove,
   type MemoryCard,
 } from "@planetlogi/brain-games";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient } from "../../../store/authStore";
+import {
+  enterBrainGalaxySession,
+  exitBrainGalaxySession,
+  fetchBrainGalaxyHub,
+  sendSessionHeartbeat,
+  submitSessionScore,
+  type ExtendedHeartbeatResult,
+} from "./brainGalaxyApi";
+import {
+  applyHubRefreshState,
+  applyReconciledSyncResult,
+  isSyncFailureBlockingToday,
+  type SyncFailureState,
+} from "./sessionState";
 
 function formatClock(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
+  const safe = Math.max(0, sec);
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+interface ActiveSessionMeta {
+  sessionId?: string;
+  sessionDate: string;
+  seed: number;
+  idleTimeoutSec: number;
+}
+
+interface PendingScoreState {
+  gameId: string;
+  score: number;
+  sessionId?: string;
+  moves: BrainGameMove[];
 }
 
 export function BrainGalaxyPage({ locale }: { locale: Locale }) {
@@ -27,19 +56,29 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const qc = useQueryClient();
 
   const [activeGame, setActiveGame] = useState<MiniGameZone | null>(null);
+  const [activeSession, setActiveSession] = useState<ActiveSessionMeta | null>(null);
   const [remainingSecOverride, setRemainingSec] = useState<number | null>(null);
   const [timerLockedOverride, setTimerLocked] = useState<boolean | null>(null);
   const [score, setScore] = useState(0);
+  const [moves, setMoves] = useState<BrainGameMove[]>([]);
   const [scoreNotice, setScoreNotice] = useState<string | null>(null);
   const [scoreError, setScoreError] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [closedDuringGame, setClosedDuringGame] = useState(false);
-  const [pendingScore, setPendingScore] = useState<{ gameId: string; score: number } | null>(null);
+  const [pendingScore, setPendingScore] = useState<PendingScoreState | null>(null);
+  const [syncFailure, setSyncFailure] = useState<SyncFailureState | null>(null);
+
   const finalHeartbeatSent = useRef(false);
   const localTimerExpired = useRef(false);
   const gameSession = useRef(0);
+  const activeSessionRef = useRef<ActiveSessionMeta | null>(null);
+  const activeGameRef = useRef<MiniGameZone | null>(null);
+  const movesRef = useRef<BrainGameMove[]>([]);
+  const scoreRef = useRef(0);
+  const lastSubmittedMoveCountRef = useRef(0);
 
   // Per-game interactive state
+  const [memoryBoard, setMemoryBoard] = useState(0);
   const [deck, setDeck] = useState<MemoryCard[]>(() => createMemoryDeck(1));
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
   const [flexIdx, setFlexIdx] = useState(0);
@@ -49,32 +88,83 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [pathLvl, setPathLvl] = useState(0);
   const [chosenTileIdxs, setChosenTileIdxs] = useState<number[]>([]);
 
+  useEffect(() => {
+    activeSessionRef.current = activeSession;
+  }, [activeSession]);
+  useEffect(() => {
+    activeGameRef.current = activeGame;
+  }, [activeGame]);
+  useEffect(() => {
+    movesRef.current = moves;
+  }, [moves]);
+  useEffect(() => {
+    scoreRef.current = score;
+  }, [score]);
+
   const hubQuery = useQuery({
     queryKey: ["brain-galaxy-hub", locale],
-    queryFn: () => apiClient.getBrainGalaxyHub(locale),
+    queryFn: () => fetchBrainGalaxyHub(locale),
   });
   const refetchHub = hubQuery.refetch;
   const lastHubDate = useRef<string | undefined>(undefined);
+  const closedDuringGameRef = useRef(false);
+  const syncFailureRef = useRef<SyncFailureState | null>(null);
 
   useEffect(() => {
-    if (!lastHubDate.current && hubQuery.data?.localDate) lastHubDate.current = hubQuery.data.localDate;
-  }, [hubQuery.data?.localDate]);
+    closedDuringGameRef.current = closedDuringGame;
+  }, [closedDuringGame]);
+  useEffect(() => {
+    syncFailureRef.current = syncFailure;
+  }, [syncFailure]);
+
+  useEffect(() => {
+    if (!hubQuery.data) return;
+    const transition = applyHubRefreshState({
+      previousLocalDate: lastHubDate.current,
+      hub: hubQuery.data,
+      closedDuringGame: closedDuringGameRef.current,
+      syncFailure: syncFailureRef.current,
+    });
+    lastHubDate.current = transition.nextLocalDate;
+    if (transition.clearTimerOverrides) {
+      setRemainingSec(null);
+      setTimerLocked(null);
+    }
+    if (transition.nextClosedDuringGame !== closedDuringGameRef.current) {
+      setClosedDuringGame(transition.nextClosedDuringGame);
+    }
+    if (transition.clearErrorNotice) {
+      setErrorNotice(null);
+    }
+    if (transition.nextSyncFailure !== syncFailureRef.current) {
+      setSyncFailure(transition.nextSyncFailure);
+    }
+  }, [hubQuery.data]);
 
   useEffect(() => {
     let cancelled = false;
     const check = async () => {
       const result = await refetchHub();
       if (!cancelled && result.isSuccess && result.data) {
-        if (lastHubDate.current && lastHubDate.current !== result.data.localDate) {
+        const transition = applyHubRefreshState({
+          previousLocalDate: lastHubDate.current,
+          hub: result.data,
+          closedDuringGame: closedDuringGameRef.current,
+          syncFailure: syncFailureRef.current,
+        });
+        lastHubDate.current = transition.nextLocalDate;
+        if (transition.clearTimerOverrides) {
           setRemainingSec(null);
           setTimerLocked(null);
         }
-        lastHubDate.current = result.data.localDate;
-        if (closedDuringGame && result.data.isOpen) {
-          setRemainingSec(result.data.remainingSec);
-          setTimerLocked(result.data.isLockedByTimer);
-          setClosedDuringGame(false);
+        if (transition.nextClosedDuringGame !== closedDuringGameRef.current) {
+          setClosedDuringGame(transition.nextClosedDuringGame);
+        }
+        if (transition.clearErrorNotice) {
           setErrorNotice(null);
+        }
+        if (transition.nextSyncFailure !== syncFailureRef.current) {
+          setSyncFailure(transition.nextSyncFailure);
         }
       }
     };
@@ -86,25 +176,80 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     };
   }, [closedDuringGame, refetchHub]);
 
+  // Best-effort keepalive session exit on tab hide / reload / close.
+  useEffect(() => {
+    const onPageHide = () => {
+      const meta = activeSessionRef.current;
+      if (!meta?.sessionId || localTimerExpired.current) return;
+      void exitBrainGalaxySession(meta.sessionId, true).catch(() => {
+        // Server reconciles remaining elapsed time on next hub load, entry, or idle timeout.
+      });
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, []);
+
+  const currentLocalDate = hubQuery.data?.localDate;
   const remainingSec = remainingSecOverride ?? hubQuery.data?.remainingSec ?? 1500;
   const timerLocked = timerLockedOverride ?? hubQuery.data?.isLockedByTimer ?? false;
+  const syncBlocksToday = isSyncFailureBlockingToday(syncFailure, currentLocalDate);
+
+  function applySyncOutcome(res: ExtendedHeartbeatResult) {
+    const view = applyReconciledSyncResult(res, lastHubDate.current ?? currentLocalDate);
+    if (view.localDate) {
+      lastHubDate.current = view.localDate;
+    }
+    setRemainingSec(view.remainingSec);
+    setTimerLocked(view.isLockedByTimer);
+    if (view.dayRolledOver && view.isOpen !== false) {
+      setClosedDuringGame(false);
+      setErrorNotice(null);
+    } else if (view.isOpen === false) {
+      setClosedDuringGame(true);
+    }
+  }
+
+  function snapshotPendingScore(gameId: string, overrideSessionId?: string): PendingScoreState {
+    return {
+      gameId,
+      score: scoreRef.current,
+      sessionId: overrideSessionId ?? activeSessionRef.current?.sessionId,
+      moves: [...movesRef.current],
+    };
+  }
 
   const enterMut = useMutation({
-    mutationFn: (gameId: string) => apiClient.enterBrainGalaxyGame(gameId, locale),
+    mutationFn: (gameId: string) => enterBrainGalaxySession(gameId, locale),
     onSuccess: (res, gameId) => {
       gameSession.current += 1;
       const fullZone =
         hubQuery.data?.zones.find((z) => z.gameId === gameId) ?? res.zone;
+      const seed = res.seed ?? 0;
+      const meta: ActiveSessionMeta = {
+        sessionId: res.sessionId,
+        sessionDate: res.sessionDate ?? hubQuery.data?.localDate ?? "",
+        seed,
+        idleTimeoutSec: res.idleTimeoutSec ?? hubQuery.data?.idleTimeoutSec ?? 120,
+      };
       setActiveGame(fullZone);
+      setActiveSession(meta);
+      activeGameRef.current = fullZone;
+      activeSessionRef.current = meta;
       setRemainingSec(res.heartbeat.remainingSec);
       setTimerLocked(res.heartbeat.isLockedByTimer);
       setScore(0);
+      scoreRef.current = 0;
+      setMoves([]);
+      movesRef.current = [];
+      lastSubmittedMoveCountRef.current = 0;
       finalHeartbeatSent.current = false;
       localTimerExpired.current = false;
+      setSyncFailure(null);
       setScoreNotice(null);
       setScoreError(false);
       setErrorNotice(null);
-      setDeck(createMemoryDeck(Date.now() % 100));
+      setMemoryBoard(0);
+      setDeck(createMemoryDeck(seed > 0 ? seed : Date.now() % 100));
       setFlippedIds([]);
       setFlexIdx(0);
       setSpeedIdx(0);
@@ -114,15 +259,76 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setChosenTileIdxs([]);
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
-    onError: () => setErrorNotice(t("entryError")),
+    onError: (err: Error) => {
+      if (err instanceof ApiError) {
+        const msg = (err.detail ?? "").toLowerCase();
+        if (err.status === 400 && msg.includes("insufficient")) {
+          setErrorNotice(t("entryInsufficientCoins"));
+          return;
+        }
+        if (err.status === 403 && msg.includes("operating hours")) {
+          setClosedDuringGame(true);
+          setErrorNotice(t("closedDuringGame"));
+          void refetchHub();
+          return;
+        }
+        if (err.status === 403 && msg.includes("daily")) {
+          setTimerLocked(true);
+          setRemainingSec(0);
+          setErrorNotice(t("timerExpiredTitle"));
+          void refetchHub();
+          return;
+        }
+      }
+      setErrorNotice(t("entryError"));
+    },
   });
 
   const heartbeatMut = useMutation({
-    mutationFn: (vars: { gameId: string; elapsedSec: number; session: number }) =>
-      apiClient.sendBrainGalaxyHeartbeat(vars.gameId, vars.elapsedSec),
+    mutationFn: (vars: {
+      gameId: string;
+      elapsedSec: number;
+      session: number;
+      sessionId?: string;
+    }) =>
+      sendSessionHeartbeat({
+        gameId: vars.gameId,
+        elapsedSec: vars.elapsedSec,
+        sessionId: vars.sessionId,
+      }),
     onSuccess: (hb, vars) => {
       if (vars.session !== gameSession.current) return;
       setErrorNotice(null);
+
+      if (hb.sessionClosed) {
+        gameSession.current += 1;
+        const currentGame = activeGameRef.current;
+        if (currentGame) {
+          setPendingScore(snapshotPendingScore(currentGame.gameId, vars.sessionId));
+        }
+        applySyncOutcome(hb);
+        if (hb.closeReason === "TIMER_EXPIRED") {
+          setRemainingSec(0);
+          setTimerLocked(true);
+          localTimerExpired.current = true;
+        } else {
+          setActiveGame(null);
+          setActiveSession(null);
+          if (hb.closeReason === "WINDOW_CLOSED") {
+            setClosedDuringGame(true);
+            setErrorNotice(t("closedDuringGame"));
+          } else if (hb.closeReason === "DAY_ROLLOVER") {
+            setErrorNotice(t("sessionDayRollover"));
+          } else if (hb.closeReason === "IDLE_TIMEOUT") {
+            setErrorNotice(t("sessionIdleTimeout"));
+          } else if (hb.closeReason === "SUPERSEDED") {
+            setErrorNotice(t("sessionSuperseded"));
+          }
+          void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+        }
+        return;
+      }
+
       if (localTimerExpired.current) return;
       setRemainingSec(hb.remainingSec);
       if (hb.isLockedByTimer) {
@@ -131,12 +337,21 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     },
     onError: (err: Error, vars) => {
       if (vars.session !== gameSession.current) return;
-      if (err instanceof ApiError && err.status === 403 && err.detail === "brain galaxy is outside operating hours") {
+      if (
+        err instanceof ApiError &&
+        err.status === 403 &&
+        err.detail === "brain galaxy is outside operating hours"
+      ) {
         gameSession.current += 1;
-        if (activeGame) setPendingScore({ gameId: activeGame.gameId, score });
+        const currentGame = activeGameRef.current;
+        if (currentGame) {
+          setPendingScore(snapshotPendingScore(currentGame.gameId, vars.sessionId));
+        }
         setActiveGame(null);
+        setActiveSession(null);
         setClosedDuringGame(true);
         setErrorNotice(t("closedDuringGame"));
+        void refetchHub();
       } else {
         setErrorNotice(t("heartbeatError"));
       }
@@ -144,25 +359,97 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   });
   const sendHeartbeat = heartbeatMut.mutate;
 
-  // A final best-effort heartbeat records the remaining server-clock time when the
-  // local countdown expires before the next periodic heartbeat. It never unlocks play.
+  // Final authoritative reconciliation when the local countdown expires.
+  // Fails closed on the same local date with an explicit retry button; once the
+  // server's local date rolls over, GET /hub reconciles yesterday automatically.
   const finalHeartbeatMut = useMutation({
-    mutationFn: (gameId: string) => apiClient.sendBrainGalaxyHeartbeat(gameId, 0),
+    mutationFn: (vars: { gameId: string; sessionId?: string; sessionDate?: string }) =>
+      sendSessionHeartbeat({
+        gameId: vars.gameId,
+        elapsedSec: 0,
+        sessionId: vars.sessionId,
+        final: true,
+      }),
+    onSuccess: (res, vars) => {
+      setSyncFailure((prev) =>
+        prev?.kind === "final" &&
+        prev.gameId === vars.gameId &&
+        prev.sessionId === vars.sessionId
+          ? null
+          : prev
+      );
+      if (res.currentLocalDate) {
+        applySyncOutcome(res);
+      }
+      void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+    },
+    onError: (_err, vars) => {
+      setSyncFailure({
+        kind: "final",
+        gameId: vars.gameId,
+        sessionId: vars.sessionId,
+        sessionDate: vars.sessionDate,
+      });
+    },
   });
   const sendFinalHeartbeat = finalHeartbeatMut.mutate;
+
+  // Explicit exit reconciliation when returning to the Galaxy Island mid-session.
+  const exitSessionMut = useMutation({
+    mutationFn: (vars: { gameId: string; sessionId: string; sessionDate?: string }) =>
+      exitBrainGalaxySession(vars.sessionId, false),
+    onSuccess: (res, vars) => {
+      setSyncFailure((prev) =>
+        prev?.kind === "exit" && prev.sessionId === vars.sessionId ? null : prev
+      );
+      applySyncOutcome(res);
+      void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+    },
+    onError: (_err, vars) => {
+      setSyncFailure({
+        kind: "exit",
+        gameId: vars.gameId,
+        sessionId: vars.sessionId,
+        sessionDate: vars.sessionDate,
+      });
+    },
+  });
+  const sendExitSession = exitSessionMut.mutate;
 
   useEffect(() => {
     if (!activeGame || !timerLocked || remainingSecOverride !== 0 || finalHeartbeatSent.current) return;
     finalHeartbeatSent.current = true;
-    sendFinalHeartbeat(activeGame.gameId);
+    sendFinalHeartbeat({
+      gameId: activeGame.gameId,
+      sessionId: activeSessionRef.current?.sessionId,
+      sessionDate: activeSessionRef.current?.sessionDate,
+    });
   }, [activeGame, timerLocked, remainingSecOverride, sendFinalHeartbeat]);
 
   const submitScoreMut = useMutation({
-    mutationFn: (submission: { gameId: string; score: number; pending: boolean }) =>
-      apiClient.submitBrainGalaxyScore(submission.gameId, submission.score),
-    onMutate: () => { setScoreNotice(null); setScoreError(false); },
+    mutationFn: (submission: {
+      gameId: string;
+      score: number;
+      sessionId?: string;
+      moves: BrainGameMove[];
+      pending: boolean;
+    }) =>
+      submitSessionScore({
+        gameId: submission.gameId,
+        score: submission.score,
+        sessionId: submission.sessionId,
+        moves: submission.moves,
+      }),
+    onMutate: () => {
+      setScoreNotice(null);
+      setScoreError(false);
+    },
     onSuccess: (res, submission) => {
       if (submission.pending) setPendingScore(null);
+      else {
+        setScore(res.score);
+        lastSubmittedMoveCountRef.current = submission.moves.length;
+      }
       setScoreNotice(
         res.isNewRecord
           ? t("newRecord", { best: res.bestScore })
@@ -177,6 +464,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   useEffect(() => {
     if (!activeGame || timerLocked) return;
     const session = gameSession.current;
+    const sessionId = activeSession?.sessionId;
     const tick = window.setInterval(() => {
       setRemainingSec((r) => {
         const cur = r ?? 1500;
@@ -189,13 +477,68 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       });
     }, 1000);
     const beat = window.setInterval(() => {
-      sendHeartbeat({ gameId: activeGame.gameId, elapsedSec: 10, session });
+      sendHeartbeat({
+        gameId: activeGame.gameId,
+        elapsedSec: 10,
+        session,
+        sessionId,
+      });
     }, 10000);
     return () => {
       window.clearInterval(tick);
       window.clearInterval(beat);
     };
-  }, [activeGame, timerLocked, sendHeartbeat]);
+  }, [activeGame, activeSession?.sessionId, timerLocked, sendHeartbeat]);
+
+  function handleBackToIsland() {
+    if (!activeGame) return;
+    const gameId = activeGame.gameId;
+    const meta = activeSessionRef.current;
+    const shouldExit = Boolean(meta?.sessionId && !localTimerExpired.current);
+    const keepPending =
+      (localTimerExpired.current && scoreRef.current > 0) ||
+      movesRef.current.length > lastSubmittedMoveCountRef.current;
+
+    gameSession.current += 1;
+    if (keepPending) {
+      setPendingScore(snapshotPendingScore(gameId, meta?.sessionId));
+    }
+    setActiveGame(null);
+    setActiveSession(null);
+
+    if (shouldExit && meta?.sessionId) {
+      sendExitSession({
+        gameId,
+        sessionId: meta.sessionId,
+        sessionDate: meta.sessionDate,
+      });
+    }
+  }
+
+  function handleRetrySyncFailure() {
+    if (!syncFailure) return;
+    if (syncFailure.kind === "exit" && syncFailure.sessionId) {
+      sendExitSession({
+        gameId: syncFailure.gameId,
+        sessionId: syncFailure.sessionId,
+        sessionDate: syncFailure.sessionDate,
+      });
+    } else {
+      sendFinalHeartbeat({
+        gameId: syncFailure.gameId,
+        sessionId: syncFailure.sessionId,
+        sessionDate: syncFailure.sessionDate,
+      });
+    }
+  }
+
+  function appendMove(move: BrainGameMove) {
+    setMoves((prev) => {
+      const next = [...prev, move];
+      movesRef.current = next;
+      return next;
+    });
+  }
 
   // Memory card tap
   function handleMemoryTap(card: MemoryCard) {
@@ -206,16 +549,37 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       const first = deck.find((c) => c.id === next[0]);
       const second = deck.find((c) => c.id === next[1]);
       if (first && second && first.pairId === second.pairId) {
-        setDeck((d) =>
-          d.map((c) => (c.pairId === first.pairId ? { ...c, matched: true } : c))
-        );
-        setScore((s) => s + 25);
+        appendMove({
+          kind: "memory_pair",
+          board: memoryBoard,
+          firstId: first.id,
+          secondId: second.id,
+        });
+        setDeck((d) => {
+          const updated = d.map((c) => (c.pairId === first.pairId ? { ...c, matched: true } : c));
+          if (updated.every((c) => c.matched)) {
+            const nextBoard = memoryBoard + 1;
+            const seed = activeSessionRef.current?.seed ?? 0;
+            window.setTimeout(() => {
+              setMemoryBoard(nextBoard);
+              setDeck(createMemoryDeck(seed > 0 ? seed + nextBoard : (Date.now() % 100) + nextBoard));
+            }, 350);
+          }
+          return updated;
+        });
+        setScore((s) => {
+          const v = s + 25;
+          scoreRef.current = v;
+          return v;
+        });
         setFlippedIds([]);
       } else {
         window.setTimeout(() => setFlippedIds([]), 650);
       }
     }
   }
+
+  const activeSeed = activeSession?.seed ?? 0;
 
   // Active 25-min Healthy Pause Screen
   if (timerLocked && activeGame) {
@@ -228,10 +592,24 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           {finalHeartbeatMut.isError ? (
             <div role="alert" className="space-y-2 text-sm text-rose-300">
               <p>{t("finalHeartbeatError")}</p>
-              <GalaxyButton variant="secondary" onClick={() => sendFinalHeartbeat(activeGame.gameId)}>{t("retry")}</GalaxyButton>
+              <GalaxyButton
+                variant="secondary"
+                className="min-h-11"
+                onClick={() =>
+                  sendFinalHeartbeat({
+                    gameId: activeGame.gameId,
+                    sessionId: activeSessionRef.current?.sessionId,
+                    sessionDate: activeSessionRef.current?.sessionDate,
+                  })
+                }
+              >
+                {t("retry")}
+              </GalaxyButton>
             </div>
           ) : null}
-          <GalaxyButton onClick={() => { gameSession.current += 1; setPendingScore({ gameId: activeGame.gameId, score }); setActiveGame(null); }}>{t("backToIsland")}</GalaxyButton>
+          <GalaxyButton className="min-h-11" onClick={handleBackToIsland}>
+            {t("backToIsland")}
+          </GalaxyButton>
         </GalaxyCard>
       </div>
     );
@@ -239,10 +617,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
   // Active Mini-Game Stage (All 5 Zones playable with touch & keyboard!)
   if (activeGame) {
-    const flexRound = generateFlexRound(flexIdx);
-    const speedRound = generateSpeedRound(speedIdx);
-    const balPuzzle = generateBalancePuzzle(balanceLvl);
-    const pathLevel = generatePathfinderLevel(pathLvl);
+    const flexRound = generateFlexRound(flexIdx, activeSeed);
+    const speedRound = generateSpeedRound(speedIdx, activeSeed);
+    const balPuzzle = generateBalancePuzzle(balanceLvl, activeSeed);
+    const pathLevel = generatePathfinderLevel(pathLvl, activeSeed);
     const chosenPathSum = chosenTileIdxs.reduce((acc, idx) => acc + (pathLevel.tiles[idx] ?? 0), 0);
 
     return (
@@ -319,17 +697,33 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             <p className="text-sm font-bold text-white">{t(`meteorColor.${flexRound.color}`)}</p>
             <div className="flex justify-center gap-3">
               <GalaxyButton
+                className="min-h-11"
                 onClick={() => {
-                  if (flexRound.expectedAccept) setScore((s) => s + 15);
+                  appendMove({ kind: "flex_answer", round: flexIdx, accept: true });
+                  if (flexRound.expectedAccept) {
+                    setScore((s) => {
+                      const v = s + 15;
+                      scoreRef.current = v;
+                      return v;
+                    });
+                  }
                   setFlexIdx((i) => i + 1);
                 }}
               >
                 {t("yesBtn")}
               </GalaxyButton>
               <GalaxyButton
+                className="min-h-11"
                 variant="secondary"
                 onClick={() => {
-                  if (!flexRound.expectedAccept) setScore((s) => s + 15);
+                  appendMove({ kind: "flex_answer", round: flexIdx, accept: false });
+                  if (!flexRound.expectedAccept) {
+                    setScore((s) => {
+                      const v = s + 15;
+                      scoreRef.current = v;
+                      return v;
+                    });
+                  }
                   setFlexIdx((i) => i + 1);
                 }}
               >
@@ -347,7 +741,14 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               <button
                 type="button"
                 onClick={() => {
-                  if (speedRound.winner === "left") setScore((s) => s + 20);
+                  appendMove({ kind: "speed_pick", round: speedIdx, side: "left" });
+                  if (speedRound.winner === "left") {
+                    setScore((s) => {
+                      const v = s + 20;
+                      scoreRef.current = v;
+                      return v;
+                    });
+                  }
                   setSpeedIdx((i) => i + 1);
                 }}
                 className="min-h-28 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/15 text-2xl font-extrabold text-white hover:bg-cyan-500/30 cursor-pointer"
@@ -357,7 +758,14 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               <button
                 type="button"
                 onClick={() => {
-                  if (speedRound.winner === "right") setScore((s) => s + 20);
+                  appendMove({ kind: "speed_pick", round: speedIdx, side: "right" });
+                  if (speedRound.winner === "right") {
+                    setScore((s) => {
+                      const v = s + 20;
+                      scoreRef.current = v;
+                      return v;
+                    });
+                  }
                   setSpeedIdx((i) => i + 1);
                 }}
                 className="min-h-28 rounded-2xl border-2 border-amber-400/50 bg-amber-500/15 text-2xl font-extrabold text-white hover:bg-amber-500/30 cursor-pointer"
@@ -395,7 +803,12 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                   onClick={() => {
                     const next = [...chosenWeights, w];
                     if (isScaleBalanced(balPuzzle.targetWeight, next)) {
-                      setScore((s) => s + 30);
+                      appendMove({ kind: "balance_solve", level: balanceLvl, weights: next });
+                      setScore((s) => {
+                        const v = s + 30;
+                        scoreRef.current = v;
+                        return v;
+                      });
                       setChosenWeights([]);
                       setBalanceLvl((l) => l + 1);
                     } else {
@@ -407,7 +820,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                   +{w}
                 </button>
               ))}
-              <GalaxyButton variant="secondary" onClick={() => setChosenWeights([])}>
+              <GalaxyButton className="min-h-11" variant="secondary" onClick={() => setChosenWeights([])}>
                 {t("resetScale")}
               </GalaxyButton>
             </div>
@@ -441,7 +854,12 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                           : chosenTileIdxs;
                       const sum = next.reduce((acc, i) => acc + (pathLevel.tiles[i] ?? 0), 0);
                       if (next.length === 3 && sum === pathLevel.targetSum) {
-                        setScore((s) => s + 35);
+                        appendMove({ kind: "pathfinder_solve", level: pathLvl, tileIndices: next });
+                        setScore((s) => {
+                          const v = s + 35;
+                          scoreRef.current = v;
+                          return v;
+                        });
                         setChosenTileIdxs([]);
                         setPathLvl((l) => l + 1);
                       } else {
@@ -469,10 +887,22 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         ) : null}
 
         <div className="flex flex-wrap justify-between gap-2">
-          <GalaxyButton variant="secondary" onClick={() => { gameSession.current += 1; setActiveGame(null); }}>
+          <GalaxyButton className="min-h-11" variant="secondary" onClick={handleBackToIsland}>
             {t("backToIsland")}
           </GalaxyButton>
-          <GalaxyButton onClick={() => submitScoreMut.mutate({ gameId: activeGame.gameId, score, pending: false })} disabled={submitScoreMut.isPending}>
+          <GalaxyButton
+            className="min-h-11"
+            onClick={() =>
+              submitScoreMut.mutate({
+                gameId: activeGame.gameId,
+                score,
+                sessionId: activeSessionRef.current?.sessionId,
+                moves: [...movesRef.current],
+                pending: false,
+              })
+            }
+            disabled={submitScoreMut.isPending}
+          >
             <Trophy className="h-4 w-4 mr-1.5" /> {t("submitScore")}
           </GalaxyButton>
         </div>
@@ -482,13 +912,22 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
   // Galaxy Island Hub Map (5 Zones)
   const hub = hubQuery.data;
+  const syncPending = finalHeartbeatMut.isPending || exitSessionMut.isPending;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-white">{t("title")}</h1>
           <p className="mt-1 text-sm text-slate-300">{t("subtitle")}</p>
-          {!closedDuringGame ? <p className="mt-1 text-xs text-cyan-300">{hub?.windowNotice}</p> : null}
+          {!closedDuringGame ? (
+            <>
+              <p className="mt-1 text-xs text-cyan-300">{hub?.windowNotice}</p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                {t("idlePolicyNote", { minutes: Math.max(1, Math.round((hub?.idleTimeoutSec ?? 120) / 60)) })}
+              </p>
+            </>
+          ) : null}
         </div>
         <GalaxyCard className="flex items-center gap-3 px-5 py-3 border-emerald-400/35">
           <Clock className="h-6 w-6 text-emerald-300" />
@@ -507,16 +946,21 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
       {hubQuery.isError ? (
-        <div role="alert" className="text-sm text-rose-300">
-          {t("hubError")} <button type="button" className="underline" onClick={() => void hubQuery.refetch()}>{t("retry")}</button>
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-rose-300">
+          <span>{t("hubError")}</span>
+          <button type="button" className="min-h-11 px-2 underline cursor-pointer" onClick={() => void hubQuery.refetch()}>
+            {t("retry")}
+          </button>
         </div>
       ) : null}
       {timerLocked ? <p className="text-sm font-bold text-amber-200">{t("timerExpiredTitle")}</p> : null}
-      {finalHeartbeatMut.isPending ? <p role="status" className="text-sm text-amber-200">{t("finalHeartbeatPending")}</p> : null}
-      {finalHeartbeatMut.isError && finalHeartbeatMut.variables ? (
-        <div role="alert" className="space-y-2 text-sm text-rose-300">
-          <p>{t("finalHeartbeatError")}</p>
-          <GalaxyButton variant="secondary" onClick={() => { if (finalHeartbeatMut.variables) sendFinalHeartbeat(finalHeartbeatMut.variables); }}>{t("retry")}</GalaxyButton>
+      {syncPending ? <p role="status" className="text-sm text-amber-200">{t("finalHeartbeatPending")}</p> : null}
+      {syncFailure ? (
+        <div role="alert" className="space-y-2 rounded-xl border border-rose-400/40 bg-rose-500/10 p-3 text-sm text-rose-200">
+          <p>{syncFailure.kind === "exit" ? t("exitSyncError") : t("finalHeartbeatError")}</p>
+          <GalaxyButton className="min-h-11" variant="secondary" onClick={handleRetrySyncFailure}>
+            {t("retry")}
+          </GalaxyButton>
         </div>
       ) : null}
       {scoreError ? <p role="alert" className="text-sm font-bold text-rose-300">{t("scoreError")}</p> : null}
@@ -525,8 +969,31 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         <GalaxyCard className="space-y-3">
           <p className="text-sm text-white">{t("pendingScore", { score: pendingScore.score })}</p>
           <div className="flex flex-wrap gap-2">
-            <GalaxyButton disabled={submitScoreMut.isPending} onClick={() => submitScoreMut.mutate({ ...pendingScore, pending: true })}>{t("submitScore")}</GalaxyButton>
-            <GalaxyButton variant="secondary" disabled={submitScoreMut.isPending} onClick={() => { if (window.confirm(t("discardScoreConfirm"))) { setPendingScore(null); setScoreError(false); } }}>{t("discardScore")}</GalaxyButton>
+            <GalaxyButton
+              className="min-h-11"
+              disabled={submitScoreMut.isPending}
+              onClick={() =>
+                submitScoreMut.mutate({
+                  ...pendingScore,
+                  pending: true,
+                })
+              }
+            >
+              {t("submitScore")}
+            </GalaxyButton>
+            <GalaxyButton
+              className="min-h-11"
+              variant="secondary"
+              disabled={submitScoreMut.isPending}
+              onClick={() => {
+                if (window.confirm(t("discardScoreConfirm"))) {
+                  setPendingScore(null);
+                  setScoreError(false);
+                }
+              }}
+            >
+              {t("discardScore")}
+            </GalaxyButton>
           </div>
         </GalaxyCard>
       ) : null}
@@ -535,7 +1002,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         {(hub?.zones ?? []).map((z) => (
           <GalaxyCard key={z.gameId} className="flex flex-col justify-between space-y-4">
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span
                   className="rounded-lg px-2.5 py-1 text-xs font-extrabold text-slate-950"
                   style={{ backgroundColor: z.accentColor }}
@@ -555,8 +1022,17 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               </p>
             </div>
             <GalaxyButton
+              className="min-h-11"
               onClick={() => enterMut.mutate(z.gameId)}
-              disabled={enterMut.isPending || closedDuringGame || timerLocked || Boolean(pendingScore) || finalHeartbeatMut.isPending || finalHeartbeatMut.isError || hub?.isOpen === false}
+              disabled={
+                enterMut.isPending ||
+                closedDuringGame ||
+                timerLocked ||
+                Boolean(pendingScore) ||
+                syncPending ||
+                syncBlocksToday ||
+                hub?.isOpen === false
+              }
             >
               {t("playButton")}
             </GalaxyButton>
