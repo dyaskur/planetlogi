@@ -123,7 +123,7 @@ func TimeoutMiddleware(timeout time.Duration, exempt func(*http.Request) bool, l
 
 			tw := newTimeoutWriter(w)
 			doneCh := make(chan struct{})
-			panicCh := make(chan any, 1)
+			var handlerPanic any // Published by closing doneCh.
 
 			go func() {
 				defer func() {
@@ -137,7 +137,7 @@ func TimeoutMiddleware(timeout time.Duration, exempt func(*http.Request) bool, l
 								"stack", ScrubPII(string(debug.Stack())),
 							)
 						} else {
-							panicCh <- rvr
+							handlerPanic = rvr
 						}
 					}
 					close(doneCh)
@@ -160,30 +160,8 @@ func TimeoutMiddleware(timeout time.Duration, exempt func(*http.Request) bool, l
 				_, _ = w.Write([]byte(`{"detail":"request timed out"}` + "\n"))
 			}
 
-			captureRoute := func() {
-				if clonedRCtx != nil {
-					setRoutePattern(r.Context(), clonedRCtx.RoutePattern())
-				}
-			}
-
 			select {
-			case p := <-panicCh:
-				<-doneCh
-				captureRoute()
-				panic(p)
 			case <-doneCh:
-				captureRoute()
-				tw.mu.Lock()
-				if !tw.wroteHeader {
-					if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-						tw.timedOut = true
-						tw.mu.Unlock()
-						writeTimeout()
-						return
-					}
-					copyHeaders(w.Header(), tw.h)
-				}
-				tw.mu.Unlock()
 			case <-ctx.Done():
 				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 					tw.mu.Lock()
@@ -195,20 +173,27 @@ func TimeoutMiddleware(timeout time.Duration, exempt func(*http.Request) bool, l
 					}
 					tw.mu.Unlock()
 				}
-				select {
-				case p := <-panicCh:
-					<-doneCh
-					captureRoute()
-					panic(p)
-				case <-doneCh:
-					captureRoute()
-					tw.mu.Lock()
-					if !tw.wroteHeader {
-						copyHeaders(w.Header(), tw.h)
-					}
-					tw.mu.Unlock()
-				}
+				<-doneCh
 			}
+			// Completion and panic are one event. Independent ready channels can
+			// otherwise select normal completion and silently discard a panic.
+			if clonedRCtx != nil {
+				setRoutePattern(r.Context(), clonedRCtx.RoutePattern())
+			}
+			if handlerPanic != nil {
+				panic(handlerPanic)
+			}
+			tw.mu.Lock()
+			if !tw.wroteHeader {
+				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+					tw.timedOut = true
+					tw.mu.Unlock()
+					writeTimeout()
+					return
+				}
+				copyHeaders(w.Header(), tw.h)
+			}
+			tw.mu.Unlock()
 		})
 	}
 }

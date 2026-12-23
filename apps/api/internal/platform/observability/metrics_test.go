@@ -321,3 +321,16 @@ func TestDetectProxyHeaderPresence(t *testing.T) {
 		}
 	}
 }
+
+func TestTimeoutPropagatesWriterPanic(t *testing.T) {
+	handler := TimeoutMiddleware(time.Second, nil, nil, nil)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(200)
+	}))
+	sw := WrapResponseWriter(panicResponse{httptest.NewRecorder()})
+	defer func() {
+		if recover() != "header" || sw.WroteHeader() {
+			t.Fatal("writer panic lost or response marked committed")
+		}
+	}()
+	handler.ServeHTTP(sw, httptest.NewRequest("GET", "/", nil))
+}
