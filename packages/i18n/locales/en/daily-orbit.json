@@ -16,6 +16,10 @@
   "changeHarder": "Make it harder",
   "changeTopic": "Change topic",
   "completionBonus": "+5 Astro Coins Bonus Earned!",
+  "errorLoadFailed": "Could not load today's Daily Orbit. Check your connection and try again.",
+  "errorSessionExpired": "Your session has expired. Please sign in again to submit your answer.",
+  "errorActionFailed": "Could not save your answer right now. Please try again.",
+  "signInAction": "Sign In",
   "tiers": {
     "ELEMENTARY": "Elementary",
     "INTERMEDIATE": "Intermediate (15 SP)",

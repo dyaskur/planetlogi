@@ -16,6 +16,10 @@
   "changeHarder": "Buat lebih sulit",
   "changeTopic": "Ganti topik",
   "completionBonus": "Bonus +5 Koin Astro Diraih!",
+  "errorLoadFailed": "Orbit Harian hari ini tidak dapat dimuat. Periksa koneksimu dan coba lagi.",
+  "errorSessionExpired": "Sesi kamu sudah berakhir. Silakan masuk kembali untuk mengirim jawabanmu.",
+  "errorActionFailed": "Jawaban belum berhasil dikirim. Silakan coba lagi.",
+  "signInAction": "Masuk Kembali",
   "tiers": {
     "ELEMENTARY": "Dasar (Elementary)",
     "INTERMEDIATE": "Menengah (15 SP)",

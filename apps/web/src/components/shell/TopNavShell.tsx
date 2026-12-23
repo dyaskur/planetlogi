@@ -17,6 +17,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
+import { SessionExpiredModal } from "../auth/SessionExpiredModal";
 
 interface TopNavShellProps {
   locale: Locale;
@@ -540,6 +541,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           </GalaxyCard>
         </div>
       ) : null}
+      {/* Global Session Expired Re-Login Modal (preserves active page & unsaved drafts) */}
+      <SessionExpiredModal locale={locale} />
     </div>
   );
 }

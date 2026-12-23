@@ -791,10 +791,75 @@ export class ApiError extends Error {
   }
 }
 
-export function createApiClient(baseUrl: string) {
-  const cleanBase = baseUrl.replace(/\/$/, "");
+export interface ApiClientOptions {
+  /** Captures an opaque session epoch before a request/refresh starts so stale callbacks after logout or account switch are ignored. */
+  captureSessionToken?: () => number;
+  /** Called when an automatic /api/v1/auth/refresh succeeds so the app can sync its auth state. */
+  onSessionRefreshed?: (user: Principal, capturedToken?: number) => void;
+  /** Called when a protected request gets 401 and refresh also fails with 401/403 (or retry still returns 401). */
+  onSessionExpired?: (capturedToken?: number) => void;
+}
 
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const AUTH_NO_REFRESH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/logout",
+  "/api/v1/auth/me",
+]);
+
+type RefreshOutcome =
+  | { ok: true; user: Principal }
+  | { ok: false; error: unknown; unauthenticated: boolean };
+
+export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
+  const cleanBase = baseUrl.replace(/\/$/, "");
+  let refreshInFlight: Promise<RefreshOutcome> | null = null;
+
+  async function parseApiError(res: Response): Promise<ApiError> {
+    let detail: string | undefined;
+    try {
+      const body = (await res.json()) as { detail?: string; title?: string };
+      detail = body.detail ?? body.title;
+    } catch {
+      // ignore non-json errors
+    }
+    return new ApiError(res.status, detail ?? `HTTP ${res.status}`, detail);
+  }
+
+  function performRefresh(expectedToken?: number): Promise<RefreshOutcome> {
+    if (refreshInFlight) {
+      return refreshInFlight;
+    }
+    const token = expectedToken ?? options?.captureSessionToken?.();
+    refreshInFlight = (async (): Promise<RefreshOutcome> => {
+      try {
+        const res = await fetch(`${cleanBase}/api/v1/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        });
+        if (!res.ok) {
+          const err = await parseApiError(res);
+          return {
+            ok: false,
+            error: err,
+            unauthenticated: res.status === 401 || res.status === 403,
+          };
+        }
+        const data = (await res.json()) as { user: Principal };
+        options?.onSessionRefreshed?.(data.user, token);
+        return { ok: true, user: data.user };
+      } catch (err) {
+        return { ok: false, error: err, unauthenticated: false };
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+    return refreshInFlight;
+  }
+
+  async function request<T>(path: string, init?: RequestInit, allowRefresh = true): Promise<T> {
+    const reqToken = options?.captureSessionToken?.();
     const res = await fetch(`${cleanBase}${path}`, {
       ...init,
       credentials: "include",
@@ -804,14 +869,31 @@ export function createApiClient(baseUrl: string) {
       },
     });
     if (!res.ok) {
-      let detail: string | undefined;
-      try {
-        const body = (await res.json()) as { detail?: string; title?: string };
-        detail = body.detail ?? body.title;
-      } catch {
-        // ignore non-json errors
+      const pathname = path.split("?")[0] ?? path;
+      const sessionChanged =
+        reqToken !== undefined &&
+        options?.captureSessionToken !== undefined &&
+        options.captureSessionToken() !== reqToken;
+      if (res.status === 401 && !AUTH_NO_REFRESH_PATHS.has(pathname) && !sessionChanged) {
+        if (allowRefresh) {
+          const outcome = await performRefresh(reqToken);
+          if (outcome.ok) {
+            const changedDuringRefresh =
+              reqToken !== undefined &&
+              options?.captureSessionToken !== undefined &&
+              options.captureSessionToken() !== reqToken;
+            if (!changedDuringRefresh) {
+              return request<T>(path, init, false);
+            }
+          } else if (outcome.unauthenticated) {
+            options?.onSessionExpired?.(reqToken);
+          }
+        } else {
+          // Retry after a successful refresh still returned 401: treat session as expired.
+          options?.onSessionExpired?.(reqToken);
+        }
       }
-      throw new ApiError(res.status, detail ?? `HTTP ${res.status}`, detail);
+      throw await parseApiError(res);
     }
     return (await res.json()) as T;
   }
@@ -827,8 +909,12 @@ export function createApiClient(baseUrl: string) {
     me() {
       return request<{ user: Principal }>("/api/v1/auth/me", { method: "GET" });
     },
-    refresh() {
-      return request<{ user: Principal }>("/api/v1/auth/refresh", { method: "POST" });
+    async refresh() {
+      const outcome = await performRefresh();
+      if (!outcome.ok) {
+        throw outcome.error;
+      }
+      return { user: outcome.user };
     },
     logout() {
       return request<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" });

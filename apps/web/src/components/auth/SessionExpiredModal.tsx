@@ -1,0 +1,197 @@
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Eye, EyeOff, Lock } from "lucide-react";
+import type { Locale } from "@planetlogi/i18n";
+import { ApiError } from "@planetlogi/api-client";
+import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { setAppLocale } from "../../i18n/init";
+import { apiClient, useAuthStore } from "../../store/authStore";
+
+interface SessionExpiredModalProps {
+  locale: Locale;
+}
+
+export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
+  const { t } = useTranslation(["auth", "common"]);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+  const logout = useAuthStore((s) => s.logout);
+
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!sessionExpired) {
+    return null;
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const previousUserId = user?.id ?? null;
+      const res = await apiClient.login(identifier.trim(), password);
+      setUser(res.user);
+      setIdentifier("");
+      setPassword("");
+      setShowPassword(false);
+
+      if (previousUserId !== null && res.user.id !== previousUserId) {
+        // Different account signed in on a shared device: switch to the new user's home portal.
+        const targetLocale = res.user.preferredLocale ?? locale;
+        await setAppLocale(targetLocale);
+        if (res.user.role === "PARENT") {
+          void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+        } else if (res.user.role === "TEACHER") {
+          void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
+        } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {
+          void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });
+        } else {
+          void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
+        }
+      } else {
+        // Same account (or fresh sign-in from an error state): keep current page & unsaved
+        // drafts intact, and only retry queries that failed while unauthenticated.
+        void queryClient.refetchQueries({
+          predicate: (query) => query.state.status === "error",
+        });
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setErrorMsg(t("auth:errorInvalidCredentials"));
+      } else {
+        setErrorMsg(t("auth:errorGeneric"));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleGoToLogin() {
+    setErrorMsg(null);
+    setPassword("");
+    await logout();
+    void navigate({ to: "/$locale/login", params: { locale } });
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="session-expired-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+    >
+      <GalaxyCard className="w-full max-w-md space-y-4 p-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="session-expired-title" className="text-xl font-extrabold text-white">
+              {t("auth:sessionExpiredTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">{t("auth:sessionExpiredBody")}</p>
+            {user?.displayName ? (
+              <p className="mt-1 text-xs font-semibold text-cyan-200">
+                {t("auth:sessionExpiredCurrentAccount", { name: user.displayName })}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div>
+            <label
+              htmlFor="relogin-identifier"
+              className="block text-sm font-semibold text-slate-200"
+            >
+              {t("auth:loginIdLabel")}
+            </label>
+            <input
+              id="relogin-identifier"
+              type="text"
+              autoComplete="username"
+              required
+              autoFocus
+              value={identifier}
+              onChange={(e) => {
+                setIdentifier(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder={t("auth:loginIdPlaceholder")}
+              className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="relogin-password"
+              className="block text-sm font-semibold text-slate-200"
+            >
+              {t("auth:passwordLabel")}
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="relogin-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMsg) setErrorMsg(null);
+                }}
+                placeholder={t("auth:passwordPlaceholder")}
+                className="min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 pr-14 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? t("auth:hidePassword") : t("auth:showPassword")}
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-1.5 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {errorMsg ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-sm font-semibold text-rose-200"
+            >
+              {errorMsg}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <GalaxyButton
+              type="button"
+              variant="secondary"
+              disabled={submitting}
+              onClick={handleGoToLogin}
+            >
+              {t("auth:sessionExpiredGoToLogin")}
+            </GalaxyButton>
+            <GalaxyButton type="submit" disabled={submitting}>
+              {submitting ? t("auth:signingIn") : t("auth:sessionExpiredSubmit")}
+            </GalaxyButton>
+          </div>
+        </form>
+      </GalaxyCard>
+    </div>
+  );
+}

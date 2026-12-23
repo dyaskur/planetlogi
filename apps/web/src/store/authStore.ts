@@ -9,7 +9,15 @@ const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
   (typeof window !== "undefined" ? "" : "http://localhost:8080");
 
-export const apiClient = createApiClient(API_BASE);
+export const apiClient = createApiClient(API_BASE, {
+  captureSessionToken: () => authEpoch,
+  onSessionRefreshed: (user, token) => {
+    useAuthStore.getState().syncRefreshedUser(user, token);
+  },
+  onSessionExpired: (token) => {
+    useAuthStore.getState().markSessionExpired(token);
+  },
+});
 
 export function isUnauthenticatedError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.status === 403);
@@ -19,13 +27,20 @@ interface AuthState {
   user: Principal | null;
   hydrated: boolean;
   hydrationError: boolean;
+  sessionExpired: boolean;
   setUser: (user: Principal | null) => void;
+  syncRefreshedUser: (user: Principal, capturedToken?: number) => void;
+  markSessionExpired: (capturedToken?: number) => void;
+  openLoginModal: () => void;
+  dismissSessionExpired: () => void;
   hydrate: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
 let sessionGeneration = 0;
 let loginGeneration = 0;
+let authEpoch = 0;
+let logoutInFlight = 0;
 
 // Cached queries hold one account's data. Drop them whenever the signed-in identity changes,
 // on every path that can change it (login, hydration, refresh, logout).
@@ -53,13 +68,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   hydrated: false,
   hydrationError: false,
+  sessionExpired: false,
   setUser: (user) => {
     sessionGeneration += 1;
+    authEpoch += 1;
     if (user !== null) {
       loginGeneration += 1;
     }
     clearIfAccountChanged(get().user, user);
-    set({ user, hydrated: true, hydrationError: false });
+    set({ user, hydrated: true, hydrationError: false, sessionExpired: false });
+  },
+  syncRefreshedUser: (user, capturedToken) => {
+    if (logoutInFlight > 0) return;
+    if (capturedToken !== undefined && capturedToken !== authEpoch) return;
+    clearIfAccountChanged(get().user, user);
+    set({ user, hydrated: true, hydrationError: false, sessionExpired: false });
+  },
+  markSessionExpired: (capturedToken) => {
+    if (logoutInFlight > 0) return;
+    if (capturedToken !== undefined && capturedToken !== authEpoch) return;
+    // Only pop up the re-login modal automatically when the user had an active
+    // session (so anonymous visitors on public/preview routes are not interrupted).
+    // Keep the current user snapshot mounted so active drafts (e.g. Daily Orbit)
+    // are not unmounted before the user signs back in.
+    if (get().user !== null) {
+      set({ sessionExpired: true });
+    }
+  },
+  openLoginModal: () => {
+    if (logoutInFlight > 0) return;
+    set({ sessionExpired: true });
+  },
+  dismissSessionExpired: () => {
+    set({ sessionExpired: false });
   },
   hydrate: async () => {
     const gen = ++sessionGeneration;
@@ -68,7 +109,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const res = await apiClient.me();
       if (gen === sessionGeneration) {
         clearIfAccountChanged(get().user, res.user);
-        set({ user: res.user, hydrated: true, hydrationError: false });
+        set({ user: res.user, hydrated: true, hydrationError: false, sessionExpired: false });
       }
     } catch (meErr) {
       if (!isUnauthenticatedError(meErr)) {
@@ -81,13 +122,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const refreshed = await apiClient.refresh();
         if (gen === sessionGeneration) {
           clearIfAccountChanged(get().user, refreshed.user);
-          set({ user: refreshed.user, hydrated: true, hydrationError: false });
+          set({
+            user: refreshed.user,
+            hydrated: true,
+            hydrationError: false,
+            sessionExpired: false,
+          });
         }
       } catch (refreshErr) {
         if (gen !== sessionGeneration) return;
         if (isUnauthenticatedError(refreshErr)) {
-          clearIfAccountChanged(get().user, null);
-          set({ user: null, hydrated: true, hydrationError: false });
+          if (get().user !== null) {
+            // An already-signed-in user's session expired: open the re-login modal
+            // without unmounting the current page or wiping unsaved answers.
+            set({ hydrated: true, hydrationError: false, sessionExpired: true });
+          } else {
+            clearIfAccountChanged(get().user, null);
+            set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });
+          }
         } else if (get().user !== null) {
           set({ hydrated: true });
         } else {
@@ -99,15 +151,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     const startLoginGen = loginGeneration;
     sessionGeneration += 1;
+    authEpoch += 1;
+    logoutInFlight += 1;
+    set({ sessionExpired: false });
     try {
       await apiClient.logout();
     } catch {
       // Clear local session even if offline
+    } finally {
+      logoutInFlight = Math.max(0, logoutInFlight - 1);
     }
     if (startLoginGen === loginGeneration) {
       sessionGeneration += 1;
       queryClient.clear();
-      set({ user: null, hydrated: true, hydrationError: false });
+      set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });
     }
   },
 }));
