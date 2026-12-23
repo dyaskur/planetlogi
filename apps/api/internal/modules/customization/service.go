@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -20,7 +19,6 @@ import (
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/timewindow"
 )
 
 const MissedBadgeRecoverCostAC = 20
@@ -63,24 +61,26 @@ type DailyBadgeCard struct {
 }
 
 // customizationProgressDoc is the durable per-student document (Astro Buddy
-// config + earned Daily Star Badge tiers). Stored in the shared phase2_state
-// store so it survives restarts and is visible to every API instance.
+// config + earned Daily Star Badge tiers + recovery markers). Stored in the
+// shared phase2_state store so it survives restarts and is visible to every API instance.
 type customizationProgressDoc struct {
-	Buddy  *AstroBuddyConfig `json:"buddy,omitempty"`
-	Badges map[string]int    `json:"badges,omitempty"` // YYYY-MM-DD -> tier (1..4)
+	Buddy     *AstroBuddyConfig `json:"buddy,omitempty"`
+	Badges    map[string]int    `json:"badges,omitempty"`    // YYYY-MM-DD -> tier (1..4)
+	Recovered map[string]bool   `json:"recovered,omitempty"` // YYYY-MM-DD -> true if unlocked via 20 AC recovery
 }
 
 const customizationProgressModule = "customization_progress_v1"
 
 type Service struct {
-	mu       sync.Mutex
-	ledger   economy.Ledger
-	pool     *pgxpool.Pool
-	store    *state.PGStore // nil in in-memory (test) mode
-	buddies  map[string]AstroBuddyConfig
-	badges   map[string]map[string]int // studentID -> YYYY-MM-DD -> tier (1..4) (memory mode only)
-	showcase []ShowcaseEntry
-	nowClock func() time.Time
+	mu        sync.Mutex
+	ledger    economy.Ledger
+	pool      *pgxpool.Pool
+	store     *state.PGStore // nil in in-memory (test) mode
+	buddies   map[string]AstroBuddyConfig
+	badges    map[string]map[string]int  // studentID -> YYYY-MM-DD -> tier (1..4) (memory mode only)
+	recovered map[string]map[string]bool // studentID -> YYYY-MM-DD -> recovered via AC (memory mode only)
+	showcase  []ShowcaseEntry
+	nowClock  func() time.Time
 }
 
 var CosmicColors = []string{
@@ -102,10 +102,11 @@ var CosmicAdjectives = []string{
 // NewService creates an in-memory service for unit tests.
 func NewService(ledger economy.Ledger) *Service {
 	s := &Service{
-		ledger:   ledger,
-		buddies:  make(map[string]AstroBuddyConfig),
-		badges:   make(map[string]map[string]int),
-		nowClock: time.Now,
+		ledger:    ledger,
+		buddies:   make(map[string]AstroBuddyConfig),
+		badges:    make(map[string]map[string]int),
+		recovered: make(map[string]map[string]bool),
+		nowClock:  time.Now,
 	}
 	s.showcase = []ShowcaseEntry{
 		{MaskedName: "Maya K.", Grade: 1, StarPoints: 68, Buddy: AstroBuddyConfig{BodyShape: "star", ColorHex: "#22D3EE", HornsStyle: "halo", EyesStyle: "starry", MouthStyle: "smile", Adjective: "Cosmic", FullName: "Cosmic Maya"}},
@@ -126,12 +127,41 @@ func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
 	return s
 }
 
-func (s *Service) loadProgressPG(ctx context.Context, studentID string) customizationProgressDoc {
+func (s *Service) now() time.Time {
+	s.mu.Lock()
+	fn := s.nowClock
+	s.mu.Unlock()
+	if fn == nil {
+		return time.Now()
+	}
+	return fn()
+}
+
+// SetClockForTest overrides the clock used for date validation and monthly defaults.
+func (s *Service) SetClockForTest(fn func() time.Time) {
+	s.mu.Lock()
+	s.nowClock = fn
+	s.mu.Unlock()
+}
+
+func (s *Service) loadProgressPGErr(ctx context.Context, studentID string) (customizationProgressDoc, error) {
 	var doc customizationProgressDoc
 	if s.store == nil {
-		return doc
+		return doc, nil
 	}
-	if found, err := s.store.Load(ctx, studentID, customizationProgressModule, &doc); err != nil || !found {
+	found, err := s.store.Load(ctx, studentID, customizationProgressModule, &doc)
+	if err != nil {
+		return customizationProgressDoc{}, err
+	}
+	if !found {
+		return customizationProgressDoc{}, nil
+	}
+	return doc, nil
+}
+
+func (s *Service) loadProgressPG(ctx context.Context, studentID string) customizationProgressDoc {
+	doc, err := s.loadProgressPGErr(ctx, studentID)
+	if err != nil {
 		return customizationProgressDoc{}
 	}
 	return doc
@@ -225,8 +255,6 @@ const (
 // seed list is written once on first use, and read errors fall back to the
 // in-memory seed so the endpoint keeps working.
 func (s *Service) GetShowcase(ctx context.Context, grade int) []ShowcaseEntry {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	entries := s.showcase
 	if s.store != nil {
 		var durable []ShowcaseEntry
@@ -237,15 +265,18 @@ func (s *Service) GetShowcase(ctx context.Context, grade int) []ShowcaseEntry {
 			// Seed missing showcase atomically under row lock so concurrent readers
 			// or writers cannot clobber each other's showcase entries (#15).
 			var seeded []ShowcaseEntry
+			hasSeeded := false
 			if mergeErr := s.store.SaveSharedMerged(ctx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
 				var existing []ShowcaseEntry
-				if len(current) > 0 && json.Unmarshal(current, &existing) == nil && len(existing) > 0 {
+				if len(current) > 0 && json.Unmarshal(current, &existing) == nil {
 					seeded = existing
+					hasSeeded = true
 					return existing, nil
 				}
 				seeded = append([]ShowcaseEntry(nil), s.showcase...)
+				hasSeeded = true
 				return seeded, nil
-			}); mergeErr == nil && len(seeded) > 0 {
+			}); mergeErr == nil && hasSeeded {
 				entries = seeded
 			}
 		}
@@ -280,162 +311,6 @@ func tierName(tier int) string {
 	default:
 		return "Locked"
 	}
-}
-
-func (s *Service) GetMonthlyBadges(ctx context.Context, studentID, monthPrefix, locale string) []DailyBadgeCard {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if monthPrefix == "" {
-		monthPrefix = "2026-11"
-	}
-	badgeTiers := s.badges[studentID]
-	if s.store != nil {
-		badgeTiers = s.loadProgressPG(ctx, studentID).Badges
-	} else if badgeTiers == nil {
-		// In-memory (test) mode only: simulate the first four days so the
-		// calendar shows a mix of tiers.
-		s.badges[studentID] = map[string]int{
-			monthPrefix + "-01": 1,
-			monthPrefix + "-02": 2,
-			monthPrefix + "-03": 3,
-			monthPrefix + "-04": 4,
-		}
-		badgeTiers = s.badges[studentID]
-	}
-	facts := []struct {
-		cat string
-		en  string
-		id  string
-	}{
-		{"Space", "Jupiter could fit over 1,300 Earths inside it!", "Jupiter bisa memuat lebih dari 1.300 planet Bumi!"},
-		{"Geometry", "Hexagons tile space with the least border length!", "Segi enam menyusun ruang dengan keliling paling hemat!"},
-		{"Numbers", "Zero is the only number that cannot be written in Roman numerals!", "Nol adalah satu-satunya angka tanpa simbol Romawi!"},
-		{"Patterns", "Sunflower seeds spiral in Fibonacci numbers!", "Biji bunga matahari berputar mengikuti pola Fibonacci!"},
-	}
-
-	cards := make([]DailyBadgeCard, 30)
-	for d := 1; d <= 30; d++ {
-		dt := fmt.Sprintf("%s-%02d", monthPrefix, d)
-		tier := badgeTiers[dt]
-		f := facts[(d-1)%len(facts)]
-		cards[d-1] = DailyBadgeCard{
-			Date:        dt,
-			DayOfMonth:  d,
-			Tier:        tier,
-			TierName:    tierName(tier),
-			Category:    f.cat,
-			TriviaTitle: mathengine.LocaleText{EN: fmt.Sprintf("Star Trivia #%d", d), ID: fmt.Sprintf("Trivia Bintang #%d", d)}.For(locale),
-			TriviaFact:  mathengine.LocaleText{EN: f.en, ID: f.id}.For(locale),
-			RecoverCost: MissedBadgeRecoverCostAC,
-		}
-	}
-	return cards
-}
-
-// RecoverMissedBadge deducts 20 AC and persists the recovered tier in the same
-// database transaction (idempotent per student+date). Dates must be valid
-// calendar dates not in the future — recovering a day that has not happened
-// yet, or a malformed date string, is rejected without touching the wallet.
-func (s *Service) RecoverMissedBadge(ctx context.Context, studentID, tz, dateStr, locale string) (DailyBadgeCard, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	parsed, err := time.ParseInLocation("2006-01-02", dateStr, time.UTC)
-	if err != nil {
-		return DailyBadgeCard{}, fmt.Errorf("invalid badge date %q", dateStr)
-	}
-	localNow := timewindow.LocalDateString(s.nowClock(), tz)
-	today, err := time.ParseInLocation("2006-01-02", localNow, time.UTC)
-	if err != nil {
-		return DailyBadgeCard{}, fmt.Errorf("invalid server timezone %q", tz)
-	}
-	if parsed.After(today) {
-		return DailyBadgeCard{}, fmt.Errorf("cannot recover a future badge date")
-	}
-
-	if s.store != nil {
-		doc := s.loadProgressPG(ctx, studentID)
-		if doc.Badges[dateStr] == 0 {
-			if s.ledger != nil {
-				tx, err := s.pool.Begin(ctx)
-				if err != nil {
-					return DailyBadgeCard{}, err
-				}
-				defer func() { _ = tx.Rollback(ctx) }()
-				if _, err := economy.ApplyBatchInTx(ctx, tx, s.ledger, []economy.MutationRequest{
-					{
-						StudentID:      studentID,
-						Currency:       economy.CurrencyAC,
-						Delta:          -MissedBadgeRecoverCostAC,
-						SourceType:     "BADGE_RECOVERY",
-						SourceID:       dateStr,
-						IdempotencyKey: fmt.Sprintf("badge_recover:%s:%s", studentID, dateStr),
-					},
-				}); err != nil {
-					return DailyBadgeCard{}, err
-				}
-				if err := s.store.SaveMergedTx(ctx, tx, studentID, customizationProgressModule, func(current []byte) (any, error) {
-					var d customizationProgressDoc
-					_ = json.Unmarshal(current, &d)
-					if d.Badges == nil {
-						d.Badges = make(map[string]int)
-					}
-					d.Badges[dateStr] = 1
-					return d, nil
-				}); err != nil {
-					return DailyBadgeCard{}, err
-				}
-				if err := tx.Commit(ctx); err != nil {
-					return DailyBadgeCard{}, err
-				}
-			} else {
-				if err := s.store.SaveMerged(ctx, studentID, customizationProgressModule, func(current []byte) (any, error) {
-					var d customizationProgressDoc
-					_ = json.Unmarshal(current, &d)
-					if d.Badges == nil {
-						d.Badges = make(map[string]int)
-					}
-					d.Badges[dateStr] = 1
-					return d, nil
-				}); err != nil {
-					return DailyBadgeCard{}, err
-				}
-			}
-		}
-		tier := s.loadProgressPG(ctx, studentID).Badges[dateStr]
-		return DailyBadgeCard{
-			Date:        dateStr,
-			Tier:        tier,
-			TierName:    tierName(tier),
-			TriviaTitle: mathengine.LocaleText{EN: "Recovered Star Card", ID: "Kartu Bintang Terbuka"}.For(locale),
-			RecoverCost: MissedBadgeRecoverCostAC,
-		}, nil
-	}
-
-	if s.badges[studentID] == nil {
-		s.badges[studentID] = make(map[string]int)
-	}
-	if s.badges[studentID][dateStr] == 0 {
-		if s.ledger != nil {
-			if _, err := s.ledger.Apply(ctx, economy.MutationRequest{
-				StudentID:      studentID,
-				Currency:       economy.CurrencyAC,
-				Delta:          -MissedBadgeRecoverCostAC,
-				SourceType:     "BADGE_RECOVERY",
-				SourceID:       dateStr,
-				IdempotencyKey: fmt.Sprintf("badge_recover:%s:%s", studentID, dateStr),
-			}); err != nil {
-				return DailyBadgeCard{}, err
-			}
-		}
-		s.badges[studentID][dateStr] = 1
-	}
-	return DailyBadgeCard{
-		Date:        dateStr,
-		Tier:        s.badges[studentID][dateStr],
-		TierName:    tierName(s.badges[studentID][dateStr]),
-		TriviaTitle: mathengine.LocaleText{EN: "Recovered Star Card", ID: "Kartu Bintang Terbuka"}.For(locale),
-		RecoverCost: MissedBadgeRecoverCostAC,
-	}, nil
 }
 
 type Handler struct {
@@ -567,12 +442,19 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		cards, err := h.svc.GetMonthlyBadges(ctx, ident.ID, ident.Timezone, in.Month, locale)
+		if err != nil {
+			if errors.Is(err, ErrInvalidBadgeMonth) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("could not load Daily Star Badges; try again")
+		}
 		out := &struct {
 			Body struct {
 				Cards []DailyBadgeCard `json:"cards"`
 			}
 		}{}
-		out.Body.Cards = h.svc.GetMonthlyBadges(ctx, ident.ID, in.Month, locale)
+		out.Body.Cards = cards
 		return out, nil
 	})
 
@@ -594,10 +476,19 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		card, err := h.svc.RecoverMissedBadge(ctx, ident.ID, ident.Timezone, in.Body.Date, locale)
 		if err != nil {
-			if errors.Is(err, economy.ErrInsufficientFunds) {
+			switch {
+			case errors.Is(err, economy.ErrInsufficientFunds):
 				return nil, huma.Error400BadRequest("insufficient Astro Coins (20 AC required)")
+			case errors.Is(err, ErrBadgeAlreadyEarned):
+				return nil, huma.Error409Conflict(err.Error())
+			case errors.Is(err, ErrInvalidBadgeDate),
+				errors.Is(err, ErrBadgeDateFuture),
+				errors.Is(err, ErrBadgeDateNotMissed),
+				errors.Is(err, ErrBadgeDateTooOld):
+				return nil, huma.Error400BadRequest(err.Error())
+			default:
+				return nil, huma.Error503ServiceUnavailable("could not recover Daily Star Badge; try again")
 			}
-			return nil, huma.Error400BadRequest(err.Error())
 		}
 		return &struct{ Body DailyBadgeCard }{Body: card}, nil
 	})
