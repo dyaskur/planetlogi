@@ -112,5 +112,15 @@
     "bonusGiftSuccess": "Hore! +{{ac}} Astro Coins ditambahkan ke dompetmu!",
     "markAllRead": "Tandai semua dibaca",
     "close": "Tutup"
+  },
+  "superWarp": {
+    "finalizingTitle": "Mengunci Jawaban Super Warp-mu...",
+    "finalizingBody": "Jawabanmu sudah dikunci dan permainan dihentikan sementara kami menyimpan skormu.",
+    "lockedAnswersCount": "Jawaban terkunci: {{count}} / {{total}}",
+    "finishErrorTitle": "Skor Super Warp gagal disimpan",
+    "finishErrorBody": "Terjadi kendala saat mencatat skormu. Jawabanmu tetap aman terkunci — ketuk Coba Kirim Lagi untuk mengirim jawaban yang sama persis.",
+    "finishAmbiguousError": "Koneksi terputus atau waktu habis sebelum balasan diterima. Jawabanmu yang terkunci mungkin sudah dinilai — ketuk Coba Kirim Lagi untuk memeriksa atau mengirim ulang jawaban yang sama persis dengan aman.",
+    "retryFinish": "Coba Kirim Lagi",
+    "retryingFinish": "Mengirim Ulang..."
   }
 }

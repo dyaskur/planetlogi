@@ -632,7 +632,7 @@ func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
 	return &Handler{svc: svc, authSvc: authSvc}
 }
 
-type authIn struct {
+type AuthIn struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 	Locale        string `query:"locale" default:"en"`
@@ -641,7 +641,7 @@ type authIn struct {
 // resolve returns the authenticated student identity. Grade and timezone come
 // from the trusted principal — never from client query strings — and missing,
 // invalid, or non-student credentials are rejected.
-func (h *Handler) resolve(ctx context.Context, in authIn) (auth.StudentIdentity, string, error) {
+func (h *Handler) resolve(ctx context.Context, in AuthIn) (auth.StudentIdentity, string, error) {
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
@@ -662,10 +662,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get Super Nova weekly diamond S score and score history",
 		Tags:        []string{"SuperNova"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Page int `query:"page" default:"1"`
 	}) (*struct{ Body HubSummary }, error) {
-		ident, _, err := h.resolve(ctx, in.authIn)
+		ident, _, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -679,12 +679,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Start a Super Sight spot-the-difference puzzle (5 diffs, max 5 wrong, 5 min)",
 		Tags:        []string{"SuperNova"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			IsPractice bool `json:"isPractice"`
 		}
 	}) (*struct{ Body SuperSightSession }, error) {
-		ident, locale, err := h.resolve(ctx, in.authIn)
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -702,7 +702,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Submit a normalized (0..1) tap coordinate on the Super Sight canvas",
 		Tags:        []string{"SuperNova"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			SessionID string  `json:"sessionId"`
 			X         float64 `json:"x"`
@@ -714,7 +714,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Session SuperSightSession `json:"session"`
 		}
 	}, error) {
-		ident, locale, err := h.resolve(ctx, in.authIn)
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -743,12 +743,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Start a 2-minute Super Warp rapid-fire math sprint",
 		Tags:        []string{"SuperNova"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			IsPractice bool `json:"isPractice"`
 		}
 	}) (*struct{ Body SuperWarpStart }, error) {
-		ident, locale, err := h.resolve(ctx, in.authIn)
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -766,7 +766,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Grade Super Warp answers and update weekly S score if Challenge mode",
 		Tags:        []string{"SuperNova"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			SessionID string                    `json:"sessionId"`
 			Answers   map[int]map[string]string `json:"answers"`
@@ -777,7 +777,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Hub   HubSummary `json:"hub"`
 		}
 	}, error) {
-		ident, locale, err := h.resolve(ctx, in.authIn)
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
