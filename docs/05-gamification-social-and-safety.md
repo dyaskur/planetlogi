@@ -52,6 +52,7 @@ Evaluated per calendar day in the student's configured IANA timezone (e.g., `Asi
 - **Cryo Shield Cap**: Hard cap of **3** stored Cryo Shields per student.
 
 ### 2.2 Daily Star Badges (Collectible Trivia Cards)
+- Omitting `month` selects the student’s local calendar month. Run `go generate ./internal/modules/customization` from `apps/api` after editing the catalog. The API embeds all 365 cards for standalone deployments.
 - Each calendar date maps to its real day count (`28`/`29`/`30`/`31` days, leap-year aware) and loads the matching bilingual (`en`/`id`) space/math trivia card from the 365-day catalog (`content/badges/daily-star-badges-365.json`, mapping `((dayOfYear - 1) % 365) + 1`). No simulated earned entries are returned; un-earned days appear as **0 (`Locked`)**.
 - **Durable Per-Student Storage**: Earned badge tiers (`1..4`) and recovery markers are persisted per student in PostgreSQL `phase2_state` under module `customization_progress_v1` via row-locked `SaveMerged` / `SaveMergedTx`, preserving Astro Buddy settings and upgrading tiers **monotonically** (a lower-tier award never downgrades a higher earned tier).
 - **PostgreSQL Activity Reconciliation**: Calendar reads and recovery eligibility checks reconcile durable student activity in the student's configured IANA timezone from `daily_orbit_sessions`, `phase2_state` (`supernova_progress_v1`, `star_duels_v1`, `astroquiz`), and `currency_transactions` (`SUPER_SIGHT`, `SUPER_WARP`, `ASTRO_QUIZ_SUPPLY_POD`, `STAR_DUEL_WIN`, `STAR_DUEL_DRAW`, `STAR_DUEL_LOSS`).

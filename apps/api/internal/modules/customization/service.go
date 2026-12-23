@@ -322,7 +322,7 @@ func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
 	return &Handler{svc: svc, authSvc: authSvc}
 }
 
-type authIn struct {
+type AuthIn struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 	Locale        string `query:"locale" default:"en"`
@@ -330,7 +330,7 @@ type authIn struct {
 
 // resolve returns the authenticated student identity, first name, and locale.
 // Missing or invalid credentials map to HTTP 401 and non-students to HTTP 403.
-func (h *Handler) resolve(ctx context.Context, in authIn) (auth.StudentIdentity, string, string, error) {
+func (h *Handler) resolve(ctx context.Context, in AuthIn) (auth.StudentIdentity, string, string, error) {
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
@@ -354,7 +354,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/customization/options",
 		Summary:     "Get 8 Avatar theme packs, 15 cosmic colors, 50 adjectives, and current Astro Buddy",
 		Tags:        []string{"Customization"},
-	}, func(ctx context.Context, in *authIn) (*struct {
+	}, func(ctx context.Context, in *AuthIn) (*struct {
 		Body struct {
 			Buddy       AstroBuddyConfig `json:"buddy"`
 			AvatarPacks []AvatarPack     `json:"avatarPacks"`
@@ -388,10 +388,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Save My Astro Buddy customization and Avatar choice",
 		Tags:        []string{"Customization"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body AstroBuddyConfig
 	}) (*struct{ Body AstroBuddyConfig }, error) {
-		ident, name, _, err := h.resolve(ctx, in.authIn)
+		ident, name, _, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -431,14 +431,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Monthly Daily Star Badges trivia card calendar (Bronze/Silver/Gold/Holographic)",
 		Tags:        []string{"Badges"},
 	}, func(ctx context.Context, in *struct {
-		authIn
-		Month string `query:"month" default:"2026-11"`
+		AuthIn
+		Month string `query:"month"`
 	}) (*struct {
 		Body struct {
 			Cards []DailyBadgeCard `json:"cards"`
 		}
 	}, error) {
-		ident, _, locale, err := h.resolve(ctx, in.authIn)
+		ident, _, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -465,12 +465,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Unlock a missed Daily Star Badge for 20 Astro Coins",
 		Tags:        []string{"Badges"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			Date string `json:"date"`
 		}
 	}) (*struct{ Body DailyBadgeCard }, error) {
-		ident, _, locale, err := h.resolve(ctx, in.authIn)
+		ident, _, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}

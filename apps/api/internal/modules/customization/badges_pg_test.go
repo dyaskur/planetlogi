@@ -138,6 +138,7 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 	}
 	delete(cfg.ConnConfig.RuntimeParams, "options")
 	cfg.ConnConfig.RuntimeParams["search_path"] = quotedSchema
+	cfg.ConnConfig.RuntimeParams["timezone"] = "Pacific/Kiritimati"
 	cfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
 		_, err := conn.Exec(ctx, `SET search_path TO `+quotedSchema)
 		return err

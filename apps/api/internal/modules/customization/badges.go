@@ -2,12 +2,12 @@ package customization
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
 	"time"
 
@@ -78,106 +78,63 @@ var (
 	badgeCatalog     map[int]badgeTriviaEntry
 )
 
-var fallbackBadgeTrivia = []badgeTriviaEntry{
-	{
-		Category: "Space",
-		Title:    mathengine.LocaleText{EN: "Star Trivia", ID: "Trivia Bintang"},
-		Fact:     mathengine.LocaleText{EN: "Jupiter could fit over 1,300 Earths inside it!", ID: "Jupiter bisa memuat lebih dari 1.300 planet Bumi!"},
-	},
-	{
-		Category: "Geometry",
-		Title:    mathengine.LocaleText{EN: "Star Trivia", ID: "Trivia Bintang"},
-		Fact:     mathengine.LocaleText{EN: "Hexagons tile space with the least border length!", ID: "Segi enam menyusun ruang dengan keliling paling hemat!"},
-	},
-	{
-		Category: "Numbers",
-		Title:    mathengine.LocaleText{EN: "Star Trivia", ID: "Trivia Bintang"},
-		Fact:     mathengine.LocaleText{EN: "Zero is the only number that cannot be written in Roman numerals!", ID: "Nol adalah satu-satunya angka tanpa simbol Romawi!"},
-	},
-	{
-		Category: "Patterns",
-		Title:    mathengine.LocaleText{EN: "Star Trivia", ID: "Trivia Bintang"},
-		Fact:     mathengine.LocaleText{EN: "Sunflower seeds spiral in Fibonacci numbers!", ID: "Biji bunga matahari berputar mengikuti pola Fibonacci!"},
-	},
-}
-
-func badgeCatalogCandidates() []string {
-	var candidates []string
-	if dir := os.Getenv("CONTENT_DIR"); dir != "" {
-		candidates = append(candidates,
-			filepath.Join(dir, "content", "badges", "daily-star-badges-365.json"),
-			filepath.Join(dir, "badges", "daily-star-badges-365.json"),
-		)
-	}
-	addAncestors := func(start string) {
-		cur := start
-		for i := 0; i <= 6; i++ {
-			candidates = append(candidates, filepath.Join(cur, "content", "badges", "daily-star-badges-365.json"))
-			parent := filepath.Dir(cur)
-			if parent == cur {
-				break
-			}
-			cur = parent
-		}
-	}
-	if wd, err := os.Getwd(); err == nil {
-		addAncestors(wd)
-	}
-	if _, file, _, ok := runtime.Caller(0); ok {
-		addAncestors(filepath.Dir(file))
-	}
-	candidates = append(candidates, "/app/content/badges/daily-star-badges-365.json")
-	return candidates
-}
+//go:generate cp ../../../../../content/badges/daily-star-badges-365.json .
+//go:embed daily-star-badges-365.json
+var embeddedBadgeCatalog []byte
 
 func loadBadgeCatalog() map[int]badgeTriviaEntry {
 	badgeCatalogOnce.Do(func() {
-		badgeCatalog = make(map[int]badgeTriviaEntry, 365)
-		for _, path := range badgeCatalogCandidates() {
-			raw, err := os.ReadFile(path)
-			if err != nil {
-				continue
-			}
-			var doc struct {
-				Days []struct {
-					DayOfYear int               `json:"dayOfYear"`
-					Category  string            `json:"category"`
-					Title     map[string]string `json:"title"`
-					Fact      map[string]string `json:"fact"`
-				} `json:"days"`
-			}
-			if err := json.Unmarshal(raw, &doc); err != nil || len(doc.Days) == 0 {
-				continue
-			}
-			for _, d := range doc.Days {
-				if d.DayOfYear < 1 || d.DayOfYear > 365 {
-					continue
-				}
-				badgeCatalog[d.DayOfYear] = badgeTriviaEntry{
-					Category: d.Category,
-					Title:    mathengine.LocaleText{EN: d.Title["en"], ID: d.Title["id"]},
-					Fact:     mathengine.LocaleText{EN: d.Fact["en"], ID: d.Fact["id"]},
+		if dir := os.Getenv("CONTENT_DIR"); dir != "" {
+			for _, sub := range []string{"content/badges", "badges"} {
+				raw, err := os.ReadFile(filepath.Join(dir, sub, "daily-star-badges-365.json"))
+				if err == nil {
+					if catalog := parseBadgeCatalog(raw); catalog != nil {
+						badgeCatalog = catalog
+						return
+					}
 				}
 			}
-			if len(badgeCatalog) > 0 {
-				return
-			}
+		}
+		badgeCatalog = parseBadgeCatalog(embeddedBadgeCatalog)
+		if badgeCatalog == nil {
+			panic("invalid embedded Daily Star Badge catalog")
 		}
 	})
 	return badgeCatalog
 }
 
-func triviaForDate(dt time.Time, locale string) (category, title, fact string) {
-	doy := ((dt.YearDay() - 1) % 365) + 1
-	if entry, ok := loadBadgeCatalog()[doy]; ok {
-		return entry.Category, entry.Title.For(locale), entry.Fact.For(locale)
+func parseBadgeCatalog(raw []byte) map[int]badgeTriviaEntry {
+	catalog := make(map[int]badgeTriviaEntry, 365)
+	var doc struct {
+		Days []struct {
+			DayOfYear int               `json:"dayOfYear"`
+			Category  string            `json:"category"`
+			Title     map[string]string `json:"title"`
+			Fact      map[string]string `json:"fact"`
+		} `json:"days"`
 	}
-	fb := fallbackBadgeTrivia[(doy-1)%len(fallbackBadgeTrivia)]
-	title = mathengine.LocaleText{
-		EN: fmt.Sprintf("Star Trivia #%d", dt.Day()),
-		ID: fmt.Sprintf("Trivia Bintang #%d", dt.Day()),
-	}.For(locale)
-	return fb.Category, title, fb.Fact.For(locale)
+	if err := json.Unmarshal(raw, &doc); err != nil || len(doc.Days) != 365 {
+		return nil
+	}
+	for _, d := range doc.Days {
+		if d.DayOfYear < 1 || d.DayOfYear > 365 || d.Title["en"] == "" || d.Title["id"] == "" || d.Fact["en"] == "" || d.Fact["id"] == "" {
+			return nil
+		}
+		catalog[d.DayOfYear] = badgeTriviaEntry{
+			Category: d.Category,
+			Title:    mathengine.LocaleText{EN: d.Title["en"], ID: d.Title["id"]},
+			Fact:     mathengine.LocaleText{EN: d.Fact["en"], ID: d.Fact["id"]},
+		}
+	}
+	if len(catalog) != 365 {
+		return nil
+	}
+	return catalog
+}
+
+func triviaForDate(dt time.Time, locale string) (category, title, fact string) {
+	entry := loadBadgeCatalog()[((dt.YearDay()-1)%365)+1]
+	return entry.Category, entry.Title.For(locale), entry.Fact.For(locale)
 }
 
 func normalizeTier(tier int) int {
@@ -218,7 +175,7 @@ func parseStrictMonth(monthPrefix string) (time.Time, error) {
 		return time.Time{}, ErrInvalidBadgeMonth
 	}
 	parsed, err := time.ParseInLocation("2006-01", monthPrefix, time.UTC)
-	if err != nil || parsed.Format("2006-01") != monthPrefix {
+	if err != nil || parsed.Year() < 1 || parsed.Format("2006-01") != monthPrefix {
 		return time.Time{}, ErrInvalidBadgeMonth
 	}
 	return parsed, nil
@@ -314,6 +271,9 @@ func (s *Service) AwardBadgeFromActivity(ctx context.Context, studentID, tz, dat
 }
 
 func (s *Service) syncEarnedBadgesForRangePG(ctx context.Context, studentID, tz, startDate, endDate string) (customizationProgressDoc, error) {
+	if !reqguard.IsUUID(studentID) {
+		return customizationProgressDoc{}, nil
+	}
 	doc, err := s.loadProgressPGErr(ctx, studentID)
 	if err != nil {
 		return customizationProgressDoc{}, err
@@ -322,7 +282,7 @@ func (s *Service) syncEarnedBadgesForRangePG(ctx context.Context, studentID, tz,
 	if err != nil {
 		return customizationProgressDoc{}, err
 	}
-	if startDate > todayStr || s.pool == nil || !reqguard.IsUUID(studentID) {
+	if startDate > todayStr || s.pool == nil {
 		return doc, nil
 	}
 	effectiveEnd := endDate
@@ -480,8 +440,8 @@ func (s *Service) syncEarnedBadgesForRangePG(ctx context.Context, studentID, tz,
 		FROM currency_transactions
 		WHERE student_id = $1::uuid
 		  AND source_type IN ('SUPER_SIGHT', 'SUPER_WARP', 'ASTRO_QUIZ_SUPPLY_POD', 'STAR_DUEL_WIN', 'STAR_DUEL_DRAW', 'STAR_DUEL_LOSS')
-		  AND created_at >= ($2::date::timestamptz - interval '1 day')
-		  AND created_at <= ($3::date::timestamptz + interval '2 days')
+		  AND created_at >= (($2::date - 1)::timestamp AT TIME ZONE 'UTC')
+		  AND created_at < (($3::date + 2)::timestamp AT TIME ZONE 'UTC')
 	`, studentID, startDate, effectiveEnd)
 	if err != nil {
 		return customizationProgressDoc{}, err

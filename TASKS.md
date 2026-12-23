@@ -477,6 +477,10 @@
   - **Acceptance Criteria**: The PostgreSQL showcase test fails if seed-on-missing does not write its shared row; run only against a disposable isolated database.
   - **Handoff**: Assert the stored row exists and matches the seed before writing the distinct fixture. The targeted PostgreSQL test passed on a newly created disposable database, and customization `go test` and `go vet` passed. Singleton-key concurrency remains tracked in issue #15.
 
+
+- [x] **PR35-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:35Z)*
+  - Updated customization, AchievementBadgesPage, API schema/client and docs/02 + docs/05. Run go generate ./internal/modules/customization from apps/api after catalog edits. Go vet/build, scoped lint, PostgreSQL race tests, standalone calendar test, web lint/build, TS checks, unit tests and six EN/ID Chromium cases passed. No migration.
+
 - [!] **PR6-REVIEW-ROUND4-EASY** — Address the owner-approved easy PR #6 findings, excluding the pending ID-format decision. *(Owner: agent-pr6-fixer | Blocked: #10 requires coordinated crew lookup error handling and creation semantics; defer with #11 rather than swallow a read error.)*
   - **Depends On**: `P3-BE-03`, `P3-BE-04`, `P3-BE-05`
   - **Spec**: `docs/02-features-student-portal.md` (showcase, Star Duels, Star Crew and events)

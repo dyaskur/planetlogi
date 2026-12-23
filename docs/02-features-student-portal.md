@@ -251,8 +251,8 @@ Structured exam and revision paper hub across **Grades 1–6**:
 
 ## 12. Collectibles, Customization & Brain Galaxy
 
-### 12.1 Daily Star Badges (`/achievement/daily-badges`)
-- Monthly calendar grid of collectible cosmic/math trivia cards.
+### 12.1 Daily Star Badges (`/achievement`)
+- Monthly calendar grid of collectible cosmic/math trivia cards. The first request omits month so the server selects the student’s local month. The picker displays that result until the student chooses another month.
 - **4 Upgradeable Rarity Tiers** per day: **1★ Bronze**, **2★ Silver**, **3★ Gold**, **4★ Holographic** (upgraded by completing Daily Orbit + bonus milestones / future multi-subject challenges).
 - Missed days can be unlocked retroactively for **20 Astro Coins (AC)**.
 

@@ -1,6 +1,7 @@
 package customization
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,7 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
+	"github.com/danielgtaylor/huma/v2/humatest"
 )
 
 func TestAstroBuddyShowcaseAndBadgeRecovery(t *testing.T) {
@@ -57,6 +61,10 @@ func TestAstroBuddyShowcaseAndBadgeRecovery(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "content", "badges", "daily-star-badges-365.json"))
 	if err != nil {
 		t.Fatalf("missing daily-star-badges-365.json: %v", err)
+	}
+
+	if !bytes.Equal(raw, embeddedBadgeCatalog) || len(parseBadgeCatalog(embeddedBadgeCatalog)) != 365 {
+		t.Fatal("regenerate embedded badge catalog")
 	}
 	var doc struct {
 		Days []struct {
@@ -116,7 +124,7 @@ func TestMonthlyBadgeCalendarAndTierEvaluation(t *testing.T) {
 			t.Fatalf("month %q: len=%d err=%v; want %d", tc.month, len(got), err, tc.wantDays)
 		}
 	}
-	for _, bad := range []string{"2026-13", "2026-1", "invalid"} {
+	for _, bad := range []string{"0000-01", "2026-13", "2026-1", "invalid"} {
 		if _, err := svc.GetMonthlyBadges(ctx, "fresh-stu", "Asia/Jakarta", bad, "en"); !errors.Is(err, ErrInvalidBadgeMonth) {
 			t.Fatalf("month %q: err=%v; want ErrInvalidBadgeMonth", bad, err)
 		}
@@ -215,5 +223,21 @@ func TestShowcasePersistAcrossRestartPG(t *testing.T) {
 	}
 	if got := svc2.GetShowcase(ctx, 1); len(got) != 0 {
 		t.Fatalf("persisted empty showcase was replaced: %+v", got)
+	}
+}
+
+func TestCalendarUsesStudentMonth(t *testing.T) {
+	svc := NewService(nil)
+	svc.SetClockForTest(func() time.Time { return time.Date(2027, 1, 31, 18, 0, 0, 0, time.UTC) })
+	fx := reqguardtest.New(t, auth.Principal{ID: "stu-local", Role: auth.RoleStudent, Grade: 1, Timezone: "Asia/Jakarta"})
+	_, api := humatest.New(t)
+	NewHandler(svc, fx.Service).RegisterRoutes(nil, api)
+	hdr := fx.BearerHeader(t, "stu-local")
+	resp := api.Get("/api/v1/badges/calendar", hdr)
+	if resp.Code != 200 || !strings.Contains(resp.Body.String(), "2027-02-01") {
+		t.Fatalf("calendar: %d %.200s", resp.Code, resp.Body.String())
+	}
+	if bad := api.Get("/api/v1/badges/calendar?month=0000-01", hdr); bad.Code != 400 {
+		t.Fatalf("year zero: %d", bad.Code)
 	}
 }
