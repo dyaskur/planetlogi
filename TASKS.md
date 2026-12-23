@@ -420,8 +420,11 @@
 
 ---
 
+
+- [x] **PR37-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:33Z)*
+  - Removed persistent-mode memory copies and sanitized reward failures in internal/modules/social. Updated docs/05 and reconciled main handoffs. Go vet/build, PostgreSQL social race tests and scoped golangci-lint passed. No migration.
+
 ## Section 7 — Handoff & Activity Log
-- [~] **PR37-REVIEW** Fix review findings *(Owner: agent-be-review | Started: 2026-12-23T10:29Z)*
 
 > Correction to the 2026-11-27 Phase 4 handoff below: its completion and Phase 5 readiness claims are not verified. P4-QA-01 and P4-CNT-01 remain blocked; the release-candidate manifest lists planning targets, not evidence of corpus completeness or bilingual QA sign-off.
 

@@ -322,15 +322,16 @@ func TestDuelPersistenceRetainsActiveBeyondHistoryCapPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	reloaded := NewServiceWithPG(pool, nil)
-	if _, err := reloaded.refreshDuels(ctx, studentID); err != nil {
+	snapshot, err := reloaded.refreshDuels(ctx, studentID)
+	if err != nil {
 		t.Fatal(err)
 	}
 	// Expect duelsStateCap completed + active-PENDING + active-IN_PROGRESS + started.
-	if got := len(reloaded.studentDuels[studentID]); got != duelsStateCap+3 {
+	if got := len(snapshot.Duels); got != duelsStateCap+3 {
 		t.Fatalf("got %d retained duels, want %d", got, duelsStateCap+3)
 	}
 	for _, id := range []string{"active-PENDING", "active-IN_PROGRESS", started.ID} {
-		if reloaded.duels[id] == nil {
+		if findDuelIndex(snapshot.Duels, id) < 0 {
 			t.Fatalf("lost %s duel", id)
 		}
 	}
@@ -392,10 +393,10 @@ func TestStarCrewPersistsAcrossRestartPG(t *testing.T) {
 
 func TestMaskDisplayNameUnicode(t *testing.T) {
 	cases := map[string]string{
-		"Alya élan":   "Alya É.",
-		"Budi 李":      "Budi 李.",
+		"Alya élan":    "Alya É.",
+		"Budi 李":       "Budi 李.",
 		"Raka Pratama": "Raka P.",
-		"Solo":        "Solo P.",
+		"Solo":         "Solo P.",
 	}
 	for input, want := range cases {
 		if got := maskDisplayName(input); got != want {
@@ -435,13 +436,14 @@ func TestExpiredActiveDuelsPrunedOnPersistPG(t *testing.T) {
 	}
 
 	reloaded := NewServiceWithPG(pool, nil)
-	if _, err := reloaded.refreshDuels(ctx, studentID); err != nil {
+	snapshot, err := reloaded.refreshDuels(ctx, studentID)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if reloaded.duels["stale-duel"] != nil {
+	if findDuelIndex(snapshot.Duels, "stale-duel") >= 0 {
 		t.Fatal("expected expired active duel to be pruned")
 	}
-	if reloaded.duels["fresh-duel"] == nil {
+	if findDuelIndex(snapshot.Duels, "fresh-duel") < 0 {
 		t.Fatal("expected fresh active duel to be retained")
 	}
 
@@ -652,7 +654,7 @@ func (l *stagingTxLedger) ApplyBatchTx(ctx context.Context, tx pgx.Tx, reqs []ec
 	}
 	if ftx, ok := tx.(*fakePgxTx); ok {
 		ftx.onCommit = append(ftx.onCommit, func() {
-			if _, err := l.MemoryLedger.ApplyBatch(context.Background(), reqs); err == nil {
+			if _, err := l.ApplyBatch(context.Background(), reqs); err == nil {
 				l.mu.Lock()
 				l.committed += added
 				l.mu.Unlock()
@@ -773,7 +775,14 @@ func TestDuelsHydrationFailurePropagatesAndRecovers(t *testing.T) {
 	if lobby.EnergyLeft != DailyEnergyMax-1 {
 		t.Fatalf("EnergyLeft after recovery = %d; want %d", lobby.EnergyLeft, DailyEnergyMax-1)
 	}
-	if fresh.duels[seeded.ID] == nil {
+	snapshot, err := fresh.refreshDuels(ctx, "stu-hydrate")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fresh.duels)+len(fresh.studentDuels) != 0 {
+		t.Fatal("durable reads populated in-memory maps")
+	}
+	if findDuelIndex(snapshot.Duels, seeded.ID) < 0 {
 		t.Fatalf("seeded duel %s missing after recovery", seeded.ID)
 	}
 }
@@ -1104,7 +1113,8 @@ func TestDuelsSubmitPartialFailureAndRewardConsistency(t *testing.T) {
 
 func TestDuelsHTTPStatusMapping(t *testing.T) {
 	store := newFakeDuelStore(false)
-	svc := newFakeDuelService(store, economy.NewMemoryLedger())
+	ledger := &flakyMemoryLedger{MemoryLedger: economy.NewMemoryLedger()}
+	svc := newFakeDuelService(store, ledger)
 	fx := reqguardtest.New(t, auth.Principal{
 		ID:       "stu-http",
 		Role:     auth.RoleStudent,
@@ -1162,6 +1172,11 @@ func TestDuelsHTTPStatusMapping(t *testing.T) {
 	}
 	if resp := api.Post("/api/v1/duels/"+incomingID+"/accept", hdr); resp.Code != http.StatusConflict {
 		t.Fatalf("double accept: got %d, want 409", resp.Code)
+	}
+	ledger.failNext = errors.New("private ledger detail")
+	failed := api.Post("/api/v1/duels/"+incomingID+"/submit", hdr, map[string]any{"answers": map[string]any{}})
+	if failed.Code != http.StatusServiceUnavailable || strings.Contains(failed.Body.String(), "private ledger detail") || !strings.Contains(failed.Body.String(), ErrRewardPending.Error()) {
+		t.Fatalf("unexpected response: %d %s", failed.Code, failed.Body.String())
 	}
 	if resp := api.Post("/api/v1/duels/"+incomingID+"/submit", hdr, map[string]any{"answers": map[string]any{}}); resp.Code != http.StatusOK {
 		t.Fatalf("submit active: got %d, want 200", resp.Code)

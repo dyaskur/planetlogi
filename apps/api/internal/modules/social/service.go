@@ -303,10 +303,6 @@ func (s *Service) nextSeq() int {
 	return seq
 }
 
-func (s *Service) localDateFor(tz string) string {
-	return timewindow.LocalDateString(s.now(), tz)
-}
-
 func unmarshalDuelsDoc(current []byte) (duelsStateDoc, error) {
 	var doc duelsStateDoc
 	if len(current) == 0 {
@@ -460,33 +456,7 @@ func (s *Service) energyUsedFor(ctx context.Context, studentID, localDate string
 	return used, nil
 }
 
-// syncDuelsCache replaces the student's in-memory duel cache with the latest
-// authoritative durable snapshot. Caller must NOT hold s.mu.
-func (s *Service) syncDuelsCache(studentID string, doc duelsStateDoc) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, oldID := range s.studentDuels[studentID] {
-		if d := s.duels[oldID]; d != nil && d.studentID == studentID {
-			delete(s.duels, oldID)
-		}
-	}
-	ids := make([]string, 0, len(doc.Duels))
-	for _, raw := range doc.Duels {
-		p := clonePersistedDuel(raw)
-		s.duels[p.ID] = &duelInternal{
-			record:       p.Record,
-			studentID:    studentID,
-			templates:    p.Templates,
-			seeds:        p.Seeds,
-			pendingGrade: p.PendingGrade,
-		}
-		ids = append(ids, p.ID)
-	}
-	s.studentDuels[studentID] = ids
-}
-
-// refreshDuels reloads the student's authoritative duel document from durable
-// storage and updates the in-memory cache only if the read succeeds.
+// refreshDuels reads an authoritative snapshot without retaining student data in memory.
 func (s *Service) refreshDuels(ctx context.Context, studentID string) (duelsStateDoc, error) {
 	if s.duelStore == nil {
 		return duelsStateDoc{}, nil
@@ -496,7 +466,6 @@ func (s *Service) refreshDuels(ctx context.Context, studentID string) (duelsStat
 	if err != nil {
 		return duelsStateDoc{}, err
 	}
-	s.syncDuelsCache(studentID, doc)
 	return doc, nil
 }
 
@@ -846,8 +815,8 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 		if err != nil {
 			return DuelLobby{}, err
 		}
-		var doc duelsStateDoc
-		if _, err := s.duelStore.Load(ctx, studentID, duelsStateModule, &doc); err != nil {
+		doc, err := s.refreshDuels(ctx, studentID)
+		if err != nil {
 			return DuelLobby{}, err
 		}
 		if !hasActiveOrCompletedIncoming(doc.Duels, now) {
@@ -872,7 +841,6 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 			}
 			doc = committedDoc
 		}
-		s.syncDuelsCache(studentID, doc)
 		return s.buildLobbyFromRecords(localDate, used, grade, locale, now, doc.Duels), nil
 	}
 
@@ -902,7 +870,6 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 
 	if s.duelStore != nil {
 		candidate := s.buildOutgoingDuel(grade, mode, opponentID, locale, now)
-		var committedDoc duelsStateDoc
 		var energyLeft int
 		// Lock order invariant: always lock duelsStateModule FIRST, then
 		// duelEnergyModule(localDate) SECOND to prevent AB-BA deadlocks.
@@ -914,7 +881,6 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 				}
 				doc.Duels = append([]persistedDuel{candidate}, doc.Duels...)
 				doc.Duels = pruneDuels(doc.Duels, now)
-				committedDoc = doc
 				return doc, nil
 			}); err != nil {
 				return err
@@ -934,7 +900,6 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 		}); err != nil {
 			return DuelRecord{}, 0, err
 		}
-		s.syncDuelsCache(studentID, committedDoc)
 		return candidate.Record, energyLeft, nil
 	}
 
@@ -985,7 +950,6 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 	localDate := timewindow.LocalDateString(now, tz)
 
 	if s.duelStore != nil {
-		var committedDoc duelsStateDoc
 		var accepted persistedDuel
 		// Lock order invariant: always lock duelsStateModule FIRST, then
 		// duelEnergyModule(localDate) SECOND to prevent AB-BA deadlocks.
@@ -1015,7 +979,6 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 				d.Record.CreatedAt = now
 				accepted = clonePersistedDuel(*d)
 				doc.Duels = pruneDuels(doc.Duels, now)
-				committedDoc = doc
 				return doc, nil
 			}); err != nil {
 				return err
@@ -1034,7 +997,6 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 		}); err != nil {
 			return DuelRecord{}, err
 		}
-		s.syncDuelsCache(studentID, committedDoc)
 		qs := make([]mathengine.RenderedQuestion, 0, len(accepted.Templates))
 		for i, tpl := range accepted.Templates {
 			if i >= len(accepted.Seeds) {
@@ -1181,7 +1143,6 @@ func promoteAndPruneCompleted(duels []persistedDuel, idx int, now time.Time) []p
 }
 
 func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, locale string, answers map[int]map[string]string, now time.Time, txLedger economy.TxLedger) (DuelRecord, error) {
-	var committedDoc duelsStateDoc
 	var out DuelRecord
 	// Lock order invariant: duelsStateModule is locked FIRST, and
 	// student_wallets (inside ApplyBatchTx) is locked SECOND.
@@ -1249,7 +1210,6 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 			out = clonePersistedDuel(*d).Record
 			out.Questions = nil
 			doc.Duels = promoteAndPruneCompleted(doc.Duels, idx, now)
-			committedDoc = doc
 			return doc, nil
 		})
 	})
@@ -1259,7 +1219,6 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 	if err != nil {
 		return DuelRecord{}, err
 	}
-	s.syncDuelsCache(studentID, committedDoc)
 	return out, nil
 }
 
@@ -1329,7 +1288,6 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 		}
 	}
 
-	var committedDoc duelsStateDoc
 	var out DuelRecord
 	err = s.duelStore.SaveMerged(ctx, studentID, duelsStateModule, func(current []byte) (any, error) {
 		doc, err := unmarshalDuelsDoc(current)
@@ -1357,7 +1315,6 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 		out = clonePersistedDuel(*d).Record
 		out.Questions = nil
 		doc.Duels = promoteAndPruneCompleted(doc.Duels, idx, now)
-		committedDoc = doc
 		return doc, nil
 	})
 	if errors.Is(err, errDuelAlreadyCompleted) {
@@ -1366,7 +1323,6 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 	if err != nil {
 		return DuelRecord{}, err
 	}
-	s.syncDuelsCache(studentID, committedDoc)
 	return out, nil
 }
 
@@ -1855,7 +1811,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error404NotFound(err.Error())
 			}
 			if errors.Is(err, ErrRewardPending) {
-				return nil, huma.Error503ServiceUnavailable(err.Error())
+				return nil, huma.Error503ServiceUnavailable(ErrRewardPending.Error())
 			}
 			return nil, huma.Error503ServiceUnavailable("unable to submit star duel")
 		}
