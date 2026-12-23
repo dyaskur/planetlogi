@@ -2395,6 +2395,7 @@ export interface components {
              * @example https://example.com/schemas/DuelLobby.json
              */
             readonly $schema?: string;
+            active: components["schemas"]["DuelRecord"][] | null;
             /** Format: int64 */
             energyLeft: number;
             /** Format: int64 */
@@ -2426,8 +2427,10 @@ export interface components {
             /** Format: int64 */
             playerScore: number;
             questions?: components["schemas"]["RenderedQuestion"][] | null;
+            rewardPending?: boolean;
             /** Format: int64 */
             rewardSp: number;
+            scoreUnavailable?: boolean;
             status: string;
         };
         "Duels-startRequest": {
@@ -4587,10 +4590,13 @@ export interface operations {
     "auth-logout": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
             cookie?: {
                 pl_refresh?: string;
+                pl_access?: string;
             };
         };
         requestBody?: never;
@@ -5292,10 +5298,16 @@ export interface operations {
     };
     "crew-join": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -5705,10 +5717,16 @@ export interface operations {
     };
     "duels-start": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -5738,12 +5756,18 @@ export interface operations {
     };
     "duels-accept": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 id: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -5769,12 +5793,18 @@ export interface operations {
     };
     "duels-submit": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 id: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6656,11 +6686,16 @@ export interface operations {
     "supernova-hub": {
         parameters: {
             query?: {
+                locale?: string;
                 page?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -6686,10 +6721,16 @@ export interface operations {
     };
     "supernova-sight-start": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6719,10 +6760,16 @@ export interface operations {
     };
     "supernova-sight-tap": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6752,10 +6799,16 @@ export interface operations {
     };
     "supernova-warp-finish": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6785,10 +6838,16 @@ export interface operations {
     };
     "supernova-warp-start": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {

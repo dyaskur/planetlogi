@@ -1,5 +1,14 @@
 {
   "duels": {
+    "resume": "Lanjutkan duel melawan {{name}}",
+    "finishPending": "Simpan hasil duel melawan {{name}}",
+    "submitError": "Hasilmu belum tersimpan. Coba lagi.",
+    "lobbyError": "Daftar duel belum bisa dimuat.",
+    "retry": "Coba lagi",
+    "classmateLimit": "Kamu sudah menantang teman ini hari ini. Pilih pilot lain.",
+    "startError": "Duel belum bisa dimulai. Periksa duel aktifmu dan coba lagi.",
+    "scoreUnavailable": "Skor tidak tersedia",
+    "loading": "Memuat duel…",
     "title": "Duel Bintang (1v1)",
     "subtitle": "Tantang pilot sekelas dalam duel matematika 5 soal yang seru untuk meraih Star Points ekstra!",
     "energyTitle": "Sel Energi Harian",

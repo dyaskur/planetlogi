@@ -48,7 +48,15 @@ type MutationRequest struct {
 type MutationResult struct {
 	Wallet       Wallet
 	BalanceAfter int64
+	Delta        int64
+	SourceType   string
 	WasDuplicate bool
+}
+
+type seenEntry struct {
+	balanceAfter int64
+	delta        int64
+	sourceType   string
 }
 
 type Ledger interface {
@@ -119,23 +127,39 @@ func (l *PGLedger) ApplyBatchTx(ctx context.Context, tx pgx.Tx, reqs []MutationR
 
 	results := make([]MutationResult, len(reqs))
 	pending := make([]int, 0, len(reqs))
-	stagedSeen := make(map[string]int64, len(reqs))
+	stagedSeen := make(map[string]seenEntry, len(reqs))
 
 	for i, req := range reqs {
 		if req.StudentID != studentID {
 			return nil, fmt.Errorf("batch ledger mutations must target a single student")
 		}
-		if bal, exists := stagedSeen[req.IdempotencyKey]; exists {
-			results[i] = MutationResult{BalanceAfter: bal, WasDuplicate: true}
+		if entry, exists := stagedSeen[req.IdempotencyKey]; exists {
+			results[i] = MutationResult{
+				BalanceAfter: entry.balanceAfter,
+				Delta:        entry.delta,
+				SourceType:   entry.sourceType,
+				WasDuplicate: true,
+			}
 			continue
 		}
-		var existingBalance int64
+		var existingBalance, existingDelta int64
+		var existingSourceType string
 		err = tx.QueryRow(ctx, `
-			SELECT balance_after FROM currency_transactions WHERE idempotency_key = $1
-		`, req.IdempotencyKey).Scan(&existingBalance)
+			SELECT balance_after, delta, source_type FROM currency_transactions WHERE idempotency_key = $1
+		`, req.IdempotencyKey).Scan(&existingBalance, &existingDelta, &existingSourceType)
 		if err == nil {
-			stagedSeen[req.IdempotencyKey] = existingBalance
-			results[i] = MutationResult{BalanceAfter: existingBalance, WasDuplicate: true}
+			entry := seenEntry{
+				balanceAfter: existingBalance,
+				delta:        existingDelta,
+				sourceType:   existingSourceType,
+			}
+			stagedSeen[req.IdempotencyKey] = entry
+			results[i] = MutationResult{
+				BalanceAfter: entry.balanceAfter,
+				Delta:        entry.delta,
+				SourceType:   entry.sourceType,
+				WasDuplicate: true,
+			}
 			continue
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -146,8 +170,17 @@ func (l *PGLedger) ApplyBatchTx(ctx context.Context, tx pgx.Tx, reqs []MutationR
 		if err != nil {
 			return nil, err
 		}
-		stagedSeen[req.IdempotencyKey] = balanceAfter
-		results[i] = MutationResult{BalanceAfter: balanceAfter, WasDuplicate: false}
+		stagedSeen[req.IdempotencyKey] = seenEntry{
+			balanceAfter: balanceAfter,
+			delta:        req.Delta,
+			sourceType:   req.SourceType,
+		}
+		results[i] = MutationResult{
+			BalanceAfter: balanceAfter,
+			Delta:        req.Delta,
+			SourceType:   req.SourceType,
+			WasDuplicate: false,
+		}
 		pending = append(pending, i)
 	}
 
@@ -225,13 +258,13 @@ func applyToWallet(w *Wallet, currency Currency, delta int64) (int64, error) {
 type MemoryLedger struct {
 	mu      sync.Mutex
 	wallets map[string]Wallet
-	seen    map[string]int64
+	seen    map[string]seenEntry
 }
 
 func NewMemoryLedger(initial ...Wallet) *MemoryLedger {
 	m := &MemoryLedger{
 		wallets: make(map[string]Wallet),
-		seen:    make(map[string]int64),
+		seen:    make(map[string]seenEntry),
 	}
 	for _, w := range initial {
 		m.wallets[w.StudentID] = w
@@ -269,26 +302,47 @@ func (m *MemoryLedger) ApplyBatch(_ context.Context, reqs []MutationRequest) ([]
 	}
 
 	results := make([]MutationResult, len(reqs))
-	stagedSeen := make(map[string]int64, len(reqs))
+	stagedSeen := make(map[string]seenEntry, len(reqs))
 
 	for i, req := range reqs {
 		if req.StudentID != studentID {
 			return nil, fmt.Errorf("batch ledger mutations must target a single student")
 		}
-		if bal, exists := m.seen[req.IdempotencyKey]; exists {
-			results[i] = MutationResult{Wallet: w, BalanceAfter: bal, WasDuplicate: true}
+		if entry, exists := m.seen[req.IdempotencyKey]; exists {
+			results[i] = MutationResult{
+				Wallet:       w,
+				BalanceAfter: entry.balanceAfter,
+				Delta:        entry.delta,
+				SourceType:   entry.sourceType,
+				WasDuplicate: true,
+			}
 			continue
 		}
-		if bal, exists := stagedSeen[req.IdempotencyKey]; exists {
-			results[i] = MutationResult{Wallet: w, BalanceAfter: bal, WasDuplicate: true}
+		if entry, exists := stagedSeen[req.IdempotencyKey]; exists {
+			results[i] = MutationResult{
+				Wallet:       w,
+				BalanceAfter: entry.balanceAfter,
+				Delta:        entry.delta,
+				SourceType:   entry.sourceType,
+				WasDuplicate: true,
+			}
 			continue
 		}
 		bal, err := applyToWallet(&w, req.Currency, req.Delta)
 		if err != nil {
 			return nil, err
 		}
-		stagedSeen[req.IdempotencyKey] = bal
-		results[i] = MutationResult{BalanceAfter: bal, WasDuplicate: false}
+		stagedSeen[req.IdempotencyKey] = seenEntry{
+			balanceAfter: bal,
+			delta:        req.Delta,
+			sourceType:   req.SourceType,
+		}
+		results[i] = MutationResult{
+			BalanceAfter: bal,
+			Delta:        req.Delta,
+			SourceType:   req.SourceType,
+			WasDuplicate: false,
+		}
 	}
 
 	m.wallets[studentID] = w

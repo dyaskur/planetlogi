@@ -485,6 +485,8 @@ export interface OpponentProfile {
 }
 
 export interface DuelRecord {
+  rewardPending?: boolean;
+  scoreUnavailable?: boolean;
   id: string;
   mode: "CLASSMATE" | "CREW" | "RANDOM";
   direction: "OUTGOING" | "INCOMING";
@@ -500,6 +502,7 @@ export interface DuelRecord {
 }
 
 export interface DuelLobby {
+  active: DuelRecord[];
   localDate: string;
   energyLeft: number;
   energyMax: number;

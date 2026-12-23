@@ -25,10 +25,12 @@
 2. **Stage 2 — Closed Pilot Beta (G1–G6 Families & 2 Pilot Schools)**: Onboard 100–300 elementary students (`en` & `id`). Track D1 retention (`>=45%`), D7 retention (`>=25%`), Daily Orbit completion rate (`>=60%`), and crash-free sessions (`>=99.5%`).
 3. **Stage 3 — Public Launch Cutover**:
    - Promote static build to Cloudflare Pages production (`planetlogi.com`).
-   - Deploy Go API/Worker stack (single-VPS `docker/docker-compose.prod.yml`, or rolling deploy across planned `api-node-1`, `api-node-2` once Multi-VPS HA is provisioned), verifying `/readyz` returns `200` on each node before draining the next.
+   - **First Star Duel transaction upgrade**. Keep old and new API writers separate. On the single VPS, Docker Compose replaces the single named API container. Confirm no other API instance writes to the same database. For multiple nodes, block all `/api/v1/duels/*` traffic including lobby reads, drain in-flight requests, disable legacy restarts and stop all old API nodes before enabling new writers.
+   - Deploy the API and worker with `docker/docker-compose.prod.yml`. Verify `/readyz` returns `200` on every new node. Use a synthetic account to start and resume a duel, across nodes when available. Verify one energy debit and one reward after retry before reopening traffic. Keep duel traffic blocked if legacy writers remain.
+   - For subsequent upgrades with compatible writers, a rolling deployment can proceed once multi-VPS hosting is available. Verify readiness on each updated node before draining the next.
    - Verify Prometheus `/metrics` scraping (`planetlogi-api` target `up == 1`), alert routing, and external `/metrics` denial are active.
 
 ## 3. Instant Rollback Procedure
-- **Frontend (Cloudflare Pages)**: One-click rollback to previous deployment hash in Cloudflare Pages Dashboard (`<15s` global edge propagation).
-- **Backend (Go API on Coolify / VPS)**: Redeploy previous immutable Docker image tag; because all `goose` SQL migrations are strictly additive, rollback never requires destructive schema down-migrations.
+- **Frontend (Cloudflare Pages)**. Deploy the compatible web build before reopening duel traffic. Roll back only to a build that supports `active`, `rewardPending`, `scoreUnavailable` and unavailable lobbies. Verify the retry flow and a 503 lobby with an empty cache. Older cached clients can show misleading scores or energy. Require a client refresh before resuming play if these checks fail.
+- **Backend (Go API on Coolify / VPS)**: Use a previous immutable image only if it supports the current transactional duel writes. Before rolling back across the cutover, block all duel routes and drain all writers again. Keep duel traffic disabled until compatible writers are restored and the cross-node check passes.
 - **Database**: A verified restore procedure is not yet available; do not use the current scripts as a production recovery guarantee.
