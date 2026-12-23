@@ -81,5 +81,31 @@
     "q3": "Apakah bahasa Inggris dan Indonesia bisa diganti kapan saja?",
     "a3": "Ya! Baik antarmuka maupun soal matematika mendukung Bahasa Inggris dan Bahasa Indonesia secara penuh."
   },
-  "parentOnlyNotice": "Hanya akun orang tua yang dapat melihat atau mengubah pengaturan keluarga ini."
+  "parentOnlyNotice": "Hanya akun orang tua yang dapat melihat atau mengubah pengaturan keluarga ini.",
+  "teacherPortal": {
+    "scopeSummary": "Cakupan sekolah: {{school}} • Tahun ajaran {{year}}",
+    "rolloverSchedule": "Jadwal kenaikan kelas: {{month}}/{{day}} ({{timezone}}) • Berikutnya: {{nextDate}}",
+    "rolloverBtnScoped": "Jalankan Kenaikan {{year}} ({{school}})",
+    "rolloverNotDue": "Kenaikan tahun ajaran {{year}} belum jatuh tempo menurut kalender sekolah ini.",
+    "rolloverAlreadyRan": "Kenaikan tahun ajaran {{year}} sudah dijalankan untuk {{school}} ({{promoted}} naik kelas, {{alumni}} alumni).",
+    "rolloverEligibleBadge": "Siap naik kelas",
+    "noClassesAssigned": "Belum ada kelas yang ditugaskan ke akun atau sekolah Anda.",
+    "accountActiveBadge": "Akun aktif",
+    "accountDemoBadge": "Pratinjau saja",
+    "tempPasswordOnceNotice": "Sandi sementara hanya ditampilkan satu kali segera setelah impor CSV. Cetak slip ini sebelum berpindah atau memuat ulang halaman.",
+    "passwordHiddenNotice": "Tersimpan aman (disembunyikan setelah pembuatan). Gunakan slip hasil impor terbaru untuk melihat sandi sekali pakai.",
+    "csvLocaleError": "Bahasa pilihan harus en atau id.",
+    "emptyRoster": "Belum ada siswa di kelas ini. Impor siswa dengan CSV untuk membuat akun login.",
+    "noAttemptsYet": "Belum ada latihan siswa",
+    "attemptedSummary": "{{attempted}} / {{total}} siswa sudah mencoba",
+    "focusAlert": "Topik fokus (>40% butuh bimbingan)",
+    "emptyHeatmap": "Belum ada kemampuan kurikulum untuk tingkat kelas ini.",
+    "selectSkillsLabel": "Kemampuan kurikulum Kelas {{grade}}",
+    "selectSkillsHint": "Pilih satu atau lebih kemampuan tervalidasi untuk kelas ini.",
+    "selectAtLeastOneSkill": "Pilih minimal satu kemampuan untuk kelas ini sebelum mengirim tugas.",
+    "deliveredAssignmentsTitle": "Tugas Kelas Terkirim",
+    "noAssignmentsYet": "Belum ada tugas kelas yang dikirim.",
+    "completionProgress": "{{completed}} / {{assigned}} selesai",
+    "questionCountLabel": "{{count}} soal"
+  }
 }

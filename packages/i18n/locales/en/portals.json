@@ -81,5 +81,31 @@
     "q3": "Can we switch between English and Bahasa Indonesia anytime?",
     "a3": "Yes! Both UI and math questions support English and Indonesian side-by-side from the top bar or Parent Settings."
   },
-  "parentOnlyNotice": "Only a parent account can view or change these family settings."
+  "parentOnlyNotice": "Only a parent account can view or change these family settings.",
+  "teacherPortal": {
+    "scopeSummary": "School scope: {{school}} • Academic year {{year}}",
+    "rolloverSchedule": "Annual rollover schedule: {{month}}/{{day}} ({{timezone}}) • Next: {{nextDate}}",
+    "rolloverBtnScoped": "Run {{year}} Rollover ({{school}})",
+    "rolloverNotDue": "Academic year {{year}} rollover is not due yet for this school's calendar.",
+    "rolloverAlreadyRan": "Academic year {{year}} rollover already ran for {{school}} ({{promoted}} promoted, {{alumni}} alumni).",
+    "rolloverEligibleBadge": "Rollover due",
+    "noClassesAssigned": "No classrooms are currently assigned to your account or school.",
+    "accountActiveBadge": "Login active",
+    "accountDemoBadge": "Preview only",
+    "tempPasswordOnceNotice": "Temporary passwords are shown once right after CSV import. Print these slips before leaving or refreshing.",
+    "passwordHiddenNotice": "Stored securely (hidden after creation). Use newly imported slips to view one-time passwords.",
+    "csvLocaleError": "Preferred locale must be en or id.",
+    "emptyRoster": "No students in this classroom yet. Import students with CSV to provision login accounts.",
+    "noAttemptsYet": "No practice attempts yet",
+    "attemptedSummary": "{{attempted}} / {{total}} students attempted",
+    "focusAlert": "Focus topic (>40% need support)",
+    "emptyHeatmap": "No curriculum skills are available for this classroom grade yet.",
+    "selectSkillsLabel": "Curriculum skills for Grade {{grade}}",
+    "selectSkillsHint": "Choose one or more validated skills for this grade.",
+    "selectAtLeastOneSkill": "Select at least one skill for this grade before assigning.",
+    "deliveredAssignmentsTitle": "Delivered Class Assignments",
+    "noAssignmentsYet": "No class assignments delivered yet.",
+    "completionProgress": "{{completed}} / {{assigned}} completed",
+    "questionCountLabel": "{{count}} questions"
+  }
 }

@@ -43,21 +43,34 @@ Designed for busy parents on both **mobile phones** and desktops to monitor prog
 Enables elementary schools (SD / Primary Schools) to deploy PlanetLogi across classes Grades 1–6.
 
 ### 2.1 School & Class Management (`/teacher/classes`)
-- **Role Hierarchy**: `SCHOOL_ADMIN` (manages all grades/teachers/licenses in school) and `TEACHER` (manages assigned classes).
-- **Roster Onboarding**:
-  - Add students individually OR **CSV Bulk Import Wizard** (template columns: `FirstName`, `ClassName`, `Grade`, `PreferredLocale`, `ParentEmailOptional`) with row-level validation preview.
-  - Auto-generates kid-friendly unique Login IDs & temporary passwords + **Printable Student Login Slips (A4 PDF)** with QR code login shortcuts for easy classroom handout.
-- **Annual Automatic Grade Rollover**:
-  - Configurable academic rollover date per school (default July 1) with pre-rollover preview email for School Admins and one-click class reassignment.
+- **School-Scoped Role Hierarchy (`school_memberships` & `classrooms.teacher_id`)**:
+  - `TEACHER`: Bound directly to classrooms via `classrooms.teacher_id` (and scoped to their `school_memberships` rows when present). Teachers cannot read or mutate colleague classrooms or classrooms in another school (`403 Forbidden`), and cannot run academic rollover (`403 Forbidden`).
+  - `SCHOOL_ADMIN`: Scoped strictly to schools granted via `school_memberships (school_id, user_id, role = 'SCHOOL_ADMIN')`. Unassigned `SCHOOL_ADMIN` accounts fail closed (`403 Forbidden`) on every endpoint. Cross-school reads, writes, teacher-classroom bindings, and rollovers are rejected with `403 Forbidden`.
+  - `ADMIN`: Platform administrators may inspect classrooms across schools (optionally filtered by `?schoolId=`) and execute academic rollover only when targeting an explicit `schoolId` (`400 Bad Request` if omitted in PostgreSQL mode). Global multi-school rollover is disallowed.
+- **Durable Classroom & Roster Persistence**:
+  - Classrooms, rosters, memberships, bulk assignment deliveries, and academic rollover receipts persist directly in PostgreSQL (`schools`, `school_memberships`, `classrooms`, `student_profiles`, `classroom_bulk_assignments`, `classroom_bulk_assignment_deliveries`, `school_academic_rollovers`).
+- **Roster Onboarding & Real Account Provisioning**:
+  - **CSV Bulk Import** (`display_name,grade[,preferred_locale]`, supporting 500+ rows with physical line-number validation) provisions real, loginable student accounts inside a PostgreSQL transaction:
+    - Generates kid-friendly unique `login_id`s and cryptographically random one-time temporary passwords (`star-xxxxxx`), hashed with `bcrypt` before storage. Plaintext temporary passwords are returned **only once** in the import response for Printable Student Login Slips and are never exposed on subsequent roster reads.
+    - Generates unique 9-digit `crew_code`s, initializes `student_wallets` and `student_streaks`, and links `parent_account_id` to a locked per-school custodian account (`password_hash = '!locked-school-custodian'`, never usable for login).
+  - Optional non-production demo data (`DemoSchoolUUID`, `DemoTeacherUUID`, `DemoSchoolAdminUUID`, `DemoClassroomUUID`, with `pilot1` enrolled) is created only when `SEED_DEMO_STAFF=true` and `APP_ENV != production`.
+- **Calendar-Based Per-School Academic Rollover Policy**:
+  - Each school configures `(academic_rollover_month, academic_rollover_day, timezone)` (default `07/01`, `Asia/Jakarta`). The server computes `currentCalendarAcademicYear` in the school's IANA timezone and enforces:
+    - Target year strictly after `currentCalendarAcademicYear` (not yet due) → `409 Conflict`.
+    - Target year strictly before `currentCalendarAcademicYear` (without an existing receipt) → `400 Bad Request`.
+    - Only classrooms in the target school with `academic_year < targetAcademicYear` and active (`is_alumni = FALSE`) students in that school (or unassigned students with `next_promotion_date <= rolloverDate`) are updated: Grades 1–5 advance by +1 (syncing `daily_orbit_prefs.grade` and `next_promotion_date`), Grade 6 graduates to `is_alumni = TRUE` (`graduated_academic_year = targetAcademicYear`).
+  - Durable idempotency is guaranteed across API instances and concurrent retries by row-locking `schools` (`SELECT ... FOR UPDATE`) and recording a primary-key receipt in `school_academic_rollovers (school_id, academic_year)` alongside an `audit_logs` entry (`SCHOOL_ACADEMIC_ROLLOVER`). Repeating a completed `(school_id, academic_year)` returns `alreadyRan: true` without mutating grades again.
 
 ### 2.2 Class Analytics & Mastery Heatmap (`/teacher/analytics`)
-- **Class Proficiency Matrix**: Rows = Students, Columns = Curriculum Topics/Skills, Cells color-coded by Mastery (`80–100%`), Competent (`60–79%`), Beginning (`0–59%`), Incomplete.
-- Instantly highlights *"Skills where >40% of the class is struggling"* to inform next day's classroom teaching.
+- **Real Progress-Driven Class Proficiency Matrix**: Computed live from PostgreSQL `training_skill_stats` (`recent_window_count > 0`) for active (non-alumni) students in the classroom across the authoritative curriculum skills for the classroom's grade from `mathengine.TemplatesForGrade`.
+- When no student has attempted a skill yet, the API honestly returns `attemptedCount: 0`, `avgMasteryPct: 0`, `weakCount: 0`, and `strongCount: 0` (never synthetic placeholder numbers).
+- Highlights *"Focus topic (>40% need support)"* whenever `weakCount / attemptedCount > 0.4`.
 - Exportable **CSV / PDF Class Progress Report** for parent-teacher conferences.
 
 ### 2.3 Bulk Assignments & Class Leaderboards (`/teacher/assignments`, `/teacher/leaderboard`)
-- Create assignments targeting an entire **Class**, a **Custom Student Group** (e.g., Remediation Group vs Enrichment Group), or individual students.
-- Track real-time completion status (`24 / 30 submitted`), average score, and per-question error rates.
+- Teachers select one or more **grade-validated real curriculum skill codes** derived from `mathengine.TemplatesForGrade` (synthetic identifiers like `g3_fractions` or cross-grade skill codes are rejected with `400 Bad Request`).
+- Creating a bulk assignment writes a `classroom_bulk_assignments` header (with optional `requestId` idempotency) and atomically merges real `TEACHER` assignment records into every active (non-alumni) student's durable `phase2_state` (`module = 'assignments'`) document, tracking delivery links in `classroom_bulk_assignment_deliveries`.
+- Real completion progress (`completedCount / assignedCount`) is aggregated directly from persisted student assignment completion state (`phase2_state`).
 - View Class & School leaderboards (Champion Class, Hero of the Day, Orbit Streak) and optionally pause/resume class leaderboard visibility during exam weeks.
 
 ---
