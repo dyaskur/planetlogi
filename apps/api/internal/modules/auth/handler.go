@@ -52,6 +52,12 @@ type refreshInput struct {
 	CookieRefresh string `cookie:"pl_refresh"`
 }
 
+type logoutInput struct {
+	CookieRefresh string `cookie:"pl_refresh"`
+	CookieAccess  string `cookie:"pl_access"`
+	Authorization string `header:"Authorization"`
+}
+
 type logoutOutput struct {
 	SetCookie []http.Cookie `header:"Set-Cookie"`
 	Body      struct {
@@ -163,8 +169,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/auth/logout",
 		Summary:     "Revoke refresh token and clear session cookies",
 		Tags:        []string{"Auth"},
-	}, func(ctx context.Context, in *refreshInput) (*logoutOutput, error) {
-		h.svc.RevokeRefreshToken(ctx, in.CookieRefresh)
+	}, func(ctx context.Context, in *logoutInput) (*logoutOutput, error) {
+		if err := h.svc.RevokeSession(ctx, in.CookieRefresh, in.CookieAccess, in.Authorization); err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to revoke session; please try again")
+		}
 		out := &logoutOutput{SetCookie: h.clearAuthCookies()}
 		out.Body.OK = true
 		return out, nil

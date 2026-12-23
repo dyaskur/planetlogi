@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type Principal } from "@planetlogi/api-client";
+import { ApiError, createApiClient, type Principal } from "@planetlogi/api-client";
 import { apiClient, currentSessionGeneration, useAuthStore } from "./authStore";
 
 const demoStudent: Principal = {
@@ -14,7 +14,13 @@ const demoStudent: Principal = {
 describe("useAuthStore session resilience", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    useAuthStore.setState({ user: null, hydrated: false, hydrationError: false });
+    useAuthStore.setState({
+      user: null,
+      hydrated: false,
+      hydrationError: false,
+      sessionExpired: false,
+      logoutError: false,
+    });
   });
 
   it("advances the session generation when the account changes", () => {
@@ -104,5 +110,417 @@ describe("useAuthStore session resilience", () => {
 
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().hydrated).toBe(true);
+  });
+
+  it("auto-refreshes once via single-flight lock when parallel requests hit 401 and retries both", async () => {
+    let refreshCalls = 0;
+    let orbitAttempts = 0;
+    let streakAttempts = 0;
+    const refreshedUsers: Principal[] = [];
+    const expiredSpy = vi.fn();
+
+    let releaseRefresh!: () => void;
+    const refreshGate = new Promise<void>((resolve) => {
+      releaseRefresh = resolve;
+    });
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        await refreshGate;
+        return new Response(JSON.stringify({ user: demoStudent }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/daily-orbit/today")) {
+        orbitAttempts += 1;
+        if (orbitAttempts === 1) {
+          return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+        }
+        return new Response(JSON.stringify({ localDate: "2026-12-23", isOpen: true, slots: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/streak")) {
+        streakAttempts += 1;
+        if (streakAttempts === 1) {
+          return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+        }
+        return new Response(JSON.stringify({ currentStreak: 4 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    });
+
+    const client = createApiClient("", {
+      onSessionRefreshed: (u) => refreshedUsers.push(u),
+      onSessionExpired: expiredSpy,
+    });
+
+    const p1 = client.getDailyOrbitToday("id", 1);
+    const p2 = client.getStreakStatus();
+    await vi.waitFor(() => expect(refreshCalls).toBe(1));
+    releaseRefresh();
+
+    const [orbit, streak] = await Promise.all([p1, p2]);
+    expect(orbit.isOpen).toBe(true);
+    expect(streak.currentStreak).toBe(4);
+    expect(refreshCalls).toBe(1);
+    expect(orbitAttempts).toBe(2);
+    expect(streakAttempts).toBe(2);
+    expect(refreshedUsers).toEqual([demoStudent]);
+    expect(expiredSpy).not.toHaveBeenCalled();
+  });
+
+  it("signals session expiry without looping when refresh also returns 401", async () => {
+    let refreshCalls = 0;
+    const expiredSpy = vi.fn();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return new Response(JSON.stringify({ detail: "invalid refresh" }), { status: 401 });
+      }
+      return new Response(JSON.stringify({ detail: "unauthenticated" }), { status: 401 });
+    });
+
+    const client = createApiClient("", { onSessionExpired: expiredSpy });
+    await expect(client.getDailyOrbitToday("id", 1)).rejects.toBeInstanceOf(ApiError);
+    expect(refreshCalls).toBe(1);
+    expect(expiredSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not trigger sessionExpired on transient refresh network errors", async () => {
+    const expiredSpy = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        throw new TypeError("Failed to fetch");
+      }
+      return new Response(JSON.stringify({ detail: "unauthenticated" }), { status: 401 });
+    });
+
+    const client = createApiClient("", { onSessionExpired: expiredSpy });
+    await expect(client.getDailyOrbitToday("id", 1)).rejects.toBeInstanceOf(ApiError);
+    expect(expiredSpy).not.toHaveBeenCalled();
+  });
+
+  it("keeps mounted user intact when active session expires and ignores stale callbacks after logout", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    useAuthStore.getState().markSessionExpired();
+    expect(useAuthStore.getState().sessionExpired).toBe(true);
+    expect(useAuthStore.getState().user?.id).toBe("stu-1");
+
+    // Re-login clears sessionExpired
+    useAuthStore.getState().setUser(demoStudent);
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+
+    // Explicit logout suppresses stale 401/refresh callbacks from before logout
+    let resolve401!: () => void;
+    let streakCalls = 0;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/logout")) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ user: demoStudent }), { status: 200 });
+      }
+      streakCalls += 1;
+      if (streakCalls === 1) {
+        await new Promise<void>((resolve) => {
+          resolve401 = resolve;
+        });
+      }
+      return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+    });
+
+    const pendingReq = apiClient.getStreakStatus().catch(() => null);
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    await useAuthStore.getState().logout();
+    resolve401();
+    await pendingReq;
+
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("does not run hydrate fallback refresh after failed logout and preserves session until retry succeeds", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let rejectMe!: (err: unknown) => void;
+    const refreshSpy = vi.spyOn(apiClient, "refresh").mockResolvedValue({ user: demoStudent });
+    vi.spyOn(apiClient, "me").mockImplementation(
+      () =>
+        new Promise<{ user: Principal }>((_, reject) => {
+          rejectMe = reject;
+        })
+    );
+    const logoutSpy = vi
+      .spyOn(apiClient, "logout")
+      .mockRejectedValueOnce(new TypeError("Offline"))
+      .mockResolvedValueOnce({ ok: true });
+
+    const hydratePromise = useAuthStore.getState().hydrate();
+    const firstLogout = await useAuthStore.getState().logout();
+    rejectMe(new ApiError(401, "expired"));
+    await hydratePromise;
+
+    expect(firstLogout).toBe(false);
+    expect(refreshSpy).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().logoutError).toBe(true);
+    expect(useAuthStore.getState().user?.id).toBe("stu-1");
+
+    const retryLogout = await useAuthStore.getState().logout();
+    expect(retryLogout).toBe(true);
+    expect(logoutSpy).toHaveBeenCalledTimes(2);
+    expect(useAuthStore.getState().logoutError).toBe(false);
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("advances authEpoch and skips replaying write when refresh returns a different account", async () => {
+    const otherStudent: Principal = {
+      id: "stu-2",
+      role: "STUDENT",
+      displayName: "Maya",
+      grade: 4,
+      preferredLocale: "en",
+      timezone: "UTC",
+    };
+    useAuthStore.getState().setUser(demoStudent);
+
+    let submitCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ user: otherStudent }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/daily-orbit/submit")) {
+        submitCalls += 1;
+        return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await expect(apiClient.submitDailyOrbit(1, { answer: "42" }, "id", 1)).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(submitCalls).toBe(1);
+    expect(useAuthStore.getState().user?.id).toBe("stu-2");
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("invalidates delayed protected-request refresh started while logout is pending", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let resolveLogout!: (res: Response) => void;
+    let resolveStreak!: (res: Response) => void;
+    let refreshCalls = 0;
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/logout")) {
+        return new Promise<Response>((resolve) => {
+          resolveLogout = resolve;
+        });
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return Promise.resolve(
+          new Response(JSON.stringify({ user: demoStudent }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      return new Promise<Response>((resolve) => {
+        resolveStreak = resolve;
+      });
+    });
+
+    const logoutPromise = useAuthStore.getState().logout();
+    // Start a protected request WHILE logout is in flight so it captures the mid-logout authEpoch.
+    const delayedReq = apiClient.getStreakStatus().catch((e) => e);
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+
+    resolveLogout(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    const ok = await logoutPromise;
+    expect(ok).toBe(true);
+    expect(useAuthStore.getState().user).toBeNull();
+
+    // Now the delayed protected request fails with 401 — authEpoch was bumped on logout finish.
+    resolveStreak(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }));
+    await delayedReq;
+
+    expect(refreshCalls).toBe(0);
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("aborts in-flight refresh when logout() or login() is called", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    let resolveRefresh!: (res: Response) => void;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        capturedSignal = init?.signal as AbortSignal | undefined;
+        return new Promise<Response>((resolve) => {
+          resolveRefresh = resolve;
+        });
+      }
+      if (url.endsWith("/api/v1/auth/logout")) {
+        return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }));
+    });
+
+    const refreshedSpy = vi.fn();
+    const expiredSpy = vi.fn();
+    const client = createApiClient("", {
+      onSessionRefreshed: refreshedSpy,
+      onSessionExpired: expiredSpy,
+    });
+
+    const reqPromise = client.getStreakStatus().catch((e) => e);
+    await vi.waitFor(() => expect(capturedSignal).toBeDefined());
+    expect(capturedSignal?.aborted).toBe(false);
+
+    await client.logout();
+    expect(capturedSignal?.aborted).toBe(true);
+
+    resolveRefresh(
+      new Response(JSON.stringify({ user: demoStudent }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    const err = await reqPromise;
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).sessionExpired).toBe(false);
+    expect(refreshedSpy).not.toHaveBeenCalled();
+    expect(expiredSpy).not.toHaveBeenCalled();
+  });
+
+  it("sets ApiError.sessionExpired only on confirmed 401/403 refresh failure, not 503", async () => {
+    const expiredSpy = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ detail: "db unavailable" }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+    });
+
+    const client = createApiClient("", { onSessionExpired: expiredSpy });
+    const err = await client.getDailyOrbitToday("id", 1).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).sessionExpired).toBe(false);
+    expect(expiredSpy).not.toHaveBeenCalled();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return new Response(JSON.stringify({ detail: "revoked" }), { status: 401 });
+      }
+      return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+    });
+    const confirmedErr = await client.getDailyOrbitToday("id", 1).catch((e) => e);
+    expect(confirmedErr).toBeInstanceOf(ApiError);
+    expect((confirmedErr as ApiError).sessionExpired).toBe(true);
+    expect(expiredSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not trigger automatic refresh on 401 after explicit logout completes", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true });
+    await useAuthStore.getState().logout();
+
+    let refreshCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return new Response(JSON.stringify({ user: demoStudent }), { status: 200 });
+      }
+      if (url.includes("/api/v1/daily-orbit/today")) {
+        return new Response(JSON.stringify({ detail: "unauthenticated" }), { status: 401 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await expect(apiClient.getDailyOrbitToday("en", 1)).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(refreshCalls).toBe(0);
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("fails closed on 503 logout revocation failure, blocks refresh, and completes on retry after recovery", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    let logoutAttempts = 0;
+    let refreshCalls = 0;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/logout")) {
+        logoutAttempts += 1;
+        if (logoutAttempts === 1) {
+          return new Response(
+            JSON.stringify({ detail: "unable to revoke session; please try again" }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return new Response(JSON.stringify({ user: demoStudent }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/daily-orbit/today")) {
+        return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    const firstAttempt = await useAuthStore.getState().logout();
+    expect(firstAttempt).toBe(false);
+    expect(useAuthStore.getState().user?.id).toBe("stu-1");
+    expect(useAuthStore.getState().logoutError).toBe(true);
+
+    // Background refresh stays blocked while logout revocation has failed.
+    await expect(apiClient.getDailyOrbitToday("en", 1)).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(refreshCalls).toBe(0);
+
+    // Once Redis recovers, retry completes logout and clears local state.
+    const retryAttempt = await useAuthStore.getState().logout();
+    expect(retryAttempt).toBe(true);
+    expect(logoutAttempts).toBe(2);
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().logoutError).toBe(false);
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
 });

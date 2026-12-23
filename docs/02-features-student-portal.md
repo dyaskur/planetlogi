@@ -126,6 +126,7 @@ The core daily habit loop engineered to take **15–20 minutes**.
   - **Rules**: **1 pt per correct answer**, **auto-skips after 10 seconds** per question with **no penalty**.
   - Two entry modes: **"Practise First"** (unranked warmup) and **"Challenge Now"** (ranked attempt).
   - **Fair Pause Mechanic**: Clicking *Pause* takes effect **after the current question** finishes so students cannot freeze a question to calculate offline.
+  - **Frozen-Snapshot Finalization & Idempotent Retry**: Once the first finish request is triggered (manual finish, final-question submit, or timer expiry), the client immediately freezes an immutable snapshot of submitted answers (merging any non-empty current input), stops both sprint and question timers, and locks out gameplay input so students cannot enter extra answers the server silently ignores. On finish failure—including reward-recording `503` failures and ambiguous network timeouts or disconnects—the exact frozen snapshot is preserved with a localized (`en` & `id`) error alert and Retry control that resubmits the identical snapshot. Server-side grading freezes the on-time score and handles already-finalized retries idempotently without re-grading new answers or double-counting weekly `S` score or history.
   - Includes **Score History** table.
 
 ---

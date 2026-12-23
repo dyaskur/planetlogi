@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Filter, RefreshCw, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { DailyOrbitSession, DailyOrbitTier } from "@planetlogi/api-client";
+import { ApiError, type DailyOrbitSession, type DailyOrbitTier } from "@planetlogi/api-client";
 import { CurrencyPill, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAuthStore } from "../../../store/authStore";
@@ -20,6 +20,8 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["daily-orbit", "common"]);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const openLoginModal = useAuthStore((s) => s.openLoginModal);
   const grade = user?.grade ?? 1;
   const sessionCacheKey = ["daily-orbit-today", user?.id ?? "guest", locale, grade] as const;
 
@@ -28,13 +30,44 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const [showCurriculaMenu, setShowCurriculaMenu] = useState(false);
   const [showChangeMenu, setShowChangeMenu] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [actionError, setActionError] = useState<"session" | "submit" | "generic" | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: sessionCacheKey,
     queryFn: () => apiClient.getDailyOrbitToday(locale, grade),
+    retry: (failureCount, err) =>
+      !(err instanceof ApiError && err.sessionExpired) && failureCount < 1,
   });
 
+  const isConfirmedSessionExpired = (err: unknown) =>
+    err instanceof ApiError && err.sessionExpired === true;
+
+  // Automatic modal opening is handled exclusively by apiClient's epoch-scoped
+  // onSessionExpired callback so stale 401s after re-login cannot reopen the modal.
+  const handleMutationError = (err: unknown, kind: "submit" | "generic") => {
+    if (isConfirmedSessionExpired(err)) {
+      if (useAuthStore.getState().sessionExpired) {
+        setActionError("session");
+      }
+    } else {
+      setActionError(kind);
+    }
+  };
+
+  const renderActionErrorMessage = () =>
+    actionError === "session"
+      ? t("daily-orbit:errorSessionExpired")
+      : actionError === "submit"
+        ? t("daily-orbit:errorActionFailed")
+        : t("daily-orbit:errorGenericAction");
+
+  const hasVisibleActionError =
+    actionError === "submit" ||
+    actionError === "generic" ||
+    (actionError === "session" && sessionExpired);
+
   const submitMutation = useMutation({
+    onMutate: () => setActionError(null),
     mutationFn: (vars: {
       slotIndex: number;
       answers: Record<string, string>;
@@ -46,27 +79,35 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
         seed: vars.seed,
       }),
     onSuccess: (data) => {
+      setActionError(null);
       queryClient.setQueryData(sessionCacheKey, data.session);
       void queryClient.invalidateQueries({ queryKey: ["streak-status"] });
       void useAuthStore.getState().hydrate();
     },
+    onError: (err) => handleMutationError(err, "submit"),
   });
 
   const skipMutation = useMutation({
+    onMutate: () => setActionError(null),
     mutationFn: (slotIndex: number) => apiClient.skipDailyOrbit(slotIndex, locale, grade),
     onSuccess: (data) => {
+      setActionError(null);
       queryClient.setQueryData(sessionCacheKey, data.session);
       void useAuthStore.getState().hydrate();
     },
+    onError: (err) => handleMutationError(err, "generic"),
   });
 
   const changeMutation = useMutation({
+    onMutate: () => setActionError(null),
     mutationFn: (vars: { slotIndex: number; mode: "easier" | "harder" | "topic" }) =>
       apiClient.changeDailyOrbitQuestion(vars.slotIndex, vars.mode, locale, grade),
     onSuccess: (data) => {
+      setActionError(null);
       queryClient.setQueryData(sessionCacheKey, data.session);
       setShowChangeMenu(false);
     },
+    onError: (err) => handleMutationError(err, "generic"),
   });
 
   const reconcileSessionUpdate = (prev: DailyOrbitSession | undefined, incoming: DailyOrbitSession): DailyOrbitSession => {
@@ -92,21 +133,49 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   };
 
   const tierMutation = useMutation({
+    onMutate: () => setActionError(null),
     mutationFn: (tier: DailyOrbitTier) => apiClient.setDailyOrbitTier(tier, locale, grade),
     onSuccess: (session) => {
+      setActionError(null);
       queryClient.setQueryData<DailyOrbitSession>(sessionCacheKey, (prev) => reconcileSessionUpdate(prev, session));
       setShowTierModal(false);
     },
+    onError: (err) => handleMutationError(err, "generic"),
   });
 
   const curriculaMutation = useMutation({
+    onMutate: () => setActionError(null),
     mutationFn: (curricula: string[]) => apiClient.setDailyOrbitCurricula(curricula, locale, grade),
     onSuccess: (session) => {
+      setActionError(null);
       queryClient.setQueryData<DailyOrbitSession>(sessionCacheKey, (prev) => reconcileSessionUpdate(prev, session));
     },
+    onError: (err) => handleMutationError(err, "generic"),
   });
 
   const session = sessionQuery.data;
+  if (sessionQuery.isError && !session) {
+    const authErr = isConfirmedSessionExpired(sessionQuery.error);
+    return (
+      <GalaxyCard className="mx-auto max-w-2xl text-center py-12 space-y-4">
+        <p role="alert" className="text-sm font-semibold text-rose-200">
+          {authErr ? t("daily-orbit:errorSessionExpired") : t("daily-orbit:errorLoadFailed")}
+        </p>
+        <div className="flex justify-center">
+          {authErr ? (
+            <GalaxyButton onClick={() => openLoginModal()}>
+              {t("daily-orbit:signInAction")}
+            </GalaxyButton>
+          ) : (
+            <GalaxyButton variant="secondary" onClick={() => void sessionQuery.refetch()}>
+              {t("common:common.retry")}
+            </GalaxyButton>
+          )}
+        </div>
+      </GalaxyCard>
+    );
+  }
+
   if (sessionQuery.isLoading || !session) {
     return (
       <GalaxyCard className="mx-auto max-w-3xl text-center py-12">
@@ -183,7 +252,13 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
               ) : null}
             </div>
 
-            <GalaxyButton variant="secondary" onClick={() => setShowTierModal(true)}>
+            <GalaxyButton
+              variant="secondary"
+              onClick={() => {
+                setActionError(null);
+                setShowTierModal(true);
+              }}
+            >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               <span>{t(`daily-orbit:tiers.${session.tier}`)}</span>
             </GalaxyButton>
@@ -257,6 +332,16 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
           </div>
         ) : null}
       </GalaxyCard>
+
+      {/* Action Error Banner (rendered inside open tier dialog when modal is visible) */}
+      {hasVisibleActionError && !showTierModal ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200"
+        >
+          {renderActionErrorMessage()}
+        </div>
+      ) : null}
 
       {/* Active Slot Question Player */}
       <QuestionPlayer
@@ -336,6 +421,14 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
         >
           <GalaxyCard className="max-w-md w-full space-y-4">
             <h2 className="text-lg font-extrabold text-white">{t("daily-orbit:tierButton")}</h2>
+            {hasVisibleActionError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-sm font-semibold text-rose-200"
+              >
+                {renderActionErrorMessage()}
+              </div>
+            ) : null}
             <div className="space-y-2">
               {(["ELEMENTARY", "INTERMEDIATE", "ADVANCED", "MASTER"] as const).map((tier) => {
                 const unlocked = session.unlockedTiers.includes(tier);
@@ -358,7 +451,13 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
               })}
             </div>
             <div className="flex justify-end">
-              <GalaxyButton variant="secondary" onClick={() => setShowTierModal(false)}>
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => {
+                  setActionError(null);
+                  setShowTierModal(false);
+                }}
+              >
                 {t("common:common.close")}
               </GalaxyButton>
             </div>
