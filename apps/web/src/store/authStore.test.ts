@@ -407,4 +407,30 @@ describe("useAuthStore session resilience", () => {
     expect((confirmedErr as ApiError).sessionExpired).toBe(true);
     expect(expiredSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("does not trigger automatic refresh on 401 after explicit logout completes", async () => {
+    useAuthStore.getState().setUser(demoStudent);
+    vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true });
+    await useAuthStore.getState().logout();
+
+    let refreshCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return new Response(JSON.stringify({ user: demoStudent }), { status: 200 });
+      }
+      if (url.includes("/api/v1/daily-orbit/today")) {
+        return new Response(JSON.stringify({ detail: "unauthenticated" }), { status: 401 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await expect(apiClient.getDailyOrbitToday("en", 1)).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(refreshCalls).toBe(0);
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
 });

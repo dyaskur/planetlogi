@@ -170,7 +170,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Revoke refresh token and clear session cookies",
 		Tags:        []string{"Auth"},
 	}, func(ctx context.Context, in *logoutInput) (*logoutOutput, error) {
-		h.svc.RevokeSession(ctx, in.CookieRefresh, in.CookieAccess, in.Authorization)
+		if err := h.svc.RevokeSession(ctx, in.CookieRefresh, in.CookieAccess, in.Authorization); err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to revoke session; please try again")
+		}
 		out := &logoutOutput{SetCookie: h.clearAuthCookies()}
 		out.Body.OK = true
 		return out, nil

@@ -8,7 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
@@ -275,7 +278,9 @@ func TestLogoutRevokesInFlightRotatedSessionFamily(t *testing.T) {
 	}
 
 	// 3. Logout arrives carrying A's PRE-rotation cookies (pairA1).
-	svc.RevokeSession(ctx, pairA1.RefreshToken, pairA1.AccessToken, "")
+	if err := svc.RevokeSession(ctx, pairA1.RefreshToken, pairA1.AccessToken, ""); err != nil {
+		t.Fatalf("revoke session A1 failed: %v", err)
+	}
 
 	// 4. Account B logs in -> pairB.
 	_, pairB, err := svc.Login(ctx, "pilotB", "planet123")
@@ -357,5 +362,92 @@ func TestLogoutRevokesInFlightRotatedSessionFamily(t *testing.T) {
 	app.Router.ServeHTTP(refARec, refA)
 	if refARec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected rotated refresh cookie A to return 401 after logout, got %d", refARec.Code)
+	}
+}
+
+func TestLogoutRevokesInFlightRotatedLegacyTokenWithoutSID(t *testing.T) {
+	ctx := context.Background()
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"legacy": {
+				Principal: Principal{
+					ID: "stu-legacy", Role: RoleStudent, DisplayName: "Legacy Pilot", Grade: 3, PreferredLocale: "en", Timezone: "UTC",
+				},
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	svc := NewService(cfg, store, nil, nil)
+
+	// Mint a legacy refresh JWT with NO sid claim (pre-PR33 format).
+	now := svc.nowClock().UTC()
+	legacyJTI := "legacy-jti-123456"
+	legacyClaims := TokenClaims{
+		Role:      RoleStudent,
+		TokenType: "refresh",
+		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        legacyJTI,
+			Subject:   "stu-legacy",
+			Issuer:    "planetlogi-api",
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(cfg.JWTRefreshTTL)),
+		},
+	}
+	legacyRefresh, err := jwt.NewWithClaims(jwt.SigningMethodHS256, legacyClaims).SignedString([]byte(cfg.JWTRefreshSecret))
+	if err != nil {
+		t.Fatalf("sign legacy token: %v", err)
+	}
+	svc.mu.Lock()
+	svc.memRefreshJTIs[legacyJTI] = now.Add(cfg.JWTRefreshTTL)
+	svc.mu.Unlock()
+
+	// Rotate the legacy refresh token server-side before logout arrives.
+	_, rotated, err := svc.Refresh(ctx, legacyRefresh)
+	if err != nil {
+		t.Fatalf("refresh legacy token: %v", err)
+	}
+
+	// Logout arrives carrying the pre-rotation legacy refresh token.
+	if err := svc.RevokeSession(ctx, legacyRefresh, "", ""); err != nil {
+		t.Fatalf("revoke legacy session: %v", err)
+	}
+
+	if _, err := svc.ResolvePrincipal(ctx, rotated.AccessToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated legacy access token to be revoked, got %v", err)
+	}
+	if _, _, err := svc.Refresh(ctx, rotated.RefreshToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated legacy refresh token to be revoked, got %v", err)
+	}
+}
+
+func TestLogoutReturns503OnRedisRevocationFailure(t *testing.T) {
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	unreachableRDB := redis.NewClient(&redis.Options{
+		Addr:        "127.0.0.1:1",
+		MaxRetries:  0,
+		DialTimeout: 50 * time.Millisecond,
+	})
+	t.Cleanup(func() { _ = unreachableRDB.Close() })
+
+	svc := NewService(cfg, nil, unreachableRDB, nil)
+	pair, _, _, err := svc.mintTokenPair(Principal{ID: "stu-1", Role: RoleStudent})
+	if err != nil {
+		t.Fatalf("mint token pair: %v", err)
+	}
+
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	req.AddCookie(&http.Cookie{Name: RefreshCookieName, Value: pair.RefreshToken})
+	req.AddCookie(&http.Cookie{Name: AccessCookieName, Value: pair.AccessToken})
+	rec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 when Redis revocation fails, got %d: %s", rec.Code, rec.Body.String())
 	}
 }

@@ -279,54 +279,105 @@ test("Daily Orbit shows Retry on transient 503 refresh failure and displays tier
   await expect(tierDialog.getByRole("alert")).toContainText("Could not complete this action");
 });
 
-test("delayed account A refresh is aborted on logout/login as B and /me stays B", async ({
+test("delayed account A refresh is aborted on logout/login as B and real cookie jar stays B", async ({
   page,
+  baseURL,
 }) => {
+  const accountA = { ...MOCK_STUDENT, preferredLocale: "en" as const };
   const accountB = {
     ...MOCK_STUDENT,
     id: "stu-session-b",
     displayName: "Maya Pilot",
-    preferredLocale: "en",
+    preferredLocale: "en" as const,
   };
-  let activeCookie = "A";
-  let refreshAborted = false;
+  let delayedARefreshCount = 0;
   let releaseRefresh!: () => void;
   const refreshHeld = new Promise<void>((resolve) => {
     releaseRefresh = resolve;
   });
+  let markRefreshSettled!: () => void;
+  const refreshSettled = new Promise<void>((resolve) => {
+    markRefreshSettled = resolve;
+  });
 
-  await page.route("**/api/v1/auth/me", (route) =>
-    route.fulfill({
-      json: {
-        user: activeCookie === "B" ? accountB : { ...MOCK_STUDENT, preferredLocale: "en" },
-      },
-    })
-  );
+  // Seed real browser cookie for Account A using baseURL for localhost/127.0.0.1 portability.
+  await page.context().addCookies([
+    {
+      name: "pl_access",
+      value: "token-A",
+      url: baseURL ?? "http://localhost:5173",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  // Endpoints inspect the ACTUAL browser Cookie header (no synthetic JS variable).
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const cookieHeader = (await route.request().headerValue("cookie")) ?? "";
+    if (cookieHeader.includes("pl_access=token-B")) {
+      return route.fulfill({ json: { user: accountB } });
+    }
+    if (cookieHeader.includes("pl_access=token-A")) {
+      return route.fulfill({ json: { user: accountA } });
+    }
+    return route.fulfill({ status: 401, json: { detail: "unauthenticated" } });
+  });
   await page.route("**/api/v1/notifications**", (route) => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/v1/bonus-gift", (route) =>
     route.fulfill({ json: { claimed: true, rewardAc: 2 } })
   );
-  await page.route("**/api/v1/daily-orbit/today**", (route) =>
-    route.fulfill({ status: 401, json: { detail: "expired" } })
+  await page.route("**/api/v1/streak/status**", (route) =>
+    route.fulfill({
+      json: {
+        currentStreak: 3,
+        longestStreak: 3,
+        cryoShields: 1,
+        maxCryoShields: 2,
+        novaPetStage: 1,
+        todayCorrectCount: 0,
+        dailyMilestoneTarget: 5,
+        reminderEnabled: false,
+      },
+    })
   );
-  await page.route("**/api/v1/auth/refresh", async (route) => {
-    await refreshHeld;
-    try {
-      await route.fulfill({
-        json: { user: { ...MOCK_STUDENT, preferredLocale: "en" } },
-      });
-    } catch {
-      refreshAborted = true;
+  await page.route("**/api/v1/daily-orbit/today**", async (route) => {
+    const cookieHeader = (await route.request().headerValue("cookie")) ?? "";
+    if (cookieHeader.includes("pl_access=token-B")) {
+      return route.fulfill({ json: makeDailyOrbitSession("en", false) });
     }
+    return route.fulfill({ status: 401, json: { detail: "expired" } });
   });
-  await page.route("**/api/v1/auth/logout", (route) => {
-    activeCookie = "none";
-    return route.fulfill({ json: { ok: true } });
+  await page.route("**/api/v1/auth/refresh", async (route) => {
+    const cookieHeader = (await route.request().headerValue("cookie")) ?? "";
+    if (cookieHeader.includes("pl_access=token-A")) {
+      delayedARefreshCount += 1;
+      await refreshHeld;
+      try {
+        await route.fulfill({
+          json: { user: accountA },
+          headers: { "Set-Cookie": "pl_access=token-A-stale; Path=/; HttpOnly; SameSite=Lax" },
+        });
+      } catch {
+        // aborted
+      } finally {
+        markRefreshSettled();
+      }
+      return;
+    }
+    return route.fulfill({ status: 401, json: { detail: "invalid refresh" } });
   });
-  await page.route("**/api/v1/auth/login", (route) => {
-    activeCookie = "B";
-    return route.fulfill({ json: { user: accountB } });
-  });
+  await page.route("**/api/v1/auth/logout", (route) =>
+    route.fulfill({
+      json: { ok: true },
+      headers: { "Set-Cookie": "pl_access=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" },
+    })
+  );
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({
+      json: { user: accountB },
+      headers: { "Set-Cookie": "pl_access=token-B; Path=/; HttpOnly; SameSite=Lax" },
+    })
+  );
   await page.route("**/api/v1/auth/live-feed", (route) => route.fulfill({ json: { items: [] } }));
 
   const refreshStarted = page.waitForRequest("**/api/v1/auth/refresh");
@@ -343,7 +394,7 @@ test("delayed account A refresh is aborted on logout/login as B and /me stays B"
   const failedReq = await refreshFailed;
   expect(failedReq.failure()?.errorText).toMatch(/ABORTED/i);
 
-  // Complete login as B
+  // Complete login as B (sets real pl_access=token-B cookie)
   await expect(page).toHaveURL(/\/en\/login$/);
   await page.locator("#loginId").fill("pilotB");
   await page.locator("#password").fill("planet123");
@@ -351,10 +402,86 @@ test("delayed account A refresh is aborted on logout/login as B and /me stays B"
   await expect(page).toHaveURL(/\/en\/dashboard$/);
 
   releaseRefresh();
+  await refreshSettled;
+
+  expect(delayedARefreshCount).toBe(1);
+
+  // Verify the REAL browser cookie jar still holds Account B's token.
+  const cookies = await page.context().cookies();
+  expect(cookies.find((c) => c.name === "pl_access")?.value).toBe("token-B");
+
   const meAfter = await page.evaluate(async () => {
-    const res = await fetch("/api/v1/auth/me");
+    const res = await fetch("/api/v1/auth/me", { credentials: "include" });
     return (await res.json()) as { user: { id: string } };
   });
   expect(meAfter.user.id).toBe("stu-session-b");
-  void refreshAborted;
+});
+
+test("multi-part Daily Orbit restores focus to the second answer field after same-account re-login", async ({
+  page,
+}) => {
+  const base = makeDailyOrbitSession("en", false);
+  const multiPartSession = {
+    ...base,
+    slots: base.slots.map((slot, idx) =>
+      idx === 0
+        ? {
+            ...slot,
+            question: {
+              ...slot.question,
+              inputType: "multi_numeric",
+              parts: [
+                { key: "part1", label: "First" },
+                { key: "part2", label: "Second" },
+              ],
+            },
+          }
+        : slot
+    ),
+  };
+
+  let reauthenticated = false;
+  await page.route("**/api/v1/auth/me", (route) =>
+    route.fulfill({ json: { user: { ...MOCK_STUDENT, preferredLocale: "en" } } })
+  );
+  await page.route("**/api/v1/notifications**", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/v1/bonus-gift", (route) =>
+    route.fulfill({ json: { claimed: true, rewardAc: 2 } })
+  );
+  await page.route("**/api/v1/daily-orbit/today**", (route) =>
+    route.fulfill({ json: multiPartSession })
+  );
+  await page.route("**/api/v1/auth/refresh", (route) =>
+    route.fulfill({ status: 401, json: { detail: "expired" } })
+  );
+  await page.route("**/api/v1/auth/login", (route) => {
+    reauthenticated = true;
+    return route.fulfill({ json: { user: { ...MOCK_STUDENT, preferredLocale: "en" } } });
+  });
+  await page.route("**/api/v1/daily-orbit/submit**", (route) => {
+    if (!reauthenticated) {
+      return route.fulfill({ status: 401, json: { detail: "expired" } });
+    }
+    return route.fulfill({ json: { session: makeDailyOrbitSession("en", true) } });
+  });
+
+  await page.goto("/en/daily-orbit");
+  const secondInput = page.locator("#ans-part2");
+  await expect(secondInput).toBeVisible();
+  await secondInput.click();
+  await secondInput.fill("7");
+  // Submit via Enter while the second answer field is focused
+  await secondInput.press("Enter");
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const idInput = page.locator("#relogin-identifier");
+  await expect(idInput).toBeFocused();
+  await idInput.fill("pilot1");
+  await page.locator("#relogin-password").fill("planet123");
+  await dialog.getByRole("button", { name: "Sign In & Continue" }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(secondInput).toHaveValue("7");
+  await expect(secondInput).toBeFocused();
 });

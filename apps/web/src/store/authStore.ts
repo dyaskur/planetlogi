@@ -11,7 +11,11 @@ const API_BASE =
 
 export const apiClient = createApiClient(API_BASE, {
   captureSessionToken: () => authEpoch,
-  canRefresh: () => logoutInFlight === 0,
+  canRefresh: () => {
+    if (logoutInFlight > 0) return false;
+    const { user, hydrated } = useAuthStore.getState();
+    return user !== null || !hydrated;
+  },
   onSessionRefreshed: (user, token) => {
     useAuthStore.getState().syncRefreshedUser(user, token);
   },

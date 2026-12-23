@@ -202,6 +202,19 @@ func (s *Service) Login(ctx context.Context, identifier, password string) (*Prin
 	return &rec.Principal, pair, nil
 }
 
+func effectiveSessionID(claims *TokenClaims) string {
+	if claims == nil {
+		return ""
+	}
+	if claims.SessionID != "" {
+		return claims.SessionID
+	}
+	if claims.TokenType == "refresh" && claims.ID != "" {
+		return "legacy:" + claims.ID
+	}
+	return ""
+}
+
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal, TokenPair, error) {
 	claims, err := s.ParseToken(refreshToken, "refresh")
 	if err != nil || claims.ID == "" {
@@ -210,7 +223,8 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 	if s.store == nil {
 		return nil, TokenPair{}, ErrInvalidCredentials
 	}
-	if revoked, err := s.isSessionRevoked(ctx, claims.SessionID); err != nil {
+	sid := effectiveSessionID(claims)
+	if revoked, err := s.isSessionRevoked(ctx, sid); err != nil {
 		return nil, TokenPair{}, err
 	} else if revoked {
 		return nil, TokenPair{}, ErrInvalidCredentials
@@ -225,11 +239,11 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		}
 		return nil, TokenPair{}, err
 	}
-	pair, newJTI, refreshExp, err := s.mintTokenPairWithSession(*p, claims.SessionID)
+	pair, newJTI, refreshExp, err := s.mintTokenPairWithSession(*p, sid)
 	if err != nil {
 		return nil, TokenPair{}, err
 	}
-	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, claims.SessionID, p.ID, refreshExp); err != nil {
+	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp); err != nil {
 		return nil, TokenPair{}, err
 	}
 	return p, pair, nil
@@ -237,35 +251,42 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 
 // RevokeRefreshToken revokes the refresh JTI and its session family.
 func (s *Service) RevokeRefreshToken(ctx context.Context, refreshToken string) {
-	s.RevokeSession(ctx, refreshToken, "", "")
+	_ = s.RevokeSession(ctx, refreshToken, "", "")
 }
 
 // RevokeSession revokes the supplied refresh JTI and marks the session ID (sid)
 // extracted from any valid-signature refresh/access/bearer token as revoked so
 // an in-flight refresh that already rotated on the server cannot leave behind
-// usable credentials after logout (CWE-362).
-func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, authHeader string) {
+// usable credentials after logout (CWE-362). Legacy refresh tokens without sid
+// derive a deterministic family id ("legacy:<jti>"). Durable store failures are
+// returned so callers can fail closed with HTTP 503.
+func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, authHeader string) error {
+	var errs []error
 	seenSIDs := make(map[string]bool)
 	revokeSID := func(sid string) {
 		if sid == "" || seenSIDs[sid] {
 			return
 		}
 		seenSIDs[sid] = true
-		s.revokeSessionID(ctx, sid)
+		if err := s.revokeSessionID(ctx, sid); err != nil {
+			errs = append(errs, err)
+		}
 	}
 
 	if refreshToken != "" {
 		if claims, err := s.parseTokenAllowExpired(refreshToken, "refresh"); err == nil {
 			if claims.ID != "" {
 				if s.rdb != nil {
-					_ = s.rdb.Del(ctx, "auth:rt:"+claims.ID).Err()
+					if err := s.rdb.Del(ctx, "auth:rt:"+claims.ID).Err(); err != nil {
+						errs = append(errs, fmt.Errorf("delete refresh jti: %w", err))
+					}
 				} else {
 					s.mu.Lock()
 					delete(s.memRefreshJTIs, claims.ID)
 					s.mu.Unlock()
 				}
 			}
-			revokeSID(claims.SessionID)
+			revokeSID(effectiveSessionID(claims))
 		}
 	}
 	if accessToken != "" {
@@ -281,9 +302,10 @@ func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, 
 			}
 		}
 	}
+	return errors.Join(errs...)
 }
 
-func (s *Service) revokeSessionID(ctx context.Context, sid string) {
+func (s *Service) revokeSessionID(ctx context.Context, sid string) error {
 	ttl := s.cfg.JWTRefreshTTL
 	if s.cfg.JWTAccessTTL > ttl {
 		ttl = s.cfg.JWTAccessTTL
@@ -292,12 +314,15 @@ func (s *Service) revokeSessionID(ctx context.Context, sid string) {
 		ttl = time.Minute
 	}
 	if s.rdb != nil {
-		_ = s.rdb.Set(ctx, "auth:revoked_sid:"+sid, "1", ttl).Err()
-		return
+		if err := s.rdb.Set(ctx, "auth:revoked_sid:"+sid, "1", ttl).Err(); err != nil {
+			return fmt.Errorf("revoke session id: %w", err)
+		}
+		return nil
 	}
 	s.mu.Lock()
 	s.memRevokedSIDs[sid] = s.nowClock().Add(ttl)
 	s.mu.Unlock()
+	return nil
 }
 
 func (s *Service) isSessionRevoked(ctx context.Context, sid string) (bool, error) {

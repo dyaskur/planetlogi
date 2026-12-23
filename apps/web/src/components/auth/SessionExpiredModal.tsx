@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -30,42 +30,75 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   const [submitting, setSubmitting] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const identifierInputRef = useRef<HTMLInputElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const lastOutsideFocusRef = useRef<HTMLElement | null>(null);
+  const lastAnswerFieldRef = useRef<HTMLElement | null>(null);
   const shouldRestoreFocusRef = useRef(false);
   const wasOpenRef = useRef(false);
 
+  // Continuously track page focus BEFORE the modal ever mounts so auto-focusing
+  // the dialog input or submit-button disabling can never erase the real field.
   useEffect(() => {
+    if (sessionExpired) return;
+    const handleFocusIn = (e: FocusEvent) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target === document.body || target === document.documentElement) return;
+      if (dialogRef.current?.contains(target)) return;
+      lastOutsideFocusRef.current = target;
+      if (target.matches('main input[id^="ans-"], main textarea')) {
+        lastAnswerFieldRef.current = target;
+      }
+    };
+    document.addEventListener("focusin", handleFocusIn, true);
+    return () => document.removeEventListener("focusin", handleFocusIn, true);
+  }, [sessionExpired]);
+
+  useLayoutEffect(() => {
     if (sessionExpired && !wasOpenRef.current) {
       wasOpenRef.current = true;
       shouldRestoreFocusRef.current = false;
       const active = document.activeElement;
-      previousFocusRef.current =
+      const isOutsideActive =
         active instanceof HTMLElement &&
         active !== document.body &&
-        active !== document.documentElement
-          ? active
-          : null;
+        active !== document.documentElement &&
+        !dialogRef.current?.contains(active);
+      if (isOutsideActive) {
+        previousFocusRef.current = active;
+      } else if (lastAnswerFieldRef.current?.isConnected) {
+        previousFocusRef.current = lastAnswerFieldRef.current;
+      } else if (lastOutsideFocusRef.current?.isConnected) {
+        previousFocusRef.current = lastOutsideFocusRef.current;
+      } else {
+        previousFocusRef.current = null;
+      }
+      identifierInputRef.current?.focus();
     } else if (!sessionExpired && wasOpenRef.current) {
       wasOpenRef.current = false;
       if (shouldRestoreFocusRef.current) {
         shouldRestoreFocusRef.current = false;
         const target = previousFocusRef.current;
+        const answerBackup = lastAnswerFieldRef.current;
         previousFocusRef.current = null;
         requestAnimationFrame(() => {
-          const isFocusableTarget =
-            target !== null &&
-            target.isConnected &&
-            !(target as HTMLButtonElement | HTMLInputElement).disabled;
-          if (isFocusableTarget) {
+          const canFocus = (el: HTMLElement | null): el is HTMLElement =>
+            el !== null &&
+            el.isConnected &&
+            !(el as HTMLButtonElement | HTMLInputElement).disabled;
+          if (canFocus(target)) {
             target.focus();
             return;
           }
-          // When submit button blur left activeElement on document.body, restore
-          // focus directly to the active question answer field if present.
-          const answerField = document.querySelector<HTMLElement>(
+          if (canFocus(answerBackup)) {
+            answerBackup.focus();
+            return;
+          }
+          const fallback = document.querySelector<HTMLElement>(
             'main input[id^="ans-"]:not(:disabled), main button[type="submit"]:not(:disabled)'
           );
-          answerField?.focus();
+          fallback?.focus();
         });
       } else {
         previousFocusRef.current = null;
@@ -197,11 +230,11 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
               {t("auth:loginIdLabel")}
             </label>
             <input
+              ref={identifierInputRef}
               id="relogin-identifier"
               type="text"
               autoComplete="username"
               required
-              autoFocus
               value={identifier}
               onChange={(e) => {
                 setIdentifier(e.target.value);
