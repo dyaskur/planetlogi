@@ -8,7 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
@@ -232,5 +235,219 @@ func TestAuthCookiesSupportSameSiteNoneForCrossOriginPages(t *testing.T) {
 		if c.SameSite != http.SameSiteNoneMode || !c.Secure {
 			t.Fatalf("expected SameSite=None and Secure=true on cookie %s, got sameSite=%v secure=%v", c.Name, c.SameSite, c.Secure)
 		}
+	}
+}
+
+func TestLogoutRevokesInFlightRotatedSessionFamily(t *testing.T) {
+	ctx := context.Background()
+	hash, err := bcrypt.GenerateFromPassword([]byte("planet123"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"pilotA": {
+				PasswordHash: string(hash),
+				Principal: Principal{
+					ID: "stu-a", Role: RoleStudent, DisplayName: "Pilot A", Grade: 2, PreferredLocale: "en", Timezone: "UTC",
+				},
+			},
+			"pilotB": {
+				PasswordHash: string(hash),
+				Principal: Principal{
+					ID: "stu-b", Role: RoleStudent, DisplayName: "Pilot B", Grade: 4, PreferredLocale: "id", Timezone: "UTC",
+				},
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	svc := NewService(cfg, store, nil, nil)
+
+	// 1. Account A logs in -> pairA1.
+	_, pairA1, err := svc.Login(ctx, "pilotA", "planet123")
+	if err != nil {
+		t.Fatalf("login A failed: %v", err)
+	}
+
+	// 2. Simulate an in-flight refresh that rotates A's token server-side -> pairA2.
+	_, pairA2, err := svc.Refresh(ctx, pairA1.RefreshToken)
+	if err != nil {
+		t.Fatalf("refresh A failed: %v", err)
+	}
+
+	// 3. Logout arrives carrying A's PRE-rotation cookies (pairA1).
+	if err := svc.RevokeSession(ctx, pairA1.RefreshToken, pairA1.AccessToken, ""); err != nil {
+		t.Fatalf("revoke session A1 failed: %v", err)
+	}
+
+	// 4. Account B logs in -> pairB.
+	_, pairB, err := svc.Login(ctx, "pilotB", "planet123")
+	if err != nil {
+		t.Fatalf("login B failed: %v", err)
+	}
+
+	// 5. Even A's rotated credentials (pairA2) MUST now be unusable.
+	if _, err := svc.ResolvePrincipal(ctx, pairA2.AccessToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated access token A2 to be revoked, got %v", err)
+	}
+	if _, _, err := svc.Refresh(ctx, pairA2.RefreshToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated refresh token A2 to be revoked, got %v", err)
+	}
+
+	// 6. Account B's session MUST remain completely valid.
+	pB, err := svc.ResolvePrincipal(ctx, pairB.AccessToken)
+	if err != nil || pB.ID != "stu-b" {
+		t.Fatalf("expected account B to remain valid, got principal=%+v err=%v", pB, err)
+	}
+
+	// 7. Also verify via HTTP handler: logout with pre-rotation cookies revokes rotated family.
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+	loginBody, _ := json.Marshal(map[string]string{"identifier": "pilotA", "password": "planet123"})
+	lReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginBody))
+	lReq.Header.Set("Content-Type", "application/json")
+	lRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(lRec, lReq)
+	if lRec.Code != http.StatusOK {
+		t.Fatalf("http login A failed: %d", lRec.Code)
+	}
+	preCookies := lRec.Result().Cookies()
+	var preRefresh *http.Cookie
+	for _, c := range preCookies {
+		if c.Name == RefreshCookieName {
+			preRefresh = c
+		}
+	}
+	rReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	rReq.AddCookie(preRefresh)
+	rRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rRec, rReq)
+	if rRec.Code != http.StatusOK {
+		t.Fatalf("http refresh A failed: %d", rRec.Code)
+	}
+	rotatedCookies := rRec.Result().Cookies()
+
+	// Logout sends the OLD pre-rotation cookies.
+	outReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	for _, c := range preCookies {
+		outReq.AddCookie(c)
+	}
+	outRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(outRec, outReq)
+	if outRec.Code != http.StatusOK {
+		t.Fatalf("http logout A failed: %d", outRec.Code)
+	}
+
+	// Rotated access cookie MUST fail /api/v1/auth/me with 401.
+	meA := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	for _, c := range rotatedCookies {
+		meA.AddCookie(c)
+	}
+	meARec := httptest.NewRecorder()
+	app.Router.ServeHTTP(meARec, meA)
+	if meARec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected rotated access cookie A to return 401 after logout, got %d", meARec.Code)
+	}
+
+	// Rotated refresh cookie MUST fail /api/v1/auth/refresh with 401.
+	refA := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	for _, c := range rotatedCookies {
+		refA.AddCookie(c)
+	}
+	refARec := httptest.NewRecorder()
+	app.Router.ServeHTTP(refARec, refA)
+	if refARec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected rotated refresh cookie A to return 401 after logout, got %d", refARec.Code)
+	}
+}
+
+func TestLogoutRevokesInFlightRotatedLegacyTokenWithoutSID(t *testing.T) {
+	ctx := context.Background()
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"legacy": {
+				Principal: Principal{
+					ID: "stu-legacy", Role: RoleStudent, DisplayName: "Legacy Pilot", Grade: 3, PreferredLocale: "en", Timezone: "UTC",
+				},
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	svc := NewService(cfg, store, nil, nil)
+
+	// Mint a legacy refresh JWT with NO sid claim (pre-PR33 format).
+	now := svc.nowClock().UTC()
+	legacyJTI := "legacy-jti-123456"
+	legacyClaims := TokenClaims{
+		Role:      RoleStudent,
+		TokenType: "refresh",
+		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        legacyJTI,
+			Subject:   "stu-legacy",
+			Issuer:    "planetlogi-api",
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(cfg.JWTRefreshTTL)),
+		},
+	}
+	legacyRefresh, err := jwt.NewWithClaims(jwt.SigningMethodHS256, legacyClaims).SignedString([]byte(cfg.JWTRefreshSecret))
+	if err != nil {
+		t.Fatalf("sign legacy token: %v", err)
+	}
+	svc.mu.Lock()
+	svc.memRefreshJTIs[legacyJTI] = now.Add(cfg.JWTRefreshTTL)
+	svc.mu.Unlock()
+
+	// Rotate the legacy refresh token server-side before logout arrives.
+	_, rotated, err := svc.Refresh(ctx, legacyRefresh)
+	if err != nil {
+		t.Fatalf("refresh legacy token: %v", err)
+	}
+
+	// Logout arrives carrying the pre-rotation legacy refresh token.
+	if err := svc.RevokeSession(ctx, legacyRefresh, "", ""); err != nil {
+		t.Fatalf("revoke legacy session: %v", err)
+	}
+
+	if _, err := svc.ResolvePrincipal(ctx, rotated.AccessToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated legacy access token to be revoked, got %v", err)
+	}
+	if _, _, err := svc.Refresh(ctx, rotated.RefreshToken); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("expected rotated legacy refresh token to be revoked, got %v", err)
+	}
+}
+
+func TestLogoutReturns503OnRedisRevocationFailure(t *testing.T) {
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	unreachableRDB := redis.NewClient(&redis.Options{
+		Addr:        "127.0.0.1:1",
+		MaxRetries:  0,
+		DialTimeout: 50 * time.Millisecond,
+	})
+	t.Cleanup(func() { _ = unreachableRDB.Close() })
+
+	svc := NewService(cfg, nil, unreachableRDB, nil)
+	pair, _, _, err := svc.mintTokenPair(Principal{ID: "stu-1", Role: RoleStudent})
+	if err != nil {
+		t.Fatalf("mint token pair: %v", err)
+	}
+
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	req.AddCookie(&http.Cookie{Name: RefreshCookieName, Value: pair.RefreshToken})
+	req.AddCookie(&http.Cookie{Name: AccessCookieName, Value: pair.AccessToken})
+	rec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 when Redis revocation fails, got %d: %s", rec.Code, rec.Body.String())
 	}
 }

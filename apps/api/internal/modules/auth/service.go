@@ -44,6 +44,9 @@ end
 return c
 `)
 	rotateRefreshScript = redis.NewScript(`
+if #KEYS >= 3 and redis.call("EXISTS", KEYS[3]) == 1 then
+	return 0
+end
 local cur = redis.call("GET", KEYS[1])
 if not cur or cur == "" then
 	return 0
@@ -62,6 +65,7 @@ type OTPDeliverer interface {
 type TokenClaims struct {
 	Role      Role   `json:"role"`
 	TokenType string `json:"typ"`
+	SessionID string `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -93,6 +97,7 @@ type Service struct {
 	mu             sync.Mutex
 	memOTPs        map[string]*otpMemoryEntry
 	memRefreshJTIs map[string]time.Time
+	memRevokedSIDs map[string]time.Time
 	memLoginTries  map[string]*loginAttemptEntry
 	nowClock       func() time.Time
 }
@@ -108,6 +113,7 @@ func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.
 		logger:         logger,
 		memOTPs:        make(map[string]*otpMemoryEntry),
 		memRefreshJTIs: make(map[string]time.Time),
+		memRevokedSIDs: make(map[string]time.Time),
 		memLoginTries:  make(map[string]*loginAttemptEntry),
 		nowClock:       time.Now,
 	}
@@ -196,12 +202,31 @@ func (s *Service) Login(ctx context.Context, identifier, password string) (*Prin
 	return &rec.Principal, pair, nil
 }
 
+func effectiveSessionID(claims *TokenClaims) string {
+	if claims == nil {
+		return ""
+	}
+	if claims.SessionID != "" {
+		return claims.SessionID
+	}
+	if claims.TokenType == "refresh" && claims.ID != "" {
+		return "legacy:" + claims.ID
+	}
+	return ""
+}
+
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal, TokenPair, error) {
 	claims, err := s.ParseToken(refreshToken, "refresh")
 	if err != nil || claims.ID == "" {
 		return nil, TokenPair{}, ErrInvalidCredentials
 	}
 	if s.store == nil {
+		return nil, TokenPair{}, ErrInvalidCredentials
+	}
+	sid := effectiveSessionID(claims)
+	if revoked, err := s.isSessionRevoked(ctx, sid); err != nil {
+		return nil, TokenPair{}, err
+	} else if revoked {
 		return nil, TokenPair{}, ErrInvalidCredentials
 	}
 	if err := s.hasRefreshJTI(ctx, claims.ID); err != nil {
@@ -214,31 +239,114 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		}
 		return nil, TokenPair{}, err
 	}
-	pair, newJTI, refreshExp, err := s.mintTokenPair(*p)
+	pair, newJTI, refreshExp, err := s.mintTokenPairWithSession(*p, sid)
 	if err != nil {
 		return nil, TokenPair{}, err
 	}
-	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, p.ID, refreshExp); err != nil {
+	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp); err != nil {
 		return nil, TokenPair{}, err
 	}
 	return p, pair, nil
 }
 
+// RevokeRefreshToken revokes the refresh JTI and its session family.
 func (s *Service) RevokeRefreshToken(ctx context.Context, refreshToken string) {
-	if refreshToken == "" {
-		return
+	_ = s.RevokeSession(ctx, refreshToken, "", "")
+}
+
+// RevokeSession revokes the supplied refresh JTI and marks the session ID (sid)
+// extracted from any valid-signature refresh/access/bearer token as revoked so
+// an in-flight refresh that already rotated on the server cannot leave behind
+// usable credentials after logout (CWE-362). Legacy refresh tokens without sid
+// derive a deterministic family id ("legacy:<jti>"). Durable store failures are
+// returned so callers can fail closed with HTTP 503.
+func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, authHeader string) error {
+	var errs []error
+	seenSIDs := make(map[string]bool)
+	revokeSID := func(sid string) {
+		if sid == "" || seenSIDs[sid] {
+			return
+		}
+		seenSIDs[sid] = true
+		if err := s.revokeSessionID(ctx, sid); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	claims, err := s.ParseToken(refreshToken, "refresh")
-	if err != nil || claims.ID == "" {
-		return
+
+	if refreshToken != "" {
+		if claims, err := s.parseTokenAllowExpired(refreshToken, "refresh"); err == nil {
+			if claims.ID != "" {
+				if s.rdb != nil {
+					if err := s.rdb.Del(ctx, "auth:rt:"+claims.ID).Err(); err != nil {
+						errs = append(errs, fmt.Errorf("delete refresh jti: %w", err))
+					}
+				} else {
+					s.mu.Lock()
+					delete(s.memRefreshJTIs, claims.ID)
+					s.mu.Unlock()
+				}
+			}
+			revokeSID(effectiveSessionID(claims))
+		}
+	}
+	if accessToken != "" {
+		if claims, err := s.parseTokenAllowExpired(accessToken, "access"); err == nil {
+			revokeSID(claims.SessionID)
+		}
+	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(authHeader)), "bearer ") {
+		bearer := strings.TrimSpace(strings.TrimSpace(authHeader)[7:])
+		if bearer != "" {
+			if claims, err := s.parseTokenAllowExpired(bearer, "access"); err == nil {
+				revokeSID(claims.SessionID)
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (s *Service) revokeSessionID(ctx context.Context, sid string) error {
+	ttl := s.cfg.JWTRefreshTTL
+	if s.cfg.JWTAccessTTL > ttl {
+		ttl = s.cfg.JWTAccessTTL
+	}
+	if ttl < time.Minute {
+		ttl = time.Minute
 	}
 	if s.rdb != nil {
-		_ = s.rdb.Del(ctx, "auth:rt:"+claims.ID).Err()
-		return
+		if err := s.rdb.Set(ctx, "auth:revoked_sid:"+sid, "1", ttl).Err(); err != nil {
+			return fmt.Errorf("revoke session id: %w", err)
+		}
+		return nil
 	}
 	s.mu.Lock()
-	delete(s.memRefreshJTIs, claims.ID)
+	s.memRevokedSIDs[sid] = s.nowClock().Add(ttl)
 	s.mu.Unlock()
+	return nil
+}
+
+func (s *Service) isSessionRevoked(ctx context.Context, sid string) (bool, error) {
+	if sid == "" {
+		return false, nil
+	}
+	if s.rdb != nil {
+		exists, err := s.rdb.Exists(ctx, "auth:revoked_sid:"+sid).Result()
+		if err != nil {
+			return false, err
+		}
+		return exists > 0, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	exp, ok := s.memRevokedSIDs[sid]
+	if !ok {
+		return false, nil
+	}
+	if s.nowClock().After(exp) {
+		delete(s.memRevokedSIDs, sid)
+		return false, nil
+	}
+	return true, nil
 }
 
 func (s *Service) hasRefreshJTI(ctx context.Context, jti string) error {
@@ -266,12 +374,16 @@ func (s *Service) hasRefreshJTI(ctx context.Context, jti string) error {
 	return nil
 }
 
-func (s *Service) rotateRefreshJTI(ctx context.Context, oldJTI, newJTI, principalID string, refreshExp time.Time) error {
+func (s *Service) rotateRefreshJTI(ctx context.Context, oldJTI, newJTI, sid, principalID string, refreshExp time.Time) error {
 	if s.rdb != nil {
+		keys := []string{"auth:rt:" + oldJTI, "auth:rt:" + newJTI}
+		if sid != "" {
+			keys = append(keys, "auth:revoked_sid:"+sid)
+		}
 		swapped, err := rotateRefreshScript.Run(
 			ctx,
 			s.rdb,
-			[]string{"auth:rt:" + oldJTI, "auth:rt:" + newJTI},
+			keys,
 			s.cfg.JWTRefreshTTL.Milliseconds(),
 			principalID,
 		).Int64()
@@ -286,6 +398,14 @@ func (s *Service) rotateRefreshJTI(ctx context.Context, oldJTI, newJTI, principa
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if sid != "" {
+		if exp, revoked := s.memRevokedSIDs[sid]; revoked {
+			if !s.nowClock().After(exp) {
+				return ErrInvalidCredentials
+			}
+			delete(s.memRevokedSIDs, sid)
+		}
+	}
 	exp, ok := s.memRefreshJTIs[oldJTI]
 	if !ok || s.nowClock().After(exp) {
 		delete(s.memRefreshJTIs, oldJTI)
@@ -299,6 +419,11 @@ func (s *Service) rotateRefreshJTI(ctx context.Context, oldJTI, newJTI, principa
 func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Principal, error) {
 	claims, err := s.ParseToken(accessToken, "access")
 	if err != nil {
+		return nil, ErrInvalidCredentials
+	}
+	if revoked, err := s.isSessionRevoked(ctx, claims.SessionID); err != nil {
+		return nil, err
+	} else if revoked {
 		return nil, ErrInvalidCredentials
 	}
 	if s.store == nil {
@@ -315,7 +440,18 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 }
 
 func (s *Service) mintTokenPair(p Principal) (TokenPair, string, time.Time, error) {
+	return s.mintTokenPairWithSession(p, "")
+}
+
+func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, string, time.Time, error) {
 	now := s.nowClock().UTC()
+	if sid == "" {
+		var err error
+		sid, err = randomHexID(16)
+		if err != nil {
+			return TokenPair{}, "", time.Time{}, fmt.Errorf("generate session id: %w", err)
+		}
+	}
 	jti, err := randomHexID(16)
 	if err != nil {
 		return TokenPair{}, "", time.Time{}, fmt.Errorf("generate refresh jti: %w", err)
@@ -325,6 +461,7 @@ func (s *Service) mintTokenPair(p Principal) (TokenPair, string, time.Time, erro
 	accessClaims := TokenClaims{
 		Role:      p.Role,
 		TokenType: "access",
+		SessionID: sid,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   p.ID,
 			Issuer:    "planetlogi-api",
@@ -335,6 +472,7 @@ func (s *Service) mintTokenPair(p Principal) (TokenPair, string, time.Time, erro
 	refreshClaims := TokenClaims{
 		Role:      p.Role,
 		TokenType: "refresh",
+		SessionID: sid,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        jti,
 			Subject:   p.ID,
@@ -373,16 +511,28 @@ func (s *Service) issueTokens(ctx context.Context, p Principal) (TokenPair, erro
 }
 
 func (s *Service) ParseToken(raw, expectedType string) (*TokenClaims, error) {
+	return s.parseToken(raw, expectedType, false)
+}
+
+func (s *Service) parseTokenAllowExpired(raw, expectedType string) (*TokenClaims, error) {
+	return s.parseToken(raw, expectedType, true)
+}
+
+func (s *Service) parseToken(raw, expectedType string, allowExpired bool) (*TokenClaims, error) {
 	secret := s.cfg.JWTAccessSecret
 	if expectedType == "refresh" {
 		secret = s.cfg.JWTRefreshSecret
+	}
+	opts := make([]jwt.ParserOption, 0, 1)
+	if allowExpired {
+		opts = append(opts, jwt.WithoutClaimsValidation())
 	}
 	parsed, err := jwt.ParseWithClaims(raw, &TokenClaims{}, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}
 		return []byte(secret), nil
-	})
+	}, opts...)
 	if err != nil || !parsed.Valid {
 		return nil, ErrInvalidCredentials
 	}

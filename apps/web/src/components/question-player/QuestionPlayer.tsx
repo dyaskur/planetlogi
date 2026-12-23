@@ -84,7 +84,11 @@ function QuestionPlayerInner({
     e.preventDefault();
     if (effectiveLocked || submitting) return;
     setRetryUnlocked(false);
-    await onSubmit(answers);
+    try {
+      await onSubmit(answers);
+    } catch {
+      // Caller mutation handles error state & auth modals; keep draft intact.
+    }
   }
 
   const parts =
@@ -348,7 +352,11 @@ function QuestionPlayerInner({
                 variant="danger"
                 onClick={async () => {
                   setShowSkipConfirm(false);
-                  await onSkip?.();
+                  try {
+                    await onSkip?.();
+                  } catch {
+                    // Caller mutation handles error state & auth modals.
+                  }
                 }}
               >
                 {t("confirmSkip")}

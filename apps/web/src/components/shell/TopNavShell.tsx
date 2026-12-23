@@ -17,6 +17,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
+import { SessionExpiredModal } from "../auth/SessionExpiredModal";
 
 interface TopNavShellProps {
   locale: Locale;
@@ -36,11 +37,11 @@ const LAUNCHER_APPS = [
 ] as const;
 
 export function TopNavShell({ locale, children }: TopNavShellProps) {
-  const { t } = useTranslation(["common", "social"]);
+  const { t } = useTranslation(["common", "social", "auth"]);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, logout } = useAuthStore();
+  const { user, sessionExpired, logoutError, clearLogoutError, logout } = useAuthStore();
   const isStudent = user?.role === "STUDENT";
 
   const [openMenu, setOpenMenu] = useState<
@@ -48,6 +49,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   >(null);
   const [showBonusModal, setShowBonusModal] = useState(false);
   const [bonusToast, setBonusToast] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== "undefined" ? !navigator.onLine : false
   );
@@ -120,9 +122,17 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   }
 
   async function handleLogout() {
+    if (loggingOut) return;
     setOpenMenu(null);
-    await logout();
-    void navigate({ to: "/$locale/login", params: { locale } });
+    setLoggingOut(true);
+    try {
+      const ok = await logout();
+      if (ok) {
+        void navigate({ to: "/$locale/login", params: { locale } });
+      }
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -402,10 +412,11 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                   <hr className="my-1 border-indigo-400/20" />
                   <button
                     type="button"
+                    disabled={loggingOut}
                     onClick={handleLogout}
-                    className="flex w-full min-h-11 items-center rounded-xl px-3 text-left text-sm font-semibold text-red-300 hover:bg-red-500/15 cursor-pointer"
+                    className="flex w-full min-h-11 items-center rounded-xl px-3 text-left text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:opacity-60 cursor-pointer"
                   >
-                    {t("nav.logout")}
+                    {loggingOut ? t("auth:loggingOut") : t("nav.logout")}
                   </button>
                 </div>
               ) : null}
@@ -488,6 +499,36 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
         </div>
       </header>
 
+      {/* Logout Revocation Failure Banner (fail-closed until retry succeeds) */}
+      {logoutError && !sessionExpired ? (
+        <div
+          role="alert"
+          className="border-b border-rose-400/40 bg-rose-500/15 px-4 py-2.5 text-sm text-rose-100"
+        >
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-3">
+            <span className="font-semibold">{t("auth:errorLogoutFailed")}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={handleLogout}
+                className="min-h-11 rounded-xl border border-rose-300/40 bg-rose-500/30 px-3.5 text-xs font-bold text-white hover:bg-rose-500/45 disabled:opacity-60 cursor-pointer"
+              >
+                {loggingOut ? t("auth:loggingOut") : t("auth:retryLogout")}
+              </button>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={clearLogoutError}
+                className="min-h-11 rounded-xl px-3 text-xs font-semibold text-rose-200 hover:bg-white/10 disabled:opacity-60 cursor-pointer"
+              >
+                {t("common.close")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {/* PWA Offline Resilience Banner */}
       {isOffline ? (
         <div
@@ -540,6 +581,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           </GalaxyCard>
         </div>
       ) : null}
+      {/* Global Session Expired Re-Login Modal (preserves active page & unsaved drafts) */}
+      <SessionExpiredModal locale={locale} />
     </div>
   );
 }
