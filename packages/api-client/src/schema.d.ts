@@ -4755,11 +4755,16 @@ export interface operations {
     "badges-calendar": {
         parameters: {
             query?: {
+                locale?: string;
                 month?: string;
             };
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4785,10 +4790,16 @@ export interface operations {
     };
     "badges-recover": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -5349,10 +5360,16 @@ export interface operations {
     };
     "customization-save-buddy": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6910,7 +6927,9 @@ export interface operations {
     };
     "teacher-class-heatmap": {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: {
                 Authorization?: string;
             };

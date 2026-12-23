@@ -52,13 +52,20 @@ Evaluated per calendar day in the student's configured IANA timezone (e.g., `Asi
 - **Cryo Shield Cap**: Hard cap of **3** stored Cryo Shields per student.
 
 ### 2.2 Daily Star Badges (Collectible Trivia Cards)
-- Each calendar date maps to a unique bilingual space/math trivia card (`365/366` curated entries).
-- **4 Rarity Tiers**:
-  - **1★ Bronze**: Complete Daily Orbit (10/10 attempted, or 5+ correct)
-  - **2★ Silver**: Daily Orbit with `>= 8/10` accuracy (or 2 subjects once expanded)
-  - **3★ Gold**: Daily Orbit `10/10` OR Daily Orbit + Super Nova / AstroQuiz milestone on same day
-  - **4★ Holographic**: Complete Daily Orbit + Star Duel + Super Nova (or all active daily subjects) on the same day
-- **Retroactive Unlock**: Any missed day in the current or past calendar month can be unlocked at **1★ Bronze** by spending **20 AC**.
+- Omitting `month` selects the student’s local calendar month. Run `go generate ./internal/modules/customization` from `apps/api` after editing the catalog. The API embeds all 365 cards for standalone deployments.
+- Each calendar date maps to its real day count (`28`/`29`/`30`/`31` days, leap-year aware) and loads the matching bilingual (`en`/`id`) space/math trivia card from the 365-day catalog (`content/badges/daily-star-badges-365.json`, mapping `((dayOfYear - 1) % 365) + 1`). No simulated earned entries are returned; un-earned days appear as **0 (`Locked`)**.
+- **Durable Per-Student Storage**: Earned badge tiers (`1..4`) and recovery markers are persisted per student in PostgreSQL `phase2_state` under module `customization_progress_v1` via row-locked `SaveMerged` / `SaveMergedTx`, preserving Astro Buddy settings and upgrading tiers **monotonically** (a lower-tier award never downgrades a higher earned tier).
+- **PostgreSQL Activity Reconciliation**: Calendar reads and recovery eligibility checks reconcile durable student activity in the student's configured IANA timezone from `daily_orbit_sessions`, `phase2_state` (`supernova_progress_v1`, `star_duels_v1`, `astroquiz`), and `currency_transactions` (`SUPER_SIGHT`, `SUPER_WARP`, `ASTRO_QUIZ_SUPPLY_POD`, `STAR_DUEL_WIN`, `STAR_DUEL_DRAW`, `STAR_DUEL_LOSS`).
+- **4 Rarity Tiers** (require completing Daily Orbit as the base: session completed, `>= 10` attempted questions, or `>= 5` correct answers):
+  - **1★ Bronze** *(Standard)*: Complete Daily Orbit base (`< 8` correct answers without bonus milestones)
+  - **2★ Silver**: Daily Orbit base with `>= 8/10` correct answers
+  - **3★ Gold**: Daily Orbit base with `10/10` correct answers, **OR** Daily Orbit base + a ranked Super Nova run or submitted AstroQuiz paper on the same local date
+  - **4★ Holographic**: Daily Orbit base + both a completed Star Duel and a ranked Super Nova run on the same local date
+- **Retroactive Unlock & Validation**:
+  - Only strictly formatted (`YYYY-MM-DD`) **missed past days** within the **current or previous calendar month** in the student's configured timezone (`firstDayOfPreviousMonth(today) <= date < today`) are eligible.
+  - Malformed dates, future dates, today's date, and dates older than the previous calendar month are rejected (`HTTP 400`) without touching the wallet.
+  - Already-earned dates (including unsynced earned activity detected during reconciliation) are rejected (`HTTP 409`) without debiting the wallet.
+  - Eligible missed days unlock at **1★ Bronze** by atomically locking `phase2_state` (`SaveMergedTx`), recording `badges[date] = 1` + `recovered[date] = true`, and debiting **20 AC** via `PGLedger.ApplyBatchTx` in the **same PostgreSQL transaction** (idempotency key `badge_recover:<studentID>:<YYYY-MM-DD>`). Repeated retries for an already-recovered day return the unlocked card idempotently without a second debit; insufficient balance rolls back both the badge update and ledger write.
 
 ---
 

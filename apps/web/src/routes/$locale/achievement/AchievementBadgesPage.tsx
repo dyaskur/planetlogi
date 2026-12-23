@@ -25,7 +25,7 @@ function tierClasses(tier: number): string {
 export function AchievementBadgesPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("stories");
   const qc = useQueryClient();
-  const [month, setMonth] = useState("2026-11");
+  const [month, setMonth] = useState("");
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const [recoverCard, setRecoverCard] = useState<DailyBadgeCard | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
           <span>{t("badges.monthLabel")}</span>
           <input
             type="month"
-            value={month}
+            value={month || cards[0]?.date.slice(0, 7) || ""}
             onChange={(e) => setMonth(e.target.value)}
             className="min-h-11 rounded-xl border border-indigo-400/35 bg-[#131B3A] px-3 text-white"
           />
