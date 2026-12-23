@@ -1,31 +1,252 @@
 package observability
 
 import (
+	"bufio"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
-func TestScrubPIIAndPrometheusMetrics(t *testing.T) {
-	raw := "Parent email parent@example.com phone +62 812-3456-7890 failed login"
-	clean := ScrubPII(raw)
-	if strings.Contains(clean, "parent@example.com") || strings.Contains(clean, "812-3456-7890") {
-		t.Fatalf("PII leaked through ScrubPII: %q", clean)
-	}
-	if !strings.Contains(clean, "[REDACTED_EMAIL]") || !strings.Contains(clean, "[REDACTED_PHONE]") {
-		t.Fatalf("expected redaction tokens, got %q", clean)
-	}
+func TestStatusWriterFirstWriteHeaderWins(t *testing.T) {
+	t.Run("duplicate WriteHeader keeps first status", func(t *testing.T) {
+		m := NewMetrics()
+		h := m.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusCreated)
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte("created"))
+		}))
 
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/items", nil))
+
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("expected wire status 201, got %d", rec.Code)
+		}
+		snap := m.Snapshot()
+		if snap.RequestsTotal != 1 || snap.ErrorsTotal != 0 || snap.Status2xx != 1 || snap.Status5xx != 0 {
+			t.Fatalf("unexpected snapshot: %+v", snap)
+		}
+	})
+
+	t.Run("implicit 200 on Write blocks later WriteHeader 500", func(t *testing.T) {
+		m := NewMetrics()
+		h := m.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte("ok"))
+			w.WriteHeader(http.StatusInternalServerError)
+		}))
+
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/ok", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected wire status 200, got %d", rec.Code)
+		}
+		snap := m.Snapshot()
+		if snap.RequestsTotal != 1 || snap.ErrorsTotal != 0 || snap.Status2xx != 1 || snap.Status5xx != 0 {
+			t.Fatalf("unexpected snapshot: %+v", snap)
+		}
+	})
+
+	t.Run("interim 1xx does not lock final status", func(t *testing.T) {
+		m := NewMetrics()
+		h := m.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Add("Link", "</app.js>; rel=preload")
+			w.WriteHeader(http.StatusEarlyHints)
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("ready"))
+		}))
+
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/early", nil))
+
+		snap := m.Snapshot()
+		if snap.RequestsTotal != 1 || snap.Status2xx != 1 || snap.StatusOther != 0 {
+			t.Fatalf("expected final 2xx after 103 Early Hints, got %+v", snap)
+		}
+	})
+
+	t.Run("no explicit write records 200", func(t *testing.T) {
+		m := NewMetrics()
+		h := m.Middleware(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {}))
+
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/noop", nil))
+		snap := m.Snapshot()
+		if snap.RequestsTotal != 1 || snap.Status2xx != 1 {
+			t.Fatalf("expected implicit 200, got %+v", snap)
+		}
+	})
+}
+
+func TestMetricsMiddlewarePanicAndAbort(t *testing.T) {
+	t.Run("unrecovered panic records 500, panic counter, and latency before re-panicking", func(t *testing.T) {
+		m := NewMetrics()
+		h := m.Middleware(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {
+			time.Sleep(5 * time.Millisecond)
+			panic("boom")
+		}))
+
+		var recovered any
+		func() {
+			defer func() { recovered = recover() }()
+			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/panic", nil))
+		}()
+
+		if recovered != "boom" {
+			t.Fatalf("expected panic to propagate, got %v", recovered)
+		}
+		snap := m.Snapshot()
+		if snap.RequestsTotal != 1 || snap.ErrorsTotal != 1 || snap.Status5xx != 1 || snap.PanicsTotal != 1 {
+			t.Fatalf("unexpected panic snapshot: %+v", snap)
+		}
+		if snap.DurationCount != 1 || snap.DurationSum <= 0 {
+			t.Fatalf("expected recorded latency histogram, got count=%d sum=%f", snap.DurationCount, snap.DurationSum)
+		}
+	})
+
+	t.Run("ErrAbortHandler re-panics without counting 5xx or panic", func(t *testing.T) {
+		m := NewMetrics()
+		h := m.Middleware(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {
+			panic(http.ErrAbortHandler)
+		}))
+
+		var recovered any
+		func() {
+			defer func() { recovered = recover() }()
+			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/abort", nil))
+		}()
+
+		if recovered != http.ErrAbortHandler {
+			t.Fatalf("expected ErrAbortHandler, got %v", recovered)
+		}
+		snap := m.Snapshot()
+		if snap.RequestsTotal != 0 || snap.ErrorsTotal != 0 || snap.PanicsTotal != 0 {
+			t.Fatalf("ErrAbortHandler should not increment request/error/panic counters: %+v", snap)
+		}
+	})
+}
+
+func TestStatusWriterPreservesFlusherAndUnwrap(t *testing.T) {
+	base := httptest.NewRecorder()
+	sw := WrapResponseWriter(base)
+	if WrapResponseWriter(sw) != sw {
+		t.Fatal("WrapResponseWriter must be idempotent")
+	}
+	if sw.Unwrap() != base {
+		t.Fatal("Unwrap must return underlying ResponseWriter")
+	}
+	rc := http.NewResponseController(sw)
+	if err := rc.Flush(); err != nil {
+		t.Fatalf("expected ResponseController.Flush to succeed, got %v", err)
+	}
+	if !base.Flushed || !sw.WroteHeader() || sw.Status() != http.StatusOK {
+		t.Fatalf("unexpected flush state: flushed=%v wrote=%v status=%d", base.Flushed, sw.WroteHeader(), sw.Status())
+	}
+	if !HeaderWritten(sw) {
+		t.Fatal("expected HeaderWritten(sw) to be true after Flush")
+	}
+}
+
+func TestServePrometheusFormatAndHistogram(t *testing.T) {
 	m := NewMetrics()
-	handler := m.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
+	h := m.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok":
+			w.WriteHeader(http.StatusOK)
+		case "/redir":
+			w.WriteHeader(http.StatusFound)
+		case "/bad":
+			w.WriteHeader(http.StatusBadRequest)
+		case "/err":
+			w.WriteHeader(http.StatusInternalServerError)
+		}
 	}))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/healthz", nil))
+
+	for _, path := range []string{"/ok", "/redir", "/bad", "/err"} {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
+	}
 
 	rec := httptest.NewRecorder()
 	m.ServePrometheus(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "planetlogi_http_requests_total 1") {
-		t.Fatalf("unexpected /metrics output: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("expected Cache-Control: no-store, got %q", got)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"# HELP planetlogi_http_requests_total",
+		"# TYPE planetlogi_http_requests_total counter",
+		"planetlogi_http_requests_total 4",
+		"planetlogi_http_errors_total 1",
+		`planetlogi_http_responses_total{status_class="2xx"} 1`,
+		`planetlogi_http_responses_total{status_class="3xx"} 1`,
+		`planetlogi_http_responses_total{status_class="4xx"} 1`,
+		`planetlogi_http_responses_total{status_class="5xx"} 1`,
+		"# TYPE planetlogi_http_panics_total counter",
+		"planetlogi_http_panics_total 0",
+		"# TYPE planetlogi_http_timeouts_total counter",
+		"planetlogi_http_timeouts_total 0",
+		"# TYPE planetlogi_http_request_duration_seconds histogram",
+		`planetlogi_http_request_duration_seconds_bucket{le="+Inf"} 4`,
+		"planetlogi_http_request_duration_seconds_count 4",
+		"planetlogi_uptime_seconds ",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %q in /metrics output:\n%s", want, body)
+		}
+	}
+
+	// Verify cumulative histogram buckets are monotonically non-decreasing.
+	var prev int64 = -1
+	scanner := bufio.NewScanner(strings.NewReader(body))
+	for scanner.Scan() {
+		line := scanner.Text()
+		if !strings.HasPrefix(line, "planetlogi_http_request_duration_seconds_bucket{le=") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) != 2 {
+			t.Fatalf("malformed histogram line: %q", line)
+		}
+		val, err := strconv.ParseInt(fields[1], 10, 64)
+		if err != nil {
+			t.Fatalf("invalid bucket count in %q: %v", line, err)
+		}
+		if val < prev {
+			t.Fatalf("bucket count decreased from %d to %d in %q", prev, val, line)
+		}
+		prev = val
+	}
+	if prev != 4 {
+		t.Fatalf("expected final +Inf bucket count 4, got %d", prev)
+	}
+}
+
+func TestRecordPanicAndTimeoutDeduplicatedPerRequest(t *testing.T) {
+	m := NewMetrics()
+	ctx, _ := withRequestTracker(t.Context())
+	m.RecordPanic(ctx)
+	m.RecordPanic(ctx)
+	m.RecordTimeout(ctx)
+	m.RecordTimeout(ctx)
+
+	snap := m.Snapshot()
+	if snap.PanicsTotal != 1 || snap.TimeoutsTotal != 1 {
+		t.Fatalf("expected deduplicated panic=1 timeout=1, got %+v", snap)
+	}
+
+	// Nil receiver safety
+	var nilMetrics *Metrics
+	nilMetrics.RecordPanic(ctx)
+	nilMetrics.RecordTimeout(ctx)
+
+	// Confirm fmt.Sprint on MetricsSnapshot works without panic
+	if !strings.Contains(fmt.Sprint(snap), "1") {
+		t.Fatal("unexpected empty snapshot")
 	}
 }

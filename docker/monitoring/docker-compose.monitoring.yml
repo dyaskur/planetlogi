@@ -1,0 +1,42 @@
+# Companion monitoring overlay for docker/docker-compose.prod.yml.
+# Usage (from repository root; relative bind mounts resolve against docker/):
+#   docker compose --env-file .env.prod \
+#     -f docker/docker-compose.prod.yml \
+#     -f docker/monitoring/docker-compose.monitoring.yml \
+#     up -d
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: planetlogi-prometheus-prod
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_prod_data:/prometheus
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana-oss:11.4.0
+    container_name: planetlogi-grafana-prod
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_prod_data:/var/lib/grafana
+      - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/planetlogi-api.json:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_prod_data:
+  grafana_prod_data:
