@@ -1,13 +1,32 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, FileEdit, FlaskConical, History, MessageSquare } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardCheck,
+  FileEdit,
+  FlaskConical,
+  History,
+  MessageSquare,
+  ShieldAlert,
+  Volume2,
+  XCircle,
+} from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { CMSQuestion } from "@planetlogi/api-client";
+import { ApiError } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient } from "../../../store/authStore";
+import { useAuthStore } from "../../../store/authStore";
+import {
+  cmsApi,
+  type AdminCMSQuestion,
+  type EditorialReviewChecklistDTO,
+} from "./cmsApi";
+import { CMS_NAMESPACE, ensureAdminCmsI18n } from "./cmsI18n";
 
-const initialDraft: CMSQuestion = {
+ensureAdminCmsI18n();
+
+const initialDraft: AdminCMSQuestion = {
   code: "",
   grade: 3,
   skillCode: "g3_fractions_add",
@@ -21,70 +40,258 @@ const initialDraft: CMSQuestion = {
   solutionStepId: "2/5 + 1/5 = 3/5 kg",
 };
 
+const emptyChecklist: EditorialReviewChecklistDTO = {
+  mathCorrectnessVerified: false,
+  bilingualAccuracyVerified: false,
+  gradeAppropriatenessVerified: false,
+  solutionPedagogyVerified: false,
+};
+
+function draftContentMatches(a: AdminCMSQuestion, b: AdminCMSQuestion | null): boolean {
+  if (!b) return false;
+  return (
+    a.code.trim() === b.code.trim() &&
+    a.grade === b.grade &&
+    a.skillCode.trim() === b.skillCode.trim() &&
+    a.difficulty === b.difficulty &&
+    a.stemEn.trim() === b.stemEn.trim() &&
+    a.stemId.trim() === b.stemId.trim() &&
+    a.hintEn.trim() === b.hintEn.trim() &&
+    a.hintId.trim() === b.hintId.trim() &&
+    a.correctAnswer.trim() === b.correctAnswer.trim() &&
+    a.solutionStepEn.trim() === b.solutionStepEn.trim() &&
+    a.solutionStepId.trim() === b.solutionStepId.trim()
+  );
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.detail) {
+    return err.detail;
+  }
+  return fallback;
+}
+
 export function AdminCmsPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("teacher-admin");
+  const { t: tc } = useTranslation(CMS_NAMESPACE);
   const qc = useQueryClient();
+  const user = useAuthStore((s) => s.user);
 
-  const [tab, setTab] = useState<"editor" | "generator" | "feedback" | "audit">("editor");
-  const [draft, setDraft] = useState<CMSQuestion>(initialDraft);
+  const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit">("editor");
+  const [draft, setDraft] = useState<AdminCMSQuestion>(initialDraft);
+  const [savedSnapshot, setSavedSnapshot] = useState<AdminCMSQuestion | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
+  // Editorial review state
+  const [checklist, setChecklist] = useState<EditorialReviewChecklistDTO>(emptyChecklist);
+  const [reviewNotes, setReviewNotes] = useState("");
+  const [overrideReason, setOverrideReason] = useState("");
+
+  // Generator tester state
   const [tplCode, setTplCode] = useState("g1_add_within_20");
   const [seed, setSeed] = useState(42);
 
+  // TTS preview state
+  const [ttsSampleText, setTtsSampleText] = useState("3/4 + 1/4 = 1");
+  const [ttsSampleLocale, setTtsSampleLocale] = useState<"en" | "id">(locale);
+
+  // Feedback create / note state
+  const [fbNotes, setFbNotes] = useState<Record<string, string>>({});
+  const [newFbCode, setNewFbCode] = useState("");
+  const [newFbLocale, setNewFbLocale] = useState<"en" | "id">(locale);
+  const [newFbMessage, setNewFbMessage] = useState("");
+  const [fbMsg, setFbMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
   const overviewQuery = useQuery({
     queryKey: ["admin-cms-overview", locale],
-    queryFn: () => apiClient.getAdminCmsOverview(),
+    queryFn: () => cmsApi.getOverview(),
   });
 
   const previewQuery = useQuery({
     queryKey: ["admin-cms-gen-preview", tplCode, seed],
-    queryFn: () => apiClient.previewCmsGenerator(tplCode, seed),
+    queryFn: () => cmsApi.previewGenerator(tplCode, seed),
     enabled: tab === "generator",
   });
 
-  const saveMut = useMutation({
-    mutationFn: () => apiClient.saveCmsQuestion(draft),
-    onMutate: () => setStatusMsg(null),
-    onSuccess: (saved) => {
-      setDraft(saved);
-      setStatusMsg({ kind: "ok", text: t("admin.saveSuccess") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
-    },
-    onError: () => setStatusMsg({ kind: "err", text: t("admin.saveError") }),
+  const ttsMetricsQuery = useQuery({
+    queryKey: ["admin-tts-metrics"],
+    queryFn: () => cmsApi.getTtsMetrics(),
+    enabled: tab === "tts",
   });
 
-  const publishMut = useMutation({
-    onMutate: () => setStatusMsg(null),
-    mutationFn: async () => {
-      const saved = await apiClient.saveCmsQuestion(draft);
-      setDraft(saved);
-      return apiClient.publishCmsQuestion(saved.id!);
-    },
-    onSuccess: (pub) => {
-      setDraft(pub);
-      setStatusMsg({ kind: "ok", text: t("admin.publishSuccess") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
-    },
-    onError: () => setStatusMsg({ kind: "err", text: t("admin.publishError") }),
-  });
-
-  const triageMut = useMutation({
-    mutationFn: (id: string) => apiClient.triageCmsFeedback(id, "RESOLVED"),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] }),
+  const ttsSynthMut = useMutation({
+    mutationFn: () => cmsApi.synthesizeTts(ttsSampleText, ttsSampleLocale),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-tts-metrics"] }),
   });
 
   const overview = overviewQuery.data;
 
+  // Keep snapshot aligned with persisted record when opening or saving.
+  const activePersisted =
+    (draft.id && overview?.questions?.find((q) => q.id === draft.id)) || savedSnapshot;
+
+  const isSavedAndClean = Boolean(draft.id && savedSnapshot && draftContentMatches(draft, savedSnapshot));
+  const validation = draft.validation ?? activePersisted?.validation;
+  const review = draft.review ?? activePersisted?.review;
+  const currentStatus = (draft.status ?? activePersisted?.status ?? "DRAFT") as "DRAFT" | "REVIEW" | "PUBLISHED";
+  const authorId = draft.authorId ?? activePersisted?.authorId ?? "";
+  const isSameAuthor = Boolean(user && authorId && user.id === authorId);
+  const isAdmin = user?.role === "ADMIN";
+  const allChecklistChecked =
+    checklist.mathCorrectnessVerified &&
+    checklist.bilingualAccuracyVerified &&
+    checklist.gradeAppropriatenessVerified &&
+    checklist.solutionPedagogyVerified;
+
+  const canSubmitForReview =
+    isSavedAndClean &&
+    currentStatus === "DRAFT" &&
+    Boolean(validation?.structuralValid);
+
+  const canPublish =
+    isSavedAndClean &&
+    currentStatus === "REVIEW" &&
+    Boolean(validation?.structuralValid) &&
+    review?.decision === "APPROVED" &&
+    Boolean(draft.contentHash && review.reviewedContentHash === draft.contentHash);
+
+  const approveBlockedBySoD = isSameAuthor && (!isAdmin || overrideReason.trim().length < 12);
+
+  function loadQuestionIntoEditor(q: AdminCMSQuestion) {
+    setDraft(q);
+    setSavedSnapshot(q);
+    setChecklist(q.review?.checklist ?? emptyChecklist);
+    setReviewNotes(q.review?.notes ?? "");
+    setOverrideReason("");
+    setStatusMsg(null);
+  }
+
+  const saveMut = useMutation({
+    mutationFn: () => cmsApi.saveQuestion(draft),
+    onMutate: () => setStatusMsg(null),
+    onSuccess: (saved) => {
+      loadQuestionIntoEditor(saved);
+      setStatusMsg({ kind: "ok", text: t("admin.saveSuccess") });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+    },
+    onError: (err) => setStatusMsg({ kind: "err", text: errorMessage(err, t("admin.saveError")) }),
+  });
+
+  const submitReviewMut = useMutation({
+    mutationFn: () => cmsApi.submitForReview(draft.id!),
+    onMutate: () => setStatusMsg(null),
+    onSuccess: (updated) => {
+      loadQuestionIntoEditor(updated);
+      setStatusMsg({ kind: "ok", text: tc("submitReviewSuccess") });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+    },
+    onError: (err) =>
+      setStatusMsg({ kind: "err", text: errorMessage(err, tc("submitReviewError")) }),
+  });
+
+  const reviewMut = useMutation({
+    mutationFn: (decision: "APPROVED" | "CHANGES_REQUESTED") =>
+      cmsApi.reviewQuestion(draft.id!, {
+        decision,
+        checklist,
+        notes: reviewNotes,
+        ...(isSameAuthor && isAdmin && decision === "APPROVED"
+          ? { selfApprovalReason: overrideReason.trim() }
+          : {}),
+      }),
+    onMutate: () => setStatusMsg(null),
+    onSuccess: (updated) => {
+      loadQuestionIntoEditor(updated);
+      setStatusMsg({
+        kind: "ok",
+        text:
+          updated.review?.decision === "APPROVED"
+            ? tc("reviewApproveSuccess")
+            : tc("reviewChangesSuccess"),
+      });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+    },
+    onError: (err) => setStatusMsg({ kind: "err", text: errorMessage(err, tc("reviewError")) }),
+  });
+
+  const publishMut = useMutation({
+    mutationFn: () => cmsApi.publishQuestion(draft.id!),
+    onMutate: () => setStatusMsg(null),
+    onSuccess: (pub) => {
+      loadQuestionIntoEditor(pub);
+      setStatusMsg({ kind: "ok", text: tc("publishReviewedSuccess") });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+    },
+    onError: (err) =>
+      setStatusMsg({ kind: "err", text: errorMessage(err, tc("publishReviewedError")) }),
+  });
+
+  const createFbMut = useMutation({
+    mutationFn: () =>
+      cmsApi.createFeedback({
+        questionCode: newFbCode,
+        locale: newFbLocale,
+        message: newFbMessage,
+      }),
+    onMutate: () => setFbMsg(null),
+    onSuccess: () => {
+      setNewFbCode("");
+      setNewFbMessage("");
+      setFbMsg({ kind: "ok", text: tc("feedbackCreateSuccess") });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+    },
+    onError: (err) => setFbMsg({ kind: "err", text: errorMessage(err, tc("feedbackCreateError")) }),
+  });
+
+  const triageMut = useMutation({
+    mutationFn: (vars: { id: string; status: "OPEN" | "IN_REVIEW" | "RESOLVED" }) =>
+      cmsApi.triageFeedback(vars.id, vars.status, fbNotes[vars.id]),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] }),
+  });
+
+  const editorBusy =
+    saveMut.isPending || submitReviewMut.isPending || reviewMut.isPending || publishMut.isPending;
+
+  const statusBadgeText =
+    currentStatus === "PUBLISHED"
+      ? tc("statusPublished")
+      : currentStatus === "REVIEW"
+        ? review?.decision === "APPROVED"
+          ? tc("statusReviewApproved")
+          : tc("statusReviewPending")
+        : tc("statusDraft");
+
+  const statusBadgeClass =
+    currentStatus === "PUBLISHED"
+      ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
+      : currentStatus === "REVIEW"
+        ? review?.decision === "APPROVED"
+          ? "bg-cyan-500/20 text-cyan-200 border-cyan-400/30"
+          : "bg-amber-500/20 text-amber-200 border-amber-400/30"
+        : "bg-slate-500/20 text-slate-200 border-slate-400/30";
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold text-white">{t("admin.title")}</h1>
-        <p className="mt-1 text-sm text-slate-300">{t("admin.subtitle")}</p>
+    <div className="min-w-0 space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-extrabold text-white sm:text-3xl">{t("admin.title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("admin.subtitle")}</p>
+        </div>
+        <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-200">
+          {tc("persistenceBadge")}
+        </span>
       </div>
+
       {overviewQuery.isError ? (
         <div role="alert" className="text-sm text-rose-300">
-          {t("admin.overviewError")} <button type="button" className="underline" onClick={() => void overviewQuery.refetch()}>{t("admin.retry")}</button>
+          {t("admin.overviewError")}{" "}
+          <button
+            type="button"
+            className="min-h-11 px-2 underline cursor-pointer"
+            onClick={() => void overviewQuery.refetch()}
+          >
+            {t("admin.retry")}
+          </button>
         </div>
       ) : null}
 
@@ -94,6 +301,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
           [
             { id: "editor", label: t("admin.editorTab"), icon: FileEdit },
             { id: "generator", label: t("admin.generatorTab"), icon: FlaskConical },
+            { id: "tts", label: tc("ttsTab"), icon: Volume2 },
             { id: "feedback", label: t("admin.feedbackTab"), icon: MessageSquare },
             { id: "audit", label: t("admin.auditTab"), icon: History },
           ] as const
@@ -108,17 +316,49 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 tab === item.id ? "bg-[#6366F1] text-white" : "bg-[#1E2A55] text-slate-200"
               }`}
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{item.label}</span>
             </button>
           );
         })}
       </div>
 
       {tab === "editor" ? (
-        <fieldset disabled={saveMut.isPending || publishMut.isPending} className="grid min-w-0 gap-6 lg:grid-cols-2">
-          <GalaxyCard className="space-y-4">
-            <div className="grid gap-2 sm:grid-cols-3">
+        <fieldset disabled={editorBusy} className="grid min-w-0 gap-6 lg:grid-cols-2">
+          {/* Authoring Form */}
+          <GalaxyCard className="min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold ${statusBadgeClass}`}>
+                {statusBadgeText}
+              </span>
+              {draft.id ? (
+                <span className="truncate text-xs font-mono text-slate-400">{draft.id}</span>
+              ) : null}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-bold text-slate-300">
+                {tc("codeLabel")}
+                <input
+                  type="text"
+                  value={draft.code}
+                  placeholder={tc("codePlaceholder")}
+                  onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-300">
+                {t("admin.skillLabel")}
+                <input
+                  type="text"
+                  value={draft.skillCode}
+                  onChange={(e) => setDraft((d) => ({ ...d, skillCode: e.target.value }))}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
               <label className="text-xs font-bold text-slate-300">
                 {t("admin.gradeLabel")}
                 <input
@@ -131,11 +371,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 />
               </label>
               <label className="text-xs font-bold text-slate-300">
-                {t("admin.skillLabel")}
+                {tc("difficultyLabel")}
                 <input
-                  type="text"
-                  value={draft.skillCode}
-                  onChange={(e) => setDraft((d) => ({ ...d, skillCode: e.target.value }))}
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={draft.difficulty}
+                  onChange={(e) => setDraft((d) => ({ ...d, difficulty: Number(e.target.value) }))}
                   className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
                 />
               </label>
@@ -172,12 +414,14 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {([
-                ["hintEn", "admin.hintEnLabel"],
-                ["hintId", "admin.hintIdLabel"],
-                ["solutionStepEn", "admin.solutionEnLabel"],
-                ["solutionStepId", "admin.solutionIdLabel"],
-              ] as const).map(([field, label]) => (
+              {(
+                [
+                  ["hintEn", "admin.hintEnLabel"],
+                  ["hintId", "admin.hintIdLabel"],
+                  ["solutionStepEn", "admin.solutionEnLabel"],
+                  ["solutionStepId", "admin.solutionIdLabel"],
+                ] as const
+              ).map(([field, label]) => (
                 <label key={field} className="text-xs font-bold text-slate-300">
                   {t(label)}
                   <textarea
@@ -190,20 +434,53 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               ))}
             </div>
 
+            {!isSavedAndClean ? (
+              <p className="text-xs font-semibold text-amber-200">{tc("unsavedHint")}</p>
+            ) : null}
+
             <div className="flex flex-wrap gap-2">
-              <GalaxyButton variant="secondary" onClick={() => { if (window.confirm(t("admin.discardDraft"))) { setDraft({ ...initialDraft }); setStatusMsg(null); } }}>
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => {
+                  if (window.confirm(t("admin.discardDraft"))) {
+                    setDraft({ ...initialDraft });
+                    setSavedSnapshot(null);
+                    setChecklist(emptyChecklist);
+                    setReviewNotes("");
+                    setOverrideReason("");
+                    setStatusMsg(null);
+                  }
+                }}
+              >
                 {t("admin.newDraft")}
               </GalaxyButton>
-              <GalaxyButton variant="secondary" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => saveMut.mutate()}
+                disabled={saveMut.isPending}
+              >
                 {t("admin.saveDraftBtn")}
               </GalaxyButton>
-              <GalaxyButton onClick={() => publishMut.mutate()} disabled={publishMut.isPending}>
-                <CheckCircle2 className="h-4 w-4 mr-1.5" /> {t("admin.publishBtn")}
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => submitReviewMut.mutate()}
+                disabled={!canSubmitForReview || submitReviewMut.isPending}
+              >
+                <ClipboardCheck className="mr-1.5 h-4 w-4" />
+                {tc("submitReviewBtn")}
+              </GalaxyButton>
+              <GalaxyButton
+                onClick={() => publishMut.mutate()}
+                disabled={!canPublish || publishMut.isPending}
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                {tc("publishReviewedBtn")}
               </GalaxyButton>
             </div>
 
             {statusMsg ? (
               <p
+                role={statusMsg.kind === "err" ? "alert" : "status"}
                 className={`text-sm font-bold ${
                   statusMsg.kind === "ok" ? "text-emerald-300" : "text-rose-300"
                 }`}
@@ -213,36 +490,264 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
             ) : null}
           </GalaxyCard>
 
-          {/* Live Side-by-Side Preview */}
-          <GalaxyCard className="space-y-4">
-            <h2 className="text-lg font-extrabold text-white">{t("admin.previewTitle")}</h2>
-            <div className="rounded-2xl border border-cyan-400/25 bg-[#0B1026] p-4 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-cyan-300">EN</span>
-              <p className="text-sm font-semibold text-white">{draft.stemEn}</p>
-            </div>
-            <div className="rounded-2xl border border-amber-400/25 bg-[#0B1026] p-4 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-amber-300">ID</span>
-              <p className="text-sm font-semibold text-white">{draft.stemId}</p>
-            </div>
-            <div className="space-y-2 pt-2">
-              {(overview?.questions ?? []).map((q) => (
-                <div
-                  key={q.id}
-                  className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs"
-                >
-                  <span className="font-bold text-white">
-                    {q.code} (G{q.grade})
+          {/* Right column: Preview, Structural Validation, Editorial Review, Saved List */}
+          <div className="min-w-0 space-y-6">
+            {/* Live Preview */}
+            <GalaxyCard className="min-w-0 space-y-3">
+              <h2 className="text-lg font-extrabold text-white">{t("admin.previewTitle")}</h2>
+              <div className="space-y-1 rounded-2xl border border-cyan-400/25 bg-[#0B1026] p-4">
+                <span className="text-[11px] font-bold uppercase text-cyan-300">EN</span>
+                <p className="text-sm font-semibold text-white break-words">{draft.stemEn}</p>
+              </div>
+              <div className="space-y-1 rounded-2xl border border-amber-400/25 bg-[#0B1026] p-4">
+                <span className="text-[11px] font-bold uppercase text-amber-300">ID</span>
+                <p className="text-sm font-semibold text-white break-words">{draft.stemId}</p>
+              </div>
+            </GalaxyCard>
+
+            {/* Honest Structural Validation Panel */}
+            <GalaxyCard className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-extrabold text-white">{tc("validationTitle")}</h2>
+                {validation ? (
+                  <span className="text-xs font-bold text-slate-300">
+                    {tc("validationSummary", {
+                      errors: validation.errorCount,
+                      warnings: validation.warningCount,
+                    })}
                   </span>
-                  <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
-                    {q.status}
-                  </span>
-                  <button type="button" className="min-h-11 px-3 font-bold text-cyan-300" onClick={() => { if (window.confirm(t("admin.discardDraft"))) { setDraft(q); setStatusMsg(null); } }}>
-                    {t("admin.openQuestion")}
-                  </button>
+                ) : null}
+              </div>
+              <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-100">
+                {tc("validationSubtitle")}
+              </div>
+              {validation ? (
+                <>
+                  <p
+                    className={`text-xs font-bold ${
+                      validation.structuralValid ? "text-emerald-300" : "text-rose-300"
+                    }`}
+                  >
+                    {validation.structuralValid ? tc("validationValid") : tc("validationBlocked")}
+                  </p>
+                  <ul className="space-y-1.5 text-xs">
+                    {validation.checks.map((chk) => {
+                      const isErr = !chk.passed && chk.severity === "ERROR";
+                      const isWarn = !chk.passed && chk.severity === "WARNING";
+                      const label = tc(`checks.${chk.code}`, { defaultValue: chk.code });
+                      return (
+                        <li
+                          key={chk.code}
+                          className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-white/5 px-3 py-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-white">{label}</p>
+                            <p className="text-slate-300 break-words">{chk.message}</p>
+                          </div>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 font-bold ${
+                              chk.passed
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : isErr
+                                  ? "bg-rose-500/20 text-rose-300"
+                                  : "bg-amber-500/20 text-amber-200"
+                            }`}
+                          >
+                            {chk.passed ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : isErr ? (
+                              <XCircle className="h-3 w-3" />
+                            ) : isWarn ? (
+                              <AlertTriangle className="h-3 w-3" />
+                            ) : null}
+                            {chk.passed
+                              ? tc("validationPass")
+                              : isErr
+                                ? tc("validationError")
+                                : tc("validationWarning")}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : (
+                <p className="text-xs text-slate-400">{tc("validationEmpty")}</p>
+              )}
+            </GalaxyCard>
+
+            {/* Editorial Review Workflow Panel */}
+            <GalaxyCard className="min-w-0 space-y-3">
+              <h2 className="text-lg font-extrabold text-white">{tc("editorialTitle")}</h2>
+              <div className="flex flex-wrap gap-3 text-xs text-slate-300">
+                {authorId ? <span>{tc("authorMeta", { author: authorId })}</span> : null}
+                {review?.reviewerId ? (
+                  <span>{tc("reviewerMeta", { reviewer: review.reviewerId })}</span>
+                ) : null}
+                {draft.publishedBy ? (
+                  <span>{tc("publishedMeta", { actor: draft.publishedBy })}</span>
+                ) : null}
+              </div>
+
+              {review?.selfApproved ? (
+                <div className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
+                  {tc("selfApprovedBadge")}
                 </div>
-              ))}
-            </div>
-          </GalaxyCard>
+              ) : null}
+
+              {review?.invalidatedByEdit ? (
+                <div className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+                  {tc("invalidatedNotice")}
+                </div>
+              ) : null}
+
+              {review?.decision === "CHANGES_REQUESTED" && review.notes ? (
+                <div className="rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
+                  {tc("changesRequestedNotice", { notes: review.notes })}
+                </div>
+              ) : null}
+
+              {currentStatus === "REVIEW" && draft.id ? (
+                <div className="space-y-3 border-t border-indigo-400/20 pt-3">
+                  <p className="text-xs font-bold text-cyan-200">{tc("checklistTitle")}</p>
+                  <div className="space-y-1.5">
+                    {(
+                      [
+                        ["mathCorrectnessVerified", "checklistMath"],
+                        ["bilingualAccuracyVerified", "checklistBilingual"],
+                        ["gradeAppropriatenessVerified", "checklistGrade"],
+                        ["solutionPedagogyVerified", "checklistPedagogy"],
+                      ] as const
+                    ).map(([field, labelKey]) => (
+                      <label
+                        key={field}
+                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-white/5 px-3 py-2 text-xs text-white"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 shrink-0 accent-indigo-500"
+                          checked={checklist[field]}
+                          onChange={(e) =>
+                            setChecklist((prev) => ({ ...prev, [field]: e.target.checked }))
+                          }
+                        />
+                        <span>{tc(labelKey)}</span>
+                      </label>
+                    ))}
+                  </div>
+
+                  <label className="block text-xs font-bold text-slate-300">
+                    {tc("reviewNotesLabel")}
+                    <textarea
+                      rows={2}
+                      value={reviewNotes}
+                      placeholder={tc("reviewNotesPlaceholder")}
+                      onChange={(e) => setReviewNotes(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 text-sm text-white"
+                    />
+                  </label>
+
+                  {isSameAuthor ? (
+                    isAdmin ? (
+                      <div className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-500/10 p-3">
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
+                          <ShieldAlert className="h-4 w-4 shrink-0" />
+                          <span>{tc("adminOverrideHint")}</span>
+                        </div>
+                        <label className="block text-xs font-bold text-amber-100">
+                          {tc("adminOverrideLabel")}
+                          <input
+                            type="text"
+                            value={overrideReason}
+                            placeholder={tc("adminOverridePlaceholder")}
+                            onChange={(e) => setOverrideReason(e.target.value)}
+                            className="mt-1 min-h-11 w-full rounded-xl border border-amber-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                          />
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 text-xs font-semibold text-rose-100">
+                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{tc("selfReviewBlocked")}</span>
+                      </div>
+                    )
+                  ) : null}
+
+                  <div className="flex flex-wrap gap-2">
+                    <GalaxyButton
+                      onClick={() => reviewMut.mutate("APPROVED")}
+                      disabled={
+                        !isSavedAndClean ||
+                        !allChecklistChecked ||
+                        approveBlockedBySoD ||
+                        reviewMut.isPending
+                      }
+                    >
+                      <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                      {tc("approveReviewBtn")}
+                    </GalaxyButton>
+                    <GalaxyButton
+                      variant="secondary"
+                      onClick={() => reviewMut.mutate("CHANGES_REQUESTED")}
+                      disabled={!isSavedAndClean || reviewNotes.trim() === "" || reviewMut.isPending}
+                    >
+                      {tc("requestChangesBtn")}
+                    </GalaxyButton>
+                  </div>
+                </div>
+              ) : null}
+            </GalaxyCard>
+
+            {/* Saved Questions List */}
+            <GalaxyCard className="min-w-0 space-y-2">
+              <h2 className="text-sm font-extrabold uppercase tracking-wide text-slate-300">
+                {tc("questionsListTitle")}
+              </h2>
+              <div className="space-y-2">
+                {(overview?.questions ?? []).map((q) => (
+                  <div
+                    key={q.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-white break-all">
+                        {q.code} (G{q.grade})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {q.review?.decision === "APPROVED" && q.status === "REVIEW" ? (
+                        <span className="rounded bg-cyan-500/20 px-2 py-0.5 font-bold text-cyan-200">
+                          {tc("reviewApprovedChip")}
+                        </span>
+                      ) : q.status === "REVIEW" ? (
+                        <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200">
+                          {tc("reviewPendingChip")}
+                        </span>
+                      ) : q.review?.decision === "CHANGES_REQUESTED" ? (
+                        <span className="rounded bg-rose-500/20 px-2 py-0.5 font-bold text-rose-200">
+                          {tc("reviewChangesChip")}
+                        </span>
+                      ) : null}
+                      <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
+                        {q.status}
+                      </span>
+                      <button
+                        type="button"
+                        className="min-h-11 px-3 font-bold text-cyan-300 cursor-pointer"
+                        onClick={() => {
+                          if (window.confirm(t("admin.discardDraft"))) {
+                            loadQuestionIntoEditor(q);
+                          }
+                        }}
+                      >
+                        {t("admin.openQuestion")}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </GalaxyCard>
+          </div>
         </fieldset>
       ) : null}
 
@@ -275,11 +780,11 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
           </div>
           {previewQuery.data ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl bg-[#0B1026] p-4 space-y-1">
+              <div className="space-y-1 rounded-2xl bg-[#0B1026] p-4">
                 <p className="text-xs font-bold text-cyan-300">EN</p>
                 <p className="text-sm font-semibold text-white">{previewQuery.data.en.stem}</p>
               </div>
-              <div className="rounded-2xl bg-[#0B1026] p-4 space-y-1">
+              <div className="space-y-1 rounded-2xl bg-[#0B1026] p-4">
                 <p className="text-xs font-bold text-amber-300">ID</p>
                 <p className="text-sm font-semibold text-white">{previewQuery.data.id.stem}</p>
               </div>
@@ -287,53 +792,341 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
           ) : null}
           {previewQuery.isError ? (
             <div role="alert" className="text-sm text-rose-300">
-              {t("admin.previewError")} <button type="button" className="underline" onClick={() => void previewQuery.refetch()}>{t("admin.retry")}</button>
+              {t("admin.previewError")}{" "}
+              <button
+                type="button"
+                className="min-h-11 px-2 underline cursor-pointer"
+                onClick={() => void previewQuery.refetch()}
+              >
+                {t("admin.retry")}
+              </button>
             </div>
           ) : null}
         </GalaxyCard>
       ) : null}
 
-      {tab === "feedback" ? (
-        <div className="space-y-3">
-          {triageMut.isError ? <p role="alert" className="text-sm text-rose-300">{t("admin.triageError")}</p> : null}
-          {(overview?.feedback ?? []).map((fb) => (
-            <GalaxyCard key={fb.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-white">
-                  {fb.questionCode} ({fb.locale.toUpperCase()}) — {fb.status}
+      {tab === "tts" ? (
+        <div className="min-w-0 space-y-6">
+          <GalaxyCard className="min-w-0 space-y-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-white">{tc("ttsTitle")}</h2>
+              <p className="mt-1 text-xs text-slate-300">{tc("ttsSubtitle")}</p>
+            </div>
+
+            {ttsMetricsQuery.isLoading ? (
+              <p className="text-sm text-slate-300">{tc("ttsStatusLoading")}</p>
+            ) : null}
+            {ttsMetricsQuery.isError ? (
+              <p role="alert" className="text-sm text-rose-300">
+                {tc("ttsStatusError")}
+              </p>
+            ) : null}
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-amber-400/30 bg-[#0B1026] p-3">
+                <p className="text-[11px] font-bold uppercase text-slate-400">
+                  {tc("ttsProviderLabel")}
                 </p>
-                <p className="text-sm text-slate-300">{fb.message}</p>
+                <p className="mt-1 text-sm font-bold text-amber-200">
+                  {ttsMetricsQuery.data?.providerConfigured
+                    ? tc("ttsConfigured")
+                    : tc("ttsNotConfigured")}
+                </p>
               </div>
-              {fb.status !== "RESOLVED" ? (
-                <GalaxyButton onClick={() => triageMut.mutate(fb.id)} disabled={triageMut.isPending}>
-                  {t("admin.resolveBtn")}
+              <div className="rounded-xl border border-amber-400/30 bg-[#0B1026] p-3">
+                <p className="text-[11px] font-bold uppercase text-slate-400">
+                  {tc("ttsCdnLabel")}
+                </p>
+                <p className="mt-1 text-sm font-bold text-amber-200">
+                  {ttsMetricsQuery.data?.cdnUploadConfigured
+                    ? tc("ttsConfigured")
+                    : tc("ttsNotConfigured")}
+                </p>
+              </div>
+              <div className="rounded-xl border border-cyan-400/30 bg-[#0B1026] p-3">
+                <p className="text-[11px] font-bold uppercase text-slate-400">
+                  {tc("ttsPlaybackLabel")}
+                </p>
+                <p className="mt-1 text-sm font-bold text-cyan-200">
+                  {ttsMetricsQuery.data?.audioAvailable
+                    ? tc("ttsNeuralPlayback")
+                    : tc("ttsFallbackPlayback")}
+                </p>
+              </div>
+              <div className="rounded-xl border border-indigo-400/30 bg-[#0B1026] p-3">
+                <p className="text-[11px] font-bold uppercase text-slate-400">
+                  {tc("ttsCacheScopeLabel")}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-slate-200">
+                  {ttsMetricsQuery.data?.durableStorage
+                    ? tc("ttsCacheExternal")
+                    : tc("ttsCacheMemoryOnly")}
+                </p>
+              </div>
+            </div>
+
+            {ttsMetricsQuery.data ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-white/5 p-3">
+                  <p className="text-[11px] text-slate-400">{tc("ttsMetricsRequests")}</p>
+                  <p className="text-lg font-extrabold text-white">
+                    {ttsMetricsQuery.data.totalRequests}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white/5 p-3">
+                  <p className="text-[11px] text-slate-400">{tc("ttsMetricsHits")}</p>
+                  <p className="text-lg font-extrabold text-white">
+                    {ttsMetricsQuery.data.cacheHits}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white/5 p-3">
+                  <p className="text-[11px] text-slate-400">{tc("ttsMetricsRate")}</p>
+                  <p className="text-lg font-extrabold text-white">
+                    {ttsMetricsQuery.data.hitRatePct.toFixed(1)}%
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white/5 p-3">
+                  <p className="text-[11px] text-slate-400">{tc("ttsMetricsObjects")}</p>
+                  <p className="text-lg font-extrabold text-white">
+                    {ttsMetricsQuery.data.cachedObjects}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </GalaxyCard>
+
+          <GalaxyCard className="min-w-0 space-y-4">
+            <h3 className="text-base font-extrabold text-white">{tc("ttsPreviewTitle")}</h3>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-0 flex-1 text-xs font-bold text-slate-300">
+                {tc("ttsPreviewInputLabel")}
+                <input
+                  type="text"
+                  value={ttsSampleText}
+                  onChange={(e) => setTtsSampleText(e.target.value)}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-300">
+                {tc("ttsPreviewLocaleLabel")}
+                <select
+                  value={ttsSampleLocale}
+                  onChange={(e) => setTtsSampleLocale(e.target.value === "id" ? "id" : "en")}
+                  className="mt-1 block min-h-11 rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                >
+                  <option value="en">EN</option>
+                  <option value="id">ID</option>
+                </select>
+              </label>
+              <GalaxyButton
+                onClick={() => ttsSynthMut.mutate()}
+                disabled={ttsSynthMut.isPending || ttsSampleText.trim() === ""}
+              >
+                {tc("ttsPreviewRunBtn")}
+              </GalaxyButton>
+            </div>
+
+            {ttsSynthMut.isError ? (
+              <p role="alert" className="text-sm text-rose-300">
+                {tc("ttsPreviewError")}
+              </p>
+            ) : null}
+
+            {ttsSynthMut.data ? (
+              <div className="grid gap-3 rounded-2xl border border-indigo-400/25 bg-[#0B1026] p-4 text-xs sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <p className="font-bold text-cyan-300">{tc("ttsVerbalizedLabel")}</p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    {ttsSynthMut.data.verbalized}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-bold text-slate-400">{tc("ttsAudioUrlLabel")}</p>
+                  <p className="mt-0.5 text-amber-200 break-all">
+                    {ttsSynthMut.data.audioAvailable && ttsSynthMut.data.audioUrl
+                      ? ttsSynthMut.data.audioUrl
+                      : tc("ttsNoAudioUrl")}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-bold text-slate-400">{tc("ttsCacheStatusLabel")}</p>
+                  <p className="mt-0.5 text-white">
+                    {ttsSynthMut.data.cacheHit ? tc("ttsCacheHit") : tc("ttsCacheMiss")} •{" "}
+                    {tc("ttsCacheControlLabel")}: {ttsSynthMut.data.cacheControl}
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="font-bold text-slate-400">{tc("ttsHashLabel")}</p>
+                  <p className="mt-0.5 font-mono text-slate-300 break-all">
+                    {ttsSynthMut.data.hash}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </GalaxyCard>
+        </div>
+      ) : null}
+
+      {tab === "feedback" ? (
+        <div className="space-y-4">
+          <GalaxyCard className="space-y-3">
+            <h2 className="text-base font-extrabold text-white">{tc("feedbackNewTitle")}</h2>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <label className="text-xs font-bold text-slate-300 sm:col-span-2">
+                {tc("feedbackCodeLabel")}
+                <input
+                  type="text"
+                  value={newFbCode}
+                  onChange={(e) => setNewFbCode(e.target.value)}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-300">
+                {tc("feedbackLocaleLabel")}
+                <select
+                  value={newFbLocale}
+                  onChange={(e) => setNewFbLocale(e.target.value === "id" ? "id" : "en")}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                >
+                  <option value="en">EN</option>
+                  <option value="id">ID</option>
+                </select>
+              </label>
+              <div className="flex items-end">
+                <GalaxyButton
+                  variant="secondary"
+                  onClick={() => createFbMut.mutate()}
+                  disabled={
+                    createFbMut.isPending || newFbCode.trim() === "" || newFbMessage.trim() === ""
+                  }
+                >
+                  {tc("feedbackCreateBtn")}
                 </GalaxyButton>
-              ) : null}
-            </GalaxyCard>
-          ))}
+              </div>
+            </div>
+            <label className="block text-xs font-bold text-slate-300">
+              {tc("feedbackMessageLabel")}
+              <input
+                type="text"
+                value={newFbMessage}
+                onChange={(e) => setNewFbMessage(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+              />
+            </label>
+            {fbMsg ? (
+              <p
+                role={fbMsg.kind === "err" ? "alert" : "status"}
+                className={`text-sm font-bold ${
+                  fbMsg.kind === "ok" ? "text-emerald-300" : "text-rose-300"
+                }`}
+              >
+                {fbMsg.text}
+              </p>
+            ) : null}
+          </GalaxyCard>
+
+          {triageMut.isError ? (
+            <p role="alert" className="text-sm text-rose-300">
+              {t("admin.triageError")}
+            </p>
+          ) : null}
+
+          <div className="space-y-3">
+            {(overview?.feedback ?? []).map((fb) => (
+              <GalaxyCard key={fb.id} className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-white break-words">
+                      {fb.questionCode} ({fb.locale.toUpperCase()}) — {fb.status}
+                    </p>
+                    <p className="text-sm text-slate-300 break-words">{fb.message}</p>
+                    {fb.resolutionNote ? (
+                      <p className="mt-1 text-xs font-semibold text-emerald-300 break-words">
+                        {tc("feedbackNoteLabel", { note: fb.resolutionNote })}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={fbNotes[fb.id] ?? ""}
+                    placeholder={tc("feedbackNotePlaceholder")}
+                    onChange={(e) =>
+                      setFbNotes((prev) => ({ ...prev, [fb.id]: e.target.value }))
+                    }
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                  />
+                  {fb.status !== "IN_REVIEW" ? (
+                    <GalaxyButton
+                      variant="secondary"
+                      onClick={() => triageMut.mutate({ id: fb.id, status: "IN_REVIEW" })}
+                      disabled={triageMut.isPending}
+                    >
+                      {tc("feedbackInReviewBtn")}
+                    </GalaxyButton>
+                  ) : null}
+                  {fb.status !== "RESOLVED" ? (
+                    <GalaxyButton
+                      onClick={() => triageMut.mutate({ id: fb.id, status: "RESOLVED" })}
+                      disabled={triageMut.isPending}
+                    >
+                      {t("admin.resolveBtn")}
+                    </GalaxyButton>
+                  ) : (
+                    <GalaxyButton
+                      variant="secondary"
+                      onClick={() => triageMut.mutate({ id: fb.id, status: "OPEN" })}
+                      disabled={triageMut.isPending}
+                    >
+                      {tc("feedbackReopenBtn")}
+                    </GalaxyButton>
+                  )}
+                </div>
+              </GalaxyCard>
+            ))}
+          </div>
         </div>
       ) : null}
 
       {tab === "audit" ? (
-        <GalaxyCard className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-indigo-400/20 uppercase text-slate-400">
-                <th className="py-2 pr-3">{t("admin.auditColAction")}</th>
-                <th className="py-2 pr-3">{t("admin.auditColActor")}</th>
-                <th className="py-2">{t("admin.auditColSummary")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-indigo-400/10">
-              {(overview?.auditLogs ?? []).map((log) => (
-                <tr key={log.id}>
-                  <td className="py-2 pr-3 font-bold text-cyan-300">{log.action}</td>
-                  <td className="py-2 pr-3 text-slate-300">{log.actorId}</td>
-                  <td className="py-2 text-white">{log.summary}</td>
+        <GalaxyCard className="space-y-3 overflow-x-auto">
+          <p className="text-xs font-semibold text-emerald-200">{tc("auditDurableNote")}</p>
+          {(overview?.auditLogs ?? []).length === 0 ? (
+            <p className="text-sm text-slate-400">{tc("auditEmpty")}</p>
+          ) : (
+            <table className="w-full min-w-[600px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-indigo-400/20 uppercase text-slate-400">
+                  <th className="py-2 pr-3">{tc("auditColTime")}</th>
+                  <th className="py-2 pr-3">{t("admin.auditColAction")}</th>
+                  <th className="py-2 pr-3">{t("admin.auditColActor")}</th>
+                  <th className="py-2 pr-3">{tc("auditColTarget")}</th>
+                  <th className="py-2">{t("admin.auditColSummary")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-indigo-400/10">
+                {(overview?.auditLogs ?? []).map((log) => (
+                  <tr key={log.id}>
+                    <td className="py-2 pr-3 font-mono text-slate-400 whitespace-nowrap">
+                      {log.recordedAt ? new Date(log.recordedAt).toLocaleString(locale) : "—"}
+                    </td>
+                    <td className="py-2 pr-3 font-bold text-cyan-300 whitespace-nowrap">
+                      {log.action}
+                    </td>
+                    <td className="py-2 pr-3 text-slate-300">
+                      {log.actorId}
+                      {log.actorRole ? ` (${log.actorRole})` : ""}
+                    </td>
+                    <td className="py-2 pr-3 font-mono text-slate-400">
+                      {log.targetType}:{log.targetId}
+                    </td>
+                    <td className="py-2 text-white">{log.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </GalaxyCard>
       ) : null}
     </div>

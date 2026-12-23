@@ -14,27 +14,69 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+const (
+	StatusFallbackOnly    = "FALLBACK_ONLY"
+	StatusReady           = "READY"
+	FallbackWebSpeechAPI  = "WEB_SPEECH_API"
+	StorageScopeMemory    = "PROCESS_MEMORY_VERBALIZATION_ONLY"
+	StorageScopeExternal  = "EXTERNAL_CDN"
+	unconfiguredTTSNotice = "External neural TTS synthesis and durable CDN audio upload are not configured. This API only verbalizes math text and caches metadata in ephemeral process memory; clients fall back to browser Web Speech API."
+)
+
+// AudioBackend represents an optional real neural TTS synthesizer and durable
+// CDN uploader. When nil, the service honestly exposes FALLBACK_ONLY status.
+type AudioBackend interface {
+	SynthesizeAndStore(ctx context.Context, locale, voiceID, verbalized, hash string) (audioURL string, err error)
+}
+
 type SynthesizeResult struct {
-	Hash         string `json:"hash"`
-	Locale       string `json:"locale"`
-	VoiceID      string `json:"voiceId"`
-	Verbalized   string `json:"verbalized"`
-	AudioURL     string `json:"audioUrl"`
-	CacheHit     bool   `json:"cacheHit"`
-	CacheControl string `json:"cacheControl"`
-	FallbackMode string `json:"fallbackMode"` // NEURAL_CDN | WEB_SPEECH_API
+	Hash                string `json:"hash"`
+	Locale              string `json:"locale"`
+	VoiceID             string `json:"voiceId"`
+	Verbalized          string `json:"verbalized"`
+	AudioURL            string `json:"audioUrl"`
+	AudioAvailable      bool   `json:"audioAvailable"`
+	Status              string `json:"status"` // FALLBACK_ONLY | READY
+	ProviderConfigured  bool   `json:"providerConfigured"`
+	CDNUploadConfigured bool   `json:"cdnUploadConfigured"`
+	StorageScope        string `json:"storageScope"`
+	FallbackReason      string `json:"fallbackReason,omitempty"`
+	CacheHit            bool   `json:"cacheHit"`
+	CacheControl        string `json:"cacheControl"`
+	FallbackMode        string `json:"fallbackMode"` // WEB_SPEECH_API | NEURAL_CDN
 }
 
 type CacheMetrics struct {
-	TotalRequests int64   `json:"totalRequests"`
-	CacheHits     int64   `json:"cacheHits"`
-	HitRatePct    float64 `json:"hitRatePct"`
-	CachedObjects int     `json:"cachedObjects"`
+	TotalRequests       int64   `json:"totalRequests"`
+	CacheHits           int64   `json:"cacheHits"`
+	HitRatePct          float64 `json:"hitRatePct"`
+	CachedObjects       int     `json:"cachedObjects"`
+	MaxCachedObjects    int     `json:"maxCachedObjects"`
+	CacheScope          string  `json:"cacheScope"`
+	DurableStorage      bool    `json:"durableStorage"`
+	Status              string  `json:"status"`
+	ProviderConfigured  bool    `json:"providerConfigured"`
+	CDNUploadConfigured bool    `json:"cdnUploadConfigured"`
+	AudioAvailable      bool    `json:"audioAvailable"`
+	FallbackMode        string  `json:"fallbackMode"`
+	Notice              string  `json:"notice"`
+}
+
+type CapabilityStatus struct {
+	Status              string `json:"status"`
+	ProviderConfigured  bool   `json:"providerConfigured"`
+	CDNUploadConfigured bool   `json:"cdnUploadConfigured"`
+	AudioAvailable      bool   `json:"audioAvailable"`
+	DurableStorage      bool   `json:"durableStorage"`
+	CacheScope          string `json:"cacheScope"`
+	FallbackMode        string `json:"fallbackMode"`
+	Notice              string `json:"notice"`
 }
 
 type Service struct {
 	mu         sync.Mutex
 	cdnBaseURL string
+	backend    AudioBackend
 	cache      map[string]SynthesizeResult
 	cacheOrder []string
 	totalReq   int64
@@ -43,14 +85,23 @@ type Service struct {
 
 const maxCachedObjects = 1024
 
+// NewService constructs the TTS math-verbalization service. A configured
+// cdnBaseURL string alone does NOT imply live synthesis or CDN upload; until
+// an AudioBackend is attached via SetBackend, the service truthfully reports
+// FALLBACK_ONLY with no AudioURL and no-store cache headers.
 func NewService(cdnBaseURL string) *Service {
-	if cdnBaseURL == "" {
-		cdnBaseURL = "https://cdn.planetlogi.com/tts"
-	}
 	return &Service{
-		cdnBaseURL: strings.TrimRight(cdnBaseURL, "/"),
+		cdnBaseURL: strings.TrimRight(strings.TrimSpace(cdnBaseURL), "/"),
 		cache:      make(map[string]SynthesizeResult),
 	}
+}
+
+func (s *Service) SetBackend(backend AudioBackend) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.backend = backend
+	s.cache = make(map[string]SynthesizeResult)
+	s.cacheOrder = nil
 }
 
 var (
@@ -85,9 +136,6 @@ func VerbalizeMath(text, locale string) string {
 	if locale == "id" {
 		words = map[string]string{"+": "ditambah", "-": "dikurangi", "−": "dikurangi", "×": "dikali", "*": "dikali", "÷": "dibagi", "=": "sama dengan"}
 	}
-	// ASCII hyphens without surrounding spaces are ambiguous with dates and ranges;
-	// preserve them. Use a spaced hyphen or the minus sign for subtraction.
-	// Consume adjacent operators separately, for example 3+4=7.
 	for operatorRe.MatchString(out) {
 		out = operatorRe.ReplaceAllStringFunc(out, func(match string) string {
 			parts := operatorRe.FindStringSubmatch(match)
@@ -143,6 +191,10 @@ func VerbalizeMath(text, locale string) string {
 }
 
 func (s *Service) Synthesize(text, locale string) SynthesizeResult {
+	return s.SynthesizeContext(context.Background(), text, locale)
+}
+
+func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) SynthesizeResult {
 	if locale != "id" {
 		locale = "en"
 	}
@@ -156,31 +208,91 @@ func (s *Service) Synthesize(text, locale string) SynthesizeResult {
 	hash := hex.EncodeToString(sum[:])
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.totalReq++
 	if cached, ok := s.cache[hash]; ok {
 		s.cacheHits++
 		cached.CacheHit = true
+		s.mu.Unlock()
 		return cached
 	}
+	backend := s.backend
+	s.mu.Unlock()
 
 	res := SynthesizeResult{
-		Hash:         hash,
-		Locale:       locale,
-		VoiceID:      voiceID,
-		Verbalized:   verbalized,
-		AudioURL:     fmt.Sprintf("%s/%s/%s.mp3", s.cdnBaseURL, locale, hash),
-		CacheHit:     false,
-		CacheControl: "public, max-age=31536000, immutable",
-		FallbackMode: "WEB_SPEECH_API",
+		Hash:                hash,
+		Locale:              locale,
+		VoiceID:             voiceID,
+		Verbalized:          verbalized,
+		AudioURL:            "",
+		AudioAvailable:      false,
+		Status:              StatusFallbackOnly,
+		ProviderConfigured:  false,
+		CDNUploadConfigured: false,
+		StorageScope:        StorageScopeMemory,
+		FallbackReason:      unconfiguredTTSNotice,
+		CacheHit:            false,
+		CacheControl:        "no-store",
+		FallbackMode:        FallbackWebSpeechAPI,
 	}
-	if len(s.cacheOrder) == maxCachedObjects {
-		delete(s.cache, s.cacheOrder[0])
-		s.cacheOrder = s.cacheOrder[1:]
+
+	if backend != nil {
+		audioURL, err := backend.SynthesizeAndStore(ctx, locale, voiceID, verbalized, hash)
+		if err == nil && strings.TrimSpace(audioURL) != "" {
+			res.AudioURL = strings.TrimSpace(audioURL)
+			res.AudioAvailable = true
+			res.Status = StatusReady
+			res.ProviderConfigured = true
+			res.CDNUploadConfigured = true
+			res.StorageScope = StorageScopeExternal
+			res.FallbackReason = ""
+			res.CacheControl = "public, max-age=31536000, immutable"
+			res.FallbackMode = "NEURAL_CDN"
+		} else {
+			res.ProviderConfigured = true
+			res.CDNUploadConfigured = true
+			res.FallbackReason = "Configured TTS audio backend failed to synthesize/upload audio; falling back to browser Web Speech API."
+			// Do not cache transient backend failures.
+			return res
+		}
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, exists := s.cache[hash]; !exists {
+		if len(s.cacheOrder) == maxCachedObjects {
+			delete(s.cache, s.cacheOrder[0])
+			s.cacheOrder = s.cacheOrder[1:]
+		}
+		s.cacheOrder = append(s.cacheOrder, hash)
 	}
 	s.cache[hash] = res
-	s.cacheOrder = append(s.cacheOrder, hash)
 	return res
+}
+
+func (s *Service) Status() CapabilityStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	configured := s.backend != nil
+	status := StatusFallbackOnly
+	scope := StorageScopeMemory
+	fallbackMode := FallbackWebSpeechAPI
+	notice := unconfiguredTTSNotice
+	if configured {
+		status = StatusReady
+		scope = StorageScopeExternal
+		fallbackMode = "NEURAL_CDN"
+		notice = "External TTS audio backend is attached."
+	}
+	return CapabilityStatus{
+		Status:              status,
+		ProviderConfigured:  configured,
+		CDNUploadConfigured: configured,
+		AudioAvailable:      configured,
+		DurableStorage:      configured,
+		CacheScope:          scope,
+		FallbackMode:        fallbackMode,
+		Notice:              notice,
+	}
 }
 
 func (s *Service) Metrics() CacheMetrics {
@@ -190,11 +302,31 @@ func (s *Service) Metrics() CacheMetrics {
 	if s.totalReq > 0 {
 		rate = (float64(s.cacheHits) / float64(s.totalReq)) * 100.0
 	}
+	configured := s.backend != nil
+	status := StatusFallbackOnly
+	scope := StorageScopeMemory
+	fallbackMode := FallbackWebSpeechAPI
+	notice := unconfiguredTTSNotice
+	if configured {
+		status = StatusReady
+		scope = StorageScopeExternal
+		fallbackMode = "NEURAL_CDN"
+		notice = "External TTS audio backend is attached."
+	}
 	return CacheMetrics{
-		TotalRequests: s.totalReq,
-		CacheHits:     s.cacheHits,
-		HitRatePct:    rate,
-		CachedObjects: len(s.cache),
+		TotalRequests:       s.totalReq,
+		CacheHits:           s.cacheHits,
+		HitRatePct:          rate,
+		CachedObjects:       len(s.cache),
+		MaxCachedObjects:    maxCachedObjects,
+		CacheScope:          scope,
+		DurableStorage:      configured,
+		Status:              status,
+		ProviderConfigured:  configured,
+		CDNUploadConfigured: configured,
+		AudioAvailable:      configured,
+		FallbackMode:        fallbackMode,
+		Notice:              notice,
 	}
 }
 
@@ -211,9 +343,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		OperationID: "tts-synthesize",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/tts/synthesize",
-		Summary:     "Synthesize child-friendly EN/ID neural TTS with SHA-256 CDN caching & math verbalization",
+		Summary:     "Verbalize EN/ID math text with SHA-256 process-memory metadata cache and Web Speech API fallback (no fake CDN audio URL when unconfigured)",
 		Tags:        []string{"TTS"},
-	}, func(_ context.Context, in *struct {
+	}, func(ctx context.Context, in *struct {
 		Body struct {
 			Text   string `json:"text" minLength:"1" maxLength:"1000"`
 			Locale string `json:"locale" default:"en"`
@@ -222,7 +354,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		CacheControl string `header:"Cache-Control"`
 		Body         SynthesizeResult
 	}, error) {
-		res := h.svc.Synthesize(in.Body.Text, in.Body.Locale)
+		res := h.svc.SynthesizeContext(ctx, in.Body.Text, in.Body.Locale)
 		return &struct {
 			CacheControl string `header:"Cache-Control"`
 			Body         SynthesizeResult
@@ -236,9 +368,19 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		OperationID: "tts-metrics",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/tts/metrics",
-		Summary:     "Inspect TTS CDN content-hash cache hit rate",
+		Summary:     "Inspect TTS verbalization process-memory cache metrics and honest provider/CDN capability status",
 		Tags:        []string{"TTS"},
 	}, func(_ context.Context, _ *struct{}) (*struct{ Body CacheMetrics }, error) {
 		return &struct{ Body CacheMetrics }{Body: h.svc.Metrics()}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "tts-status",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/tts/status",
+		Summary:     "Inspect honest TTS synthesis, CDN upload, durable storage, and fallback status",
+		Tags:        []string{"TTS"},
+	}, func(_ context.Context, _ *struct{}) (*struct{ Body CapabilityStatus }, error) {
+		return &struct{ Body CapabilityStatus }{Body: h.svc.Status()}, nil
 	})
 }
