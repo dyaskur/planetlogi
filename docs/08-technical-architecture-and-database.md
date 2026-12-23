@@ -173,6 +173,66 @@ Managed via timestamped **`goose` SQL migrations** with type-safe Go queries gen
   3. **Redis Pub/Sub for Cross-Node Real-Time**: SSE and WebSocket events (live SP feed, Star Duel invites, notification bell) MUST fan out via **Redis Pub/Sub** so students connected to `VPS-2` receive events triggered on `VPS-1`.
   4. **Distributed-Safe Workers & Graceful Shutdown**: `asynq` workers rely on Redis distributed locks (safe to run across multiple VPS nodes without duplicate job execution), and both `server` and `worker` binaries handle `SIGINT`/`SIGTERM` cleanly to drain in-flight requests before container exit.
 
+### Observability, Metrics Protection & Privacy-Aware Logging
+*(Note: there is no separate `docs/08-architecture-deployment-and-ci.md`; deployment observability topology and privacy boundaries are documented here.)*
+
+#### Scrape Topology & Target Availability
+The production compose file (`docker/docker-compose.prod.yml`) runs a single-VPS topology (`postgres`, `redis`, `api`, `worker`, and profiled `seed`), binding the API port strictly to host loopback (`127.0.0.1:18080:8080`). Monitoring is attached via the companion overlay `docker/monitoring/docker-compose.monitoring.yml` on the shared Docker bridge network (binding Prometheus `127.0.0.1:9090:9090` and Grafana `127.0.0.1:3000:3000` loopback-only):
+
+```bash
+docker compose --env-file .env.prod \
+  -f docker/docker-compose.prod.yml \
+  -f docker/monitoring/docker-compose.monitoring.yml \
+  up -d
+```
+
+| Target | Availability | Scrape / Probe Mechanism | Notes |
+|---|---|---|---|
+| `api:8080` (`job="planetlogi-api"`) | **Available** | `GET /metrics` (or `127.0.0.1:18080/metrics` from host) | Protected by `observability.ProtectMetrics` |
+| `worker` | **Not scraped** | None yet | `asynq` worker binary exposes no HTTP `/metrics` server |
+| `postgres` | **Not scraped** | Probed indirectly via `GET /readyz` | No `postgres_exporter` deployed yet |
+| `redis` | **Not scraped** | Probed indirectly via `GET /readyz` | No `redis_exporter` deployed yet |
+| `api-node-1:8080`, `api-node-2:8080` | **Planned only** | Future Multi-VPS HA over private VPC/VPN | Not present in `docker/docker-compose.prod.yml` |
+
+#### Exposed Metrics & Alert Rules (`docker/monitoring/alerts.yml`)
+- `planetlogi_http_requests_total` (counter) — total HTTP requests observed (first final `WriteHeader` status; interim 1xx codes ignored; panics recorded as 500 when headers were not yet committed; timeouts recorded as 504 when headers were not yet committed).
+- `planetlogi_http_errors_total` (counter) — total HTTP 5xx responses.
+- `planetlogi_http_responses_total{status_class="2xx|3xx|4xx|5xx"}` (counter; `other` emitted only when non-zero).
+- `planetlogi_http_panics_total` (counter) — deduplicated per-request recovered/observed panics (`http.ErrAbortHandler` excluded).
+- `planetlogi_http_timeouts_total` (counter) — deduplicated per-request server deadline expirations (`504`).
+- `planetlogi_http_request_duration_seconds` (histogram: buckets `0.005..30`, `+Inf`, `_sum`, `_count`).
+- `planetlogi_uptime_seconds` (gauge) — process uptime in seconds.
+
+Alert rules in `docker/monitoring/alerts.yml` (`planetlogi-api-alerts`) monitor: `PlanetLogiAPIDown`, `PlanetLogiHigh5xxErrorRate`, `PlanetLogiHighLatencyP95`, `PlanetLogiHTTPPanicsDetected`, `PlanetLogiHTTPTimeoutsSpike`, and `PlanetLogiAPIRestarted`.
+
+#### Defense-in-Depth `/metrics` Protection
+`GET /metrics` is guarded across four layers:
+1. **Network / Host Binding**: `docker/docker-compose.prod.yml` binds API to `127.0.0.1:18080:8080`; Prometheus scrapes `api:8080` over the private Docker bridge network.
+2. **Reverse Proxy Policy**: Public reverse proxies (Cloudflare/Caddy/Nginx/Traefik) must block or deny external access to `/metrics`.
+3. **Application Proxy-Header Rejection (`observability.ProtectMetrics`)**: When `METRICS_BEARER_TOKEN` is unset, any request containing any `X-Forwarded-*`, `Forwarded`, `Via`, `X-Real-IP`, `True-Client-IP`, or `CF-Connecting-IP` header (even empty) is rejected with `403 Forbidden`, preventing accidental exposure even if the reverse proxy connects over loopback or Docker bridge.
+4. **CIDR Allowlist & Optional Bearer Auth**:
+   - In `APP_ENV=production` without `METRICS_BEARER_TOKEN`, peer IPs must match private/loopback ranges (`127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`).
+   - Optional `METRICS_BEARER_TOKEN` enforces constant-time `Authorization: Bearer <token>` validation (`401 Unauthorized` with `WWW-Authenticate` on failure).
+   - Optional `METRICS_ALLOWED_CIDRS` (comma-separated IPs/CIDRs) restricts peer IPs even when Bearer auth succeeds; any malformed entry fails closed with `403 Forbidden`.
+   - Every `/metrics` response sets `Cache-Control: no-store`.
+
+#### Logging & PII Scrubbing Audit (Defense-in-Depth — Not Zero-Leakage)
+`observability.ScrubPII` and `observability.ScrubbingHandler` apply **best-effort defense-in-depth scrubbing** for common credentials, tokens, cookies, emails (plain and URL-encoded `%40`), and Indonesian/international phone numbers (local `08xx`, `+62`, `(+62)`, `62`, `0062`, `%2B62`, `(021)`, `021-`, and international `+1`/`+44`/`+65`/`+61` formats) while excluding ISO dates/timestamps, UUIDs, and IPv4 addresses.
+
+**Audited & Scrubbed Surfaces**:
+- HTTP access logs (`observability.RequestLogger`) — emits `request_id`, `method`, scrubbed `r.URL.Path`, `route`, `status`, `duration_ms`, and `bytes`; never logs query strings (`r.URL.RawQuery`/`RequestURI`), `Cookie`, `Authorization`, or request bodies.
+- Panic recovery logs (`observability.Recoverer` and late post-timeout panics in `observability.TimeoutMiddleware`) — scrubs panic message and stack trace; writes generic `{"detail":"internal server error"}` to clients.
+- Timeout warnings (`observability.TimeoutMiddleware`) and `/readyz` dependency failure warnings (`server.go`).
+- Production `slog.Default()` — when `APP_ENV=production`, `server.New` wraps the default logger with `observability.ScrubbingHandler`, covering module-level `slog.ErrorContext`/`slog.WarnContext` calls in `academy`, `profile`, `astroquiz`, and `assignments`.
+- Sensitive `slog` keys (case-insensitive, `-`/`_` ignored) such as `email`, `phone`, `whatsapp`, `cookie`, `set_cookie`, `pl_access`, `pl_refresh`, `authorization`, `token`, `password`, `secret`, `otp`, `dev_code`, `dsn`, `full_name`, `first_name`, `last_name`, `birthday`, `nik`, `ssn`, `address`, and `identifier` are replaced with fixed redaction tokens regardless of value shape.
+
+**Explicit Remaining Boundaries**:
+- **Pre-`server.New` startup logs** in `apps/api/cmd/server/main.go`, `apps/api/cmd/worker/main.go`, `apps/api/cmd/seed/main.go`, and `apps/api/cmd/openapi/main.go` use raw `slog.NewJSONHandler` directly (outside the owned scope of this change).
+- **Non-production `slog.Default()`** is intentionally left unwrapped in `server.New` so parallel tests do not mutate global logger state.
+- **No external error-reporting SDK (e.g. Sentry)** is currently wired in the backend or frontend.
+- **External infrastructure logs** (Cloudflare, reverse proxies, Docker daemon stdout logs, PostgreSQL, Redis) are outside the Go API's scrubbing handler.
+- **Unstructured free-text PII** (such as arbitrary human names, addresses, or novel secret formats placed inside non-sensitive keys or error strings) is not reliably detected by regex-based scrubbing.
+
 ### Enterprise Scale-Up Path (Phase 5+ / School B2B Data Residency)
 - Because `apps/api` and `worker` are stateless multi-stage **distroless Go Docker images (~20 MB)** using standard PostgreSQL + Redis + S3-compatible R2, migrating to **GCP Jakarta (`asia-southeast2` — Cloud Run + Cloud SQL + Memorystore)** or **AWS Jakarta (`ap-southeast-3` — ECS Fargate + RDS + ElastiCache)** for strict Indonesia data residency requires **zero application code changes**.
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -28,11 +29,15 @@ type ModuleRegistrar func(router chi.Router, api huma.API)
 
 // Dependencies groups stateless infrastructure dependencies injected into the HTTP server.
 type Dependencies struct {
-	Config     config.Config
-	Logger     *slog.Logger
-	DBChecker  ReadinessChecker
-	RedisCheck ReadinessChecker
-	Registrars []ModuleRegistrar
+	Config              config.Config
+	Logger              *slog.Logger
+	Metrics             *observability.Metrics
+	RequestTimeout      time.Duration
+	MetricsBearerToken  string
+	MetricsAllowedCIDRs []string
+	DBChecker           ReadinessChecker
+	RedisCheck          ReadinessChecker
+	Registrars          []ModuleRegistrar
 }
 
 // App wraps both the Chi router and the Huma OpenAPI 3.1 API instance.
@@ -45,12 +50,36 @@ type App struct {
 func New(deps Dependencies) *App {
 	r := chi.NewRouter()
 
-	metrics := observability.NewMetrics()
+	logger := observability.NewScrubbingLogger(deps.Logger)
+	if strings.EqualFold(deps.Config.AppEnv, "production") {
+		slog.SetDefault(logger)
+	}
+
+	metrics := deps.Metrics
+	if metrics == nil {
+		metrics = observability.NewMetrics()
+	}
+
+	timeout := deps.RequestTimeout
+	if timeout <= 0 {
+		timeout = 30 * time.Second
+	}
+
+	metricsToken := deps.MetricsBearerToken
+	if metricsToken == "" {
+		metricsToken = os.Getenv("METRICS_BEARER_TOKEN")
+	}
+	metricsCIDRs := deps.MetricsAllowedCIDRs
+	if len(metricsCIDRs) == 0 {
+		metricsCIDRs = observability.ParseCIDRList(os.Getenv("METRICS_ALLOWED_CIDRS"))
+	}
+
 	r.Use(middleware.RequestID)
-	r.Use(middleware.Recoverer)
-	r.Use(requestTimeoutMiddleware(30 * time.Second))
-	r.Use(securityHeadersMiddleware)
 	r.Use(metrics.Middleware)
+	r.Use(observability.RequestLogger(logger))
+	r.Use(securityHeadersMiddleware)
+	r.Use(observability.TimeoutMiddleware(timeout, isStreamingRequest, logger, metrics))
+	r.Use(observability.Recoverer(logger, metrics))
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   deps.Config.AllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -61,8 +90,14 @@ func New(deps Dependencies) *App {
 	}))
 	r.Use(csrfOriginMiddleware(deps.Config.AllowedOrigins))
 
-	// Prometheus Observability Metrics Endpoint (P5-INFRA-01)
-	r.Get("/metrics", metrics.ServePrometheus)
+	// Prometheus Observability Metrics Endpoint (defense-in-depth access control).
+	metricsPolicy := observability.MetricsAccessConfig{
+		AppEnv:       deps.Config.AppEnv,
+		BearerToken:  metricsToken,
+		AllowedCIDRs: metricsCIDRs,
+		Logger:       logger,
+	}
+	r.Method(http.MethodGet, "/metrics", observability.ProtectMetrics(metricsPolicy, http.HandlerFunc(metrics.ServePrometheus)))
 
 	// HA Load Balancer Liveness Probe — always 200 while process is alive.
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -88,12 +123,14 @@ func New(deps Dependencies) *App {
 			if err := deps.DBChecker.Ping(ctx); err != nil {
 				checks["postgres"] = "unavailable"
 				healthy = false
+				logger.WarnContext(req.Context(), "readiness check failed", "dependency", "postgres", "error", err)
 			}
 		}
 		if deps.RedisCheck != nil {
 			if err := deps.RedisCheck.Ping(ctx); err != nil {
 				checks["redis"] = "unavailable"
 				healthy = false
+				logger.WarnContext(req.Context(), "readiness check failed", "dependency", "redis", "error", err)
 			}
 		}
 
@@ -122,20 +159,6 @@ func New(deps Dependencies) *App {
 	return &App{
 		Router: r,
 		API:    api,
-	}
-}
-
-func requestTimeoutMiddleware(timeout time.Duration) func(http.Handler) http.Handler {
-	standardTimeout := middleware.Timeout(timeout)
-	return func(next http.Handler) http.Handler {
-		timed := standardTimeout(next)
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if isStreamingRequest(r) {
-				next.ServeHTTP(w, r)
-				return
-			}
-			timed.ServeHTTP(w, r)
-		})
 	}
 }
 
