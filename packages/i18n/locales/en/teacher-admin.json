@@ -2,7 +2,6 @@
   "teacher": {
     "title": "Teacher & School Mission Control",
     "subtitle": "Manage assigned classrooms, bulk-import students via CSV, monitor class proficiency heatmaps, and assign revision sets.",
-    "demoNotice": "Demo only: data resets on restart. Imported students cannot sign in, assignments are not delivered, and heatmaps are simulated.",
     "actionError": "The action failed. Please try again.",
     "queryError": "Could not load class data. Please try again later.",
     "grade": "Grade {{grade}}",
@@ -75,7 +74,7 @@
     "assignmentsTab": "Bulk Assignments",
     "slipsTab": "Printable Login Slips",
     "csvTitle": "Bulk CSV Student Import (500+ rows supported)",
-    "csvHint": "Format: display_name,grade (one student per line)",
+    "csvHint": "Format: display_name,grade[,preferred_locale] (one student per line)",
     "csvImportBtn": "Import Students",
     "csvResult": "Imported {{imported}} pilots ({{skipped}} skipped).",
     "studentCol": "Student",
@@ -91,8 +90,9 @@
     "bulkCreateBtn": "Assign to Class",
     "bulkCreated": "Assigned to {{count}} students in this class!",
     "printSlipsBtn": "Print Student Login Slips",
-    "rolloverBtn": "Run July 1 Academic Rollover (2027)",
-    "rolloverDone": "Rollover {{year}}: {{promoted}} promoted, {{alumni}} graduated to Alumni."
+    "rolloverBtn": "Run July 1 Academic Rollover",
+    "rolloverDone": "Rollover {{year}}: {{promoted}} promoted, {{alumni}} graduated to Alumni.",
+    "csvNameMaxError": "Display name must contain at most 80 characters."
   },
   "admin": {
     "title": "Admin & Bilingual Content CMS v2",
@@ -120,13 +120,9 @@
     "previewError": "Could not load the generator preview.",
     "retry": "Retry",
     "saveDraftBtn": "Save Draft",
-    "publishBtn": "Validate & Publish",
-    "publishSuccess": "Published after checking the stems and answer format.",
-    "publishError": "Could not publish. Check both stems and the answer format, then try again.",
     "previewTitle": "Live Bilingual Preview",
     "templateSelect": "Procedural Template",
     "seedLabel": "Seed",
-    "runPreviewBtn": "Generate EN & ID Preview",
     "resolveBtn": "Mark Resolved",
     "auditColAction": "Action",
     "auditColActor": "Actor",

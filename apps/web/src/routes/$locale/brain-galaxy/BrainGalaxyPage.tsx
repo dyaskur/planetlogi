@@ -6,6 +6,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { ApiError, type BrainGalaxyHeartbeat, type MiniGameZone } from "@planetlogi/api-client";
 import {
   createMemoryDeck,
+  formatGameDecimal,
   generateBalancePuzzle,
   generateFlexRound,
   generatePathfinderLevel,
@@ -862,7 +863,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                           : "border-indigo-400/30 bg-[#1E2A55] text-indigo-300 hover:bg-[#2A3A73]"
                     }`}
                   >
-                    {open ? (locale === "id" ? card.label.replace(/(\d)\.(\d)/g, "$1,$2") : card.label) : "★"}
+                    {open ? formatGameDecimal(card.label, locale) : "★"}
                   </button>
                 );
               })}

@@ -99,24 +99,46 @@ test("authorized teacher can open the teacher portal", async ({ page }) => {
 });
 
 test("timer expiry preserves the unsaved score for retry", async ({ page }) => {
+  const sessionId = "sess-timer";
   const zone = { gameId: "rule-switcher", zone: "FLEXIBILITY", title: "Rule Switcher", description: "", icon: "", accentColor: "cyan", entryCostAc: 1, unlockedToday: true, bestScore: 0 };
+  let hubUsedSec = 1497;
+  let hubRemainingSec = 3;
+  let hubLocked = false;
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: {
     id: "student", role: "STUDENT", displayName: "Pilot", preferredLocale: "en", timezone: "UTC",
   } } }));
   await page.route("**/api/v1/brain-galaxy/hub**", (route) => route.fulfill({ json: {
-    localDate: "2026-11-29", isOpen: true, windowNotice: "", accountType: "INDIVIDUAL", dailyCapSec: 1500, usedSec: 1497, remainingSec: 3, isLockedByTimer: false, zones: [zone],
+    localDate: "2026-11-29", isOpen: true, windowNotice: "", accountType: "INDIVIDUAL", idleTimeoutSec: 120,
+    dailyCapSec: 1500, usedSec: hubUsedSec, remainingSec: hubRemainingSec, isLockedByTimer: hubLocked, zones: [zone],
   } }));
   await page.route("**/api/v1/brain-galaxy/games/rule-switcher/enter**", (route) => route.fulfill({ json: {
-    zone, heartbeat: { usedSec: 1497, remainingSec: 3, isLockedByTimer: false },
+    zone,
+    sessionId,
+    sessionDate: "2026-11-29",
+    seed: 0,
+    idleTimeoutSec: 120,
+    windowEndAt: "2026-11-29T13:00:00Z",
+    heartbeat: {
+      usedSec: 1497, remainingSec: 3, isLockedByTimer: false,
+      sessionId, sessionDate: "2026-11-29", currentLocalDate: "2026-11-29",
+      currentIsOpen: true, currentUsedSec: 1497, currentRemainingSec: 3, currentLockedByTimer: false,
+    },
   } }));
   let heartbeats = 0;
   let releaseFirst!: () => void;
   const firstPending = new Promise<void>((resolve) => { releaseFirst = resolve; });
   await page.route("**/api/v1/brain-galaxy/heartbeat", async (route) => {
     heartbeats++;
-    expect(route.request().postDataJSON()).toEqual({ gameId: "rule-switcher", elapsedSec: 0 });
+    expect(route.request().postDataJSON()).toEqual({ gameId: "rule-switcher", elapsedSec: 0, sessionId, final: true });
     if (heartbeats === 1) { await firstPending; return route.abort(); }
-    return route.fulfill({ json: { usedSec: 1500, remainingSec: 0, isLockedByTimer: true } });
+    hubUsedSec = 1500;
+    hubRemainingSec = 0;
+    hubLocked = true;
+    return route.fulfill({ json: {
+      usedSec: 1500, remainingSec: 0, isLockedByTimer: true, sessionId, sessionDate: "2026-11-29",
+      sessionClosed: true, closeReason: "TIMER_EXPIRED",
+      currentLocalDate: "2026-11-29", currentIsOpen: true, currentUsedSec: 1500, currentRemainingSec: 0, currentLockedByTimer: true,
+    } });
   });
   let submitted: unknown;
   await page.route("**/api/v1/brain-galaxy/games/rule-switcher/score", (route) => {
@@ -138,7 +160,10 @@ test("timer expiry preserves the unsaved score for retry", async ({ page }) => {
   await expect(page.getByText("25-Minute Healthy Play Complete!")).toBeVisible();
   await expect(page.getByText(/Your score of 15 has not been saved/)).toBeVisible();
   await page.getByRole("button", { name: "Save High Score" }).click();
-  await expect.poll(() => submitted).toEqual({ score: 15 });
+  await expect.poll(() => submitted).toEqual({
+    sessionId,
+    moves: [{ kind: "flex_answer", round: 0, accept: true }],
+  });
 });
 
 for (const staleStatus of [200, 403]) {

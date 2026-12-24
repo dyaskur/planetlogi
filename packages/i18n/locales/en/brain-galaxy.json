@@ -56,5 +56,12 @@
   "noBtn": "NO (Skip)",
   "targetLabel": "Target",
   "currentSum": "Current Sum",
-  "resetScale": "Clear Selection"
+  "resetScale": "Clear Selection",
+  "games": {
+    "orbitPairs": "Orbit Pairs",
+    "ruleSwitcher": "Rule Switcher",
+    "cometBlitz": "Comet Blitz",
+    "balanceScale": "Balance Scale",
+    "starPathfinder": "Star Pathfinder"
+  }
 }

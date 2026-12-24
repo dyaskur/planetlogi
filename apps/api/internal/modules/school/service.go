@@ -619,8 +619,12 @@ func parseCSVRowsContext(ctx context.Context, csvContent string, defaultGrade in
 		}
 		totalRows++
 		nameLen := utf8.RuneCountInString(firstCol)
-		if nameLen < 2 || nameLen > 80 {
+		if nameLen < 2 {
 			issues = append(issues, CSVValidationIssue{Row: rec.line, Reason: "display name must be at least 2 characters"})
+			continue
+		}
+		if nameLen > 80 {
+			issues = append(issues, CSVValidationIssue{Row: rec.line, Reason: "display name must be 80 characters or fewer"})
 			continue
 		}
 		grade := defaultGrade

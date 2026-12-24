@@ -2,7 +2,6 @@
   "teacher": {
     "title": "Kontrol Guru & Sekolah",
     "subtitle": "Kelola kelas yang ditugaskan, impor siswa massal lewat CSV, pantau peta penguasaan kelas, dan buat tugas revisi.",
-    "demoNotice": "Hanya demo: data hilang saat server dimulai ulang. Siswa impor tidak dapat masuk, tugas tidak terkirim, dan peta penguasaan adalah simulasi.",
     "actionError": "Tindakan gagal. Silakan coba lagi.",
     "queryError": "Data kelas tidak dapat dimuat. Silakan coba lagi nanti.",
     "grade": "Kelas {{grade}}",
@@ -75,7 +74,7 @@
     "assignmentsTab": "Tugas Massal Kelas",
     "slipsTab": "Slip Login Cetak",
     "csvTitle": "Impor Siswa CSV Massal (mendukung 500+ baris)",
-    "csvHint": "Format: display_name,grade (satu siswa per baris)",
+    "csvHint": "Format: display_name,grade[,preferred_locale] (satu siswa per baris)",
     "csvImportBtn": "Impor Siswa",
     "csvResult": "Berhasil mengimpor {{imported}} pilot ({{skipped}} dilewati).",
     "studentCol": "Siswa",
@@ -91,8 +90,9 @@
     "bulkCreateBtn": "Kirim ke Kelas",
     "bulkCreated": "Berhasil ditugaskan ke {{count}} siswa di kelas ini!",
     "printSlipsBtn": "Cetak Slip Login Siswa",
-    "rolloverBtn": "Jalankan Kenaikan Kelas 1 Juli (2027)",
-    "rolloverDone": "Kenaikan {{year}}: {{promoted}} naik kelas, {{alumni}} lulus menjadi Alumni."
+    "rolloverBtn": "Jalankan Kenaikan Kelas 1 Juli",
+    "rolloverDone": "Kenaikan {{year}}: {{promoted}} naik kelas, {{alumni}} lulus menjadi Alumni.",
+    "csvNameMaxError": "Nama tampilan harus terdiri dari maksimal 80 karakter."
   },
   "admin": {
     "title": "Admin & CMS Konten Bilingual v2",
@@ -120,13 +120,9 @@
     "previewError": "Pratinjau generator tidak dapat dimuat.",
     "retry": "Coba lagi",
     "saveDraftBtn": "Simpan Draf",
-    "publishBtn": "Validasi & Terbitkan",
-    "publishSuccess": "Diterbitkan setelah teks soal dan format jawaban diperiksa.",
-    "publishError": "Gagal menerbitkan. Periksa kedua teks soal dan format jawaban, lalu coba lagi.",
     "previewTitle": "Pratinjau Bilingual Langsung",
     "templateSelect": "Template Prosedural",
     "seedLabel": "Seed",
-    "runPreviewBtn": "Buat Pratinjau EN & ID",
     "resolveBtn": "Tandai Selesai",
     "auditColAction": "Aksi",
     "auditColActor": "Aktor",
