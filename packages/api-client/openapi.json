@@ -173,6 +173,33 @@
         ],
         "type": "object"
       },
+      "Admin-cms-audit-logsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Admin-cms-audit-logsResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "auditLogs": {
+            "items": {
+              "$ref": "#/components/schemas/AuditLogEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "auditLogs"
+        ],
+        "type": "object"
+      },
       "Admin-cms-generator-previewResponse": {
         "additionalProperties": false,
         "properties": {
@@ -265,6 +292,9 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "resolutionNote": {
             "type": "string"
           },
           "status": {
@@ -687,6 +717,13 @@
           },
           "actorId": {
             "type": "string"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
           },
           "id": {
             "type": "string"
@@ -1116,7 +1153,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "authorId": {
+            "type": "string"
+          },
+          "authorRole": {
+            "type": "string"
+          },
           "code": {
+            "type": "string"
+          },
+          "contentHash": {
             "type": "string"
           },
           "correctAnswer": {
@@ -1139,6 +1185,16 @@
           "id": {
             "type": "string"
           },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "publishedBy": {
+            "type": "string"
+          },
+          "review": {
+            "$ref": "#/components/schemas/EditorialReview"
+          },
           "skillCode": {
             "type": "string"
           },
@@ -1160,6 +1216,9 @@
           "updatedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/ValidationReport"
           }
         },
         "required": [
@@ -1352,17 +1411,45 @@
             "readOnly": true,
             "type": "string"
           },
+          "audioAvailable": {
+            "type": "boolean"
+          },
           "cacheHits": {
             "format": "int64",
             "type": "integer"
+          },
+          "cacheScope": {
+            "type": "string"
           },
           "cachedObjects": {
             "format": "int64",
             "type": "integer"
           },
+          "cdnUploadConfigured": {
+            "type": "boolean"
+          },
+          "durableStorage": {
+            "type": "boolean"
+          },
+          "fallbackMode": {
+            "type": "string"
+          },
           "hitRatePct": {
             "format": "double",
             "type": "number"
+          },
+          "maxCachedObjects": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "providerConfigured": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
           },
           "totalRequests": {
             "format": "int64",
@@ -1373,7 +1460,16 @@
           "totalRequests",
           "cacheHits",
           "hitRatePct",
-          "cachedObjects"
+          "cachedObjects",
+          "maxCachedObjects",
+          "cacheScope",
+          "durableStorage",
+          "status",
+          "providerConfigured",
+          "cdnUploadConfigured",
+          "audioAvailable",
+          "fallbackMode",
+          "notice"
         ],
         "type": "object"
       },
@@ -1390,6 +1486,55 @@
         "required": [
           "date",
           "status"
+        ],
+        "type": "object"
+      },
+      "CapabilityStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CapabilityStatus.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "audioAvailable": {
+            "type": "boolean"
+          },
+          "cacheScope": {
+            "type": "string"
+          },
+          "cdnUploadConfigured": {
+            "type": "boolean"
+          },
+          "durableStorage": {
+            "type": "boolean"
+          },
+          "fallbackMode": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "providerConfigured": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "providerConfigured",
+          "cdnUploadConfigured",
+          "audioAvailable",
+          "durableStorage",
+          "cacheScope",
+          "fallbackMode",
+          "notice"
         ],
         "type": "object"
       },
@@ -2422,6 +2567,116 @@
         ],
         "type": "object"
       },
+      "EditorialReview": {
+        "additionalProperties": false,
+        "properties": {
+          "checklist": {
+            "$ref": "#/components/schemas/EditorialReviewChecklist"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "invalidatedByEdit": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reviewedContentHash": {
+            "type": "string"
+          },
+          "reviewerId": {
+            "type": "string"
+          },
+          "reviewerRole": {
+            "type": "string"
+          },
+          "selfApprovalReason": {
+            "type": "string"
+          },
+          "selfApproved": {
+            "type": "boolean"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "submittedBy": {
+            "type": "string"
+          },
+          "submittedContentHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "checklist"
+        ],
+        "type": "object"
+      },
+      "EditorialReviewChecklist": {
+        "additionalProperties": false,
+        "properties": {
+          "bilingualAccuracyVerified": {
+            "type": "boolean"
+          },
+          "gradeAppropriatenessVerified": {
+            "type": "boolean"
+          },
+          "mathCorrectnessVerified": {
+            "type": "boolean"
+          },
+          "solutionPedagogyVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mathCorrectnessVerified",
+          "bilingualAccuracyVerified",
+          "gradeAppropriatenessVerified",
+          "solutionPedagogyVerified"
+        ],
+        "type": "object"
+      },
+      "EditorialReviewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/EditorialReviewInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "checklist": {
+            "$ref": "#/components/schemas/EditorialReviewChecklist"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "expectedContentHash": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "selfApprovalReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedContentHash",
+          "decision",
+          "checklist"
+        ],
+        "type": "object"
+      },
       "Entitlements": {
         "additionalProperties": false,
         "properties": {
@@ -2699,6 +2954,35 @@
         ],
         "type": "object"
       },
+      "FeedbackCreateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/FeedbackCreateInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "questionCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionCode",
+          "locale",
+          "message"
+        ],
+        "type": "object"
+      },
       "FeedbackTicket": {
         "additionalProperties": false,
         "properties": {
@@ -2727,7 +3011,17 @@
           "questionCode": {
             "type": "string"
           },
+          "resolutionNote": {
+            "type": "string"
+          },
           "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedBy": {
             "type": "string"
           }
         },
@@ -5716,6 +6010,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "audioAvailable": {
+            "type": "boolean"
+          },
           "audioUrl": {
             "type": "string"
           },
@@ -5725,13 +6022,28 @@
           "cacheHit": {
             "type": "boolean"
           },
+          "cdnUploadConfigured": {
+            "type": "boolean"
+          },
           "fallbackMode": {
+            "type": "string"
+          },
+          "fallbackReason": {
             "type": "string"
           },
           "hash": {
             "type": "string"
           },
           "locale": {
+            "type": "string"
+          },
+          "providerConfigured": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "storageScope": {
             "type": "string"
           },
           "verbalized": {
@@ -5747,6 +6059,11 @@
           "voiceId",
           "verbalized",
           "audioUrl",
+          "audioAvailable",
+          "status",
+          "providerConfigured",
+          "cdnUploadConfigured",
+          "storageScope",
           "cacheHit",
           "cacheControl",
           "fallbackMode"
@@ -6274,6 +6591,75 @@
         },
         "type": "object"
       },
+      "ValidationCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "severity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "passed",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ValidationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationCheck"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "errorCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "evaluatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "scopeDisclaimer": {
+            "type": "string"
+          },
+          "structuralValid": {
+            "type": "boolean"
+          },
+          "warningCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scopeDisclaimer",
+          "structuralValid",
+          "contentHash",
+          "checks",
+          "errorCount",
+          "warningCount",
+          "evaluatedAt"
+        ],
+        "type": "object"
+      },
       "WarpQuestion": {
         "additionalProperties": false,
         "properties": {
@@ -6784,6 +7170,200 @@
         ]
       }
     },
+    "/api/v1/admin/cms/audit-logs": {
+      "get": {
+        "operationId": "admin-cms-audit-logs",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin-cms-audit-logsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List immutable append-only CMS audit logs ordered newest first",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/feedback": {
+      "post": {
+        "operationId": "admin-cms-create-feedback",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create a durable CMS feedback ticket (writes append-only audit log)",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
     "/api/v1/admin/cms/feedback/{id}": {
       "patch": {
         "operationId": "admin-cms-triage-feedback",
@@ -6832,7 +7412,7 @@
             },
             "description": "OK"
           },
-          "default": {
+          "400": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6840,10 +7420,70 @@
                 }
               }
             },
-            "description": "Error"
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Update student feedback ticket status (writes audit log)",
+        "summary": "Update CMS feedback ticket status and optional resolution note (writes append-only audit log)",
         "tags": [
           "AdminCMS"
         ]
@@ -6898,7 +7538,7 @@
             },
             "description": "OK"
           },
-          "default": {
+          "401": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6906,10 +7546,50 @@
                 }
               }
             },
-            "description": "Error"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
-        "summary": "Test a procedural mathengine template side-by-side in EN and ID",
+        "summary": "Preview a procedural mathengine template side-by-side in EN and ID",
         "tags": [
           "AdminCMS"
         ]
@@ -6945,7 +7625,7 @@
             },
             "description": "OK"
           },
-          "default": {
+          "401": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6953,10 +7633,50 @@
                 }
               }
             },
-            "description": "Error"
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Get CMS questions, generator templates, student feedback queue, and audit logs",
+        "summary": "Get durable CMS questions, generator templates, feedback queue, and append-only audit logs",
         "tags": [
           "AdminCMS"
         ]
@@ -7001,6 +7721,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "401": {
             "content": {
@@ -7051,9 +7781,19 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Create or update a bilingual EN/ID draft question (writes audit log)",
+        "summary": "Create or update a bilingual EN/ID draft question with structural diagnostics (writes append-only audit log)",
         "tags": [
           "AdminCMS"
         ]
@@ -7097,7 +7837,7 @@
             },
             "description": "OK"
           },
-          "default": {
+          "400": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7105,10 +7845,340 @@
                 }
               }
             },
-            "description": "Error"
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Validate both EN \u0026 ID payloads via mathengine and publish question",
+        "summary": "Publish a question after passing structural checks and human editorial approval for its current content hash",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/questions/{id}/review": {
+      "post": {
+        "operationId": "admin-cms-review-question",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditorialReviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CMSQuestion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Record human editorial review checklist decision (enforces separation of duties)",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/questions/{id}/submit-review": {
+      "post": {
+        "operationId": "admin-cms-submit-review",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CMSQuestion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Run structural validation checks and submit a draft question for human editorial review",
         "tags": [
           "AdminCMS"
         ]
@@ -12570,7 +13640,38 @@
             "description": "Error"
           }
         },
-        "summary": "Inspect TTS CDN content-hash cache hit rate",
+        "summary": "Inspect TTS verbalization process-memory cache metrics and honest provider/CDN capability status",
+        "tags": [
+          "TTS"
+        ]
+      }
+    },
+    "/api/v1/tts/status": {
+      "get": {
+        "operationId": "tts-status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Inspect honest TTS synthesis, CDN upload, durable storage, and fallback status",
         "tags": [
           "TTS"
         ]
@@ -12618,7 +13719,7 @@
             "description": "Error"
           }
         },
-        "summary": "Synthesize child-friendly EN/ID neural TTS with SHA-256 CDN caching \u0026 math verbalization",
+        "summary": "Verbalize EN/ID math text with SHA-256 process-memory metadata cache and Web Speech API fallback (no fake CDN audio URL when unconfigured)",
         "tags": [
           "TTS"
         ]
