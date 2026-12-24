@@ -115,6 +115,8 @@ The project registers TanStack routes manually in `src/router.tsx`. The locale i
 
 The demo uses a visible localized label, a description linked to the question, native Enter submission and a persistent polite status region. The feedback child changes on each attempt. Grade labels use the shared grade translation. Narrow screens move secondary actions into the overflow menu.
 
+The PWA service worker precaches only the root `index.html` shell, so the navigation fallback denies localized marketing document URLs (`/en`, `/id`, `/en/landing`, `/id/landing` and their `.html` variants) and lets Cloudflare Pages deliver their localized metadata. App routes such as `/en/daily-orbit` and the offline start URL `/` still use the precached shell.
+
 ### Deployment smoke test
 
 Build with `pnpm --filter @planetlogi/web build`. Run `pnpm dlx wrangler pages dev apps/web/dist --port 8788` locally or set `E2E_BASE_URL` to the deployed preview. Use the same `SITE_ORIGIN` value for the test and build.

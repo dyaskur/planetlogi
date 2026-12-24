@@ -403,11 +403,15 @@ for (const locale of ["en", "id"] as const) {
     await page.getByRole("button", { name: new RegExp(expected.notifications) }).click();
     const notifPanel = page.locator("header > div.fixed").filter({ hasText: expected.notifications });
     await expect(notifPanel).toBeVisible();
+    await expect(notifPanel).toHaveAttribute("role", "region");
+    await expect(notifPanel).toHaveAttribute("aria-label", expected.notifications);
+    await expect(notifPanel).toBeFocused();
     const notifBox = await notifPanel.boundingBox();
     expect(notifBox?.x ?? -1).toBeGreaterThanOrEqual(0);
     expect((notifBox?.x ?? 999) + (notifBox?.width ?? 999)).toBeLessThanOrEqual(375);
 
     await page.keyboard.press("Escape");
     await expect(notifPanel).toHaveCount(0);
+    await expect(page.getByRole("button", { name: expected.moreMenu })).toBeFocused();
   });
 }

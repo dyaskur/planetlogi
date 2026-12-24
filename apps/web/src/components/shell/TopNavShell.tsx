@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -47,6 +47,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
   >(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNotifRef = useRef<HTMLDivElement>(null);
+  const notifOriginRef = useRef<"mobile" | "desktop" | null>(null);
   const [showBonusModal, setShowBonusModal] = useState(false);
   const [bonusToast, setBonusToast] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -85,19 +89,37 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const focusRing =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]";
 
+  function closeNotif(restoreFocus: boolean) {
+    const origin = notifOriginRef.current;
+    notifOriginRef.current = null;
+    setOpenMenu(null);
+    if (restoreFocus) {
+      (origin === "mobile" ? moreButtonRef.current : bellButtonRef.current)?.focus();
+    }
+  }
+
   const notifPanelContent = (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-bold text-white">{t("nav.notifications")}</p>
-        {unreadCount > 0 ? (
+        <div className="flex items-center gap-1">
+          {unreadCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => markReadMut.mutate()}
+              className={`min-h-11 min-w-11 text-xs font-semibold text-cyan-300 hover:underline cursor-pointer ${focusRing}`}
+            >
+              {t("social:shell.markAllRead")}
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={() => markReadMut.mutate()}
-            className={`min-h-11 min-w-11 text-xs font-semibold text-cyan-300 hover:underline cursor-pointer ${focusRing}`}
+            onClick={() => closeNotif(true)}
+            className={`min-h-11 rounded-xl px-2.5 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer ${focusRing}`}
           >
-            {t("social:shell.markAllRead")}
+            {t("common.close")}
           </button>
-        ) : null}
+        </div>
       </div>
       {notifications.length > 0 ? (
         <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -132,11 +154,44 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMenu(null);
+      if (e.key !== "Escape" || openMenu === null) return;
+      if (openMenu === "notif") {
+        const origin = notifOriginRef.current;
+        notifOriginRef.current = null;
+        setOpenMenu(null);
+        (origin === "mobile" ? moreButtonRef.current : bellButtonRef.current)?.focus();
+        return;
+      }
+      setOpenMenu(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [openMenu]);
+
+  useEffect(() => {
+    if (openMenu === "notif" && notifOriginRef.current === "mobile") {
+      mobileNotifRef.current?.focus();
+    }
+  }, [openMenu]);
+
+  useEffect(() => {
+    if (openMenu !== "notif" || notifOriginRef.current !== "mobile") return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Node)) return;
+      if (mobileNotifRef.current?.contains(target) || moreButtonRef.current?.contains(target)) {
+        return;
+      }
+      const restoreFocus = Boolean(
+        mobileNotifRef.current?.contains(document.activeElement)
+      );
+      notifOriginRef.current = null;
+      setOpenMenu(null);
+      if (restoreFocus) moreButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [openMenu]);
 
   const primaryLinks = [
     { label: t("nav.home"), slug: "dashboard" },
@@ -307,10 +362,19 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             {/* Notifications */}
             <div className="relative hidden sm:block">
               <button
+                ref={bellButtonRef}
                 type="button"
                 aria-label={t("nav.notifications")}
                 aria-expanded={openMenu === "notif"}
-                onClick={() => setOpenMenu(openMenu === "notif" ? null : "notif")}
+                onClick={() => {
+                  if (openMenu === "notif") {
+                    closeNotif(false);
+                    bellButtonRef.current?.focus();
+                  } else {
+                    notifOriginRef.current = "desktop";
+                    setOpenMenu("notif");
+                  }
+                }}
                 className={`relative flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer ${focusRing}`}
               >
                 <Bell className="h-5 w-5" aria-hidden="true" />
@@ -456,6 +520,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             {/* 3-Dot Overflow Menu on <1280px viewports */}
             <div className="relative xl:hidden">
               <button
+                ref={moreButtonRef}
                 type="button"
                 aria-label={t("nav.moreMenu")}
                 aria-expanded={openMenu === "overflow"}
@@ -526,7 +591,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => setOpenMenu("notif")}
+                      onClick={() => {
+                        notifOriginRef.current = "mobile";
+                        setOpenMenu("notif");
+                      }}
                       className={`flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10 cursor-pointer ${focusRing}`}
                     >
                       <span>{t("nav.notifications")}</span>
@@ -559,7 +627,13 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
         {/* Mobile notifications popover (opened from Overflow menu) */}
         {openMenu === "notif" ? (
-          <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-4 shadow-2xl space-y-3 sm:hidden">
+          <div
+            ref={mobileNotifRef}
+            role="region"
+            aria-label={t("nav.notifications")}
+            tabIndex={-1}
+            className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-4 shadow-2xl space-y-3 sm:hidden focus:outline-none"
+          >
             {notifPanelContent}
           </div>
         ) : null}
