@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -74,7 +75,15 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 			created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`, quotedSchema),
 		fmt.Sprintf(`CREATE TABLE %s.student_profiles (
-			id UUID PRIMARY KEY DEFAULT gen_random_uuid()
+			id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			first_name          TEXT NOT NULL DEFAULT 'Pilot',
+			masked_display_name TEXT NOT NULL DEFAULT 'Pilot P.',
+			grade               SMALLINT NOT NULL DEFAULT 1 CHECK (grade BETWEEN 1 AND 6),
+			avatar_pack_id      TEXT NOT NULL DEFAULT 'space_pets',
+			avatar_item_id      TEXT NOT NULL DEFAULT 'astro_fox',
+			astro_buddy_config  JSONB NOT NULL DEFAULT '{}'::jsonb,
+			astro_buddy_name    TEXT NOT NULL DEFAULT 'Starry Pilot',
+			updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`, quotedSchema),
 		fmt.Sprintf(`CREATE TABLE %s.student_wallets (
 			student_id         UUID PRIMARY KEY REFERENCES %s.student_profiles(id) ON DELETE CASCADE,
@@ -182,6 +191,25 @@ func (e *isolatedPGEnv) createStudent(t *testing.T, initialAC int64) string {
 	return studentID
 }
 
+func (e *isolatedPGEnv) createStudentProfile(t *testing.T, firstName, maskedName string, grade int, totalSP, initialAC int64) string {
+	t.Helper()
+	ctx := context.Background()
+	var studentID string
+	if err := e.pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (first_name, masked_display_name, grade)
+		VALUES ($1, $2, $3)
+		RETURNING id::text
+	`, firstName, maskedName, grade).Scan(&studentID); err != nil {
+		t.Fatalf("create isolated student profile: %v", err)
+	}
+	if _, err := e.pool.Exec(ctx, `
+		INSERT INTO student_wallets (student_id, total_sp, astro_coins) VALUES ($1::uuid, $2, $3)
+	`, studentID, totalSP, initialAC); err != nil {
+		t.Fatalf("create isolated wallet: %v", err)
+	}
+	return studentID
+}
+
 func (e *isolatedPGEnv) walletAC(t *testing.T, studentID string) int64 {
 	t.Helper()
 	var ac int64
@@ -221,8 +249,8 @@ func snapshotPublicShowcase(t *testing.T, adminPool *pgxpool.Pool) publicShowcas
 	}
 	err := adminPool.QueryRow(ctx, `
 		SELECT payload::text FROM public.shared_state
-		WHERE scope = $1 AND key = $2
-	`, showcaseScope, showcaseKey).Scan(&snap.payload)
+		WHERE scope = 'showcase' AND key = 'entries'
+	`).Scan(&snap.payload)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return snap
 	}
@@ -241,10 +269,129 @@ func assertPublicShowcaseUnchanged(t *testing.T, adminPool *pgxpool.Pool, before
 	}
 }
 
-func TestShowcaseConcurrentIsolationPG(t *testing.T) {
+func TestShowcaseRealStudentsEligibilityPrivacyAndIsolationPG(t *testing.T) {
 	if os.Getenv("TEST_DATABASE_URL") == "" {
-		t.Skip("TEST_DATABASE_URL not set; skipping PostgreSQL showcase isolation test")
+		t.Skip("TEST_DATABASE_URL not set; skipping PostgreSQL showcase integration test")
 	}
+
+	t.Run("eligibility_privacy_and_cross_instance", func(t *testing.T) {
+		env := newIsolatedPGTestEnv(t)
+		before := snapshotPublicShowcase(t, env.adminPool)
+		t.Cleanup(func() {
+			assertPublicShowcaseUnchanged(t, env.adminPool, before)
+		})
+		ctx := context.Background()
+		svc1 := NewServiceWithPG(env.pool, nil)
+		svc2 := NewServiceWithPG(env.pool, nil)
+
+		// 1. Fresh schema with no saved buddies returns empty list (no fake static entries).
+		if got, err := svc1.GetShowcase(ctx, 1); err != nil || len(got) != 0 {
+			t.Fatalf("expected empty showcase on fresh schema, err=%v got=%+v", err, got)
+		}
+
+		// 2. Student with SP but NO saved buddy (even with Daily Star Badges) must stay hidden.
+		noBuddyID := env.createStudentProfile(t, "Bima", "Bima R.", 1, 120, 20)
+		svc1.SetClockForTest(func() time.Time { return time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC) })
+		if _, err := svc1.AwardBadge(ctx, noBuddyID, "Asia/Jakarta", "2026-11-18", BadgeTierGold, "en"); err != nil {
+			t.Fatalf("AwardBadge: %v", err)
+		}
+		if got, err := svc2.GetShowcase(ctx, 1); err != nil || len(got) != 0 {
+			t.Fatalf("student without saved buddy leaked into showcase: err=%v got=%+v", err, got)
+		}
+
+		// 3. Student saving buddy with 0 SP is hidden until earning >= 1 SP.
+		zeroID := env.createStudentProfile(t, "Alya", "Alya M.", 1, 0, 20)
+		if _, err := svc1.SaveBuddy(ctx, zeroID, "Alya", AstroBuddyConfig{
+			BodyShape: "cube", ColorHex: "#10B981", HornsStyle: "cat_ears", EyesStyle: "bright", MouthStyle: "cat", Adjective: "Nova",
+		}); err != nil {
+			t.Fatalf("SaveBuddy zeroID: %v", err)
+		}
+		if got, err := svc2.GetShowcase(ctx, 1); err != nil || len(got) != 0 {
+			t.Fatalf("0-SP student leaked into showcase: err=%v got=%+v", err, got)
+		}
+		if _, err := env.pool.Exec(ctx, `UPDATE student_wallets SET total_sp = 42 WHERE student_id = $1::uuid`, zeroID); err != nil {
+			t.Fatal(err)
+		}
+
+		// 4. Privacy sanitization (surname + email + tampered buddy fields) and grade isolation.
+		nadiaID := env.createStudentProfile(t, "Nadia", "Nadia Putri Wijaya", 1, 90, 20)
+		if _, err := svc1.AwardBadge(ctx, nadiaID, "Asia/Jakarta", "2026-11-19", BadgeTierSilver, "en"); err != nil {
+			t.Fatalf("AwardBadge nadia: %v", err)
+		}
+		if _, err := svc1.SaveBuddy(ctx, nadiaID, "Nadia", AstroBuddyConfig{
+			BodyShape: "star", ColorHex: "#22d3ee", HornsStyle: "halo", EyesStyle: "starry", MouthStyle: "smile",
+			Adjective: "Cosmic", FullName: "BAD FREE TEXT", AvatarPackID: "invalid", AvatarItemID: "bad",
+		}); err != nil {
+			t.Fatalf("SaveBuddy nadia: %v", err)
+		}
+		// Update Nadia's buddy — must replace cleanly without duplicates and preserve earned badge!
+		if _, err := svc1.SaveBuddy(ctx, nadiaID, "Nadia", AstroBuddyConfig{
+			BodyShape: "pear", ColorHex: "#FBBF24", HornsStyle: "comet_horns", EyesStyle: "visor", MouthStyle: "grin",
+			Adjective: "Turbo", AvatarPackID: "mini_bots", AvatarItemID: "beep_bot",
+		}); err != nil {
+			t.Fatalf("update SaveBuddy nadia: %v", err)
+		}
+		var doc customizationProgressDoc
+		if found, err := svc2.store.Load(ctx, nadiaID, customizationProgressModule, &doc); err != nil || !found || doc.Badges["2026-11-19"] != BadgeTierSilver {
+			t.Fatalf("SaveBuddy overwrote Daily Star Badge: found=%t err=%v doc=%+v", found, err, doc)
+		}
+
+		emailMaskID := env.createStudentProfile(t, "Dimas", "dimas@student.example.id", 2, 55, 20)
+		if _, err := svc1.SaveBuddy(ctx, emailMaskID, "Dimas", AstroBuddyConfig{
+			BodyShape: "round", ColorHex: "#6366F1", HornsStyle: "antennae", EyesStyle: "bright", MouthStyle: "whistle", Adjective: "Solar",
+		}); err != nil {
+			t.Fatalf("SaveBuddy emailMaskID: %v", err)
+		}
+		// Simulate corrupted DB buddy JSON for a student to ensure read-side sanitization too.
+		tamperedID := env.createStudentProfile(t, "Sari", "Sari Rahma", 2, 60, 20)
+		if _, err := env.pool.Exec(ctx, `
+			UPDATE student_profiles
+			SET astro_buddy_config = '{"bodyShape":"<script>","colorHex":"not-a-color","hornsStyle":"x","eyesStyle":"y","mouthStyle":"z","adjective":"Evil","fullName":"sari@secret.id","avatarPackId":"hack","avatarItemId":"x"}'::jsonb
+			WHERE id = $1::uuid
+		`, tamperedID); err != nil {
+			t.Fatal(err)
+		}
+
+		// Grade 1 seen across second instance, ranked DESC by SP.
+		g1, err := svc2.GetShowcase(ctx, 1)
+		if err != nil {
+			t.Fatalf("GetShowcase(1): %v", err)
+		}
+		if len(g1) != 2 {
+			t.Fatalf("expected 2 grade-1 entries, got %d: %+v", len(g1), g1)
+		}
+		if g1[0].Rank != 1 || g1[0].MaskedName != "Nadia W." || g1[0].StarPoints != 90 || g1[0].Buddy.FullName != "Turbo Nadia" || g1[0].Buddy.BodyShape != "pear" || g1[0].Buddy.AvatarItemID != "beep_bot" {
+			t.Fatalf("unexpected grade-1 rank 1: %+v", g1[0])
+		}
+		if g1[1].Rank != 2 || g1[1].MaskedName != "Alya M." || g1[1].StarPoints != 42 || g1[1].Buddy.FullName != "Nova Alya" {
+			t.Fatalf("unexpected grade-1 rank 2: %+v", g1[1])
+		}
+
+		// Grade 2 privacy checks
+		g2, err := svc2.GetShowcase(ctx, 2)
+		if err != nil {
+			t.Fatalf("GetShowcase(2): %v", err)
+		}
+		if len(g2) != 2 {
+			t.Fatalf("expected 2 grade-2 entries, got %d: %+v", len(g2), g2)
+		}
+		if g2[0].MaskedName != "Sari R." || g2[0].Buddy.FullName != "Starry Sari" || g2[0].Buddy.ColorHex != "#6366F1" || g2[0].Buddy.BodyShape != "round" {
+			t.Fatalf("tampered DB buddy was not sanitized: %+v", g2[0])
+		}
+		if g2[1].MaskedName != "Dimas P." || strings.Contains(g2[1].MaskedName, "@") {
+			t.Fatalf("email leaked in maskedName: %+v", g2[1])
+		}
+
+		// grade=0 returns all grades 1-6; grade=99 returns empty slice
+		all, err := svc2.GetShowcase(ctx, 0)
+		if err != nil || len(all) != 4 {
+			t.Fatalf("expected 4 total entries across grades, err=%v got=%+v", err, all)
+		}
+		if empty, err := svc2.GetShowcase(ctx, 99); err != nil || len(empty) != 0 {
+			t.Fatalf("expected empty list for grade 99, err=%v got=%+v", err, empty)
+		}
+	})
+
 	t.Run("parallel_isolated_schemas", func(t *testing.T) {
 		for i := 0; i < 3; i++ {
 			idx := i
@@ -256,74 +403,33 @@ func TestShowcaseConcurrentIsolationPG(t *testing.T) {
 					assertPublicShowcaseUnchanged(t, env.adminPool, before)
 				})
 
-				svc := NewServiceWithPG(env.pool, nil)
-				custom := []ShowcaseEntry{{
-					MaskedName: fmt.Sprintf("Isolated P%d.", idx),
-					Grade:      1,
-					StarPoints: int64(500 + idx),
-				}}
+				svc1 := NewServiceWithPG(env.pool, nil)
+				svc2 := NewServiceWithPG(env.pool, nil)
+				sid := env.createStudentProfile(t, fmt.Sprintf("Pilot%d", idx), fmt.Sprintf("Pilot%d S.", idx), 1, int64(50+idx), 0)
 
-				// Race concurrent first-use GetShowcase calls inside this isolated schema.
 				var wg sync.WaitGroup
 				for g := 0; g < 6; g++ {
 					wg.Add(1)
-					go func() {
+					target := svc1
+					if g%2 == 1 {
+						target = svc2
+					}
+					go func(s *Service) {
 						defer wg.Done()
-						got := svc.GetShowcase(context.Background(), 1)
-						if len(got) == 0 {
-							t.Errorf("concurrent GetShowcase returned empty list on initial seed")
+						if _, err := s.SaveBuddy(context.Background(), sid, fmt.Sprintf("Pilot%d", idx), AstroBuddyConfig{
+							BodyShape: "star", ColorHex: "#22D3EE", Adjective: "Cosmic",
+						}); err != nil {
+							t.Errorf("concurrent SaveBuddy failed: %v", err)
 						}
-					}()
+					}(target)
 				}
 				wg.Wait()
 
-				// Persist a schema-specific fixture and verify concurrent reads see only this schema.
-				if err := svc.store.SaveShared(context.Background(), showcaseScope, showcaseKey, custom); err != nil {
-					t.Fatalf("SaveShared custom fixture: %v", err)
-				}
-				svcRestart := NewServiceWithPG(env.pool, nil)
-				got := svcRestart.GetShowcase(context.Background(), 1)
-				if len(got) != 1 || got[0].MaskedName != custom[0].MaskedName || got[0].StarPoints != custom[0].StarPoints {
-					t.Fatalf("expected isolated fixture %+v, got %+v", custom, got)
+				got, err := svc2.GetShowcase(context.Background(), 1)
+				if err != nil || len(got) != 1 || got[0].StarPoints != int64(50+idx) {
+					t.Fatalf("expected isolated schema showcase entry for idx=%d, err=%v got=%+v", idx, err, got)
 				}
 			})
-		}
-	})
-
-	t.Run("concurrent_empty_showcase_preserved", func(t *testing.T) {
-		env := newIsolatedPGTestEnv(t)
-		before := snapshotPublicShowcase(t, env.adminPool)
-		t.Cleanup(func() {
-			assertPublicShowcaseUnchanged(t, env.adminPool, before)
-		})
-
-		svc1 := NewServiceWithPG(env.pool, nil)
-		svc2 := NewServiceWithPG(env.pool, nil)
-		if err := svc1.store.SaveShared(context.Background(), showcaseScope, showcaseKey, []ShowcaseEntry{}); err != nil {
-			t.Fatalf("SaveShared empty list: %v", err)
-		}
-
-		// Simulate concurrent reads hitting an intentionally empty durable list.
-		var wg sync.WaitGroup
-		for g := 0; g < 6; g++ {
-			wg.Add(1)
-			svc := svc1
-			if g%2 == 1 {
-				svc = svc2
-			}
-			go func(s *Service) {
-				defer wg.Done()
-				if entries := s.GetShowcase(context.Background(), 1); len(entries) != 0 {
-					t.Errorf("empty durable showcase overwritten by seed: %+v", entries)
-				}
-			}(svc)
-		}
-		wg.Wait()
-
-		var stored []ShowcaseEntry
-		found, err := svc1.store.LoadShared(context.Background(), showcaseScope, showcaseKey, &stored)
-		if err != nil || !found || len(stored) != 0 {
-			t.Fatalf("expected durable empty showcase, got found=%t err=%v stored=%+v", found, err, stored)
 		}
 	})
 }
