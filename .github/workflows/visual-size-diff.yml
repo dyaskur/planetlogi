@@ -1,0 +1,194 @@
+name: Visual Preview & Size Diff
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "scripts/ci/**"
+      - ".github/workflows/visual-size-diff.yml"
+      - "turbo.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: visual-size-diff-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-size-diff:
+    name: Visual Preview Gallery & Frontend Size Diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_REF: ${{ github.event.pull_request.base.ref || 'main' }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve base commit
+        id: base_ref
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" --quiet || true
+          BASE_SHA="$(git merge-base "origin/${BASE_REF}" HEAD)"
+          echo "sha=${BASE_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build head web bundle
+        run: |
+          set -euo pipefail
+          pnpm --filter @planetlogi/web build
+          rm -rf tmp-head-dist
+          cp -a apps/web/dist tmp-head-dist
+
+      - name: Build base web bundle in isolated worktree
+        id: base_build
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          BASE_SHA="${{ steps.base_ref.outputs.sha }}"
+          rm -rf /tmp/planetlogi-base "$GITHUB_WORKSPACE/tmp-base-dist"
+          git worktree add --detach /tmp/planetlogi-base "$BASE_SHA"
+          cd /tmp/planetlogi-base
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm --filter @planetlogi/web build
+          cp -a apps/web/dist "$GITHUB_WORKSPACE/tmp-base-dist"
+
+      - name: Measure and compare page sizes
+        run: |
+          set -euo pipefail
+          mkdir -p page-sizes
+          node scripts/ci/measure-page-sizes.mjs tmp-head-dist \
+            --out page-sizes/page-sizes.json \
+            --commit "$HEAD_SHA"
+          if [ -d tmp-base-dist ]; then
+            node scripts/ci/measure-page-sizes.mjs tmp-base-dist \
+              --out page-sizes/page-sizes-base.json \
+              --commit "${{ steps.base_ref.outputs.sha }}"
+          fi
+          node scripts/ci/compare-page-sizes.mjs \
+            --head page-sizes/page-sizes.json \
+            --base page-sizes/page-sizes-base.json \
+            --out page-sizes/page-sizes-compare.json \
+            --markdown page-sizes/page-sizes-comment.md
+
+      - name: Cache Playwright browsers
+        id: playwright_cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Capture screenshots and compute pixel diffs
+        run: |
+          set -euo pipefail
+          ARGS=(--head tmp-head-dist --out shots --head-sha "$HEAD_SHA" --base-sha "${{ steps.base_ref.outputs.sha }}")
+          if [ -d tmp-base-dist ]; then
+            ARGS+=(--base tmp-base-dist)
+          fi
+          node scripts/ci/capture-and-compare-shots.mjs "${ARGS[@]}"
+
+      - name: Build screenshot gallery
+        run: |
+          set -euo pipefail
+          node scripts/ci/build-shot-gallery.mjs \
+            --shots shots \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+      - name: Write job summary and PR comment body
+        run: |
+          set -euo pipefail
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          {
+            echo '<!-- planetlogi-visual-size-comment -->'
+            echo
+            cat page-sizes/page-sizes-comment.md
+            echo
+            cat shots/shots-comment.md
+            echo
+            echo "**Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
+            echo
+            echo "The interactive gallery (shots/index.html) is uploaded inside planetlogi-preview-screenshots. Deploying the gallery publicly to Cloudflare Pages or GitHub Pages can enable inline preview images on PRs later, with no Netlify secrets required."
+          } > pr-comment.md
+          cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload page size report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: planetlogi-page-sizes
+          path: page-sizes/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload preview screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: planetlogi-preview-screenshots
+          path: shots/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upsert sticky PR comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('pr-comment.md', 'utf8');
+            const marker = '<!-- planetlogi-visual-size-comment -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (comment) =>
+                comment.user &&
+                comment.user.type === 'Bot' &&
+                comment.body &&
+                comment.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }

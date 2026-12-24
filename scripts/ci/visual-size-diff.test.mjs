@@ -1,0 +1,555 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+
+import {
+  discoverRouteHtmlFiles,
+  gzipSize,
+  measurePageSizes,
+} from "./measure-page-sizes.mjs";
+import {
+  comparePageSizes,
+  formatBytes,
+  formatDelta,
+  formatPercent,
+  renderSizeMarkdown,
+} from "./compare-page-sizes.mjs";
+import {
+  buildShotGallery,
+  escapeHtml,
+  renderGalleryHtml,
+  renderShotsMarkdown,
+} from "./build-shot-gallery.mjs";
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+
+function makeTempDir(t, prefix = "planetlogi-visual-") {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function writeFiles(root, files) {
+  for (const [relativePath, content] of Object.entries(files)) {
+    const absolute = join(root, relativePath);
+    mkdirSync(dirname(absolute), { recursive: true });
+    writeFileSync(absolute, content, "utf8");
+  }
+}
+
+function makeDistFixture(t) {
+  const dist = makeTempDir(t, "planetlogi-dist-");
+  const htmlIndex = `<!doctype html><html><head>
+    <link rel="stylesheet" href="/assets/app-abc123.css">
+    <link rel="icon" href="/icons/planet.svg">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <script type="module" src="/assets/app-abc123.js"></script>
+  </head><body><div id="root"></div></body></html>`;
+  const htmlEn = `<!doctype html><html lang="en"><head>
+    <link rel="stylesheet" href="/assets/app-abc123.css">
+    <script type="module" src="/assets/app-abc123.js"></script>
+    <script type="module" src="/assets/en-extra.js"></script>
+  </head><body><div id="root">Landing EN</div></body></html>`;
+  const htmlId = htmlEn.replace('lang="en"', 'lang="id"').replace("Landing EN", "Landing ID");
+  const appJs = `console.log("${"planetlogi".repeat(200)}");\n`;
+  const enExtraJs = `export const locale = "en";\n`;
+  const appCss = `.galaxy { color: #22d3ee; }\n${".star { opacity: 0.9; }\n".repeat(30)}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>`;
+
+  writeFiles(dist, {
+    "index.html": htmlIndex,
+    "en.html": htmlEn,
+    "id.html": htmlId,
+    "en/landing.html": htmlEn.replace("Landing EN", "Landing EN Prerender"),
+    "id/landing.html": htmlId.replace("Landing ID", "Landing ID Prerender"),
+    "assets/app-abc123.js": appJs,
+    "assets/app-abc123.css": appCss,
+    "assets/en-extra.js": enExtraJs,
+    "icons/planet.svg": svg,
+    "manifest.webmanifest": JSON.stringify({ name: "PlanetLogi" }),
+    "sw.js": "self.addEventListener('install', () => {});\n",
+    "_redirects": "/* /index.html 200\n",
+    "_headers": "/*\n  X-Frame-Options: DENY\n",
+    ".DS_Store": "dotfile",
+    ".well-known/secret.txt": "ignored dot directory",
+  });
+
+  const contents = Object.fromEntries(
+    Object.entries({
+      "index.html": htmlIndex,
+      "en.html": htmlEn,
+      "id.html": htmlId,
+      "en/landing.html": htmlEn.replace("Landing EN", "Landing EN Prerender"),
+      "id/landing.html": htmlId.replace("Landing ID", "Landing ID Prerender"),
+      "assets/app-abc123.js": appJs,
+      "assets/app-abc123.css": appCss,
+      "assets/en-extra.js": enExtraJs,
+      "icons/planet.svg": svg,
+      "manifest.webmanifest": JSON.stringify({ name: "PlanetLogi" }),
+      "sw.js": "self.addEventListener('install', () => {});\n",
+    }).map(([path, text]) => [path, Buffer.from(text, "utf8")])
+  );
+
+  return { dist, contents };
+}
+
+test("measure-page-sizes computes raw and gzip sizes and discovers static routes", (t) => {
+  const { dist, contents } = makeDistFixture(t);
+
+  assert.deepEqual(
+    discoverRouteHtmlFiles(dist).map((route) => route.url),
+    ["/", "/en", "/id", "/en/landing", "/id/landing"]
+  );
+
+  const measured = measurePageSizes(dist, { commit: "abc1234" });
+  assert.equal(measured.commit, "abc1234");
+  assert.deepEqual(Object.keys(measured.routes), [
+    "/",
+    "/en",
+    "/id",
+    "/en/landing",
+    "/id/landing",
+  ]);
+  assert.equal(measured.routes["/en"].htmlFile, "en.html");
+
+  const gz = (path) => gzipSync(contents[path], { level: 9 }).length;
+  const enRoute = measured.routes["/en"];
+  assert.deepEqual(enRoute.files.js, ["assets/app-abc123.js", "assets/en-extra.js"]);
+  assert.deepEqual(enRoute.files.css, ["assets/app-abc123.css"]);
+  assert.deepEqual(enRoute.files.assets, []);
+
+  const enHtmlRaw = contents["en.html"].byteLength;
+  const appJsRaw = contents["assets/app-abc123.js"].byteLength;
+  const enExtraRaw = contents["assets/en-extra.js"].byteLength;
+  const appCssRaw = contents["assets/app-abc123.css"].byteLength;
+  assert.equal(enRoute.raw.html, enHtmlRaw);
+  assert.equal(enRoute.raw.js, appJsRaw + enExtraRaw);
+  assert.equal(enRoute.raw.css, appCssRaw);
+  assert.equal(enRoute.raw.total, enHtmlRaw + appJsRaw + enExtraRaw + appCssRaw);
+  assert.equal(enRoute.gzip.html, gz("en.html"));
+  assert.equal(enRoute.gzip.js, gz("assets/app-abc123.js") + gz("assets/en-extra.js"));
+  assert.equal(enRoute.gzip.css, gz("assets/app-abc123.css"));
+  assert.equal(
+    enRoute.gzip.total,
+    enRoute.gzip.html + enRoute.gzip.js + enRoute.gzip.css + enRoute.gzip.assets
+  );
+
+  const rootRoute = measured.routes["/"];
+  assert.deepEqual(rootRoute.files.assets, ["icons/planet.svg", "manifest.webmanifest"]);
+  assert.equal(
+    rootRoute.raw.assets,
+    contents["icons/planet.svg"].byteLength + contents["manifest.webmanifest"].byteLength
+  );
+  assert.equal(rootRoute.gzip.assets, gz("icons/planet.svg") + gz("manifest.webmanifest"));
+  assert.equal(gzipSize(contents["assets/app-abc123.css"]), gz("assets/app-abc123.css"));
+
+  const site = measured.site;
+  const expectedFiles = Object.keys(contents).sort();
+  assert.equal(site.fileCount, expectedFiles.length);
+  const expectedRawTotal = expectedFiles.reduce((sum, path) => sum + contents[path].byteLength, 0);
+  const expectedGzipTotal = expectedFiles.reduce((sum, path) => sum + gz(path), 0);
+  assert.equal(site.raw.total, expectedRawTotal);
+  assert.equal(site.gzip.total, expectedGzipTotal);
+  assert.equal(
+    site.raw.total,
+    site.raw.html + site.raw.js + site.raw.css + site.raw.assets
+  );
+  assert.equal(
+    site.gzip.total,
+    site.gzip.html + site.gzip.js + site.gzip.css + site.gzip.assets
+  );
+  const expectedHtmlRaw = Object.keys(contents)
+    .filter((path) => path.endsWith(".html"))
+    .reduce((sum, path) => sum + contents[path].byteLength, 0);
+  assert.equal(site.raw.html, expectedHtmlRaw);
+  assert.ok(site.topChunks.length > 0 && site.topChunks.length <= 10);
+  assert.ok(site.topChunks.every((chunk) => chunk.type === "js" || chunk.type === "css"));
+  for (let i = 1; i < site.topChunks.length; i += 1) {
+    assert.ok(site.topChunks[i - 1].raw >= site.topChunks[i].raw);
+  }
+});
+
+test("measure-page-sizes only reports routes present in dist and ignores dotfiles", (t) => {
+  const dist = makeTempDir(t, "planetlogi-minimal-");
+  writeFiles(dist, {
+    "index.html": "<html></html>",
+    "en/landing.html": '<html><script src="/assets/a.js"></script></html>',
+    "assets/a.js": "console.log(1);",
+    ".hidden": "nope",
+    "_redirects": "/* /index.html 200",
+  });
+
+  assert.deepEqual(discoverRouteHtmlFiles(dist), [
+    { url: "/", htmlFile: "index.html" },
+    { url: "/en/landing", htmlFile: "en/landing.html" },
+  ]);
+  const measured = measurePageSizes(dist);
+  assert.deepEqual(Object.keys(measured.routes), ["/", "/en/landing"]);
+  assert.equal(measured.site.fileCount, 3);
+  assert.equal(measured.routes["/en/landing"].raw.js, Buffer.byteLength("console.log(1);"));
+  assert.equal(measured.commit, null);
+});
+
+function sampleSizeDoc({ commit, routeTotal, routeGzip, chunkRaw, chunkGzip }) {
+  return {
+    schemaVersion: 1,
+    commit,
+    routes: {
+      "/en": {
+        url: "/en",
+        htmlFile: "en.html",
+        raw: {
+          html: 1000,
+          js: routeTotal - 1000,
+          css: 0,
+          assets: 0,
+          total: routeTotal,
+        },
+        gzip: {
+          html: 500,
+          js: routeGzip - 500,
+          css: 0,
+          assets: 0,
+          total: routeGzip,
+        },
+      },
+    },
+    site: {
+      fileCount: 2,
+      raw: { html: 1000, js: routeTotal - 1000, css: 0, assets: 0, total: routeTotal },
+      gzip: { html: 500, js: routeGzip - 500, css: 0, assets: 0, total: routeGzip },
+      topChunks: [
+        {
+          path: "assets/app.js",
+          type: "js",
+          raw: chunkRaw,
+          gzip: chunkGzip,
+        },
+      ],
+    },
+  };
+}
+
+test("format helpers produce readable bytes, deltas, and percentages", () => {
+  assert.equal(formatBytes(0), "0 B");
+  assert.equal(formatBytes(512), "512 B");
+  assert.equal(formatBytes(1536), "1.5 KiB");
+  assert.equal(formatBytes(1024 * 1024 * 2.5), "2.5 MiB");
+  assert.equal(formatDelta(0), "0 B");
+  assert.equal(formatDelta(1234), "+1.2 KiB");
+  assert.equal(formatDelta(-450), "-450 B");
+  assert.equal(formatPercent(0), "0.0%");
+  assert.equal(formatPercent(12.34), "+12.3%");
+  assert.equal(formatPercent(-5.55), "-5.5%");
+  assert.equal(formatPercent(null), "n/a");
+});
+
+test("compare-page-sizes computes byte and percent deltas with markdown table", () => {
+  const base = sampleSizeDoc({
+    commit: "base111",
+    routeTotal: 4500,
+    routeGzip: 2000,
+    chunkRaw: 3500,
+    chunkGzip: 1500,
+  });
+  const head = sampleSizeDoc({
+    commit: "head222",
+    routeTotal: 4500 + 1234,
+    routeGzip: 2000 + 234,
+    chunkRaw: 3500 + 1234,
+    chunkGzip: 1500 + 234,
+  });
+
+  const compared = comparePageSizes(head, base);
+  assert.equal(compared.baseAvailable, true);
+  assert.equal(compared.headCommit, "head222");
+  assert.equal(compared.baseCommit, "base111");
+  assert.equal(compared.routes["/en"].status, "larger");
+  assert.equal(compared.routes["/en"].raw.base, 4500);
+  assert.equal(compared.routes["/en"].raw.head, 5734);
+  assert.equal(compared.routes["/en"].raw.delta, 1234);
+  assert.ok(Math.abs(compared.routes["/en"].raw.percent - (1234 / 4500) * 100) < 1e-9);
+  assert.equal(compared.routes["/en"].gzip.delta, 234);
+  assert.equal(compared.site.status, "larger");
+  assert.equal(compared.site.raw.delta, 1234);
+  assert.equal(compared.site.gzip.delta, 234);
+  assert.equal(compared.chunks[0].status, "larger");
+  assert.equal(compared.chunks[0].raw.delta, 1234);
+
+  const markdown = renderSizeMarkdown(compared);
+  assert.match(markdown, /## Frontend Bundle Size Diff/);
+  assert.match(markdown, /\| Route \| Raw base \| Raw head \| Raw delta \| Raw % \|/);
+  assert.match(markdown, /\| `\/en` \| 4\.4 KiB \| 5\.6 KiB \| \+1\.2 KiB \| \+27\.4% \|/);
+  assert.match(markdown, /\+234 B/);
+  assert.match(markdown, /\+11\.7%/);
+  assert.match(markdown, /larger/);
+  assert.match(markdown, /\*\*Site total\*\*/);
+  assert.match(markdown, /Largest JS\/CSS Chunks/);
+  assert.match(markdown, /`base111`/);
+  assert.match(markdown, /`head222`/);
+});
+
+test("compare-page-sizes handles missing or invalid baseline gracefully", () => {
+  const head = sampleSizeDoc({
+    commit: "head333",
+    routeTotal: 5000,
+    routeGzip: 2200,
+    chunkRaw: 4000,
+    chunkGzip: 1700,
+  });
+
+  const noBase = comparePageSizes(head, null);
+  assert.equal(noBase.baseAvailable, false);
+  assert.equal(noBase.routes["/en"].status, "baseline unavailable");
+  assert.equal(noBase.routes["/en"].raw.base, null);
+  assert.equal(noBase.routes["/en"].raw.delta, null);
+  assert.equal(noBase.routes["/en"].raw.head, 5000);
+  assert.equal(noBase.site.raw.delta, null);
+  assert.equal(noBase.chunks[0].status, "baseline unavailable");
+
+  const markdown = renderSizeMarkdown(noBase);
+  assert.match(markdown, /Baseline unavailable/);
+  assert.match(markdown, /n\/a/);
+  assert.match(markdown, /5\.0 KiB|4\.9 KiB/);
+  assert.match(markdown, /baseline unavailable/);
+
+  const invalidBase = comparePageSizes(head, {});
+  assert.equal(invalidBase.baseAvailable, false);
+  assert.equal(invalidBase.baseError, "invalid base page-sizes document");
+
+  const shrunk = comparePageSizes(
+    head,
+    sampleSizeDoc({ commit: "b", routeTotal: 6000, routeGzip: 2800, chunkRaw: 5000, chunkGzip: 2100 })
+  );
+  assert.equal(shrunk.routes["/en"].status, "smaller");
+  assert.ok(shrunk.routes["/en"].raw.delta < 0);
+
+  const temp = makeTempDirViaTest();
+  const headPath = join(temp, "head.json");
+  const outPath = join(temp, "out.json");
+  const markdownPath = join(temp, "out.md");
+  const basePath = join(temp, "missing-base.json");
+  writeFileSync(headPath, JSON.stringify(head), "utf8");
+  const cli = spawnSync(
+    process.execPath,
+    [
+      resolve(SCRIPT_DIR, "compare-page-sizes.mjs"),
+      "--head",
+      headPath,
+      "--base",
+      basePath,
+      "--out",
+      outPath,
+      "--markdown",
+      markdownPath,
+    ],
+    { encoding: "utf8" }
+  );
+  assert.equal(cli.status, 0, cli.stderr);
+  const written = JSON.parse(readFileSync(outPath, "utf8"));
+  assert.equal(written.baseAvailable, false);
+  assert.match(readFileSync(markdownPath, "utf8"), /Baseline unavailable/);
+  rmSync(temp, { recursive: true, force: true });
+});
+
+let tempCounter = 0;
+function makeTempDirViaTest() {
+  const dir = mkdtempSync(join(tmpdir(), `planetlogi-compare-cli-${tempCounter}-`));
+  tempCounter += 1;
+  return dir;
+}
+
+function sampleCompare() {
+  return {
+    schemaVersion: 1,
+    headCommit: `head"><img src=x onerror=alert(1)>`,
+    baseCommit: "base-<script>alert('base')</script>",
+    baseAvailable: true,
+    generatedAt: "2026-01-15T00:00:00.000Z",
+    shots: [
+      {
+        id: `change"><script>alert("xss")</script>`,
+        route: `/en"><svg onload=alert(1)>`,
+        locale: "en",
+        viewport: { name: "desktop", width: 1440, height: 900 },
+        status: "changed",
+        diffPercent: 1.2345,
+        changedPixels: 1234,
+        totalPixels: 100000,
+        sizeMismatch: false,
+        withinNoiseFloor: false,
+        baseImage: "base/changed.png",
+        headImage: "head/changed.png",
+        diffImage: "diff/changed.png",
+        baseDimensions: { width: 1440, height: 900 },
+        headDimensions: { width: 1440, height: 900 },
+      },
+      {
+        id: "same-mobile",
+        route: "/id",
+        viewport: { name: "mobile", width: 375, height: 812 },
+        status: "unchanged",
+        diffPercent: 0,
+        changedPixels: 0,
+        totalPixels: 304500,
+        sizeMismatch: false,
+        withinNoiseFloor: true,
+        baseImage: "base/same-mobile.png",
+        headImage: "head/same-mobile.png",
+        diffImage: "diff/same-mobile.png",
+        baseDimensions: { width: 375, height: 812 },
+        headDimensions: { width: 375, height: 812 },
+      },
+      {
+        id: "new-tablet",
+        route: "/en/login",
+        viewport: { name: "tablet", width: 768, height: 1024 },
+        status: "added",
+        diffPercent: null,
+        changedPixels: null,
+        totalPixels: null,
+        baseImage: null,
+        headImage: "head/new-tablet.png",
+        diffImage: null,
+        baseDimensions: null,
+        headDimensions: { width: 768, height: 1024 },
+      },
+      {
+        id: "gone-desktop",
+        route: "/en/landing",
+        viewport: { name: "desktop", width: 1440, height: 900 },
+        status: "removed",
+        diffPercent: null,
+        baseImage: "base/gone-desktop.png",
+        headImage: null,
+        diffImage: null,
+        baseDimensions: { width: 1440, height: 900 },
+        headDimensions: null,
+      },
+    ],
+    summary: { total: 4, changed: 1, unchanged: 1, added: 1, removed: 1 },
+  };
+}
+
+test("escapeHtml escapes all unsafe markup characters", () => {
+  assert.equal(
+    escapeHtml(`<script attr="x">'&</script>`),
+    "&lt;script attr=&quot;x&quot;&gt;&#39;&amp;&lt;/script&gt;"
+  );
+});
+
+test("renderGalleryHtml includes safe escaped summary, filters, and diff cards", () => {
+  const compare = sampleCompare();
+  const html = renderGalleryHtml(compare, {
+    runUrl: "https://github.com/example/planetlogi/actions/runs/123",
+  });
+
+  assert.match(html, /data-filter="all"/);
+  assert.match(html, /data-filter="changed"/);
+  assert.match(html, /data-filter="added"/);
+  assert.match(html, /data-filter="unchanged"/);
+  assert.match(html, /data-status="changed"/);
+  assert.match(html, /data-status="unchanged"/);
+  assert.match(html, /data-status="added"/);
+  assert.match(html, /data-status="removed"/);
+  assert.match(html, /applyFilter/);
+  assert.match(html, /is-hidden/);
+
+  assert.match(html, /<span class="summary-count">1<\/span>\s*<span class="summary-label">changed<\/span>/);
+  assert.match(html, /<span class="summary-count">1<\/span>\s*<span class="summary-label">unchanged<\/span>/);
+  assert.match(html, /<span class="summary-count">1<\/span>\s*<span class="summary-label">added<\/span>/);
+  assert.match(html, /<span class="summary-count">1<\/span>\s*<span class="summary-label">removed<\/span>/);
+
+  assert.match(html, /1\.23%/);
+  assert.match(html, /0\.00%/);
+  assert.match(html, /src="base\/changed\.png"/);
+  assert.match(html, /src="head\/changed\.png"/);
+  assert.match(html, /src="diff\/changed\.png"/);
+  assert.match(html, /1440×900/);
+  assert.match(html, /Baseline unavailable/);
+  assert.match(html, /planetlogi-preview-screenshots/);
+
+  assert.equal(html.includes("<script>alert(\"xss\")</script>"), false);
+  assert.equal(html.includes("<img src=x onerror=alert(1)>"), false);
+  assert.equal(html.includes("<svg onload=alert(1)>"), false);
+  assert.equal(html.includes("<script>alert('base')</script>"), false);
+  assert.match(html, /&lt;script&gt;alert\(&quot;xss&quot;\)&lt;\/script&gt;/);
+});
+
+test("renderShotsMarkdown lists every shot with viewport, status, and diff", () => {
+  const compare = sampleCompare();
+  const markdown = renderShotsMarkdown(compare, {
+    runUrl: "https://github.com/example/planetlogi/actions/runs/123",
+  });
+
+  assert.match(markdown, /## Preview Screenshots & Diff/);
+  assert.match(markdown, /\*\*4 shots\*\*/);
+  assert.match(markdown, /1 changed · 1 unchanged · 1 added · 1 removed/);
+  assert.match(markdown, /desktop \(1440×900\)/);
+  assert.match(markdown, /mobile \(375×812\)/);
+  assert.match(markdown, /tablet \(768×1024\)/);
+  assert.match(markdown, /\*\*changed\*\*/);
+  assert.match(markdown, /\*\*unchanged\*\*/);
+  assert.match(markdown, /\*\*added\*\*/);
+  assert.match(markdown, /\*\*removed\*\*/);
+  assert.match(markdown, /1\.23%/);
+  assert.match(markdown, /0\.00%/);
+  assert.match(markdown, /\[base\]\(base\/changed\.png\)/);
+  assert.match(markdown, /\[diff\]\(diff\/changed\.png\)/);
+  assert.match(markdown, /actions\/runs\/123/);
+  assert.equal(markdown.includes("<script>"), false);
+  assert.match(markdown, /&lt;script&gt;/);
+});
+
+test("buildShotGallery writes index.html and shots-comment.md", (t) => {
+  const outDir = makeTempDir(t, "planetlogi-gallery-");
+  const compare = sampleCompare();
+  const result = buildShotGallery(compare, { outDir, runUrl: "https://example.test/run/1" });
+
+  assert.equal(result.summary.total, 4);
+  assert.equal(result.summary.changed, 1);
+  assert.equal(result.summary.unchanged, 1);
+  assert.equal(result.summary.added, 1);
+  assert.equal(result.summary.removed, 1);
+  assert.ok(existsSync(join(outDir, "index.html")));
+  assert.ok(existsSync(join(outDir, "shots-comment.md")));
+  assert.match(readFileSync(join(outDir, "index.html"), "utf8"), /PlanetLogi Preview Screenshots/);
+  assert.match(readFileSync(join(outDir, "shots-comment.md"), "utf8"), /## Preview Screenshots & Diff/);
+});
+
+test("build-shot-gallery marks baseline-unavailable gallery cleanly", () => {
+  const compare = {
+    headCommit: "head-only",
+    baseAvailable: false,
+    baseNote: "base dist not provided",
+    shots: [
+      {
+        id: "en-landing-desktop",
+        route: "/en",
+        viewport: { name: "desktop", width: 1440, height: 900 },
+        status: "added",
+        diffPercent: null,
+        baseImage: null,
+        headImage: "head/en-landing-desktop.png",
+        diffImage: null,
+        baseDimensions: null,
+        headDimensions: { width: 1440, height: 900 },
+      },
+    ],
+  };
+  const html = renderGalleryHtml(compare);
+  assert.match(html, /Baseline screenshots are unavailable/);
+  assert.match(html, /base dist not provided/);
+  assert.match(html, /data-status="added"/);
+  assert.match(html, /src="head\/en-landing-desktop\.png"/);
+
+  const markdown = renderShotsMarkdown(compare);
+  assert.match(markdown, /Baseline unavailable/);
+  assert.match(markdown, /\*\*added\*\*/);
+  assert.match(markdown, /1 added/);
+});
