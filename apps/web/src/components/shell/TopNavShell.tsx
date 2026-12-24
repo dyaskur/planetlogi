@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -89,14 +89,19 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const focusRing =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]";
 
-  function closeNotif(restoreFocus: boolean) {
+  const closeNotif = useCallback((restoreFocus: boolean) => {
     const origin = notifOriginRef.current;
     notifOriginRef.current = null;
     setOpenMenu(null);
-    if (restoreFocus) {
-      (origin === "mobile" ? moreButtonRef.current : bellButtonRef.current)?.focus();
+    if (!restoreFocus) return;
+    const preferred = origin === "mobile" ? moreButtonRef.current : bellButtonRef.current;
+    const fallback = origin === "mobile" ? bellButtonRef.current : moreButtonRef.current;
+    if (preferred && preferred.offsetParent !== null) {
+      preferred.focus();
+    } else if (fallback && fallback.offsetParent !== null) {
+      fallback.focus();
     }
-  }
+  }, []);
 
   const notifPanelContent = (
     <>
@@ -115,7 +120,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           <button
             type="button"
             onClick={() => closeNotif(true)}
-            className={`min-h-11 rounded-xl px-2.5 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer ${focusRing}`}
+            className={`min-h-11 min-w-11 rounded-xl px-2.5 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer ${focusRing}`}
           >
             {t("common.close")}
           </button>
@@ -156,17 +161,14 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || openMenu === null) return;
       if (openMenu === "notif") {
-        const origin = notifOriginRef.current;
-        notifOriginRef.current = null;
-        setOpenMenu(null);
-        (origin === "mobile" ? moreButtonRef.current : bellButtonRef.current)?.focus();
+        closeNotif(true);
         return;
       }
       setOpenMenu(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openMenu]);
+  }, [openMenu, closeNotif]);
 
   useEffect(() => {
     if (openMenu === "notif" && notifOriginRef.current === "mobile") {
@@ -182,16 +184,11 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
       if (mobileNotifRef.current?.contains(target) || moreButtonRef.current?.contains(target)) {
         return;
       }
-      const restoreFocus = Boolean(
-        mobileNotifRef.current?.contains(document.activeElement)
-      );
-      notifOriginRef.current = null;
-      setOpenMenu(null);
-      if (restoreFocus) moreButtonRef.current?.focus();
+      closeNotif(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [openMenu]);
+  }, [openMenu, closeNotif]);
 
   const primaryLinks = [
     { label: t("nav.home"), slug: "dashboard" },

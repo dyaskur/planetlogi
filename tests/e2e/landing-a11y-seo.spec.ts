@@ -21,6 +21,7 @@ const LOCALE_EXPECTATIONS = {
     appLauncher: "Galaxy Apps",
     notifications: "Notifications",
     bonusGift: "Bonus Gift",
+    closeLabel: "Close",
     subjectMath: "Galaxy Math",
     languageLabel: "Language",
     primaryNav: "Primary navigation",
@@ -41,6 +42,7 @@ const LOCALE_EXPECTATIONS = {
     appLauncher: "Aplikasi Galaksi",
     notifications: "Notifikasi",
     bonusGift: "Hadiah Bonus",
+    closeLabel: "Tutup",
     subjectMath: "Matematika Galaksi",
     languageLabel: "Bahasa",
     primaryNav: "Navigasi utama",
@@ -413,5 +415,23 @@ for (const locale of ["en", "id"] as const) {
     await page.keyboard.press("Escape");
     await expect(notifPanel).toHaveCount(0);
     await expect(page.getByRole("button", { name: expected.moreMenu })).toBeFocused();
+
+    // Close button dismisses the panel and restores focus to the trigger.
+    await page.getByRole("button", { name: expected.moreMenu }).click();
+    await page.getByRole("button", { name: new RegExp(expected.notifications) }).click();
+    await expect(notifPanel).toBeVisible();
+    await notifPanel.getByRole("button", { name: expected.closeLabel }).click();
+    await expect(notifPanel).toHaveCount(0);
+    await expect(page.getByRole("button", { name: expected.moreMenu })).toBeFocused();
+
+    // Clicking outside dismisses the panel without stealing focus back to the trigger.
+    await page.getByRole("button", { name: expected.moreMenu }).click();
+    await page.getByRole("button", { name: new RegExp(expected.notifications) }).click();
+    await expect(notifPanel).toBeVisible();
+    const outsideTab = page.getByRole("tab").first();
+    await outsideTab.click();
+    await expect(notifPanel).toHaveCount(0);
+    await expect(outsideTab).toBeFocused();
+    await expect(page.getByRole("button", { name: expected.moreMenu })).not.toBeFocused();
   });
 }
