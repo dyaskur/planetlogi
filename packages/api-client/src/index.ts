@@ -760,6 +760,7 @@ export interface SubscriptionView {
   planName: string;
   status: string;
   autoRenew: boolean;
+  cancelAtPeriodEnd?: boolean;
   currentPeriodEnd: string;
   graceUntil?: string;
   entitlements: {
@@ -778,9 +779,11 @@ export interface CheckoutSession {
   provider: string;
   paymentMethod: string;
   currency: string;
+  amountMinor?: number;
   amountDisplay: string;
   sandboxUrl: string;
   status: string;
+  expiresAt?: string;
 }
 
 export class ApiError extends Error {
@@ -1546,9 +1549,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     exportPrivacyData() {
       return request<{
+        jobId?: string;
         accountId: string;
         exportedAt: string;
-        compliance: string[];
         planCode: string;
         invoiceCount: number;
         piiStatus: string;

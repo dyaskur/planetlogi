@@ -1,58 +1,221 @@
 package billing
 
-import "testing"
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+)
 
-func TestFeatureFirstDefaultAllowAndIdempotentWebhookUpgrade(t *testing.T) {
-	// Default BILLING_ENABLED=false keeps 100% of features unlocked
+func signedInput(provider, secret string, ts int64, evt WebhookEvent) VerifiedWebhookInput {
+	raw, err := json.Marshal(evt)
+	if err != nil {
+		panic(err)
+	}
+	in := VerifiedWebhookInput{
+		Provider: provider,
+		RawBody:  raw,
+	}
+	if provider == ProviderStripe || provider == "stripe" {
+		in.StripeSignature = FormatStripeSignatureHeader(secret, ts, raw)
+	} else {
+		in.TimestampHeader = fmt.Sprintf("%d", ts)
+		in.SignatureHeader = "sha256=" + SignWebhookPayload(secret, ts, raw)
+	}
+	return in
+}
+
+func TestFeatureFirstDefaultAllowAndVerifiedWebhookLifecycle(t *testing.T) {
+	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
 	svc := NewService(false)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{
+		ProviderMidtrans: "mid-secret-test",
+		ProviderStripe:   "stripe-secret-test",
+	})
+
+	// Default BILLING_ENABLED=false keeps 100% of features unlocked.
 	freeSub := svc.GetSubscription("parent-1", "en")
 	if !freeSub.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("expected AllFeaturesUnlocked=true when BILLING_ENABLED=false")
 	}
 
-	// Enable billing to verify entitlement gating + webhook idempotency
+	// Enable billing to verify entitlement gating + parent gate + verified webhooks.
 	svc.SetBillingEnabledForTest(true)
 	gated := svc.GetSubscription("parent-1", "en")
 	if gated.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("expected Free Explorer gated when BILLING_ENABLED=true")
 	}
 
-	// Child account blocked by Parent Gate
-	if _, err := svc.CreateCheckout("stu-1", "STUDENT", "GALAXY_PREMIUM_ANNUAL", "IDR", "QRIS"); err != ErrParentGateRequired {
+	// Child account blocked by Parent Gate.
+	if _, err := svc.CreateCheckout("stu-1", "STUDENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS"); !errors.Is(err, ErrParentGateRequired) {
 		t.Fatalf("expected ErrParentGateRequired for student checkout, got %v", err)
 	}
 
-	// Parent checkout succeeds for IDR (Midtrans) and USD (Stripe)
-	chkIDR, err := svc.CreateCheckout("parent-1", "PARENT", "GALAXY_PREMIUM_ANNUAL", "IDR", "QRIS")
-	if err != nil || chkIDR.Provider != "MIDTRANS" {
-		t.Fatalf("expected Midtrans IDR checkout, err=%v chk=%+v", err, chkIDR)
+	// Parent checkout rejects FREE_EXPLORER, bad currency, and bad payment method.
+	if _, err := svc.CreateCheckout("parent-1", "PARENT", PlanFreeExplorer, "IDR", "QRIS"); !errors.Is(err, ErrInvalidCheckoutPlan) {
+		t.Fatalf("expected ErrInvalidCheckoutPlan, got %v", err)
 	}
-	chkUSD, err := svc.CreateCheckout("parent-1", "PARENT", "GALAXY_PREMIUM_MONTHLY", "USD", "STRIPE_CARD")
-	if err != nil || chkUSD.Provider != "STRIPE" {
-		t.Fatalf("expected Stripe USD checkout, err=%v chk=%+v", err, chkUSD)
+	if _, err := svc.CreateCheckout("parent-1", "PARENT", PlanGalaxyPremiumAnnual, "EUR", "QRIS"); !errors.Is(err, ErrInvalidCurrency) {
+		t.Fatalf("expected ErrInvalidCurrency, got %v", err)
+	}
+	if _, err := svc.CreateCheckout("parent-1", "PARENT", PlanGalaxyPremiumAnnual, "USD", "QRIS"); !errors.Is(err, ErrInvalidPaymentMethod) {
+		t.Fatalf("expected ErrInvalidPaymentMethod, got %v", err)
 	}
 
-	// First webhook upgrades entitlements immediately and issues 1 invoice
-	sub1, dup1, err := svc.HandleWebhook("midtrans", "evt-1001", "parent-1", "GALAXY_PREMIUM_ANNUAL", "IDR", "QRIS", "PAYMENT_SUCCEEDED")
+	// Parent checkout succeeds for IDR (Midtrans) and USD (Stripe).
+	chkIDR, err := svc.CreateCheckout("parent-1", "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil || chkIDR.Provider != ProviderMidtrans || chkIDR.AmountMinor != 790000 {
+		t.Fatalf("expected Midtrans IDR checkout (790000), err=%v chk=%+v", err, chkIDR)
+	}
+	chkUSD, err := svc.CreateCheckout("parent-2", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	if err != nil || chkUSD.Provider != ProviderStripe || chkUSD.AmountMinor != 999 {
+		t.Fatalf("expected Stripe USD checkout (999), err=%v chk=%+v", err, chkUSD)
+	}
+
+	// First verified webhook activates entitlements and issues 1 invoice.
+	evt := WebhookEvent{
+		EventID:       "evt-1001",
+		CheckoutID:    chkIDR.CheckoutID,
+		AccountID:     "parent-1",
+		PlanCode:      PlanGalaxyPremiumAnnual,
+		Currency:      "IDR",
+		AmountMinor:   790000,
+		PaymentMethod: "QRIS",
+		EventType:     EventPaymentSucceeded,
+	}
+	sub1, dup1, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-secret-test", now.Unix(), evt))
 	if err != nil || dup1 || !sub1.Entitlements.AllFeaturesUnlocked || len(sub1.Invoices) != 1 {
 		t.Fatalf("unexpected first webhook result: err=%v dup=%v sub=%+v", err, dup1, sub1)
 	}
 
-	// Webhook replay MUST be idempotent (no duplicate invoice!)
-	sub2, dup2, err := svc.HandleWebhook("midtrans", "evt-1001", "parent-1", "GALAXY_PREMIUM_ANNUAL", "IDR", "QRIS", "PAYMENT_SUCCEEDED")
+	// Exact replay is idempotent (no duplicate invoice).
+	sub2, dup2, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-secret-test", now.Unix(), evt))
 	if err != nil || !dup2 || len(sub2.Invoices) != 1 {
 		t.Fatalf("expected idempotent webhook replay, err=%v dup=%v invoices=%d", err, dup2, len(sub2.Invoices))
 	}
 
-	// Downgrade/cancel updates status cleanly
-	sub3, _, err := svc.HandleWebhook("midtrans", "evt-1002", "parent-1", "FREE_EXPLORER", "IDR", "QRIS", "SUBSCRIPTION_CANCELLED")
-	if err != nil || sub3.Entitlements.AllFeaturesUnlocked {
-		t.Fatalf("expected entitlements revoked on cancellation: %+v", sub3)
+	// Tampered replay with same eventId is rejected.
+	tampered := evt
+	tampered.AmountMinor = 1
+	if _, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-secret-test", now.Unix(), tampered)); !errors.Is(err, ErrWebhookReplayConflict) {
+		t.Fatalf("expected ErrWebhookReplayConflict, got %v", err)
 	}
 
-	// Right-to-delete purges data cleanly
-	erased, err := svc.EraseAccountData("parent-1", "PARENT")
-	if err != nil || !erased.Purged || erased.RetainedPII != 0 {
-		t.Fatalf("expected clean erasure, err=%v rec=%+v", err, erased)
+	// Cancellation retains paid entitlements through currentPeriodEnd.
+	cancelEvt := WebhookEvent{
+		EventID:   "evt-1002",
+		AccountID: "parent-1",
+		PlanCode:  PlanGalaxyPremiumAnnual,
+		EventType: EventSubscriptionCancelled,
+	}
+	sub3, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-secret-test", now.Unix(), cancelEvt))
+	if err != nil || sub3.Status != StatusCancelled || !sub3.CancelAtPeriodEnd || !sub3.Entitlements.AllFeaturesUnlocked {
+		t.Fatalf("expected entitlements retained until period end on cancellation, err=%v sub=%+v", err, sub3)
+	}
+
+	// Advance past period end: entitlements expire automatically.
+	now = sub3.CurrentPeriodEnd.Add(time.Minute)
+	expired := svc.GetSubscription("parent-1", "en")
+	if expired.Status != StatusExpired || expired.PlanCode != PlanFreeExplorer || expired.Entitlements.AllFeaturesUnlocked {
+		t.Fatalf("expected expired subscription after period end, got %+v", expired)
+	}
+
+	// Expired subscription cannot resume auto-renew.
+	if _, err := svc.SetAutoRenew("parent-1", "PARENT", true); !errors.Is(err, ErrSubscriptionNotRenewable) {
+		t.Fatalf("expected ErrSubscriptionNotRenewable after expiry, got %v", err)
+	}
+
+}
+
+func TestWebhookSignatureVerificationAndSkew(t *testing.T) {
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	body := []byte(`{"eventId":"evt-sig","accountId":"parent-1","eventType":"SUBSCRIPTION_CANCELLED"}`)
+
+	// Unconfigured secret fails closed.
+	if err := VerifyWebhookSignature("stripe", "", now, "", "t=1,v1=abc", body); !errors.Is(err, ErrWebhookSecretNotConfigured) {
+		t.Fatalf("expected ErrWebhookSecretNotConfigured, got %v", err)
+	}
+	// Expired timestamp (>5m old).
+	oldTS := now.Add(-6 * time.Minute).Unix()
+	if err := VerifyWebhookSignature("stripe", "whsec", now, "", FormatStripeSignatureHeader("whsec", oldTS, body), body); !errors.Is(err, ErrWebhookTimestampExpired) {
+		t.Fatalf("expected ErrWebhookTimestampExpired for past ts, got %v", err)
+	}
+	// Future timestamp (>1m ahead).
+	futureTS := now.Add(2 * time.Minute).Unix()
+	if err := VerifyWebhookSignature("midtrans", "sec", now, fmt.Sprintf("%d", futureTS), SignWebhookPayload("sec", futureTS, body), body); !errors.Is(err, ErrWebhookTimestampExpired) {
+		t.Fatalf("expected ErrWebhookTimestampExpired for future ts, got %v", err)
+	}
+	// Tampered body rejected.
+	ts := now.Unix()
+	goodSig := SignWebhookPayload("sec", ts, body)
+	if err := VerifyWebhookSignature("midtrans", "sec", now, fmt.Sprintf("%d", ts), goodSig, append([]byte(" "), body...)); !errors.Is(err, ErrInvalidWebhookSignature) {
+		t.Fatalf("expected ErrInvalidWebhookSignature for tampered body, got %v", err)
+	}
+	// Stripe rotated signatures (multiple v1 values) accepted when one matches.
+	rotated := fmt.Sprintf("t=%d,v1=%s,v1=%s", ts, "deadbeef", SignWebhookPayload("whsec", ts, body))
+	if err := VerifyWebhookSignature("stripe", "whsec", now, "", rotated, body); err != nil {
+		t.Fatalf("expected rotated Stripe signature to verify, got %v", err)
+	}
+}
+
+func TestMemoryRenewalFailureAfterPeriodEndAndCancelExpiry(t *testing.T) {
+	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	svc := NewService(true)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: "mid-memory-secret"})
+
+	createAndActivate := func(accountID, suffix string) SubscriptionView {
+		t.Helper()
+		chk, err := svc.CreateCheckout(accountID, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sub, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-memory-secret", now.Unix(), WebhookEvent{
+			EventID:       "evt-" + suffix,
+			CheckoutID:    chk.CheckoutID,
+			AccountID:     accountID,
+			PlanCode:      PlanGalaxyPremiumMonthly,
+			Currency:      "IDR",
+			AmountMinor:   99000,
+			PaymentMethod: "QRIS",
+			EventType:     EventPaymentSucceeded,
+		}))
+		if err != nil || sub.Status != StatusActive {
+			t.Fatalf("activate %s: err=%v sub=%+v", accountID, err, sub)
+		}
+		return sub
+	}
+
+	// Cancellation clears grace and retains paid period until expiry.
+	cancelSub := createAndActivate("parent-cancel", "cancel-pay")
+	cancelled, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-memory-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-cancel", AccountID: "parent-cancel", PlanCode: PlanGalaxyPremiumMonthly, EventType: EventSubscriptionCancelled,
+	}))
+	if err != nil || cancelled.Status != StatusCancelled || !cancelled.CancelAtPeriodEnd || cancelled.GraceUntil != nil || !cancelled.Entitlements.AllFeaturesUnlocked {
+		t.Fatalf("unexpected cancellation: err=%v sub=%+v", err, cancelled)
+	}
+	now = cancelSub.CurrentPeriodEnd.Add(time.Minute)
+	expired := svc.GetSubscription("parent-cancel", "en")
+	if expired.Status != StatusExpired || expired.PlanCode != PlanFreeExplorer || expired.Entitlements.AllFeaturesUnlocked {
+		t.Fatalf("expected expiry after paid period, got %+v", expired)
+	}
+
+	// Renewal failure after the paid period already ended expires instead of opening a past grace window.
+	now = now.Add(24 * time.Hour)
+	lateSub := createAndActivate("parent-late", "late-pay")
+	now = lateSub.CurrentPeriodEnd.Add(time.Minute)
+	attempt, err := svc.CreateCheckout("parent-late", "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	late, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "mid-memory-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-late-fail", CheckoutID: attempt.CheckoutID, AccountID: "parent-late", PlanCode: PlanGalaxyPremiumMonthly,
+		Currency: "IDR", AmountMinor: 99000, PaymentMethod: "QRIS", EventType: EventRenewalFailed,
+	}))
+	if err != nil || late.Status != StatusExpired || late.PlanCode != PlanFreeExplorer || late.GraceUntil != nil || late.Entitlements.AllFeaturesUnlocked {
+		t.Fatalf("expected late renewal failure to expire: err=%v sub=%+v", err, late)
 	}
 }

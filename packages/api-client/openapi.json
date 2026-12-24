@@ -894,50 +894,6 @@
         ],
         "type": "object"
       },
-      "Billing-webhookRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "https://example.com/schemas/Billing-webhookRequest.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "accountId": {
-            "type": "string"
-          },
-          "currency": {
-            "default": "IDR",
-            "type": "string"
-          },
-          "eventId": {
-            "type": "string"
-          },
-          "eventType": {
-            "default": "PAYMENT_SUCCEEDED",
-            "type": "string"
-          },
-          "paymentMethod": {
-            "default": "QRIS",
-            "type": "string"
-          },
-          "planCode": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "eventId",
-          "accountId",
-          "planCode",
-          "currency",
-          "paymentMethod",
-          "eventType"
-        ],
-        "type": "object"
-      },
       "BonusGiftStatus": {
         "additionalProperties": false,
         "properties": {
@@ -5209,6 +5165,9 @@
           "billingEnabled": {
             "type": "boolean"
           },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
           "currentPeriodEnd": {
             "format": "date-time",
             "type": "string"
@@ -8270,6 +8229,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Checkout unavailable until payment integration is verified",
         "tags": [
           "Billing"
@@ -8368,6 +8335,14 @@
             "description": "Error"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Get live subscription status, entitlements, and invoice receipts",
         "tags": [
           "Billing"
@@ -8444,6 +8419,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Subscription changes are unavailable",
         "tags": [
           "Billing"
@@ -8461,13 +8444,36 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Webhook-Timestamp",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Webhook-Signature",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Stripe-Signature",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Billing-webhookRequest"
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
               }
             }
           },
@@ -8505,7 +8511,7 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Webhook unavailable until provider verification is implemented",
+        "summary": "Signed provider payment webhook (gated; unavailable pending security review)",
         "tags": [
           "Billing"
         ]
@@ -10446,6 +10452,13 @@
               "default": "en",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Parent-OTP",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10480,6 +10493,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Account erasure is unavailable",
         "tags": [
           "Privacy"
@@ -10546,6 +10567,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Privacy export is unavailable",
         "tags": [
           "Privacy"

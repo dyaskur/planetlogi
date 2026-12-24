@@ -1,0 +1,508 @@
+package billing
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/AICSbench/planetlogi/apps/api/internal/config"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+)
+
+func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_pg")
+	redisAddr := os.Getenv("TEST_REDIS_ADDR")
+	if redisAddr == "" {
+		t.Skip("TEST_REDIS_ADDR not set; skipping Redis session invalidation integration test")
+	}
+	ctx := context.Background()
+	rdb := redis.NewClient(&redis.Options{Addr: redisAddr})
+	t.Cleanup(func() { _ = rdb.Close() })
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		t.Fatalf("redis ping %s: %v", redisAddr, err)
+	}
+
+	now := time.Date(2026, 12, 23, 14, 0, 0, 0, time.UTC)
+	cfg := config.Config{
+		AppEnv:           "development",
+		JWTAccessSecret:  "privacy-test-access-secret",
+		JWTRefreshSecret: "privacy-test-refresh-secret",
+		JWTAccessTTL:     15 * time.Minute,
+		JWTRefreshTTL:    14 * 24 * time.Hour,
+		OTPDevEcho:       true,
+	}
+	authSvc := auth.NewService(cfg, auth.NewPGStore(pool), rdb, nil)
+	svc := NewServiceWithPG(pool, rdb, true)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetAuthService(authSvc)
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: "privacy-mid-secret"})
+
+	pwHashBytes, err := bcrypt.GenerateFromPassword([]byte("SyntheticPass!9"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pwHash := string(pwHashBytes)
+
+	// Seed minimal catalog rows required by learning foreign keys.
+	var mathID, skillID, qID, chapterID string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO subjects (code, translations, is_active) VALUES ('math', '{"en":"Math","id":"Matematika"}'::jsonb, TRUE) RETURNING id::text
+	`).Scan(&mathID); err != nil {
+		t.Fatal(err)
+	}
+	var curID, topicID, planetID string
+	if err := pool.QueryRow(ctx, `INSERT INTO curricula (subject_id, code, translations) VALUES ($1::uuid, 'SYN_CUR', '{}'::jsonb) RETURNING id::text`, mathID).Scan(&curID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO topics (curriculum_id, grade, category, translations) VALUES ($1::uuid, 3, 'CORE', '{}'::jsonb) RETURNING id::text`, curID).Scan(&topicID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO skills (canonical_code, topic_id, difficulty, translations) VALUES ('SYN_SKILL', $1::uuid, 2, '{}'::jsonb) RETURNING id::text`, topicID).Scan(&skillID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, grading_rule, status) VALUES ('SYN_Q1', $1::uuid, $2::uuid, 'STATIC', 3, 2, 'NUMBER', '{}'::jsonb, '{}'::jsonb, 'PUBLISHED') RETURNING id::text`, mathID, skillID).Scan(&qID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO story_planets (subject_id, grade, code, translations) VALUES ($1::uuid, 3, 'SYN_PLANET', '{}'::jsonb) RETURNING id::text`, mathID).Scan(&planetID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO story_chapters (planet_id, chapter_index, translations) VALUES ($1::uuid, 1, '{}'::jsonb) RETURNING id::text`, planetID).Scan(&chapterID); err != nil {
+		t.Fatal(err)
+	}
+	var academyTopicID, lessonID, paperID string
+	if err := pool.QueryRow(ctx, `INSERT INTO academy_topics (subject_id, grade, translations) VALUES ($1::uuid, 3, '{}'::jsonb) RETURNING id::text`, mathID).Scan(&academyTopicID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO academy_lessons (topic_id, age_band, translations) VALUES ($1::uuid, '6-9', '{}'::jsonb) RETURNING id::text`, academyTopicID).Scan(&lessonID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO astro_quiz_papers (subject_id, category, grade, code, question_ids, translations) VALUES ($1::uuid, 'ESSENTIAL', 3, 'SYN_PAPER', ARRAY[$2::uuid], '{}'::jsonb) RETURNING id::text`, mathID, qID).Scan(&paperID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Synthetic non-PII Family A (to be exported & erased) and Family B (must remain untouched).
+	var parentA, parentB, childA1, childA2, childB1 string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO user_accounts (role, email, phone, display_name, password_hash, otp_enabled)
+		VALUES ('PARENT', 'syn-parent-a@example.invalid', '+620000000001', 'Synthetic Parent A', $1, TRUE)
+		RETURNING id::text
+	`, pwHash).Scan(&parentA); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO user_accounts (role, email, phone, display_name, password_hash, otp_enabled)
+		VALUES ('PARENT', 'syn-parent-b@example.invalid', '+620000000002', 'Synthetic Parent B', $1, FALSE)
+		RETURNING id::text
+	`, pwHash).Scan(&parentB); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'syn_child_a1', $2, 'PilotAOne', 'Pilot A1', 3, '111222333')
+		RETURNING id::text
+	`, parentA, pwHash).Scan(&childA1); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'syn_child_a2', $2, 'PilotATwo', 'Pilot A2', 4, '111222334')
+		RETURNING id::text
+	`, parentA, pwHash).Scan(&childA2); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'syn_child_b1', $2, 'PilotBOne', 'Pilot B1', 3, '999888777')
+		RETURNING id::text
+	`, parentB, pwHash).Scan(&childB1); err != nil {
+		t.Fatal(err)
+	}
+
+	// Populate learning, state, economy, billing, and audit stores for both families.
+	seedFamilyData := func(parentID, childID, suffix string) {
+		t.Helper()
+		stmts := []struct {
+			q    string
+			args []any
+		}{
+			{`INSERT INTO question_attempts (student_id, subject_id, question_id, skill_id, mode, is_correct) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'DAILY_ORBIT', TRUE)`, []any{childID, mathID, qID, skillID}},
+			{`INSERT INTO student_skill_stats (student_id, skill_id, proficiency_pct, proficiency_tier) VALUES ($1::uuid, $2::uuid, 80, 'COMPETENT')`, []any{childID, skillID}},
+			{`INSERT INTO daily_orbit_sessions (student_id, subject_id, local_date, tier, questions_json, correct_count, total_sp_earned) VALUES ($1::uuid, $2::uuid, '2026-12-23', 'ELEMENTARY', '[]'::jsonb, 8, 10)`, []any{childID, mathID}},
+			{`INSERT INTO daily_orbit_prefs (student_id, grade, tier, total_sp) VALUES ($1::uuid, 3, 'ELEMENTARY', 40)`, []any{childID}},
+			{`INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak) VALUES ($1::uuid, $2::uuid, 5, 10)`, []any{childID, mathID}},
+			{`INSERT INTO streak_calendar_days (student_id, subject_id, local_date, status) VALUES ($1::uuid, $2::uuid, '2026-12-23', 'COMPLETED')`, []any{childID, mathID}},
+			{`INSERT INTO training_skill_stats (student_id, skill_code, proficiency_pct) VALUES ($1::uuid, 'SYN_SKILL', 75)`, []any{childID}},
+			{`INSERT INTO training_practice_sessions (id, student_id, skill_code, grade, mode, seed) VALUES ($1, $2::uuid, 'SYN_SKILL', 3, 'PRACTICE', 42)`, []any{"tps-" + suffix, childID}},
+			{`INSERT INTO training_attempt_receipts (student_id, attempt_id) VALUES ($1::uuid, $2)`, []any{childID, "att-" + suffix}},
+			{`INSERT INTO academy_lesson_progress (student_id, lesson_id, completion_pct) VALUES ($1::uuid, $2::uuid, 60)`, []any{childID, lessonID}},
+			{`INSERT INTO astro_quiz_attempts (student_id, paper_id, status, score) VALUES ($1::uuid, $2::uuid, 'SUBMITTED', 80)`, []any{childID, paperID}},
+			{`INSERT INTO student_story_unlocks (student_id, chapter_id, last_page_read) VALUES ($1::uuid, $2::uuid, 3)`, []any{childID, chapterID}},
+			{`INSERT INTO student_daily_badges (student_id, local_date, tier) VALUES ($1::uuid, '2026-12-23', 2)`, []any{childID}},
+			{`INSERT INTO super_nova_attempts (student_id, subject_id, mode, score, week_key) VALUES ($1::uuid, $2::uuid, 'SUPER_SIGHT', 120, '2026-W52')`, []any{childID, mathID}},
+			{`INSERT INTO brain_galaxy_sessions (student_id, subject_id, zone, game_code, local_date, seconds_played) VALUES ($1::uuid, $2::uuid, 'memory', 'orbit-pairs', '2026-12-23', 120)`, []any{childID, mathID}},
+			{`INSERT INTO question_feedback (student_id, question_id, locale, category, message) VALUES ($1::uuid, $2::uuid, 'en', 'CLARITY', 'synthetic note')`, []any{childID, qID}},
+			{`INSERT INTO phase2_state (student_id, module, payload) VALUES ($1::uuid, 'academy', '{"completed":true}'::jsonb)`, []any{childID}},
+			{`INSERT INTO student_wallets (student_id, total_sp, astro_coins, pilot_xp, pilot_level) VALUES ($1::uuid, 50, 25, 100, 2)`, []any{childID}},
+			{`INSERT INTO currency_transactions (student_id, subject_id, currency, delta, balance_after, source_type, source_id, idempotency_key) VALUES ($1::uuid, $2::uuid, 'SP', 10, 50, 'DAILY_ORBIT', $3, $4)`, []any{childID, mathID, "src-" + suffix, "idem-" + suffix}},
+			{`INSERT INTO subscriptions (owner_type, owner_id, plan_code, status, current_period_start, current_period_end) VALUES ('FAMILY', $1::uuid, 'GALAXY_PREMIUM_ANNUAL', 'ACTIVE', NOW(), NOW() + INTERVAL '1 year')`, []any{parentID}},
+			{`INSERT INTO audit_logs (actor_id, actor_role, action, entity_type, entity_id, diff_json) VALUES ($1::uuid, 'PARENT', 'SETTINGS_UPDATE', 'STUDENT', $2, '{"note":"synthetic-secret"}'::jsonb)`, []any{parentID, childID}},
+		}
+		for _, st := range stmts {
+			if _, err := pool.Exec(ctx, st.q, st.args...); err != nil {
+				t.Fatalf("seed %s failed: %v", st.q, err)
+			}
+		}
+		var assignmentID, crewID string
+		if err := pool.QueryRow(ctx, `INSERT INTO assignments (subject_id, assigned_by_role, assigned_by_id, title, academic_year) VALUES ($1::uuid, 'PARENT', $2::uuid, $3, 2026) RETURNING id::text`, mathID, parentID, "HW-"+suffix).Scan(&assignmentID); err != nil {
+			t.Fatalf("seed assignment failed: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO student_assignments (assignment_id, student_id) VALUES ($1::uuid, $2::uuid)`, assignmentID, childID); err != nil {
+			t.Fatalf("seed student_assignment failed: %v", err)
+		}
+		if err := pool.QueryRow(ctx, `INSERT INTO star_crews (name, created_by_student_id) VALUES ($1, $2::uuid) RETURNING id::text`, "Crew-"+suffix, childID).Scan(&crewID); err != nil {
+			t.Fatalf("seed crew failed: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO star_crew_members (crew_id, student_id) VALUES ($1::uuid, $2::uuid)`, crewID, childID); err != nil {
+			t.Fatalf("seed crew member failed: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO star_duels (subject_id, challenger_id, opponent_id, match_type, grade, local_date) VALUES ($1::uuid, $2::uuid, $2::uuid, 'RANDOM', 3, '2026-12-23')`, mathID, childID); err != nil {
+			t.Fatalf("seed duel failed: %v", err)
+		}
+	}
+	seedFamilyData(parentA, childA1, "a1")
+	seedFamilyData(parentB, childB1, "b1")
+
+	// Cross-family shared_state docs (crew, showcase, school_portal).
+	crewPayload, _ := json.Marshal(map[string]any{
+		"code": "123456789",
+		"name": "Synthetic Crew",
+		"members": []map[string]any{
+			{"studentId": childA1, "maskedName": "Pilot A1", "grade": 3},
+			{"studentId": childB1, "maskedName": "Pilot B1", "grade": 3},
+		},
+	})
+	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('crew', 'code:123456789', $1::jsonb)`, crewPayload); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('crew', $1, '{"code":"123456789"}'::jsonb)`, "member:"+childA1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('crew', $1, '{"code":"123456789"}'::jsonb)`, "member:"+childB1); err != nil {
+		t.Fatal(err)
+	}
+	showcasePayload, _ := json.Marshal([]map[string]any{
+		{"studentId": childA1, "maskedName": "Pilot A1", "grade": 3, "starPoints": 50},
+		{"studentId": childB1, "maskedName": "Pilot B1", "grade": 3, "starPoints": 50},
+	})
+	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('showcase', 'entries', $1::jsonb)`, showcasePayload); err != nil {
+		t.Fatal(err)
+	}
+	schoolPayload, _ := json.Marshal(map[string]any{
+		"classes": map[string]any{
+			"cls-1": map[string]any{
+				"id": "cls-1",
+				"students": []map[string]any{
+					{"studentId": childA1, "username": "syn_child_a1", "tempPassword": "must-never-export", "maskedName": "Pilot A1"},
+					{"studentId": childB1, "username": "syn_child_b1", "maskedName": "Pilot B1"},
+				},
+			},
+		},
+	})
+	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('school_portal', 'state_v1', $1::jsonb)`, schoolPayload); err != nil {
+		t.Fatal(err)
+	}
+
+	// Billing records for Family A: 1 paid checkout (+ invoice + webhook), 1 unpaid checkout.
+	paidChk, err := svc.CreateCheckoutCtx(ctx, parentA, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", "privacy-mid-secret", now.Unix(), WebhookEvent{
+		EventID:       "evt-priv-a-paid",
+		CheckoutID:    paidChk.CheckoutID,
+		AccountID:     parentA,
+		PlanCode:      PlanGalaxyPremiumAnnual,
+		Currency:      "IDR",
+		AmountMinor:   790000,
+		PaymentMethod: "QRIS",
+		EventType:     EventPaymentSucceeded,
+		ExternalRef:   "ext-secret-ref-a",
+	})); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateCheckoutCtx(ctx, parentA, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "VIRTUAL_ACCOUNT"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Real Redis sessions, login attempt keys, and OTP keys for Family A and Family B.
+	parentAPrincipal, pairA, err := authSvc.Login(ctx, "syn-parent-a@example.invalid", "SyntheticPass!9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, pairChildA, err := authSvc.Login(ctx, "syn_child_a1", "SyntheticPass!9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parentBPrincipal, pairB, err := authSvc.Login(ctx, "syn-parent-b@example.invalid", "SyntheticPass!9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Seed login attempt throttle and OTP keys for Family A.
+	_ = rdb.Set(ctx, "auth:login_attempts:syn-parent-a@example.invalid", "2", 15*time.Minute).Err()
+	_ = rdb.Set(ctx, "auth:login_attempts:syn_child_a1", "3", 15*time.Minute).Err()
+	_ = rdb.Set(ctx, "auth:login_attempts:+620000000001", "1", 15*time.Minute).Err()
+	_ = rdb.Set(ctx, "otp:code:"+parentA, "123456", time.Minute).Err()
+	_ = rdb.Set(ctx, "otp:attempts:"+parentA, "1", time.Minute).Err()
+	t.Cleanup(func() {
+		_, _ = authSvc.RevokeSession(context.Background(), pairB.RefreshToken, pairB.AccessToken, ""), error(nil)
+		_ = rdb.Del(context.Background(),
+			"auth:login_attempts:syn-parent-a@example.invalid",
+			"auth:login_attempts:syn_child_a1",
+			"auth:login_attempts:+620000000001",
+			"otp:code:"+parentA,
+			"otp:attempts:"+parentA,
+		).Err()
+	})
+
+	// 1. Authorization checks.
+	if _, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: childA1, Role: auth.RoleStudent}, parentA); !errors.Is(err, ErrParentGateRequired) {
+		t.Fatalf("expected student export blocked, got %v", err)
+	}
+	if _, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: parentB, Role: auth.RoleTeacher}, parentB); !errors.Is(err, ErrParentGateRequired) {
+		t.Fatalf("expected teacher export blocked, got %v", err)
+	}
+	if _, err := svc.ExportPrivacyDataCtx(ctx, *parentBPrincipal, parentA); !errors.Is(err, ErrUnauthorizedPrivacyAction) {
+		t.Fatalf("expected cross-parent export blocked, got %v", err)
+	}
+	if _, err := svc.EraseAccountDataCtx(ctx, *parentBPrincipal, ErasureRequest{TargetAccountID: parentA}); !errors.Is(err, ErrUnauthorizedPrivacyAction) {
+		t.Fatalf("expected cross-parent erasure blocked, got %v", err)
+	}
+
+	// 2. Export completeness, no password_hash, no Family B leakage.
+	bundle, err := svc.ExportPrivacyDataCtx(ctx, *parentAPrincipal, parentA)
+	if err != nil {
+		t.Fatalf("ExportPrivacyDataCtx: %v", err)
+	}
+	if bundle.AccountID != parentA || len(bundle.Children) != 2 || bundle.InvoiceCount != 1 || bundle.StoreCounts["phase2_state"] != 1 || bundle.StoreCounts["currency_transactions"] != 1 || bundle.StoreCounts["shared_state"] != 4 {
+		t.Fatalf("unexpected export bundle counts: %+v", bundle.StoreCounts)
+	}
+	for learningKey, countKey := range map[string]string{
+		"question_attempts":          "question_attempts",
+		"student_skill_stats":        "student_skill_stats",
+		"daily_orbit_sessions":       "daily_orbit_sessions",
+		"daily_orbit_prefs":          "daily_orbit_prefs",
+		"student_streaks":            "student_streaks",
+		"streak_calendar_days":       "streak_calendar_days",
+		"training_skill_stats":       "training_skill_stats",
+		"training_practice_sessions": "training_practice_sessions",
+		"training_attempt_receipts":  "training_attempt_receipts",
+		"academy_lesson_progress":    "academy_lesson_progress",
+		"astro_quiz_attempts":        "astro_quiz_attempts",
+		"student_assignments":        "student_assignments",
+		"student_story_unlocks":      "student_story_unlocks",
+		"student_daily_badges":       "student_daily_badges",
+		"star_crew_members":          "star_crew_members",
+		"star_crews":                 "star_crews",
+		"star_duels":                 "star_duels",
+		"super_nova_attempts":        "super_nova_attempts",
+		"brain_galaxy_sessions":      "brain_galaxy_sessions",
+		"question_feedback":          "question_feedback",
+		"parent_assignments":         "assignments",
+	} {
+		if _, ok := bundle.LearningRecords[learningKey]; !ok {
+			t.Fatalf("export missing learning table %q", learningKey)
+		}
+		if bundle.StoreCounts[countKey] != 1 {
+			t.Fatalf("export count mismatch for %q (%q): %d", learningKey, countKey, bundle.StoreCounts[countKey])
+		}
+	}
+	for _, key := range []string{"subscriptions", "billing_subscription", "billing_checkout_transactions", "billing_invoices", "billing_webhook_events"} {
+		if _, ok := bundle.Billing[key]; !ok {
+			t.Fatalf("export missing billing section %q", key)
+		}
+	}
+	if bundle.StoreCounts["billing_checkout_transactions"] != 2 || bundle.StoreCounts["billing_invoices"] != 1 || bundle.StoreCounts["billing_webhook_events"] != 1 || bundle.StoreCounts["subscriptions"] != 1 || bundle.StoreCounts["billing_subscriptions"] != 1 {
+		t.Fatalf("unexpected billing export counts: %+v", bundle.StoreCounts)
+	}
+	bundleJSON, err := json.Marshal(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{"password_hash", "tempPassword", "must-never-export", "synthetic-secret", "\"compliance\"", pwHash, parentB, childB1, "syn-parent-b@example.invalid"} {
+		if strings.Contains(string(bundleJSON), forbidden) {
+			t.Fatalf("export leaked forbidden string %q", forbidden)
+		}
+	}
+
+	if _, err := svc.GetPrivacyJob(ctx, *parentBPrincipal, bundle.JobID); !errors.Is(err, ErrPrivacyJobNotFound) {
+		t.Fatalf("foreign receipt: %v", err)
+	}
+	pending, err := svc.EnqueuePrivacyExport(ctx, *parentAPrincipal, parentA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ProcessPrivacyErasureJob(ctx, pending.ID, parentA); !errors.Is(err, ErrPrivacyJobNotFound) {
+		t.Fatalf("wrong job type: %v", err)
+	}
+	if _, err := svc.ProcessPrivacyExportJob(ctx, pending.ID, parentB); !errors.Is(err, ErrPrivacyJobNotFound) {
+		t.Fatalf("foreign account: %v", err)
+	}
+	if _, err := svc.ProcessPrivacyExportJob(ctx, pending.ID, parentA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ProcessPrivacyExportJob(ctx, pending.ID, parentA); !errors.Is(err, ErrPrivacyJobNotFound) {
+		t.Fatalf("repeat: %v", err)
+	}
+	noCache := NewServiceWithPG(pool, nil, false)
+	if _, err := noCache.EraseAccountDataCtx(ctx, *parentBPrincipal, ErasureRequest{}); !errors.Is(err, ErrCacheInvalidationFailed) {
+		t.Fatalf("missing cache: %v", err)
+	}
+	var parentBAfterFailed int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, parentB).Scan(&parentBAfterFailed); err != nil || parentBAfterFailed != 1 {
+		t.Fatalf("failed cache precheck changed Family B account: count=%d err=%v", parentBAfterFailed, err)
+	}
+	var failedJobs int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM privacy_jobs WHERE status = 'FAILED'`).Scan(&failedJobs); err != nil || failedJobs != 1 {
+		t.Fatalf("expected one failed privacy job from missing cache check, got %d err=%v", failedJobs, err)
+	}
+	// 3. OTP required when otp_enabled=true on parent account.
+	if _, err := svc.EraseAccountDataCtx(ctx, *parentAPrincipal, ErasureRequest{}); !errors.Is(err, ErrOTPRequired) {
+		t.Fatalf("expected ErrOTPRequired without OTP code, got %v", err)
+	}
+	if _, err := svc.EraseAccountDataCtx(ctx, *parentAPrincipal, ErasureRequest{OTPCode: "000000"}); !errors.Is(err, ErrOTPRequired) {
+		t.Fatalf("expected ErrOTPRequired for wrong OTP code, got %v", err)
+	}
+	var parentAStillPresent int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, parentA).Scan(&parentAStillPresent); err != nil || parentAStillPresent != 1 {
+		t.Fatalf("failed OTP attempts changed Family A account: count=%d err=%v", parentAStillPresent, err)
+	}
+	otpCode, err := authSvc.RequestParentOTP(ctx, *parentAPrincipal)
+	if err != nil {
+		t.Fatalf("RequestParentOTP: %v", err)
+	}
+
+	// 4. Async erasure job completes cleanly and persists across restart.
+	job, err := svc.StartAsyncPrivacyErasure(ctx, *parentAPrincipal, ErasureRequest{
+		OTPCode: otpCode,
+	})
+	if err != nil {
+		t.Fatalf("StartAsyncPrivacyErasure: %v", err)
+	}
+	if job.JobType != PrivacyJobErasure || job.ID == "" {
+		t.Fatalf("unexpected erasure job: %+v", job)
+	}
+	svc.WaitAsyncJobs()
+
+	restartedSvc := NewServiceWithPG(pool, rdb, true)
+	completedJob, err := restartedSvc.GetPrivacyJob(ctx, *parentAPrincipal, job.ID)
+	if err != nil || completedJob.Status != PrivacyJobCompleted {
+		t.Fatalf("expected completed durable privacy job after restart, err=%v job=%+v", err, completedJob)
+	}
+	if len(completedJob.StoreProofs) < 9 {
+		t.Fatalf("expected proofs for all 9 stores, got %d: %+v", len(completedJob.StoreProofs), completedJob.StoreProofs)
+	}
+	for _, p := range completedJob.StoreProofs {
+		if !p.Verified || p.RemainingPIICount != 0 {
+			t.Fatalf("store proof failed verification: %+v", p)
+		}
+	}
+	if childrenErased, ok := completedJob.Summary["childrenErased"].(float64); !ok || int(childrenErased) != 2 {
+		t.Fatalf("expected childrenErased=2 in durable summary, got %+v", completedJob.Summary)
+	}
+	if exportJob, err := restartedSvc.GetPrivacyJob(ctx, *parentAPrincipal, bundle.JobID); err != nil || exportJob.Status != PrivacyJobCompleted {
+		t.Fatalf("expected durable completed export job after restart, err=%v job=%+v", err, exportJob)
+	}
+	var rawJobs []string
+	rows, err := pool.Query(ctx, `SELECT account_id_hash || ' ' || requested_by_role || ' ' || status || ' ' || retention_policy::text || ' ' || store_proofs::text || ' ' || summary::text || ' ' || COALESCE(error_message,'') FROM privacy_jobs`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var row string
+		if err := rows.Scan(&row); err != nil {
+			rows.Close()
+			t.Fatal(err)
+		}
+		rawJobs = append(rawJobs, row)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	allJobs := strings.Join(rawJobs, "\n")
+	for _, forbidden := range []string{parentA, childA1, childA2, parentB, "syn-parent-a@example.invalid", "+620000000001", "PilotAOne", pwHash} {
+		if strings.Contains(allJobs, forbidden) {
+			t.Fatalf("privacy_jobs leaked raw identifier %q", forbidden)
+		}
+	}
+
+	// 5. Verify DB state: Family A purged, fiscal/audit anonymized, replay protection kept, Family B intact.
+	var countA, countB int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, parentA).Scan(&countA)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, parentB).Scan(&countB)
+	if countA != 0 || countB != 1 {
+		t.Fatalf("user_accounts mismatch: parentA=%d parentB=%d", countA, countB)
+	}
+	var chkUnpaid, chkPaidAnon, invAnon, whPreserved, auditRedacted int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE status <> 'PAID'`).Scan(&chkUnpaid)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE status = 'PAID' AND anonymized_at IS NOT NULL AND retention_until IS NOT NULL AND sandbox_url = '' AND external_ref IS NULL AND account_id LIKE 'ERASED:%'`).Scan(&chkPaidAnon)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_invoices WHERE anonymized_at IS NOT NULL AND retention_until IS NOT NULL AND account_id LIKE 'ERASED:%'`).Scan(&invAnon)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_webhook_events WHERE provider = 'MIDTRANS' AND event_id = 'evt-priv-a-paid' AND account_id LIKE 'ERASED:%' AND anonymized_at IS NOT NULL AND retention_until IS NOT NULL`).Scan(&whPreserved)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM audit_logs WHERE actor_id = '00000000-0000-0000-0000-000000000000'::uuid AND entity_id LIKE 'ERASED:%' AND diff_json->>'redacted' = 'true'`).Scan(&auditRedacted)
+	var auditBPreserved, childBPreserved, attemptsBPreserved int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM audit_logs WHERE actor_id = $1::uuid AND entity_id = $2 AND diff_json->>'note' = 'synthetic-secret'`, parentB, childB1).Scan(&auditBPreserved)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM student_profiles WHERE id = $1::uuid AND parent_account_id = $2::uuid`, childB1, parentB).Scan(&childBPreserved)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM question_attempts WHERE student_id = $1::uuid`, childB1).Scan(&attemptsBPreserved)
+	if chkUnpaid != 0 || chkPaidAnon != 1 || invAnon != 1 || whPreserved != 1 || auditRedacted != 1 || auditBPreserved != 1 || childBPreserved != 1 || attemptsBPreserved != 1 {
+		t.Fatalf("retention/anonymization mismatch: unpaid=%d paidAnon=%d invAnon=%d whPreserved=%d auditRedacted=%d auditB=%d childB=%d attemptsB=%d",
+			chkUnpaid, chkPaidAnon, invAnon, whPreserved, auditRedacted, auditBPreserved, childBPreserved, attemptsBPreserved)
+	}
+
+	// Verify shared_state preserved Family B and removed Family A.
+	var crewRaw, showcaseRaw, schoolRaw []byte
+	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='crew' AND key='code:123456789'`).Scan(&crewRaw)
+	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='showcase' AND key='entries'`).Scan(&showcaseRaw)
+	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='school_portal' AND key='state_v1'`).Scan(&schoolRaw)
+	for label, raw := range map[string][]byte{"crew": crewRaw, "showcase": showcaseRaw, "school_portal": schoolRaw} {
+		s := string(raw)
+		if strings.Contains(s, childA1) || strings.Contains(s, "syn_child_a1") {
+			t.Fatalf("shared_state %s still contains erased child A1: %s", label, s)
+		}
+		if !strings.Contains(s, childB1) {
+			t.Fatalf("shared_state %s lost Family B child B1: %s", label, s)
+		}
+	}
+
+	// 6. Verify Redis invalidation: old Family A tokens rejected; Family B session still valid!
+	if _, err := authSvc.ResolvePrincipal(ctx, pairA.AccessToken); err == nil {
+		t.Fatalf("expected erased parent A access token to be revoked")
+	}
+	if _, _, err := authSvc.Refresh(ctx, pairA.RefreshToken); err == nil {
+		t.Fatalf("expected erased parent A refresh token to be rejected")
+	}
+	if _, err := authSvc.ResolvePrincipal(ctx, pairChildA.AccessToken); err == nil {
+		t.Fatalf("expected erased child A1 access token to be revoked")
+	}
+	if _, _, err := authSvc.Refresh(ctx, pairChildA.RefreshToken); err == nil {
+		t.Fatalf("expected erased child A1 refresh token to be rejected")
+	}
+	if n, _ := rdb.Exists(ctx,
+		"otp:code:"+parentA,
+		"otp:attempts:"+parentA,
+		"auth:login_attempts:syn-parent-a@example.invalid",
+		"auth:login_attempts:syn_child_a1",
+		"auth:login_attempts:+620000000001",
+	).Result(); n != 0 {
+		t.Fatalf("expected OTP, attempt, and login throttle keys deleted for erased family A, remaining=%d", n)
+	}
+	if pB, err := authSvc.ResolvePrincipal(ctx, pairB.AccessToken); err != nil || pB.ID != parentB {
+		t.Fatalf("expected Family B session to stay valid, err=%v p=%+v", err, pB)
+	}
+}

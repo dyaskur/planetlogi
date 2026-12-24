@@ -52,7 +52,7 @@
     "unavailable": "Subscription information is unavailable.",
     "currentPlan": "Current Plan",
     "statusLabel": "Status",
-    "status": { "ACTIVE": "Active", "GRACE_PERIOD": "Grace period", "CANCELLED": "Cancelled", "FREE": "Free" },
+    "status": { "ACTIVE": "Active", "GRACE_PERIOD": "Grace period", "CANCELLED": "Cancelled", "EXPIRED": "Expired", "FREE": "Free" },
     "validUntil": "Valid Until",
     "allUnlocked": "All Features Unlocked",
     "cancelAutoRenew": "Cancel Auto-Renewal",

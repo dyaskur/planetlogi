@@ -91,7 +91,7 @@ func main() {
 	schoolSvc := school.NewServiceWithPG(pool)
 	cmsSvc := admincms.NewServiceWithPG(pool)
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
-	billingSvc := billing.NewService(cfg.BillingEnabled)
+	billingSvc := billing.NewServiceWithPG(pool, rdb, cfg.BillingEnabled)
 
 	app := server.New(server.Dependencies{
 		Config:     cfg,

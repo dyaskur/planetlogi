@@ -574,7 +574,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Webhook unavailable until provider verification is implemented */
+        /** Signed provider payment webhook (gated; unavailable pending security review) */
         post: operations["billing-webhook"];
         delete?: never;
         options?: never;
@@ -1958,23 +1958,6 @@ export interface components {
              */
             readonly $schema?: string;
             autoRenew: boolean;
-        };
-        "Billing-webhookRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/Billing-webhookRequest.json
-             */
-            readonly $schema?: string;
-            accountId: string;
-            /** @default IDR */
-            currency: string;
-            eventId: string;
-            /** @default PAYMENT_SUCCEEDED */
-            eventType: string;
-            /** @default QRIS */
-            paymentMethod: string;
-            planCode: string;
         };
         BonusGiftStatus: {
             /**
@@ -3381,6 +3364,7 @@ export interface components {
             accountId: string;
             autoRenew: boolean;
             billingEnabled: boolean;
+            cancelAtPeriodEnd?: boolean;
             /** Format: date-time */
             currentPeriodEnd: string;
             entitlements: components["schemas"]["Entitlements"];
@@ -4998,7 +4982,11 @@ export interface operations {
     "billing-webhook": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Webhook-Timestamp"?: string;
+                "X-Webhook-Signature"?: string;
+                "Stripe-Signature"?: string;
+            };
             path: {
                 provider: string;
             };
@@ -5006,7 +4994,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Billing-webhookRequest"];
+                "application/json": string;
             };
         };
         responses: {
@@ -6148,6 +6136,7 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
+                "X-Parent-OTP"?: string;
             };
             path?: never;
             cookie?: {
