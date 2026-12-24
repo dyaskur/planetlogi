@@ -65,7 +65,6 @@ export function LandingView({
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <a
             href={`/${locale}/landing`}
-            aria-current="page"
             className={`flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl px-1 sm:px-2 text-base sm:text-lg font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
           >
             <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1]">

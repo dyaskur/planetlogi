@@ -111,7 +111,7 @@ The web build runs `scripts/prerender-marketing.mjs` after Vite. It renders the 
 
 Do not restore the old `_redirects` catch-all: the repository no longer ships `apps/web/public/_redirects`. Wrangler rejects `/* /index.html 200` as an infinite redirect loop because Pages strips `/index.html`, and Cloudflare Pages already falls back to root `index.html` for unmatched paths such as `/id/dashboard` when no top-level `404.html` exists. Do not add a top-level 404 page without retesting that fallback.
 
-The project registers TanStack routes manually in `src/router.tsx`. The locale index and landing routes both mount `LandingPage` from the marketing directory. The existing `createRoot` entry replaces the static HTML on startup. Standard anchors request each destination directly, so crawlers and direct visits get that page's metadata. Reading the page and following links work without scripts. Submitting the demo requires JavaScript.
+The project registers TanStack routes manually in `src/router.tsx`. The locale index and landing routes both mount `LandingPage` from the marketing directory. The existing `createRoot` entry replaces the static HTML on startup. Standard anchors request each destination directly, so crawlers and direct visits get that page's metadata. Reading the prerendered landing HTML and standard navigation works without scripts; the interactive demo and app routes such as `/login` and `/pricing` require JavaScript.
 
 The demo uses a visible localized label, a description linked to the question, native Enter submission and a persistent polite status region. The feedback child changes on each attempt. Grade labels use the shared grade translation. Narrow screens move secondary actions into the overflow menu.
 

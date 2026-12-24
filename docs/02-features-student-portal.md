@@ -31,7 +31,7 @@
   3. **Leaderboard** (`/leaderboard`)
   4. **Achievement** (`/achievement/daily-badges`)
   5. **Events** (`/events`)
-- **Right Utility Cluster** (auto-collapses secondary actions into a **3-dot overflow menu** on viewports `<1440px`):
+- **Right Utility Cluster** (auto-collapses secondary actions—and primary navigation links at narrower widths—into a **3-dot overflow menu** on viewports `<1280px`):
   1. **Orbit Streak Counter** (glowing flame icon + active streak count; links to `/streak/daily-orbit`).
   2. **Bonus Gift Icon** (cosmic gift capsule; opens Daily Login / Mystery Bonus modal when claimable).
   3. **Notification Bell**: Popover dropdown listing live notifications (incoming Star Duels, new Parent/Teacher Assignments, Event announcements, Streak warnings; displays localized *"No new notifications!"* when empty).
