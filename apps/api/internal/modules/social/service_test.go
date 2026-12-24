@@ -1739,12 +1739,17 @@ func TestLegacyRosterPrivacyAndDeletedTargetPG(t *testing.T) {
 func seedChallenge(t *testing.T, pool *pgxpool.Pool, student string, now time.Time) string {
 	t.Helper()
 	sender := newSocialTestStudent(t, pool)
-	d := persistedDuel{ID: newDuelID(), Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
-	d.Record = DuelRecord{ID: d.ID, Direction: "OUTGOING", Mode: "RANDOM", Opponent: OpponentProfile{ID: student, Grade: 1}, Status: "COMPLETED", PlayerScore: 4, CompletedAt: &now, CreatedAt: now}
+	seedOutgoingChallenge(t, pool, sender, student, newDuelID(), "RANDOM", 4, now)
+	return sender
+}
+
+func seedOutgoingChallenge(t *testing.T, pool *pgxpool.Pool, sender, recipient, id, mode string, score int, at time.Time) {
+	t.Helper()
+	d := persistedDuel{ID: id, Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	d.Record = DuelRecord{ID: id, Direction: "OUTGOING", Mode: mode, Opponent: OpponentProfile{ID: recipient, Grade: 1}, Status: "COMPLETED", PlayerScore: score, CompletedAt: &at, CreatedAt: at}
 	if err := NewServiceWithPG(pool, nil).store.Save(context.Background(), sender, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{d}}); err != nil {
 		t.Fatal(err)
 	}
-	return sender
 }
 
 func TestPersistedEligibilityPG(t *testing.T) {
@@ -2300,5 +2305,197 @@ func TestConcurrentCrewCodeAndLeaveTransitionsPG(t *testing.T) {
 	}
 	if got := crewRosterCountForStudent(t, pool, leaver); got != 1 {
 		t.Fatalf("concurrent leave left %d rosters", got)
+	}
+}
+
+func TestIncomingRoundSkipsDeliveredChallengesPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	me := newSocialTestStudentProfile(t, pool, 1, "Me Secret")
+	olderSender := newSocialTestStudentProfile(t, pool, 1, "Older Sender")
+	newerSender := newSocialTestStudentProfile(t, pool, 1, "Newer Sender")
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	seedOutgoingChallenge(t, pool, olderSender, me, "c-one-older", "RANDOM", 3, now.Add(-20*time.Minute))
+	seedOutgoingChallenge(t, pool, newerSender, me, "c-two-newer", "RANDOM", 4, now.Add(-10*time.Minute))
+
+	s := NewServiceWithPG(pool, nil)
+	s.SetClockForTest(func() time.Time { return now })
+	lobbyOne, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	incomingIDs := func(lobby DuelLobby) map[string]int {
+		out := map[string]int{}
+		for _, rec := range lobby.Incoming {
+			out[rec.ID]++
+		}
+		return out
+	}
+	if got := incomingIDs(lobbyOne); got["reply-c-two-newer"] != 1 || got["reply-c-one-older"] != 0 {
+		t.Fatalf("first lobby incoming=%v; want only reply-c-two-newer", got)
+	}
+	lobbyTwo, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := incomingIDs(lobbyTwo); got["reply-c-one-older"] != 1 || got["reply-c-two-newer"] != 1 {
+		t.Fatalf("second lobby incoming=%v; want both delivered once", got)
+	}
+}
+
+func TestIncomingRoundSkipsIneligibleSenderPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	me := newSocialTestStudentProfile(t, pool, 1, "Me Secret")
+	randomSender := newSocialTestStudentProfile(t, pool, 1, "Random Sender")
+	crewSender := newSocialTestStudentProfile(t, pool, 1, "Crew Sender")
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	s := NewServiceWithPG(pool, nil)
+	s.SetClockForTest(func() time.Time { return now })
+
+	seedOutgoingChallenge(t, pool, randomSender, me, "c-one-random", "RANDOM", 3, now.Add(-20*time.Minute))
+	crew, err := s.GetOrCreateCrewE(ctx, me, "Me Secret", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.JoinCrew(ctx, crewSender, "Crew Sender", 1, crew.CrewCode); err != nil {
+		t.Fatal(err)
+	}
+	seedOutgoingChallenge(t, pool, crewSender, me, "c-two-crew", "CREW", 5, now.Add(-10*time.Minute))
+	if _, err := s.LeaveCrewE(ctx, crewSender, "Crew Sender", 1); err != nil {
+		t.Fatal(err)
+	}
+
+	lobby, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundRandom := false
+	for _, rec := range lobby.Incoming {
+		if rec.ID == "reply-c-two-crew" {
+			t.Fatalf("ineligible crew challenge was delivered: %+v", rec)
+		}
+		if rec.ID == "reply-c-one-random" {
+			foundRandom = true
+			if rec.Opponent.ID != randomSender {
+				t.Fatalf("random reply opponent=%q; want %q", rec.Opponent.ID, randomSender)
+			}
+		}
+	}
+	if !foundRandom {
+		t.Fatalf("older eligible RANDOM challenge missing from lobby incoming: %+v", lobby.Incoming)
+	}
+}
+
+func TestMatchingBuddyNamePrivacyAndLegacySanitizationPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	me := newSocialTestStudentProfile(t, pool, 1, "Me Secret")
+	peer := newSocialTestStudentProfile(t, pool, 1, "Solo")
+	if _, err := pool.Exec(ctx, `UPDATE student_profiles SET first_name='Solo', masked_display_name='Solo', astro_buddy_name='Starry Solo' WHERE id=$1::uuid`, peer); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	store := NewServiceWithPG(pool, nil).store
+	legacyAt := now.Add(-10 * time.Minute)
+	legacy := persistedDuel{ID: "legacy-incoming", Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	legacy.Record = DuelRecord{ID: "legacy-incoming", Direction: "INCOMING", Mode: "RANDOM", Opponent: OpponentProfile{ID: peer, MaskedName: "Solo", BuddyName: "Starry Solo", Grade: 1}, Status: "PENDING", OpponentScore: 3, CreatedAt: legacyAt}
+	if err := store.Save(ctx, me, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{legacy}}); err != nil {
+		t.Fatal(err)
+	}
+	seedOutgoingChallenge(t, pool, peer, me, "c-buddy", "RANDOM", 4, now.Add(-5*time.Minute))
+
+	s := NewServiceWithPG(pool, nil)
+	s.SetClockForTest(func() time.Time { return now })
+	lobby, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lobby.Incoming) == 0 {
+		t.Fatal("expected incoming duel records")
+	}
+	for _, rec := range lobby.Incoming {
+		if strings.Contains(rec.Opponent.BuddyName, "Solo") || strings.Contains(rec.Opponent.MaskedName, "Solo") {
+			t.Fatalf("raw first name leaked in lobby opponent: %+v", rec.Opponent)
+		}
+		if rec.Opponent.BuddyName != "Starry S. P." {
+			t.Fatalf("peer-safe buddy name=%q; want %q", rec.Opponent.BuddyName, "Starry S. P.")
+		}
+	}
+	rawLobby, err := json.Marshal(lobby)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(rawLobby), "Solo") {
+		t.Fatalf("raw first name leaked in lobby JSON: %s", rawLobby)
+	}
+	duel, _, err := s.StartDuel(ctx, me, 1, "UTC", "en", "RANDOM", peer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(duel.Opponent.BuddyName, "Starry") || strings.Contains(duel.Opponent.BuddyName, "Solo") || strings.Contains(duel.Opponent.MaskedName, "Solo") {
+		t.Fatalf("raw first name leaked in duel opponent: %+v", duel.Opponent)
+	}
+	rawDuel, err := json.Marshal(duel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(rawDuel), "Solo") {
+		t.Fatalf("raw first name leaked in duel JSON: %s", rawDuel)
+	}
+}
+
+func TestLegacySyntheticIncomingHiddenInLobbyPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	me := newSocialTestStudentProfile(t, pool, 1, "Me Secret")
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	legacy := persistedDuel{ID: "legacy-synthetic", Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	legacy.Record = DuelRecord{ID: "legacy-synthetic", Direction: "INCOMING", Mode: "CLASSMATE", Opponent: OpponentProfile{ID: "peer-g1-1", MaskedName: "Maya K.", BuddyName: "Cosmic Maya", Grade: 1}, Status: "PENDING", OpponentScore: 3, CreatedAt: now.Add(-10 * time.Minute)}
+	if err := NewServiceWithPG(pool, nil).store.Save(ctx, me, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{legacy}}); err != nil {
+		t.Fatal(err)
+	}
+	s := NewServiceWithPG(pool, nil)
+	s.SetClockForTest(func() time.Time { return now })
+	lobby, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rec := range lobby.Incoming {
+		if rec.ID == "legacy-synthetic" || rec.Opponent.ID == "peer-g1-1" {
+			t.Fatalf("legacy synthetic invitation advertised in lobby: %+v", rec)
+		}
 	}
 }

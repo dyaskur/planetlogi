@@ -21,6 +21,7 @@ import (
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
@@ -415,6 +416,7 @@ func outcomeFromSourceType(sourceType string) (string, bool) {
 
 func clonePersistedDuel(p persistedDuel) persistedDuel {
 	out := p
+	out.Record = sanitizeDuelRecord(out.Record)
 	if p.Templates != nil {
 		out.Templates = append([]string(nil), p.Templates...)
 	}
@@ -587,7 +589,7 @@ func (s *Service) pickOpponent(grade int, mode, opponentID string) OpponentProfi
 }
 
 func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) persistedDuel {
-	opp := s.pickOpponent(grade, "CLASSMATE", "")
+	opp := sanitizeOpponentProfile(s.pickOpponent(grade, "CLASSMATE", ""))
 	seq := s.nextSeq()
 	id := newDuelID()
 	templates := templatesForGrade(grade)
@@ -618,6 +620,7 @@ func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) per
 }
 
 func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Time, opp OpponentProfile, oppScore int) persistedDuel {
+	opp = sanitizeOpponentProfile(opp)
 	seq := s.nextSeq()
 	id := newDuelID()
 	templates := templatesForGrade(grade)
@@ -656,7 +659,7 @@ func (s *Service) ensureIncomingLocked(studentID string, grade int, locale strin
 			return
 		}
 	}
-	opp := s.pickOpponentLocked(grade, "CLASSMATE", "")
+	opp := sanitizeOpponentProfile(s.pickOpponentLocked(grade, "CLASSMATE", ""))
 	s.seq++
 	id := newDuelID()
 	templates := templatesForGrade(grade)
@@ -779,7 +782,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 	opps := make([]OpponentProfile, 0)
 	for _, p := range s.peers {
 		if p.Grade == grade {
-			opps = append(opps, p)
+			opps = append(opps, sanitizeOpponentProfile(p))
 		}
 	}
 	s.mu.Unlock()
@@ -788,7 +791,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 	incoming := make([]DuelRecord, 0)
 	history := make([]DuelRecord, 0)
 	for _, p := range records {
-		summary := p.Record
+		summary := sanitizeDuelRecord(p.Record)
 		if summary.Status == "IN_PROGRESS" && (p.PendingGrade != nil || !isDuelExpiredRecord(summary, now)) {
 			summary.RewardPending = p.PendingGrade != nil
 			summary.Questions = duelQuestions(p, locale)
@@ -797,7 +800,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 		}
 		summary.Questions = nil
 		if summary.Direction == "INCOMING" && summary.Status == "PENDING" {
-			if !isDuelExpiredRecord(summary, now) {
+			if !isDuelExpiredRecord(summary, now) && !(s.pool != nil && isLegacySyntheticOpponent(summary.Opponent.ID)) {
 				incoming = append(incoming, summary)
 			}
 		} else if summary.Status == "COMPLETED" {
@@ -851,7 +854,7 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 		}
 		var candidate persistedDuel
 		if s.pool != nil {
-			candidate, err = s.incomingRound(ctx, studentID, grade, now)
+			candidate, err = s.incomingRound(ctx, studentID, grade, now, doc.Duels)
 			if err != nil {
 				return DuelLobby{}, err
 			}
@@ -962,7 +965,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 		}); err != nil {
 			return DuelRecord{}, 0, err
 		}
-		return candidate.Record, energyLeft, nil
+		return sanitizeDuelRecord(candidate.Record), energyLeft, nil
 	}
 
 	s.mu.Lock()
@@ -971,7 +974,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 	if s.energyUsed[key] >= DailyEnergyMax {
 		return DuelRecord{}, 0, ErrNoEnergy
 	}
-	opp := s.pickOpponentLocked(grade, mode, opponentID)
+	opp := sanitizeOpponentProfile(s.pickOpponentLocked(grade, mode, opponentID))
 	if alreadyChallenged(s.memoryRecordsLocked(studentID), opp, localDate, tz) {
 		return DuelRecord{}, 0, ErrClassmateLimit
 	}
@@ -1078,7 +1081,7 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 		}); err != nil {
 			return DuelRecord{}, err
 		}
-		out := accepted.Record
+		out := sanitizeDuelRecord(accepted.Record)
 		out.Questions = duelQuestions(accepted, locale)
 		return out, nil
 	}
@@ -1117,7 +1120,7 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 			qs = append(qs, prob.Question)
 		}
 	}
-	out := d.record
+	out := sanitizeDuelRecord(d.record)
 	out.Questions = qs
 	return out, nil
 }
@@ -1139,7 +1142,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return DuelRecord{}, ErrDuelNotFound
 	}
 	if d.record.Status == "COMPLETED" {
-		rec := d.record
+		rec := sanitizeDuelRecord(d.record)
 		rec.Questions = nil
 		s.mu.Unlock()
 		return rec, nil
@@ -1194,7 +1197,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return DuelRecord{}, ErrDuelNotFound
 	}
 	if d.record.Status == "COMPLETED" {
-		rec := d.record
+		rec := sanitizeDuelRecord(d.record)
 		rec.Questions = nil
 		return rec, nil
 	}
@@ -1209,7 +1212,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 	d.record.Status = "COMPLETED"
 	d.record.CompletedAt = &completedAt
 	d.pendingGrade = nil
-	out := d.record
+	out := sanitizeDuelRecord(d.record)
 	out.Questions = nil
 	return out, nil
 }
@@ -1496,6 +1499,43 @@ func maskRoster(members []CrewMember) {
 	for i := range members {
 		members[i].MaskedName = maskDisplayName(members[i].MaskedName)
 	}
+}
+
+// astro_buddy_name embeds the student's raw first name after its adjective.
+// Keep only an allowlisted adjective and pair it with the already-masked
+// initials so peer-facing BuddyName never carries a raw name token.
+func safeBuddyName(raw, maskedName string) string {
+	if maskedName == "" {
+		maskedName = "P. P."
+	}
+	adjective := "Starry"
+	if fields := strings.Fields(raw); len(fields) > 0 {
+		for _, allowed := range customization.CosmicAdjectives {
+			if strings.EqualFold(fields[0], allowed) {
+				adjective = allowed
+				break
+			}
+		}
+	}
+	return adjective + " " + maskedName
+}
+
+func sanitizeOpponentProfile(p OpponentProfile) OpponentProfile {
+	if p.MaskedName == "" && p.BuddyName == "" {
+		return p
+	}
+	p.MaskedName = maskDisplayName(p.MaskedName)
+	p.BuddyName = safeBuddyName(p.BuddyName, p.MaskedName)
+	return p
+}
+
+func sanitizeDuelRecord(rec DuelRecord) DuelRecord {
+	rec.Opponent = sanitizeOpponentProfile(rec.Opponent)
+	return rec
+}
+
+func isLegacySyntheticOpponent(id string) bool {
+	return id == "" || strings.HasPrefix(id, "peer-") || !reqguard.IsUUID(id)
 }
 
 func buildCrewView(c *crewInternal) StarCrewView {

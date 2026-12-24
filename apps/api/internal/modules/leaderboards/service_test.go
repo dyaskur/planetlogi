@@ -456,8 +456,10 @@ func TestPersistedRankingSourcesAndPrivacyPG(t *testing.T) {
 		{"HERO_OF_DAY", "SCHOOL", 2, 2, 20, 10, "B."},
 		{"HERO_OF_DAY", "NATIONAL", 3, 3, 40, 10, "Dewi L."},
 		{"TOP_BRAIN", "NATIONAL", 3, 3, 40, 15, "Dewi L."},
-		{"CHAMPION_CLASS", "CLASS", 1, 1, 35, 35, ""},
-		{"CHAMPION_CLASS", "NATIONAL", 2, 2, 40, 35, ""},
+		// CHAMPION_CLASS uses the local month boundary, so the SP transactions
+		// from three days earlier (a previous ISO week in the same month) count.
+		{"CHAMPION_CLASS", "CLASS", 1, 1, 185, 185, ""},
+		{"CHAMPION_CLASS", "NATIONAL", 2, 1, 185, 185, ""},
 		{"STAR_CREW", "NATIONAL", 1, 1, 35, 35, ""},
 		{"SUPER_NOVA", "NATIONAL", 3, 2, 25, 12, "B."},
 		{"ORBIT_STREAK", "NATIONAL", 3, 2, 9, 7, "Dewi L."},

@@ -11,14 +11,17 @@ import (
 
 var errNoOpponent = errors.New("no eligible opponent")
 
+const maxIncomingCandidates = 100
+
 type match struct {
 	profile OpponentProfile
 	score   int
 }
 
 // Check both roster and membership pointers. A stale pointer alone cannot
-// grant crew access. Never select a login or profile name; the non-writable
-// astro_buddy_name column is a curated Astro Buddy display label.
+// grant crew access. Never select a login, profile name or raw buddy label:
+// astro_buddy_name embeds the student's first name, so BuddyName is rebuilt
+// from an allowlisted adjective plus masked initials before leaving the API.
 func (s *Service) matches(ctx context.Context, q interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }, student string, grade int, mode, id string, now time.Time) ([]match, error) {
@@ -73,7 +76,7 @@ func (s *Service) matches(ctx context.Context, q interface {
 		}
 		p.MaskedName = maskDisplayName(rawName)
 		p.BuddyColor = buddyColor
-		p.BuddyName = buddy
+		p.BuddyName = safeBuddyName(buddy, p.MaskedName)
 		p.Relation = "RANDOM"
 		if classmates {
 			p.Relation = "CLASSMATE"
@@ -87,10 +90,17 @@ func (s *Service) matches(ctx context.Context, q interface {
 
 // A completed outgoing round can be replayed once by its recipient. Reuse the
 // same questions and the sender's server-graded score, never their answers.
-func (s *Service) incomingRound(ctx context.Context, student string, grade int, now time.Time) (persistedDuel, error) {
-	var d persistedDuel
-	var sender string
-	err := s.pool.QueryRow(ctx, `
+// Candidates are scanned newest-first so already-delivered challenges (those
+// with a durable reply-<challengeID> entry) and senders who are no longer
+// eligible cannot starve older deliverable rounds.
+func (s *Service) incomingRound(ctx context.Context, student string, grade int, now time.Time, delivered []persistedDuel) (persistedDuel, error) {
+	deliveredReplyIDs := make([]string, 0, len(delivered))
+	for _, p := range delivered {
+		if strings.HasPrefix(p.ID, "reply-") {
+			deliveredReplyIDs = append(deliveredReplyIDs, p.ID)
+		}
+	}
+	rows, err := s.pool.Query(ctx, `
  SELECT p.id::text,d FROM student_profiles me JOIN student_profiles p ON p.grade=me.grade AND p.id<>me.id
  JOIN phase2_state st ON st.student_id=p.id AND st.module=$2::text
  CROSS JOIN LATERAL jsonb_array_elements(coalesce(st.payload->'duels','[]'::jsonb)) d
@@ -99,18 +109,46 @@ func (s *Service) incomingRound(ctx context.Context, student string, grade int, 
  AND d->'record'->>'scoreUnavailable' IS DISTINCT FROM 'true'
  AND d->'record'->>'playerScore' IS NOT NULL
  AND (d->'record'->>'completedAt')::timestamptz BETWEEN $4 AND $5
- ORDER BY (d->'record'->>'completedAt')::timestamptz DESC LIMIT 1`, student, duelsStateModule, grade, now.Add(-activeDuelTTL), now).Scan(&sender, &d)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return persistedDuel{}, nil
-	}
+ AND NOT (('reply-'||coalesce(nullif(d->>'id',''),d->'record'->>'id','')) = ANY($6::text[]))
+ ORDER BY (d->'record'->>'completedAt')::timestamptz DESC LIMIT $7`,
+		student, duelsStateModule, grade, now.Add(-activeDuelTTL), now, deliveredReplyIDs, maxIncomingCandidates)
 	if err != nil {
 		return persistedDuel{}, err
 	}
-	peers, err := s.matches(ctx, s.pool, student, grade, d.Record.Mode, sender, now)
-	if err != nil || len(peers) == 0 {
+	defer rows.Close()
+	type candidate struct {
+		sender string
+		duel   persistedDuel
+	}
+	var candidates []candidate
+	for rows.Next() {
+		var c candidate
+		if err := rows.Scan(&c.sender, &c.duel); err != nil {
+			return persistedDuel{}, err
+		}
+		candidates = append(candidates, c)
+	}
+	if err := rows.Err(); err != nil {
 		return persistedDuel{}, err
 	}
-	d.ID = "reply-" + d.ID
-	d.Record = DuelRecord{ID: d.ID, Mode: d.Record.Mode, Direction: "INCOMING", Status: "PENDING", CreatedAt: *d.Record.CompletedAt, Opponent: peers[0].profile, OpponentScore: d.Record.PlayerScore}
-	return d, nil
+	for _, c := range candidates {
+		peers, err := s.matches(ctx, s.pool, student, grade, c.duel.Record.Mode, c.sender, now)
+		if err != nil {
+			return persistedDuel{}, err
+		}
+		if len(peers) == 0 {
+			continue
+		}
+		d := c.duel
+		if d.ID == "" {
+			d.ID = d.Record.ID
+		}
+		if d.Record.CompletedAt == nil {
+			continue
+		}
+		d.ID = "reply-" + d.ID
+		d.Record = DuelRecord{ID: d.ID, Mode: d.Record.Mode, Direction: "INCOMING", Status: "PENDING", CreatedAt: *d.Record.CompletedAt, Opponent: peers[0].profile, OpponentScore: d.Record.PlayerScore}
+		return d, nil
+	}
+	return persistedDuel{}, nil
 }

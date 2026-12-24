@@ -19,7 +19,7 @@ func (s *Service) results(ctx context.Context, student string, grade int, challe
  AND r.payload->'members' @> jsonb_build_array(jsonb_build_object('studentId',p.id)) THEN m.payload->>'code' END
  ELSE p.id::text END AS team,
  date_trunc(CASE $3::text WHEN 'HERO_OF_DAY' THEN 'day' WHEN 'TOP_BRAIN' THEN 'week'
- WHEN 'STAR_CREW' THEN 'week' WHEN 'CHAMPION_CLASS' THEN 'week' ELSE 'quarter' END,$5::timestamptz,me.timezone) AS since
+ WHEN 'STAR_CREW' THEN 'week' WHEN 'CHAMPION_CLASS' THEN 'month' ELSE 'quarter' END,$5::timestamptz,me.timezone) AS since
  FROM student_profiles me JOIN student_profiles p ON p.grade=me.grade
  LEFT JOIN classrooms c ON c.id=p.classroom_id
  LEFT JOIN shared_state m ON $3::text='STAR_CREW' AND m.scope='crew' AND m.key='member:'||p.id::text
