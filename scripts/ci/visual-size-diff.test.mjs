@@ -27,6 +27,7 @@ import {
   escapeHtml,
   renderGalleryHtml,
   renderShotsMarkdown,
+  sanitizeGalleryUrl,
 } from "./build-shot-gallery.mjs";
 import { startStaticServer } from "./capture-and-compare-shots.mjs";
 import {
@@ -929,4 +930,94 @@ test("startStaticServer blocks traversal, supports HEAD, and rejects unsupported
   } finally {
     await srv.close();
   }
+});
+
+test("sanitizeGalleryUrl accepts clean https URLs and rejects unsafe schemes or credentials", () => {
+  assert.equal(
+    sanitizeGalleryUrl("https://shots-pr-42.example.pages.dev/"),
+    "https://shots-pr-42.example.pages.dev"
+  );
+  assert.equal(sanitizeGalleryUrl("http://shots.example.com"), null);
+  assert.equal(sanitizeGalleryUrl("javascript:alert(1)"), null);
+  assert.equal(sanitizeGalleryUrl("https://user:pass@shots.example.com"), null);
+  assert.equal(sanitizeGalleryUrl("https://shots.example.com/?x=1"), null);
+  assert.equal(sanitizeGalleryUrl("https://shots.example.com/#frag"), null);
+  assert.equal(sanitizeGalleryUrl("https://shots.example.com/path with space"), null);
+  assert.equal(sanitizeGalleryUrl(""), null);
+});
+
+test("renderShotsMarkdown embeds inline before/after/diff images and gallery link when galleryUrl is provided", (t) => {
+  const compare = {
+    headCommit: "abc1234",
+    baseCommit: "def5678",
+    baseAvailable: true,
+    shots: [
+      {
+        id: "en-daily-orbit-desktop",
+        route: "/en/daily-orbit",
+        viewport: { name: "desktop", width: 1440, height: 900 },
+        status: "changed",
+        diffPercent: 2.5,
+        changedPixels: 1200,
+        sizeMismatch: false,
+        baseDimensions: { width: 1440, height: 900 },
+        headDimensions: { width: 1440, height: 900 },
+        baseImage: "base/en-daily-orbit-desktop.png",
+        headImage: "head/en-daily-orbit-desktop.png",
+        diffImage: "diff/en-daily-orbit-desktop.png",
+      },
+      {
+        id: "en-landing-mobile",
+        route: "/en",
+        viewport: { name: "mobile", width: 375, height: 812 },
+        status: "unchanged",
+        diffPercent: 0,
+        changedPixels: 0,
+        sizeMismatch: false,
+        baseDimensions: { width: 375, height: 812 },
+        headDimensions: { width: 375, height: 812 },
+        baseImage: "base/en-landing-mobile.png",
+        headImage: "head/en-landing-mobile.png",
+        diffImage: "diff/en-landing-mobile.png",
+      },
+      {
+        id: "unsafe-path",
+        route: "/en/bad",
+        viewport: { name: "mobile", width: 375, height: 812 },
+        status: "added",
+        diffPercent: null,
+        changedPixels: null,
+        baseImage: "../secret.png",
+        headImage: "head/ok-mobile.png",
+        diffImage: null,
+      },
+    ],
+  };
+
+  const md = renderShotsMarkdown(compare, {
+    galleryUrl: "https://shots-pr-99.example.pages.dev/",
+    runUrl: "https://github.com/org/repo/actions/runs/123",
+  });
+
+  assert.match(md, /\[View all screenshots \(interactive gallery\)\]\(https:\/\/shots-pr-99\.example\.pages\.dev\/\)/);
+  assert.match(md, /<details open>\n<summary><b>Changed from base<\/b> \(2\)<\/summary>/);
+  assert.match(md, /src="https:\/\/shots-pr-99\.example\.pages\.dev\/base\/en-daily-orbit-desktop\.png" width="280"/);
+  assert.match(md, /src="https:\/\/shots-pr-99\.example\.pages\.dev\/head\/en-daily-orbit-desktop\.png" width="280"/);
+  assert.match(md, /src="https:\/\/shots-pr-99\.example\.pages\.dev\/diff\/en-daily-orbit-desktop\.png" width="280"/);
+  assert.match(md, /<details>\n<summary><b>All screenshots<\/b> \(3\)<\/summary>/);
+  assert.match(md, /src="https:\/\/shots-pr-99\.example\.pages\.dev\/head\/en-landing-mobile\.png" width="180"/);
+  assert.doesNotMatch(md, /secret\.png/);
+
+  const outDir = makeTempDir(t, "planetlogi-mdonly-");
+  writeFileSync(join(outDir, "index.html"), "KEEP", "utf8");
+  buildShotGallery(compare, {
+    outDir,
+    markdownOnly: true,
+    galleryUrl: "https://shots-pr-99.example.pages.dev",
+  });
+  assert.equal(readFileSync(join(outDir, "index.html"), "utf8"), "KEEP");
+  assert.match(
+    readFileSync(join(outDir, "shots-comment.md"), "utf8"),
+    /View all screenshots/
+  );
 });

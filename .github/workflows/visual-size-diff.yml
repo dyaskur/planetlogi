@@ -150,8 +150,62 @@ jobs:
             echo "shots/compare.json not found; skipping gallery build" >&2
           fi
 
+      - name: Publish screenshot gallery to Cloudflare Pages
+        id: cf_shots
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('shots/index.html') != '' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RAW_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN}" || -z "${CLOUDFLARE_ACCOUNT_ID}" ]]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cloudflare Pages secrets not configured; keeping artifact-only screenshot gallery."
+            exit 0
+          fi
+          if ! [[ "${RAW_PROJECT}" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::warning::Invalid CF_PAGES_PROJECT; skipping gallery publish."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "${PR_NUMBER}" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Invalid PR_NUMBER; skipping gallery publish."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=300\n' > shots/_headers
+          CF_BRANCH="shots-pr-${PR_NUMBER}"
+          pnpm dlx wrangler@3.90.0 pages deploy shots \
+            --project-name="${RAW_PROJECT}" \
+            --branch="${CF_BRANCH}" \
+            --commit-hash="${HEAD_SHA}" \
+            --commit-message="Screenshot gallery PR #${PR_NUMBER}"
+          GALLERY_URL="https://${CF_BRANCH}.${RAW_PROJECT}.pages.dev"
+          {
+            echo "published=true"
+            echo "gallery_url=${GALLERY_URL}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Refresh screenshot markdown with published gallery URL
+        if: ${{ !cancelled() && steps.cf_shots.outputs.published == 'true' && hashFiles('shots/compare.json') != '' }}
+        env:
+          GALLERY_URL: ${{ steps.cf_shots.outputs.gallery_url }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/build-shot-gallery.mjs \
+            --shots shots \
+            --markdown-only \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --gallery-url "${GALLERY_URL}"
+
       - name: Write job summary and PR comment body
         if: ${{ !cancelled() }}
+        env:
+          GALLERY_URL: ${{ steps.cf_shots.outputs.gallery_url }}
+          GALLERY_PUBLISHED: ${{ steps.cf_shots.outputs.published }}
         run: |
           set -euo pipefail
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -170,9 +224,13 @@ jobs:
               echo "_Screenshot report unavailable._"
             fi
             echo
-            echo "**Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
-            echo
-            echo "The interactive gallery (shots/index.html) is uploaded inside planetlogi-preview-screenshots. Deploying the gallery publicly to Cloudflare Pages or GitHub Pages can enable inline preview images on PRs later, with no Netlify secrets required."
+            if [[ "${GALLERY_PUBLISHED:-false}" == "true" && -n "${GALLERY_URL:-}" ]]; then
+              echo "**Gallery:** [Open full screenshot gallery](${GALLERY_URL}/) · **Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
+            else
+              echo "**Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
+              echo
+              echo "The interactive gallery (shots/index.html) is uploaded inside planetlogi-preview-screenshots."
+            fi
           } > pr-comment.md
           cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
 
