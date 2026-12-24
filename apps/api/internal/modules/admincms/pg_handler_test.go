@@ -282,6 +282,112 @@ func TestAdminCMSPersistsAcrossRestartPG(t *testing.T) {
 	}
 }
 
+func TestAdminCMSStaleHashReviewConflictPG(t *testing.T) {
+	pool := openMigratedPool(t)
+	resetCMSTables(t, pool)
+	t.Cleanup(func() { resetCMSTables(t, pool) })
+	ctx := context.Background()
+
+	cfg := config.Config{JWTAccessSecret: "test-secret"}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	svc := admincms.NewServiceWithPG(pool)
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{admincms.NewHandler(svc, authSvc).RegisterRoutes},
+	})
+	role := string(auth.RoleContentEditor)
+
+	saved, err := svc.SaveQuestionWithRoleContext(ctx, "author-1", role, validQuestion("g4_pg_stale_hash"))
+	if err != nil {
+		t.Fatalf("SaveQuestion: %v", err)
+	}
+	firstReview, err := svc.SubmitForReviewContext(ctx, "author-1", role, saved.ID)
+	if err != nil {
+		t.Fatalf("SubmitForReview: %v", err)
+	}
+	staleHash := firstReview.ContentHash
+
+	edited := firstReview
+	edited.HintEN = "Add 6 and 7 carefully, then double-check the sum."
+	if _, err := svc.SaveQuestionWithRoleContext(ctx, "author-1", role, edited); err != nil {
+		t.Fatalf("SaveQuestion edit: %v", err)
+	}
+	current, err := svc.SubmitForReviewContext(ctx, "author-1", role, saved.ID)
+	if err != nil {
+		t.Fatalf("SubmitForReview after edit: %v", err)
+	}
+	if current.ContentHash == staleHash || staleHash == "" {
+		t.Fatalf("expected a new content hash after edit: stale=%q current=%q", staleHash, current.ContentHash)
+	}
+	if current.Status != "REVIEW" || current.Review == nil || current.Review.Decision != admincms.ReviewDecisionPending {
+		t.Fatalf("expected REVIEW/PENDING before stale conflicts: %+v", current)
+	}
+
+	logsBefore, err := svc.ListAuditLogsContext(ctx)
+	if err != nil {
+		t.Fatalf("ListAuditLogs: %v", err)
+	}
+
+	checklist := admincms.EditorialReviewChecklist{
+		MathCorrectnessVerified:      true,
+		BilingualAccuracyVerified:    true,
+		GradeAppropriatenessVerified: true,
+		SolutionPedagogyVerified:     true,
+	}
+	for _, decision := range []string{admincms.ReviewDecisionApproved, admincms.ReviewDecisionChangesRequested} {
+		for _, stale := range []string{staleHash, ""} {
+			payload, err := json.Marshal(admincms.EditorialReviewInput{
+				ExpectedContentHash: stale,
+				Decision:            decision,
+				Checklist:           checklist,
+				Notes:               "Reviewed earlier content.",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/cms/questions/"+saved.ID+"/review", strings.NewReader(string(payload)))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+testToken(t, cfg.JWTAccessSecret, "reviewer-1", auth.RoleContentEditor))
+			rec := httptest.NewRecorder()
+			app.Router.ServeHTTP(rec, req)
+			if rec.Code != http.StatusConflict {
+				t.Fatalf("%s stale review (hash=%q) = %d, want 409: %s", decision, stale, rec.Code, rec.Body.String())
+			}
+			var errBody struct {
+				Detail string `json:"detail"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &errBody); err != nil {
+				t.Fatal(err)
+			}
+			if errBody.Detail != admincms.ErrReviewConflict.Error() {
+				t.Fatalf("%s stale review detail = %q, want %q", decision, errBody.Detail, admincms.ErrReviewConflict.Error())
+			}
+		}
+	}
+
+	reloaded, err := svc.GetQuestionContext(ctx, saved.ID)
+	if err != nil {
+		t.Fatalf("GetQuestion: %v", err)
+	}
+	if reloaded.Status != "REVIEW" || reloaded.ContentHash != current.ContentHash ||
+		reloaded.Review == nil || reloaded.Review.Decision != admincms.ReviewDecisionPending ||
+		reloaded.Review.SubmittedContentHash != current.ContentHash {
+		t.Fatalf("stale review conflict mutated locked row: %+v", reloaded)
+	}
+	logsAfter, err := svc.ListAuditLogsContext(ctx)
+	if err != nil {
+		t.Fatalf("ListAuditLogs after conflicts: %v", err)
+	}
+	if len(logsAfter) != len(logsBefore) {
+		t.Fatalf("stale review conflict wrote audit log: before=%d after=%d", len(logsBefore), len(logsAfter))
+	}
+	for _, entry := range logsAfter {
+		if entry.TargetID == saved.ID && (entry.Action == "REVIEW_APPROVED" || entry.Action == "REVIEW_CHANGES_REQUESTED") {
+			t.Fatalf("stale review conflict recorded review audit entry: %+v", entry)
+		}
+	}
+}
+
 func TestAdminCMSConcurrentWritesPG(t *testing.T) {
 	pool := openMigratedPool(t)
 	resetCMSTables(t, pool)

@@ -22,7 +22,7 @@ import {
   type AdminCMSQuestion,
   type EditorialReviewChecklistDTO,
 } from "./cmsApi";
-import { CMS_NAMESPACE, ensureAdminCmsI18n } from "./cmsI18n";
+import { CMS_NAMESPACE, cmsErrorKey, ensureAdminCmsI18n } from "./cmsI18n";
 
 ensureAdminCmsI18n();
 
@@ -69,14 +69,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const { t: tc } = useTranslation(CMS_NAMESPACE);
   function errorMessage(err: unknown, fallback: string): string {
     if (!(err instanceof ApiError)) return fallback;
-    if (err.status === 403) return tc("permissionError");
-    if (err.status === 404) return tc("missingError");
-    if (err.status === 409) {
-      return err.detail === "cms question code already exists"
-        ? tc("duplicateCode")
-        : tc("contentConflict");
-    }
-    return fallback;
+    const key = cmsErrorKey(err.status, err.detail);
+    return key ? tc(key) : fallback;
   }
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);

@@ -124,10 +124,16 @@ func TestParseCanonicalAnswerSyntax(t *testing.T) {
 		{"3", "3", true},
 		{"-5", "-5", true},
 		{"3/4", "3/4", true},
+		{"-1/2", "-1/2", true},
 		{"2/4", "1/2", true},
 		{"1.5", "3/2", true},
+		{"-1.5", "-3/2", true},
+		{"-1,5", "-3/2", true},
 		{"1,5", "3/2", true},
 		{"1_1/2", "3/2", true},
+		{"-1_1/2", "-3/2", true},
+		{"-0_1/2", "-1/2", true},
+		{"+0_1/2", "1/2", true},
 		{"", "", false},
 		{"not an answer", "", false},
 		{"1/0", "", false},
@@ -416,5 +422,81 @@ func TestReviewRequiresInspectedContent(t *testing.T) {
 func TestMixedNumberTokens(t *testing.T) {
 	if got := extractNumericTokens("Answer: 1_1/2"); len(got) != 1 || got[0] != "3/2" {
 		t.Fatal(got)
+	}
+	if got := extractNumericTokens("-0_1/2"); len(got) != 1 || got[0] != "-1/2" {
+		t.Fatalf("negative zero mixed number canonicalized incorrectly: %v", got)
+	}
+}
+
+func TestNumericTokenSignsAndSubtractionBoundaries(t *testing.T) {
+	cases := []struct {
+		text string
+		want []string
+	}{
+		{"-1/2 and -1.5 and -3 and -1_1/2", []string{"-1/2", "-3", "-3/2", "-3/2"}},
+		{"+1/2, +1.5, +3, +1_1/2", []string{"1/2", "3", "3/2", "3/2"}},
+		{"5-1_1/2", []string{"3/2", "5"}},
+		{"5 - 1_1/2", []string{"3/2", "5"}},
+		{"5-1.5", []string{"3/2", "5"}},
+		{"5-1/2", []string{"1/2", "5"}},
+		{"10-5", []string{"10", "5"}},
+		{"3/4 - 1/4 = -1/2", []string{"-1/2", "1/4", "3/4"}},
+		{"1/2-1/3", []string{"1/2", "1/3"}},
+		{"(-1/2)", []string{"-1/2"}},
+		{"5--1", []string{"-1", "5"}},
+		{"2 + 3", []string{"2", "3"}},
+	}
+	for _, tc := range cases {
+		if got := extractNumericTokens(tc.text); !equalStringSlices(got, tc.want) {
+			t.Errorf("extractNumericTokens(%q) = %v, want %v", tc.text, got, tc.want)
+		}
+	}
+}
+
+func TestValidationNegativeNumbersParityAndSolutionReferences(t *testing.T) {
+	q := completeDraft("g4_negative_tokens")
+	q.StemEN = "Compare the temperatures -1/2 and -1.5 in the rocket bay."
+	q.StemID = "Bandingkan suhu -1/2 dan -1_1/2 di ruang roket."
+	q.CorrectAnswer = "-1_1/2"
+	q.SolutionStepEN = "The colder temperature is -1.5 degrees."
+	q.SolutionStepID = "Suhu yang lebih dingin adalah -1_1/2 derajat."
+	rep := ValidateQuestion(q)
+	if !rep.StructuralValid {
+		t.Fatalf("expected structurally valid negative-number question: %+v", rep)
+	}
+	if c := checkByCode(t, &rep, "numeric_token_parity"); !c.Passed {
+		t.Fatalf("expected negative decimal/mixed forms to preserve parity: %+v", c)
+	}
+	if c := checkByCode(t, &rep, "solution_references_answer"); !c.Passed {
+		t.Fatalf("expected negative decimal/mixed solutions to match negative answer: %+v", c)
+	}
+
+	positiveSolution := q
+	positiveSolution.SolutionStepEN = "The temperature is 1.5 degrees."
+	positiveSolution.SolutionStepID = "Suhunya 3/2 derajat."
+	rep = ValidateQuestion(positiveSolution)
+	if c := checkByCode(t, &rep, "solution_references_answer"); c.Passed {
+		t.Fatalf("positive solution must not satisfy negative answer reference: %+v", c)
+	}
+
+	wrongSignStem := q
+	wrongSignStem.StemID = "Bandingkan suhu -1/2 dan 1,5 di ruang roket."
+	rep = ValidateQuestion(wrongSignStem)
+	if c := checkByCode(t, &rep, "numeric_token_parity"); c.Passed {
+		t.Fatalf("opposite-sign stems must not report numeric parity: %+v", c)
+	}
+
+	subtraction := completeDraft("g4_subtraction_tokens")
+	subtraction.StemEN = "What is 5-1_1/2?"
+	subtraction.StemID = "Berapa hasil 5 - 1_1/2?"
+	subtraction.CorrectAnswer = "3/2"
+	subtraction.SolutionStepEN = "5-1_1/2 = 3/2."
+	subtraction.SolutionStepID = "5 - 1_1/2 = 3/2."
+	rep = ValidateQuestion(subtraction)
+	if c := checkByCode(t, &rep, "numeric_token_parity"); !c.Passed {
+		t.Fatalf("subtraction operands should keep positive mixed-number token: %+v", c)
+	}
+	if c := checkByCode(t, &rep, "solution_references_answer"); !c.Passed {
+		t.Fatalf("subtraction solution should reference positive answer: %+v", c)
 	}
 }

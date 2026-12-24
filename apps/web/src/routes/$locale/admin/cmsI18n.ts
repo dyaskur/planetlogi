@@ -113,6 +113,12 @@ export const cmsEn = {
   missingError: "This item no longer exists.",
   duplicateCode: "Choose a different question code. This code is already in use.",
   contentConflict: "The question changed. Reopen it and check the latest version before continuing.",
+  editorialReviewRequired:
+    "Approve the current question content in editorial review before publishing.",
+  alreadyPublished:
+    "This question is already published. Edit it as a new draft before submitting it for review again.",
+  notInReview:
+    "This question must be in review status before an editorial decision can be recorded.",
   checkPassed: "Verified — {{label}}",
   checkFailed: "Check this item — {{label}}",
   checkFixes: {
@@ -262,6 +268,12 @@ export const cmsId: StringShape<typeof cmsEn> = {
   missingError: "Data ini sudah tidak tersedia.",
   duplicateCode: "Kode soal sudah digunakan. Pilih kode lain.",
   contentConflict: "Soal telah berubah. Buka kembali soal dan periksa versi terbaru sebelum melanjutkan.",
+  editorialReviewRequired:
+    "Setujui konten soal saat ini dalam tinjauan editorial sebelum menerbitkan.",
+  alreadyPublished:
+    "Soal ini sudah diterbitkan. Ubah sebagai draf baru sebelum mengajukan tinjauan lagi.",
+  notInReview:
+    "Soal ini harus berstatus tinjauan sebelum keputusan editorial dapat disimpan.",
   checkPassed: "Terverifikasi — {{label}}",
   checkFailed: "Periksa bagian ini — {{label}}",
   checkFixes: {
@@ -295,6 +307,26 @@ export const cmsId: StringShape<typeof cmsEn> = {
     skill_code_catalog: "Kode kemampuan di katalog mathengine",
   },
 };
+
+const cmsConflictDetailKeys: Record<string, string> = {
+  "cms question code already exists": "duplicateCode",
+  "question content changed since it was opened for review": "contentConflict",
+  "publishing requires an approved editorial review matching the current content hash":
+    "editorialReviewRequired",
+  "question is already published; save edits as a new draft before re-submitting for review":
+    "alreadyPublished",
+  "question must be in review status before recording an editorial review": "notInReview",
+};
+
+export function cmsErrorKey(status: number, detail?: string): string | null {
+  if (status === 403) return "permissionError";
+  if (status === 404) return "missingError";
+  if (status === 409) {
+    const key = detail ? cmsConflictDetailKeys[detail.trim().toLowerCase()] : undefined;
+    return key ?? "contentConflict";
+  }
+  return null;
+}
 
 let registered = false;
 

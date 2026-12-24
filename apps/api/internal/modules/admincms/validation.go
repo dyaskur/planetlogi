@@ -87,7 +87,7 @@ type EditorialReviewInput struct {
 var (
 	skillCodeRe        = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}$`)
 	placeholderTokenRe = regexp.MustCompile(`\{\{[^}]*\}\}|(?i)\b(?:TODO|TBD|FIXME|LOREM|XXX)\b`)
-	numericTokenRe     = regexp.MustCompile(`([+-]?\d+_\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d+[.,]\d+|\d+)`)
+	numericTokenRe     = regexp.MustCompile(`[+-]?(?:\d+_\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d+[.,]\d+|\d+)`)
 	intRe              = regexp.MustCompile(`^[+-]?\d+$`)
 	decDotRe           = regexp.MustCompile(`^[+-]?\d+\.\d+$`)
 	decCommaRe         = regexp.MustCompile(`^[+-]?\d+,\d+$`)
@@ -163,7 +163,7 @@ func ParseCanonicalAnswer(raw string) (*big.Rat, string, bool) {
 		}
 		frac := new(big.Rat).SetFrac(num, den)
 		res := new(big.Rat).SetInt(whole)
-		if whole.Sign() < 0 {
+		if strings.HasPrefix(m[1], "-") {
 			res.Sub(res, frac)
 		} else {
 			res.Add(res, frac)
@@ -217,15 +217,36 @@ func hasLetter(s string) bool {
 }
 
 func extractNumericTokens(text string) []string {
-	matches := numericTokenRe.FindAllString(text, -1)
+	matches := numericTokenRe.FindAllStringIndex(text, -1)
 	tokens := make([]string, 0, len(matches))
-	for _, m := range matches {
-		if _, canon, ok := ParseCanonicalAnswer(m); ok {
+	for _, loc := range matches {
+		raw := text[loc[0]:loc[1]]
+		if raw[0] == '+' || raw[0] == '-' {
+			if !isUnaryNumericSign(text, loc[0]) {
+				raw = raw[1:]
+			}
+		}
+		if _, canon, ok := ParseCanonicalAnswer(raw); ok {
 			tokens = append(tokens, canon)
 		}
 	}
 	sort.Strings(tokens)
 	return tokens
+}
+
+// isUnaryNumericSign reports whether a leading +/- at signIndex is a unary
+// sign rather than a binary operator between two values. A sign immediately
+// following a digit, closing bracket, or percent sign is subtraction/addition.
+func isUnaryNumericSign(text string, signIndex int) bool {
+	prefix := strings.TrimRightFunc(text[:signIndex], unicode.IsSpace)
+	if prefix == "" {
+		return true
+	}
+	prev, _ := utf8.DecodeLastRuneInString(prefix)
+	if unicode.IsDigit(prev) || prev == ')' || prev == ']' || prev == '}' || prev == '%' {
+		return false
+	}
+	return true
 }
 
 func equalStringSlices(a, b []string) bool {
