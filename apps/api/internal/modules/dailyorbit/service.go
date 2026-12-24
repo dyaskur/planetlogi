@@ -198,24 +198,38 @@ func stageForIndex(idx int) (name, shape string, sp int) {
 
 func (s *Service) getPrefsLocked(ctx context.Context, studentID string, grade int) (*studentPrefs, error) {
 	if s.pool != nil && isUUID(studentID) {
+		// The student_profiles row is authoritative for grade and is locked here so
+		// a concurrent academic rollover cannot be overwritten by a stale principal
+		// grade carried by an in-flight Daily Orbit request.
+		authoritativeGrade, locked, err := s.lockAuthoritativeGradePG(ctx, studentID)
+		if err != nil {
+			return nil, err
+		}
+		if !locked {
+			authoritativeGrade = grade
+		}
+		if authoritativeGrade < 1 || authoritativeGrade > 6 {
+			authoritativeGrade = 1
+		}
 		pgPrefs, err := s.loadPrefsPG(ctx, studentID)
 		if err != nil {
 			return nil, err
 		}
 		if pgPrefs != nil {
-			if grade >= 1 && grade <= 6 {
-				pgPrefs.grade = grade
+			previousGrade := pgPrefs.grade
+			pgPrefs.grade = authoritativeGrade
+			if previousGrade != authoritativeGrade {
+				if err := s.savePrefsPG(ctx, studentID, pgPrefs); err != nil {
+					return nil, err
+				}
 			}
 			return pgPrefs, nil
 		}
 		p := &studentPrefs{
-			grade:           grade,
+			grade:           authoritativeGrade,
 			tier:            TierElementary,
 			activeCurricula: []string{"SINGAPORE_MOE", "HOTS_WHEEL"},
 			totalSP:         12,
-		}
-		if grade < 1 || grade > 6 {
-			p.grade = 1
 		}
 		if err := s.savePrefsPG(ctx, studentID, p); err != nil {
 			return nil, err

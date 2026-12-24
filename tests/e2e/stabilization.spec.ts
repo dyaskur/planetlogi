@@ -149,7 +149,7 @@ test.describe("Live Full-Stack 4-Portal E2E", () => {
     await page.locator("#password").fill("planet123");
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/(id|en)\/teacher$/);
-    await expect(page.getByRole("combobox").first()).toContainText("3-Alpha");
+    await expect(page.getByRole("combobox").first()).toContainText("1-Alpha");
 
     await page.getByRole("button", { name: /Proficiency Heatmap|Peta Penguasaan/i }).click();
     await expect(page.locator("main")).toContainText("%");
