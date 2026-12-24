@@ -1501,6 +1501,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/classes/{classId}/students/{studentId}/reissue-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reissue a one-time temporary password for an existing student identity within an authorized classroom */
+        post: operations["teacher-reissue-student-credentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/rollover": {
         parameters: {
             query?: never;
@@ -3373,6 +3390,27 @@ export interface components {
             readonly $schema?: string;
             enabled: boolean;
             timeLocal?: string;
+        };
+        StudentCredentialResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StudentCredentialResult.json
+             */
+            readonly $schema?: string;
+            accountProvisioned: boolean;
+            alumni: boolean;
+            /** Format: date-time */
+            credentialRotatedAt: string;
+            /** Format: int64 */
+            credentialVersion: number;
+            displayName: string;
+            /** Format: int64 */
+            grade: number;
+            maskedName: string;
+            studentId: string;
+            tempPassword: string;
+            username: string;
         };
         StudentRosterItem: {
             accountProvisioned: boolean;
@@ -7075,6 +7113,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CSVImportReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "teacher-reissue-student-credentials": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                classId: string;
+                studentId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentCredentialResult"];
                 };
             };
             /** @description Error */

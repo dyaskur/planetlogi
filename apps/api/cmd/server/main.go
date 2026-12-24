@@ -89,6 +89,10 @@ func main() {
 	lbSvc := leaderboards.NewServiceWithPG(pool, ledger)
 	brainSvc := braingalaxy.NewServiceWithPG(pool, ledger)
 	schoolSvc := school.NewServiceWithPG(pool)
+	if err := schoolSvc.MigrateLegacySchoolState(ctx); err != nil {
+		logger.Error("legacy school cutover failed", "error", err)
+		os.Exit(1)
+	}
 
 	cmsSvc := admincms.NewServiceWithPG(pool)
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")

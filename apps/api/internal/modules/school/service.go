@@ -49,6 +49,7 @@ var (
 	ErrForbiddenSchool      = errors.New("not authorized for this school")
 	ErrClassNotFound        = errors.New("class not found")
 	ErrSchoolNotFound       = errors.New("school not found")
+	ErrStudentNotFound      = errors.New("student not found")
 	ErrInvalidInput         = errors.New("invalid input")
 	ErrInvalidSkillForGrade = errors.New("invalid skill for classroom grade")
 	ErrInvalidCSV           = errors.New("invalid csv format")
@@ -163,18 +164,20 @@ type parsedCSVRow struct {
 // progress-driven heatmaps, grade-validated bulk assignments, and idempotent
 // calendar-based per-school academic rollover.
 type Service struct {
-	mu          sync.Mutex
-	pool        *pgxpool.Pool
-	stateStore  *state.PGStore
-	nowFn       func() time.Time
-	bcryptCost  int
-	schools     map[string]*schoolMeta
-	memberships map[membershipKey]string // role: "SCHOOL_ADMIN" | "TEACHER"
-	classes     map[string]*Classroom
-	assignments map[string][]BulkAssignmentRecord
-	rollovers   map[rolloverKey]RolloverResult
-	progress    map[string]map[string]int // studentID -> skillCode -> proficiencyPct (in-memory mode)
-	seq         int
+	mu            sync.Mutex
+	legacyMu      sync.Mutex
+	legacyChecked bool
+	pool          *pgxpool.Pool
+	stateStore    *state.PGStore
+	nowFn         func() time.Time
+	bcryptCost    int
+	schools       map[string]*schoolMeta
+	memberships   map[membershipKey]string // role: "SCHOOL_ADMIN" | "TEACHER"
+	classes       map[string]*Classroom
+	assignments   map[string][]BulkAssignmentRecord
+	rollovers     map[rolloverKey]RolloverResult
+	progress      map[string]map[string]int // studentID -> skillCode -> proficiencyPct (in-memory mode)
+	seq           int
 }
 
 func NewServiceWithPG(pool *pgxpool.Pool) *Service {
@@ -333,10 +336,20 @@ func (s *Service) populateCalendarFields(cls *Classroom, meta schoolMeta, now ti
 	cls.RolloverEligible = cls.AcademicYear < curYear
 }
 
+func (s *Service) canonicalSchoolIDLocked(input string) string {
+	trimmed := strings.TrimSpace(input)
+	for id := range s.schools {
+		if strings.EqualFold(id, trimmed) {
+			return id
+		}
+	}
+	return trimmed
+}
+
 func (s *Service) memberSchoolsLocked(userID, role string) []string {
 	out := make([]string, 0)
 	for k, r := range s.memberships {
-		if k.userID == userID && r == role {
+		if strings.EqualFold(k.userID, userID) && r == role {
 			out = append(out, k.schoolID)
 		}
 	}
@@ -345,7 +358,12 @@ func (s *Service) memberSchoolsLocked(userID, role string) []string {
 }
 
 func (s *Service) hasMembershipLocked(schoolID, userID, role string) bool {
-	return s.memberships[membershipKey{schoolID: schoolID, userID: userID}] == role
+	for k, r := range s.memberships {
+		if strings.EqualFold(k.schoolID, schoolID) && strings.EqualFold(k.userID, userID) && r == role {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) canAccessLocked(actorID, role string, cls *Classroom) error {
@@ -359,7 +377,7 @@ func (s *Service) canAccessLocked(actorID, role string, cls *Classroom) error {
 		}
 		return nil
 	case string(auth.RoleTeacher):
-		if cls.TeacherID != actorID {
+		if !strings.EqualFold(cls.TeacherID, actorID) {
 			return ErrForbiddenClass
 		}
 		teacherSchools := s.memberSchoolsLocked(actorID, string(auth.RoleTeacher))
@@ -380,10 +398,14 @@ func (s *Service) ListClasses(teacherID, role string) []Classroom {
 func (s *Service) ListClassesContext(ctx context.Context, actorID, role, schoolIDFilter string) ([]Classroom, error) {
 	schoolIDFilter = strings.TrimSpace(schoolIDFilter)
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return nil, err
+		}
 		return s.listClassesPG(ctx, actorID, role, schoolIDFilter)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	schoolIDFilter = s.canonicalSchoolIDLocked(schoolIDFilter)
 	if role == string(auth.RoleSchoolAdmin) {
 		assigned := s.memberSchoolsLocked(actorID, string(auth.RoleSchoolAdmin))
 		if len(assigned) == 0 {
@@ -451,10 +473,16 @@ func (s *Service) CreateClassContext(ctx context.Context, actorID, role string, 
 		return Classroom{}, fmt.Errorf("%w: grade must be between 1 and 6", ErrInvalidInput)
 	}
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return Classroom{}, err
+		}
 		return s.createClassPG(ctx, actorID, role, in)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if in.SchoolID != "" {
+		in.SchoolID = s.canonicalSchoolIDLocked(in.SchoolID)
+	}
 	var schoolID string
 	var targetTeacherID string
 	switch role {
@@ -489,7 +517,7 @@ func (s *Service) CreateClassContext(ctx context.Context, actorID, role string, 
 			targetTeacherID = in.TeacherID
 		}
 	case string(auth.RoleTeacher):
-		if in.TeacherID != "" && in.TeacherID != actorID {
+		if in.TeacherID != "" && !strings.EqualFold(in.TeacherID, actorID) {
 			return Classroom{}, ErrForbiddenClass
 		}
 		schools := s.memberSchoolsLocked(actorID, string(auth.RoleTeacher))
@@ -545,6 +573,10 @@ func maskName(name string) string {
 }
 
 func parseCSVRows(csvContent string, defaultGrade int) (totalRows int, valid []parsedCSVRow, issues []CSVValidationIssue, err error) {
+	return parseCSVRowsContext(context.Background(), csvContent, defaultGrade)
+}
+
+func parseCSVRowsContext(ctx context.Context, csvContent string, defaultGrade int) (totalRows int, valid []parsedCSVRow, issues []CSVValidationIssue, err error) {
 	r := csv.NewReader(strings.NewReader(csvContent))
 	r.FieldsPerRecord = -1
 	r.TrimLeadingSpace = true
@@ -555,6 +587,9 @@ func parseCSVRows(csvContent string, defaultGrade int) (totalRows int, valid []p
 	}
 	var rows []rawRow
 	for {
+		if err := ctx.Err(); err != nil {
+			return 0, nil, nil, err
+		}
 		fields, readErr := r.Read()
 		if readErr == io.EOF {
 			break
@@ -569,6 +604,9 @@ func parseCSVRows(csvContent string, defaultGrade int) (totalRows int, valid []p
 	valid = make([]parsedCSVRow, 0, len(rows))
 	issues = make([]CSVValidationIssue, 0)
 	for idx, rec := range rows {
+		if err := ctx.Err(); err != nil {
+			return 0, nil, nil, err
+		}
 		if len(rec.fields) == 0 {
 			continue
 		}
@@ -677,7 +715,13 @@ func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImp
 }
 
 func (s *Service) ImportCSVContext(ctx context.Context, actorID, role, classID, csvContent string) (CSVImportReport, error) {
+	if err := ctx.Err(); err != nil {
+		return CSVImportReport{}, err
+	}
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return CSVImportReport{}, err
+		}
 		return s.importCSVPG(ctx, actorID, role, classID, csvContent)
 	}
 	s.mu.Lock()
@@ -689,8 +733,11 @@ func (s *Service) ImportCSVContext(ctx context.Context, actorID, role, classID, 
 	if err := s.canAccessLocked(actorID, role, cls); err != nil {
 		return CSVImportReport{}, err
 	}
-	totalRows, validRows, issues, err := parseCSVRows(csvContent, cls.Grade)
+	totalRows, validRows, issues, err := parseCSVRowsContext(ctx, csvContent, cls.Grade)
 	if err != nil {
+		return CSVImportReport{}, err
+	}
+	if err := ctx.Err(); err != nil {
 		return CSVImportReport{}, err
 	}
 	rep := CSVImportReport{
@@ -700,14 +747,19 @@ func (s *Service) ImportCSVContext(ctx context.Context, actorID, role, classID, 
 		CreatedPilots: make([]StudentRosterItem, 0, len(validRows)),
 		Issues:        issues,
 	}
+	nextSeq := s.seq
+	newPilots := make([]StudentRosterItem, 0, len(validRows))
 	for _, row := range validRows {
-		s.seq++
+		if err := ctx.Err(); err != nil {
+			return CSVImportReport{}, err
+		}
+		nextSeq++
 		loginID, err := generateLoginID(row.displayName)
 		if err != nil {
 			return CSVImportReport{}, err
 		}
 		pilot := StudentRosterItem{
-			StudentID:          fmt.Sprintf("stu-csv-%d", s.seq),
+			StudentID:          fmt.Sprintf("stu-csv-%d", nextSeq),
 			Username:           loginID,
 			TempPassword:       "",
 			DisplayName:        row.displayName,
@@ -717,10 +769,12 @@ func (s *Service) ImportCSVContext(ctx context.Context, actorID, role, classID, 
 			MasteryPct:         0,
 			AccountProvisioned: false,
 		}
-		cls.Students = append(cls.Students, pilot)
+		newPilots = append(newPilots, pilot)
 		rep.CreatedPilots = append(rep.CreatedPilots, pilot)
 		rep.ImportedCount++
 	}
+	s.seq = nextSeq
+	cls.Students = append(cls.Students, newPilots...)
 	return rep, nil
 }
 
@@ -737,6 +791,9 @@ func (s *Service) GetClassHeatmapLocalizedContext(ctx context.Context, actorID, 
 		locale = "en"
 	}
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return nil, err
+		}
 		return s.getClassHeatmapPG(ctx, actorID, role, classID, locale)
 	}
 	s.mu.Lock()
@@ -825,6 +882,9 @@ func (s *Service) CreateBulkAssignment(teacherID, role, classID, title, dueDate 
 func (s *Service) CreateBulkAssignmentContext(ctx context.Context, actorID, role, classID, title, dueDate string, skillCodes []string, questionCount int, requestID string) (BulkAssignmentRecord, error) {
 	requestID = strings.TrimSpace(requestID)
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return BulkAssignmentRecord{}, err
+		}
 		return s.createBulkAssignmentPG(ctx, actorID, role, classID, title, dueDate, skillCodes, questionCount, requestID)
 	}
 	s.mu.Lock()
@@ -872,6 +932,9 @@ func (s *Service) ListBulkAssignments(teacherID, role, classID string) ([]BulkAs
 
 func (s *Service) ListBulkAssignmentsContext(ctx context.Context, actorID, role, classID string) ([]BulkAssignmentRecord, error) {
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return nil, err
+		}
 		return s.listBulkAssignmentsPG(ctx, actorID, role, classID)
 	}
 	s.mu.Lock()
@@ -900,10 +963,16 @@ func (s *Service) RunSchoolRolloverContext(ctx context.Context, actorID, role, s
 		return RolloverResult{}, ErrForbiddenSchool
 	}
 	if s.pool != nil {
+		if err := s.ensureLegacySchoolCutover(ctx); err != nil {
+			return RolloverResult{}, err
+		}
 		return s.runSchoolRolloverPG(ctx, actorID, role, schoolID, targetAcademicYear)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if schoolID != "" {
+		schoolID = s.canonicalSchoolIDLocked(schoolID)
+	}
 	switch role {
 	case string(auth.RoleSchoolAdmin):
 		assigned := s.memberSchoolsLocked(actorID, string(auth.RoleSchoolAdmin))
@@ -1015,7 +1084,7 @@ func mapServiceError(err error, fallback string) error {
 	switch {
 	case errors.Is(err, ErrForbiddenClass), errors.Is(err, ErrForbiddenSchool):
 		return huma.Error403Forbidden(err.Error())
-	case errors.Is(err, ErrClassNotFound), errors.Is(err, ErrSchoolNotFound):
+	case errors.Is(err, ErrClassNotFound), errors.Is(err, ErrSchoolNotFound), errors.Is(err, ErrStudentNotFound):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, ErrRolloverNotDue):
 		return huma.Error409Conflict(err.Error())
@@ -1113,6 +1182,28 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, mapServiceError(err, "unable to import csv roster")
 		}
 		return &struct{ Body CSVImportReport }{Body: rep}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-reissue-student-credentials",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/teacher/classes/{classId}/students/{studentId}/reissue-credentials",
+		Summary:     "Reissue a one-time temporary password for an existing student identity within an authorized classroom",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ClassID   string `path:"classId"`
+		StudentID string `path:"studentId"`
+	}) (*struct{ Body StudentCredentialResult }, error) {
+		actorID, role, err := h.resolveStaff(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		res, err := h.svc.ReissueStudentCredentialContext(ctx, actorID, role, in.ClassID, in.StudentID)
+		if err != nil {
+			return nil, mapServiceError(err, "unable to reissue student credential")
+		}
+		return &struct{ Body StudentCredentialResult }{Body: res}, nil
 	})
 
 	huma.Register(api, huma.Operation{

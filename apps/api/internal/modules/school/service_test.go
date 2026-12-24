@@ -252,3 +252,84 @@ func TestCSVTracksDefaultGradeSeparatelyFromExplicitGrade(t *testing.T) {
 		t.Fatalf("only blank or absent grades should follow a concurrent rollover: %+v", rows)
 	}
 }
+
+func TestImportCSVCancellationDoesNotMutateMemoryRoster(t *testing.T) {
+	svc := NewService()
+	before := svc.ListClasses("teacher-1", "TEACHER")
+	beforeCount := 0
+	for _, cls := range before {
+		if cls.ID == "cls-3a" {
+			beforeCount = len(cls.Students)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := svc.ImportCSVContext(ctx, "teacher-1", "TEACHER", "cls-3a", "Alya Putri,3\nRizky Pratama,3"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+	after := svc.ListClasses("teacher-1", "TEACHER")
+	for _, cls := range after {
+		if cls.ID == "cls-3a" && len(cls.Students) != beforeCount {
+			t.Fatalf("cancelled import mutated roster: before=%d after=%d", beforeCount, len(cls.Students))
+		}
+	}
+}
+
+func TestSchoolAdminUppercaseSchoolIdentifierInMemory(t *testing.T) {
+	svc := NewService()
+	svc.AssignSchoolAdmin(demoSchoolIDMem, "school-admin-a")
+	ctx := context.Background()
+	upper := strings.ToUpper(demoSchoolIDMem)
+	classes, err := svc.ListClassesContext(ctx, "school-admin-a", string(auth.RoleSchoolAdmin), upper)
+	if err != nil || len(classes) != 2 {
+		t.Fatalf("uppercase list filter failed: classes=%d err=%v", len(classes), err)
+	}
+	created, err := svc.CreateClassContext(ctx, "school-admin-a", string(auth.RoleSchoolAdmin), CreateClassInput{
+		SchoolID:  upper,
+		Name:      "3-Upper",
+		Grade:     3,
+		TeacherID: "teacher-1",
+	})
+	if err != nil {
+		t.Fatalf("uppercase create class failed: %v", err)
+	}
+	if created.SchoolID != demoSchoolIDMem {
+		t.Fatalf("expected canonical school id, got %q", created.SchoolID)
+	}
+	res, err := svc.RunSchoolRolloverContext(ctx, "school-admin-a", string(auth.RoleSchoolAdmin), upper, 2027)
+	if err != nil {
+		t.Fatalf("uppercase rollover failed: %v", err)
+	}
+	if res.SchoolID != demoSchoolIDMem || res.AlreadyRan {
+		t.Fatalf("unexpected uppercase rollover result: %+v", res)
+	}
+}
+
+func TestReissueStudentCredentialInMemoryScoping(t *testing.T) {
+	svc := NewService()
+	svc.AssignSchoolAdmin(demoSchoolIDMem, "school-admin-a")
+	ctx := context.Background()
+
+	res, err := svc.ReissueStudentCredentialContext(ctx, "teacher-1", string(auth.RoleTeacher), "cls-3a", "stu-3a-1")
+	if err != nil {
+		t.Fatalf("teacher own-class reissue failed: %v", err)
+	}
+	if res.StudentID != "stu-3a-1" || res.Username != "raka3a" || !strings.HasPrefix(res.TempPassword, "star-") {
+		t.Fatalf("unexpected reissue result: %+v", res)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, "teacher-2", string(auth.RoleTeacher), "cls-3a", "stu-3a-1"); !errors.Is(err, ErrForbiddenClass) {
+		t.Fatalf("expected colleague teacher denial, got %v", err)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, "school-admin-a", string(auth.RoleSchoolAdmin), "cls-other", "stu-other"); !errors.Is(err, ErrForbiddenSchool) && !errors.Is(err, ErrClassNotFound) {
+		t.Fatalf("expected cross-school denial, got %v", err)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, "unassigned-admin", string(auth.RoleSchoolAdmin), "cls-3a", "stu-3a-1"); !errors.Is(err, ErrForbiddenSchool) {
+		t.Fatalf("expected unassigned school admin denial, got %v", err)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, "school-admin-a", string(auth.RoleSchoolAdmin), "cls-6b", "stu-6b-1"); err != nil {
+		t.Fatalf("school admin same-school reissue failed: %v", err)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, "teacher-1", string(auth.RoleTeacher), "cls-3a", "missing-student"); !errors.Is(err, ErrStudentNotFound) {
+		t.Fatalf("expected ErrStudentNotFound, got %v", err)
+	}
+}

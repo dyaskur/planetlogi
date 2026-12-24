@@ -3,47 +3,77 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@planetlogi/api-client";
 import { resources } from "@planetlogi/i18n";
-import { GRADE_SKILL_OPTIONS, resolveGradeSkills } from "./curriculumSkills";
+import { GRADE_SKILL_CODES, resolveGradeSkills } from "./curriculumSkills";
 import { useAuthStore } from "../../../store/authStore";
-import { runSchoolRollover } from "./teacherApi";
+import { reissueStudentCredential, runSchoolRollover } from "./teacherApi";
 
 afterEach(() => {
   useAuthStore.getState().setUser(null);
   vi.unstubAllGlobals();
 });
 
+function skillTranslator(locale: "en" | "id") {
+  const names = resources[locale]["teacher-admin"].teacher.skillNames;
+  return (key: string) => {
+    const code = key.split(".").pop() ?? "";
+    return names[code as keyof typeof names] ?? key;
+  };
+}
+
 describe("Teacher portal grade curriculum skill mapping", () => {
-  it("defines real grade-specific non-synthetic skill codes for every grade 1-6", () => {
+  it("defines real grade-specific non-synthetic skill codes with EN/ID i18n labels for every grade 1-6", () => {
     for (let grade = 1; grade <= 6; grade++) {
-      const skills = GRADE_SKILL_OPTIONS[grade] ?? [];
-      expect(skills.length).toBeGreaterThanOrEqual(5);
-      for (const skill of skills) {
-        expect(skill.skillCode).not.toBe("g3_fractions");
-        expect(skill.skillCode).not.toBe("g3_fractions_add");
-        expect(skill.skillCode).not.toMatch(/^g[1-6]_fractions/);
-        expect(skill.en.trim().length).toBeGreaterThan(0);
-        expect(skill.id.trim().length).toBeGreaterThan(0);
+      const codes = GRADE_SKILL_CODES[grade] ?? [];
+      expect(codes.length).toBeGreaterThanOrEqual(5);
+      for (const code of codes) {
+        expect(code).not.toBe("g3_fractions");
+        expect(code).not.toBe("g3_fractions_add");
+        expect(code).not.toMatch(/^g[1-6]_fractions/);
+        for (const locale of ["en", "id"] as const) {
+          const names = resources[locale]["teacher-admin"].teacher.skillNames;
+          const label = names[code as keyof typeof names];
+          expect(label?.trim().length ?? 0).toBeGreaterThan(0);
+        }
       }
     }
   });
 
-  it("keeps Grade 3 and Grade 6 skills distinct and prefers live server heatmap skills", () => {
-    const g3 = resolveGradeSkills(3, "en").map((s) => s.skillCode);
-    const g6 = resolveGradeSkills(6, "id").map((s) => s.skillCode);
+  it("keeps Grade 3 and Grade 6 skills distinct, resolves fallback labels via i18n, and prefers live server heatmap skills", () => {
+    const en = skillTranslator("en");
+    const id = skillTranslator("id");
+    const g3 = resolveGradeSkills(3, undefined, en).map((s) => s.skillCode);
+    const g6 = resolveGradeSkills(6, undefined, id).map((s) => s.skillCode);
     expect(g3).toContain("num-mul-6-7-8-9");
     expect(g3).not.toContain("alg-linear-eq");
     expect(g6).toContain("alg-linear-eq");
     expect(g6).not.toContain("num-mul-6-7-8-9");
 
-    const fromCells = resolveGradeSkills(6, "id", [
-      {
-        skillCode: "rate-speed-dst",
-        skillName: "Kecepatan, Jarak & Waktu",
-        avgMasteryPct: 45,
-        weakCount: 2,
-        strongCount: 0,
-      },
-    ]);
+    const fallbackId = resolveGradeSkills(1, undefined, id);
+    expect(fallbackId[0]).toEqual({
+      skillCode: "num-add-within-20",
+      label: "Penjumlahan sampai 20",
+    });
+    const fallbackEn = resolveGradeSkills(1, undefined, en);
+    expect(fallbackEn[0]).toEqual({
+      skillCode: "num-add-within-20",
+      label: "Addition within 20",
+    });
+
+    const fromCells = resolveGradeSkills(
+      6,
+      [
+        {
+          skillCode: "rate-speed-dst",
+          skillName: "Kecepatan, Jarak & Waktu",
+          avgMasteryPct: 45,
+          weakCount: 2,
+          strongCount: 0,
+          attemptedCount: 2,
+          studentCount: 4,
+        },
+      ],
+      id
+    );
     expect(fromCells).toEqual([
       { skillCode: "rate-speed-dst", label: "Kecepatan, Jarak & Waktu" },
     ]);
@@ -57,6 +87,40 @@ describe("Teacher portal grade curriculum skill mapping", () => {
     expect(enKeys).toContain("rolloverAlreadyRan");
     expect(enKeys).toContain("passwordHiddenNotice");
     expect(enKeys).toContain("noAttemptsYet");
+    expect(enKeys).toContain("reissueCredentialBtn");
+    expect(enKeys).toContain("reissueCredentialSuccess");
+    const enNames = resources.en["teacher-admin"].teacher.skillNames;
+    const idNames = resources.id["teacher-admin"].teacher.skillNames;
+    expect(Object.keys(enNames).sort()).toEqual(Object.keys(idNames).sort());
+  });
+
+  it("reissues a student credential through the scoped classroom endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          studentId: "stu-1",
+          username: "raka1234",
+          tempPassword: "star-fresh9",
+          displayName: "Raka Pratama",
+          maskedName: "Raka P.",
+          grade: 3,
+          alumni: false,
+          accountProvisioned: true,
+          credentialVersion: 2,
+          credentialRotatedAt: "2027-07-01T08:00:00Z",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await reissueStudentCredential("cls-3a", "stu-1");
+    expect(result.tempPassword).toBe("star-fresh9");
+    expect(result.credentialVersion).toBe(2);
+    expect(fetchMock.mock.calls[0]?.[0]).toContain(
+      "/api/v1/teacher/classes/cls-3a/students/stu-1/reissue-credentials"
+    );
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe("POST");
   });
 
   it("sends schoolId and academicYear on rollover and surfaces 409 not-due errors", async () => {

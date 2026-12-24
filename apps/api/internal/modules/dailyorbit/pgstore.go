@@ -91,6 +91,31 @@ func (s *Service) subjectIDPG(ctx context.Context) (string, error) {
 	return id, nil
 }
 
+// lockAuthoritativeGradePG reads and row-locks the student's profile grade inside
+// the active transaction, serializing with school academic rollover updates.
+func (s *Service) lockAuthoritativeGradePG(ctx context.Context, studentID string) (int, bool, error) {
+	if s.pool == nil || !isUUID(studentID) {
+		return 0, false, nil
+	}
+	var grade int
+	err := s.dbPG().QueryRow(ctx, `
+		SELECT grade::int
+		FROM student_profiles
+		WHERE id = $1::uuid
+		FOR UPDATE
+	`, studentID).Scan(&grade)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	if grade < 1 || grade > 6 {
+		return 0, false, nil
+	}
+	return grade, true, nil
+}
+
 func (s *Service) loadPrefsPG(ctx context.Context, studentID string) (*studentPrefs, error) {
 	if s.pool == nil || !isUUID(studentID) {
 		return nil, nil

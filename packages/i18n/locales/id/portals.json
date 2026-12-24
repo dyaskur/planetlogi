@@ -106,6 +106,10 @@
     "deliveredAssignmentsTitle": "Tugas Kelas Terkirim",
     "noAssignmentsYet": "Belum ada tugas kelas yang dikirim.",
     "completionProgress": "{{completed}} / {{assigned}} selesai",
-    "questionCountLabel": "{{count}} soal"
+    "questionCountLabel": "{{count}} soal",
+    "reissueCredentialBtn": "Terbitkan ulang sandi sementara",
+    "reissueCredentialFor": "Terbitkan ulang sandi sementara untuk {{name}}",
+    "reissueCredentialSuccess": "Sandi sementara baru diterbitkan untuk {{name}}. Ditampilkan satu kali di tab Slip Login.",
+    "reissueCredentialError": "Sandi sementara tidak dapat diterbitkan ulang. Silakan coba lagi."
   }
 }

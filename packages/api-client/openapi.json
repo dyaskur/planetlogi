@@ -5194,6 +5194,66 @@
         ],
         "type": "object"
       },
+      "StudentCredentialResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/StudentCredentialResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountProvisioned": {
+            "type": "boolean"
+          },
+          "alumni": {
+            "type": "boolean"
+          },
+          "credentialRotatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "credentialVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maskedName": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "tempPassword": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "username",
+          "tempPassword",
+          "displayName",
+          "maskedName",
+          "grade",
+          "alumni",
+          "accountProvisioned",
+          "credentialVersion",
+          "credentialRotatedAt"
+        ],
+        "type": "object"
+      },
       "StudentRosterItem": {
         "additionalProperties": false,
         "properties": {
@@ -12022,6 +12082,69 @@
           }
         },
         "summary": "Bulk import students from CSV with validation report and provisioned login accounts",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{classId}/students/{studentId}/reissue-credentials": {
+      "post": {
+        "operationId": "teacher-reissue-student-credentials",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentCredentialResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reissue a one-time temporary password for an existing student identity within an authorized classroom",
         "tags": [
           "Teacher"
         ]

@@ -44,6 +44,12 @@ func main() {
 	}
 	defer pool.Close()
 
+	schoolSvc := school.NewServiceWithPG(pool)
+	if err := schoolSvc.MigrateLegacySchoolState(ctx); err != nil {
+		logger.Error("legacy school cutover failed", "error", err)
+		os.Exit(1)
+	}
+
 	if err := seedCore(ctx, pool, cfg, logger); err != nil {
 		logger.Error("seed failed", "error", err)
 		os.Exit(1)

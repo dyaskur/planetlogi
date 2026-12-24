@@ -2,6 +2,7 @@ package school_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -135,6 +136,12 @@ func setupPGFixture(t *testing.T) *pgFixture {
 
 	t.Cleanup(func() {
 		bg := context.Background()
+		_, _ = pool.Exec(bg, `
+			DELETE FROM audit_logs
+			WHERE entity_id IN (
+				SELECT id::text FROM student_profiles WHERE school_id = ANY($1::uuid[])
+			)
+		`, []string{f.schoolAID, f.schoolBID})
 		_, _ = pool.Exec(bg, `DELETE FROM student_profiles WHERE school_id = ANY($1::uuid[])`, []string{f.schoolAID, f.schoolBID})
 		_, _ = pool.Exec(bg, `DELETE FROM audit_logs WHERE entity_id = ANY($1::text[])`, []string{f.schoolAID, f.schoolBID})
 		_, _ = pool.Exec(bg, `DELETE FROM schools WHERE id = ANY($1::uuid[])`, []string{f.schoolAID, f.schoolBID})
@@ -222,6 +229,30 @@ func TestSchoolAdminCrossSchoolAndTeacherBindingPG(t *testing.T) {
 	// Platform ADMIN must pass explicit schoolId for rollover in PG mode (never global!).
 	if _, err := svc.RunSchoolRolloverContext(ctx, f.platformAdmin, string(auth.RoleAdmin), "", 2027); !errors.Is(err, school.ErrInvalidInput) {
 		t.Fatalf("expected ADMIN rollover without schoolId to return ErrInvalidInput, got %v", err)
+	}
+
+	// Uppercase school UUID input must work for create and rollover without broadening scope.
+	upperSchoolA := strings.ToUpper(f.schoolAID)
+	createdUpper, err := svc.CreateClassContext(ctx, f.schoolAdminA, string(auth.RoleSchoolAdmin), school.CreateClassInput{
+		SchoolID:  upperSchoolA,
+		Name:      "4-Upper Case",
+		Grade:     4,
+		TeacherID: f.teacherA2,
+	})
+	if err != nil {
+		t.Fatalf("uppercase schoolId create class failed: %v", err)
+	}
+	if createdUpper.SchoolID != f.schoolAID {
+		t.Fatalf("expected canonical schoolId %s, got %s", f.schoolAID, createdUpper.SchoolID)
+	}
+	rolloverSvc := school.NewServiceWithPG(f.pool)
+	rolloverSvc.SetClockForTest(func() time.Time { return time.Date(2027, 6, 30, 17, 0, 0, 0, time.UTC) })
+	if _, err := rolloverSvc.RunSchoolRolloverContext(ctx, f.schoolAdminA, string(auth.RoleSchoolAdmin), upperSchoolA, 2027); err != nil {
+		t.Fatalf("uppercase schoolId rollover failed: %v", err)
+	}
+	rolloverRetry, err := rolloverSvc.RunSchoolRolloverContext(ctx, f.schoolAdminA, string(auth.RoleSchoolAdmin), upperSchoolA, 2027)
+	if err != nil || !rolloverRetry.AlreadyRan || rolloverRetry.SchoolID != f.schoolAID {
+		t.Fatalf("expected uppercase rollover idempotent retry for canonical school, got %+v err=%v", rolloverRetry, err)
 	}
 }
 
@@ -547,6 +578,9 @@ func TestSchoolHTTPAuthorizationPG(t *testing.T) {
 		{"school admin A premature rollover", "POST", "/api/v1/teacher/rollover", `{"schoolId":"` + f.schoolAID + `","academicYear":2027}`, mint(f.schoolAdminA, auth.RoleSchoolAdmin), 409},
 		{"school admin A cross-school rollover", "POST", "/api/v1/teacher/rollover", `{"schoolId":"` + f.schoolBID + `","academicYear":2027}`, mint(f.schoolAdminA, auth.RoleSchoolAdmin), 403},
 		{"admin missing schoolId rollover", "POST", "/api/v1/teacher/rollover", `{"academicYear":2027}`, mint(f.platformAdmin, auth.RoleAdmin), 400},
+		{"teacher reissue colleague class", "POST", "/api/v1/teacher/classes/" + f.classA6ID + "/students/" + uuid.NewString() + "/reissue-credentials", "", mint(f.teacherA1, auth.RoleTeacher), 403},
+		{"school admin cross-school reissue", "POST", "/api/v1/teacher/classes/" + f.classB4ID + "/students/" + uuid.NewString() + "/reissue-credentials", "", mint(f.schoolAdminA, auth.RoleSchoolAdmin), 403},
+		{"teacher reissue missing student", "POST", "/api/v1/teacher/classes/" + f.classA3ID + "/students/" + uuid.NewString() + "/reissue-credentials", "", mint(f.teacherA1, auth.RoleTeacher), 404},
 	}
 
 	for _, tc := range cases {
@@ -566,4 +600,510 @@ func TestSchoolHTTPAuthorizationPG(t *testing.T) {
 		})
 	}
 	_ = http.StatusOK
+}
+
+func TestCSVCancellationAndLockedDefaultGradeRevalidationPG(t *testing.T) {
+	f := setupPGFixture(t)
+	ctx := context.Background()
+	svc := school.NewServiceWithPG(f.pool)
+	svc.SetBcryptCostForTest(bcrypt.MinCost)
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := svc.ImportCSVContext(canceled, f.teacherA1, string(auth.RoleTeacher), f.classA3ID, "Canceled Student,3"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled for canceled import, got %v", err)
+	}
+	var canceledCount int
+	if err := f.pool.QueryRow(ctx, `SELECT COUNT(*) FROM student_profiles WHERE classroom_id = $1::uuid`, f.classA3ID).Scan(&canceledCount); err != nil {
+		t.Fatal(err)
+	}
+	if canceledCount != 0 {
+		t.Fatalf("cancelled CSV import persisted %d students", canceledCount)
+	}
+
+	lockTx, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lockTx.Rollback(ctx) }()
+	var lockedOne int
+	if err := lockTx.QueryRow(ctx, `SELECT 1 FROM classrooms WHERE id = $1::uuid FOR UPDATE`, f.classA3ID).Scan(&lockedOne); err != nil {
+		t.Fatalf("lock classroom: %v", err)
+	}
+	type importResult struct {
+		rep school.CSVImportReport
+		err error
+	}
+	resultCh := make(chan importResult, 1)
+	go func() {
+		rep, importErr := svc.ImportCSVContext(ctx, f.teacherA1, string(auth.RoleTeacher), f.classA3ID,
+			"display_name,grade\nAlya Default,\nBudi Explicit,3")
+		resultCh <- importResult{rep: rep, err: importErr}
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	waiting := 0
+	for {
+		if err := f.pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM pg_stat_activity
+			WHERE datname = current_database()
+			  AND wait_event_type = 'Lock'
+			  AND query LIKE '%FOR UPDATE OF c%'
+		`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("CSV import never waited on classroom row lock")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if _, err := lockTx.Exec(ctx, `UPDATE classrooms SET grade = 4 WHERE id = $1::uuid`, f.classA3ID); err != nil {
+		t.Fatalf("update classroom grade while locked: %v", err)
+	}
+	if err := lockTx.Commit(ctx); err != nil {
+		t.Fatalf("commit locked classroom grade: %v", err)
+	}
+	var res importResult
+	select {
+	case res = <-resultCh:
+	case <-time.After(10 * time.Second):
+		t.Fatal("CSV import did not resume after classroom lock released")
+	}
+	if res.err != nil {
+		t.Fatalf("import after lock revalidation failed: %v", res.err)
+	}
+	if res.rep.ImportedCount != 2 {
+		t.Fatalf("expected 2 imported students, got %+v", res.rep)
+	}
+	rows, err := f.pool.Query(ctx, `
+		SELECT first_name, grade::int
+		FROM student_profiles
+		WHERE classroom_id = $1::uuid AND school_id = $2::uuid
+		ORDER BY first_name ASC
+	`, f.classA3ID, f.schoolAID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	grades := map[string]int{}
+	for rows.Next() {
+		var name string
+		var grade int
+		if err := rows.Scan(&name, &grade); err != nil {
+			t.Fatal(err)
+		}
+		grades[name] = grade
+	}
+	if grades["Alya Default"] != 4 || grades["Budi Explicit"] != 3 {
+		t.Fatalf("expected default grade revalidated to 4 and explicit grade preserved at 3, got %+v", grades)
+	}
+}
+
+func TestCredentialReissueAuthorizationAuditAndRecoveryPG(t *testing.T) {
+	f := setupPGFixture(t)
+	ctx := context.Background()
+	svc := school.NewServiceWithPG(f.pool)
+	svc.SetBcryptCostForTest(bcrypt.MinCost)
+
+	rep, err := svc.ImportCSVContext(ctx, f.teacherA1, string(auth.RoleTeacher), f.classA3ID, "Alya Putri,3\nRizky Pratama,3")
+	if err != nil {
+		t.Fatalf("import CSV: %v", err)
+	}
+	alya := rep.CreatedPilots[0]
+	rizky := rep.CreatedPilots[1]
+	authCfg := config.Config{JWTAccessSecret: "credential-test-secret", JWTRefreshSecret: "credential-test-refresh", JWTAccessTTL: time.Hour, JWTRefreshTTL: 24 * time.Hour}
+	authSvc := auth.NewService(authCfg, auth.NewPGStore(f.pool), nil, nil)
+	if _, _, err := authSvc.Login(ctx, alya.Username, alya.TempPassword); err != nil {
+		t.Fatalf("initial legacy CSV login failed: %v", err)
+	}
+
+	reissued, err := svc.ReissueStudentCredentialContext(ctx, f.teacherA1, string(auth.RoleTeacher), f.classA3ID, alya.StudentID)
+	if err != nil {
+		t.Fatalf("teacher reissue failed: %v", err)
+	}
+	if reissued.StudentID != alya.StudentID || reissued.Username != alya.Username {
+		t.Fatalf("reissue changed student identity: before=%+v after=%+v", alya, reissued)
+	}
+	if !strings.HasPrefix(reissued.TempPassword, "star-") || reissued.TempPassword == alya.TempPassword {
+		t.Fatalf("expected fresh one-time temp password, got %q", reissued.TempPassword)
+	}
+	if reissued.CredentialVersion != 2 || reissued.CredentialRotatedAt.IsZero() {
+		t.Fatalf("expected credential rotation metadata, got %+v", reissued)
+	}
+	if _, _, err := authSvc.Login(ctx, alya.Username, alya.TempPassword); err == nil {
+		t.Fatalf("old temporary password must stop working after reissue")
+	}
+	principal, _, err := authSvc.Login(ctx, reissued.Username, reissued.TempPassword)
+	if err != nil {
+		t.Fatalf("new temporary password failed login: %v", err)
+	}
+	if principal.ID != alya.StudentID || principal.Role != auth.RoleStudent || principal.Grade != 3 {
+		t.Fatalf("unexpected principal after reissue: %+v", principal)
+	}
+	var storedHash, rotatedAtText, rotatedBy string
+	var version int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT password_hash, credential_version, COALESCE(credential_rotated_at::text, ''), COALESCE(credential_rotated_by::text, '')
+		FROM student_profiles WHERE id = $1::uuid
+	`, alya.StudentID).Scan(&storedHash, &version, &rotatedAtText, &rotatedBy); err != nil {
+		t.Fatal(err)
+	}
+	if storedHash == reissued.TempPassword || strings.HasPrefix(storedHash, "star-") || !strings.HasPrefix(storedHash, "$2") {
+		t.Fatalf("password_hash must store only bcrypt hash, got %q", storedHash)
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(storedHash), []byte(reissued.TempPassword)); err != nil {
+		t.Fatalf("stored hash does not verify new temp password: %v", err)
+	}
+	if version != 2 || rotatedAtText == "" || rotatedBy != f.teacherA1 {
+		t.Fatalf("unexpected credential metadata: version=%d rotatedAt=%q rotatedBy=%q", version, rotatedAtText, rotatedBy)
+	}
+	classesAfter, err := svc.ListClassesContext(ctx, f.teacherA1, string(auth.RoleTeacher), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(classesAfter) != 1 || len(classesAfter[0].Students) != 2 {
+		t.Fatalf("unexpected roster after reissue: %+v", classesAfter)
+	}
+	for _, st := range classesAfter[0].Students {
+		if st.TempPassword != "" {
+			t.Fatalf("roster read leaked temp password after reissue: %+v", st)
+		}
+	}
+
+	// Authorization boundaries: school admin same school succeeds; colleague teacher and
+	// cross-school admin are denied; mismatched class returns student not found.
+	schoolAdminRes, err := svc.ReissueStudentCredentialContext(ctx, f.schoolAdminA, string(auth.RoleSchoolAdmin), f.classA3ID, rizky.StudentID)
+	if err != nil {
+		t.Fatalf("same-school admin reissue failed: %v", err)
+	}
+	if schoolAdminRes.Username != rizky.Username || schoolAdminRes.CredentialVersion != 2 {
+		t.Fatalf("unexpected school admin reissue result: %+v", schoolAdminRes)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, f.teacherA2, string(auth.RoleTeacher), f.classA3ID, rizky.StudentID); !errors.Is(err, school.ErrForbiddenClass) {
+		t.Fatalf("expected colleague teacher denial, got %v", err)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, f.schoolAdminB, string(auth.RoleSchoolAdmin), f.classA3ID, rizky.StudentID); !errors.Is(err, school.ErrForbiddenSchool) {
+		t.Fatalf("expected cross-school admin denial, got %v", err)
+	}
+	if _, err := svc.ReissueStudentCredentialContext(ctx, f.teacherA2, string(auth.RoleTeacher), f.classA6ID, rizky.StudentID); !errors.Is(err, school.ErrStudentNotFound) {
+		t.Fatalf("expected student/class mismatch not found, got %v", err)
+	}
+	platformRes, err := svc.ReissueStudentCredentialContext(ctx, f.platformAdmin, string(auth.RoleAdmin), f.classA3ID, rizky.StudentID)
+	if err != nil {
+		t.Fatalf("platform admin reissue failed: %v", err)
+	}
+	if platformRes.CredentialVersion != 3 {
+		t.Fatalf("expected credential version 3 after platform reissue, got %+v", platformRes)
+	}
+	var auditCount int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM audit_logs
+		WHERE action = 'SCHOOL_STUDENT_CREDENTIAL_REISSUED'
+		  AND entity_type = 'STUDENT'
+		  AND entity_id IN ($1, $2)
+	`, alya.StudentID, rizky.StudentID).Scan(&auditCount); err != nil {
+		t.Fatal(err)
+	}
+	if auditCount != 3 {
+		t.Fatalf("expected 3 credential reissue audit rows, got %d", auditCount)
+	}
+	var leaked int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM audit_logs
+		WHERE diff_json::text LIKE '%' || $1 || '%'
+		   OR diff_json::text LIKE '%' || $2 || '%'
+		   OR diff_json::text LIKE '%' || $3 || '%'
+	`, reissued.TempPassword, schoolAdminRes.TempPassword, platformRes.TempPassword).Scan(&leaked); err != nil {
+		t.Fatal(err)
+	}
+	if leaked != 0 {
+		t.Fatalf("audit log leaked plaintext temp password")
+	}
+}
+
+func TestLegacySharedStateCutoverSurvivesAndIsUsablePG(t *testing.T) {
+	f := setupPGFixture(t)
+	ctx := context.Background()
+	tag := uuid.NewString()[:8]
+	legacyClassKey := "legacy-cls-" + tag
+	legacySchoolName := "Legacy Cutover School " + tag
+	payload := map[string]any{
+		"classes": map[string]any{
+			legacyClassKey: map[string]any{
+				"id":           legacyClassKey,
+				"schoolName":   legacySchoolName,
+				"name":         "4-Legacy",
+				"grade":        4,
+				"teacherId":    f.teacherA1,
+				"academicYear": 2027,
+				"students": []map[string]any{
+					{
+						"studentId":    "legacy-stu-active-" + tag,
+						"username":     "legacyraka" + tag,
+						"tempPassword": "star-legacy123",
+						"displayName":  "Raka Legacy",
+						"maskedName":   "Raka L.",
+						"grade":        4,
+						"alumni":       false,
+						"starPoints":   42,
+						"masteryPct":   77,
+					},
+					{
+						"studentId":    "legacy-stu-alumni-" + tag,
+						"username":     "legacychloe" + tag,
+						"tempPassword": "star-legacy456",
+						"displayName":  "Chloe Legacy",
+						"maskedName":   "Chloe L.",
+						"grade":        6,
+						"alumni":       true,
+						"starPoints":   90,
+						"masteryPct":   95,
+					},
+				},
+			},
+		},
+		"assignments": map[string]any{
+			legacyClassKey: []map[string]any{
+				{
+					"id":            "legacy-bulk-valid-" + tag,
+					"classId":       legacyClassKey,
+					"title":         "Legacy Valid Revision",
+					"skillCodes":    []string{"dec-add-sub"},
+					"questionCount": 4,
+					"dueDate":       "2027-07-10",
+					"assignedCount": 2,
+					"createdAt":     "2027-06-01T08:00:00Z",
+				},
+				{
+					"id":            "legacy-bulk-synth-" + tag,
+					"classId":       legacyClassKey,
+					"title":         "Legacy Synthetic Assignment",
+					"skillCodes":    []string{"g3_fractions"},
+					"questionCount": 10,
+					"dueDate":       "2027-07-11",
+					"assignedCount": 2,
+					"createdAt":     "2027-06-01T09:00:00Z",
+				},
+			},
+		},
+		"rollovers": map[string]any{
+			"2027": map[string]any{
+				"targetYear":    2027,
+				"alreadyRan":    false,
+				"promotedCount": 1,
+				"alumniCount":   1,
+			},
+		},
+		"seq": 7,
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `
+		INSERT INTO shared_state (scope, key, payload)
+		VALUES ('school_portal', 'state_v1', $1::jsonb)
+		ON CONFLICT (scope, key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+	`, raw); err != nil {
+		t.Fatalf("seed legacy shared_state: %v", err)
+	}
+	t.Cleanup(func() {
+		bg := context.Background()
+		var schoolIDs []string
+		rows, _ := f.pool.Query(bg, `SELECT id::text FROM schools WHERE name = $1`, legacySchoolName)
+		if rows != nil {
+			for rows.Next() {
+				var id string
+				if rows.Scan(&id) == nil {
+					schoolIDs = append(schoolIDs, id)
+				}
+			}
+			rows.Close()
+		}
+		var studentIDs []string
+		if len(schoolIDs) > 0 {
+			srows, _ := f.pool.Query(bg, `SELECT id::text FROM student_profiles WHERE school_id = ANY($1::uuid[])`, schoolIDs)
+			if srows != nil {
+				for srows.Next() {
+					var id string
+					if srows.Scan(&id) == nil {
+						studentIDs = append(studentIDs, id)
+					}
+				}
+				srows.Close()
+			}
+			_, _ = f.pool.Exec(bg, `DELETE FROM student_profiles WHERE school_id = ANY($1::uuid[])`, schoolIDs)
+		}
+		_, _ = f.pool.Exec(bg, `DELETE FROM audit_logs WHERE entity_id = ANY($1::text[])`, append(schoolIDs, studentIDs...))
+		if len(schoolIDs) > 0 {
+			_, _ = f.pool.Exec(bg, `DELETE FROM schools WHERE id = ANY($1::uuid[])`, schoolIDs)
+			emails := make([]string, 0, len(schoolIDs))
+			for _, id := range schoolIDs {
+				emails = append(emails, strings.ToLower(fmt.Sprintf("school-custodian+%s@planetlogi.local", id)))
+			}
+			_, _ = f.pool.Exec(bg, `DELETE FROM user_accounts WHERE LOWER(email) = ANY($1::text[])`, emails)
+		}
+		_, _ = f.pool.Exec(bg, `DELETE FROM shared_state WHERE scope = 'school_portal' AND key = 'state_v1'`)
+		_, _ = f.pool.Exec(bg, `DELETE FROM school_legacy_cutover WHERE scope = 'school_portal' AND key = 'state_v1'`)
+		_, _ = f.pool.Exec(bg, `DELETE FROM user_accounts WHERE LOWER(email) = 'legacy-school-system@planetlogi.local'`)
+	})
+
+	svc := school.NewServiceWithPG(f.pool)
+	svc.SetBcryptCostForTest(bcrypt.MinCost)
+	if err := svc.MigrateLegacySchoolState(ctx); err != nil {
+		t.Fatalf("MigrateLegacySchoolState: %v", err)
+	}
+	// Idempotent rerun must not duplicate or mutate imported records.
+	if err := svc.MigrateLegacySchoolState(ctx); err != nil {
+		t.Fatalf("idempotent MigrateLegacySchoolState: %v", err)
+	}
+	var preserved bool
+	if err := f.pool.QueryRow(ctx, `
+		SELECT payload->'classes' ? $1
+		FROM shared_state WHERE scope = 'school_portal' AND key = 'state_v1'
+	`, legacyClassKey).Scan(&preserved); err != nil || !preserved {
+		t.Fatalf("legacy shared_state snapshot was not preserved: preserved=%v err=%v", preserved, err)
+	}
+	var summaryRaw []byte
+	if err := f.pool.QueryRow(ctx, `
+		SELECT summary FROM school_legacy_cutover WHERE scope = 'school_portal' AND key = 'state_v1'
+	`).Scan(&summaryRaw); err != nil {
+		t.Fatalf("cutover marker missing: %v", err)
+	}
+	var summary map[string]any
+	if err := json.Unmarshal(summaryRaw, &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary["students"] != float64(2) || summary["assignments"] != float64(2) || summary["rolloverReceipts"] != float64(1) {
+		t.Fatalf("unexpected cutover summary: %+v", summary)
+	}
+
+	var schoolID, classID string
+	if err := f.pool.QueryRow(ctx, `SELECT id::text FROM schools WHERE name = $1`, legacySchoolName).Scan(&schoolID); err != nil {
+		t.Fatalf("legacy school not materialized: %v", err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT id::text FROM classrooms WHERE school_id = $1::uuid AND name = '4-Legacy'`, schoolID).Scan(&classID); err != nil {
+		t.Fatalf("legacy classroom not materialized: %v", err)
+	}
+	var teacherID string
+	var classYear int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT COALESCE(teacher_id::text, ''), academic_year::int FROM classrooms WHERE id = $1::uuid
+	`, classID).Scan(&teacherID, &classYear); err != nil {
+		t.Fatal(err)
+	}
+	if teacherID != f.teacherA1 || classYear != 2027 {
+		t.Fatalf("legacy classroom ownership/year not preserved: teacher=%q year=%d", teacherID, classYear)
+	}
+
+	classes, err := svc.ListClassesContext(ctx, f.platformAdmin, string(auth.RoleAdmin), strings.ToUpper(schoolID))
+	if err != nil {
+		t.Fatalf("list legacy classes via uppercase school filter: %v", err)
+	}
+	if len(classes) != 1 || len(classes[0].Students) != 2 {
+		t.Fatalf("legacy roster not readable: %+v", classes)
+	}
+	var activeStudentID, activeUsername string
+	foundAlumni := false
+	for _, st := range classes[0].Students {
+		if st.Username == "legacyraka"+tag {
+			if st.Alumni || st.Grade != 4 || st.StarPoints != 42 || !st.AccountProvisioned || st.TempPassword != "" {
+				t.Fatalf("legacy active roster entry corrupted: %+v", st)
+			}
+			activeStudentID = st.StudentID
+			activeUsername = st.Username
+		}
+		if st.Username == "legacychloe"+tag {
+			if !st.Alumni || st.Grade != 6 || st.StarPoints != 90 {
+				t.Fatalf("legacy alumni roster entry corrupted: %+v", st)
+			}
+			foundAlumni = true
+		}
+	}
+	if activeStudentID == "" || !foundAlumni {
+		t.Fatalf("legacy roster usernames not preserved: %+v", classes[0].Students)
+	}
+	var legacyHash string
+	var legacyVersion int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT password_hash, credential_version FROM student_profiles WHERE id = $1::uuid
+	`, activeStudentID).Scan(&legacyHash, &legacyVersion); err != nil {
+		t.Fatal(err)
+	}
+	if legacyHash == "star-legacy123" || !strings.HasPrefix(legacyHash, "!locked-legacy-student") || legacyVersion != 1 {
+		t.Fatalf("legacy plaintext credential must not be persisted; hash=%q version=%d", legacyHash, legacyVersion)
+	}
+
+	assignmentsList, err := svc.ListBulkAssignmentsContext(ctx, f.platformAdmin, string(auth.RoleAdmin), classID)
+	if err != nil {
+		t.Fatalf("list legacy assignments: %v", err)
+	}
+	if len(assignmentsList) != 2 {
+		t.Fatalf("expected 2 legacy assignments preserved, got %+v", assignmentsList)
+	}
+	var validTemplateCount, synthTemplateCount int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT
+			(SELECT cardinality(template_codes) FROM classroom_bulk_assignments WHERE school_id = $1::uuid AND title = 'Legacy Valid Revision'),
+			(SELECT cardinality(template_codes) FROM classroom_bulk_assignments WHERE school_id = $1::uuid AND title = 'Legacy Synthetic Assignment')
+	`, schoolID).Scan(&validTemplateCount, &synthTemplateCount); err != nil {
+		t.Fatal(err)
+	}
+	if validTemplateCount != 4 || synthTemplateCount != 0 {
+		t.Fatalf("expected valid legacy assignment templates expanded and synthetic preserved without templates, got %d/%d", validTemplateCount, synthTemplateCount)
+	}
+
+	// Rollover receipt preserved: retry with uppercase schoolId returns AlreadyRan and exact legacy counts.
+	rollRes, err := svc.RunSchoolRolloverContext(ctx, f.platformAdmin, string(auth.RoleAdmin), strings.ToUpper(schoolID), 2027)
+	if err != nil {
+		t.Fatalf("legacy rollover receipt lookup failed: %v", err)
+	}
+	if !rollRes.AlreadyRan || rollRes.PromotedCount != 1 || rollRes.AlumniCount != 1 || rollRes.SchoolID != schoolID {
+		t.Fatalf("unexpected legacy rollover receipt result: %+v", rollRes)
+	}
+	var receiptCount int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM school_academic_rollovers WHERE school_id = $1::uuid AND academic_year = 2027
+	`, schoolID).Scan(&receiptCount); err != nil || receiptCount != 1 {
+		t.Fatalf("expected single legacy rollover receipt, got %d err=%v", receiptCount, err)
+	}
+
+	// Records remain usable by new workflows: assign to active legacy students, deliver
+	// to phase2_state, and reissue a fresh login credential for the locked legacy identity.
+	postBulk, err := svc.CreateBulkAssignmentContext(
+		ctx, f.platformAdmin, string(auth.RoleAdmin), classID,
+		"Post-cutover Assignment", "2027-07-10", []string{"dec-add-sub"}, 4, "legacy-cutover-req-"+tag,
+	)
+	if err != nil {
+		t.Fatalf("post-cutover bulk assignment failed: %v", err)
+	}
+	if postBulk.AssignedCount != 1 {
+		t.Fatalf("expected 1 active legacy student assigned, got %+v", postBulk)
+	}
+	assignSvc := assignments.NewServiceWithDeps(f.pool, state.NewPGStore(f.pool), economy.NewPGLedger(f.pool))
+	studentAssignments, err := assignSvc.ListForStudent(ctx, activeStudentID, "ALL", "TEACHER", 0)
+	if err != nil {
+		t.Fatalf("list assignments for legacy student: %v", err)
+	}
+	foundPost := false
+	for _, a := range studentAssignments {
+		if a.Title == "Post-cutover Assignment" {
+			foundPost = true
+		}
+	}
+	if !foundPost {
+		t.Fatalf("post-cutover assignment was not delivered to legacy student: %+v", studentAssignments)
+	}
+	cred, err := svc.ReissueStudentCredentialContext(ctx, f.platformAdmin, string(auth.RoleAdmin), classID, activeStudentID)
+	if err != nil {
+		t.Fatalf("reissue credential for legacy student failed: %v", err)
+	}
+	authCfg := config.Config{JWTAccessSecret: "legacy-cutover-secret", JWTRefreshSecret: "legacy-cutover-refresh", JWTAccessTTL: time.Hour, JWTRefreshTTL: 24 * time.Hour}
+	authSvc := auth.NewService(authCfg, auth.NewPGStore(f.pool), nil, nil)
+	principal, _, err := authSvc.Login(ctx, cred.Username, cred.TempPassword)
+	if err != nil || principal.ID != activeStudentID || cred.Username != activeUsername {
+		t.Fatalf("reissued legacy credential unusable: principal=%+v cred=%+v err=%v", principal, cred, err)
+	}
 }

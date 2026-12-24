@@ -134,6 +134,22 @@ for (const locale of ["en", "id"] as const) {
         },
       })
     );
+    await page.route("**/api/v1/teacher/classes/cls-3a/students/stu-1/reissue-credentials", (route) => {
+      return route.fulfill({
+        json: {
+          studentId: "stu-1",
+          username: "raka1234",
+          tempPassword: "star-fresh9",
+          displayName: "Raka Pratama",
+          maskedName: "Raka P.",
+          grade: 3,
+          alumni: false,
+          accountProvisioned: true,
+          credentialVersion: 2,
+          credentialRotatedAt: "2027-07-01T08:00:00Z",
+        },
+      });
+    });
     await page.route("**/api/v1/teacher/classes/cls-3a/import-csv", (route) => {
       const pilot = {
         studentId: "stu-new-1",
@@ -191,6 +207,22 @@ for (const locale of ["en", "id"] as const) {
     await expect(
       page.getByText(id ? "Tersimpan aman (disembunyikan setelah pembuatan)" : "Stored securely (hidden after creation)", { exact: false })
     ).toBeVisible();
+
+    // Lost-slip recovery regenerates a one-time password for the existing student identity.
+    await page.getByRole("button", { name: id ? "Daftar Siswa & Impor CSV" : "Roster & CSV Import" }).click();
+    await page
+      .getByRole("button", {
+        name: id
+          ? "Terbitkan ulang sandi sementara untuk Raka Pratama"
+          : "Reissue temporary password for Raka Pratama",
+      })
+      .click();
+    await expect(
+      page.getByRole("status").filter({
+        hasText: id ? "Sandi sementara baru diterbitkan" : "New temporary password issued",
+      })
+    ).toBeVisible();
+    await expect(page.getByText("star-fresh9")).toBeVisible();
 
     // Heatmap renders honest zero-attempt badge and >40% focus highlight.
     await page.getByRole("button", { name: id ? "Peta Penguasaan Kelas" : "Proficiency Heatmap" }).click();

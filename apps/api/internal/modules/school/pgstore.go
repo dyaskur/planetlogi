@@ -532,13 +532,19 @@ func (s *Service) createClassPG(ctx context.Context, actorID, role string, in Cr
 }
 
 func (s *Service) importCSVPG(ctx context.Context, actorID, role, classID, csvContent string) (CSVImportReport, error) {
+	if err := ctx.Err(); err != nil {
+		return CSVImportReport{}, err
+	}
 	// Authorize and read classroom defaults before doing CPU-bound bcrypt hashing.
 	cls, err := s.loadAndAuthorizeClassPG(ctx, s.pool, actorID, role, classID, false)
 	if err != nil {
 		return CSVImportReport{}, err
 	}
-	totalRows, validRows, issues, err := parseCSVRows(csvContent, cls.grade)
+	totalRows, validRows, issues, err := parseCSVRowsContext(ctx, csvContent, cls.grade)
 	if err != nil {
+		return CSVImportReport{}, err
+	}
+	if err := ctx.Err(); err != nil {
 		return CSVImportReport{}, err
 	}
 	rep := CSVImportReport{
@@ -618,6 +624,9 @@ func (s *Service) importCSVPG(ctx context.Context, actorID, role, classID, csvCo
 		}
 	}
 
+	if err := ctx.Err(); err != nil {
+		return CSVImportReport{}, err
+	}
 	now := s.currentTime()
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		lockedCls, err := s.loadAndAuthorizeClassPG(ctx, tx, actorID, role, classID, true)
@@ -653,6 +662,9 @@ func (s *Service) importCSVPG(ctx context.Context, actorID, role, classID, csvCo
 		}
 
 		for i := range prepared {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			p := &prepared[i]
 			var studentID string
 			var inserted bool

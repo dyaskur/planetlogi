@@ -6,33 +6,23 @@ import {
 } from "@planetlogi/api-client";
 import { apiClient } from "../../../store/authStore";
 
-export interface ExtendedStudentRosterItem extends StudentRosterItem {
-  accountProvisioned?: boolean;
-}
+export type ExtendedStudentRosterItem = StudentRosterItem;
 
-export interface ExtendedClassroom extends Omit<Classroom, "students"> {
-  schoolId?: string;
-  rolloverMonth?: number;
-  rolloverDay?: number;
-  timezone?: string;
-  currentCalendarAcademicYear?: number;
-  nextRolloverDate?: string;
-  rolloverEligible?: boolean;
+export type ExtendedClassroom = Omit<Classroom, "students"> & {
   students: ExtendedStudentRosterItem[];
-}
+};
 
-export interface ExtendedHeatmapCell extends TopicHeatmapCell {
-  attemptedCount?: number;
-  studentCount?: number;
-}
+export type ExtendedHeatmapCell = TopicHeatmapCell;
 
-export interface ExtendedBulkAssignmentRecord extends BulkAssignmentRecord {
-  completedCount?: number;
-}
+export type ExtendedBulkAssignmentRecord = BulkAssignmentRecord;
 
 export function runSchoolRollover(payload: {
   schoolId?: string;
   academicYear: number;
 }) {
   return apiClient.runAnnualRollover(payload.academicYear, payload.schoolId);
+}
+
+export function reissueStudentCredential(classId: string, studentId: string) {
+  return apiClient.reissueTeacherStudentCredential(classId, studentId);
 }

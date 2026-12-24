@@ -67,12 +67,13 @@ CREATE TABLE IF NOT EXISTS classroom_bulk_assignment_deliveries (
 );
 
 -- +goose Down
-DROP TABLE IF EXISTS classroom_bulk_assignment_deliveries;
-DROP TABLE IF EXISTS classroom_bulk_assignments;
-DROP TABLE IF EXISTS school_academic_rollovers;
-DROP TABLE IF EXISTS school_memberships;
-ALTER TABLE student_profiles
-    DROP COLUMN IF EXISTS graduated_academic_year,
-    DROP COLUMN IF EXISTS is_alumni;
-ALTER TABLE schools
-    DROP COLUMN IF EXISTS timezone;
+-- Forward-only: this migration mutates promoted grades, alumni state,
+-- daily_orbit_prefs.grade, next_promotion_date, and delivered phase2_state
+-- assignment documents. Dropping its tracking tables/columns would leave that
+-- state without rollover/assignment evidence, so rollback fails closed.
+-- Recover via a forward corrective migration or restore a verified backup
+-- (see docs/08-technical-architecture-and-database.md §3.5).
+DO $$
+BEGIN
+    RAISE EXCEPTION 'Migration 202612230201_school_teacher_workflows is forward-only; rollback is disabled to preserve school rosters, rollover receipts, and delivered assignment evidence. Run a forward corrective migration or restore a verified backup.';
+END $$;

@@ -8,6 +8,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { resolveGradeSkills } from "./curriculumSkills";
 import {
+  reissueStudentCredential,
   runSchoolRollover,
   type ExtendedBulkAssignmentRecord,
   type ExtendedClassroom,
@@ -35,7 +36,10 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
   const [rolloverMsg, setRolloverMsg] = useState<string | null>(null);
   const [rolloverErrorMsg, setRolloverErrorMsg] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<"import" | "bulk" | "rollover" | null>(null);
+  const [credentialMsg, setCredentialMsg] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<
+    "import" | "bulk" | "rollover" | "credential" | null
+  >(null);
 
   const classesQuery = useQuery({
     queryKey: ["teacher-classes", account, locale],
@@ -60,7 +64,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
   const heatmapCells = (heatmapQuery.data?.cells ?? []) as ExtendedHeatmapCell[];
   const deliveredAssignments = (heatmapQuery.data?.assignments ?? []) as ExtendedBulkAssignmentRecord[];
-  const availableSkills = resolveGradeSkills(activeGrade, locale, heatmapCells);
+  const availableSkills = resolveGradeSkills(activeGrade, heatmapCells, (key) => t(key));
   const selectedSkills =
     selectedSkillsByClass[selectionKey] ??
     availableSkills.slice(0, 2).map((skill) => skill.skillCode);
@@ -76,6 +80,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
     mutationFn: () => apiClient.importTeacherCSV(classId, csvText),
     onMutate: () => {
       setActionError(null);
+      setCredentialMsg(null);
       setCsvReportMsg(null);
       setCsvIssues([]);
     },
@@ -100,6 +105,38 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
       void qc.invalidateQueries({ queryKey: ["teacher-heatmap", account, classId] });
     },
     onError: () => setActionError("import"),
+  });
+
+  const reissueCredentialMut = useMutation({
+    mutationFn: (studentId: string) => reissueStudentCredential(classId, studentId),
+    onMutate: () => {
+      setActionError(null);
+      setCredentialMsg(null);
+    },
+    onSuccess: (res) => {
+      setRecentSlipsByClass((prev) => {
+        const nextClass = { ...(prev[classId] ?? {}) };
+        nextClass[res.studentId] = {
+          studentId: res.studentId,
+          username: res.username,
+          tempPassword: res.tempPassword,
+          displayName: res.displayName,
+          maskedName: res.maskedName,
+          grade: res.grade,
+          alumni: res.alumni,
+          starPoints: 0,
+          masteryPct: 0,
+          accountProvisioned: res.accountProvisioned,
+        };
+        return { ...prev, [classId]: nextClass };
+      });
+      setCredentialMsg(
+        t("portals:teacherPortal.reissueCredentialSuccess", { name: res.displayName })
+      );
+      setTab("slips");
+      void qc.invalidateQueries({ queryKey: ["teacher-classes", account] });
+    },
+    onError: () => setActionError("credential"),
   });
 
   const bulkMut = useMutation({
@@ -214,6 +251,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               setBulkMsg(null);
               setRolloverMsg(null);
               setRolloverErrorMsg(null);
+              setCredentialMsg(null);
               setActionError(null);
             }}
             className="min-h-11 rounded-xl border border-indigo-400/35 bg-[#131B3A] px-3.5 text-sm font-bold text-white"
@@ -280,9 +318,11 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
         <p role="alert" className="text-sm text-rose-300">
           {actionError === "rollover" && rolloverErrorMsg
             ? rolloverErrorMsg
-            : actionError
-              ? t("teacher-admin:teacher.actionError")
-              : t("teacher-admin:teacher.queryError")}
+            : actionError === "credential"
+              ? t("portals:teacherPortal.reissueCredentialError")
+              : actionError
+                ? t("teacher-admin:teacher.actionError")
+                : t("teacher-admin:teacher.queryError")}
         </p>
       ) : null}
 
@@ -292,6 +332,15 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
           className="rounded-xl bg-emerald-500/20 px-4 py-2.5 text-sm font-bold text-emerald-200"
         >
           {rolloverMsg}
+        </div>
+      ) : null}
+
+      {credentialMsg ? (
+        <div
+          role="status"
+          className="rounded-xl bg-emerald-500/20 px-4 py-2.5 text-sm font-bold text-emerald-200"
+        >
+          {credentialMsg}
         </div>
       ) : null}
 
@@ -336,7 +385,8 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
                     <th className="py-2 pr-3">{t("teacher-admin:teacher.studentCol")}</th>
                     <th className="py-2 pr-3">{t("teacher-admin:teacher.usernameCol")}</th>
                     <th className="py-2 pr-3">{t("teacher-admin:teacher.spCol")}</th>
-                    <th className="py-2 text-right">{t("teacher-admin:teacher.masteryCol")}</th>
+                    <th className="py-2 pr-3 text-right">{t("teacher-admin:teacher.masteryCol")}</th>
+                    <th className="py-2 text-right">{t("portals:teacherPortal.credentialsCol")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-indigo-400/10">
@@ -366,8 +416,21 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
                       <td className="py-2.5 pr-3 text-amber-300 planetlogi-tabular">
                         {st.starPoints} SP
                       </td>
-                      <td className="py-2.5 text-right font-bold text-emerald-300 planetlogi-tabular">
+                      <td className="py-2.5 pr-3 text-right font-bold text-emerald-300 planetlogi-tabular">
                         {st.masteryPct}%
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => reissueCredentialMut.mutate(st.studentId)}
+                          disabled={reissueCredentialMut.isPending || !st.accountProvisioned}
+                          aria-label={t("portals:teacherPortal.reissueCredentialFor", {
+                            name: st.displayName,
+                          })}
+                          className="min-h-11 rounded-xl border border-cyan-400/40 bg-[#1E2A55] px-3 text-xs font-bold text-cyan-100 hover:bg-[#283668] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        >
+                          {t("portals:teacherPortal.reissueCredentialBtn")}
+                        </button>
                       </td>
                     </tr>
                   ))}

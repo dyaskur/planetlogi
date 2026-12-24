@@ -88,7 +88,7 @@ Managed via timestamped **`goose` SQL migrations** with type-safe Go queries gen
 - `user_accounts` (`id`, `role: PARENT|TEACHER|SCHOOL_ADMIN|ADMIN|CONTENT_EDITOR`, `email`, `phone`, `password_hash`, `otp_enabled`, `preferred_locale`, `timezone`, `created_at`)
 - `schools` (`id`, `name`, `country_code`, `academic_rollover_month`, `academic_rollover_day`, `license_seats`, `active_until`)
 - `classrooms` (`id`, `school_id`, `teacher_id`, `name`, `grade`, `academic_year`, `leaderboard_enabled`)
-- `student_profiles` (`id`, `parent_account_id`, `school_id?`, `classroom_id?`, `login_id` UNIQUE, `password_hash`, `first_name`, `masked_display_name`, `grade` [1..6], `birthday?`, `gender?`, `preferred_locale`, `timezone`, `avatar_pack_id`, `avatar_item_id`, `astro_buddy_config` JSONB, `astro_buddy_name`, `crew_code` UNIQUE 9-digit, `daily_orbit_tier` [ELEMENTARY|INTERMEDIATE|ADVANCED|MASTER], `active_daily_curricula_by_subject` JSONB, `active_duel_curricula_by_subject` JSONB, `brain_galaxy_daily_cap_sec` DEFAULT 1500, `brain_galaxy_window_start`, `brain_galaxy_window_end`, `next_promotion_date`)
+- `student_profiles` (`id`, `parent_account_id`, `school_id?`, `classroom_id?`, `login_id` UNIQUE, `password_hash`, `first_name`, `masked_display_name`, `grade` [1..6], `birthday?`, `gender?`, `preferred_locale`, `timezone`, `avatar_pack_id`, `avatar_item_id`, `astro_buddy_config` JSONB, `astro_buddy_name`, `crew_code` UNIQUE 9-digit, `daily_orbit_tier` [ELEMENTARY|INTERMEDIATE|ADVANCED|MASTER], `active_daily_curricula_by_subject` JSONB, `active_duel_curricula_by_subject` JSONB, `brain_galaxy_daily_cap_sec` DEFAULT 1500, `brain_galaxy_window_start`, `brain_galaxy_window_end`, `next_promotion_date`, `is_alumni`, `graduated_academic_year`, `credential_version` [>=1], `credential_rotated_at?`, `credential_rotated_by?`)
 - `subscriptions` (`id`, `owner_type: FAMILY|SCHOOL`, `owner_id`, `plan_code`, `status`, `provider`, `external_id`, `current_period_start`, `current_period_end`)
 
 ### 3.2 Subjects, Curriculum, Questions & Attempts (Multi-Subject Ready)
@@ -124,6 +124,14 @@ Managed via timestamped **`goose` SQL migrations** with type-safe Go queries gen
 - `question_feedback` (`id`, `student_id`, `question_id`, `seed?`, `locale`, `category`, `message`, `status: OPEN|FIXED|DISMISSED`, `created_at`)
 - `audit_logs` (`id`, `actor_id`, `actor_role`, `action`, `entity_type`, `entity_id`, `diff_json` JSONB, `created_at`)
 
+### 3.5 School/Teacher Relational Cutover & Evidence
+- `schools` adds `timezone` (IANA, default `Asia/Jakarta`); `school_memberships`, `classrooms`, `student_profiles`, `classroom_bulk_assignments`, `classroom_bulk_assignment_deliveries`, and `school_academic_rollovers` persist authoritative school workflows. Delivery links map each bulk assignment to real student `phase2_state (module='assignments')` records.
+- `school_legacy_cutover (scope, key, source_sha256, summary JSONB, completed_at)` records the immutable SHA-256 and counts of a cutover of legacy `shared_state (scope='school_portal', key='state_v1')`. The legacy row itself is preserved untouched. Backfill runs transactionally under an advisory lock, uses deterministic UUIDs (`uuid.NewSHA1`) for legacy schools/classrooms/students/assignments, locks legacy synthetic credentials (`!locked-legacy-student`), preserves usernames/rosters/wallets/assignment headers/rollover receipts, expands templates only for valid grade skills, and fails closed if the snapshot changes after cutover. Startup (`cmd/server`), seed (`cmd/seed`), and every relational school service operation guard the cutover before relational reads/writes.
+- **Forward-only migration recovery**: Both school/teacher migrations fail closed on `goose Down` with `RAISE EXCEPTION` and contain no destructive rollback DDL/DML. Recover by restoring a verified pre-migration backup/PITR or shipping a forward corrective migration; never drop tracking tables/evidence or promote-grade state. See docs/06 §2.1.1.
+- **Credential recovery**: `POST /api/v1/teacher/classes/{classId}/students/{studentId}/reissue-credentials` keeps the existing student id/`login_id`, updates `password_hash` (bcrypt only) and `credential_version`/`credential_rotated_at`/`credential_rotated_by` in one locked transaction, writes `SCHOOL_STUDENT_CREDENTIAL_REISSUED` audit evidence without plaintext, and returns the one-time password once to the teacher UI.
+- **Grade race safety**: Academic rollover locks `schools -> classrooms -> student_profiles` then updates `student_profiles.grade`/`daily_orbit_prefs.grade`; Daily Orbit locks `student_profiles` and re-reads its authoritative grade inside the same transaction before writing prefs, preventing stale principal grades from reverting promotions.
+- **API contract freshness in CI**: `.github/workflows/ci.yml` includes a `contract-sync` job that regenerates `go run ./cmd/openapi`, diffs `packages/api-client/openapi.json`, runs `openapi-typescript` (`pnpm --filter @planetlogi/api-client gen`), and fails if `packages/api-client/src/schema.d.ts` drifts.
+
 ---
 
 ## 4. API Design, Cookie Auth & Real-Time Patterns (`/api/v1/*`)
@@ -145,7 +153,7 @@ Managed via timestamped **`goose` SQL migrations** with type-safe Go queries gen
   - `/stories/*` — planets, chapters, `POST /chapters/:id/unlock`, progress bookmark
   - `/super-nova/*`, `/star-duels/*`, `/star-crew/*`, `/leaderboard/*`, `/events/*`, `/achievement/daily-badges/*`, `/astro-buddy/*`, `/showcase/*`, `/brain-galaxy/*`
   - `/reports/*` — proficiency & high-score reports
-  - `/parent/*`, `/teacher/*`, `/admin/*`, `/billing/*`, `/tts/*`
+  - `/parent/*`, `/teacher/*` (including `POST /teacher/classes/{classId}/students/{studentId}/reissue-credentials`), `/admin/*`, `/billing/*`, `/tts/*`
 - **Redis Leaderboard Key Pattern**:
   - `lb:{subjectCode}:{challengeType}:{periodKey}:{scope}:{scopeId}:{grade}` → Redis `ZSET` (`member = studentId`, `score = points`)
   - Refreshed every 5 minutes by Go `asynq` periodic worker + instant delta increment for student's own rank display.
@@ -252,5 +260,5 @@ Alert rules in `docker/monitoring/alerts.yml` (`planetlogi-api-alerts`) monitor:
 2. **Frontend Unit Tests (Vitest)**: 4 Math Tools interactions, i18n key parity (`pnpm i18n:check`), currency/number formatting, and UI accessibility primitives.
 3. **E2E Tests (Playwright)**: Critical journeys across Student, Parent, Teacher, and Admin CMS in both `en` and `id` across mobile (`375px`), tablet (`768px–1024px`), and desktop (`1440px+`).
 4. **CI/CD (GitHub Actions)**:
-   - Every PR runs: Go (`golangci-lint`, `go vet`, `go test -race`, OpenAPI drift check) + Web (`pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm test`, `pnpm build`).
+   - Every PR runs: Go (`golangci-lint`, `go vet`, `go test -race`) + Contract freshness (`go run ./cmd/openapi` diff against `packages/api-client/openapi.json` and `pnpm --filter @planetlogi/api-client gen` diff against `schema.d.ts`) + Web (`pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm test`, `pnpm build`).
    - Merges to `main`: auto-deploy static `apps/web` to **Cloudflare Pages** + push multi-stage Docker images (`api`, `worker`) and trigger **Coolify** zero-downtime webhook deploy (with automatic `goose up` migration step).
