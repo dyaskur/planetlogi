@@ -180,7 +180,11 @@ jobs:
           python3 - <<'PY'
           import json, os
           with open("shots/deploy-meta.json", "w", encoding="utf-8") as fh:
-              json.dump({"headSha": os.environ["HEAD_SHA"]}, fh)
+              json.dump({
+                  "headSha": os.environ["HEAD_SHA"],
+                  "runId": os.environ["GITHUB_RUN_ID"],
+                  "runAttempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              }, fh)
           PY
           CF_BRANCH="shots-pr-${PR_NUMBER}"
           OUT_FILE="$(mktemp)"
@@ -202,16 +206,13 @@ jobs:
           for attempt in 1 2 3 4 5 6; do
             RESP="$(curl -fsS --max-time 15 -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API_URL}" 2>/dev/null || true)"
             if [[ -n "${RESP}" ]]; then
-              STAGE_STATUS="$(printf '%s' "${RESP}" | DEPLOY_URL="${DEPLOY_URL}" CF_BRANCH="${CF_BRANCH}" HEAD_SHA="${HEAD_SHA}" python3 -c '
+              STAGE_STATUS="$(printf '%s' "${RESP}" | DEPLOY_URL="${DEPLOY_URL}" python3 -c '
           import json, os, sys
           data = json.load(sys.stdin)
           target_url = os.environ["DEPLOY_URL"].rstrip("/")
-          branch = os.environ["CF_BRANCH"]
-          sha = os.environ["HEAD_SHA"]
           for item in data.get("result") or []:
               url = str(item.get("url") or "").rstrip("/")
-              meta = (item.get("deployment_trigger") or {}).get("metadata") or {}
-              if url == target_url or (meta.get("branch") == branch and meta.get("commit_hash") == sha):
+              if url == target_url:
                   print((item.get("latest_stage") or {}).get("status") or "unknown")
                   sys.exit(0)
           print("unknown")
@@ -233,14 +234,23 @@ jobs:
           READY=false
           for attempt in 1 2 3 4 5; do
             META="$(curl -fsS --max-time 15 -H "Cache-Control: no-cache" "${GALLERY_URL}/deploy-meta.json" 2>/dev/null || true)"
-            if [[ -n "${META}" ]] && printf '%s' "${META}" | python3 -c 'import json,os,sys; sys.exit(0 if json.load(sys.stdin).get("headSha")==os.environ["HEAD_SHA"] else 1)' 2>/dev/null; then
+            if [[ -n "${META}" ]] && printf '%s' "${META}" | python3 -c '
+          import json, os, sys
+          data = json.load(sys.stdin)
+          ok = (
+              data.get("headSha") == os.environ["HEAD_SHA"]
+              and str(data.get("runId")) == os.environ["GITHUB_RUN_ID"]
+              and str(data.get("runAttempt")) == os.environ["GITHUB_RUN_ATTEMPT"]
+          )
+          sys.exit(0 if ok else 1)
+          ' 2>/dev/null; then
               READY=true
               break
             fi
             sleep 3
           done
           if [[ "${READY}" != "true" ]]; then
-            echo "::warning::Gallery alias ${GALLERY_URL} did not serve headSha ${HEAD_SHA}; keeping artifact-only report."
+            echo "::warning::Gallery alias ${GALLERY_URL} did not serve deploy-meta for run ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}; keeping artifact-only report."
             echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
