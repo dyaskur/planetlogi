@@ -71,18 +71,101 @@ type legacySchoolRollover struct {
 	AlumniCount   int  `json:"alumniCount"`
 }
 
+type legacyRolloverAggregate struct {
+	TargetYear          int    `json:"targetYear"`
+	PromotedCount       int    `json:"promotedCount"`
+	AlumniCount         int    `json:"alumniCount"`
+	Scope               string `json:"scope"`
+	Schools             int    `json:"schools"`
+	AttributedPerSchool bool   `json:"attributedPerSchool"`
+}
+
 type legacyCutoverSummary struct {
-	Schools             int  `json:"schools"`
-	Classrooms          int  `json:"classrooms"`
-	Students            int  `json:"students"`
-	Assignments         int  `json:"assignments"`
-	RolloverReceipts    int  `json:"rolloverReceipts"`
-	SkippedAssignments  int  `json:"skippedAssignments"`
-	PreservedLegacyJSON bool `json:"preservedLegacyJSON"`
+	Schools             int                       `json:"schools"`
+	Classrooms          int                       `json:"classrooms"`
+	Students            int                       `json:"students"`
+	Assignments         int                       `json:"assignments"`
+	RolloverReceipts    int                       `json:"rolloverReceipts"`
+	SkippedAssignments  int                       `json:"skippedAssignments"`
+	PreservedLegacyJSON bool                      `json:"preservedLegacyJSON"`
+	RolloverAggregates  []legacyRolloverAggregate `json:"rolloverAggregates,omitempty"`
 }
 
 func legacyStableUUID(kind, key string) string {
 	return uuid.NewSHA1(uuid.NameSpaceOID, []byte("planetlogi:school-legacy:"+kind+":"+key)).String()
+}
+
+func legacyClassroomKey(mapKey string, cls legacySchoolClassroom) string {
+	legacyKey := strings.TrimSpace(cls.ID)
+	if legacyKey == "" {
+		legacyKey = mapKey
+	}
+	if legacyKey == "" {
+		legacyKey = fmt.Sprintf("class-%s", mapKey)
+	}
+	return legacyKey
+}
+
+func canonicalLegacySchoolKey(name string) string {
+	return strings.ToLower(strings.TrimSpace(name))
+}
+
+func resolveLegacyTeacherID(ctx context.Context, tx pgx.Tx, rawTeacherID string) (*string, error) {
+	tid := strings.TrimSpace(rawTeacherID)
+	if tid == "" {
+		return nil, nil
+	}
+	candidate := tid
+	if !reqguard.IsUUID(candidate) && candidate == "teacher-1" {
+		candidate = DemoTeacherUUID
+	}
+	if !reqguard.IsUUID(candidate) {
+		return nil, nil
+	}
+	var exists bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM user_accounts WHERE id = $1::uuid)
+	`, candidate).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, nil
+	}
+	return &candidate, nil
+}
+
+// reconcileLegacyTeacherBindings repairs legacy classroom teacher bindings that were
+// materialized before the demo teacher account existed, without rewriting other data.
+func reconcileLegacyTeacherBindings(ctx context.Context, tx pgx.Tx, raw []byte) error {
+	var doc legacySchoolPortalState
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return fmt.Errorf("decode legacy school snapshot for teacher reconciliation: %w", err)
+	}
+	classKeys := make([]string, 0, len(doc.Classes))
+	for key := range doc.Classes {
+		classKeys = append(classKeys, key)
+	}
+	sort.Strings(classKeys)
+	for _, mapKey := range classKeys {
+		cls := doc.Classes[mapKey]
+		teacherID, err := resolveLegacyTeacherID(ctx, tx, cls.TeacherID)
+		if err != nil {
+			return err
+		}
+		if teacherID == nil {
+			continue
+		}
+		legacyKey := legacyClassroomKey(mapKey, cls)
+		classUUID := legacyStableUUID("classroom", legacyKey)
+		if _, err := tx.Exec(ctx, `
+			UPDATE classrooms
+			SET teacher_id = $1::uuid
+			WHERE id = $2::uuid AND teacher_id IS NULL
+		`, *teacherID, classUUID); err != nil {
+			return fmt.Errorf("reconcile legacy classroom %q teacher binding: %w", legacyKey, err)
+		}
+	}
+	return nil
 }
 
 func legacySystemUserID() string {
@@ -191,6 +274,9 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 			if existingSHA != sourceSHA {
 				return fmt.Errorf("legacy school snapshot changed after cutover (stored sha %s, current %s); refusing to overwrite relational school state", existingSHA, sourceSHA)
 			}
+			if err := reconcileLegacyTeacherBindings(ctx, tx, raw); err != nil {
+				return err
+			}
 			return nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -221,20 +307,15 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 
 		for _, mapKey := range classKeys {
 			cls := doc.Classes[mapKey]
-			legacyKey := strings.TrimSpace(cls.ID)
-			if legacyKey == "" {
-				legacyKey = mapKey
-			}
-			if legacyKey == "" {
-				legacyKey = fmt.Sprintf("class-%s", mapKey)
-			}
+			legacyKey := legacyClassroomKey(mapKey, cls)
 			schoolName := strings.TrimSpace(cls.SchoolName)
 			if schoolName == "" {
 				schoolName = "Legacy School"
 			}
-			schoolID, ok := schoolIDByName[schoolName]
+			canonicalSchoolName := canonicalLegacySchoolKey(schoolName)
+			schoolID, ok := schoolIDByName[canonicalSchoolName]
 			if !ok {
-				schoolID = legacyStableUUID("school", strings.ToLower(schoolName))
+				schoolID = legacyStableUUID("school", canonicalSchoolName)
 				if _, err := tx.Exec(ctx, `
 					INSERT INTO schools (id, name, country_code, academic_rollover_month, academic_rollover_day, timezone)
 					VALUES ($1::uuid, $2, 'ID', 7, 1, $3)
@@ -242,7 +323,7 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 				`, schoolID, schoolName, DefaultTimezone); err != nil {
 					return fmt.Errorf("backfill legacy school %q: %w", schoolName, err)
 				}
-				schoolIDByName[schoolName] = schoolID
+				schoolIDByName[canonicalSchoolName] = schoolID
 				schoolNameByID[schoolID] = schoolName
 			}
 			classUUID := legacyStableUUID("classroom", legacyKey)
@@ -267,24 +348,9 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 			if name == "" {
 				name = "Legacy Classroom"
 			}
-			var teacherID *string
-			tid := strings.TrimSpace(cls.TeacherID)
-			if tid != "" {
-				candidate := tid
-				if !reqguard.IsUUID(candidate) && candidate == "teacher-1" {
-					candidate = DemoTeacherUUID
-				}
-				if reqguard.IsUUID(candidate) {
-					var exists bool
-					if err := tx.QueryRow(ctx, `
-						SELECT EXISTS (SELECT 1 FROM user_accounts WHERE id = $1::uuid)
-					`, candidate).Scan(&exists); err != nil {
-						return err
-					}
-					if exists {
-						teacherID = &candidate
-					}
-				}
+			teacherID, err := resolveLegacyTeacherID(ctx, tx, cls.TeacherID)
+			if err != nil {
+				return err
 			}
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO classrooms (id, school_id, teacher_id, name, grade, academic_year)
@@ -550,10 +616,17 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 			}
 		}
 
-		// Map legacy schools in deterministic order so any single school keeps exact
-		// legacy aggregate rollover counts; multi-school snapshots keep receipts on each.
-		schoolIDs := make([]string, 0, len(schoolIDByName))
+		// Map legacy schools in deterministic order. A single-school snapshot can
+		// attribute aggregate legacy rollover counts exactly; multi-school snapshots
+		// have no per-school breakdown in legacy shared_state, so receipts carry zero
+		// per-school counts and the aggregate totals are recorded honestly in the
+		// cutover summary instead of being fabricated onto an arbitrary school.
+		schoolIDSet := make(map[string]struct{}, len(schoolIDByName))
 		for _, id := range schoolIDByName {
+			schoolIDSet[id] = struct{}{}
+		}
+		schoolIDs := make([]string, 0, len(schoolIDSet))
+		for id := range schoolIDSet {
 			schoolIDs = append(schoolIDs, id)
 		}
 		sort.Strings(schoolIDs)
@@ -572,7 +645,20 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 				continue
 			}
 			rolloverDate := dateForYear(targetYear, 7, 1).Format("2006-01-02")
-			for idx, schoolID := range schoolIDs {
+			singleSchool := len(schoolIDs) == 1
+			scope := "single_school"
+			if !singleSchool {
+				scope = "multi_school_aggregate_unattributed"
+			}
+			summary.RolloverAggregates = append(summary.RolloverAggregates, legacyRolloverAggregate{
+				TargetYear:          targetYear,
+				PromotedCount:       roll.PromotedCount,
+				AlumniCount:         roll.AlumniCount,
+				Scope:               scope,
+				Schools:             len(schoolIDs),
+				AttributedPerSchool: singleSchool,
+			})
+			for _, schoolID := range schoolIDs {
 				classesUpdated := 0
 				for _, cls := range classes {
 					if cls.schoolID == schoolID && cls.academicYear >= targetYear {
@@ -581,21 +667,22 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 				}
 				promoted := 0
 				alumni := 0
-				if idx == 0 {
+				if singleSchool {
 					promoted = roll.PromotedCount
 					alumni = roll.AlumniCount
 				}
-				if _, err := tx.Exec(ctx, `
+				tag, err := tx.Exec(ctx, `
 					INSERT INTO school_academic_rollovers (
 						school_id, academic_year, rollover_date, executed_by_id,
 						executed_by_role, classes_updated, promoted_count, alumni_count
 					)
 					VALUES ($1::uuid, $2, $3::date, NULL, 'LEGACY_MIGRATION', $4, $5, $6)
 					ON CONFLICT (school_id, academic_year) DO NOTHING
-				`, schoolID, targetYear, rolloverDate, classesUpdated, promoted, alumni); err != nil {
+				`, schoolID, targetYear, rolloverDate, classesUpdated, promoted, alumni)
+				if err != nil {
 					return fmt.Errorf("backfill legacy rollover %d: %w", targetYear, err)
 				}
-				summary.RolloverReceipts++
+				summary.RolloverReceipts += int(tag.RowsAffected())
 			}
 		}
 

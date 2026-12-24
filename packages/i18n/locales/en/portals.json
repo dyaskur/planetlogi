@@ -107,6 +107,7 @@
     "noAssignmentsYet": "No class assignments delivered yet.",
     "completionProgress": "{{completed}} / {{assigned}} completed",
     "questionCountLabel": "{{count}} questions",
+    "credentialsCol": "Credentials",
     "reissueCredentialBtn": "Reissue temporary password",
     "reissueCredentialFor": "Reissue temporary password for {{name}}",
     "reissueCredentialSuccess": "New temporary password issued for {{name}}. It is shown once on the Login Slips tab.",

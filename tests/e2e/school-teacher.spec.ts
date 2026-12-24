@@ -198,6 +198,19 @@ for (const locale of ["en", "id"] as const) {
     await page.goto(`/${locale}/teacher`);
     await expect(page.getByText("SDN Bintang Galaksi 01", { exact: false })).toBeVisible();
     await expect(page.getByText(id ? "Akun aktif" : "Login active")).toBeVisible();
+    const rosterHeaders = (await page.locator("thead th").allTextContents()).map((h) => h.trim());
+    expect(rosterHeaders).toEqual([
+      id ? "Siswa" : "Student",
+      "Username",
+      "Star Points",
+      id ? "Penguasaan" : "Mastery",
+      id ? "Kredensial" : "Credentials",
+    ]);
+    for (const header of rosterHeaders) {
+      expect(header).not.toContain("credentialsCol");
+      expect(header).not.toContain("portals:");
+      expect(header).not.toContain("teacher-admin:");
+    }
 
     // Import CSV and verify localized locale validation issue + one-time slip password vs hidden existing password.
     await page.getByRole("button", { name: id ? "Impor Siswa" : "Import Students" }).click();

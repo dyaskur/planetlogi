@@ -1107,3 +1107,169 @@ func TestLegacySharedStateCutoverSurvivesAndIsUsablePG(t *testing.T) {
 		t.Fatalf("reissued legacy credential unusable: principal=%+v cred=%+v err=%v", principal, cred, err)
 	}
 }
+
+func TestLegacyMultiSchoolCutoverDeduplicatesCaseVariantsAndRolloverAttributionPG(t *testing.T) {
+	f := setupPGFixture(t)
+	ctx := context.Background()
+	tag := uuid.NewString()[:8]
+	alphaName := "Legacy Multi Alpha " + tag
+	betaName := "Legacy Multi Beta " + tag
+	alphaVariant := "  " + strings.ToUpper(alphaName) + "  "
+	classAlpha1 := "legacy-multi-a1-" + tag
+	classAlpha2 := "legacy-multi-a2-" + tag
+	classBeta := "legacy-multi-b1-" + tag
+
+	payload := map[string]any{
+		"classes": map[string]any{
+			classAlpha1: map[string]any{
+				"id":           classAlpha1,
+				"schoolName":   alphaName,
+				"name":         "3-Alpha",
+				"grade":        3,
+				"teacherId":    f.teacherA1,
+				"academicYear": 2027,
+				"students":     []map[string]any{},
+			},
+			classAlpha2: map[string]any{
+				"id":           classAlpha2,
+				"schoolName":   alphaVariant,
+				"name":         "4-Alpha",
+				"grade":        4,
+				"teacherId":    f.teacherA2,
+				"academicYear": 2027,
+				"students":     []map[string]any{},
+			},
+			classBeta: map[string]any{
+				"id":           classBeta,
+				"schoolName":   betaName,
+				"name":         "5-Beta",
+				"grade":        5,
+				"teacherId":    f.teacherB1,
+				"academicYear": 2027,
+				"students":     []map[string]any{},
+			},
+		},
+		"assignments": map[string]any{},
+		"rollovers": map[string]any{
+			"2027": map[string]any{
+				"targetYear":    2027,
+				"alreadyRan":    false,
+				"promotedCount": 5,
+				"alumniCount":   2,
+			},
+		},
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanup := func() {
+		bg := context.Background()
+		_, _ = f.pool.Exec(bg, `DELETE FROM schools WHERE LOWER(name) IN (LOWER($1), LOWER($2))`, alphaName, betaName)
+		_, _ = f.pool.Exec(bg, `DELETE FROM shared_state WHERE scope = 'school_portal' AND key = 'state_v1'`)
+		_, _ = f.pool.Exec(bg, `DELETE FROM school_legacy_cutover WHERE scope = 'school_portal' AND key = 'state_v1'`)
+		_, _ = f.pool.Exec(bg, `DELETE FROM user_accounts WHERE LOWER(email) = 'legacy-school-system@planetlogi.local'`)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	if _, err := f.pool.Exec(ctx, `
+		INSERT INTO shared_state (scope, key, payload)
+		VALUES ('school_portal', 'state_v1', $1::jsonb)
+		ON CONFLICT (scope, key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+	`, raw); err != nil {
+		t.Fatalf("seed multi-school shared_state: %v", err)
+	}
+
+	svc := school.NewServiceWithPG(f.pool)
+	svc.SetBcryptCostForTest(bcrypt.MinCost)
+	if err := svc.MigrateLegacySchoolState(ctx); err != nil {
+		t.Fatalf("MigrateLegacySchoolState: %v", err)
+	}
+	if err := svc.MigrateLegacySchoolState(ctx); err != nil {
+		t.Fatalf("idempotent MigrateLegacySchoolState: %v", err)
+	}
+
+	var summaryRaw []byte
+	if err := f.pool.QueryRow(ctx, `
+		SELECT summary FROM school_legacy_cutover WHERE scope = 'school_portal' AND key = 'state_v1'
+	`).Scan(&summaryRaw); err != nil {
+		t.Fatalf("cutover marker missing: %v", err)
+	}
+	var summary map[string]any
+	if err := json.Unmarshal(summaryRaw, &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary["schools"] != float64(2) || summary["classrooms"] != float64(3) || summary["rolloverReceipts"] != float64(2) {
+		t.Fatalf("unexpected multi-school cutover summary: %s", summaryRaw)
+	}
+	aggregates, ok := summary["rolloverAggregates"].([]any)
+	if !ok || len(aggregates) != 1 {
+		t.Fatalf("expected one legacy rollover aggregate record, got %s", summaryRaw)
+	}
+	aggregate, ok := aggregates[0].(map[string]any)
+	if !ok {
+		t.Fatalf("unexpected rollover aggregate shape: %s", summaryRaw)
+	}
+	if aggregate["targetYear"] != float64(2027) ||
+		aggregate["promotedCount"] != float64(5) ||
+		aggregate["alumniCount"] != float64(2) ||
+		aggregate["scope"] != "multi_school_aggregate_unattributed" ||
+		aggregate["attributedPerSchool"] != false ||
+		aggregate["schools"] != float64(2) {
+		t.Fatalf("unexpected legacy rollover aggregate evidence: %s", summaryRaw)
+	}
+
+	var alphaSchoolID, betaSchoolID string
+	if err := f.pool.QueryRow(ctx, `SELECT id::text FROM schools WHERE LOWER(name) = LOWER($1)`, alphaName).Scan(&alphaSchoolID); err != nil {
+		t.Fatalf("alpha school not deduplicated/materialized: %v", err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT id::text FROM schools WHERE LOWER(name) = LOWER($1)`, betaName).Scan(&betaSchoolID); err != nil {
+		t.Fatalf("beta school not materialized: %v", err)
+	}
+	var schoolCount int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM schools WHERE LOWER(name) IN (LOWER($1), LOWER($2))
+	`, alphaName, betaName).Scan(&schoolCount); err != nil || schoolCount != 2 {
+		t.Fatalf("case-variant school names must map to one canonical row each, got %d err=%v", schoolCount, err)
+	}
+	var alphaClasses, betaClasses int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM classrooms WHERE school_id = $1::uuid),
+			(SELECT COUNT(*) FROM classrooms WHERE school_id = $2::uuid)
+	`, alphaSchoolID, betaSchoolID).Scan(&alphaClasses, &betaClasses); err != nil {
+		t.Fatal(err)
+	}
+	if alphaClasses != 2 || betaClasses != 1 {
+		t.Fatalf("expected case-variant alpha classrooms under one canonical school and beta separate, got alpha=%d beta=%d", alphaClasses, betaClasses)
+	}
+
+	var receiptCount, totalPromoted, totalAlumni int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT COUNT(*)::int,
+		       COALESCE(SUM(promoted_count), 0)::int,
+		       COALESCE(SUM(alumni_count), 0)::int
+		FROM school_academic_rollovers
+		WHERE school_id IN ($1::uuid, $2::uuid) AND academic_year = 2027
+	`, alphaSchoolID, betaSchoolID).Scan(&receiptCount, &totalPromoted, &totalAlumni); err != nil {
+		t.Fatal(err)
+	}
+	if receiptCount != 2 {
+		t.Fatalf("expected exactly one rollover receipt per canonical school/year, got %d", receiptCount)
+	}
+	if totalPromoted != 0 || totalAlumni != 0 {
+		t.Fatalf("multi-school legacy aggregate must not be fabricated or double-counted onto per-school receipts: promoted=%d alumni=%d", totalPromoted, totalAlumni)
+	}
+	var alphaUpdated, betaUpdated int
+	if err := f.pool.QueryRow(ctx, `
+		SELECT
+			(SELECT classes_updated FROM school_academic_rollovers WHERE school_id = $1::uuid AND academic_year = 2027),
+			(SELECT classes_updated FROM school_academic_rollovers WHERE school_id = $2::uuid AND academic_year = 2027)
+	`, alphaSchoolID, betaSchoolID).Scan(&alphaUpdated, &betaUpdated); err != nil {
+		t.Fatal(err)
+	}
+	if alphaUpdated != 2 || betaUpdated != 1 {
+		t.Fatalf("expected per-school classes_updated evidence alpha=2 beta=1, got alpha=%d beta=%d", alphaUpdated, betaUpdated)
+	}
+}

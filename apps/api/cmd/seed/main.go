@@ -44,17 +44,23 @@ func main() {
 	}
 	defer pool.Close()
 
-	schoolSvc := school.NewServiceWithPG(pool)
-	if err := schoolSvc.MigrateLegacySchoolState(ctx); err != nil {
-		logger.Error("legacy school cutover failed", "error", err)
-		os.Exit(1)
-	}
-
-	if err := seedCore(ctx, pool, cfg, logger); err != nil {
+	if err := runSeedPipeline(ctx, pool, cfg, logger); err != nil {
 		logger.Error("seed failed", "error", err)
 		os.Exit(1)
 	}
 	logger.Info("planetlogi seed completed cleanly")
+}
+
+func runSeedPipeline(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) error {
+	if err := seedCore(ctx, pool, cfg, logger); err != nil {
+		return fmt.Errorf("seed core: %w", err)
+	}
+	// Legacy cutover must run after core seeding so demo teacher prerequisites exist
+	// before legacy classroom teacher bindings are resolved.
+	if err := school.NewServiceWithPG(pool).MigrateLegacySchoolState(ctx); err != nil {
+		return fmt.Errorf("legacy school cutover failed: %w", err)
+	}
+	return nil
 }
 
 func resolveContentFile(rel string) (string, bool) {

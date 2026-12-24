@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
@@ -113,5 +116,119 @@ func TestSeedDemoStaffInitializationGuardedByOptInAndNonProduction(t *testing.T)
 					tc.seedFlag, tc.appEnv, teacherExists, adminExists, schoolAdminExists, classroomExists, pilotEnrolled, membershipCount, tc.want)
 			}
 		})
+	}
+}
+
+func TestSeedLegacyCutoverBindsDemoTeacherAfterCoreSeedPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set; skipping seed legacy cutover ordering test")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	tag := uuid.NewString()[:8]
+	legacySchoolName := "Legacy Seed School " + tag
+	legacyClassID := "legacy-seed-class-" + tag
+	cleanupLegacy := func() {
+		bg := context.Background()
+		_, _ = pool.Exec(bg, `DELETE FROM shared_state WHERE scope = 'school_portal' AND key = 'state_v1'`)
+		_, _ = pool.Exec(bg, `DELETE FROM school_legacy_cutover WHERE scope = 'school_portal' AND key = 'state_v1'`)
+		_, _ = pool.Exec(bg, `DELETE FROM schools WHERE LOWER(name) = LOWER($1)`, legacySchoolName)
+	}
+	resetDemoStaffState(t, pool)
+	cleanupLegacy()
+	t.Cleanup(func() {
+		cleanupLegacy()
+		resetDemoStaffState(t, pool)
+	})
+
+	payload := map[string]any{
+		"classes": map[string]any{
+			legacyClassID: map[string]any{
+				"id":           legacyClassID,
+				"schoolName":   legacySchoolName,
+				"name":         "5-Legacy",
+				"grade":        5,
+				"teacherId":    "teacher-1",
+				"academicYear": 2026,
+				"students":     []map[string]any{},
+			},
+		},
+		"assignments": map[string]any{},
+		"rollovers":   map[string]any{},
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO shared_state (scope, key, payload)
+		VALUES ('school_portal', 'state_v1', $1::jsonb)
+		ON CONFLICT (scope, key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+	`, raw); err != nil {
+		t.Fatalf("seed legacy shared_state: %v", err)
+	}
+
+	t.Setenv("SEED_DEMO_STAFF", "true")
+	cfg := config.Config{AppEnv: "development"}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := runSeedPipeline(ctx, pool, cfg, logger); err != nil {
+		t.Fatalf("runSeedPipeline: %v", err)
+	}
+
+	var teacherExists bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM user_accounts WHERE id = $1::uuid AND role = 'TEACHER')`, school.DemoTeacherUUID).Scan(&teacherExists); err != nil {
+		t.Fatal(err)
+	}
+	if !teacherExists {
+		t.Fatalf("seed pipeline must create demo teacher before legacy cutover")
+	}
+
+	var schoolID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM schools WHERE LOWER(name) = LOWER($1)`, legacySchoolName).Scan(&schoolID); err != nil {
+		t.Fatalf("legacy school not materialized: %v", err)
+	}
+	assertBoundTeacher := func() {
+		t.Helper()
+		var teacherID string
+		if err := pool.QueryRow(ctx, `
+			SELECT COALESCE(teacher_id::text, '')
+			FROM classrooms
+			WHERE school_id = $1::uuid AND name = '5-Legacy'
+		`, schoolID).Scan(&teacherID); err != nil {
+			t.Fatalf("legacy classroom not materialized: %v", err)
+		}
+		if teacherID != school.DemoTeacherUUID {
+			t.Fatalf("legacy classroom teacher_id = %q, want DemoTeacherUUID %s", teacherID, school.DemoTeacherUUID)
+		}
+	}
+	assertBoundTeacher()
+
+	// Existing cutover markers from older ordering must still reconcile a missing binding.
+	if _, err := pool.Exec(ctx, `UPDATE classrooms SET teacher_id = NULL WHERE school_id = $1::uuid`, schoolID); err != nil {
+		t.Fatal(err)
+	}
+	if err := runSeedPipeline(ctx, pool, cfg, logger); err != nil {
+		t.Fatalf("rerun runSeedPipeline: %v", err)
+	}
+	assertBoundTeacher()
+
+	var summaryRaw []byte
+	if err := pool.QueryRow(ctx, `
+		SELECT summary FROM school_legacy_cutover WHERE scope = 'school_portal' AND key = 'state_v1'
+	`).Scan(&summaryRaw); err != nil {
+		t.Fatalf("cutover marker missing: %v", err)
+	}
+	var summary map[string]any
+	if err := json.Unmarshal(summaryRaw, &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary["schools"] != float64(1) || summary["classrooms"] != float64(1) {
+		t.Fatalf("unexpected cutover summary: %s", fmt.Sprintf("%v", summary))
 	}
 }

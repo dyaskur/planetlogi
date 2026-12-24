@@ -89,6 +89,20 @@ describe("Teacher portal grade curriculum skill mapping", () => {
     expect(enKeys).toContain("noAttemptsYet");
     expect(enKeys).toContain("reissueCredentialBtn");
     expect(enKeys).toContain("reissueCredentialSuccess");
+    expect(enKeys).toContain("credentialsCol");
+    expect(resources.en.portals.teacherPortal.credentialsCol).toBe("Credentials");
+    expect(resources.id.portals.teacherPortal.credentialsCol).toBe("Kredensial");
+    for (const key of ["studentCol", "usernameCol", "spCol", "masteryCol"] as const) {
+      expect(resources.en["teacher-admin"].teacher[key].trim().length).toBeGreaterThan(0);
+      expect(resources.id["teacher-admin"].teacher[key].trim().length).toBeGreaterThan(0);
+    }
+    for (const label of [
+      resources.en.portals.teacherPortal.credentialsCol,
+      resources.id.portals.teacherPortal.credentialsCol,
+    ]) {
+      expect(label).not.toContain("credentialsCol");
+      expect(label).not.toContain("portals:");
+    }
     const enNames = resources.en["teacher-admin"].teacher.skillNames;
     const idNames = resources.id["teacher-admin"].teacher.skillNames;
     expect(Object.keys(enNames).sort()).toEqual(Object.keys(idNames).sort());
