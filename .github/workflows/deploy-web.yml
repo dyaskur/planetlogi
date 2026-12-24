@@ -1,0 +1,288 @@
+name: Deploy Frontend to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "scripts/ci/verify-pwa-dist.mjs"
+      - "turbo.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-web.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "scripts/ci/verify-pwa-dist.mjs"
+      - "turbo.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: write
+
+concurrency:
+  group: deploy-web-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy-pages:
+    name: Build & Deploy Cloudflare Pages
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 15
+
+    steps:
+      - name: Check Cloudflare deploy secrets
+        id: check
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cloudflare Pages secrets (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID) not configured; skipping deploy."
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve Cloudflare Pages target
+        id: target
+        if: steps.check.outputs.configured == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RAW_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          RAW_SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://planetlogi.pages.dev' }}
+          RAW_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          ALLOW_SAME_ORIGIN_API: ${{ vars.ALLOW_SAME_ORIGIN_API || 'false' }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$RAW_PROJECT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "Invalid CF_PAGES_PROJECT: $RAW_PROJECT" >&2
+            exit 1
+          fi
+          if ! [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid HEAD_SHA: $HEAD_SHA" >&2
+            exit 1
+          fi
+
+          if [ -n "$RAW_API_BASE_URL" ]; then
+            python3 - <<'PY'
+          import os, sys
+          from urllib.parse import urlsplit
+
+          raw = os.environ["RAW_API_BASE_URL"].strip()
+          if any(ch.isspace() for ch in raw):
+              print("::error::Invalid VITE_API_BASE_URL: must not contain whitespace", file=sys.stderr)
+              sys.exit(1)
+          parts = urlsplit(raw)
+          if parts.scheme != "https" or not parts.hostname:
+              print("::error::Invalid VITE_API_BASE_URL: must be an https:// URL with a hostname", file=sys.stderr)
+              sys.exit(1)
+          if parts.username is not None or parts.password is not None:
+              print("::error::Invalid VITE_API_BASE_URL: must not contain credentials", file=sys.stderr)
+              sys.exit(1)
+          try:
+              port = parts.port
+          except ValueError:
+              print("::error::Invalid VITE_API_BASE_URL: invalid port", file=sys.stderr)
+              sys.exit(1)
+          if port is not None and not (1 <= port <= 65535):
+              print("::error::Invalid VITE_API_BASE_URL: port must be 1..65535", file=sys.stderr)
+              sys.exit(1)
+          PY
+            RAW_API_BASE_URL="${RAW_API_BASE_URL%"${RAW_API_BASE_URL##*[![:space:]]}"}"
+            RAW_API_BASE_URL="${RAW_API_BASE_URL#"${RAW_API_BASE_URL%%[![:space:]]*}"}"
+          elif [ "$ALLOW_SAME_ORIGIN_API" != "true" ]; then
+            echo "::error::Missing required repository variable VITE_API_BASE_URL (https://... Go API origin). Set vars.VITE_API_BASE_URL, or set vars.ALLOW_SAME_ORIGIN_API=true only when a same-origin /api proxy is configured." >&2
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+              echo "Invalid PR_NUMBER: $PR_NUMBER" >&2
+              exit 1
+            fi
+            MODE="preview"
+            BRANCH="pr-${PR_NUMBER}"
+            SITE_ORIGIN="https://${BRANCH}.${RAW_PROJECT}.pages.dev"
+            COMMIT_MESSAGE="PR preview #${PR_NUMBER}"
+          else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Production deploys require refs/heads/main; got ${GITHUB_REF}" >&2
+              exit 1
+            fi
+            MODE="production"
+            BRANCH="main"
+            SITE_ORIGIN="$RAW_SITE_ORIGIN"
+            COMMIT_MESSAGE="Deploy main (${HEAD_SHA:0:7})"
+          fi
+
+          {
+            echo "mode=${MODE}"
+            echo "project=${RAW_PROJECT}"
+            echo "branch=${BRANCH}"
+            echo "site_origin=${SITE_ORIGIN}"
+            echo "api_base_url=${RAW_API_BASE_URL%/}"
+            echo "commit_sha=${HEAD_SHA}"
+            echo "commit_message=${COMMIT_MESSAGE}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm
+        if: steps.check.outputs.configured == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.check.outputs.configured == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build static Cloudflare Pages bundle
+        if: steps.check.outputs.configured == 'true'
+        env:
+          SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          VITE_API_BASE_URL: ${{ steps.target.outputs.api_base_url }}
+          VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'PlanetLogi' }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @planetlogi/web build
+
+      - name: Verify PWA bundle & SEO output
+        if: steps.check.outputs.configured == 'true'
+        run: node scripts/ci/verify-pwa-dist.mjs
+
+      - name: Prevent search indexing on PR preview deploys
+        if: steps.check.outputs.configured == 'true' && steps.target.outputs.mode == 'preview'
+        run: |
+          set -euo pipefail
+          printf '\n  X-Robots-Tag: noindex, nofollow\n' >> apps/web/dist/_headers
+
+      - name: Deploy to Cloudflare Pages
+        id: cf_deploy
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ steps.target.outputs.project }}
+          CF_BRANCH: ${{ steps.target.outputs.branch }}
+          COMMIT_SHA: ${{ steps.target.outputs.commit_sha }}
+          COMMIT_MESSAGE: ${{ steps.target.outputs.commit_message }}
+          DEPLOY_MODE: ${{ steps.target.outputs.mode }}
+        run: |
+          set -euo pipefail
+          OUT_FILE="$(mktemp)"
+          trap 'rm -f "$OUT_FILE"' EXIT
+          pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist \
+            --project-name="$CF_PROJECT" \
+            --branch="$CF_BRANCH" \
+            --commit-hash="$COMMIT_SHA" \
+            --commit-message="$COMMIT_MESSAGE" \
+            2>&1 | tee "$OUT_FILE"
+
+          DEPLOY_URL="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' "$OUT_FILE" | head -n 1 || true)"
+          if [ "$DEPLOY_MODE" = "preview" ]; then
+            ALIAS_URL="https://${CF_BRANCH}.${CF_PROJECT}.pages.dev"
+          else
+            ALIAS_URL="https://${CF_PROJECT}.pages.dev"
+          fi
+          {
+            echo "deployment-url=${DEPLOY_URL}"
+            echo "pages-deployment-alias-url=${ALIAS_URL}"
+            echo "pages-deployment-id="
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Write deployment summary
+        if: steps.check.outputs.configured == 'true' && !cancelled()
+        env:
+          DEPLOY_MODE: ${{ steps.target.outputs.mode }}
+          CF_PROJECT: ${{ steps.target.outputs.project }}
+          CF_BRANCH: ${{ steps.target.outputs.branch }}
+          COMMIT_SHA: ${{ steps.target.outputs.commit_sha }}
+          DEPLOYMENT_URL: ${{ steps.cf_deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ steps.cf_deploy.outputs.pages-deployment-alias-url }}
+          DEPLOYMENT_ID: ${{ steps.cf_deploy.outputs.pages-deployment-id }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Cloudflare Pages Deployment"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Mode | ${DEPLOY_MODE} |"
+            echo "| Project | \`${CF_PROJECT}\` |"
+            echo "| Branch | \`${CF_BRANCH}\` |"
+            echo "| Commit | \`${COMMIT_SHA:0:7}\` |"
+            echo "| Deployment URL | ${DEPLOYMENT_URL:-n/a} |"
+            echo "| Alias URL | ${ALIAS_URL:-n/a} |"
+            echo "| Deployment ID | \`${DEPLOYMENT_ID:-n/a}\` |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upsert PR preview URL comment
+        if: steps.check.outputs.configured == 'true' && github.event_name == 'pull_request' && steps.cf_deploy.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          DEPLOYMENT_URL: ${{ steps.cf_deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ steps.cf_deploy.outputs.pages-deployment-alias-url }}
+          COMMIT_SHA: ${{ steps.target.outputs.commit_sha }}
+        with:
+          script: |
+            const marker = "<!-- planetlogi-cf-pages-preview -->";
+            const deployUrl = process.env.DEPLOYMENT_URL || "";
+            const aliasUrl = process.env.ALIAS_URL || "";
+            const shortSha = (process.env.COMMIT_SHA || "").slice(0, 7);
+            const lines = [
+              marker,
+              "### Cloudflare Pages Preview",
+              "",
+              aliasUrl ? `- **Preview:** ${aliasUrl}` : null,
+              deployUrl ? `- **Deployment:** ${deployUrl}` : null,
+              `- **Commit:** \`${shortSha}\``,
+              `- **Note:** \`X-Robots-Tag: noindex, nofollow\` is applied to PR previews.`,
+            ].filter((line) => line !== null);
+            const body = lines.join("\n");
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === "github-actions[bot]" && c.body?.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
