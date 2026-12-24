@@ -220,3 +220,57 @@ func TestContentPacksBilingualSchemaValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestQuestionDiagramsDoNotLeakAnswers(t *testing.T) {
+	for _, locale := range []string{"en", "id"} {
+		for seed := int64(1); seed <= 20; seed++ {
+			addProb, ok := GenerateByCode("g1_add_within_20", seed, locale)
+			if !ok {
+				t.Fatalf("missing g1_add_within_20 template")
+			}
+			if addProb.Question.Diagram == nil || addProb.Question.Diagram.Type != "number_line" {
+				t.Fatalf("expected number_line diagram on g1_add_within_20 question")
+			}
+			if got := addProb.Question.Diagram.Params["end"]; got != "?" {
+				t.Fatalf("g1_add_within_20 question diagram leaked end=%v (seed=%d locale=%s)", got, seed, locale)
+			}
+			ans := addProb.Solution.CorrectAnswers["answer"]
+			if len(addProb.Solution.Steps) == 0 || addProb.Solution.Steps[0].Diagram == nil {
+				t.Fatalf("expected worked-solution diagram for g1_add_within_20")
+			}
+			if got := addProb.Solution.Steps[0].Diagram.Params["end"]; got == "?" || got == nil {
+				t.Fatalf("expected g1_add_within_20 solution diagram to reveal end=%s, got %v", ans, got)
+			}
+
+			barProb, ok := GenerateByCode("g2_bar_model_compare", seed, locale)
+			if !ok {
+				t.Fatalf("missing g2_bar_model_compare template")
+			}
+			if barProb.Question.Diagram == nil || barProb.Question.Diagram.Type != "bar_model" {
+				t.Fatalf("expected bar_model diagram on g2_bar_model_compare question")
+			}
+			qBars, ok := barProb.Question.Diagram.Params["bars"].([]map[string]any)
+			if !ok || len(qBars) != 2 {
+				t.Fatalf("unexpected bar_model question bars: %#v", barProb.Question.Diagram.Params["bars"])
+			}
+			if qBars[1]["value"] != "?" {
+				t.Fatalf("g2_bar_model_compare question bar leaked value=%v (seed=%d locale=%s)", qBars[1]["value"], seed, locale)
+			}
+			sBars, ok := barProb.Solution.Steps[0].Diagram.Params["bars"].([]map[string]any)
+			if !ok || len(sBars) != 2 || sBars[1]["value"] == "?" {
+				t.Fatalf("expected g2_bar_model_compare solution bar to include formula and answer, got %#v", barProb.Solution.Steps[0].Diagram.Params["bars"])
+			}
+
+			fracProb, ok := GenerateByCode("g2_unit_fraction_mcq", seed, locale)
+			if !ok {
+				t.Fatalf("missing g2_unit_fraction_mcq template")
+			}
+			if fracProb.Question.Diagram != nil {
+				t.Fatalf("g2_unit_fraction_mcq question must not show winning fraction diagram before answer (seed=%d locale=%s)", seed, locale)
+			}
+			if len(fracProb.Solution.Steps) == 0 || fracProb.Solution.Steps[0].Diagram == nil || fracProb.Solution.Steps[0].Diagram.Type != "fraction_bar" {
+				t.Fatalf("expected fraction_bar diagram in g2_unit_fraction_mcq worked solution")
+			}
+		}
+	}
+}
