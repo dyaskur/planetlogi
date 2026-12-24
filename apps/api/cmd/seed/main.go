@@ -14,11 +14,11 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"golang.org/x/crypto/bcrypt"
 
-	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/school"
+	dbmigrations "github.com/dyaskur/planetlogi/apps/api/db"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/braingalaxy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
 )
 
 func main() {

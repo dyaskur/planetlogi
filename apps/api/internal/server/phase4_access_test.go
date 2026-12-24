@@ -9,12 +9,12 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/admincms"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/school"
-	"github.com/AICSbench/planetlogi/apps/api/internal/server"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/admincms"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/braingalaxy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
+	"github.com/dyaskur/planetlogi/apps/api/internal/server"
 )
 
 func TestPhase4Access(t *testing.T) {

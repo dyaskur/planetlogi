@@ -10,7 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 )
 
 type stubChecker struct{ err error }

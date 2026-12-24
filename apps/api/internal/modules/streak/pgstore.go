@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 type pgExecutor interface {

@@ -18,11 +18,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/admincms"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/server"
+	dbmigrations "github.com/dyaskur/planetlogi/apps/api/db"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/admincms"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/server"
 )
 
 func testToken(t *testing.T, secret, subject string, role auth.Role) string {

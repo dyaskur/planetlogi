@@ -14,8 +14,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/redis/go-redis/v9"
 
-	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	dbmigrations "github.com/dyaskur/planetlogi/apps/api/db"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 )
 
 type privacyTestClock struct {

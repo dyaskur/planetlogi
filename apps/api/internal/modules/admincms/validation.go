@@ -13,7 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
 const ValidationScopeDisclaimer = "Automated checks validate structural completeness, answer syntax, and bilingual parity signals only. They do not verify mathematical correctness or translation accuracy; human editorial sign-off is required before publishing."

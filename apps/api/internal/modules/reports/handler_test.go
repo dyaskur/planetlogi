@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/training"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 )
 
 func TestReportsAggregation(t *testing.T) {

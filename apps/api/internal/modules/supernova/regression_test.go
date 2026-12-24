@@ -10,10 +10,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
 )
 
 type retrySightLedger struct {

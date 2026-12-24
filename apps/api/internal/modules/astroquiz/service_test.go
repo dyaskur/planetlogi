@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 )
 
 type recordingLedger struct {

@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/billing"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/streak"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/billing"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 )
 
 const (

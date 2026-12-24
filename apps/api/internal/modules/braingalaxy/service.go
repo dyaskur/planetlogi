@@ -14,11 +14,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/timewindow"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
 
 const (

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
 // failingMergeStore fails the next SaveMerged when failNext is set.

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
 	"github.com/danielgtaylor/huma/v2/humatest"
 )
 

@@ -1,4 +1,4 @@
-module github.com/AICSbench/planetlogi/apps/api
+module github.com/dyaskur/planetlogi/apps/api
 
 go 1.27.0
 

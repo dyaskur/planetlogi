@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 )
 
 func saveQuestion(t *testing.T, svc *Service, actor string, q CMSQuestion) CMSQuestion {

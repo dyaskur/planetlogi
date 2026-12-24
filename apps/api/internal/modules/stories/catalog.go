@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
 //go:generate cp ../../../../../content/stories/g1-g6-planet-stories.json .
