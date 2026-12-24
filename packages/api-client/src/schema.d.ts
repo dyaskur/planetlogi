@@ -2052,8 +2052,7 @@ export interface components {
             readonly $schema?: string;
             /** @default IDR */
             currency: string;
-            /** @default QRIS */
-            paymentMethod: string;
+            paymentMethod?: string;
             planCode: string;
         };
         "Billing-plansResponse": {

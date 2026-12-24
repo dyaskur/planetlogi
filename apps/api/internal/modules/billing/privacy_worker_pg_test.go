@@ -455,3 +455,99 @@ func TestPrivacyQueueExhaustionMarksTerminalFailedPG(t *testing.T) {
 		t.Fatalf("terminal job still claimable: %v", err)
 	}
 }
+
+func TestPrivacySynchronousExportReservationBlocksWorkerClaimPG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_sync_reserve")
+	ctx := context.Background()
+	clock := &privacyTestClock{now: time.Date(2026, 12, 24, 7, 0, 0, 0, time.UTC)}
+	svc := NewServiceWithPG(pool, nil, false)
+	svc.SetClockForTest(clock.Now)
+
+	parent := seedWorkerParent(t, pool, "privacy-sync-reserve")
+	job, inlineClaim, err := svc.createPrivacyJobClaimed(ctx, PrivacyJobExport, parent, "PARENT", "inline-export", PrivacyJobLeaseDuration)
+	if err != nil {
+		t.Fatalf("createPrivacyJobClaimed: %v", err)
+	}
+	if inlineClaim.LeaseOwner != "inline-export-"+job.ID || inlineClaim.Attempts != 1 || job.Status != PrivacyJobRunning {
+		t.Fatalf("unexpected inline reservation: job=%+v claim=%+v", job, inlineClaim)
+	}
+	var owner string
+	var attempts int
+	if err := pool.QueryRow(ctx, `SELECT lease_owner, attempts FROM privacy_job_queue WHERE job_id = $1::uuid`, job.ID).Scan(&owner, &attempts); err != nil {
+		t.Fatalf("read reserved queue row: %v", err)
+	}
+	if owner != inlineClaim.LeaseOwner || attempts != 1 {
+		t.Fatalf("reserved queue row mismatch: owner=%q attempts=%d", owner, attempts)
+	}
+
+	// The worker must not steal the job while the synchronous owner's lease is live.
+	if _, err := svc.ClaimNextPrivacyJob(ctx, "stealing-worker", PrivacyJobLeaseDuration); !errors.Is(err, ErrNoPrivacyJobAvailable) {
+		t.Fatalf("worker stole actively reserved export job: %v", err)
+	}
+
+	// After the inline lease expires, a worker takes over cleanly and completes it.
+	clock.Advance(PrivacyJobLeaseDuration + time.Second)
+	workerClaim, err := svc.ClaimNextPrivacyJob(ctx, "takeover-worker", PrivacyJobLeaseDuration)
+	if err != nil {
+		t.Fatalf("ClaimNextPrivacyJob after inline lease expiry: %v", err)
+	}
+	if workerClaim.JobID != job.ID || workerClaim.LeaseOwner != "takeover-worker" || workerClaim.Attempts != 2 {
+		t.Fatalf("unexpected takeover claim: %+v", workerClaim)
+	}
+	if err := svc.ProcessClaimedPrivacyJob(ctx, workerClaim); err != nil {
+		t.Fatalf("worker ProcessClaimedPrivacyJob after takeover: %v", err)
+	}
+	var status string
+	var queueCount int
+	if err := pool.QueryRow(ctx, `SELECT status FROM privacy_jobs WHERE id = $1::uuid`, job.ID).Scan(&status); err != nil || status != PrivacyJobCompleted {
+		t.Fatalf("export job status=%q err=%v; want COMPLETED", status, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM privacy_job_queue WHERE job_id = $1::uuid`, job.ID).Scan(&queueCount); err != nil || queueCount != 0 {
+		t.Fatalf("completed export queue rows=%d err=%v; want 0", queueCount, err)
+	}
+}
+
+func TestPrivacyInlineFailureCleanupCannotClobberWorkerLeasePG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_inline_fail")
+	ctx := context.Background()
+	clock := &privacyTestClock{now: time.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC)}
+	svc := NewServiceWithPG(pool, nil, false)
+	svc.SetClockForTest(clock.Now)
+
+	parent := seedWorkerParent(t, pool, "privacy-inline-fail")
+	job, inlineClaim, err := svc.createPrivacyJobClaimed(ctx, PrivacyJobExport, parent, "PARENT", "inline-export", PrivacyJobLeaseDuration)
+	if err != nil {
+		t.Fatalf("createPrivacyJobClaimed: %v", err)
+	}
+	staleInlineFence := fenceFromClaim(inlineClaim)
+
+	clock.Advance(PrivacyJobLeaseDuration + time.Second)
+	workerClaim, err := svc.ClaimNextPrivacyJob(ctx, "active-worker", PrivacyJobLeaseDuration)
+	if err != nil {
+		t.Fatalf("worker takeover claim: %v", err)
+	}
+	if workerClaim.JobID != job.ID || workerClaim.Attempts != 2 {
+		t.Fatalf("unexpected worker claim: %+v", workerClaim)
+	}
+
+	// The expired inline owner's cleanup must be fenced out and cannot fail the
+	// job or delete the active worker's lease.
+	if err := svc.handleInlinePrivacyJobFailure(ctx, staleInlineFence, errors.New("inline failure")); !errors.Is(err, ErrPrivacyLeaseLost) {
+		t.Fatalf("stale inline failure cleanup err=%v; want ErrPrivacyLeaseLost", err)
+	}
+	var owner string
+	var attempts int
+	if err := pool.QueryRow(ctx, `SELECT lease_owner, attempts FROM privacy_job_queue WHERE job_id = $1::uuid`, job.ID).Scan(&owner, &attempts); err != nil {
+		t.Fatalf("read queue row after stale inline cleanup: %v", err)
+	}
+	if owner != "active-worker" || attempts != 2 {
+		t.Fatalf("stale inline cleanup mutated active worker lease: owner=%q attempts=%d", owner, attempts)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM privacy_jobs WHERE id = $1::uuid`, job.ID).Scan(&status); err != nil || status != PrivacyJobRunning {
+		t.Fatalf("stale inline cleanup mutated job status=%q err=%v", status, err)
+	}
+	if err := svc.ProcessClaimedPrivacyJob(ctx, workerClaim); err != nil {
+		t.Fatalf("active worker could not finish job after stale cleanup: %v", err)
+	}
+}

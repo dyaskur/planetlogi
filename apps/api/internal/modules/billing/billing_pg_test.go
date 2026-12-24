@@ -98,6 +98,20 @@ func newIsolatedMigratedPGPool(t *testing.T, prefix string) (*pgxpool.Pool, stri
 	return pool, schema
 }
 
+func seedBillingParent(t *testing.T, pool *pgxpool.Pool, label string) string {
+	t.Helper()
+	var id string
+	if err := pool.QueryRow(context.Background(), `
+		INSERT INTO user_accounts (role, email, display_name, password_hash, otp_enabled)
+		VALUES ('PARENT', $1 || '-' || replace(gen_random_uuid()::text, '-', '') || '@example.invalid',
+		        'Synthetic Billing Parent', 'synthetic-hash', FALSE)
+		RETURNING id::text
+	`, label).Scan(&id); err != nil {
+		t.Fatalf("seed synthetic billing parent %s: %v", label, err)
+	}
+	return id
+}
+
 func TestBillingAdversarialWebhookMatchingAndReplayPG(t *testing.T) {
 	pool, _ := newIsolatedMigratedPGPool(t, "billing_adv")
 	ctx := context.Background()
@@ -109,8 +123,11 @@ func TestBillingAdversarialWebhookMatchingAndReplayPG(t *testing.T) {
 		ProviderMidtrans: "mid-pg-secret",
 		ProviderStripe:   "stripe-pg-secret",
 	})
+	parentAdv1 := seedBillingParent(t, pool, "parent-adv-1")
+	parentAdv2 := seedBillingParent(t, pool, "parent-adv-2")
+	parentAdv3 := seedBillingParent(t, pool, "parent-adv-3")
 
-	chk, err := svc.CreateCheckoutCtx(ctx, "parent-adv-1", "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	chk, err := svc.CreateCheckoutCtx(ctx, parentAdv1, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
 	if err != nil {
 		t.Fatalf("CreateCheckoutCtx: %v", err)
 	}
@@ -118,14 +135,14 @@ func TestBillingAdversarialWebhookMatchingAndReplayPG(t *testing.T) {
 	validEvt := WebhookEvent{
 		EventID:       "evt-adv-ok",
 		CheckoutID:    chk.CheckoutID,
-		AccountID:     "parent-adv-1",
+		AccountID:     parentAdv1,
 		PlanCode:      PlanGalaxyPremiumAnnual,
 		Currency:      "IDR",
 		AmountMinor:   790000,
 		PaymentMethod: "QRIS",
 		EventType:     EventPaymentSucceeded,
 	}
-	unknownFieldRaw := []byte(`{"eventId":"evt-unknown-field","checkoutId":"` + chk.CheckoutID + `","accountId":"parent-adv-1","planCode":"` + PlanGalaxyPremiumAnnual + `","currency":"IDR","amountMinor":790000,"paymentMethod":"QRIS","eventType":"PAYMENT_SUCCEEDED","extraField":true}`)
+	unknownFieldRaw := []byte(`{"eventId":"evt-unknown-field","checkoutId":"` + chk.CheckoutID + `","accountId":"` + parentAdv1 + `","planCode":"` + PlanGalaxyPremiumAnnual + `","currency":"IDR","amountMinor":790000,"paymentMethod":"QRIS","eventType":"PAYMENT_SUCCEEDED","extraField":true}`)
 
 	cases := []struct {
 		name    string
@@ -245,7 +262,7 @@ func TestBillingAdversarialWebhookMatchingAndReplayPG(t *testing.T) {
 	}
 
 	// Expired checkout rejected cleanly.
-	expChk, err := svc.CreateCheckoutCtx(ctx, "parent-adv-2", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	expChk, err := svc.CreateCheckoutCtx(ctx, parentAdv2, "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +271,7 @@ func TestBillingAdversarialWebhookMatchingAndReplayPG(t *testing.T) {
 	expEvt := WebhookEvent{
 		EventID:       "evt-adv-expired-chk",
 		CheckoutID:    expChk.CheckoutID,
-		AccountID:     "parent-adv-2",
+		AccountID:     parentAdv2,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "USD",
 		AmountMinor:   999,
@@ -266,14 +283,14 @@ func TestBillingAdversarialWebhookMatchingAndReplayPG(t *testing.T) {
 	}
 
 	// PAYMENT_FAILED marks checkout FAILED and does NOT activate or enter grace period.
-	failChk, err := svc.CreateCheckoutCtx(ctx, "parent-adv-3", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	failChk, err := svc.CreateCheckoutCtx(ctx, parentAdv3, "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
 	if err != nil {
 		t.Fatal(err)
 	}
 	failEvt := WebhookEvent{
 		EventID:       "evt-adv-fail-chk",
 		CheckoutID:    failChk.CheckoutID,
-		AccountID:     "parent-adv-3",
+		AccountID:     parentAdv3,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "USD",
 		AmountMinor:   999,
@@ -294,16 +311,17 @@ func TestBillingLifecycleGracePeriodAndRestartPG(t *testing.T) {
 	svc1 := NewServiceWithPG(pool, nil, true)
 	svc1.SetClockForTest(func() time.Time { return now })
 	svc1.SetWebhookSecrets(map[string]string{ProviderStripe: "stripe-life-secret"})
+	parentLife1 := seedBillingParent(t, pool, "parent-life-1")
 
 	// 1. Checkout & activate monthly plan.
-	chk, err := svc1.CreateCheckoutCtx(ctx, "parent-life-1", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	chk, err := svc1.CreateCheckoutCtx(ctx, parentLife1, "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
 	if err != nil {
 		t.Fatal(err)
 	}
 	actSub, _, err := svc1.VerifyAndHandleWebhook(ctx, signedInput("stripe", "stripe-life-secret", now.Unix(), WebhookEvent{
 		EventID:       "evt-life-1",
 		CheckoutID:    chk.CheckoutID,
-		AccountID:     "parent-life-1",
+		AccountID:     parentLife1,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "USD",
 		AmountMinor:   999,
@@ -318,19 +336,19 @@ func TestBillingLifecycleGracePeriodAndRestartPG(t *testing.T) {
 	svc2 := NewServiceWithPG(pool, nil, true)
 	svc2.SetClockForTest(func() time.Time { return now })
 	svc2.SetWebhookSecrets(map[string]string{ProviderStripe: "stripe-life-secret"})
-	reloaded, err := svc2.GetSubscriptionCtx(ctx, "parent-life-1", "en")
+	reloaded, err := svc2.GetSubscriptionCtx(ctx, parentLife1, "en")
 	if err != nil || reloaded.Status != StatusActive || reloaded.PlanCode != PlanGalaxyPremiumMonthly || len(reloaded.Invoices) != 1 {
 		t.Fatalf("restart durability failed: err=%v sub=%+v", err, reloaded)
 	}
 
 	// 3. Cancel auto-renew retains paid entitlements through current_period_end.
-	cancelled, err := svc2.SetAutoRenewCtx(ctx, "parent-life-1", "PARENT", false)
+	cancelled, err := svc2.SetAutoRenewCtx(ctx, parentLife1, "PARENT", false)
 	if err != nil || cancelled.Status != StatusCancelled || !cancelled.CancelAtPeriodEnd || !cancelled.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("cancel should retain paid period: err=%v sub=%+v", err, cancelled)
 	}
 
 	// 4. Resume auto-renew before period end restores ACTIVE.
-	resumed, err := svc2.SetAutoRenewCtx(ctx, "parent-life-1", "PARENT", true)
+	resumed, err := svc2.SetAutoRenewCtx(ctx, parentLife1, "PARENT", true)
 	if err != nil || resumed.Status != StatusActive || !resumed.AutoRenew || resumed.CancelAtPeriodEnd {
 		t.Fatalf("resume failed: err=%v sub=%+v", err, resumed)
 	}
@@ -338,13 +356,13 @@ func TestBillingLifecycleGracePeriodAndRestartPG(t *testing.T) {
 	// 5. Renewal failure enters 7-day grace period; repeated failure MUST NOT extend grace_until.
 	now = resumed.CurrentPeriodEnd.Add(-1 * time.Hour)
 	svc2.SetClockForTest(func() time.Time { return now })
-	attempt1, err := svc2.CreateCheckoutCtx(ctx, "parent-life-1", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	attempt1, err := svc2.CreateCheckoutCtx(ctx, parentLife1, "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
 	if err != nil {
 		t.Fatal(err)
 	}
 	grace1, _, err := svc2.VerifyAndHandleWebhook(ctx, signedInput("stripe", "stripe-life-secret", now.Unix(), WebhookEvent{
 		EventID: "evt-life-rf-1", CheckoutID: attempt1.CheckoutID, Currency: "USD", AmountMinor: 999, PaymentMethod: "STRIPE_CARD",
-		AccountID: "parent-life-1",
+		AccountID: parentLife1,
 		PlanCode:  PlanGalaxyPremiumMonthly,
 		EventType: EventRenewalFailed,
 	}))
@@ -355,13 +373,13 @@ func TestBillingLifecycleGracePeriodAndRestartPG(t *testing.T) {
 
 	now = now.Add(48 * time.Hour)
 	svc2.SetClockForTest(func() time.Time { return now })
-	attempt2, err := svc2.CreateCheckoutCtx(ctx, "parent-life-1", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	attempt2, err := svc2.CreateCheckoutCtx(ctx, parentLife1, "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
 	if err != nil {
 		t.Fatal(err)
 	}
 	grace2, _, err := svc2.VerifyAndHandleWebhook(ctx, signedInput("stripe", "stripe-life-secret", now.Unix(), WebhookEvent{
 		EventID: "evt-life-rf-2", CheckoutID: attempt2.CheckoutID, Currency: "USD", AmountMinor: 999, PaymentMethod: "STRIPE_CARD",
-		AccountID: "parent-life-1",
+		AccountID: parentLife1,
 		PlanCode:  PlanGalaxyPremiumMonthly,
 		EventType: EventRenewalFailed,
 	}))
@@ -369,17 +387,17 @@ func TestBillingLifecycleGracePeriodAndRestartPG(t *testing.T) {
 		t.Fatalf("repeated renewal failure extended grace period: orig=%v got=%+v err=%v", originalGrace, grace2.GraceUntil, err)
 	}
 
-	if _, _, err := svc2.VerifyAndHandleWebhook(ctx, signedInput("stripe", "stripe-life-secret", now.Unix(), WebhookEvent{EventID: "no-checkout", AccountID: "parent-life-1", EventType: EventRenewalSucceeded})); !errors.Is(err, ErrUnknownCheckout) {
+	if _, _, err := svc2.VerifyAndHandleWebhook(ctx, signedInput("stripe", "stripe-life-secret", now.Unix(), WebhookEvent{EventID: "no-checkout", AccountID: parentLife1, EventType: EventRenewalSucceeded})); !errors.Is(err, ErrUnknownCheckout) {
 		t.Fatalf("renewal without checkout: %v", err)
 	}
 	// 6. Renewal success during grace restores ACTIVE, extends period, and issues invoice #2.
-	renewCheckout, err := svc2.CreateCheckoutCtx(ctx, "parent-life-1", "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
+	renewCheckout, err := svc2.CreateCheckoutCtx(ctx, parentLife1, "PARENT", PlanGalaxyPremiumMonthly, "USD", "STRIPE_CARD")
 	if err != nil {
 		t.Fatal(err)
 	}
 	renewed, _, err := svc2.VerifyAndHandleWebhook(ctx, signedInput("stripe", "stripe-life-secret", now.Unix(), WebhookEvent{
 		EventID: "evt-life-ren-ok", CheckoutID: renewCheckout.CheckoutID,
-		AccountID:     "parent-life-1",
+		AccountID:     parentLife1,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "USD",
 		AmountMinor:   999,
@@ -397,11 +415,11 @@ func TestBillingLifecycleGracePeriodAndRestartPG(t *testing.T) {
 	if err != nil || reconciled != 1 {
 		t.Fatalf("expected 1 reconciled expired subscription, got %d err=%v", reconciled, err)
 	}
-	afterExpiry, err := svc2.GetSubscriptionCtx(ctx, "parent-life-1", "en")
+	afterExpiry, err := svc2.GetSubscriptionCtx(ctx, parentLife1, "en")
 	if err != nil || afterExpiry.Status != StatusExpired || afterExpiry.PlanCode != PlanFreeExplorer || afterExpiry.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("expected EXPIRED FREE_EXPLORER after reconcile: err=%v sub=%+v", err, afterExpiry)
 	}
-	if _, err := svc2.SetAutoRenewCtx(ctx, "parent-life-1", "PARENT", true); !errors.Is(err, ErrSubscriptionNotRenewable) {
+	if _, err := svc2.SetAutoRenewCtx(ctx, parentLife1, "PARENT", true); !errors.Is(err, ErrSubscriptionNotRenewable) {
 		t.Fatalf("expected ErrSubscriptionNotRenewable after expiry, got %v", err)
 	}
 }
@@ -415,6 +433,10 @@ func TestBillingCancellationGraceAndExpiryWebhooksPG(t *testing.T) {
 	svc := NewServiceWithPG(pool, nil, true)
 	svc.SetClockForTest(func() time.Time { return now })
 	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: secret})
+	cancelID := seedBillingParent(t, pool, "parent-cancel")
+	lapsedID := seedBillingParent(t, pool, "parent-lapsed")
+	lateFailID := seedBillingParent(t, pool, "parent-late-fail")
+	graceExpireID := seedBillingParent(t, pool, "parent-grace-expire")
 
 	activate := func(accountID, suffix string) SubscriptionView {
 		t.Helper()
@@ -439,10 +461,10 @@ func TestBillingCancellationGraceAndExpiryWebhooksPG(t *testing.T) {
 	}
 
 	// 1. Provider cancellation retains the paid period, then expires at period end.
-	cancelSub := activate("parent-cancel", "cancel")
+	cancelSub := activate(cancelID, "cancel")
 	cancelled, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
 		EventID:   "evt-cancel",
-		AccountID: "parent-cancel",
+		AccountID: cancelID,
 		PlanCode:  PlanGalaxyPremiumMonthly,
 		EventType: EventSubscriptionCancelled,
 	}))
@@ -451,44 +473,44 @@ func TestBillingCancellationGraceAndExpiryWebhooksPG(t *testing.T) {
 	}
 	now = cancelSub.CurrentPeriodEnd.Add(time.Minute)
 	svc.SetClockForTest(func() time.Time { return now })
-	expiredCancel, err := svc.GetSubscriptionCtx(ctx, "parent-cancel", "en")
+	expiredCancel, err := svc.GetSubscriptionCtx(ctx, cancelID, "en")
 	if err != nil || expiredCancel.Status != StatusExpired || expiredCancel.PlanCode != PlanFreeExplorer || expiredCancel.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("cancelled subscription did not expire lazily: err=%v sub=%+v", err, expiredCancel)
 	}
 	var cancelDBStatus string
-	if err := pool.QueryRow(ctx, `SELECT status FROM billing_subscriptions WHERE account_id = 'parent-cancel'`).Scan(&cancelDBStatus); err != nil || cancelDBStatus != StatusExpired {
+	if err := pool.QueryRow(ctx, `SELECT status FROM billing_subscriptions WHERE account_id = $1`, cancelID).Scan(&cancelDBStatus); err != nil || cancelDBStatus != StatusExpired {
 		t.Fatalf("lazy expiry not persisted: status=%q err=%v", cancelDBStatus, err)
 	}
 
 	// 2. Lapsed ACTIVE subscription rejects re-enable and persists EXPIRED despite the error.
 	now = now.Add(24 * time.Hour)
 	svc.SetClockForTest(func() time.Time { return now })
-	lapsedSub := activate("parent-lapsed", "lapsed")
+	lapsedSub := activate(lapsedID, "lapsed")
 	now = lapsedSub.CurrentPeriodEnd.Add(time.Minute)
 	svc.SetClockForTest(func() time.Time { return now })
-	if _, err := svc.SetAutoRenewCtx(ctx, "parent-lapsed", "PARENT", true); !errors.Is(err, ErrSubscriptionNotRenewable) {
+	if _, err := svc.SetAutoRenewCtx(ctx, lapsedID, "PARENT", true); !errors.Is(err, ErrSubscriptionNotRenewable) {
 		t.Fatalf("expected ErrSubscriptionNotRenewable for lapsed account, got %v", err)
 	}
 	var lapsedStatus string
 	var lapsedGrace *time.Time
-	if err := pool.QueryRow(ctx, `SELECT status, grace_until FROM billing_subscriptions WHERE account_id = 'parent-lapsed'`).Scan(&lapsedStatus, &lapsedGrace); err != nil || lapsedStatus != StatusExpired || lapsedGrace != nil {
+	if err := pool.QueryRow(ctx, `SELECT status, grace_until FROM billing_subscriptions WHERE account_id = $1`, lapsedID).Scan(&lapsedStatus, &lapsedGrace); err != nil || lapsedStatus != StatusExpired || lapsedGrace != nil {
 		t.Fatalf("lapsed expiry not persisted: status=%q grace=%v err=%v", lapsedStatus, lapsedGrace, err)
 	}
 
 	// 3. A late renewal failure after period end must expire instead of creating a past grace window.
 	now = now.Add(24 * time.Hour)
 	svc.SetClockForTest(func() time.Time { return now })
-	lateSub := activate("parent-late-fail", "late-fail")
+	lateSub := activate(lateFailID, "late-fail")
 	now = lateSub.CurrentPeriodEnd.Add(time.Minute)
 	svc.SetClockForTest(func() time.Time { return now })
-	lateAttempt, err := svc.CreateCheckoutCtx(ctx, "parent-late-fail", "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	lateAttempt, err := svc.CreateCheckoutCtx(ctx, lateFailID, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
 	if err != nil {
 		t.Fatal(err)
 	}
 	lateFailed, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
 		EventID:       "evt-late-fail",
 		CheckoutID:    lateAttempt.CheckoutID,
-		AccountID:     "parent-late-fail",
+		AccountID:     lateFailID,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "IDR",
 		AmountMinor:   99000,
@@ -502,17 +524,17 @@ func TestBillingCancellationGraceAndExpiryWebhooksPG(t *testing.T) {
 	// 4. Grace period opens once and expires lazily after grace_until.
 	now = now.Add(24 * time.Hour)
 	svc.SetClockForTest(func() time.Time { return now })
-	graceSub := activate("parent-grace-expire", "grace-expire")
+	graceSub := activate(graceExpireID, "grace-expire")
 	now = graceSub.CurrentPeriodEnd.Add(-time.Hour)
 	svc.SetClockForTest(func() time.Time { return now })
-	attempt1, err := svc.CreateCheckoutCtx(ctx, "parent-grace-expire", "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	attempt1, err := svc.CreateCheckoutCtx(ctx, graceExpireID, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graceView, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
 		EventID:       "evt-grace-expire-1",
 		CheckoutID:    attempt1.CheckoutID,
-		AccountID:     "parent-grace-expire",
+		AccountID:     graceExpireID,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "IDR",
 		AmountMinor:   99000,
@@ -524,7 +546,7 @@ func TestBillingCancellationGraceAndExpiryWebhooksPG(t *testing.T) {
 	}
 	now = graceView.GraceUntil.Add(time.Minute)
 	svc.SetClockForTest(func() time.Time { return now })
-	graceExpired, err := svc.GetSubscriptionCtx(ctx, "parent-grace-expire", "en")
+	graceExpired, err := svc.GetSubscriptionCtx(ctx, graceExpireID, "en")
 	if err != nil || graceExpired.Status != StatusExpired || graceExpired.PlanCode != PlanFreeExplorer || graceExpired.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("grace period did not expire lazily: err=%v sub=%+v", err, graceExpired)
 	}
@@ -541,15 +563,17 @@ func TestBillingWebhookConcurrencyMultiInstancePG(t *testing.T) {
 		s.SetClockForTest(func() time.Time { return now })
 		s.SetWebhookSecrets(map[string]string{ProviderMidtrans: "conc-mid-secret"})
 	}
+	conc1 := seedBillingParent(t, pool, "parent-conc-1")
+	conc2 := seedBillingParent(t, pool, "parent-conc-2")
 
-	chk, err := svcA.CreateCheckoutCtx(ctx, "parent-conc-1", "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	chk, err := svcA.CreateCheckoutCtx(ctx, conc1, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
 	if err != nil {
 		t.Fatal(err)
 	}
 	in := signedInput("midtrans", "conc-mid-secret", now.Unix(), WebhookEvent{
 		EventID:       "evt-conc-same",
 		CheckoutID:    chk.CheckoutID,
-		AccountID:     "parent-conc-1",
+		AccountID:     conc1,
 		PlanCode:      PlanGalaxyPremiumMonthly,
 		Currency:      "IDR",
 		AmountMinor:   99000,
@@ -590,7 +614,7 @@ func TestBillingWebhookConcurrencyMultiInstancePG(t *testing.T) {
 	}
 
 	// Distinct eventIds racing on a second checkout: exactly 1 succeeds, 7 fail ErrCheckoutAlreadySettled.
-	chk2, err := svcB.CreateCheckoutCtx(ctx, "parent-conc-2", "PARENT", PlanGalaxyPremiumAnnual, "IDR", "VIRTUAL_ACCOUNT")
+	chk2, err := svcB.CreateCheckoutCtx(ctx, conc2, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "VIRTUAL_ACCOUNT")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -608,7 +632,7 @@ func TestBillingWebhookConcurrencyMultiInstancePG(t *testing.T) {
 			ev := signedInput("midtrans", "conc-mid-secret", now.Unix(), WebhookEvent{
 				EventID:       fmt.Sprintf("evt-conc-distinct-%d", idx),
 				CheckoutID:    chk2.CheckoutID,
-				AccountID:     "parent-conc-2",
+				AccountID:     conc2,
 				PlanCode:      PlanGalaxyPremiumAnnual,
 				Currency:      "IDR",
 				AmountMinor:   790000,
@@ -634,8 +658,8 @@ func TestBillingWebhookConcurrencyMultiInstancePG(t *testing.T) {
 	}
 
 	var invCount1, invCount2 int
-	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_invoices WHERE account_id = 'parent-conc-1'`).Scan(&invCount1)
-	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_invoices WHERE account_id = 'parent-conc-2'`).Scan(&invCount2)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_invoices WHERE account_id = $1`, conc1).Scan(&invCount1)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_invoices WHERE account_id = $1`, conc2).Scan(&invCount2)
 	if invCount1 != 1 || invCount2 != 1 {
 		t.Fatalf("expected exactly 1 invoice per account, got %d and %d", invCount1, invCount2)
 	}
@@ -651,7 +675,7 @@ func TestBillingActivePaidPeriodProtectionAndPlanChangePG(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return now })
 	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: secret})
 
-	account := "parent-period-1"
+	account := seedBillingParent(t, pool, "parent-period-1")
 	initialChk, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
 	if err != nil {
 		t.Fatal(err)
@@ -759,7 +783,7 @@ func TestBillingConcurrentPaymentSucceededDoesNotOverwritePaidPeriodPG(t *testin
 		s.SetWebhookSecrets(map[string]string{ProviderMidtrans: secret})
 	}
 
-	account := "parent-activate-conc"
+	account := seedBillingParent(t, pool, "parent-activate-conc")
 	chkAnnual, err := svcA.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
 	if err != nil {
 		t.Fatal(err)
@@ -829,5 +853,84 @@ func TestBillingConcurrentPaymentSucceededDoesNotOverwritePaidPeriodPG(t *testin
 		}
 	default:
 		t.Fatalf("unexpected winning plan %q", planCode)
+	}
+}
+
+func TestBillingCheckoutRequiresExistingParentAndLockOrderingPG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "billing_checkout_account")
+	ctx := context.Background()
+	now := time.Date(2026, 12, 24, 9, 0, 0, 0, time.UTC)
+	svc := NewServiceWithPG(pool, nil, true)
+	svc.SetClockForTest(func() time.Time { return now })
+
+	// 1. A checkout for an already-erased parent must fail and insert no rows.
+	erased := seedBillingParent(t, pool, "parent-erased")
+	if _, err := pool.Exec(ctx, `DELETE FROM user_accounts WHERE id = $1::uuid`, erased); err != nil {
+		t.Fatalf("delete parent account: %v", err)
+	}
+	if _, err := svc.CreateCheckoutCtx(ctx, erased, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS"); !errors.Is(err, ErrAccountNotFound) {
+		t.Fatalf("checkout for erased parent err=%v; want ErrAccountNotFound", err)
+	}
+	var erasedCheckouts, erasedSubs int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE account_id = $1`, erased).Scan(&erasedCheckouts); err != nil || erasedCheckouts != 0 {
+		t.Fatalf("erased parent checkout rows=%d err=%v; want 0", erasedCheckouts, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_subscriptions WHERE account_id = $1`, erased).Scan(&erasedSubs); err != nil || erasedSubs != 0 {
+		t.Fatalf("erased parent subscription rows=%d err=%v; want 0", erasedSubs, err)
+	}
+
+	// 2. Simulate erasure holding the user_accounts row lock in its lock order
+	// while doing billing cleanup; CreateCheckout must wait, then abort cleanly
+	// once erasure commits, without deadlocking or recreating billing rows.
+	racing := seedBillingParent(t, pool, "parent-checkout-race")
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM user_accounts WHERE id = $1::uuid FOR UPDATE`, racing); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM billing_subscriptions WHERE account_id = $1`, racing); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM billing_checkout_transactions WHERE account_id = $1`, racing); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM user_accounts WHERE id = $1::uuid`, racing); err != nil {
+		t.Fatal(err)
+	}
+
+	checkoutErrCh := make(chan error, 1)
+	go func() {
+		_, err := svc.CreateCheckoutCtx(ctx, racing, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+		checkoutErrCh <- err
+	}()
+
+	deadline := time.Now().Add(5 * time.Second)
+	blocked := false
+	for time.Now().Before(deadline) {
+		var waiting int
+		if err := pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM pg_stat_activity
+			WHERE wait_event_type = 'Lock' AND query ILIKE '%SELECT 1 FROM user_accounts WHERE id%FOR UPDATE%'
+		`).Scan(&waiting); err == nil && waiting > 0 {
+			blocked = true
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !blocked {
+		t.Fatal("CreateCheckout did not wait for the erasure user_accounts row lock")
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit simulated erasure: %v", err)
+	}
+	if err := <-checkoutErrCh; !errors.Is(err, ErrAccountNotFound) {
+		t.Fatalf("racing checkout err=%v; want ErrAccountNotFound", err)
+	}
+	var racingCheckouts int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE account_id = $1`, racing).Scan(&racingCheckouts); err != nil || racingCheckouts != 0 {
+		t.Fatalf("racing checkout created rows=%d err=%v; want 0", racingCheckouts, err)
 	}
 }

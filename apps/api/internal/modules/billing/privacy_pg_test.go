@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/social"
 )
 
 func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
@@ -413,8 +415,39 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 		t.Fatalf("repeat: %v", err)
 	}
 	noCache := NewServiceWithPG(pool, nil, false)
+	noCache.SetClockForTest(func() time.Time { return now })
 	if _, err := noCache.EraseAccountDataCtx(ctx, *parentBPrincipal, ErasureRequest{}); !errors.Is(err, ErrCacheInvalidationFailed) {
 		t.Fatalf("missing cache: %v", err)
+	}
+	// The inline executor uses the same retry transition as the worker: the
+	// transient cache failure releases the lease and reschedules the durable job.
+	var rescheduledStatus string
+	var rescheduledOwner *string
+	var rescheduledAttempts int
+	if err := pool.QueryRow(ctx, `
+		SELECT j.status, q.lease_owner, q.attempts
+		FROM privacy_jobs j JOIN privacy_job_queue q ON q.job_id = j.id
+		WHERE j.account_id_hash = $1 AND j.job_type = $2
+	`, hashAccountID(parentB), PrivacyJobErasure).Scan(&rescheduledStatus, &rescheduledOwner, &rescheduledAttempts); err != nil {
+		t.Fatalf("read rescheduled missing-cache job: %v", err)
+	}
+	if rescheduledStatus != PrivacyJobRunning || rescheduledOwner != nil || rescheduledAttempts != 1 {
+		t.Fatalf("expected rescheduled RUNNING job, got status=%q owner=%v attempts=%d", rescheduledStatus, rescheduledOwner, rescheduledAttempts)
+	}
+	// Exhaust remaining worker attempts while Redis is still unavailable.
+	for attempt := 2; attempt <= PrivacyJobMaxAttempts; attempt++ {
+		attemptNow := now.Add(time.Duration(attempt) * time.Hour)
+		noCache.SetClockForTest(func() time.Time { return attemptNow })
+		claim, err := noCache.ClaimNextPrivacyJob(ctx, fmt.Sprintf("no-cache-exhaust-%d", attempt), PrivacyJobLeaseDuration)
+		if err != nil {
+			t.Fatalf("claim no-cache attempt %d: %v", attempt, err)
+		}
+		if claim.Attempts != attempt {
+			t.Fatalf("no-cache attempt = %d; want %d", claim.Attempts, attempt)
+		}
+		if err := noCache.ProcessClaimedPrivacyJob(ctx, claim); !errors.Is(err, ErrCacheInvalidationFailed) {
+			t.Fatalf("process no-cache attempt %d err=%v; want ErrCacheInvalidationFailed", attempt, err)
+		}
 	}
 	var parentBAfterFailed int
 	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, parentB).Scan(&parentBAfterFailed); err != nil || parentBAfterFailed != 1 {
@@ -647,5 +680,85 @@ func TestPrivacyEraseConcurrentSaveBuddyCannotResurrectShowcasePG(t *testing.T) 
 	var phase2Count int
 	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM phase2_state WHERE student_id = $1::uuid`, child).Scan(&phase2Count); err != nil || phase2Count != 0 {
 		t.Fatalf("SaveBuddy resurrected erased phase2_state: count=%d err=%v", phase2Count, err)
+	}
+}
+
+func TestPrivacyEraseConcurrentCrewWriteCannotResurrectCrewPG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_crew_race")
+	ctx := context.Background()
+	parent := seedWorkerParent(t, pool, "privacy-crew-race")
+	var child string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'crew_race_child', 'synthetic-hash', 'CrewRace', 'Pilot C.', 3, '555777888')
+		RETURNING id::text
+	`, parent).Scan(&child); err != nil {
+		t.Fatalf("seed child: %v", err)
+	}
+	initialSvc := social.NewServiceWithPG(pool, nil)
+	initial, err := initialSvc.GetOrCreateCrewE(ctx, child, "CrewRace", 3)
+	if err != nil {
+		t.Fatalf("initial GetOrCreateCrewE: %v", err)
+	}
+
+	// Simulate an in-flight erasure transaction: lock the child profile row,
+	// scrub the crew shared_state rows, and delete the profile before committing.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM student_profiles WHERE id = $1::uuid FOR UPDATE`, child); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM shared_state
+		WHERE scope = 'crew' AND key IN ($1, $2)
+	`, "code:"+initial.CrewCode, "member:"+child); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM student_profiles WHERE id = $1::uuid`, child); err != nil {
+		t.Fatal(err)
+	}
+
+	leaveErrCh := make(chan error, 1)
+	go func() {
+		_, err := social.NewServiceWithPG(pool, nil).LeaveCrewE(ctx, child, "CrewRace", 3)
+		leaveErrCh <- err
+	}()
+
+	deadline := time.Now().Add(5 * time.Second)
+	blocked := false
+	for time.Now().Before(deadline) {
+		var waiting int
+		if err := pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM pg_stat_activity
+			WHERE wait_event_type = 'Lock' AND query ILIKE '%SELECT 1 FROM student_profiles%FOR UPDATE%'
+		`).Scan(&waiting); err == nil && waiting > 0 {
+			blocked = true
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !blocked {
+		t.Fatal("crew write did not wait for the erasure student_profiles lock")
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit simulated erasure: %v", err)
+	}
+	if err := <-leaveErrCh; !errors.Is(err, social.ErrStudentNotFound) {
+		t.Fatalf("blocked crew write err=%v; want ErrStudentNotFound", err)
+	}
+
+	var crewRows int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM shared_state WHERE scope = 'crew'`).Scan(&crewRows); err != nil || crewRows != 0 {
+		t.Fatalf("crew write resurrected shared_state rows after erasure: count=%d err=%v", crewRows, err)
+	}
+	var childRefs int
+	if err := pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM shared_state
+		WHERE scope = 'crew' AND (key = $1 OR payload::text LIKE '%' || $2 || '%')
+	`, "member:"+child, child).Scan(&childRefs); err != nil || childRefs != 0 {
+		t.Fatalf("shared_state still references erased child: count=%d err=%v", childRefs, err)
 	}
 }

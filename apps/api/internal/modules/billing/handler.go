@@ -137,7 +137,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Body struct {
 			PlanCode      string `json:"planCode"`
 			Currency      string `json:"currency" default:"IDR"`
-			PaymentMethod string `json:"paymentMethod" default:"QRIS"`
+			PaymentMethod string `json:"paymentMethod,omitempty"`
 		}
 	}) (*struct{ Body CheckoutSession }, error) {
 		if !h.opts.BillingHTTPReviewed || !h.svc.IsBillingEnabled() {

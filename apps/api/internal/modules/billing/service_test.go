@@ -346,4 +346,73 @@ func TestMemoryExpiredEventPlanMismatchAndCrossProviderSwitchRejected(t *testing
 	if err != nil || expired.Status != StatusExpired || expired.PlanCode != PlanFreeExplorer {
 		t.Fatalf("expected expiry with matching plan, err=%v sub=%+v", err, expired)
 	}
+
+	// Once locally EXPIRED, a duplicate expiry event carrying the original paid
+	// plan code is acknowledged idempotently instead of failing plan mismatch.
+	idempotent, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "provider-secret", now.Unix(), WebhookEvent{
+		EventID:   "evt-provider-expire-after-local-expiry",
+		AccountID: account,
+		PlanCode:  PlanGalaxyPremiumAnnual,
+		EventType: EventSubscriptionExpired,
+	}))
+	if err != nil || idempotent.Status != StatusExpired || idempotent.PlanCode != PlanFreeExplorer {
+		t.Fatalf("expected idempotent expiry after local expiry, err=%v sub=%+v", err, idempotent)
+	}
+}
+
+func TestMemoryCancelClearsGraceAndAllowsExpiredWebhook(t *testing.T) {
+	now := time.Date(2026, 12, 24, 9, 0, 0, 0, time.UTC)
+	svc := NewService(true)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: "cancel-grace-secret"})
+
+	account := "parent-cancel-grace"
+	chk, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	active, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "cancel-grace-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-cancel-grace-pay", CheckoutID: chk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumMonthly, Currency: "IDR", AmountMinor: 99000, PaymentMethod: "QRIS",
+		EventType: EventPaymentSucceeded,
+	}))
+	if err != nil || active.Status != StatusActive {
+		t.Fatalf("activate: err=%v sub=%+v", err, active)
+	}
+
+	now = active.CurrentPeriodEnd.Add(-time.Hour)
+	svc.SetClockForTest(func() time.Time { return now })
+	renewalChk, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	grace, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "cancel-grace-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-cancel-grace-rf", CheckoutID: renewalChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumMonthly, Currency: "IDR", AmountMinor: 99000, PaymentMethod: "QRIS",
+		EventType: EventRenewalFailed,
+	}))
+	if err != nil || grace.Status != StatusGracePeriod || grace.GraceUntil == nil {
+		t.Fatalf("expected grace period, err=%v sub=%+v", err, grace)
+	}
+	formerGrace := *grace.GraceUntil
+
+	cancelled, err := svc.SetAutoRenew(account, "PARENT", false)
+	if err != nil || cancelled.Status != StatusCancelled || !cancelled.CancelAtPeriodEnd || cancelled.GraceUntil != nil {
+		t.Fatalf("in-memory cancellation must clear graceUntil: err=%v sub=%+v", err, cancelled)
+	}
+
+	now = active.CurrentPeriodEnd.Add(time.Minute)
+	if !now.Before(formerGrace) {
+		t.Fatalf("test clock must remain before former grace deadline %v", formerGrace)
+	}
+	svc.SetClockForTest(func() time.Time { return now })
+	expired, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "cancel-grace-secret", now.Unix(), WebhookEvent{
+		EventID:   "evt-cancel-grace-expired",
+		AccountID: account,
+		PlanCode:  PlanGalaxyPremiumMonthly,
+		EventType: EventSubscriptionExpired,
+	}))
+	if err != nil || expired.Status != StatusExpired || expired.PlanCode != PlanFreeExplorer {
+		t.Fatalf("subsequent expiry after cancelled grace must succeed, err=%v sub=%+v", err, expired)
+	}
 }

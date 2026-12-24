@@ -467,6 +467,15 @@ func (s *Service) CreateCheckoutWithProviderCtx(ctx context.Context, accountID, 
 
 	if s.pool != nil {
 		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			var lockedAccount int
+			if err := tx.QueryRow(ctx, `
+				SELECT 1 FROM user_accounts WHERE id = $1::uuid FOR UPDATE
+			`, accountID).Scan(&lockedAccount); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrAccountNotFound
+				}
+				return err
+			}
 			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, accountID); err != nil {
 				return err
 			}
@@ -879,7 +888,7 @@ func (s *Service) applyWebhookEventTx(ctx context.Context, tx pgx.Tx, provider s
 		if st.provider != provider || now.Before(st.currentPeriodEnd) || (st.graceUntil != nil && now.Before(*st.graceUntil)) {
 			return "", ErrWebhookMismatch
 		}
-		if evt.PlanCode != "" && evt.PlanCode != PlanFreeExplorer && evt.PlanCode != st.planCode {
+		if st.status != StatusExpired && evt.PlanCode != "" && evt.PlanCode != PlanFreeExplorer && evt.PlanCode != st.planCode {
 			return "", ErrWebhookMismatch
 		}
 		if _, err := tx.Exec(ctx, `
@@ -1200,7 +1209,7 @@ func (s *Service) handleWebhookMemory(provider string, evt WebhookEvent, digest 
 		if st.provider != provider || now.Before(st.currentPeriodEnd) || (st.graceUntil != nil && now.Before(*st.graceUntil)) {
 			return SubscriptionView{}, false, ErrWebhookMismatch
 		}
-		if evt.PlanCode != "" && evt.PlanCode != PlanFreeExplorer && evt.PlanCode != st.planCode {
+		if st.status != StatusExpired && evt.PlanCode != "" && evt.PlanCode != PlanFreeExplorer && evt.PlanCode != st.planCode {
 			return SubscriptionView{}, false, ErrWebhookMismatch
 		}
 		evTime := now
@@ -1251,6 +1260,7 @@ func (s *Service) SetAutoRenewCtx(ctx context.Context, accountID, role string, r
 				st.autoRenew = false
 				st.cancelAtPeriodEnd = true
 				st.status = StatusCancelled
+				st.graceUntil = nil
 				ts := now
 				st.cancelledAt = &ts
 			} else {

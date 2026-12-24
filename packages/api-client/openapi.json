@@ -865,7 +865,6 @@
             "type": "string"
           },
           "paymentMethod": {
-            "default": "QRIS",
             "type": "string"
           },
           "planCode": {
@@ -874,8 +873,7 @@
         },
         "required": [
           "planCode",
-          "currency",
-          "paymentMethod"
+          "currency"
         ],
         "type": "object"
       },
