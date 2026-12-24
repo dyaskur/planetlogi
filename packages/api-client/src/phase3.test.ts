@@ -36,6 +36,33 @@ describe("Phase 3 API client", () => {
       method: "POST",
       body: { date: "2026-11-30" },
     },
+    {
+      name: "send a final Brain Galaxy heartbeat with the server session id",
+      call: () =>
+        client.sendBrainGalaxyHeartbeat({
+          gameId: "rule-switcher",
+          elapsedSec: 0,
+          sessionId: "sess/1",
+          final: true,
+        }),
+      path: "/api/v1/brain-galaxy/heartbeat",
+      method: "POST",
+      body: { gameId: "rule-switcher", elapsedSec: 0, sessionId: "sess/1", final: true },
+    },
+    {
+      name: "submit a Brain Galaxy score proof with a session id and move transcript",
+      call: () =>
+        client.submitBrainGalaxyScore("rule/switcher", {
+          sessionId: "sess-1",
+          moves: [{ kind: "flex_answer", round: 0, accept: true }],
+        }),
+      path: "/api/v1/brain-galaxy/games/rule%2Fswitcher/score",
+      method: "POST",
+      body: {
+        sessionId: "sess-1",
+        moves: [{ kind: "flex_answer", round: 0, accept: true }],
+      },
+    },
   ])("$name", async ({ call, path, method, body }) => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
     vi.stubGlobal("fetch", fetchMock);
@@ -79,6 +106,18 @@ describe("Phase 3 API client", () => {
       `${base}/api/v1/stories/chapters/terra_pebble-ch1/unlock?locale=en`,
       expect.objectContaining({ method: "POST", credentials: "include" })
     );
+  });
+
+  it("exits a Brain Galaxy session with keepalive and no JSON body", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await client.exitBrainGalaxySession("sess/1", { keepalive: true });
+
+    const [url, request] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(`${base}/api/v1/brain-galaxy/sessions/sess%2F1/exit`);
+    expect(request).toMatchObject({ method: "POST", credentials: "include", keepalive: true });
+    expect(request?.body).toBeUndefined();
   });
 
   it("saves a CMS draft without server-owned fields", async () => {

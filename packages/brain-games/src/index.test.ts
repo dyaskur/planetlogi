@@ -40,4 +40,52 @@ describe("brain-games 5-zone cognitive engine", () => {
     expect(path.tiles).toHaveLength(6);
     expect(path.targetSum).toBeGreaterThan(0);
   });
+
+  it("matches default seed=0 parity and deterministic golden vectors for non-zero seeds", () => {
+    expect(generateFlexRound(0, 0)).toEqual(generateFlexRound(0));
+    expect(generateSpeedRound(3, 0)).toEqual(generateSpeedRound(3));
+    expect(generateBalancePuzzle(1, 0)).toEqual(generateBalancePuzzle(1));
+    expect(generatePathfinderLevel(2, 0)).toEqual(generatePathfinderLevel(2));
+
+    expect(createMemoryDeck(42)).toEqual(createMemoryDeck(42 + 997));
+    expect(createMemoryDeck(731).map((c) => c.id)).toEqual(createMemoryDeck(731 + 997).map((c) => c.id));
+
+    expect(generateFlexRound(0, 42)).toEqual({
+      rule: "CYAN",
+      number: 16,
+      color: "amber",
+      expectedAccept: false,
+    });
+    expect(generateSpeedRound(0, 42)).toEqual({
+      leftExpr: "3 + 16",
+      leftVal: 19,
+      rightExpr: "7 + 14",
+      rightVal: 21,
+      winner: "right",
+    });
+    expect(generateBalancePuzzle(0, 42).targetWeight).toBe(10);
+    expect(generatePathfinderLevel(0, 42)).toEqual({
+      targetSum: 32,
+      tiles: [8, 10, 11, 13, 9, 12],
+    });
+
+    expect(generateFlexRound(1, 731)).toEqual({
+      rule: "EVEN",
+      number: 19,
+      color: "amber",
+      expectedAccept: false,
+    });
+    expect(generateSpeedRound(2, 731)).toEqual({
+      leftExpr: "5 + 8",
+      leftVal: 13,
+      rightExpr: "3 + 16",
+      rightVal: 19,
+      winner: "right",
+    });
+    expect(generateBalancePuzzle(1, 731).targetWeight).toBe(10);
+    expect(generatePathfinderLevel(2, 731)).toEqual({
+      targetSum: 38,
+      tiles: [10, 12, 13, 15, 11, 14],
+    });
+  });
 });

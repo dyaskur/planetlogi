@@ -17,6 +17,7 @@ import (
 	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/school"
 )
 
@@ -59,6 +60,9 @@ func runSeedPipeline(ctx context.Context, pool *pgxpool.Pool, cfg config.Config,
 	// before legacy classroom teacher bindings are resolved.
 	if err := school.NewServiceWithPG(pool).MigrateLegacySchoolState(ctx); err != nil {
 		return fmt.Errorf("legacy school cutover failed: %w", err)
+	}
+	if err := braingalaxy.BackfillLegacyAll(ctx, pool); err != nil {
+		return fmt.Errorf("brain galaxy legacy backfill failed: %w", err)
 	}
 	return nil
 }

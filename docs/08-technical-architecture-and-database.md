@@ -120,7 +120,7 @@ Managed via timestamped **`goose` SQL migrations** with type-safe Go queries gen
 - `star_crews` (`id`, `name`, `created_by_student_id`), `star_crew_members` (`crew_id`, `student_id`, `joined_at`)
 - `star_duels` (`id`, `subject_id`, `challenger_id`, `opponent_id`, `match_type: CLASSMATE|CREW|RANDOM`, `grade`, `question_ids` JSONB, `challenger_score`, `opponent_score`, `status`, `local_date`, `created_at`)
 - `super_nova_attempts` (`id`, `student_id`, `subject_id`, `mode: SUPER_SIGHT|SUPER_WARP`, `is_practice`, `score`, `week_key`, `metadata` JSONB, `created_at`)
-- `brain_galaxy_sessions` (`id`, `student_id`, `subject_id`, `zone`, `game_code`, `local_date`, `seconds_played`, `high_score`, `entry_paid_ac`, `started_at`, `ended_at`)
+- `brain_galaxy_daily_trackers` (`student_id`, `local_date`, `used_ms`), `brain_galaxy_daily_unlocks` (`student_id`, `local_date`, `game_id`, `unlocked_at`), `brain_galaxy_game_sessions` (server-issued `seed`, `status`, `close_reason`, `window_end_at`, `last_seen_at`, `last_accounted_at`, `accounted_ms`, `verified_score`, `score_finalized`), `brain_galaxy_high_scores` (transcript-verified `best_score`), plus `brain_galaxy_legacy_high_scores` / `brain_galaxy_legacy_backfills` for one-time, unverified pre-authority continuity
 - `question_feedback` (`id`, `student_id`, `question_id`, `seed?`, `locale`, `category`, `message`, `status: OPEN|FIXED|DISMISSED`, `created_at`)
 - `audit_logs` (`id`, `actor_id`, `actor_role`, `action`, `entity_type`, `entity_id`, `diff_json` JSONB, `created_at`)
 

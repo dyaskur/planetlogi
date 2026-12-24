@@ -28,6 +28,18 @@ export const BRAIN_GAME_CATALOG: readonly BrainGameDescriptor[] = [
   { code: "star-pathfinder", zone: "adventure", titleKey: "games.starPathfinder", entryCostAc: 1 },
 ] as const;
 
+export type BrainGameMove =
+  | { kind: "memory_pair"; board: number; firstId: string; secondId: string }
+  | { kind: "flex_answer"; round: number; accept: boolean }
+  | { kind: "speed_pick"; round: number; side: "left" | "right" }
+  | { kind: "balance_solve"; level: number; weights: number[] }
+  | { kind: "pathfinder_solve"; level: number; tileIndices: number[] };
+
+function normalizeSeed(seed: number): number {
+  const n = Math.trunc(seed);
+  return ((n % 997) + 997) % 997;
+}
+
 // 1. MEMORY — Orbit Pairs (match equivalent math expressions & values)
 export interface MemoryCard {
   id: string;
@@ -50,9 +62,10 @@ export function createMemoryDeck(seed = 1): MemoryCard[] {
     cards.push({ id: `p${idx}-a`, pairId: idx, label: a, matched: false });
     cards.push({ id: `p${idx}-b`, pairId: idx, label: b, matched: false });
   });
-  // Deterministic shuffle
+  // Deterministic shuffle matching server verifier
+  const s = normalizeSeed(seed);
   for (let i = cards.length - 1; i > 0; i--) {
-    const j = (i * 7 + seed * 3) % (i + 1);
+    const j = (((i * 7 + s * 3) % (i + 1)) + (i + 1)) % (i + 1);
     const tmp = cards[i]!;
     cards[i] = cards[j]!;
     cards[j] = tmp;
@@ -68,10 +81,11 @@ export interface FlexRound {
   expectedAccept: boolean;
 }
 
-export function generateFlexRound(round: number): FlexRound {
-  const rule: "EVEN" | "CYAN" = round % 4 < 2 ? "EVEN" : "CYAN";
-  const number = ((round * 7 + 3) % 19) + 1;
-  const color: "cyan" | "amber" = (round * 5 + 1) % 2 === 0 ? "cyan" : "amber";
+export function generateFlexRound(round: number, seed = 0): FlexRound {
+  const s = normalizeSeed(seed);
+  const rule: "EVEN" | "CYAN" = (((round + (s % 4)) % 4) + 4) % 4 < 2 ? "EVEN" : "CYAN";
+  const number = ((((round * 7 + 3 + s * 3) % 19) + 19) % 19) + 1;
+  const color: "cyan" | "amber" = ((((round * 5 + 1 + s) % 2) + 2) % 2) === 0 ? "cyan" : "amber";
   const expectedAccept = rule === "EVEN" ? number % 2 === 0 : color === "cyan";
   return { rule, number, color, expectedAccept };
 }
@@ -85,11 +99,12 @@ export interface SpeedRound {
   winner: "left" | "right";
 }
 
-export function generateSpeedRound(round: number): SpeedRound {
-  const a = ((round * 3 + 4) % 9) + 2;
-  const b = ((round * 5 + 2) % 8) + 2;
-  const c = ((round * 4 + 5) % 9) + 2;
-  const d = ((round * 2 + 3) % 8) + 2;
+export function generateSpeedRound(round: number, seed = 0): SpeedRound {
+  const s = normalizeSeed(seed);
+  const a = ((((round * 3 + 4 + s) % 9) + 9) % 9) + 2;
+  const b = ((((round * 5 + 2 + s * 2) % 8) + 8) % 8) + 2;
+  const c = ((((round * 4 + 5 + s * 3) % 9) + 9) % 9) + 2;
+  const d = ((((round * 2 + 3 + s * 5) % 8) + 8) % 8) + 2;
   const leftVal = a + b * 2;
   const rightVal = c + d * 2 === leftVal ? c + d * 2 + 1 : c + d * 2;
   return {
@@ -107,8 +122,9 @@ export interface BalancePuzzle {
   availableWeights: number[];
 }
 
-export function generateBalancePuzzle(level: number): BalancePuzzle {
-  const targetWeight = 10 + (level % 6) * 5; // 10, 15, 20, 25, 30, 35
+export function generateBalancePuzzle(level: number, seed = 0): BalancePuzzle {
+  const s = normalizeSeed(seed);
+  const targetWeight = 10 + ((((level + s) % 6) + 6) % 6) * 5; // 10, 15, 20, 25, 30, 35
   return {
     targetWeight,
     availableWeights: [2, 3, 5, 7, 8, 10],
@@ -125,8 +141,9 @@ export interface PathfinderLevel {
   tiles: number[];
 }
 
-export function generatePathfinderLevel(level: number): PathfinderLevel {
-  const base = 4 + (level % 5) * 2;
+export function generatePathfinderLevel(level: number, seed = 0): PathfinderLevel {
+  const s = normalizeSeed(seed);
+  const base = 4 + ((((level + s) % 5) + 5) % 5) * 2;
   const tiles = [base, base + 2, base + 3, base + 5, base + 1, base + 4];
   const targetSum = tiles[0]! + tiles[2]! + tiles[3]!;
   return { targetSum, tiles };
