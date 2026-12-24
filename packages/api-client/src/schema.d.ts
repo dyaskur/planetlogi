@@ -3092,6 +3092,8 @@ export interface components {
             entryCostAc: number;
             gameId: string;
             icon: string;
+            /** Format: int64 */
+            legacyBestScore?: number;
             title: string;
             unlockedToday: boolean;
             zone: string;
@@ -3417,6 +3419,7 @@ export interface components {
              * @example https://example.com/schemas/ScoreSubmitResult.json
              */
             readonly $schema?: string;
+            alreadyFinalized?: boolean;
             /** Format: int64 */
             bestScore: number;
             gameId: string;

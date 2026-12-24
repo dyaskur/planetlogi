@@ -3997,6 +3997,10 @@
           "icon": {
             "type": "string"
           },
+          "legacyBestScore": {
+            "format": "int64",
+            "type": "integer"
+          },
           "title": {
             "type": "string"
           },
@@ -5020,6 +5024,9 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "alreadyFinalized": {
+            "type": "boolean"
           },
           "bestScore": {
             "format": "int64",

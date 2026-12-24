@@ -159,10 +159,10 @@ func VerifyGameMoves(gameID string, seed int64, accountedMs int64, moves []GameM
 	var maxMoves int
 	switch gameID {
 	case "orbit-pairs":
+		// Duration-based ceiling only: valid Orbit Pairs sessions can advance
+		// beyond 100 boards (600 pairs) within the daily cap, so there is no
+		// fixed board-count ceiling here.
 		maxMoves = 6 + int(elapsedSec)*2
-		if maxMoves > 600 {
-			maxMoves = 600
-		}
 	case "rule-switcher", "comet-blitz":
 		maxMoves = 12 + int(elapsedSec)*4
 	case "balance-scale", "star-pathfinder":

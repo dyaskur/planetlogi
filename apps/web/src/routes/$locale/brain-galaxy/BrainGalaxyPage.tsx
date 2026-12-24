@@ -28,6 +28,13 @@ import {
   isSyncFailureBlockingToday,
   type SyncFailureState,
 } from "./sessionState";
+import {
+  PendingSubmissionGate,
+  resolveFinalSyncOutcome,
+  resolveScoreDisplayAfterSubmit,
+  scheduleSessionTimeout,
+  type SessionScopedTimeoutHandle,
+} from "./brainGalaxyFlow";
 
 function formatClock(sec: number): string {
   const safe = Math.max(0, sec);
@@ -75,6 +82,22 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const movesRef = useRef<BrainGameMove[]>([]);
   const scoreRef = useRef(0);
   const lastSubmittedMoveCountRef = useRef(0);
+  const submissionSeqRef = useRef(0);
+  const lastAppliedSubmissionSeqRef = useRef(0);
+  const [submissionGate] = useState(() => new PendingSubmissionGate());
+  const memoryBoardTimerRef = useRef<SessionScopedTimeoutHandle | null>(null);
+
+  function clearMemoryBoardTimer() {
+    memoryBoardTimerRef.current?.cancel();
+    memoryBoardTimerRef.current = null;
+  }
+
+  useEffect(() => {
+    return () => {
+      memoryBoardTimerRef.current?.cancel();
+      memoryBoardTimerRef.current = null;
+    };
+  }, []);
 
   // Per-game interactive state
   const [memoryBoard, setMemoryBoard] = useState(0);
@@ -243,14 +266,17 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setMoves([]);
       movesRef.current = [];
       lastSubmittedMoveCountRef.current = 0;
+      submissionSeqRef.current = 0;
+      lastAppliedSubmissionSeqRef.current = 0;
       finalHeartbeatSent.current = false;
       localTimerExpired.current = false;
       setSyncFailure(null);
       setScoreNotice(null);
       setScoreError(false);
       setErrorNotice(null);
+      clearMemoryBoardTimer();
       setMemoryBoard(0);
-      setDeck(createMemoryDeck(seed > 0 ? seed : Date.now() % 100));
+      setDeck(createMemoryDeck(seed > 0 ? seed : 1));
       setFlippedIds([]);
       setFlexIdx(0);
       setSpeedIdx(0);
@@ -303,6 +329,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
       if (hb.sessionClosed) {
         gameSession.current += 1;
+        clearMemoryBoardTimer();
         const currentGame = activeGameRef.current;
         if (currentGame) {
           setPendingScore(snapshotPendingScore(currentGame.gameId, vars.sessionId));
@@ -315,6 +342,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         } else {
           setActiveGame(null);
           setActiveSession(null);
+          activeGameRef.current = null;
+          activeSessionRef.current = null;
           if (hb.closeReason === "WINDOW_CLOSED") {
             setClosedDuringGame(true);
             setErrorNotice(t("closedDuringGame"));
@@ -344,12 +373,15 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         err.detail === "brain galaxy is outside operating hours"
       ) {
         gameSession.current += 1;
+        clearMemoryBoardTimer();
         const currentGame = activeGameRef.current;
         if (currentGame) {
           setPendingScore(snapshotPendingScore(currentGame.gameId, vars.sessionId));
         }
         setActiveGame(null);
         setActiveSession(null);
+        activeGameRef.current = null;
+        activeSessionRef.current = null;
         setClosedDuringGame(true);
         setErrorNotice(t("closedDuringGame"));
         void refetchHub();
@@ -379,8 +411,30 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           ? null
           : prev
       );
+      const outcome = resolveFinalSyncOutcome(
+        res,
+        lastHubDate.current ?? currentLocalDate,
+        activeGameRef.current !== null
+      );
       if (res.currentLocalDate) {
         applySyncOutcome(res);
+      }
+      if (outcome.closeActiveGame) {
+        clearMemoryBoardTimer();
+        gameSession.current += 1;
+        const currentGame = activeGameRef.current;
+        const meta = activeSessionRef.current;
+        const keepPending =
+          scoreRef.current > 0 ||
+          movesRef.current.length > lastSubmittedMoveCountRef.current;
+        if (currentGame && keepPending) {
+          setPendingScore(snapshotPendingScore(currentGame.gameId, meta?.sessionId));
+        }
+        setActiveGame(null);
+        setActiveSession(null);
+        activeGameRef.current = null;
+        activeSessionRef.current = null;
+        setErrorNotice(null);
       }
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
@@ -441,25 +495,68 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         sessionId: submission.sessionId,
         moves: submission.moves,
       }),
-    onMutate: () => {
+    onMutate: (submission) => {
       setScoreNotice(null);
       setScoreError(false);
-    },
-    onSuccess: (res, submission) => {
-      if (submission.pending) setPendingScore(null);
-      else {
-        setScore(res.score);
-        lastSubmittedMoveCountRef.current = submission.moves.length;
+      if (submission.pending) {
+        return { submissionSeq: lastAppliedSubmissionSeqRef.current };
       }
-      setScoreNotice(
-        res.isNewRecord
-          ? t("newRecord", { best: res.bestScore })
-          : t("savedScore", { best: res.bestScore })
-      );
+      const submissionSeq = submissionSeqRef.current + 1;
+      submissionSeqRef.current = submissionSeq;
+      return { submissionSeq };
+    },
+    onSuccess: (res, submission, context) => {
+      let latestResponse = true;
+      if (submission.pending) {
+        setPendingScore(null);
+      } else {
+        lastSubmittedMoveCountRef.current = Math.max(
+          lastSubmittedMoveCountRef.current,
+          submission.moves.length
+        );
+        const seq = context?.submissionSeq ?? 0;
+        latestResponse = seq >= lastAppliedSubmissionSeqRef.current;
+        if (latestResponse) {
+          lastAppliedSubmissionSeqRef.current = seq;
+        }
+        const display = resolveScoreDisplayAfterSubmit({
+          currentScore: scoreRef.current,
+          currentMoves: movesRef.current.length,
+          submittedScore: submission.score,
+          submittedMoves: submission.moves.length,
+          responseScore: res.score,
+        });
+        if (latestResponse && !display.stale) {
+          setScore(res.score);
+          scoreRef.current = res.score;
+        }
+      }
+      if (submission.pending || latestResponse) {
+        setScoreNotice(
+          res.alreadyFinalized
+            ? t("scoreAlreadyFinalized", { score: res.score })
+            : res.isNewRecord
+              ? t("newRecord", { best: res.bestScore })
+              : t("savedScore", { best: res.bestScore })
+        );
+      }
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
     onError: () => setScoreError(true),
   });
+
+  function submitScore(submission: {
+    gameId: string;
+    score: number;
+    sessionId?: string;
+    moves: BrainGameMove[];
+    pending: boolean;
+  }) {
+    const tracked = submissionGate.track(submitScoreMut.mutateAsync(submission));
+    void tracked.catch(() => {
+      // Error state is surfaced by the mutation's onError handler.
+    });
+  }
 
   // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing
   useEffect(() => {
@@ -491,21 +588,28 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     };
   }, [activeGame, activeSession?.sessionId, timerLocked, sendHeartbeat]);
 
-  function handleBackToIsland() {
+  async function handleBackToIsland() {
     if (!activeGame) return;
     const gameId = activeGame.gameId;
     const meta = activeSessionRef.current;
     const shouldExit = Boolean(meta?.sessionId && !localTimerExpired.current);
+
+    clearMemoryBoardTimer();
+    gameSession.current += 1;
+    setActiveGame(null);
+    setActiveSession(null);
+    activeGameRef.current = null;
+    activeSessionRef.current = null;
+
+    // Preserve newer moves and wait for any in-flight score submission before
+    // exiting the server session, so Back cannot close it prematurely.
+    await submissionGate.drain();
     const keepPending =
       (localTimerExpired.current && scoreRef.current > 0) ||
       movesRef.current.length > lastSubmittedMoveCountRef.current;
-
-    gameSession.current += 1;
     if (keepPending) {
       setPendingScore(snapshotPendingScore(gameId, meta?.sessionId));
     }
-    setActiveGame(null);
-    setActiveSession(null);
 
     if (shouldExit && meta?.sessionId) {
       sendExitSession({
@@ -556,18 +660,28 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           firstId: first.id,
           secondId: second.id,
         });
-        setDeck((d) => {
-          const updated = d.map((c) => (c.pairId === first.pairId ? { ...c, matched: true } : c));
-          if (updated.every((c) => c.matched)) {
-            const nextBoard = memoryBoard + 1;
-            const seed = activeSessionRef.current?.seed ?? 0;
-            window.setTimeout(() => {
+        const updated = deck.map((c) =>
+          c.pairId === first.pairId ? { ...c, matched: true } : c
+        );
+        setDeck(updated);
+        if (updated.every((c) => c.matched)) {
+          const nextBoard = memoryBoard + 1;
+          const seed = activeSessionRef.current?.seed ?? 0;
+          const capturedGeneration = gameSession.current;
+          clearMemoryBoardTimer();
+          memoryBoardTimerRef.current = scheduleSessionTimeout({
+            delayMs: 350,
+            capturedGeneration,
+            getCurrentGeneration: () => gameSession.current,
+            onFire: () => {
+              memoryBoardTimerRef.current = null;
               setMemoryBoard(nextBoard);
-              setDeck(createMemoryDeck(seed > 0 ? seed + nextBoard : (Date.now() % 100) + nextBoard));
-            }, 350);
-          }
-          return updated;
-        });
+              setDeck(
+                createMemoryDeck(seed > 0 ? seed + nextBoard : (Date.now() % 100) + nextBoard)
+              );
+            },
+          });
+        }
         setScore((s) => {
           const v = s + 25;
           scoreRef.current = v;
@@ -894,7 +1008,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           <GalaxyButton
             className="min-h-11"
             onClick={() =>
-              submitScoreMut.mutate({
+              submitScore({
                 gameId: activeGame.gameId,
                 score,
                 sessionId: activeSessionRef.current?.sessionId,
@@ -974,7 +1088,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               className="min-h-11"
               disabled={submitScoreMut.isPending}
               onClick={() =>
-                submitScoreMut.mutate({
+                submitScore({
                   ...pendingScore,
                   pending: true,
                 })
@@ -1021,6 +1135,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               <p className="text-xs font-semibold text-cyan-300">
                 {t("bestScore", { score: z.bestScore })}
               </p>
+              {(z.legacyBestScore ?? 0) > 0 ? (
+                <p className="text-xs font-semibold text-amber-200/80">
+                  {t("legacyBestScore", { score: z.legacyBestScore })}
+                </p>
+              ) : null}
             </div>
             <GalaxyButton
               className="min-h-11"

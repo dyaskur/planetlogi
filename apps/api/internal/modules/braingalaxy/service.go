@@ -39,15 +39,16 @@ var (
 )
 
 type MiniGameZone struct {
-	GameID        string `json:"gameId"`
-	Zone          string `json:"zone"` // MEMORY | FLEXIBILITY | SPEED | PROBLEM_SOLVING | ADVENTURE
-	Title         string `json:"title"`
-	Description   string `json:"description"`
-	Icon          string `json:"icon"`
-	AccentColor   string `json:"accentColor"`
-	EntryCostAC   int64  `json:"entryCostAc"`
-	UnlockedToday bool   `json:"unlockedToday"`
-	BestScore     int    `json:"bestScore"`
+	GameID          string `json:"gameId"`
+	Zone            string `json:"zone"` // MEMORY | FLEXIBILITY | SPEED | PROBLEM_SOLVING | ADVENTURE
+	Title           string `json:"title"`
+	Description     string `json:"description"`
+	Icon            string `json:"icon"`
+	AccentColor     string `json:"accentColor"`
+	EntryCostAC     int64  `json:"entryCostAc"`
+	UnlockedToday   bool   `json:"unlockedToday"`
+	BestScore       int    `json:"bestScore"`
+	LegacyBestScore int    `json:"legacyBestScore,omitempty"`
 }
 
 type ActiveSessionSummary struct {
@@ -102,11 +103,12 @@ type EnterGameResponse struct {
 }
 
 type ScoreSubmitResult struct {
-	GameID       string `json:"gameId"`
-	Score        int    `json:"score"`
-	BestScore    int    `json:"bestScore"`
-	IsNewRecord  bool   `json:"isNewRecord"`
-	RemainingSec int    `json:"remainingSec"`
+	GameID           string `json:"gameId"`
+	Score            int    `json:"score"`
+	BestScore        int    `json:"bestScore"`
+	IsNewRecord      bool   `json:"isNewRecord"`
+	RemainingSec     int    `json:"remainingSec"`
+	AlreadyFinalized bool   `json:"alreadyFinalized,omitempty"`
 }
 
 type ParentLimitConfig struct {
@@ -543,8 +545,7 @@ func reconcileSessionTx(
 
 	hitCap := dayUsedMs >= dayCapMs
 	isDayRollover := policy.LocalDate != sess.LocalDate
-	isWindowClosed := enforceHours && (
-		(!boundaryEnd.IsZero() && !effectiveEnd.Before(boundaryEnd) && !now.Before(boundaryEnd)) ||
+	isWindowClosed := enforceHours && ((!boundaryEnd.IsZero() && !effectiveEnd.Before(boundaryEnd) && !now.Before(boundaryEnd)) ||
 		(sess.LocalDate == policy.LocalDate && (!policy.IsOpen || policy.IsEmptyWindow)))
 	isIdleExceeded := now.After(idleEnd)
 
@@ -661,18 +662,23 @@ func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale strin
 		if err != nil {
 			return err
 		}
+		legacyHighScores, err := tx.GetLegacyHighScores(ctx, studentID)
+		if err != nil {
+			return err
+		}
 		zones := make([]MiniGameZone, 0, len(s.games))
 		for _, g := range s.games {
 			zones = append(zones, MiniGameZone{
-				GameID:        g.id,
-				Zone:          g.zone,
-				Title:         g.title.For(locale),
-				Description:   g.description.For(locale),
-				Icon:          g.icon,
-				AccentColor:   g.accentColor,
-				EntryCostAC:   GameEntryCostAC,
-				UnlockedToday: unlocks[g.id],
-				BestScore:     highScores[g.id],
+				GameID:          g.id,
+				Zone:            g.zone,
+				Title:           g.title.For(locale),
+				Description:     g.description.For(locale),
+				Icon:            g.icon,
+				AccentColor:     g.accentColor,
+				EntryCostAC:     GameEntryCostAC,
+				UnlockedToday:   unlocks[g.id],
+				BestScore:       highScores[g.id],
+				LegacyBestScore: legacyHighScores[g.id],
 			})
 		}
 		var activeSummary *ActiveSessionSummary
@@ -726,11 +732,12 @@ func (s *Service) EnterGameWithSession(ctx context.Context, studentID, tz, gameI
 	if found == nil {
 		return EnterGameResponse{}, ErrGameNotFound
 	}
-	now, enforceHours := s.nowAndEnforce()
-
 	var resp EnterGameResponse
 	var rejectErr error
 	err := s.store.WithStudentTx(ctx, studentID, func(tx storeTx) error {
+		// Sample the authoritative clock only after acquiring the per-student lock so
+		// overlapping entry requests cannot reconcile against stale timestamps.
+		now, enforceHours := s.nowAndEnforce()
 		policy, err := s.resolvePolicyTx(ctx, tx, studentID, now, tz, enforceHours)
 		if err != nil {
 			return err
@@ -819,17 +826,22 @@ func (s *Service) EnterGameWithSession(ctx context.Context, studentID, tz, gameI
 		if err != nil {
 			return err
 		}
+		legacyBestScore, err := tx.GetLegacyHighScore(ctx, studentID, gameID)
+		if err != nil {
+			return err
+		}
 		resp = EnterGameResponse{
 			Zone: MiniGameZone{
-				GameID:        found.id,
-				Zone:          found.zone,
-				Title:         found.title.For(locale),
-				Description:   found.description.For(locale),
-				Icon:          found.icon,
-				AccentColor:   found.accentColor,
-				EntryCostAC:   GameEntryCostAC,
-				UnlockedToday: true,
-				BestScore:     bestScore,
+				GameID:          found.id,
+				Zone:            found.zone,
+				Title:           found.title.For(locale),
+				Description:     found.description.For(locale),
+				Icon:            found.icon,
+				AccentColor:     found.accentColor,
+				EntryCostAC:     GameEntryCostAC,
+				UnlockedToday:   true,
+				BestScore:       bestScore,
+				LegacyBestScore: legacyBestScore,
 			},
 			Heartbeat:      buildHeartbeatResult(&sess, usedMs, usedMs, policy),
 			SessionID:      sess.ID,
@@ -929,6 +941,9 @@ func (s *Service) HeartbeatSessionContext(ctx context.Context, studentID, tz, ga
 		}
 
 		// Legacy caller without sessionId: always reconcile any active session onto its own date first.
+		// Boundary: because the request carries no session identity, a stale tab can only be matched to
+		// whichever active session currently exists for this student/game (documented in docs/05); it
+		// cannot submit a transcript proof, and the modern client always sends sessionId.
 		sess, found, err := tx.GetLatestSession(ctx, studentID, gameID, true)
 		if err != nil {
 			return err
@@ -1056,11 +1071,12 @@ func (s *Service) SubmitScoreWithProof(ctx context.Context, studentID, tz, gameI
 				return err
 			}
 			result = ScoreSubmitResult{
-				GameID:       gameID,
-				Score:        sess.VerifiedScore,
-				BestScore:    best,
-				IsNewRecord:  false,
-				RemainingSec: curRemSec,
+				GameID:           gameID,
+				Score:            sess.VerifiedScore,
+				BestScore:        best,
+				IsNewRecord:      false,
+				RemainingSec:     curRemSec,
+				AlreadyFinalized: true,
 			}
 			return nil
 		}
@@ -1074,11 +1090,19 @@ func (s *Service) SubmitScoreWithProof(ctx context.Context, studentID, tz, gameI
 		if verifiedScore > sess.VerifiedScore {
 			sess.VerifiedScore = verifiedScore
 		}
-		if sess.Status == "CLOSED" {
+		wasClosed := sess.Status == "CLOSED"
+		if wasClosed {
 			sess.ScoreFinalized = true
 		}
 		if err := tx.UpsertSession(ctx, sess); err != nil {
 			return err
+		}
+		// When a closed session already retained a verified score (for example
+		// from an earlier proof) and is finalized by an empty transcript, keep and
+		// return that stored score consistently with later finalized retries.
+		finalScore := verifiedScore
+		if wasClosed {
+			finalScore = sess.VerifiedScore
 		}
 
 		prevBest, err := tx.GetHighScore(ctx, studentID, gameID)
@@ -1087,8 +1111,8 @@ func (s *Service) SubmitScoreWithProof(ctx context.Context, studentID, tz, gameI
 		}
 		isNew := false
 		best := prevBest
-		if verifiedScore > prevBest {
-			best = verifiedScore
+		if finalScore > prevBest {
+			best = finalScore
 			isNew = true
 			if err := tx.SetHighScore(ctx, studentID, gameID, best); err != nil {
 				return err
@@ -1097,7 +1121,7 @@ func (s *Service) SubmitScoreWithProof(ctx context.Context, studentID, tz, gameI
 
 		result = ScoreSubmitResult{
 			GameID:       gameID,
-			Score:        verifiedScore,
+			Score:        finalScore,
 			BestScore:    best,
 			IsNewRecord:  isNew,
 			RemainingSec: curRemSec,

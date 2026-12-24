@@ -612,6 +612,7 @@ export interface MiniGameZone {
   entryCostAc: number;
   unlockedToday: boolean;
   bestScore: number;
+  legacyBestScore?: number;
 }
 
 export interface BrainGalaxyActiveSession {
@@ -684,6 +685,7 @@ export interface BrainGalaxyScoreResponse {
   bestScore: number;
   isNewRecord: boolean;
   remainingSec: number;
+  alreadyFinalized?: boolean;
 }
 
 export interface StudentRosterItem {

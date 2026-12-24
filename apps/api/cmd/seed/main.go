@@ -17,6 +17,7 @@ import (
 	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
 )
 
 func main() {
@@ -45,6 +46,10 @@ func main() {
 
 	if err := seedCore(ctx, pool, cfg, logger); err != nil {
 		logger.Error("seed failed", "error", err)
+		os.Exit(1)
+	}
+	if err := braingalaxy.BackfillLegacyAll(ctx, pool); err != nil {
+		logger.Error("brain galaxy legacy backfill failed", "error", err)
 		os.Exit(1)
 	}
 	logger.Info("planetlogi seed completed cleanly")

@@ -24,12 +24,14 @@
   "entryCost": "1 AC / day",
   "unlockedToday": "Unlocked Today (Free Re-entry)",
   "bestScore": "Best Score: {{score}}",
+  "legacyBestScore": "Legacy Best Score: {{score}} (unverified)",
   "playButton": "Launch Mini-Game",
   "backToIsland": "Back to Galaxy Island",
   "scoreLabel": "Score",
   "submitScore": "Save High Score",
   "newRecord": "New Galaxy Record! Best: {{best}}",
   "savedScore": "Score saved! Best: {{best}}",
+  "scoreAlreadyFinalized": "Your score of {{score}} was already finalized for this session, so newer moves were not saved.",
   "zones": {
     "MEMORY": "Memory Zone",
     "FLEXIBILITY": "Flexibility Zone",
@@ -46,7 +48,10 @@
   },
   "ruleEven": "ACTIVE RULE: EVEN NUMBER?",
   "ruleCyan": "ACTIVE RULE: CYAN METEOR?",
-  "meteorColor": { "cyan": "Cyan meteor", "amber": "Amber meteor" },
+  "meteorColor": {
+    "cyan": "Cyan meteor",
+    "amber": "Amber meteor"
+  },
   "yesBtn": "YES (Match)",
   "noBtn": "NO (Skip)",
   "targetLabel": "Target",

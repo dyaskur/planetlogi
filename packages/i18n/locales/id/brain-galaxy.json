@@ -24,12 +24,14 @@
   "entryCost": "1 AC / hari",
   "unlockedToday": "Terbuka Hari Ini (Gratis Masuk Lagi)",
   "bestScore": "Skor Terbaik: {{score}}",
+  "legacyBestScore": "Skor Terbaik Lama: {{score}} (belum terverifikasi)",
   "playButton": "Mainkan Mini-Game",
   "backToIsland": "Kembali ke Pulau Galaksi",
   "scoreLabel": "Skor",
   "submitScore": "Simpan Skor Tertinggi",
   "newRecord": "Rekor Galaksi Baru! Terbaik: {{best}}",
   "savedScore": "Skor tersimpan! Terbaik: {{best}}",
+  "scoreAlreadyFinalized": "Skormu {{score}} sudah final untuk sesi ini, jadi langkah yang lebih baru tidak disimpan.",
   "zones": {
     "MEMORY": "Zona Memori",
     "FLEXIBILITY": "Zona Fleksibilitas",
@@ -46,7 +48,10 @@
   },
   "ruleEven": "ATURAN AKTIF: BILANGAN GENAP?",
   "ruleCyan": "ATURAN AKTIF: METEOR BIRU CYAN?",
-  "meteorColor": { "cyan": "Meteor biru cyan", "amber": "Meteor jingga" },
+  "meteorColor": {
+    "cyan": "Meteor biru cyan",
+    "amber": "Meteor jingga"
+  },
   "yesBtn": "YA (Cocok)",
   "noBtn": "TIDAK (Lewati)",
   "targetLabel": "Target",

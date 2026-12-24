@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -57,6 +58,8 @@ type storeTx interface {
 	GetHighScores(ctx context.Context, studentID string) (map[string]int, error)
 	GetHighScore(ctx context.Context, studentID, gameID string) (int, error)
 	SetHighScore(ctx context.Context, studentID, gameID string, best int) error
+	GetLegacyHighScores(ctx context.Context, studentID string) (map[string]int, error)
+	GetLegacyHighScore(ctx context.Context, studentID, gameID string) (int, error)
 	// DebitAndUnlock runs the AC debit (when needCharge is true), unlock insert, and
 	// session insert atomically inside a PostgreSQL savepoint when supported.
 	DebitAndUnlock(ctx context.Context, ledger economy.Ledger, req economy.MutationRequest, needCharge bool, localDate, gameID string, sess gameSessionRow) (err error)
@@ -97,16 +100,35 @@ func newPGStore(pool *pgxpool.Pool) *pgStore {
 }
 
 func (p *pgStore) WithStudentTx(ctx context.Context, studentID string, fn func(tx storeTx) error) error {
-	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+	var pending []pendingCompensation
+	err := pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('brain_galaxy:' || $1, 0))`, studentID); err != nil {
 			return fmt.Errorf("acquire brain galaxy lock: %w", err)
 		}
-		return fn(&pgStoreTx{tx: tx})
+		if err := backfillLegacyForStudentTx(ctx, tx, studentID); err != nil {
+			return err
+		}
+		return fn(&pgStoreTx{tx: tx, pendingCompensations: &pending})
 	})
+	if err != nil {
+		for _, comp := range pending {
+			if refundErr := compensateDebit(ctx, comp.ledger, comp.request, comp.sessionID); refundErr != nil {
+				err = errors.Join(err, refundErr)
+			}
+		}
+	}
+	return err
+}
+
+type pendingCompensation struct {
+	ledger    economy.Ledger
+	request   economy.MutationRequest
+	sessionID string
 }
 
 type pgStoreTx struct {
-	tx pgx.Tx
+	tx                   pgx.Tx
+	pendingCompensations *[]pendingCompensation
 }
 
 func (t *pgStoreTx) LoadPolicy(ctx context.Context, studentID string) (studentPolicyRow, bool, error) {
@@ -367,6 +389,42 @@ func (t *pgStoreTx) SetHighScore(ctx context.Context, studentID, gameID string, 
 	return err
 }
 
+func (t *pgStoreTx) GetLegacyHighScores(ctx context.Context, studentID string) (map[string]int, error) {
+	rows, err := t.tx.Query(ctx, `
+		SELECT game_id, best_score FROM brain_galaxy_legacy_high_scores
+		WHERE student_id = $1::uuid
+	`, studentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]int)
+	for rows.Next() {
+		var gid string
+		var score int
+		if err := rows.Scan(&gid, &score); err != nil {
+			return nil, err
+		}
+		out[gid] = score
+	}
+	return out, rows.Err()
+}
+
+func (t *pgStoreTx) GetLegacyHighScore(ctx context.Context, studentID, gameID string) (int, error) {
+	var score int
+	err := t.tx.QueryRow(ctx, `
+		SELECT best_score FROM brain_galaxy_legacy_high_scores
+		WHERE student_id = $1::uuid AND game_id = $2
+	`, studentID, gameID).Scan(&score)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return score, nil
+}
+
 func (t *pgStoreTx) DebitAndUnlock(ctx context.Context, ledger economy.Ledger, req economy.MutationRequest, needCharge bool, localDate, gameID string, sess gameSessionRow) error {
 	if pgLedger, ok := ledger.(*economy.PGLedger); ok {
 		subTx, err := t.tx.Begin(ctx)
@@ -408,12 +466,18 @@ func (t *pgStoreTx) DebitAndUnlock(ctx context.Context, ledger economy.Ledger, r
 		}
 		charged = !res.WasDuplicate
 	}
-	subTx, err := t.tx.Begin(ctx)
-	if err != nil {
-		if charged {
-			compensateDebit(ctx, ledger, nonTxReq, sess.ID)
+	compensate := func(err error) error {
+		if !charged {
+			return err
+		}
+		if refundErr := compensateDebit(ctx, ledger, nonTxReq, sess.ID); refundErr != nil {
+			return errors.Join(err, refundErr)
 		}
 		return err
+	}
+	subTx, err := t.tx.Begin(ctx)
+	if err != nil {
+		return compensate(err)
 	}
 	if _, err := subTx.Exec(ctx, `
 		INSERT INTO brain_galaxy_daily_unlocks (student_id, local_date, game_id, unlocked_at)
@@ -421,40 +485,71 @@ func (t *pgStoreTx) DebitAndUnlock(ctx context.Context, ledger economy.Ledger, r
 		ON CONFLICT (student_id, local_date, game_id) DO NOTHING
 	`, sess.StudentID, localDate, gameID); err != nil {
 		_ = subTx.Rollback(ctx)
-		if charged {
-			compensateDebit(ctx, ledger, nonTxReq, sess.ID)
-		}
-		return err
+		return compensate(err)
 	}
 	if err := upsertSessionQuery(ctx, subTx, sess); err != nil {
 		_ = subTx.Rollback(ctx)
-		if charged {
-			compensateDebit(ctx, ledger, nonTxReq, sess.ID)
-		}
-		return err
+		return compensate(err)
 	}
 	if err := subTx.Commit(ctx); err != nil {
 		_ = subTx.Rollback(ctx)
-		if charged {
-			compensateDebit(ctx, ledger, nonTxReq, sess.ID)
-		}
-		return err
+		return compensate(err)
+	}
+	// The savepoint is released, but the outer student transaction has not
+	// committed yet. Keep compensation coverage until WithStudentTx finishes so
+	// an outer rollback/commit failure still refunds the non-transactional debit.
+	if charged && t.pendingCompensations != nil {
+		*t.pendingCompensations = append(*t.pendingCompensations, pendingCompensation{
+			ledger:    ledger,
+			request:   nonTxReq,
+			sessionID: sess.ID,
+		})
 	}
 	return nil
 }
 
-func compensateDebit(ctx context.Context, ledger economy.Ledger, debitReq economy.MutationRequest, sessionID string) {
+func compensateDebit(ctx context.Context, ledger economy.Ledger, debitReq economy.MutationRequest, sessionID string) error {
 	if ledger == nil {
-		return
+		return nil
 	}
-	_, _ = ledger.Apply(ctx, economy.MutationRequest{
+	refundCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	refundReq := economy.MutationRequest{
 		StudentID:      debitReq.StudentID,
 		Currency:       debitReq.Currency,
 		Delta:          -debitReq.Delta,
 		SourceType:     "BRAIN_GALAXY_ENTRY_REFUND",
 		SourceID:       debitReq.SourceID,
 		IdempotencyKey: fmt.Sprintf("brain-galaxy:entry-refund:%s:%s:%s", debitReq.StudentID, debitReq.SourceID, sessionID),
-	})
+	}
+	const maxAttempts = 3
+	var lastErr error
+attemptLoop:
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if _, err := ledger.Apply(refundCtx, refundReq); err == nil {
+			return nil
+		} else {
+			lastErr = err
+		}
+		if attempt == maxAttempts || refundCtx.Err() != nil {
+			break
+		}
+		timer := time.NewTimer(time.Duration(attempt) * 50 * time.Millisecond)
+		select {
+		case <-timer.C:
+		case <-refundCtx.Done():
+			timer.Stop()
+			break attemptLoop
+		}
+	}
+	slog.Error("brain galaxy entry debit refund failed",
+		"student_id", debitReq.StudentID,
+		"game_id", debitReq.SourceID,
+		"session_id", sessionID,
+		"attempts", maxAttempts,
+		"error", lastErr,
+	)
+	return fmt.Errorf("brain galaxy entry debit refund failed: %w", lastErr)
 }
 
 // --- In-memory store for fast unit tests ---
@@ -605,6 +700,14 @@ func (t *memStoreTx) SetHighScore(_ context.Context, studentID, gameID string, b
 	return nil
 }
 
+func (t *memStoreTx) GetLegacyHighScores(_ context.Context, _ string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
+
+func (t *memStoreTx) GetLegacyHighScore(_ context.Context, _, _ string) (int, error) {
+	return 0, nil
+}
+
 func (t *memStoreTx) DebitAndUnlock(ctx context.Context, ledger economy.Ledger, req economy.MutationRequest, needCharge bool, localDate, gameID string, sess gameSessionRow) error {
 	// Scope the non-transactional debit idempotency key to this session attempt
 	// so a retry after a compensating refund charges 1 AC cleanly.
@@ -622,7 +725,9 @@ func (t *memStoreTx) DebitAndUnlock(ctx context.Context, ledger economy.Ledger, 
 		err := t.m.failCommit
 		t.m.failCommit = nil
 		if charged {
-			compensateDebit(ctx, ledger, nonTxReq, sess.ID)
+			if refundErr := compensateDebit(ctx, ledger, nonTxReq, sess.ID); refundErr != nil {
+				return errors.Join(err, refundErr)
+			}
 		}
 		return err
 	}
