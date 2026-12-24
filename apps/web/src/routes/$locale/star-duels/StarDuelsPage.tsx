@@ -27,7 +27,18 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
 
   function showStartError(error: Error) {
     const status = error instanceof ApiError ? error.status : undefined;
-    setErrMsg(t(status === 429 ? "duels.noEnergy" : status === 422 ? "duels.classmateLimit" : "duels.startError"));
+    const detail = error instanceof ApiError ? error.detail : undefined;
+    setErrMsg(
+      t(
+        status === 429
+          ? "duels.noEnergy"
+          : status === 422 && detail === "no eligible opponent"
+            ? "duels.noOpponent"
+            : status === 422
+              ? "duels.classmateLimit"
+              : "duels.startError"
+      )
+    );
     void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
   }
 

@@ -17,7 +17,8 @@ type match struct {
 }
 
 // Check both roster and membership pointers. A stale pointer alone cannot
-// grant crew access. Never select a login, profile name or free-text buddy.
+// grant crew access. Never select a login or profile name; the non-writable
+// astro_buddy_name column is a curated Astro Buddy display label.
 func (s *Service) matches(ctx context.Context, q interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }, student string, grade int, mode, id string, now time.Time) ([]match, error) {

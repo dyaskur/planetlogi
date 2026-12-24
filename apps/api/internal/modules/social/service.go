@@ -1908,7 +1908,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		duel, left, err := h.svc.StartDuel(ctx, ident.ID, ident.Grade, ident.Timezone, locale, in.Body.Mode, in.Body.OpponentID)
 		if err != nil {
-			if errors.Is(err, errNoOpponent) || errors.Is(err, ErrClassmateLimit) {
+			if errors.Is(err, errNoOpponent) {
+				return nil, huma.Error422UnprocessableEntity("no eligible opponent")
+			}
+			if errors.Is(err, ErrClassmateLimit) {
 				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
 			if errors.Is(err, ErrNoEnergy) {
