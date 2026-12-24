@@ -941,7 +941,9 @@ test("sanitizeGalleryUrl accepts clean https URLs and rejects unsafe schemes or 
   assert.equal(sanitizeGalleryUrl("javascript:alert(1)"), null);
   assert.equal(sanitizeGalleryUrl("https://user:pass@shots.example.com"), null);
   assert.equal(sanitizeGalleryUrl("https://shots.example.com/?x=1"), null);
+  assert.equal(sanitizeGalleryUrl("https://shots.example.com/?"), null);
   assert.equal(sanitizeGalleryUrl("https://shots.example.com/#frag"), null);
+  assert.equal(sanitizeGalleryUrl("https://shots.example.com/#"), null);
   assert.equal(sanitizeGalleryUrl("https://shots.example.com/path with space"), null);
   assert.equal(sanitizeGalleryUrl(""), null);
 });

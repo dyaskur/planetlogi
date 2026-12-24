@@ -176,14 +176,35 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          printf '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=300\n' > shots/_headers
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache\n' > shots/_headers
           CF_BRANCH="shots-pr-${PR_NUMBER}"
+          OUT_FILE="$(mktemp)"
+          trap 'rm -f "$OUT_FILE"' EXIT
           pnpm dlx wrangler@3.90.0 pages deploy shots \
             --project-name="${RAW_PROJECT}" \
             --branch="${CF_BRANCH}" \
             --commit-hash="${HEAD_SHA}" \
-            --commit-message="Screenshot gallery PR #${PR_NUMBER}"
+            --commit-message="Screenshot gallery PR #${PR_NUMBER}" \
+            2>&1 | tee "$OUT_FILE"
+          if ! grep -Fq "Deployment complete!" "$OUT_FILE"; then
+            echo "::warning::Cloudflare Pages did not confirm deployment completion; keeping artifact-only report."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           GALLERY_URL="https://${CF_BRANCH}.${RAW_PROJECT}.pages.dev"
+          READY=false
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS --max-time 15 -H "Cache-Control: no-cache" "${GALLERY_URL}/" >/dev/null; then
+              READY=true
+              break
+            fi
+            sleep 3
+          done
+          if [[ "${READY}" != "true" ]]; then
+            echo "::warning::Published gallery URL ${GALLERY_URL} did not respond 200 after deploy; keeping artifact-only report."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           {
             echo "published=true"
             echo "gallery_url=${GALLERY_URL}"

@@ -27,7 +27,7 @@ export function sanitizeRunUrl(value) {
 export function sanitizeGalleryUrl(value) {
   if (typeof value !== "string") return null;
   const trimmed = value.trim().replace(/\/+$/, "");
-  if (!trimmed || /\s/.test(trimmed)) return null;
+  if (!trimmed || /\s/.test(trimmed) || /[?#]/.test(trimmed)) return null;
   let parsed;
   try {
     parsed = new URL(trimmed);
