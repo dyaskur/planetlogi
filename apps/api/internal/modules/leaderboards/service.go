@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
@@ -186,8 +187,8 @@ type Service struct {
 
 func NewService(ledger economy.Ledger) *Service {
 	s := &Service{
-		ledger:          ledger,
-		pilots:          seedPilots(120),
+		ledger: ledger,
+
 		bonusClaimed:    make(map[string]bool),
 		notifications:   make(map[string][]NotificationItem),
 		pendingCreators: make(map[string][]CreatorSubmission),
@@ -228,40 +229,6 @@ func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
 	return s
 }
 
-func seedPilots(count int) []LeaderboardEntry {
-	firstNames := []string{
-		"Maya", "Ethan", "Raka", "Siti", "Budi", "Aisha", "Nadia", "Lucas",
-		"Putri", "Ryan", "Hana", "Fajar", "Chloe", "Dimas", "Zara", "Kevin",
-	}
-	initials := []string{"K.", "L.", "S.", "R.", "P.", "N.", "W.", "T.", "D.", "C.", "M.", "B.", "Z.", "A."}
-	colors := []string{"#6366F1", "#22D3EE", "#10B981", "#FBBF24", "#F97316", "#EC4899", "#A855F7"}
-	schools := []string{"SCH-01", "SCH-02", "SCH-03"}
-	classes := []string{"CLS-1A", "CLS-1B", "CLS-2A"}
-
-	out := make([]LeaderboardEntry, 0, count)
-	for i := 0; i < count; i++ {
-		grade := (i % 6) + 1
-		fn := firstNames[i%len(firstNames)]
-		init := initials[(i/len(firstNames)+i)%len(initials)]
-		out = append(out, LeaderboardEntry{
-			StudentID:  fmt.Sprintf("pilot-%05d", i+1),
-			MaskedName: fn + " " + init,
-			Grade:      grade,
-			SchoolCode: schools[i%len(schools)],
-			ClassCode:  classes[i%len(classes)],
-			BuddyColor: colors[i%len(colors)],
-			Score:      int64(250 - (i*7)%230 + grade*10),
-		})
-	}
-	return out
-}
-
-func (s *Service) SeedPilotsForBenchmark(count int) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.pilots = seedPilots(count)
-}
-
 func (s *Service) SetClockForTest(fn func() time.Time) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -283,22 +250,12 @@ func (s *Service) ListChallenges(locale string) []ChallengeMeta {
 	}
 }
 
-func challengeMultiplier(code string) int64 {
-	switch strings.ToUpper(code) {
-	case "TOP_BRAIN":
-		return 3
-	case "CHAMPION_CLASS":
-		return 5
-	case "STAR_CREW":
-		return 2
-	case "SUPER_NOVA":
-		return 4
-	default:
-		return 1
-	}
+func (s *Service) GetBoard(studentID, displayName string, studentGrade int, challengeCode, scope string, filterGrade int, viewMode, locale string) LeaderboardBoard {
+	board, _ := s.getBoard(context.Background(), studentID, studentGrade, challengeCode, scope, filterGrade, viewMode, locale)
+	return board
 }
 
-func (s *Service) GetBoard(studentID, displayName string, studentGrade int, challengeCode, scope string, filterGrade int, viewMode, locale string) LeaderboardBoard {
+func (s *Service) getBoard(ctx context.Context, studentID string, studentGrade int, challengeCode, scope string, filterGrade int, viewMode, locale string) (LeaderboardBoard, error) {
 	s.mu.Lock()
 	pilotsCopy := make([]LeaderboardEntry, len(s.pilots))
 	copy(pilotsCopy, s.pilots)
@@ -323,39 +280,21 @@ func (s *Service) GetBoard(studentID, displayName string, studentGrade int, chal
 		viewMode = "TOP50"
 	}
 
-	mult := challengeMultiplier(meta.Code)
-	currentMask := maskName(displayName)
-	if studentGrade < 1 || studentGrade > 6 {
-		studentGrade = 1
-	}
-	filtered := make([]LeaderboardEntry, 0, len(pilotsCopy)+1)
+	filtered := make([]LeaderboardEntry, 0)
 	if filterGrade == 0 || filterGrade == studentGrade {
-		filtered = append(filtered, LeaderboardEntry{
-			StudentID:  studentID,
-			MaskedName: currentMask,
-			Grade:      studentGrade,
-			SchoolCode: "SCH-01",
-			ClassCode:  "CLS-1A",
-			BuddyColor: "#6366F1",
-			Score:      92 * mult,
-			IsCurrent:  true,
-		})
-	}
-	for _, p := range pilotsCopy {
-		if filterGrade >= 1 && filterGrade <= 6 && p.Grade != filterGrade {
-			continue
+		if s.pool != nil {
+			var err error
+			filtered, err = s.results(ctx, studentID, studentGrade, meta.Code, scope, now)
+			if err != nil {
+				return LeaderboardBoard{}, err
+			}
+		} else {
+			for _, p := range pilotsCopy {
+				if p.Grade == studentGrade {
+					filtered = append(filtered, p)
+				}
+			}
 		}
-		if scope == "SCHOOL" && p.SchoolCode != "SCH-01" {
-			continue
-		}
-		if scope == "CLASS" && (p.SchoolCode != "SCH-01" || p.ClassCode != "CLS-1A") {
-			continue
-		}
-		p.Score = p.Score * mult
-		if meta.Code == "ORBIT_STREAK" {
-			p.Score = (p.Score % 45) + 1
-		}
-		filtered = append(filtered, p)
 	}
 
 	sort.Slice(filtered, func(i, j int) bool {
@@ -396,12 +335,6 @@ func (s *Service) GetBoard(studentID, displayName string, studentGrade int, chal
 	nextRefresh := int(RefreshIntervalSec - secInBucket)
 	refreshedAt := now.Add(-time.Duration(secInBucket) * time.Second).Truncate(time.Second)
 
-	hall := []HallOfFameEntry{
-		{Season: "2026-Q3", Challenge: meta.Title, WinnerName: "Maya K.", Grade: 4, Score: 1480},
-		{Season: "2026-Q2", Challenge: meta.Title, WinnerName: "Dimas A.", Grade: 6, Score: 1395},
-		{Season: "2026-Q1", Challenge: meta.Title, WinnerName: "Chloe Z.", Grade: 5, Score: 1320},
-	}
-
 	currentRank := 0
 	if currentIdx >= 0 {
 		currentRank = currentIdx + 1
@@ -417,20 +350,39 @@ func (s *Service) GetBoard(studentID, displayName string, studentGrade int, chal
 		RefreshedAt:    refreshedAt,
 		NextRefreshSec: nextRefresh,
 		Entries:        entries,
-		HallOfFame:     hall,
+		HallOfFame:     []HallOfFameEntry{},
+	}, nil
+}
+
+func nameInitial(token string) string {
+	for _, r := range strings.TrimSpace(token) {
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			return strings.ToUpper(string(r))
+		}
 	}
+	return ""
 }
 
 func maskName(full string) string {
-	parts := strings.Fields(strings.TrimSpace(full))
+	parts := strings.Fields(full)
 	if len(parts) == 0 {
 		return "Pilot P."
 	}
-	if len(parts) == 1 {
-		return parts[0] + " P."
+	first := nameInitial(parts[0])
+	if first == "" {
+		return "Pilot P."
 	}
-	last := parts[len(parts)-1]
-	return parts[0] + " " + strings.ToUpper(last[:1]) + "."
+	if len(parts) == 1 {
+		return first + ". P."
+	}
+	last := nameInitial(parts[len(parts)-1])
+	if last == "" {
+		last = "P"
+	}
+	if strings.ContainsAny(parts[0], "@") {
+		return first + ". " + last + "."
+	}
+	return parts[0] + " " + last + "."
 }
 
 // durableBonusClaimed reads the student's durable daily-gift claim record
@@ -953,7 +905,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		board := h.svc.GetBoard(ident.ID, ident.DisplayName, ident.Grade, in.Challenge, in.Scope, in.FilterGrade, in.ViewMode, locale)
+		board, err := h.svc.getBoard(ctx, ident.ID, ident.Grade, in.Challenge, in.Scope, in.FilterGrade, in.ViewMode, locale)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("leaderboard unavailable")
+		}
 		return &struct{ Body LeaderboardBoard }{Body: board}, nil
 	})
 

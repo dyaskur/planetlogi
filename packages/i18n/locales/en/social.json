@@ -6,6 +6,7 @@
     "lobbyError": "We couldn’t load your duels.",
     "retry": "Try again",
     "classmateLimit": "You already challenged this classmate today. Choose another pilot.",
+    "noOpponent": "No eligible pilot is available for this mode right now. Try another mode.",
     "startError": "We couldn’t start this duel. Check your active duels and try again.",
     "scoreUnavailable": "Score unavailable",
     "loading": "Loading duels…",

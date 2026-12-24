@@ -6,6 +6,7 @@
     "lobbyError": "Daftar duel belum bisa dimuat.",
     "retry": "Coba lagi",
     "classmateLimit": "Kamu sudah menantang teman ini hari ini. Pilih pilot lain.",
+    "noOpponent": "Belum ada pilot yang memenuhi syarat untuk mode ini. Coba mode lain.",
     "startError": "Duel belum bisa dimulai. Periksa duel aktifmu dan coba lagi.",
     "scoreUnavailable": "Skor tidak tersedia",
     "loading": "Memuat duel…",

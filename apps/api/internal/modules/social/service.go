@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
@@ -47,8 +49,10 @@ var (
 	// the completion was not recorded; the client can safely retry.
 	ErrRewardPending = errors.New("star duel reward could not be recorded; try again")
 
-	errDuelAlreadyCompleted = errors.New("duel already completed")
-	errIncomingExists       = errors.New("active or completed incoming duel already exists")
+	errDuelAlreadyCompleted  = errors.New("duel already completed")
+	errIncomingExists        = errors.New("active or completed incoming duel already exists")
+	errCrewCodeTaken         = errors.New("crew code already assigned")
+	errCrewMembershipChanged = errors.New("crew membership changed during update")
 )
 
 type duelTx interface {
@@ -287,6 +291,8 @@ func NewService(ledger economy.Ledger) *Service {
 func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
 	s := NewService(ledger)
 	s.pool = pool
+	clear(s.crewsByCode)
+	s.peers = nil
 	s.store = state.NewPGStore(pool)
 	s.duelStore = &pgDuelStore{store: s.store}
 	return s
@@ -410,6 +416,7 @@ func outcomeFromSourceType(sourceType string) (string, bool) {
 
 func clonePersistedDuel(p persistedDuel) persistedDuel {
 	out := p
+	out.Record = sanitizeDuelRecord(out.Record)
 	if p.Templates != nil {
 		out.Templates = append([]string(nil), p.Templates...)
 	}
@@ -485,7 +492,10 @@ func (s *Service) hydrateCrew(ctx context.Context, studentID string) error {
 	if err != nil {
 		return err
 	}
-	if !found || m.Code == "" {
+	if found && m.Code == "" {
+		return errors.New("invalid crew membership")
+	}
+	if !found {
 		delete(s.studentCrew, studentID)
 		s.crewLoaded[studentID] = true
 		return nil
@@ -494,11 +504,10 @@ func (s *Service) hydrateCrew(ctx context.Context, studentID string) error {
 	if err != nil {
 		return err
 	}
-	if rosterFound {
-		s.studentCrew[studentID] = m.Code
-	} else {
-		delete(s.studentCrew, studentID)
+	if !rosterFound {
+		return ErrCrewNotFound
 	}
+	s.studentCrew[studentID] = m.Code
 	s.crewLoaded[studentID] = true
 	return nil
 }
@@ -512,7 +521,11 @@ func (s *Service) loadCrewDoc(ctx context.Context, code string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if !found || doc.Code == "" {
+	if found && doc.Code != code {
+		return false, errors.New("invalid crew roster")
+	}
+	if !found {
+		delete(s.crewsByCode, code)
 		return false, nil
 	}
 	s.crewsByCode[code] = &crewInternal{code: doc.Code, name: doc.Name, members: doc.Members}
@@ -576,7 +589,7 @@ func (s *Service) pickOpponent(grade int, mode, opponentID string) OpponentProfi
 }
 
 func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) persistedDuel {
-	opp := s.pickOpponent(grade, "CLASSMATE", "")
+	opp := sanitizeOpponentProfile(s.pickOpponent(grade, "CLASSMATE", ""))
 	seq := s.nextSeq()
 	id := newDuelID()
 	templates := templatesForGrade(grade)
@@ -606,8 +619,8 @@ func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) per
 	}
 }
 
-func (s *Service) buildOutgoingDuel(grade int, mode, opponentID, locale string, now time.Time) persistedDuel {
-	opp := s.pickOpponent(grade, mode, opponentID)
+func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Time, opp OpponentProfile, oppScore int) persistedDuel {
+	opp = sanitizeOpponentProfile(opp)
 	seq := s.nextSeq()
 	id := newDuelID()
 	templates := templatesForGrade(grade)
@@ -619,7 +632,9 @@ func (s *Service) buildOutgoingDuel(grade int, mode, opponentID, locale string, 
 			qs = append(qs, prob.Question)
 		}
 	}
-	oppScore := 2 + (seq % 3)
+	if s.pool == nil {
+		oppScore = 2 + (seq % 3)
+	}
 	rec := DuelRecord{
 		ID:            id,
 		Mode:          mode,
@@ -644,7 +659,7 @@ func (s *Service) ensureIncomingLocked(studentID string, grade int, locale strin
 			return
 		}
 	}
-	opp := s.pickOpponentLocked(grade, "CLASSMATE", "")
+	opp := sanitizeOpponentProfile(s.pickOpponentLocked(grade, "CLASSMATE", ""))
 	s.seq++
 	id := newDuelID()
 	templates := templatesForGrade(grade)
@@ -767,7 +782,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 	opps := make([]OpponentProfile, 0)
 	for _, p := range s.peers {
 		if p.Grade == grade {
-			opps = append(opps, p)
+			opps = append(opps, sanitizeOpponentProfile(p))
 		}
 	}
 	s.mu.Unlock()
@@ -776,7 +791,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 	incoming := make([]DuelRecord, 0)
 	history := make([]DuelRecord, 0)
 	for _, p := range records {
-		summary := p.Record
+		summary := sanitizeDuelRecord(p.Record)
 		if summary.Status == "IN_PROGRESS" && (p.PendingGrade != nil || !isDuelExpiredRecord(summary, now)) {
 			summary.RewardPending = p.PendingGrade != nil
 			summary.Questions = duelQuestions(p, locale)
@@ -785,7 +800,7 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 		}
 		summary.Questions = nil
 		if summary.Direction == "INCOMING" && summary.Status == "PENDING" {
-			if !isDuelExpiredRecord(summary, now) {
+			if !isDuelExpiredRecord(summary, now) && !(s.pool != nil && isLegacySyntheticOpponent(summary.Opponent.ID)) {
 				incoming = append(incoming, summary)
 			}
 		} else if summary.Status == "COMPLETED" {
@@ -837,15 +852,23 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 		if err != nil {
 			return DuelLobby{}, err
 		}
-		if !hasActiveOrCompletedIncoming(doc.Duels, now) {
-			candidate := s.buildIncomingDuel(grade, locale, now)
+		var candidate persistedDuel
+		if s.pool != nil {
+			candidate, err = s.incomingRound(ctx, studentID, grade, now, doc.Duels)
+			if err != nil {
+				return DuelLobby{}, err
+			}
+		} else if !hasActiveOrCompletedIncoming(doc.Duels, now) {
+			candidate = s.buildIncomingDuel(grade, locale, now)
+		}
+		if candidate.ID != "" && findDuelIndex(doc.Duels, candidate.ID) < 0 {
 
 			err := s.duelStore.SaveMerged(ctx, studentID, duelsStateModule, func(current []byte) (any, error) {
 				cur, err := unmarshalDuelsDoc(current)
 				if err != nil {
 					return nil, err
 				}
-				if hasActiveOrCompletedIncoming(cur.Duels, now) {
+				if findDuelIndex(cur.Duels, candidate.ID) >= 0 || (s.pool == nil && hasActiveOrCompletedIncoming(cur.Duels, now)) {
 					return nil, errIncomingExists
 				}
 				cur.Duels = append([]persistedDuel{candidate}, cur.Duels...)
@@ -860,7 +883,17 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 				return DuelLobby{}, err
 			}
 		}
-		return s.buildLobbyFromRecords(localDate, used, grade, locale, now, doc.Duels), nil
+		lobby := s.buildLobbyFromRecords(localDate, used, grade, locale, now, doc.Duels)
+		if s.pool != nil {
+			peers, err := s.matches(ctx, s.pool, studentID, grade, "", "", now)
+			if err != nil {
+				return DuelLobby{}, err
+			}
+			for _, m := range peers {
+				lobby.Opponents = append(lobby.Opponents, m.profile)
+			}
+		}
+		return lobby, nil
 	}
 
 	s.mu.Lock()
@@ -883,7 +916,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 	localDate := timewindow.LocalDateString(now, tz)
 
 	if s.duelStore != nil {
-		candidate := s.buildOutgoingDuel(grade, mode, opponentID, locale, now)
+		var candidate persistedDuel
 		var energyLeft int
 		// Lock order invariant: always lock duelsStateModule FIRST, then
 		// duelEnergyModule(localDate) SECOND to prevent AB-BA deadlocks.
@@ -893,6 +926,21 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 				if err != nil {
 					return nil, err
 				}
+				var opponent OpponentProfile
+				score := 0
+				if s.pool != nil {
+					peers, err := s.matches(ctx, tx.RawTx(), studentID, grade, mode, opponentID, now)
+					if err != nil {
+						return nil, err
+					}
+					if len(peers) == 0 {
+						return nil, errNoOpponent
+					}
+					opponent, score = peers[0].profile, peers[0].score
+				} else {
+					opponent = s.pickOpponent(grade, mode, opponentID)
+				}
+				candidate = s.buildOutgoingDuel(grade, mode, locale, now, opponent, score)
 				if alreadyChallenged(doc.Duels, candidate.Record.Opponent, localDate, tz) {
 					return nil, ErrClassmateLimit
 				}
@@ -917,7 +965,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 		}); err != nil {
 			return DuelRecord{}, 0, err
 		}
-		return candidate.Record, energyLeft, nil
+		return sanitizeDuelRecord(candidate.Record), energyLeft, nil
 	}
 
 	s.mu.Lock()
@@ -926,7 +974,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 	if s.energyUsed[key] >= DailyEnergyMax {
 		return DuelRecord{}, 0, ErrNoEnergy
 	}
-	opp := s.pickOpponentLocked(grade, mode, opponentID)
+	opp := sanitizeOpponentProfile(s.pickOpponentLocked(grade, mode, opponentID))
 	if alreadyChallenged(s.memoryRecordsLocked(studentID), opp, localDate, tz) {
 		return DuelRecord{}, 0, ErrClassmateLimit
 	}
@@ -993,6 +1041,19 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 				if isDuelExpiredRecord(d.Record, now) {
 					return nil, ErrDuelNotFound
 				}
+				if s.pool != nil {
+					if d.Record.Opponent.ID == "" {
+						return nil, ErrDuelNotFound
+					}
+					peers, err := s.matches(ctx, tx.RawTx(), studentID, d.Record.Opponent.Grade, d.Record.Mode, d.Record.Opponent.ID, now)
+					if err != nil {
+						return nil, err
+					}
+					if len(peers) == 0 {
+						return nil, ErrDuelNotFound
+					}
+					d.Record.Opponent = peers[0].profile
+				}
 				if alreadyChallenged(doc.Duels, d.Record.Opponent, localDate, tz) {
 					return nil, ErrClassmateLimit
 				}
@@ -1020,7 +1081,7 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 		}); err != nil {
 			return DuelRecord{}, err
 		}
-		out := accepted.Record
+		out := sanitizeDuelRecord(accepted.Record)
 		out.Questions = duelQuestions(accepted, locale)
 		return out, nil
 	}
@@ -1059,7 +1120,7 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 			qs = append(qs, prob.Question)
 		}
 	}
-	out := d.record
+	out := sanitizeDuelRecord(d.record)
 	out.Questions = qs
 	return out, nil
 }
@@ -1081,7 +1142,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return DuelRecord{}, ErrDuelNotFound
 	}
 	if d.record.Status == "COMPLETED" {
-		rec := d.record
+		rec := sanitizeDuelRecord(d.record)
 		rec.Questions = nil
 		s.mu.Unlock()
 		return rec, nil
@@ -1136,7 +1197,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return DuelRecord{}, ErrDuelNotFound
 	}
 	if d.record.Status == "COMPLETED" {
-		rec := d.record
+		rec := sanitizeDuelRecord(d.record)
 		rec.Questions = nil
 		return rec, nil
 	}
@@ -1151,7 +1212,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 	d.record.Status = "COMPLETED"
 	d.record.CompletedAt = &completedAt
 	d.pendingGrade = nil
-	out := d.record
+	out := sanitizeDuelRecord(d.record)
 	out.Questions = nil
 	return out, nil
 }
@@ -1356,51 +1417,47 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 	return out, nil
 }
 
-// crewCodeAvailable reports whether a 9-digit code is unused in memory and in
-// the durable crew roster (so restarts cannot hand out a code again).
-// Caller must hold s.mu.
-func (s *Service) crewCodeAvailable(ctx context.Context, code string) (bool, error) {
-	if _, exists := s.crewsByCode[code]; exists {
-		return false, nil
-	}
-	if s.store != nil {
-		found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+code, &crewStateDoc{})
-		if err != nil {
-			return false, err
+func (s *Service) nextCrewCodeCandidate(attempt int) string {
+	if attempt < 100 {
+		if n, err := rand.Int(rand.Reader, big.NewInt(900000000)); err == nil {
+			return fmt.Sprintf("%09d", 100000000+n.Int64())
 		}
-		if found {
+	}
+	s.seq++
+	return fmt.Sprintf("%09d", 100000000+(s.seq%900000000))
+}
+
+// reserveCrewCode atomically claims an unused code for a standalone reservation.
+// Creation reserves inside its own roster transaction through moveCrewLocked.
+func (s *Service) reserveCrewCode(ctx context.Context, code string) (bool, error) {
+	if s.pool == nil {
+		if _, exists := s.crewsByCode[code]; exists {
 			return false, nil
 		}
+		return true, nil
 	}
-	return true, nil
+	tag, err := s.pool.Exec(ctx, `
+ INSERT INTO shared_state (scope,key,payload,updated_at)
+ VALUES ($1,$2,'{}'::jsonb,NOW())
+ ON CONFLICT (scope,key) DO NOTHING`, crewScope, crewKeyPrefix+code)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 func (s *Service) generateUniqueCrewCode(ctx context.Context) (string, error) {
-	for attempt := 0; attempt < 100; attempt++ {
-		n, err := rand.Int(rand.Reader, big.NewInt(900000000))
+	for attempt := 0; attempt < 200; attempt++ {
+		code := s.nextCrewCodeCandidate(attempt)
+		ok, err := s.reserveCrewCode(ctx, code)
 		if err != nil {
-			s.seq++
-			code := fmt.Sprintf("%09d", 100000000+s.seq)
-			ok, checkErr := s.crewCodeAvailable(ctx, code)
-			if checkErr != nil {
-				return "", checkErr
-			}
-			if ok {
-				return code, nil
-			}
-			continue
-		}
-		code := fmt.Sprintf("%09d", 100000000+n.Int64())
-		ok, checkErr := s.crewCodeAvailable(ctx, code)
-		if checkErr != nil {
-			return "", checkErr
+			return "", err
 		}
 		if ok {
 			return code, nil
 		}
 	}
-	s.seq++
-	return fmt.Sprintf("%09d", 999000000+s.seq), nil
+	return "", errors.New("crew codes exhausted")
 }
 
 func formatCrewCode(code string) string {
@@ -1410,23 +1467,82 @@ func formatCrewCode(code string) string {
 	return code[0:3] + "-" + code[3:6] + "-" + code[6:9]
 }
 
+func nameInitial(token string) string {
+	for _, r := range strings.TrimSpace(token) {
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			return strings.ToUpper(string(r))
+		}
+	}
+	return ""
+}
+
+// The legacy suffix "P." may follow a complete mononym. Reduce it to
+// initials too. Applying this to an existing initials alias is idempotent.
 func maskDisplayName(name string) string {
-	parts := strings.Fields(strings.TrimSpace(name))
-	if len(parts) == 0 {
-		return "Pilot P."
+	parts := strings.Fields(name)
+	first := "P"
+	if len(parts) > 0 {
+		if initial := nameInitial(parts[0]); initial != "" {
+			first = initial
+		}
 	}
-	if len(parts) == 1 {
-		return parts[0] + " P."
+	last := "P"
+	if len(parts) > 1 {
+		if initial := nameInitial(parts[len(parts)-1]); initial != "" {
+			last = initial
+		}
 	}
-	last := parts[len(parts)-1]
-	initial := []rune(last)[0]
-	return parts[0] + " " + strings.ToUpper(string(initial)) + "."
+	return first + ". " + last + "."
+}
+
+func maskRoster(members []CrewMember) {
+	for i := range members {
+		members[i].MaskedName = maskDisplayName(members[i].MaskedName)
+	}
+}
+
+// astro_buddy_name embeds the student's raw first name after its adjective.
+// Keep only an allowlisted adjective and pair it with the already-masked
+// initials so peer-facing BuddyName never carries a raw name token.
+func safeBuddyName(raw, maskedName string) string {
+	if maskedName == "" {
+		maskedName = "P. P."
+	}
+	adjective := "Starry"
+	if fields := strings.Fields(raw); len(fields) > 0 {
+		for _, allowed := range customization.CosmicAdjectives {
+			if strings.EqualFold(fields[0], allowed) {
+				adjective = allowed
+				break
+			}
+		}
+	}
+	return adjective + " " + maskedName
+}
+
+func sanitizeOpponentProfile(p OpponentProfile) OpponentProfile {
+	if p.MaskedName == "" && p.BuddyName == "" {
+		return p
+	}
+	p.MaskedName = maskDisplayName(p.MaskedName)
+	p.BuddyName = safeBuddyName(p.BuddyName, p.MaskedName)
+	return p
+}
+
+func sanitizeDuelRecord(rec DuelRecord) DuelRecord {
+	rec.Opponent = sanitizeOpponentProfile(rec.Opponent)
+	return rec
+}
+
+func isLegacySyntheticOpponent(id string) bool {
+	return id == "" || strings.HasPrefix(id, "peer-") || !reqguard.IsUUID(id)
 }
 
 func buildCrewView(c *crewInternal) StarCrewView {
 	var total int64
 	members := make([]CrewMember, len(c.members))
 	copy(members, c.members)
+	maskRoster(members)
 	for _, m := range members {
 		total += m.WeeklySP
 	}
@@ -1451,45 +1567,81 @@ func (s *Service) GetOrCreateCrew(ctx context.Context, studentID, displayName st
 func (s *Service) GetOrCreateCrewE(ctx context.Context, studentID, displayName string, grade int) (StarCrewView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.hydrateCrew(ctx, studentID); err != nil {
-		return StarCrewView{}, err
-	}
-	if code, ok := s.studentCrew[studentID]; ok {
-		if crew, exists := s.crewsByCode[code]; exists {
-			return buildCrewView(crew), nil
+	for attempt := 0; attempt < 3; attempt++ {
+		if err := s.hydrateCrew(ctx, studentID); err != nil {
+			return StarCrewView{}, err
 		}
+		if code, ok := s.studentCrew[studentID]; ok {
+			crew, exists := s.crewsByCode[code]
+			if !exists {
+				return StarCrewView{}, ErrCrewNotFound
+			}
+			for _, m := range crew.members {
+				if m.StudentID == studentID {
+					return buildCrewView(crew), nil
+				}
+			}
+			return StarCrewView{}, ErrCrewNotFound
+		}
+		view, err := s.createPersonalCrewLocked(ctx, studentID, displayName, grade)
+		if errors.Is(err, errCrewMembershipChanged) {
+			continue
+		}
+		return view, err
 	}
-	return s.createPersonalCrewLocked(ctx, studentID, displayName, grade)
+	return StarCrewView{}, errCrewMembershipChanged
 }
 
 func (s *Service) createPersonalCrewLocked(ctx context.Context, studentID, displayName string, grade int) (StarCrewView, error) {
 	if grade < 1 || grade > 6 {
 		grade = 1
 	}
-	code, err := s.generateUniqueCrewCode(ctx)
-	if err != nil {
-		return StarCrewView{}, err
-	}
-	crew := &crewInternal{
-		code: code,
-		name: "Star Crew #" + code[0:3],
-		members: []CrewMember{
-			{
-				StudentID:  studentID,
-				MaskedName: maskDisplayName(displayName),
-				Grade:      grade,
-				BuddyColor: "#6366F1",
-				WeeklySP:   35,
-				IsLeader:   true,
+	if s.store == nil {
+		code, err := s.generateUniqueCrewCode(ctx)
+		if err != nil {
+			return StarCrewView{}, err
+		}
+		crew := &crewInternal{
+			code: code,
+			name: "Star Crew #" + code[0:3],
+			members: []CrewMember{
+				{
+					StudentID:  studentID,
+					MaskedName: maskDisplayName(displayName),
+					Grade:      grade,
+					BuddyColor: "#6366F1",
+					WeeklySP:   35,
+					IsLeader:   true,
+				},
 			},
-		},
+		}
+		s.crewsByCode[code] = crew
+		s.studentCrew[studentID] = code
+		return buildCrewView(crew), nil
 	}
-	if s.store != nil {
-		return s.moveCrewLocked(ctx, studentID, crew, crew.members[0], true)
+	for attempt := 0; attempt < 200; attempt++ {
+		code := s.nextCrewCodeCandidate(attempt)
+		crew := &crewInternal{
+			code: code,
+			name: "Star Crew #" + code[0:3],
+			members: []CrewMember{
+				{
+					StudentID:  studentID,
+					MaskedName: maskDisplayName(displayName),
+					Grade:      grade,
+					BuddyColor: "#6366F1",
+					WeeklySP:   35,
+					IsLeader:   true,
+				},
+			},
+		}
+		view, err := s.moveCrewLocked(ctx, studentID, crew, crew.members[0], true)
+		if errors.Is(err, errCrewCodeTaken) {
+			continue
+		}
+		return view, err
 	}
-	s.crewsByCode[code] = crew
-	s.studentCrew[studentID] = code
-	return buildCrewView(crew), nil
+	return StarCrewView{}, errors.New("crew codes exhausted")
 }
 
 func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, grade int, rawCode string) (StarCrewView, error) {
@@ -1517,7 +1669,7 @@ func (s *Service) JoinCrew(ctx context.Context, studentID, displayName string, g
 		return StarCrewView{}, ErrCrewNotFound
 	}
 	for _, m := range target.members {
-		if m.StudentID == studentID {
+		if m.StudentID == studentID && s.studentCrew[studentID] == clean {
 			return buildCrewView(target), ErrAlreadyInCrew
 		}
 	}
@@ -1562,16 +1714,8 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 	// can never leave a student stuck in ErrAlreadyInCrew on retry.
 	observed := s.studentCrew[studentID]
 	oldCode := ""
-	var oldBase crewStateDoc
-	if observed != "" && observed != clean {
+	if observed != clean {
 		oldCode = observed
-		if oldCrew, exists := s.crewsByCode[oldCode]; exists && oldCrew != nil {
-			oldBase = crewStateDoc{
-				Code:    oldCrew.code,
-				Name:    oldCrew.name,
-				Members: append([]CrewMember(nil), oldCrew.members...),
-			}
-		}
 	}
 	targetBase := crewStateDoc{
 		Code:    target.code,
@@ -1583,16 +1727,32 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 	var committedOld *crewStateDoc
 
 	addTarget := func(tx pgx.Tx) error {
+		if creating {
+			maskRoster(targetBase.Members)
+			raw, err := json.Marshal(targetBase)
+			if err != nil {
+				return err
+			}
+			tag, err := tx.Exec(ctx, `
+ INSERT INTO shared_state (scope,key,payload,updated_at)
+ VALUES ($1,$2,$3::jsonb,NOW())
+ ON CONFLICT (scope,key) DO NOTHING`, crewScope, crewKeyPrefix+clean, raw)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				return errCrewCodeTaken
+			}
+			committedTarget = targetBase
+			return nil
+		}
 		return s.store.SaveSharedMergedTx(ctx, tx, crewScope, crewKeyPrefix+clean, func(current []byte) (any, error) {
 			var doc crewStateDoc
 			if err := json.Unmarshal(current, &doc); err != nil {
 				return nil, err
 			}
-			if creating && doc.Code != "" {
-				return nil, errors.New("crew code already assigned")
-			}
-			if doc.Code == "" {
-				doc = targetBase
+			if doc.Code != clean {
+				return nil, ErrCrewNotFound
 			}
 			present := false
 			for _, m := range doc.Members {
@@ -1604,6 +1764,7 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 			if !present {
 				doc.Members = append(doc.Members, member)
 			}
+			maskRoster(doc.Members)
 			committedTarget = doc
 			return doc, nil
 		})
@@ -1617,8 +1778,8 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 			if err := json.Unmarshal(current, &doc); err != nil {
 				return nil, err
 			}
-			if doc.Code == "" {
-				doc = oldBase
+			if doc.Code != oldCode {
+				return nil, ErrCrewNotFound
 			}
 			filtered := make([]CrewMember, 0, len(doc.Members))
 			for _, m := range doc.Members {
@@ -1626,6 +1787,7 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 					filtered = append(filtered, m)
 				}
 			}
+			maskRoster(filtered)
 			doc.Members = filtered
 			cp := doc
 			committedOld = &cp
@@ -1657,7 +1819,7 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 				return nil, err
 			}
 			if current.Code != observed {
-				return nil, errors.New("crew membership changed during update")
+				return nil, errCrewMembershipChanged
 			}
 			return crewMembershipDoc{Code: clean}, nil
 		})
@@ -1786,6 +1948,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		duel, left, err := h.svc.StartDuel(ctx, ident.ID, ident.Grade, ident.Timezone, locale, in.Body.Mode, in.Body.OpponentID)
 		if err != nil {
+			if errors.Is(err, errNoOpponent) {
+				return nil, huma.Error422UnprocessableEntity("no eligible opponent")
+			}
 			if errors.Is(err, ErrClassmateLimit) {
 				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
