@@ -5,9 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -19,41 +19,82 @@ import (
 )
 
 func TestAstroBuddyShowcaseAndBadgeRecovery(t *testing.T) {
+	ctx := context.Background()
 	ledger := economy.NewMemoryLedger(economy.Wallet{StudentID: "stu-1", AstroCoins: 20, PilotLevel: 1})
 	svc := NewService(ledger)
 	svc.SetClockForTest(func() time.Time { return time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC) })
 
-	// Showcase filters out 0-SP entries and sorts descending
-	entries := svc.GetShowcase(context.Background(), 1)
-	if len(entries) != 3 {
-		t.Fatalf("expected 3 grade-1 showcase entries (>0 SP), got %d: %+v", len(entries), entries)
-	}
-	for i, e := range entries {
-		if e.StarPoints < 1 {
-			t.Fatalf("showcase must hide students with 0 SP: %+v", e)
-		}
-		if i > 0 && entries[i-1].StarPoints < e.StarPoints {
-			t.Fatalf("showcase not sorted descending: %+v", entries)
-		}
+	// Showcase starts empty with zero hardcoded demo entries
+	if empty, err := svc.GetShowcase(ctx, 1); err != nil || len(empty) != 0 {
+		t.Fatalf("expected empty showcase initially, err=%v entries=%+v", err, empty)
 	}
 
-	// Safe 2-part name prevents arbitrary free text
-	saved, err := svc.SaveBuddy(context.Background(), "stu-1", "Raka", AstroBuddyConfig{Adjective: "BadFreeText", BodyShape: "star", ColorHex: "#22D3EE"})
+	// Register student profiles (stu-zero has 0 SP and must stay hidden; stu-g2 is Grade 2)
+	svc.SetStudentShowcaseProfile("stu-1", "Raka", "Raka Santoso", 1, 29)
+	svc.SetStudentShowcaseProfile("stu-2", "Maya", "Maya K.", 1, 68)
+	svc.SetStudentShowcaseProfile("stu-zero", "Zero", "Zero S.", 1, 0)
+	svc.SetStudentShowcaseProfile("stu-g2", "Siti", "siti@school.id", 2, 44)
+
+	// Safe 2-part name and allowlist prevent arbitrary free text or invalid colors/shapes
+	saved, err := svc.SaveBuddy(ctx, "stu-1", "Raka", AstroBuddyConfig{
+		Adjective:    "BadFreeText",
+		BodyShape:    "star",
+		ColorHex:     "#22d3ee",
+		HornsStyle:   "invalid",
+		EyesStyle:    "starry",
+		MouthStyle:   "smile",
+		FullName:     "Hacked Free Text Name",
+		AvatarPackID: "bad_pack",
+		AvatarItemID: "bad_item",
+	})
 	if err != nil {
 		t.Fatalf("SaveBuddy: %v", err)
 	}
-	if saved.FullName != "Starry Raka" {
-		t.Fatalf("expected fallback safe name 'Starry Raka', got %q", saved.FullName)
+	if saved.FullName != "Starry Raka" || saved.ColorHex != "#22D3EE" || saved.HornsStyle != "antennae" || saved.AvatarPackID != "space_pets" || saved.AvatarItemID != "astro_fox" {
+		t.Fatalf("unexpected sanitized buddy: %+v", saved)
+	}
+	if _, err := svc.SaveBuddy(ctx, "stu-2", "Maya", AstroBuddyConfig{Adjective: "Cosmic", BodyShape: "round", ColorHex: "#FBBF24", HornsStyle: "halo"}); err != nil {
+		t.Fatalf("SaveBuddy stu-2: %v", err)
+	}
+	if _, err := svc.SaveBuddy(ctx, "stu-zero", "Zero", AstroBuddyConfig{Adjective: "Turbo", BodyShape: "cube", ColorHex: "#10B981"}); err != nil {
+		t.Fatalf("SaveBuddy stu-zero: %v", err)
+	}
+	if _, err := svc.SaveBuddy(ctx, "stu-g2", "Siti", AstroBuddyConfig{Adjective: "Nova", BodyShape: "pear", ColorHex: "#EC4899"}); err != nil {
+		t.Fatalf("SaveBuddy stu-g2: %v", err)
+	}
+
+	// Grade 1 showcase returns real saved buddies with >=1 SP, sorted descending, masked names only
+	entries, err := svc.GetShowcase(ctx, 1)
+	if err != nil {
+		t.Fatalf("GetShowcase(1): %v", err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("expected 2 grade-1 showcase entries (>0 SP), got %d: %+v", len(entries), entries)
+	}
+	if entries[0].Rank != 1 || entries[0].MaskedName != "Maya K." || entries[0].StarPoints != 68 || entries[0].Buddy.FullName != "Cosmic Maya" {
+		t.Fatalf("unexpected rank 1 entry: %+v", entries[0])
+	}
+	if entries[1].Rank != 2 || entries[1].MaskedName != "Raka S." || entries[1].StarPoints != 29 || entries[1].Buddy.FullName != "Starry Raka" {
+		t.Fatalf("unexpected rank 2 entry: %+v", entries[1])
+	}
+	// Grade 2 email masked_display_name is never leaked
+	g2, err := svc.GetShowcase(ctx, 2)
+	if err != nil || len(g2) != 1 || g2[0].MaskedName != "Siti P." || strings.Contains(g2[0].MaskedName, "@") {
+		t.Fatalf("unexpected grade-2 showcase entry: err=%v entries=%+v", err, g2)
+	}
+	// Out-of-range grade returns empty list cleanly
+	if bad, err := svc.GetShowcase(ctx, 99); err != nil || len(bad) != 0 {
+		t.Fatalf("expected empty list for grade 99, err=%v entries=%+v", err, bad)
 	}
 
 	// Recover missed badge deducts 20 AC idempotently
-	if _, err := svc.RecoverMissedBadge(context.Background(), "stu-1", "Asia/Jakarta", "2026-11-10", "en"); err != nil {
+	if _, err := svc.RecoverMissedBadge(ctx, "stu-1", "Asia/Jakarta", "2026-11-10", "en"); err != nil {
 		t.Fatalf("expected recovery to succeed: %v", err)
 	}
-	if _, err := svc.RecoverMissedBadge(context.Background(), "stu-1", "Asia/Jakarta", "2026-11-10", "en"); err != nil {
+	if _, err := svc.RecoverMissedBadge(ctx, "stu-1", "Asia/Jakarta", "2026-11-10", "en"); err != nil {
 		t.Fatalf("idempotent recovery failed: %v", err)
 	}
-	if _, err := svc.RecoverMissedBadge(context.Background(), "stu-1", "Asia/Jakarta", "2026-11-11", "en"); !errors.Is(err, economy.ErrInsufficientFunds) {
+	if _, err := svc.RecoverMissedBadge(ctx, "stu-1", "Asia/Jakarta", "2026-11-11", "en"); !errors.Is(err, economy.ErrInsufficientFunds) {
 		t.Fatalf("expected ErrInsufficientFunds on 2nd recovery, got %v", err)
 	}
 
@@ -187,9 +228,9 @@ func TestMonthlyBadgeCalendarAndTierEvaluation(t *testing.T) {
 	}
 }
 
-// TestShowcasePersistAcrossRestartPG verifies the Galaxy Showcase entry list
-// is served from the durable shared store inside a fully isolated schema
-// without ever reading or mutating public.shared_state.
+// TestShowcasePersistAcrossRestartPG verifies Galaxy Showcase reads real
+// student Astro Buddy creations and live wallet SP across restarts without
+// ever serving legacy static shared_state entries or mutating public.shared_state.
 func TestShowcasePersistAcrossRestartPG(t *testing.T) {
 	env := newIsolatedPGTestEnv(t)
 	before := snapshotPublicShowcase(t, env.adminPool)
@@ -199,30 +240,58 @@ func TestShowcasePersistAcrossRestartPG(t *testing.T) {
 	ctx := context.Background()
 
 	svc1 := NewServiceWithPG(env.pool, nil)
-	first := svc1.GetShowcase(ctx, 1)
-	if len(first) == 0 {
-		t.Fatalf("expected seeded showcase entries, got none")
-	}
-	var seeded []ShowcaseEntry
-	found, err := svc1.store.LoadShared(ctx, showcaseScope, showcaseKey, &seeded)
-	if err != nil || !found || !reflect.DeepEqual(seeded, svc1.showcase) {
-		t.Fatalf("showcase seed not persisted: found=%t err=%v entries=%+v", found, err, seeded)
-	}
-	fixture := []ShowcaseEntry{{MaskedName: "Fixture P.", Grade: 1, StarPoints: 987}}
-	if err := svc1.store.SaveShared(ctx, showcaseScope, showcaseKey, fixture); err != nil {
+	// Legacy shared_state showcase row must be completely ignored.
+	legacy := []ShowcaseEntry{{MaskedName: "Fake S.", Grade: 1, StarPoints: 999}}
+	if err := svc1.store.SaveShared(ctx, "showcase", "entries", legacy); err != nil {
 		t.Fatal(err)
 	}
-	// A fresh "process" must see the modified durable entry rather than seed.
+	if got, err := svc1.GetShowcase(ctx, 1); err != nil || len(got) != 0 {
+		t.Fatalf("expected empty showcase ignoring legacy shared_state, err=%v got=%+v", err, got)
+	}
+
+	studentID := env.createStudentProfile(t, "Raka", "Raka S.", 1, 15, 25)
+	if _, err := svc1.SaveBuddy(ctx, studentID, "Raka", AstroBuddyConfig{
+		BodyShape:    "star",
+		ColorHex:     "#EC4899",
+		HornsStyle:   "halo",
+		EyesStyle:    "starry",
+		MouthStyle:   "grin",
+		Adjective:    "Cosmic",
+		AvatarPackID: "astro_dinos",
+		AvatarItemID: "cosmic_rex",
+	}); err != nil {
+		t.Fatalf("SaveBuddy: %v", err)
+	}
+
+	// SaveBuddy writes the sanitized copy to the profile row as well as customization state.
+	var profileName, profilePack, profileItem string
+	var profileBuddy []byte
+	if err := env.pool.QueryRow(ctx, `
+		SELECT astro_buddy_name, avatar_pack_id, avatar_item_id, astro_buddy_config
+		FROM student_profiles WHERE id = $1::uuid
+	`, studentID).Scan(&profileName, &profilePack, &profileItem, &profileBuddy); err != nil {
+		t.Fatalf("read saved profile buddy: %v", err)
+	}
+	var savedProfileCfg AstroBuddyConfig
+	if err := json.Unmarshal(profileBuddy, &savedProfileCfg); err != nil {
+		t.Fatalf("decode saved profile buddy: %v", err)
+	}
+	if profileName != "Cosmic Raka" || profilePack != "astro_dinos" || profileItem != "cosmic_rex" ||
+		savedProfileCfg.FullName != "Cosmic Raka" || savedProfileCfg.BodyShape != "star" || savedProfileCfg.ColorHex != "#EC4899" {
+		t.Fatalf("profile buddy copy mismatch: name=%q pack=%q item=%q cfg=%+v", profileName, profilePack, profileItem, savedProfileCfg)
+	}
+
+	// Update live SP in student_wallets and read from a fresh service instance.
+	if _, err := env.pool.Exec(ctx, `UPDATE student_wallets SET total_sp = 77 WHERE student_id = $1::uuid`, studentID); err != nil {
+		t.Fatal(err)
+	}
 	svc2 := NewServiceWithPG(env.pool, nil)
-	second := svc2.GetShowcase(ctx, 1)
-	if len(second) != 1 || second[0].MaskedName != "Fixture P." || second[0].StarPoints != 987 {
-		t.Fatalf("durable showcase fixture lost: %+v", second)
+	got, err := svc2.GetShowcase(ctx, 1)
+	if err != nil {
+		t.Fatalf("GetShowcase across restart: %v", err)
 	}
-	if err := svc1.store.SaveShared(ctx, showcaseScope, showcaseKey, []ShowcaseEntry{}); err != nil {
-		t.Fatal(err)
-	}
-	if got := svc2.GetShowcase(ctx, 1); len(got) != 0 {
-		t.Fatalf("persisted empty showcase was replaced: %+v", got)
+	if len(got) != 1 || got[0].MaskedName != "Raka S." || got[0].StarPoints != 77 || got[0].Buddy.FullName != "Cosmic Raka" || got[0].Buddy.ColorHex != "#EC4899" {
+		t.Fatalf("unexpected persisted real showcase entry: %+v", got)
 	}
 }
 
@@ -239,5 +308,77 @@ func TestCalendarUsesStudentMonth(t *testing.T) {
 	}
 	if bad := api.Get("/api/v1/badges/calendar?month=0000-01", hdr); bad.Code != 400 {
 		t.Fatalf("year zero: %d", bad.Code)
+	}
+}
+
+func TestShowcaseCapsAndRanksSavedCreations(t *testing.T) {
+	svc := NewService(nil)
+	ctx := t.Context()
+	for i := 0; i < 55; i++ {
+		id := fmt.Sprintf("student-%02d", i)
+		grade := 1 + i%6
+		svc.SetStudentShowcaseProfile(id, "Reader", "Reader S.", grade, int64(100+i))
+		if _, err := svc.SaveBuddy(ctx, id, "Reader", AstroBuddyConfig{
+			Adjective: "Cosmic", BodyShape: "star", ColorHex: "#22D3EE",
+		}); err != nil {
+			t.Fatalf("SaveBuddy(%s): %v", id, err)
+		}
+	}
+	all, err := svc.GetShowcase(ctx, 0)
+	if err != nil {
+		t.Fatalf("GetShowcase(0): %v", err)
+	}
+	if len(all) != maxShowcaseEntries {
+		t.Fatalf("showcase returned %d entries; want cap %d", len(all), maxShowcaseEntries)
+	}
+	for i, entry := range all {
+		if entry.Rank != i+1 {
+			t.Fatalf("entry %d rank = %d; want %d", i, entry.Rank, i+1)
+		}
+		if i > 0 && all[i-1].StarPoints < entry.StarPoints {
+			t.Fatalf("showcase not sorted descending at %d: %+v", i, all)
+		}
+	}
+	gradeOne, err := svc.GetShowcase(ctx, 1)
+	if err != nil {
+		t.Fatalf("GetShowcase(1): %v", err)
+	}
+	if len(gradeOne) != 10 {
+		t.Fatalf("grade-1 showcase returned %d entries; want 10", len(gradeOne))
+	}
+	for _, entry := range gradeOne {
+		if entry.Grade != 1 {
+			t.Fatalf("grade-1 filter leaked grade %d: %+v", entry.Grade, entry)
+		}
+	}
+}
+
+func TestShowcaseNeverPublishesPrivateProfileOrFreeText(t *testing.T) {
+	svc := NewService(nil)
+	svc.SetStudentShowcaseProfile("private-id", "Private", "Ayu Lestari", 1, 5)
+	svc.SetStudentShowcaseProfile("other-id", "Tel08123456789", "person@example.org", 1, 4)
+	for _, id := range []string{"private-id", "other-id"} {
+		_, err := svc.SaveBuddy(t.Context(), id, "Private", AstroBuddyConfig{
+			Adjective: "private@example.org", FullName: "Private Lestari", EyesStyle: "08123456789",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	entries, err := svc.GetShowcase(t.Context(), 1)
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("showcase = %+v, err = %v", entries, err)
+	}
+	if entries[0].MaskedName != "Ayu L." || entries[0].Buddy.FullName != "Starry Ayu" || entries[1].MaskedName != "Pilot P." {
+		t.Fatalf("unsafe public names: %+v", entries)
+	}
+	raw, err := json.Marshal(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, private := range []string{"private-id", "other-id", "Private", "Lestari", "@", "08123456789"} {
+		if bytes.Contains(raw, []byte(private)) {
+			t.Errorf("showcase exposed %q", private)
+		}
 	}
 }
