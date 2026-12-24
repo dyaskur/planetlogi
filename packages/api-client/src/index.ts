@@ -736,6 +736,54 @@ export interface BulkAssignmentRecord {
   createdAt: string;
 }
 
+export interface ValidationCheckDTO {
+  code: string;
+  severity: "ERROR" | "WARNING";
+  passed: boolean;
+  message: string;
+}
+
+export interface ValidationReportDTO {
+  scopeDisclaimer: string;
+  structuralValid: boolean;
+  contentHash: string;
+  checks: ValidationCheckDTO[];
+  errorCount: number;
+  warningCount: number;
+  evaluatedAt: string;
+}
+
+export interface EditorialReviewChecklistDTO {
+  mathCorrectnessVerified: boolean;
+  bilingualAccuracyVerified: boolean;
+  gradeAppropriatenessVerified: boolean;
+  solutionPedagogyVerified: boolean;
+}
+
+export interface EditorialReviewDTO {
+  decision: "PENDING" | "APPROVED" | "CHANGES_REQUESTED";
+  checklist: EditorialReviewChecklistDTO;
+  submittedBy?: string;
+  submittedAt?: string;
+  submittedContentHash?: string;
+  reviewerId?: string;
+  reviewerRole?: string;
+  reviewedAt?: string;
+  reviewedContentHash?: string;
+  notes?: string;
+  selfApproved?: boolean;
+  selfApprovalReason?: string;
+  invalidatedByEdit?: boolean;
+}
+
+export interface EditorialReviewInputDTO {
+  expectedContentHash: string;
+  decision: "APPROVED" | "CHANGES_REQUESTED";
+  checklist: EditorialReviewChecklistDTO;
+  notes?: string;
+  selfApprovalReason?: string;
+}
+
 export interface CMSQuestion {
   id?: string;
   code: string;
@@ -750,6 +798,13 @@ export interface CMSQuestion {
   correctAnswer: string;
   solutionStepEn: string;
   solutionStepId: string;
+  authorId?: string;
+  authorRole?: string;
+  contentHash?: string;
+  review?: EditorialReviewDTO;
+  validation?: ValidationReportDTO;
+  publishedBy?: string;
+  publishedAt?: string;
   updatedAt?: string;
 }
 
@@ -759,17 +814,45 @@ export interface FeedbackTicket {
   locale: string;
   message: string;
   status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+  resolutionNote?: string;
+  updatedBy?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AuditLogEntry {
   id: string;
   actorId: string;
+  actorRole?: string;
   action: string;
   targetType: string;
   targetId: string;
   summary: string;
+  details?: Record<string, unknown>;
   recordedAt: string;
+}
+
+export interface AdminCmsOverviewDTO {
+  questions: CMSQuestion[];
+  templates: Array<{ code: string; grade: number; skillCode: string }>;
+  feedback: FeedbackTicket[];
+  auditLogs: AuditLogEntry[];
+}
+
+export interface TTSMetricsDTO {
+  totalRequests: number;
+  cacheHits: number;
+  hitRatePct: number;
+  cachedObjects: number;
+  maxCachedObjects?: number;
+  cacheScope?: string;
+  durableStorage?: boolean;
+  status?: string;
+  providerConfigured?: boolean;
+  cdnUploadConfigured?: boolean;
+  audioAvailable?: boolean;
+  fallbackMode?: string;
+  notice?: string;
 }
 
 export interface TTSSynthesizeResult {
@@ -778,6 +861,12 @@ export interface TTSSynthesizeResult {
   voiceId: string;
   verbalized: string;
   audioUrl: string;
+  audioAvailable?: boolean;
+  status?: string;
+  providerConfigured?: boolean;
+  cdnUploadConfigured?: boolean;
+  storageScope?: string;
+  fallbackReason?: string;
   cacheHit: boolean;
   cacheControl: string;
   fallbackMode: string;
@@ -1525,12 +1614,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
 
     // Phase 4: Admin & Content CMS
     getAdminCmsOverview() {
-      return request<{
-        questions: CMSQuestion[];
-        templates: Array<{ code: string; grade: number; skillCode: string }>;
-        feedback: FeedbackTicket[];
-        auditLogs: AuditLogEntry[];
-      }>("/api/v1/admin/cms/overview");
+      return request<AdminCmsOverviewDTO>("/api/v1/admin/cms/overview");
     },
     saveCmsQuestion(q: CMSQuestion) {
       const { id, code, grade, skillCode, difficulty, stemEn, stemId, hintEn, hintId,
@@ -1539,6 +1623,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
         body: JSON.stringify({ id, code, grade, skillCode, difficulty, stemEn, stemId, hintEn,
           hintId, correctAnswer, solutionStepEn, solutionStepId }),
+      });
+    },
+    submitCmsForReview(id: string) {
+      return request<CMSQuestion>(`/api/v1/admin/cms/questions/${encodeURIComponent(id)}/submit-review`, {
+        method: "POST",
+      });
+    },
+    reviewCmsQuestion(id: string, input: EditorialReviewInputDTO) {
+      return request<CMSQuestion>(`/api/v1/admin/cms/questions/${encodeURIComponent(id)}/review`, {
+        method: "POST",
+        body: JSON.stringify(input),
       });
     },
     publishCmsQuestion(id: string) {
@@ -1551,14 +1646,23 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/admin/cms/generator/preview?templateCode=${encodeURIComponent(templateCode)}&seed=${seed}`
       );
     },
-    triageCmsFeedback(id: string, status: "OPEN" | "IN_REVIEW" | "RESOLVED") {
+    createCmsFeedback(input: { questionCode: string; locale: "en" | "id"; message: string }) {
+      return request<FeedbackTicket>("/api/v1/admin/cms/feedback", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+    triageCmsFeedback(id: string, status: "OPEN" | "IN_REVIEW" | "RESOLVED", resolutionNote?: string) {
       return request<FeedbackTicket>(`/api/v1/admin/cms/feedback/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, resolutionNote: resolutionNote?.trim() || undefined }),
       });
     },
 
     // Phase 4: TTS Pipeline
+    getTtsMetrics() {
+      return request<TTSMetricsDTO>("/api/v1/tts/metrics");
+    },
     synthesizeTts(text: string, locale: "en" | "id") {
       return request<TTSSynthesizeResult>("/api/v1/tts/synthesize", {
         method: "POST",

@@ -106,6 +106,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cms/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List immutable append-only CMS audit logs ordered newest first */
+        get: operations["admin-cms-audit-logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a durable CMS feedback ticket (writes append-only audit log) */
+        post: operations["admin-cms-create-feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cms/feedback/{id}": {
         parameters: {
             query?: never;
@@ -119,7 +153,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update student feedback ticket status (writes audit log) */
+        /** Update CMS feedback ticket status and optional resolution note (writes append-only audit log) */
         patch: operations["admin-cms-triage-feedback"];
         trace?: never;
     };
@@ -130,7 +164,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Test a procedural mathengine template side-by-side in EN and ID */
+        /** Preview a procedural mathengine template side-by-side in EN and ID */
         get: operations["admin-cms-generator-preview"];
         put?: never;
         post?: never;
@@ -147,7 +181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get CMS questions, generator templates, student feedback queue, and audit logs */
+        /** Get durable CMS questions, generator templates, feedback queue, and append-only audit logs */
         get: operations["admin-cms-overview"];
         put?: never;
         post?: never;
@@ -166,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create or update a bilingual EN/ID draft question (writes audit log) */
+        /** Create or update a bilingual EN/ID draft question with structural diagnostics (writes append-only audit log) */
         post: operations["admin-cms-save-question"];
         delete?: never;
         options?: never;
@@ -183,8 +217,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Validate both EN & ID payloads via mathengine and publish question */
+        /** Publish a question after passing structural checks and human editorial approval for its current content hash */
         post: operations["admin-cms-publish-question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/questions/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record human editorial review checklist decision (enforces separation of duties) */
+        post: operations["admin-cms-review-question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/questions/{id}/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run structural validation checks and submit a draft question for human editorial review */
+        post: operations["admin-cms-submit-review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1627,8 +1695,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inspect TTS CDN content-hash cache hit rate */
+        /** Inspect TTS verbalization process-memory cache metrics and honest provider/CDN capability status */
         get: operations["tts-metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tts/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect honest TTS synthesis, CDN upload, durable storage, and fallback status */
+        get: operations["tts-status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1646,7 +1731,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Synthesize child-friendly EN/ID neural TTS with SHA-256 CDN caching & math verbalization */
+        /** Verbalize EN/ID math text with SHA-256 process-memory metadata cache and Web Speech API fallback (no fake CDN audio URL when unconfigured) */
         post: operations["tts-synthesize"];
         delete?: never;
         options?: never;
@@ -1738,6 +1823,15 @@ export interface components {
             /** Format: date-time */
             windowEndAt: string;
         };
+        "Admin-cms-audit-logsResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Admin-cms-audit-logsResponse.json
+             */
+            readonly $schema?: string;
+            auditLogs: components["schemas"]["AuditLogEntry"][] | null;
+        };
         "Admin-cms-generator-previewResponse": {
             /**
              * Format: uri
@@ -1767,6 +1861,7 @@ export interface components {
              * @example https://example.com/schemas/Admin-cms-triage-feedbackRequest.json
              */
             readonly $schema?: string;
+            resolutionNote?: string;
             status: string;
         };
         AssignmentDetail: {
@@ -1918,6 +2013,10 @@ export interface components {
         AuditLogEntry: {
             action: string;
             actorId: string;
+            actorRole?: string;
+            details?: {
+                [key: string]: unknown;
+            };
             id: string;
             /** Format: date-time */
             recordedAt: string;
@@ -2070,7 +2169,10 @@ export interface components {
              * @example https://example.com/schemas/CMSQuestion.json
              */
             readonly $schema?: string;
+            authorId?: string;
+            authorRole?: string;
             code: string;
+            contentHash?: string;
             correctAnswer: string;
             /** Format: int64 */
             difficulty: number;
@@ -2079,6 +2181,10 @@ export interface components {
             hintEn: string;
             hintId: string;
             id: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            publishedBy?: string;
+            review?: components["schemas"]["EditorialReview"];
             skillCode: string;
             solutionStepEn: string;
             solutionStepId: string;
@@ -2087,6 +2193,7 @@ export interface components {
             stemId: string;
             /** Format: date-time */
             updatedAt: string;
+            validation?: components["schemas"]["ValidationReport"];
         };
         CMSQuestionDraft: {
             /**
@@ -2145,17 +2252,43 @@ export interface components {
              * @example https://example.com/schemas/CacheMetrics.json
              */
             readonly $schema?: string;
+            audioAvailable: boolean;
             /** Format: int64 */
             cacheHits: number;
+            cacheScope: string;
             /** Format: int64 */
             cachedObjects: number;
+            cdnUploadConfigured: boolean;
+            durableStorage: boolean;
+            fallbackMode: string;
             /** Format: double */
             hitRatePct: number;
+            /** Format: int64 */
+            maxCachedObjects: number;
+            notice: string;
+            providerConfigured: boolean;
+            status: string;
             /** Format: int64 */
             totalRequests: number;
         };
         CalendarEntry: {
             date: string;
+            status: string;
+        };
+        CapabilityStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CapabilityStatus.json
+             */
+            readonly $schema?: string;
+            audioAvailable: boolean;
+            cacheScope: string;
+            cdnUploadConfigured: boolean;
+            durableStorage: boolean;
+            fallbackMode: string;
+            notice: string;
+            providerConfigured: boolean;
             status: string;
         };
         ChallengeMeta: {
@@ -2493,6 +2626,42 @@ export interface components {
                 };
             };
         };
+        EditorialReview: {
+            checklist: components["schemas"]["EditorialReviewChecklist"];
+            decision: string;
+            invalidatedByEdit?: boolean;
+            notes?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            reviewedContentHash?: string;
+            reviewerId?: string;
+            reviewerRole?: string;
+            selfApprovalReason?: string;
+            selfApproved?: boolean;
+            /** Format: date-time */
+            submittedAt?: string;
+            submittedBy?: string;
+            submittedContentHash?: string;
+        };
+        EditorialReviewChecklist: {
+            bilingualAccuracyVerified: boolean;
+            gradeAppropriatenessVerified: boolean;
+            mathCorrectnessVerified: boolean;
+            solutionPedagogyVerified: boolean;
+        };
+        EditorialReviewInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/EditorialReviewInput.json
+             */
+            readonly $schema?: string;
+            checklist: components["schemas"]["EditorialReviewChecklist"];
+            decision: string;
+            expectedContentHash: string;
+            notes?: string;
+            selfApprovalReason?: string;
+        };
         EnterGameResponse: {
             /**
              * Format: uri
@@ -2616,6 +2785,17 @@ export interface components {
             subscriptionPlanName: string;
             subscriptionValidUntil: string;
         };
+        FeedbackCreateInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FeedbackCreateInput.json
+             */
+            readonly $schema?: string;
+            locale: string;
+            message: string;
+            questionCode: string;
+        };
         FeedbackTicket: {
             /**
              * Format: uri
@@ -2629,7 +2809,11 @@ export interface components {
             locale: string;
             message: string;
             questionCode: string;
+            resolutionNote?: string;
             status: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
         };
         GameMove: {
             accept?: boolean;
@@ -3601,12 +3785,18 @@ export interface components {
              * @example https://example.com/schemas/SynthesizeResult.json
              */
             readonly $schema?: string;
+            audioAvailable: boolean;
             audioUrl: string;
             cacheControl: string;
             cacheHit: boolean;
+            cdnUploadConfigured: boolean;
             fallbackMode: string;
+            fallbackReason?: string;
             hash: string;
             locale: string;
+            providerConfigured: boolean;
+            status: string;
+            storageScope: string;
             verbalized: string;
             voiceId: string;
         };
@@ -3783,6 +3973,24 @@ export interface components {
             otpCode?: string;
             otpEnabled?: boolean;
             starDuelCurricula?: string[] | null;
+        };
+        ValidationCheck: {
+            code: string;
+            message: string;
+            passed: boolean;
+            severity: string;
+        };
+        ValidationReport: {
+            checks: components["schemas"]["ValidationCheck"][] | null;
+            contentHash: string;
+            /** Format: int64 */
+            errorCount: number;
+            /** Format: date-time */
+            evaluatedAt: string;
+            scopeDisclaimer: string;
+            structuralValid: boolean;
+            /** Format: int64 */
+            warningCount: number;
         };
         WarpQuestion: {
             /** Format: int64 */
@@ -4033,6 +4241,157 @@ export interface operations {
             };
         };
     };
+    "admin-cms-audit-logs": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admin-cms-audit-logsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-create-feedback": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCreateInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackTicket"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "admin-cms-triage-feedback": {
         parameters: {
             query?: never;
@@ -4061,8 +4420,62 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackTicket"];
                 };
             };
-            /** @description Error */
-            default: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4097,8 +4510,44 @@ export interface operations {
                     "application/json": components["schemas"]["Admin-cms-generator-previewResponse"];
                 };
             };
-            /** @description Error */
-            default: {
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4130,8 +4579,44 @@ export interface operations {
                     "application/json": components["schemas"]["Admin-cms-overviewResponse"];
                 };
             };
-            /** @description Error */
-            default: {
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4165,6 +4650,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CMSQuestion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
                 };
             };
             /** @description Unauthorized */
@@ -4212,6 +4706,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ErrorModel"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
         };
     };
     "admin-cms-publish-question": {
@@ -4238,8 +4741,271 @@ export interface operations {
                     "application/json": components["schemas"]["CMSQuestion"];
                 };
             };
-            /** @description Error */
-            default: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-review-question": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditorialReviewInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CMSQuestion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-submit-review": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CMSQuestion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7407,6 +8173,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CacheMetrics"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "tts-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityStatus"];
                 };
             };
             /** @description Error */
