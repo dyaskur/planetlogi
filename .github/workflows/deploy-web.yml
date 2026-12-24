@@ -65,7 +65,9 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RAW_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
           RAW_SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://planetlogi.pages.dev' }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RAW_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          ALLOW_SAME_ORIGIN_API: ${{ vars.ALLOW_SAME_ORIGIN_API || 'false' }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if ! [[ "$RAW_PROJECT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
@@ -75,6 +77,18 @@ jobs:
           if ! [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "Invalid HEAD_SHA: $HEAD_SHA" >&2
             exit 1
+          fi
+
+          if [ "$ALLOW_SAME_ORIGIN_API" != "true" ]; then
+            if [ -z "$RAW_API_BASE_URL" ]; then
+              echo "::error::Missing required repository variable VITE_API_BASE_URL (https://... Go API origin). Set vars.VITE_API_BASE_URL, or set vars.ALLOW_SAME_ORIGIN_API=true only when a same-origin /api proxy is configured." >&2
+              exit 1
+            fi
+            API_URL_RE='^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]*)?$'
+            if ! [[ "$RAW_API_BASE_URL" =~ $API_URL_RE ]]; then
+              echo "::error::Invalid VITE_API_BASE_URL: must be an https:// URL" >&2
+              exit 1
+            fi
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -87,6 +101,10 @@ jobs:
             SITE_ORIGIN="https://${BRANCH}.${RAW_PROJECT}.pages.dev"
             COMMIT_MESSAGE="PR preview #${PR_NUMBER}"
           else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Production deploys require refs/heads/main; got ${GITHUB_REF}" >&2
+              exit 1
+            fi
             MODE="production"
             BRANCH="main"
             SITE_ORIGIN="$RAW_SITE_ORIGIN"
@@ -98,6 +116,7 @@ jobs:
             echo "project=${RAW_PROJECT}"
             echo "branch=${BRANCH}"
             echo "site_origin=${SITE_ORIGIN}"
+            echo "api_base_url=${RAW_API_BASE_URL%/}"
             echo "commit_sha=${HEAD_SHA}"
             echo "commit_message=${COMMIT_MESSAGE}"
           } >> "$GITHUB_OUTPUT"
@@ -121,7 +140,7 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         env:
           SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_API_BASE_URL: ${{ steps.target.outputs.api_base_url }}
           VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'PlanetLogi' }}
         run: |
           set -euo pipefail
