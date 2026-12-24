@@ -421,10 +421,18 @@
 ---
 
 
+- [x] **ISSUE-10** Persisted grade-scoped matching and challenge results in social and leaderboards *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
+
+- [x] **ISSUE-11-13** Protect roster names and verify atomic crew transitions in social *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
+
 - [x] **PR37-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:33Z)*
   - Removed persistent-mode memory copies and sanitized reward failures in internal/modules/social. Updated docs/05 and reconciled main handoffs. Go vet/build, PostgreSQL social race tests and scoped golangci-lint passed. Regenerated OpenAPI and TypeScript after integrating auth and Super Nova from main. No migration.
 
 ## Section 7 — Handoff & Activity Log
+- [x] **ISSUE-10** Persisted matching and leaderboard results *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
+  - Social matchmaking/incoming rounds and leaderboard rankings now use persisted eligible profiles, server-graded duel scores, SP ledger, streaks, and Super Nova weekly S scores with grade/scope isolation and masked names; seeded peers, fixed scores, and synthetic Hall of Fame removed in PostgreSQL mode. Leaderboard read failures return 503. No migration or OpenAPI/DTO change.
+- [x] **ISSUE-11-13** Crew roster masking and atomic transitions *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
+  - Crew rosters use safe initials-only aliases for old/new/single-word names, normalize on writes and mask read copies; membership/roster read failures are distinguished and fail closed; codes reserve via conditional insert with retry; create/join/leave commit roster and membership atomically with stale-pointer checks. Added PostgreSQL old/new-record, failure, rollback, concurrency, and multi-instance tests. Go vet/build, full `go test -race ./...` with PostgreSQL, api-client typecheck/tests, i18n parity, and OpenAPI diff passed.
 - [x] **PR37-RECONCILE** Atomic crew transitions and pending duel retry *(Owner: agent-be-review | Done: 2026-12-23T14:29Z)*
   - Updated social, StarDuelsPage and docs/02 + docs/10. PostgreSQL social race tests, Go vet/build, scoped lint, locale parity, web lint/typecheck/build, 28 unit tests and 13 Chromium cases passed. No migration or new settings.
 - [x] **PR37-MERGE** Reconcile rollout instructions *(Owner: agent-be-review | Done: 2026-12-23T14:14Z)*

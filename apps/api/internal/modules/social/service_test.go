@@ -181,15 +181,19 @@ func TestDuelIDsUniqueAcrossRestarts(t *testing.T) {
 // newSocialTestStudent creates an isolated grade-1 test student (seed pilot1
 // must exist in the database first) and removes it when the test ends.
 func newSocialTestStudent(t *testing.T, pool *pgxpool.Pool) string {
+	return newSocialTestStudentProfile(t, pool, 1, "Test Pilot")
+}
+
+func newSocialTestStudentProfile(t *testing.T, pool *pgxpool.Pool, grade int, maskedName string) string {
 	t.Helper()
 	var studentID string
 	if err := pool.QueryRow(context.Background(), `
 		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
-		SELECT parent_account_id, 'social-test-' || gen_random_uuid(), password_hash, 'Test Pilot', 'Test Pilot', 1,
+		SELECT parent_account_id, 'social-test-' || gen_random_uuid(), password_hash, 'Private', $1, $2,
 			left(replace(gen_random_uuid()::text, '-', ''), 9)
 		FROM student_profiles WHERE login_id = 'pilot1'
 		RETURNING id::text
-	`).Scan(&studentID); err != nil {
+	`, maskedName, grade).Scan(&studentID); err != nil {
 		t.Fatalf("create isolated test student (seed pilot1 first): %v", err)
 	}
 	t.Cleanup(func() {
@@ -234,6 +238,7 @@ func TestStarDuelsPersistAcrossRestartPG(t *testing.T) {
 	svc1 := NewServiceWithPG(pool, ledger)
 	fixedNow := time.Date(2026, 11, 28, 10, 0, 0, 0, time.UTC)
 	svc1.SetClockForTest(func() time.Time { return fixedNow })
+	seedChallenge(t, pool, studentID, fixedNow)
 	lobby1 := svc1.GetLobby(ctx, studentID, 1, "Asia/Jakarta", "en")
 	if len(lobby1.Incoming) != 1 {
 		t.Fatalf("expected 1 incoming duel, got %d", len(lobby1.Incoming))
@@ -394,10 +399,16 @@ func TestStarCrewPersistsAcrossRestartPG(t *testing.T) {
 
 func TestMaskDisplayNameUnicode(t *testing.T) {
 	cases := map[string]string{
-		"Alya élan":    "Alya É.",
-		"Budi 李":       "Budi 李.",
-		"Raka Pratama": "Raka P.",
-		"Solo":         "Solo P.",
+		"Alya élan":        "A. É.",
+		"Budi 李":           "B. 李.",
+		"Raka Pratama":     "R. P.",
+		"Solo":             "S. P.",
+		"Solo P.":          "S. P.",
+		"S. P.":            "S. P.",
+		"":                 "P. P.",
+		"   ":              "P. P.",
+		"Mary-Jane Watson": "M. W.",
+		"🚀":                "P. P.",
 	}
 	for input, want := range cases {
 		if got := maskDisplayName(input); got != want {
@@ -431,6 +442,7 @@ func TestExpiredActiveDuelsPrunedOnPersistPG(t *testing.T) {
 	if err := svc.store.Save(ctx, studentID, duelsStateModule, initialDoc); err != nil {
 		t.Fatal(err)
 	}
+	sender := seedChallenge(t, pool, studentID, now)
 	// Trigger a durable merge (GetLobbyE inserts an incoming duel and runs pruneDuels).
 	if _, err := svc.GetLobbyE(ctx, studentID, 1, "Asia/Jakarta", "en"); err != nil {
 		t.Fatal(err)
@@ -464,7 +476,7 @@ func TestExpiredActiveDuelsPrunedOnPersistPG(t *testing.T) {
 			},
 			persistedDuel{
 				ID:        "near-expiry-incoming",
-				Record:    DuelRecord{ID: "near-expiry-incoming", Direction: "INCOMING", Status: "PENDING", CreatedAt: now.Add(-activeDuelTTL + time.Minute)},
+				Record:    DuelRecord{ID: "near-expiry-incoming", Opponent: OpponentProfile{ID: sender, Grade: 1}, Mode: "RANDOM", Direction: "INCOMING", Status: "PENDING", CreatedAt: now.Add(-activeDuelTTL + time.Minute)},
 				Templates: templatesForGrade(1),
 				Seeds:     []int64{1, 2, 3, 4, 5},
 			},
@@ -1222,6 +1234,7 @@ func TestStarDuelsMultiInstanceConcurrencyPG(t *testing.T) {
 	svcA.SetClockForTest(func() time.Time { return day1 })
 	svcB.SetClockForTest(func() time.Time { return day1 })
 
+	seedChallenge(t, pool, studentID, day1)
 	// Warm svcB lobby (creates incoming duel).
 	lobbyB, err := svcB.GetLobbyE(ctx, studentID, 1, "Asia/Jakarta", "en")
 	if err != nil || len(lobbyB.Incoming) != 1 {
@@ -1258,7 +1271,7 @@ func TestStarDuelsMultiInstanceConcurrencyPG(t *testing.T) {
 	}()
 	go func() {
 		defer wg.Done()
-		d, _, err := svcB.StartDuel(ctx, studentID, 1, "Asia/Jakarta", "en", "CLASSMATE", "")
+		d, _, err := svcB.StartDuel(ctx, studentID, 1, "Asia/Jakarta", "en", "RANDOM", "")
 		startedIDs[1], startErrs[1] = d.ID, err
 	}()
 	wg.Wait()
@@ -1368,6 +1381,7 @@ func TestStarDuelsPartialFailureAndLedgerAtomicityPG(t *testing.T) {
 	svc1 := NewServiceWithPG(pool, pgLedger)
 	svc1.SetClockForTest(func() time.Time { return fixedNow })
 
+	seedChallenge(t, pool, studentID, fixedNow)
 	lobby, err := svc1.GetLobbyE(ctx, studentID, 1, "Asia/Jakarta", "en")
 	if err != nil || len(lobby.Incoming) != 1 {
 		t.Fatalf("GetLobbyE: incoming=%d err=%v", len(lobby.Incoming), err)
@@ -1666,6 +1680,9 @@ func TestCrewRepairAndStaleLeavePG(t *testing.T) {
 	if err == nil {
 		t.Fatal("stale leave replaced a newer membership")
 	}
+	if got := crewRosterCountForStudent(t, pool, student); got != 1 {
+		t.Fatalf("stale leave left %d rosters for student", got)
+	}
 	current, err := NewServiceWithPG(pool, nil).GetOrCreateCrewE(ctx, student, "Test Pilot", 1)
 	if err != nil || current.CrewCode != target.CrewCode || len(current.Members) != 2 {
 		t.Fatalf("committed join lost: %v", err)
@@ -1677,5 +1694,611 @@ func TestCrewRepairAndStaleLeavePG(t *testing.T) {
 	var old crewStateDoc
 	if found, err := svc.store.LoadShared(ctx, crewScope, crewKeyPrefix+target.CrewCode, &old); err != nil || !found || len(old.Members) != 1 {
 		t.Fatalf("old roster after leave: %v", err)
+	}
+}
+
+func TestLegacyRosterPrivacyAndDeletedTargetPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires PostgreSQL")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	owner, guest := newSocialTestStudent(t, pool), newSocialTestStudent(t, pool)
+	s := NewServiceWithPG(pool, nil)
+	v, err := s.GetOrCreateCrewE(ctx, owner, "Solo", 1)
+	if err != nil || v.Members[0].MaskedName != "S. P." {
+		t.Fatal(v, err)
+	}
+	key := crewKeyPrefix + v.CrewCode
+	for _, legacy := range []string{"Solo", "Solo P.", "S. P."} {
+		v.Members[0].MaskedName = legacy
+		if err := s.store.SaveShared(ctx, crewScope, key, crewStateDoc{Code: v.CrewCode, Members: v.Members}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.GetOrCreateCrewE(ctx, owner, "Solo", 1)
+		if err != nil || got.Members[0].MaskedName != "S. P." {
+			t.Fatal(got, err)
+		}
+	}
+	if err := s.store.DeleteShared(ctx, crewScope, key); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.JoinCrew(ctx, guest, "Guest", 1, v.CrewCode); !errors.Is(err, ErrCrewNotFound) {
+		t.Fatal(err)
+	}
+	if _, err := s.GetOrCreateCrewE(ctx, owner, "Solo", 1); !errors.Is(err, ErrCrewNotFound) {
+		t.Fatal(err)
+	}
+}
+
+func seedChallenge(t *testing.T, pool *pgxpool.Pool, student string, now time.Time) string {
+	t.Helper()
+	sender := newSocialTestStudent(t, pool)
+	d := persistedDuel{ID: newDuelID(), Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	d.Record = DuelRecord{ID: d.ID, Direction: "OUTGOING", Mode: "RANDOM", Opponent: OpponentProfile{ID: student, Grade: 1}, Status: "COMPLETED", PlayerScore: 4, CompletedAt: &now, CreatedAt: now}
+	if err := NewServiceWithPG(pool, nil).store.Save(context.Background(), sender, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{d}}); err != nil {
+		t.Fatal(err)
+	}
+	return sender
+}
+
+func TestPersistedEligibilityPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires PostgreSQL")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	me := newSocialTestStudent(t, pool)
+	sender := seedChallenge(t, pool, me, time.Now().Add(-time.Minute))
+	s := NewServiceWithPG(pool, nil)
+	lobby, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil || len(lobby.Incoming) != 1 || lobby.Incoming[0].OpponentScore != 4 {
+		t.Fatal(lobby, err)
+	}
+	for _, mode := range []string{"CLASSMATE", "CREW"} {
+		if _, _, err := s.StartDuel(ctx, me, 1, "UTC", "en", mode, sender); !errors.Is(err, errNoOpponent) {
+			t.Fatal(mode, err)
+		}
+	}
+	v, err := s.GetOrCreateCrewE(ctx, sender, "Solo", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.JoinCrew(ctx, me, "Test", 1, v.CrewCode); err != nil {
+		t.Fatal(err)
+	}
+	d, left, err := s.StartDuel(ctx, me, 1, "UTC", "en", "CREW", sender)
+	if err != nil || left != 2 || d.OpponentScore != 4 || d.Opponent.ID != sender || strings.Contains(d.Opponent.MaskedName, "Test") {
+		t.Fatal(d, left, err)
+	}
+	if _, err := pool.Exec(ctx, "update student_profiles set grade=2 where id=$1", sender); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{me, sender, "peer-g1-1"} {
+		if _, _, err := s.StartDuel(ctx, me, 1, "UTC", "en", "RANDOM", id); !errors.Is(err, errNoOpponent) {
+			t.Fatal(id, err)
+		}
+	}
+	if _, err := s.AcceptIncoming(ctx, me, lobby.Incoming[0].ID, "UTC", "en"); !errors.Is(err, ErrDuelNotFound) {
+		t.Fatal(err)
+	}
+}
+
+func TestCrewMaskingAndRosterNormalizationPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	owner := newSocialTestStudentProfile(t, pool, 1, "Solo")
+	guest := newSocialTestStudentProfile(t, pool, 1, "Budi")
+	third := newSocialTestStudentProfile(t, pool, 1, "Alya élan")
+	s := NewServiceWithPG(pool, nil)
+	v, err := s.GetOrCreateCrewE(ctx, owner, "Solo", 1)
+	if err != nil || v.Members[0].MaskedName != "S. P." {
+		t.Fatal(v, err)
+	}
+	key := crewKeyPrefix + v.CrewCode
+	for legacy, want := range map[string]string{"Solo": "S. P.", "Solo P.": "S. P.", "S. P.": "S. P.", "Raka Pratama": "R. P."} {
+		member := v.Members[0]
+		member.MaskedName = legacy
+		if err := s.store.SaveShared(ctx, crewScope, key, crewStateDoc{Code: v.CrewCode, Name: v.Name, Members: []CrewMember{member}}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.GetOrCreateCrewE(ctx, owner, "Solo", 1)
+		if err != nil || got.Members[0].MaskedName != want {
+			t.Fatalf("legacy %q: got %+v err=%v", legacy, got, err)
+		}
+	}
+
+	if err := s.store.SaveShared(ctx, crewScope, key, crewStateDoc{Code: v.CrewCode, Name: v.Name, Members: []CrewMember{{StudentID: owner, MaskedName: "Solo", Grade: 1}}}); err != nil {
+		t.Fatal(err)
+	}
+	joined, err := s.JoinCrew(ctx, guest, "Budi", 1, v.CrewCode)
+	if err != nil || len(joined.Members) != 2 {
+		t.Fatalf("join: %+v %v", joined, err)
+	}
+	for _, member := range joined.Members {
+		if member.MaskedName != "S. P." && member.MaskedName != "B. P." {
+			t.Fatalf("unmasked member: %+v", member)
+		}
+	}
+	var raw crewStateDoc
+	if found, err := s.store.LoadShared(ctx, crewScope, key, &raw); err != nil || !found {
+		t.Fatal(found, err)
+	}
+	for _, member := range raw.Members {
+		if member.MaskedName == "Solo" || member.MaskedName == "Budi" || member.MaskedName != maskDisplayName(member.MaskedName) {
+			t.Fatalf("roster write did not normalize: %+v", raw.Members)
+		}
+	}
+	three, err := s.JoinCrew(ctx, third, "Alya élan", 1, v.CrewCode)
+	if err != nil || len(three.Members) != 3 {
+		t.Fatalf("third join: %+v %v", three, err)
+	}
+	foundAlya := false
+	for _, member := range three.Members {
+		if member.StudentID == third && member.MaskedName == "A. É." {
+			foundAlya = true
+		}
+	}
+	if !foundAlya {
+		t.Fatalf("missing masked unicode member: %+v", three.Members)
+	}
+
+	left, err := s.LeaveCrewE(ctx, guest, "Budi", 1)
+	if err != nil || len(left.Members) != 1 || left.Members[0].MaskedName != "B. P." || left.CrewCode == v.CrewCode {
+		t.Fatalf("leave: %+v %v", left, err)
+	}
+	if found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+left.CrewCode, &raw); err != nil || !found || raw.Members[0].MaskedName != "B. P." {
+		t.Fatalf("new roster not masked: found=%t %+v %v", found, raw, err)
+	}
+	if found, err := s.store.LoadShared(ctx, crewScope, key, &raw); err != nil || !found {
+		t.Fatal(found, err)
+	}
+	for _, member := range raw.Members {
+		if member.StudentID == guest {
+			t.Fatal("left member retained in old roster")
+		}
+		if member.MaskedName != maskDisplayName(member.MaskedName) {
+			t.Fatalf("old roster not normalized: %+v", raw.Members)
+		}
+	}
+}
+
+func crewRosterCountForStudent(t *testing.T, pool *pgxpool.Pool, student string) int {
+	t.Helper()
+	var count int
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM shared_state WHERE scope=$1 AND key LIKE 'code:%' AND payload->'members' @> $2::jsonb`, crewScope, `[{"studentId":"`+student+`"}]`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	return count
+}
+
+func TestCrewReadFailureMissingMembershipAndRollbackPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	student := newSocialTestStudentProfile(t, pool, 1, "Solo")
+	s := NewServiceWithPG(pool, nil)
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := s.GetOrCreateCrewE(canceled, student, "Solo", 1); err == nil {
+		t.Fatal("membership read failure fabricated a crew")
+	}
+	var membership crewMembershipDoc
+	if found, err := s.store.LoadShared(ctx, crewScope, memberKeyPrefix+student, &membership); err != nil || found {
+		t.Fatalf("failed read wrote membership: found=%t %v", found, err)
+	}
+	if got := crewRosterCountForStudent(t, pool, student); got != 0 {
+		t.Fatalf("failed membership read wrote %d rosters", got)
+	}
+	if _, err := s.generateUniqueCrewCode(canceled); err == nil {
+		t.Fatal("code reservation ignored read failure")
+	}
+
+	v, err := s.GetOrCreateCrewE(ctx, student, "Solo", 1)
+	if err != nil || v.CrewCode == "" || v.Members[0].MaskedName != "S. P." {
+		t.Fatal(v, err)
+	}
+	if found, err := s.store.LoadShared(ctx, crewScope, memberKeyPrefix+student, &membership); err != nil || !found || membership.Code != v.CrewCode {
+		t.Fatalf("missing membership was not confirmed: found=%t %+v %v", found, membership, err)
+	}
+
+	if _, err := NewServiceWithPG(pool, nil).GetOrCreateCrewE(canceled, student, "Solo", 1); err == nil {
+		t.Fatal("existing membership read failure returned a crew")
+	}
+	if got := crewRosterCountForStudent(t, pool, student); got != 1 {
+		t.Fatalf("existing membership failure changed roster count to %d", got)
+	}
+
+	var roster crewStateDoc
+	key := crewKeyPrefix + v.CrewCode
+	if found, err := s.store.LoadShared(ctx, crewScope, key, &roster); err != nil || !found {
+		t.Fatal(found, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE shared_state SET payload='"broken"'::jsonb WHERE scope=$1 AND key=$2`, crewScope, key); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewServiceWithPG(pool, nil).GetOrCreateCrewE(ctx, student, "Solo", 1); err == nil || errors.Is(err, ErrCrewNotFound) {
+		t.Fatalf("roster read failure not distinguished: %v", err)
+	}
+	var extraRosters int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM shared_state WHERE scope=$1 AND key LIKE 'code:%' AND key<>$2 AND payload->'members' @> $3::jsonb`, crewScope, key, `[{"studentId":"`+student+`"}]`).Scan(&extraRosters); err != nil {
+		t.Fatal(err)
+	}
+	if extraRosters != 0 {
+		t.Fatalf("roster read failure created %d replacement rosters", extraRosters)
+	}
+	var existing int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM shared_state WHERE scope=$1 AND key=$2`, crewScope, key).Scan(&existing); err != nil || existing != 1 {
+		t.Fatalf("roster read failure removed existing roster: count=%d err=%v", existing, err)
+	}
+	if err := s.store.SaveShared(ctx, crewScope, key, roster); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewServiceWithPG(pool, nil)
+	svc.mu.Lock()
+	if err := svc.hydrateCrew(ctx, student); err != nil {
+		svc.mu.Unlock()
+		t.Fatal(err)
+	}
+	svc.mu.Unlock()
+	if err := s.store.DeleteShared(ctx, crewScope, key); err != nil {
+		t.Fatal(err)
+	}
+	svc.mu.Lock()
+	_, err = svc.createPersonalCrewLocked(ctx, student, "Solo", 1)
+	svc.mu.Unlock()
+	if !errors.Is(err, ErrCrewNotFound) {
+		t.Fatalf("leave with missing old roster = %v", err)
+	}
+	if got := crewRosterCountForStudent(t, pool, student); got != 0 {
+		t.Fatalf("failed leave left %d orphan rosters", got)
+	}
+	if found, err := s.store.LoadShared(ctx, crewScope, memberKeyPrefix+student, &membership); err != nil || !found || membership.Code != v.CrewCode {
+		t.Fatalf("failed leave changed membership: found=%t %+v %v", found, membership, err)
+	}
+}
+
+func TestCrewCodeReservationAndConcurrentCreatePG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	owner := newSocialTestStudentProfile(t, pool, 1, "Owner")
+	intruder := newSocialTestStudentProfile(t, pool, 1, "Intruder")
+	s := NewServiceWithPG(pool, nil)
+	v, err := s.GetOrCreateCrewE(ctx, owner, "Owner", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var original crewStateDoc
+	if found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+v.CrewCode, &original); err != nil || !found {
+		t.Fatal(found, err)
+	}
+
+	s2 := NewServiceWithPG(pool, nil)
+	s2.mu.Lock()
+	if err := s2.hydrateCrew(ctx, intruder); err != nil {
+		s2.mu.Unlock()
+		t.Fatal(err)
+	}
+	impostor := &crewInternal{code: v.CrewCode, name: "Impostor Crew", members: []CrewMember{{StudentID: intruder, MaskedName: "I. P.", Grade: 1}}}
+	_, err = s2.moveCrewLocked(ctx, intruder, impostor, impostor.members[0], true)
+	s2.mu.Unlock()
+	if !errors.Is(err, errCrewCodeTaken) {
+		t.Fatalf("reserved code overwrite = %v", err)
+	}
+	var after crewStateDoc
+	if found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+v.CrewCode, &after); err != nil || !found || after.Name != original.Name || len(after.Members) != len(original.Members) || after.Members[0].StudentID != owner {
+		t.Fatalf("existing roster replaced: found=%t %+v %v", found, after, err)
+	}
+	var membership crewMembershipDoc
+	if found, err := s.store.LoadShared(ctx, crewScope, memberKeyPrefix+intruder, &membership); err != nil || found {
+		t.Fatalf("rejected reservation wrote membership: found=%t %v", found, err)
+	}
+
+	sharedStudent := newSocialTestStudentProfile(t, pool, 1, "Solo")
+	const workers = 6
+	views := make([]StarCrewView, workers)
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			views[i], errs[i] = NewServiceWithPG(pool, nil).GetOrCreateCrewE(ctx, sharedStudent, "Solo", 1)
+		}(i)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent create %d: %v", i, err)
+		}
+		if views[i].CrewCode != views[0].CrewCode || views[i].Members[0].MaskedName != "S. P." {
+			t.Fatalf("concurrent create %d mismatch: %+v vs %+v", i, views[i], views[0])
+		}
+	}
+	if got := crewRosterCountForStudent(t, pool, sharedStudent); got != 1 {
+		t.Fatalf("concurrent create left %d rosters", got)
+	}
+	if found, err := s.store.LoadShared(ctx, crewScope, memberKeyPrefix+sharedStudent, &membership); err != nil || !found || membership.Code != views[0].CrewCode {
+		t.Fatalf("concurrent create membership: found=%t %+v %v", found, membership, err)
+	}
+
+	students := make([]string, 5)
+	for i := range students {
+		students[i] = newSocialTestStudentProfile(t, pool, 1, "Solo")
+	}
+	distinct := make([]StarCrewView, len(students))
+	errs = make([]error, len(students))
+	wg = sync.WaitGroup{}
+	for i := range students {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			distinct[i], errs[i] = NewServiceWithPG(pool, nil).GetOrCreateCrewE(ctx, students[i], "Solo", 1)
+		}(i)
+	}
+	wg.Wait()
+	seen := map[string]bool{}
+	for i, view := range distinct {
+		if errs[i] != nil || view.CrewCode == "" || seen[view.CrewCode] {
+			t.Fatalf("distinct create %d: %+v err=%v", i, view, errs[i])
+		}
+		seen[view.CrewCode] = true
+		if got := crewRosterCountForStudent(t, pool, students[i]); got != 1 {
+			t.Fatalf("distinct create %d left %d rosters", i, got)
+		}
+	}
+}
+
+func TestPersistedMatchingResultsAndEligibilityPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	me := newSocialTestStudentProfile(t, pool, 1, "Me Secret")
+	peer := newSocialTestStudentProfile(t, pool, 1, "Secret Peer")
+	otherGrade := newSocialTestStudentProfile(t, pool, 2, "Other Grade")
+	now := time.Now().UTC()
+	availAt := now.Add(-2 * time.Hour)
+	unavailableAt := now.Add(-time.Hour)
+	store := NewServiceWithPG(pool, nil).store
+	if err := store.Save(ctx, peer, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{
+		{ID: "unavailable", Record: DuelRecord{ID: "unavailable", Direction: "OUTGOING", Mode: "RANDOM", Opponent: OpponentProfile{ID: me, Grade: 1}, Status: "COMPLETED", PlayerScore: 0, ScoreUnavailable: true, CompletedAt: &unavailableAt, CreatedAt: unavailableAt}},
+		{ID: "available", Record: DuelRecord{ID: "available", Direction: "OUTGOING", Mode: "RANDOM", Opponent: OpponentProfile{ID: me, Grade: 1}, Status: "COMPLETED", PlayerScore: 4, CompletedAt: &availAt, CreatedAt: availAt}},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	s := NewServiceWithPG(pool, nil)
+	s.SetClockForTest(func() time.Time { return now })
+	lobby, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil || len(lobby.Incoming) != 1 || lobby.Incoming[0].OpponentScore != 4 || lobby.Incoming[0].Opponent.ID != peer || lobby.Incoming[0].Opponent.MaskedName != "S. P." {
+		t.Fatalf("incoming=%+v err=%v", lobby.Incoming, err)
+	}
+	for _, opp := range lobby.Opponents {
+		if strings.HasPrefix(opp.ID, "peer-") || strings.Contains(opp.MaskedName, "Secret") || opp.Grade != 1 {
+			t.Fatalf("seeded or unmasked opponent: %+v", opp)
+		}
+	}
+	lobby2, err := s.GetLobbyE(ctx, me, 1, "UTC", "en")
+	if err != nil || len(lobby2.Incoming) != 1 || lobby2.Incoming[0].ID != lobby.Incoming[0].ID {
+		t.Fatalf("incoming reply duplicated: %+v err=%v", lobby2.Incoming, err)
+	}
+
+	d, left, err := s.StartDuel(ctx, me, 1, "UTC", "en", "RANDOM", peer)
+	if err != nil || left != 2 || d.OpponentScore != 4 || d.Opponent.ID != peer || d.Opponent.MaskedName != "S. P." || d.Opponent.Grade != 1 || d.Opponent.Relation != "RANDOM" {
+		t.Fatalf("random duel=%+v left=%d err=%v", d, left, err)
+	}
+	if _, _, err := s.StartDuel(ctx, me, 1, "UTC", "en", "RANDOM", otherGrade); !errors.Is(err, errNoOpponent) {
+		t.Fatalf("grade cross matchmaking = %v", err)
+	}
+	if _, _, err := s.StartDuel(ctx, me, 1, "UTC", "en", "CREW", peer); !errors.Is(err, errNoOpponent) {
+		t.Fatalf("crew relation before joining = %v", err)
+	}
+	if used, err := s.energyUsedFor(ctx, me, timewindow.LocalDateString(now, "UTC")); err != nil || used != 1 {
+		t.Fatalf("failed matchmaking consumed energy: used=%d err=%v", used, err)
+	}
+
+	crew, err := s.GetOrCreateCrewE(ctx, peer, "Secret Peer", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.JoinCrew(ctx, me, "Me Secret", 1, crew.CrewCode); err != nil {
+		t.Fatal(err)
+	}
+	crewDuel, left, err := s.StartDuel(ctx, me, 1, "UTC", "en", "CREW", peer)
+	if err != nil || left != 1 || crewDuel.OpponentScore != 4 || crewDuel.Opponent.Relation != "CREW" || crewDuel.Opponent.MaskedName != "S. P." {
+		t.Fatalf("crew duel=%+v left=%d err=%v", crewDuel, left, err)
+	}
+
+	var roster crewStateDoc
+	if found, err := s.store.LoadShared(ctx, crewScope, crewKeyPrefix+crew.CrewCode, &roster); err != nil || !found {
+		t.Fatal(found, err)
+	}
+	filtered := make([]CrewMember, 0, len(roster.Members))
+	for _, member := range roster.Members {
+		if member.StudentID != me {
+			filtered = append(filtered, member)
+		}
+	}
+	roster.Members = filtered
+	if err := s.store.SaveShared(ctx, crewScope, crewKeyPrefix+crew.CrewCode, roster); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.StartDuel(ctx, me, 1, "UTC", "en", "CREW", peer); !errors.Is(err, errNoOpponent) {
+		t.Fatalf("stale crew roster granted access: %v", err)
+	}
+	if used, err := s.energyUsedFor(ctx, me, timewindow.LocalDateString(now, "UTC")); err != nil || used != 2 {
+		t.Fatalf("stale crew match consumed energy: used=%d err=%v", used, err)
+	}
+}
+
+func TestConcurrentCrewCodeAndLeaveTransitionsPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	leftMember := newSocialTestStudentProfile(t, pool, 1, "Left")
+	rightMember := newSocialTestStudentProfile(t, pool, 1, "Right")
+	code := NewServiceWithPG(pool, nil).nextCrewCodeCandidate(0)
+	svcA, svcB := NewServiceWithPG(pool, nil), NewServiceWithPG(pool, nil)
+	crewA := &crewInternal{code: code, name: "Code A", members: []CrewMember{{StudentID: leftMember, MaskedName: "L. P.", Grade: 1}}}
+	crewB := &crewInternal{code: code, name: "Code B", members: []CrewMember{{StudentID: rightMember, MaskedName: "R. P.", Grade: 1}}}
+	errs := make([]error, 2)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		svcA.mu.Lock()
+		_, errs[0] = svcA.moveCrewLocked(ctx, leftMember, crewA, crewA.members[0], true)
+		svcA.mu.Unlock()
+	}()
+	go func() {
+		defer wg.Done()
+		svcB.mu.Lock()
+		_, errs[1] = svcB.moveCrewLocked(ctx, rightMember, crewB, crewB.members[0], true)
+		svcB.mu.Unlock()
+	}()
+	wg.Wait()
+	okCount, conflictCount := 0, 0
+	for _, err := range errs {
+		switch {
+		case err == nil:
+			okCount++
+		case errors.Is(err, errCrewCodeTaken):
+			conflictCount++
+		default:
+			t.Fatalf("unexpected code reservation error: %v", err)
+		}
+	}
+	if okCount != 1 || conflictCount != 1 {
+		t.Fatalf("code reservation ok=%d conflict=%d", okCount, conflictCount)
+	}
+	var roster crewStateDoc
+	if found, err := svcA.store.LoadShared(ctx, crewScope, crewKeyPrefix+code, &roster); err != nil || !found || len(roster.Members) != 1 {
+		t.Fatalf("reserved roster=%+v found=%t err=%v", roster, found, err)
+	}
+	winner := roster.Members[0].StudentID
+	loser := leftMember
+	if winner == leftMember {
+		loser = rightMember
+	}
+	var membership crewMembershipDoc
+	if found, err := svcA.store.LoadShared(ctx, crewScope, memberKeyPrefix+winner, &membership); err != nil || !found || membership.Code != code {
+		t.Fatalf("winner membership=%+v found=%t err=%v", membership, found, err)
+	}
+	if found, err := svcA.store.LoadShared(ctx, crewScope, memberKeyPrefix+loser, &membership); err != nil || found {
+		t.Fatalf("loser membership found=%t err=%v", found, err)
+	}
+
+	owner := newSocialTestStudentProfile(t, pool, 1, "Owner")
+	leaver := newSocialTestStudentProfile(t, pool, 1, "Leaver")
+	base := NewServiceWithPG(pool, nil)
+	crew, err := base.GetOrCreateCrewE(ctx, owner, "Owner", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := base.JoinCrew(ctx, leaver, "Leaver", 1, crew.CrewCode); err != nil {
+		t.Fatal(err)
+	}
+	svcL, svcR := NewServiceWithPG(pool, nil), NewServiceWithPG(pool, nil)
+	for _, svc := range []*Service{svcL, svcR} {
+		svc.mu.Lock()
+		err := svc.hydrateCrew(ctx, leaver)
+		svc.mu.Unlock()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	leaveErrs := make([]error, 2)
+	wg = sync.WaitGroup{}
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		svcL.mu.Lock()
+		_, leaveErrs[0] = svcL.createPersonalCrewLocked(ctx, leaver, "Leaver", 1)
+		svcL.mu.Unlock()
+	}()
+	go func() {
+		defer wg.Done()
+		svcR.mu.Lock()
+		_, leaveErrs[1] = svcR.createPersonalCrewLocked(ctx, leaver, "Leaver", 1)
+		svcR.mu.Unlock()
+	}()
+	wg.Wait()
+	okCount, conflictCount = 0, 0
+	for _, err := range leaveErrs {
+		switch {
+		case err == nil:
+			okCount++
+		case errors.Is(err, errCrewMembershipChanged):
+			conflictCount++
+		default:
+			t.Fatalf("unexpected leave transition error: %v", err)
+		}
+	}
+	if okCount != 1 || conflictCount != 1 {
+		t.Fatalf("leave transition ok=%d conflict=%d", okCount, conflictCount)
+	}
+	if found, err := svcL.store.LoadShared(ctx, crewScope, memberKeyPrefix+leaver, &membership); err != nil || !found || membership.Code == crew.CrewCode {
+		t.Fatalf("leave membership=%+v found=%t err=%v", membership, found, err)
+	}
+	var oldRoster crewStateDoc
+	if found, err := svcL.store.LoadShared(ctx, crewScope, crewKeyPrefix+crew.CrewCode, &oldRoster); err != nil || !found {
+		t.Fatal(found, err)
+	}
+	for _, member := range oldRoster.Members {
+		if member.StudentID == leaver {
+			t.Fatal("leaver retained in old roster")
+		}
+	}
+	if got := crewRosterCountForStudent(t, pool, leaver); got != 1 {
+		t.Fatalf("concurrent leave left %d rosters", got)
 	}
 }

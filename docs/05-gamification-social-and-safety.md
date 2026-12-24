@@ -72,16 +72,17 @@ Evaluated per calendar day in the student's configured IANA timezone (e.g., `Asi
 ## 3. Healthy Social & Fair Competition Rules
 
 - **Zero Free-Text Child-to-Child Chat**: Prevents cyberbullying, grooming, and PII sharing. All social interactions use structured game actions, preset cosmic reactions (e.g., *"Great Duel!"*, *"Star Job!"*), 9-digit **Star Crew Codes**, and preset 2-part **Astro Buddy** adjective names.
+- Star Crew displays initials only, including legacy single names and names ending in the former P. placeholder. Reads mask a copy and roster writes normalize old entries; a failed membership or roster read is returned rather than treated as missing membership, and a missing or mismatched roster fails closed. Crew codes are reserved with a conditional insert and creation retries collisions. Membership changes lock rosters in code order and commit roster edits with the membership pointer in one transaction after comparing the observed pointer.
 - **Star Duels Anti-Farming**:
   - PostgreSQL-backed duels read authoritative snapshots without a per-student memory cache. A pending reward returns HTTP 503 with a generic retry message. Retrying the same duel uses the original reward key.
   - The lobby reads energy and duel records together. Active challenges expire after seven days unless a frozen grade still needs settlement. When a legacy ledger outcome conflicts with the retry score, the UI reports the score as unavailable.
   - Starting or accepting a duel reserves that classmate for the student’s local day. A repeat attempt returns HTTP 422 before spending energy.
   - Hard cap of **3 energy cells/day** per student.
   - Cannot duel the exact same classmate more than once per day for SP.
-  - Random matchmaking pairs students of the **same grade** and similar skill band, returning masked display info only.
+  - Matchmaking reads persisted same-grade student profiles; `CLASSMATE` and `CREW` modes require matching school/class or both a shared membership pointer and both members in the roster. Opponent scores come from the opponent’s latest server-graded completed duel (score-unavailable results are skipped), and a completed outgoing challenge is replayed once as an incoming round using its persisted score. No seeded opponents or fixed opponent scores are used in PostgreSQL mode.
 - **Leaderboard Fairness & Privacy**:
-  - Snapshots refresh every **5 minutes** via scheduled Redis aggregation so rapid polling cannot overload PostgreSQL.
-  - All leaderboard entries mask surnames (e.g., `Amr P.` or `A** P****` depending on school privacy setting) and never expose school address, birth date, or login ID.
+  - Rankings are computed from persisted PostgreSQL results scoped to the viewer’s grade: daily, weekly, and seasonal SP ledger totals, longest streak, weekly Super Nova S score, and grouped SP for classroom or Star Crew challenges. Disabled classroom leaderboards and zero-score entries are excluded, and Hall of Fame stays empty until persisted season archives exist. Responses expose the 5-minute refresh boundary for clients.
+  - All leaderboard entries mask surnames (`Raka P.` style for multi-word display names; single-word names reduce to initials) and never expose raw names, login IDs, school addresses, or crew invite codes; group entries use one stable representative.
   - Dedicated **Nearby Pilots** view (`±5` ranks) keeps motivation high even for students outside the Top 50.
 
 ---
