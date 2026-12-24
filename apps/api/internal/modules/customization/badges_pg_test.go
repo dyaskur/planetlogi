@@ -77,8 +77,8 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 		fmt.Sprintf(`CREATE TABLE %s.student_profiles (
 			id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 			first_name          TEXT NOT NULL DEFAULT 'Pilot',
-			masked_display_name TEXT NOT NULL DEFAULT 'Pilot P.',
-			grade               SMALLINT NOT NULL DEFAULT 1 CHECK (grade BETWEEN 1 AND 6),
+			masked_display_name TEXT NOT NULL DEFAULT 'Synthetic Pilot',
+			grade               SMALLINT NOT NULL DEFAULT 3 CHECK (grade BETWEEN 1 AND 6),
 			avatar_pack_id      TEXT NOT NULL DEFAULT 'space_pets',
 			avatar_item_id      TEXT NOT NULL DEFAULT 'astro_fox',
 			astro_buddy_config  JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -720,5 +720,143 @@ func TestDailyBadgesTiersAndRecoveryPersistAcrossRestartPG(t *testing.T) {
 	}
 	if gotBuddy := restarted.GetBuddy(ctx, studentID, "Nadia"); gotBuddy.FullName != "Cosmic Nadia" {
 		t.Fatalf("after restart buddy lost: %+v", gotBuddy)
+	}
+}
+
+func TestSaveBuddyPersistsShowcaseStudentLinkageAndHidesItPubliclyPG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	before := snapshotPublicShowcase(t, env.adminPool)
+	t.Cleanup(func() {
+		assertPublicShowcaseUnchanged(t, env.adminPool, before)
+	})
+	ctx := context.Background()
+	svc := NewServiceWithPG(env.pool, nil)
+	studentID := env.createStudent(t, 0)
+	if _, err := env.pool.Exec(ctx, `
+		UPDATE student_wallets SET total_sp = 77 WHERE student_id = $1::uuid
+	`, studentID); err != nil {
+		t.Fatalf("set synthetic SP: %v", err)
+	}
+	cfg := AstroBuddyConfig{
+		BodyShape: "star", ColorHex: "#22D3EE", HornsStyle: "halo",
+		EyesStyle: "starry", MouthStyle: "smile", Adjective: "Cosmic",
+	}
+	if _, err := svc.SaveBuddy(ctx, studentID, "Nadia", cfg); err != nil {
+		t.Fatalf("SaveBuddy: %v", err)
+	}
+	readRaw := func() []map[string]any {
+		t.Helper()
+		var raw []byte
+		if err := env.pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope = $1 AND key = $2`, showcaseScope, showcaseKey).Scan(&raw); err != nil {
+			t.Fatalf("read durable showcase: %v", err)
+		}
+		var entries []map[string]any
+		if err := json.Unmarshal(raw, &entries); err != nil {
+			t.Fatalf("decode durable showcase: %v", err)
+		}
+		return entries
+	}
+	findLinked := func(entries []map[string]any) map[string]any {
+		t.Helper()
+		matched := make([]map[string]any, 0)
+		for _, e := range entries {
+			if sid, _ := e["studentId"].(string); sid == studentID {
+				matched = append(matched, e)
+			}
+		}
+		if len(matched) != 1 {
+			t.Fatalf("expected exactly one linked showcase entry, got %d: %+v", len(matched), entries)
+		}
+		return matched[0]
+	}
+	entry := findLinked(readRaw())
+	if entry["maskedName"] != "Synthetic P." || entry["grade"] != float64(3) || entry["starPoints"] != float64(77) {
+		t.Fatalf("unexpected persisted showcase entry: %+v", entry)
+	}
+
+	// Updating the buddy refreshes the same linked entry instead of duplicating it.
+	if _, err := env.pool.Exec(ctx, `UPDATE student_wallets SET total_sp = 88 WHERE student_id = $1::uuid`, studentID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SaveBuddy(ctx, studentID, "Nadia", AstroBuddyConfig{
+		BodyShape: "cube", ColorHex: "#FBBF24", HornsStyle: "antennae",
+		EyesStyle: "bright", MouthStyle: "grin", Adjective: "Orbit",
+	}); err != nil {
+		t.Fatalf("second SaveBuddy: %v", err)
+	}
+	entry = findLinked(readRaw())
+	if entry["starPoints"] != float64(88) {
+		t.Fatalf("refresh did not update linked entry: %+v", entry)
+	}
+
+	// Persisted linkage must not contain raw child first name or email PII.
+	rawLinked, err := json.Marshal(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(rawLinked), "Nadia") {
+		t.Fatalf("persisted showcase linkage leaked raw first name: %s", rawLinked)
+	}
+	if buddy, ok := entry["buddy"].(map[string]any); !ok || strings.Contains(fmt.Sprint(buddy["fullName"]), "Nadia") {
+		t.Fatalf("persisted showcase buddy leaked raw first name: %+v", entry)
+	}
+
+	// Public showcase DTO must not expose studentId or raw first name PII.
+	public, err := svc.GetShowcase(ctx, 3)
+	if err != nil {
+		t.Fatalf("GetShowcase: %v", err)
+	}
+	if len(public) != 1 || public[0].MaskedName != "Synthetic P." || public[0].StarPoints != 88 {
+		t.Fatalf("unexpected public showcase: %+v", public)
+	}
+	publicJSON, err := json.Marshal(public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(publicJSON), "Nadia") {
+		t.Fatalf("public showcase leaked raw first name: %s", publicJSON)
+	}
+	if json.Valid(publicJSON) && len(publicJSON) > 0 && string(publicJSON) != "" {
+		// encoding/json on the public struct cannot emit studentId.
+		var decoded []map[string]any
+		if err := json.Unmarshal(publicJSON, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range decoded {
+			if _, ok := e["studentId"]; ok {
+				t.Fatalf("public showcase leaked studentId: %s", publicJSON)
+			}
+		}
+	}
+}
+
+func TestSaveBuddyRejectsCorruptedShowcaseSharedStatePG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	before := snapshotPublicShowcase(t, env.adminPool)
+	t.Cleanup(func() {
+		assertPublicShowcaseUnchanged(t, env.adminPool, before)
+	})
+	ctx := context.Background()
+	studentID := env.createStudent(t, 0)
+	if _, err := env.pool.Exec(ctx, `
+		INSERT INTO shared_state (scope, key, payload)
+		VALUES ($1, $2, '{"corrupted":true}'::jsonb)
+	`, showcaseScope, showcaseKey); err != nil {
+		t.Fatalf("seed corrupted showcase payload: %v", err)
+	}
+	svc := NewServiceWithPG(env.pool, nil)
+	_, err := svc.SaveBuddy(ctx, studentID, "Nadia", AstroBuddyConfig{
+		BodyShape: "star", ColorHex: "#22D3EE", HornsStyle: "halo",
+		EyesStyle: "starry", MouthStyle: "smile", Adjective: "Cosmic",
+	})
+	if err == nil || !strings.Contains(err.Error(), "decode showcase entries") {
+		t.Fatalf("SaveBuddy should fail on corrupted showcase shared_state, got err=%v", err)
+	}
+	var raw []byte
+	if err := env.pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope = $1 AND key = $2`, showcaseScope, showcaseKey).Scan(&raw); err != nil {
+		t.Fatalf("read corrupted showcase payload: %v", err)
+	}
+	if !strings.Contains(string(raw), `"corrupted"`) {
+		t.Fatalf("corrupted showcase payload was overwritten: %s", raw)
 	}
 }

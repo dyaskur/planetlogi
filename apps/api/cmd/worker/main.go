@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -10,8 +11,10 @@ import (
 
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/billing"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/streak"
 )
 
@@ -19,6 +22,7 @@ const (
 	TaskLeaderboardRefresh  = "leaderboard:refresh"
 	TaskMidnightStreakCheck = "streak:midnight_reconcile"
 	TaskAnnualGradeRollover = "school:annual_rollover"
+	TaskPrivacyJobReconcile = "privacy:reconcile_jobs"
 )
 
 func main() {
@@ -33,6 +37,13 @@ func main() {
 	defer pool.Close()
 
 	streakSvc := streak.NewServiceWithPG(pool)
+	redisClient := redis.NewClient(&redis.Options{
+		Addr:     cfg.RedisAddr,
+		Password: cfg.RedisPassword,
+		DB:       cfg.RedisDB,
+	})
+	defer func() { _ = redisClient.Close() }()
+	privacySvc := billing.NewServiceWithPG(pool, redisClient, cfg.BillingEnabled)
 
 	redisOpt := asynq.RedisClientOpt{
 		Addr:     cfg.RedisAddr,
@@ -67,10 +78,27 @@ func main() {
 		logger.Info("running annual grade rollover check")
 		return nil
 	})
+	hostname, _ := os.Hostname()
+	workerID := fmt.Sprintf("privacy-worker-%s-%d", hostname, os.Getpid())
+	mux.HandleFunc(TaskPrivacyJobReconcile, func(ctx context.Context, _ *asynq.Task) error {
+		processed, err := privacySvc.RunPrivacyJobsOnce(ctx, workerID, billing.PrivacyJobLeaseDuration)
+		if err != nil {
+			logger.Error("privacy job reconcile failed", "error", err)
+			return err
+		}
+		if processed > 0 {
+			logger.Info("processed durable privacy jobs", "count", processed)
+		}
+		return nil
+	})
 
 	scheduler := asynq.NewScheduler(redisOpt, nil)
 	if _, err := scheduler.Register("@hourly", asynq.NewTask(TaskMidnightStreakCheck, nil), asynq.Queue("default")); err != nil {
 		logger.Error("failed to register midnight streak scheduler", "error", err)
+		os.Exit(1)
+	}
+	if _, err := scheduler.Register("@every 1m", asynq.NewTask(TaskPrivacyJobReconcile, nil), asynq.Queue("critical")); err != nil {
+		logger.Error("failed to register privacy job reconcile scheduler", "error", err)
 		os.Exit(1)
 	}
 

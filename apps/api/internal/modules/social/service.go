@@ -37,14 +37,15 @@ const (
 )
 
 var (
-	ErrClassmateLimit = errors.New("classmate already challenged today")
-	ErrNoEnergy       = errors.New("no Star Duel energy cells remaining today (resets at midnight)")
-	ErrDuelNotFound   = errors.New("star duel not found")
-	ErrDuelCompleted  = errors.New("star duel already completed")
-	ErrDuelNotActive  = errors.New("star duel is not in progress; accept it first")
-	ErrCrewNotFound   = errors.New("star crew code not found")
-	ErrAlreadyInCrew  = errors.New("already a member of this star crew")
-	ErrInvalidCode    = errors.New("star crew code must be 9 digits")
+	ErrClassmateLimit  = errors.New("classmate already challenged today")
+	ErrNoEnergy        = errors.New("no Star Duel energy cells remaining today (resets at midnight)")
+	ErrDuelNotFound    = errors.New("star duel not found")
+	ErrDuelCompleted   = errors.New("star duel already completed")
+	ErrDuelNotActive   = errors.New("star duel is not in progress; accept it first")
+	ErrCrewNotFound    = errors.New("star crew code not found")
+	ErrAlreadyInCrew   = errors.New("already a member of this star crew")
+	ErrInvalidCode     = errors.New("star crew code must be 9 digits")
+	ErrStudentNotFound = errors.New("student profile not found")
 	// ErrRewardPending signals the Star Points ledger could not be reached, so
 	// the completion was not recorded; the client can safely retry.
 	ErrRewardPending = errors.New("star duel reward could not be recorded; try again")
@@ -1796,6 +1797,19 @@ func (s *Service) moveCrewLocked(ctx context.Context, studentID string, target *
 	}
 
 	if err := s.store.RunInTx(ctx, func(tx pgx.Tx) error {
+		// Lock the acting student's profile row in the same transaction as the
+		// shared-state write, matching account erasure's lock order
+		// (student_profiles before shared_state) so a request authenticated
+		// before erasure cannot resurrect covered crew records afterward.
+		var lockedProfile int
+		if err := tx.QueryRow(ctx, `
+			SELECT 1 FROM student_profiles WHERE id = $1::uuid FOR UPDATE
+		`, studentID).Scan(&lockedProfile); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrStudentNotFound
+			}
+			return err
+		}
 		// Lock crew rows in deterministic lexicographical order to avoid deadlocks
 		// when two students switch crews in opposite directions concurrently.
 		if oldCode != "" && oldCode < clean {
@@ -2049,6 +2063,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		view, err := h.svc.GetOrCreateCrewE(ctx, ident.ID, ident.DisplayName, ident.Grade)
 		if err != nil {
+			if errors.Is(err, ErrStudentNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
 			return nil, huma.Error503ServiceUnavailable("unable to load star crew")
 		}
 		return &struct{ Body StarCrewView }{Body: view}, nil
@@ -2072,7 +2089,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		view, err := h.svc.JoinCrew(ctx, ident.ID, ident.DisplayName, ident.Grade, in.Body.CrewCode)
 		if err != nil {
-			if errors.Is(err, ErrCrewNotFound) {
+			if errors.Is(err, ErrCrewNotFound) || errors.Is(err, ErrStudentNotFound) {
 				return nil, huma.Error404NotFound(err.Error())
 			}
 			if errors.Is(err, ErrInvalidCode) || errors.Is(err, ErrAlreadyInCrew) {
@@ -2096,6 +2113,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		view, err := h.svc.LeaveCrewE(ctx, ident.ID, ident.DisplayName, ident.Grade)
 		if err != nil {
+			if errors.Is(err, ErrStudentNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
 			return nil, huma.Error503ServiceUnavailable("unable to update star crew")
 		}
 		return &struct{ Body StarCrewView }{Body: view}, nil

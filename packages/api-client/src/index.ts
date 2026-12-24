@@ -931,6 +931,7 @@ export interface SubscriptionView {
   planName: string;
   status: string;
   autoRenew: boolean;
+  cancelAtPeriodEnd?: boolean;
   currentPeriodEnd: string;
   graceUntil?: string;
   entitlements: {
@@ -949,9 +950,76 @@ export interface CheckoutSession {
   provider: string;
   paymentMethod: string;
   currency: string;
+  amountMinor?: number;
   amountDisplay: string;
   sandboxUrl: string;
   status: string;
+  expiresAt?: string;
+}
+
+// Privacy DTOs are maintained manually while privacy endpoints stay disabled
+// (503-only) in OpenAPI; sync them from generated schema types once the
+// endpoints are enabled after privacy/legal review.
+export interface RetentionRule {
+  store: string;
+  action: string;
+  retentionDays: number;
+  basis: string;
+}
+
+export interface StoreProof {
+  store: string;
+  action: string;
+  deletedCount: number;
+  anonymizedCount: number;
+  invalidatedCount: number;
+  remainingPiiCount: number;
+  verified: boolean;
+}
+
+export interface PrivacyJob {
+  id: string;
+  jobType: "EXPORT" | "ERASURE";
+  accountIdHash: string;
+  requestedByRole: string;
+  status: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+  retentionPolicy: Record<string, RetentionRule>;
+  storeProofs: StoreProof[];
+  summary: Record<string, unknown>;
+  errorMessage?: string;
+  requestedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+}
+
+export interface PrivacyExportBundle {
+  jobId?: string;
+  accountId: string;
+  exportedAt: string;
+  planCode: string;
+  invoiceCount: number;
+  piiStatus: string;
+  account?: Record<string, unknown>;
+  children?: Array<Record<string, unknown>>;
+  learningRecords?: Record<string, unknown>;
+  stateStores?: Record<string, unknown>;
+  economy?: Record<string, unknown>;
+  billing?: Record<string, unknown>;
+  auditLogs?: Array<Record<string, unknown>>;
+  retentionPolicy?: Record<string, RetentionRule>;
+  storeCounts?: Record<string, number>;
+}
+
+export interface ErasureReceipt {
+  jobId?: string;
+  accountId: string;
+  status?: string;
+  purged: boolean;
+  purgedAt: string;
+  retainedPii: number;
+  storeProofs?: StoreProof[];
+  retentionPolicy?: Record<string, RetentionRule>;
+  summary?: Record<string, unknown>;
 }
 
 export class ApiError extends Error {
@@ -1089,7 +1157,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         reqToken !== undefined &&
         options?.captureSessionToken !== undefined &&
         options.captureSessionToken() !== reqToken;
-      if (res.status === 401 && !AUTH_NO_REFRESH_PATHS.has(pathname) && !sessionChanged) {
+      const skipRefresh =
+        AUTH_NO_REFRESH_PATHS.has(pathname) || pathname.startsWith("/api/v1/billing/webhooks/");
+      if (res.status === 401 && !skipRefresh && !sessionChanged) {
         if (allowRefresh) {
           if (options?.canRefresh && !options.canRefresh()) {
             throw await parseApiError(res, false);
@@ -1723,18 +1793,20 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify(payload),
       });
     },
-    simulateBillingWebhook(payload: {
+    sendBillingWebhook(payload: {
       provider: "midtrans" | "xendit" | "stripe";
-      eventId: string;
-      accountId: string;
-      planCode: string;
-      currency: "IDR" | "USD";
-      paymentMethod: string;
-      eventType?: string;
+      rawBody: string;
+      timestampHeader?: string;
+      signatureHeader?: string;
+      stripeSignature?: string;
     }) {
+      const headers: Record<string, string> = {};
+      if (payload.timestampHeader) headers["X-Webhook-Timestamp"] = payload.timestampHeader;
+      if (payload.signatureHeader) headers["X-Webhook-Signature"] = payload.signatureHeader;
+      if (payload.stripeSignature) headers["Stripe-Signature"] = payload.stripeSignature;
       return request<{ wasDuplicate: boolean; subscription: SubscriptionView }>(
-        `/api/v1/billing/webhooks/${payload.provider}`,
-        { method: "POST", body: JSON.stringify(payload) }
+        `/api/v1/billing/webhooks/${encodeURIComponent(payload.provider)}`,
+        { method: "POST", headers, body: payload.rawBody }
       );
     },
     toggleSubscriptionRenew(autoRenew: boolean) {
@@ -1743,15 +1815,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify({ autoRenew }),
       });
     },
-    exportPrivacyData() {
-      return request<{
-        accountId: string;
-        exportedAt: string;
-        compliance: string[];
-        planCode: string;
-        invoiceCount: number;
-        piiStatus: string;
-      }>("/api/v1/privacy/export");
+    exportPrivacyData(otpCode?: string) {
+      return request<PrivacyExportBundle>("/api/v1/privacy/export", {
+        method: "GET",
+        headers: otpCode ? { "X-Parent-OTP": otpCode } : undefined,
+      });
+    },
+    erasePrivacyData(otpCode?: string) {
+      return request<ErasureReceipt>("/api/v1/privacy/erasure", {
+        method: "DELETE",
+        headers: otpCode ? { "X-Parent-OTP": otpCode } : undefined,
+      });
     },
   };
 }

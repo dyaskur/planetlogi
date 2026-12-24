@@ -1,9 +1,11 @@
 package customization
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -47,6 +49,14 @@ type ShowcaseEntry struct {
 	Grade      int              `json:"grade"`
 	StarPoints int64            `json:"starPoints"`
 	Buddy      AstroBuddyConfig `json:"buddy"`
+}
+
+// persistedShowcaseEntry carries the durable student linkage in shared_state
+// while remaining hidden from public API responses (GetShowcase returns the
+// public ShowcaseEntry shape without studentId).
+type persistedShowcaseEntry struct {
+	ShowcaseEntry
+	StudentID string `json:"studentId,omitempty"`
 }
 
 type DailyBadgeCard struct {
@@ -203,7 +213,9 @@ func (s *Service) GetBuddy(ctx context.Context, studentID, firstName string) Ast
 // SaveBuddy persists the sanitized Astro Buddy config durably (PG mode) into
 // both phase2_state (preserving Daily Star Badges) and student_profiles in one
 // transaction; a persistence failure is propagated so the client never sees a
-// false success.
+// false success. PostgreSQL mode persists the customization state, profile
+// copy, and privacy-safe showcase linkage in a single transaction; the in-memory
+// mutex is never held across PostgreSQL I/O.
 func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cfg AstroBuddyConfig) (AstroBuddyConfig, error) {
 	cfg = sanitizeBuddyConfig(cfg, safeFirstName(firstName, "Raka"))
 	if s.store != nil {
@@ -212,6 +224,13 @@ func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cf
 			return AstroBuddyConfig{}, err
 		}
 		if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			var maskedName string
+			var grade int
+			if err := tx.QueryRow(ctx, `
+				SELECT masked_display_name, grade FROM student_profiles WHERE id = $1::uuid FOR UPDATE
+			`, studentID).Scan(&maskedName, &grade); err != nil {
+				return err
+			}
 			if err := s.store.SaveMergedTx(ctx, tx, studentID, customizationProgressModule, func(current []byte) (any, error) {
 				var doc customizationProgressDoc
 				if len(current) > 0 {
@@ -224,7 +243,7 @@ func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cf
 			}); err != nil {
 				return err
 			}
-			_, err := tx.Exec(ctx, `
+			tag, err := tx.Exec(ctx, `
 				UPDATE student_profiles
 				SET avatar_pack_id = $2,
 				    avatar_item_id = $3,
@@ -233,7 +252,19 @@ func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cf
 				    updated_at = NOW()
 				WHERE id = $1::uuid
 			`, studentID, cfg.AvatarPackID, cfg.AvatarItemID, buddyJSON, cfg.FullName)
-			return err
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() != 1 {
+				return pgx.ErrNoRows
+			}
+			var starPoints int64
+			if err := tx.QueryRow(ctx, `
+				SELECT COALESCE((SELECT total_sp FROM student_wallets WHERE student_id = $1::uuid), 0)
+			`, studentID).Scan(&starPoints); err != nil {
+				return err
+			}
+			return s.linkShowcaseEntryTx(ctx, tx, studentID, maskedName, grade, starPoints, cfg)
 		}); err != nil {
 			return AstroBuddyConfig{}, err
 		}
@@ -244,6 +275,62 @@ func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cf
 	s.mu.Unlock()
 	return cfg, nil
 }
+
+// linkShowcaseEntryTx stores the durable privacy-safe showcase linkage inside
+// the caller's transaction (profile row, wallet, and shared_state row lock all
+// share the SaveBuddy transaction so erasure and concurrent saves cannot
+// resurrect erased child data).
+func (s *Service) linkShowcaseEntryTx(ctx context.Context, tx pgx.Tx, studentID, maskedName string, grade int, starPoints int64, cfg AstroBuddyConfig) error {
+	if s.store == nil || s.pool == nil {
+		return nil
+	}
+	maskedName = sanitizeMaskedName(strings.TrimSpace(maskedName), "")
+	publicBuddy := cfg
+	publicBuddy.FullName = cfg.Adjective + " " + maskedName
+	return s.store.SaveSharedMergedTx(ctx, tx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
+		var entries []persistedShowcaseEntry
+		trimmed := bytes.TrimSpace(current)
+		if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("{}")) {
+			entries = make([]persistedShowcaseEntry, 0)
+		} else if err := json.Unmarshal(trimmed, &entries); err != nil {
+			return nil, fmt.Errorf("decode showcase entries: %w", err)
+		}
+		updated := false
+		for i := range entries {
+			if entries[i].StudentID == studentID {
+				entries[i].ShowcaseEntry = ShowcaseEntry{
+					MaskedName: maskedName,
+					Grade:      grade,
+					StarPoints: starPoints,
+					Buddy:      publicBuddy,
+				}
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			entries = append(entries, persistedShowcaseEntry{
+				ShowcaseEntry: ShowcaseEntry{
+					MaskedName: maskedName,
+					Grade:      grade,
+					StarPoints: starPoints,
+					Buddy:      publicBuddy,
+				},
+				StudentID: studentID,
+			})
+		}
+		return entries, nil
+	})
+}
+
+// showcaseScope stores the durable Galaxy Showcase linkage list in the shared
+// shared_state store. Public reads come from live student_profile/wallet data
+// (showcase.go), while this row keeps the durable studentId linkage hidden from
+// public API responses and scrubbable during erasure.
+const (
+	showcaseScope = "showcase"
+	showcaseKey   = "entries"
+)
 
 func tierName(tier int) string {
 	switch tier {

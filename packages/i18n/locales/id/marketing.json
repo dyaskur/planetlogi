@@ -55,7 +55,7 @@
     "unavailable": "Informasi langganan tidak tersedia.",
     "currentPlan": "Paket Saat Ini",
     "statusLabel": "Status",
-    "status": { "ACTIVE": "Aktif", "GRACE_PERIOD": "Masa tenggang", "CANCELLED": "Dibatalkan", "FREE": "Gratis" },
+    "status": { "ACTIVE": "Aktif", "GRACE_PERIOD": "Masa tenggang", "CANCELLED": "Dibatalkan", "EXPIRED": "Kedaluwarsa", "FREE": "Gratis" },
     "validUntil": "Berlaku Hingga",
     "allUnlocked": "Semua Fitur Terbuka",
     "cancelAutoRenew": "Hentikan Perpanjangan Otomatis",
