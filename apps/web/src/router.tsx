@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  Link,
   Navigate,
   Outlet,
   createRootRoute,
@@ -9,7 +10,7 @@ import {
   useParams,
 } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
-import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
@@ -43,16 +44,6 @@ import { LandingPage } from "./routes/$locale/(marketing)/LandingPage";
 import { PricingPage } from "./routes/$locale/pricing/PricingPage";
 import { SubscriptionPage } from "./routes/$locale/profile-settings/subscription/SubscriptionPage";
 import { useAuthStore } from "./store/authStore";
-
-const FEATURE_META: Record<string, { titleKey: string; phase: number }> = {
-  "super-nova": { titleKey: "apps.dailyOrbit", phase: 3 },
-  stories: { titleKey: "apps.planetStories", phase: 3 },
-  "star-duels": { titleKey: "apps.starDuels", phase: 3 },
-  leaderboard: { titleKey: "nav.leaderboard", phase: 3 },
-  achievement: { titleKey: "nav.achievement", phase: 3 },
-  events: { titleKey: "nav.events", phase: 3 },
-  "brain-galaxy": { titleKey: "apps.brainGalaxy", phase: 4 },
-};
 
 function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
@@ -93,16 +84,27 @@ function RoleGate({ locale, roles, children }: { locale: Locale; roles: string[]
   return children;
 }
 
-function FeaturePlaceholderRoute() {
-  const { _splat } = useParams({ from: "/$locale/shell/$" });
+function NotFoundRoute() {
+  const { locale } = useParams({ from: "/$locale/shell/$" });
+  const norm = normalizeLocale(locale);
   const { t } = useTranslation("common");
-  const slug = (_splat ?? "").split("/")[0] ?? "";
-  const meta = FEATURE_META[slug] ?? { titleKey: "brand", phase: 3 };
+  const user = useAuthStore((s) => s.user);
+  const target = user ? "/$locale/dashboard" : "/$locale";
 
   return (
-    <GalaxyCard className="mx-auto max-w-2xl text-center py-12 space-y-2">
-      <h1 className="text-2xl font-extrabold text-white">{t(meta.titleKey)}</h1>
-      <p className="text-sm text-slate-300">{t("common.comingInPhase", { phase: meta.phase })}</p>
+    <GalaxyCard className="mx-auto max-w-2xl text-center py-12 space-y-4">
+      <p className="text-sm font-bold tracking-widest text-cyan-300 uppercase">404</p>
+      <h1 className="text-2xl font-extrabold text-white">{t("notFound.title")}</h1>
+      <p className="text-sm text-slate-300">{t("notFound.description")}</p>
+      <div className="pt-2">
+        <Link
+          to={target}
+          params={{ locale: norm }}
+          className={galaxyButtonClass("primary", "md")}
+        >
+          {t("notFound.backHome")}
+        </Link>
+      </div>
     </GalaxyCard>
   );
 }
@@ -398,10 +400,10 @@ const subscriptionRoute = createRoute({
   },
 });
 
-const featureSplatRoute = createRoute({
+const notFoundSplatRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/$",
-  component: FeaturePlaceholderRoute,
+  component: NotFoundRoute,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -438,7 +440,7 @@ const routeTree = rootRoute.addChildren([
       adminRoute,
       pricingRoute,
       subscriptionRoute,
-      featureSplatRoute,
+      notFoundSplatRoute,
     ]),
   ]),
 ]);

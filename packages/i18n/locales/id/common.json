@@ -72,9 +72,13 @@
     "grade": "Kelas {{grade}}",
     "level": "Lvl {{level}}",
     "loading": "Menyiapkan landasan roket...",
-    "comingInPhase": "Hadir di Phase {{phase}}",
     "retry": "Coba lagi",
     "close": "Tutup"
+  },
+  "notFound": {
+    "title": "Orbit tidak ditemukan",
+    "description": "Halaman yang kamu cari tidak ada atau sudah dipindahkan.",
+    "backHome": "Kembali ke Beranda"
   },
   "a11y": {
     "stars": "{{stars}} dari 3 bintang",
