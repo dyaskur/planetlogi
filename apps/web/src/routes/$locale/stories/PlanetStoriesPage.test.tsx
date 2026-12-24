@@ -264,6 +264,29 @@ describe("PlanetStoriesPage", () => {
   );
 
   it.each(["en", "id"] as const)(
+    "opens an unlocked chapter at the server bookmark from the unlock callback in %s",
+    async (locale) => {
+      const i18n = await makeI18n(locale);
+      const t = i18n.t.bind(i18n);
+      apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor(locale) });
+      apiClientMock.unlockStoryChapter.mockResolvedValue(viewerFor(locale, "terra_pebble-ch1", 7));
+
+      const { container } = await mountPage(locale);
+      await waitForAssertion(() => {
+        expect(container.textContent).toContain(t("stories.unlockAction", { cost: 20 }));
+      });
+
+      await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => {
+        expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
+        expect(container.textContent).toContain(t("stories.pageOf", { current: 7, total: 20 }));
+        expect(container.textContent).toContain("authored page 7");
+      });
+      expect(apiClientMock.openStoryChapter).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
     "resumes a saved chapter bookmark after unlocking in %s",
     async (locale) => {
       const i18n = await makeI18n(locale);
