@@ -6,13 +6,17 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   if (diagram.type === "number_line") {
     const start = Number(diagram.params.start ?? 0);
     const jump = Number(diagram.params.jump ?? 0);
-    const end = Number(diagram.params.end ?? start + jump);
+    const rawEnd = diagram.params.end;
+    const endLabel =
+      rawEnd !== undefined && rawEnd !== null && String(rawEnd).trim() !== ""
+        ? String(rawEnd)
+        : "?";
     return (
       <svg
         viewBox="0 0 360 90"
         className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Number line from ${start} jumping ${jump} to ${end}`}
+        aria-label={`Number line from ${start} jumping ${jump} to ${endLabel}`}
       >
         <line x1="30" y1="60" x2="330" y2="60" stroke="#334155" strokeWidth="3" />
         <path
@@ -31,7 +35,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         </text>
         <circle cx="270" cy="60" r="6" fill="#10B981" />
         <text x="270" y="82" textAnchor="middle" fontSize="14" fontWeight="700" fill="#0F172A">
-          {end}
+          {endLabel}
         </text>
       </svg>
     );

@@ -51,15 +51,16 @@ func Registry() []TemplateMeta {
 					EN: fmt.Sprintf("%s collects %d blue stars and %d gold stars. How many stars does %s have altogether?", name, a, b, name),
 					ID: fmt.Sprintf("%s mengumpulkan %d bintang biru dan %d bintang emas. Berapa jumlah bintang %s seluruhnya?", name, a, b, name),
 				}.For(locale)
-				diag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": ans}}
+				questionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": "?"}}
+				solutionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": ans}}
 				return buildSingleNumeric("g1_add_within_20", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans),
 					LocaleText{EN: "stars", ID: "bintang"}.For(locale),
 					[]string{LocaleText{EN: "Count on from the larger number.", ID: "Hitung maju dari bilangan yang lebih besar."}.For(locale)},
-					diag,
+					questionDiag,
 					[]SolutionStep{
-						{Text: LocaleText{EN: fmt.Sprintf("Start at %d on the number line and jump forward %d steps.", a, b), ID: fmt.Sprintf("Mulai dari %d pada garis bilangan lalu lompat maju %d langkah.", a, b)}.For(locale), Diagram: diag},
+						{Text: LocaleText{EN: fmt.Sprintf("Start at %d on the number line and jump forward %d steps.", a, b), ID: fmt.Sprintf("Mulai dari %d pada garis bilangan lalu lompat maju %d langkah.", a, b)}.For(locale), Diagram: solutionDiag},
 						{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)},
 					})
 			},
@@ -195,10 +196,16 @@ func Registry() []TemplateMeta {
 				base := 18 + rng.Intn(30)
 				more := 7 + rng.Intn(15)
 				ans := base + more
-				diag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
+				questionDiag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
 					"bars": []map[string]any{
 						{"label": "Rina", "units": 4, "value": fmt.Sprintf("%d", base)},
-						{"label": "Budi", "units": 6, "value": fmt.Sprintf("%d + %d = ?", base, more)},
+						{"label": "Budi", "units": 6, "value": "?"},
+					},
+				}}
+				solutionDiag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
+					"bars": []map[string]any{
+						{"label": "Rina", "units": 4, "value": fmt.Sprintf("%d", base)},
+						{"label": "Budi", "units": 6, "value": fmt.Sprintf("%d + %d = %d", base, more, ans)},
 					},
 				}}
 				stem := LocaleText{
@@ -210,8 +217,8 @@ func Registry() []TemplateMeta {
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "cards", ID: "kartu"}.For(locale),
 					[]string{LocaleText{EN: "Open the Bar Model Builder to compare Rina's and Budi's bars.", ID: "Buka Pembuat Model Batang untuk membandingkan batang Rina dan Budi."}.For(locale)},
-					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", base, more, ans), Diagram: diag}})
+					questionDiag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", base, more, ans), Diagram: solutionDiag}})
 			},
 		},
 		{
@@ -240,7 +247,6 @@ func Registry() []TemplateMeta {
 							{Key: "B", Label: fmt.Sprintf("1/%d", d1)},
 							{Key: "C", Label: fmt.Sprintf("1/%d", d3)},
 						},
-						Diagram: diag,
 					},
 					Solution: WorkedSolution{
 						CorrectAnswers: map[string]string{"choice": "B"},
