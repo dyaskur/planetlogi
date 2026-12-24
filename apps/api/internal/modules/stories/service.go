@@ -10,6 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
@@ -20,6 +21,8 @@ import (
 )
 
 const ChapterUnlockCostAC = 20
+
+var ErrChapterNotFound = errors.New("chapter not found")
 
 type StoryPage struct {
 	Page       int    `json:"page"`
@@ -61,11 +64,10 @@ type chapterDef struct {
 	index        int
 	unlockCostAC int
 	title        mathengine.LocaleText
-	heroName     mathengine.LocaleText
 	planetName   mathengine.LocaleText
 	grade        int
 	accentColor  string
-	pageCount    int
+	pages        []storyPageDef
 }
 
 type planetDef struct {
@@ -96,9 +98,9 @@ type Service struct {
 	bookmarks map[string]map[string]int  // studentID -> chapterCode -> page (memory mode only)
 }
 
-// NewService creates an in-memory service for unit tests.
+// NewService creates an in-memory service backed by the embedded authored story catalog.
 func NewService(ledger economy.Ledger) *Service {
-	p, c := buildPlanets()
+	p, c := loadStoryCatalog()
 	return &Service{
 		ledger:    ledger,
 		planets:   p,
@@ -119,31 +121,19 @@ func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
 	return s
 }
 
-func (s *Service) loadProgressPG(ctx context.Context, studentID string) storiesProgressDoc {
+func (s *Service) loadProgressPGErr(ctx context.Context, studentID string) (storiesProgressDoc, error) {
 	var doc storiesProgressDoc
 	if s.store == nil {
-		return doc
+		return doc, nil
 	}
-	if found, err := s.store.Load(ctx, studentID, storiesProgressModule, &doc); err != nil || !found {
-		return storiesProgressDoc{}
+	found, err := s.store.Load(ctx, studentID, storiesProgressModule, &doc)
+	if err != nil {
+		return storiesProgressDoc{}, err
 	}
-	return doc
-}
-
-func (s *Service) isUnlockedPG(ctx context.Context, studentID string, code string) bool {
-	if ch := s.chapterDef(code); ch != nil && ch.unlockCostAC == 0 {
-		return true
+	if !found {
+		return storiesProgressDoc{}, nil
 	}
-	return s.loadProgressPG(ctx, studentID).Unlocked[code]
-}
-
-func (s *Service) chapterDef(code string) *chapterDef {
-	for i := range s.chapters {
-		if s.chapters[i].code == code {
-			return &s.chapters[i]
-		}
-	}
-	return nil
+	return doc, nil
 }
 
 func (s *Service) isUnlockedLocked(studentID string, ch chapterDef) bool {
@@ -153,13 +143,32 @@ func (s *Service) isUnlockedLocked(studentID string, ch chapterDef) bool {
 	return s.unlocked[studentID] != nil && s.unlocked[studentID][ch.code]
 }
 
-func (s *Service) ListPlanets(ctx context.Context, studentID, locale string) []PlanetWorld {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func clampPage(page, pageCount int) int {
+	if pageCount < 1 {
+		return 1
+	}
+	if page < 1 {
+		return 1
+	}
+	if page > pageCount {
+		return pageCount
+	}
+	return page
+}
+
+func (s *Service) listPlanetsWithErr(ctx context.Context, studentID, locale string) ([]PlanetWorld, error) {
 	var doc storiesProgressDoc
 	if s.store != nil {
-		doc = s.loadProgressPG(ctx, studentID)
+		var err error
+		doc, err = s.loadProgressPGErr(ctx, studentID)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 	}
+
 	out := make([]PlanetWorld, 0, len(s.planets))
 	for _, p := range s.planets {
 		chs := make([]ChapterSummary, 0)
@@ -167,15 +176,14 @@ func (s *Service) ListPlanets(ctx context.Context, studentID, locale string) []P
 			if ch.planetCode != p.code {
 				continue
 			}
-			lastPage := 1
-			if bm := doc.Bookmarks[ch.code]; bm > 0 {
-				lastPage = bm
-			} else if s.bookmarks[studentID] != nil && s.bookmarks[studentID][ch.code] > 0 {
-				lastPage = s.bookmarks[studentID][ch.code]
-			}
-			unlocked := s.isUnlockedLocked(studentID, ch)
+			var lastPage int
+			var unlocked bool
 			if s.store != nil {
+				lastPage = clampPage(doc.Bookmarks[ch.code], len(ch.pages))
 				unlocked = ch.unlockCostAC == 0 || doc.Unlocked[ch.code]
+			} else {
+				lastPage = clampPage(s.bookmarks[studentID][ch.code], len(ch.pages))
+				unlocked = s.isUnlockedLocked(studentID, ch)
 			}
 			chs = append(chs, ChapterSummary{
 				Code:         ch.code,
@@ -184,7 +192,7 @@ func (s *Service) ListPlanets(ctx context.Context, studentID, locale string) []P
 				UnlockCostAC: ch.unlockCostAC,
 				Unlocked:     unlocked,
 				LastPageRead: lastPage,
-				PageCount:    ch.pageCount,
+				PageCount:    len(ch.pages),
 			})
 		}
 		out = append(out, PlanetWorld{
@@ -195,7 +203,15 @@ func (s *Service) ListPlanets(ctx context.Context, studentID, locale string) []P
 			Chapters:    chs,
 		})
 	}
-	return out
+	return out, nil
+}
+
+func (s *Service) ListPlanets(ctx context.Context, studentID, locale string) []PlanetWorld {
+	planets, err := s.listPlanetsWithErr(ctx, studentID, locale)
+	if err != nil {
+		return make([]PlanetWorld, 0)
+	}
+	return planets
 }
 
 func (s *Service) findChapter(code string) (chapterDef, bool) {
@@ -209,55 +225,68 @@ func (s *Service) findChapter(code string) (chapterDef, bool) {
 
 // UnlockChapter deducts 20 Astro Coins and persists the entitlement in the
 // same database transaction, so a crash after the debit can never leave the
-// chapter locked (and the idempotency key refunds retries). The debit itself is
-// idempotent per student+chapter.
+// chapter locked (and the idempotency key prevents double charges on retries).
 func (s *Service) UnlockChapter(ctx context.Context, studentID, chapterCode, locale string) (ChapterViewer, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	ch, ok := s.findChapter(chapterCode)
 	if !ok {
-		return ChapterViewer{}, fmt.Errorf("chapter %q not found", chapterCode)
+		return ChapterViewer{}, fmt.Errorf("%w: %q", ErrChapterNotFound, chapterCode)
 	}
 	if s.store != nil {
-		if s.isUnlockedPG(ctx, studentID, ch.code) {
-			return s.buildViewerLocked(ctx, studentID, ch, locale), nil
-		}
-		if s.ledger != nil {
-			tx, err := s.pool.Begin(ctx)
+		if ch.unlockCostAC == 0 {
+			doc, err := s.loadProgressPGErr(ctx, studentID)
 			if err != nil {
 				return ChapterViewer{}, err
 			}
-			defer func() { _ = tx.Rollback(ctx) }()
-			if _, err := economy.ApplyBatchInTx(ctx, tx, s.ledger, []economy.MutationRequest{
-				{
-					StudentID:      studentID,
-					Currency:       economy.CurrencyAC,
-					Delta:          -int64(ch.unlockCostAC),
-					SourceType:     "STORY_UNLOCK",
-					SourceID:       ch.code,
-					IdempotencyKey: fmt.Sprintf("story_unlock:%s:%s", studentID, ch.code),
-				},
-			}); err != nil {
-				return ChapterViewer{}, err
-			}
-			err = s.store.SaveMergedTx(ctx, tx, studentID, storiesProgressModule, func(current []byte) (any, error) {
+			return buildViewer(ch, doc.Bookmarks[ch.code], locale), nil
+		}
+
+		var bookmark int
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			needCharge := false
+			if err := s.store.SaveMergedTx(ctx, tx, studentID, storiesProgressModule, func(current []byte) (any, error) {
 				var doc storiesProgressDoc
-				_ = json.Unmarshal(current, &doc)
+				if len(current) > 0 {
+					if err := json.Unmarshal(current, &doc); err != nil {
+						return nil, err
+					}
+				}
+				bookmark = doc.Bookmarks[ch.code]
+				if doc.Unlocked[ch.code] {
+					return doc, nil
+				}
 				if doc.Unlocked == nil {
 					doc.Unlocked = make(map[string]bool)
 				}
 				doc.Unlocked[ch.code] = true
+				needCharge = true
 				return doc, nil
-			})
-			if err != nil {
-				return ChapterViewer{}, err
+			}); err != nil {
+				return err
 			}
-			if err := tx.Commit(ctx); err != nil {
-				return ChapterViewer{}, err
+			if needCharge && s.ledger != nil {
+				if _, err := economy.ApplyBatchInTx(ctx, tx, s.ledger, []economy.MutationRequest{
+					{
+						StudentID:      studentID,
+						Currency:       economy.CurrencyAC,
+						Delta:          -int64(ch.unlockCostAC),
+						SourceType:     "STORY_UNLOCK",
+						SourceID:       ch.code,
+						IdempotencyKey: fmt.Sprintf("story_unlock:%s:%s", studentID, ch.code),
+					},
+				}); err != nil {
+					return err
+				}
 			}
-			return s.buildViewerLocked(ctx, studentID, ch, locale), nil
+			return nil
+		})
+		if err != nil {
+			return ChapterViewer{}, err
 		}
+		return buildViewer(ch, bookmark, locale), nil
 	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if !s.isUnlockedLocked(studentID, ch) {
 		if s.ledger != nil {
 			if _, err := s.ledger.Apply(ctx, economy.MutationRequest{
@@ -276,51 +305,62 @@ func (s *Service) UnlockChapter(ctx context.Context, studentID, chapterCode, loc
 		}
 		s.unlocked[studentID][ch.code] = true
 	}
-	return s.buildViewerLocked(ctx, studentID, ch, locale), nil
+	return buildViewer(ch, s.bookmarks[studentID][ch.code], locale), nil
 }
 
 func (s *Service) OpenChapter(ctx context.Context, studentID, chapterCode, locale string) (ChapterViewer, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	ch, ok := s.findChapter(chapterCode)
 	if !ok {
-		return ChapterViewer{}, fmt.Errorf("chapter %q not found", chapterCode)
+		return ChapterViewer{}, fmt.Errorf("%w: %q", ErrChapterNotFound, chapterCode)
 	}
 	if s.store != nil {
-		if !s.isUnlockedPG(ctx, studentID, ch.code) {
+		doc, err := s.loadProgressPGErr(ctx, studentID)
+		if err != nil {
+			return ChapterViewer{}, err
+		}
+		if ch.unlockCostAC > 0 && !doc.Unlocked[ch.code] {
 			return ChapterViewer{}, economy.ErrInsufficientFunds
 		}
-		return s.buildViewerLocked(ctx, studentID, ch, locale), nil
+		return buildViewer(ch, doc.Bookmarks[ch.code], locale), nil
 	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if !s.isUnlockedLocked(studentID, ch) {
 		return ChapterViewer{}, economy.ErrInsufficientFunds
 	}
-	return s.buildViewerLocked(ctx, studentID, ch, locale), nil
+	return buildViewer(ch, s.bookmarks[studentID][ch.code], locale), nil
 }
 
 func (s *Service) BookmarkPage(ctx context.Context, studentID, chapterCode string, page int) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	ch, ok := s.findChapter(chapterCode)
 	if !ok {
-		return fmt.Errorf("chapter not found")
+		return ErrChapterNotFound
 	}
-	if page < 1 {
-		page = 1
-	}
-	if page > ch.pageCount {
-		page = ch.pageCount
-	}
+	page = clampPage(page, len(ch.pages))
 	if s.store != nil {
 		return s.store.SaveMerged(ctx, studentID, storiesProgressModule, func(current []byte) (any, error) {
 			var doc storiesProgressDoc
-			_ = json.Unmarshal(current, &doc)
+			if len(current) > 0 {
+				if err := json.Unmarshal(current, &doc); err != nil {
+					return nil, err
+				}
+			}
+			if ch.unlockCostAC > 0 && !doc.Unlocked[ch.code] {
+				return nil, economy.ErrInsufficientFunds
+			}
 			if doc.Bookmarks == nil {
 				doc.Bookmarks = make(map[string]int)
 			}
 			doc.Bookmarks[chapterCode] = page
 			return doc, nil
 		})
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.isUnlockedLocked(studentID, ch) {
+		return economy.ErrInsufficientFunds
 	}
 	if s.bookmarks[studentID] == nil {
 		s.bookmarks[studentID] = make(map[string]int)
@@ -329,26 +369,14 @@ func (s *Service) BookmarkPage(ctx context.Context, studentID, chapterCode strin
 	return nil
 }
 
-func (s *Service) buildViewerLocked(ctx context.Context, studentID string, ch chapterDef, locale string) ChapterViewer {
-	pages := make([]StoryPage, ch.pageCount)
-	for i := 0; i < ch.pageCount; i++ {
-		pNum := i + 1
+func buildViewer(ch chapterDef, rawBookmark int, locale string) ChapterViewer {
+	pages := make([]StoryPage, len(ch.pages))
+	for i, pg := range ch.pages {
 		pages[i] = StoryPage{
-			Page:       pNum,
-			SceneTheme: fmt.Sprintf("%s_scene_%d", ch.planetCode, (i%4)+1),
-			Text: mathengine.LocaleText{
-				EN: fmt.Sprintf("Page %d/%d — %s journeys across %s and solves Star Clue #%d using Grade %d math!", pNum, ch.pageCount, ch.heroName.EN, ch.planetName.EN, pNum, ch.grade),
-				ID: fmt.Sprintf("Halaman %d/%d — %s menjelajahi %s dan memecahkan Petunjuk Bintang #%d dengan matematika Kelas %d!", pNum, ch.pageCount, ch.heroName.ID, ch.planetName.ID, pNum, ch.grade),
-			}.For(locale),
+			Page:       pg.page,
+			SceneTheme: pg.sceneTheme,
+			Text:       pg.text.For(locale),
 		}
-	}
-	lastPage := 1
-	if s.store != nil {
-		if bm := s.loadProgressPG(ctx, studentID).Bookmarks[ch.code]; bm > 0 {
-			lastPage = bm
-		}
-	} else if s.bookmarks[studentID] != nil && s.bookmarks[studentID][ch.code] > 0 {
-		lastPage = s.bookmarks[studentID][ch.code]
 	}
 	return ChapterViewer{
 		PlanetCode:   ch.planetCode,
@@ -356,54 +384,9 @@ func (s *Service) buildViewerLocked(ctx context.Context, studentID string, ch ch
 		ChapterCode:  ch.code,
 		Title:        ch.title.For(locale),
 		AccentColor:  ch.accentColor,
-		LastPageRead: lastPage,
+		LastPageRead: clampPage(rawBookmark, len(ch.pages)),
 		Pages:        pages,
 	}
-}
-
-func buildPlanets() ([]planetDef, []chapterDef) {
-	defs := []struct {
-		grade  int
-		code   string
-		enName string
-		idName string
-		enHero string
-		idHero string
-		color  string
-	}{
-		{1, "terra_pebble", "Terra Pebble", "Planet Kerikil", "Miko the Star Fox", "Miko si Rubah Bintang", "#10B981"},
-		{2, "tropica", "Planet Tropica", "Planet Tropika", "Kiki of the Canopy", "Kiki dari Hutan Awan", "#14B8A6"},
-		{3, "aquaris", "Planet Aquaris", "Planet Akuaris", "Nori the Reef Diver", "Nori Penyelam Karang", "#0EA5E9"},
-		{4, "crystalia", "Planet Crystalia", "Planet Kristalia", "Zara & the Prism Bridge", "Zara & Jembatan Prisma", "#A855F7"},
-		{5, "lumina", "Planet Lumina", "Planet Lumina", "Taro of Neon Rail", "Taro dari Rel Neon", "#22D3EE"},
-		{6, "solaris", "Planet Solaris", "Planet Solaris", "Aria at the Citadel of Light", "Aria di Benteng Cahaya", "#FBBF24"},
-	}
-
-	planets := make([]planetDef, 0, len(defs))
-	chapters := make([]chapterDef, 0, len(defs)*3)
-	for _, d := range defs {
-		pName := mathengine.LocaleText{EN: d.enName, ID: d.idName}
-		hero := mathengine.LocaleText{EN: d.enHero, ID: d.idHero}
-		planets = append(planets, planetDef{grade: d.grade, code: d.code, name: pName, accentColor: d.color})
-		chapters = append(chapters,
-			chapterDef{
-				code: d.code + "-ch0", planetCode: d.code, index: 0, unlockCostAC: 0, pageCount: 20,
-				title:    mathengine.LocaleText{EN: "Opening Chapter — " + d.enHero, ID: "Bab Pembuka — " + d.idHero},
-				heroName: hero, planetName: pName, grade: d.grade, accentColor: d.color,
-			},
-			chapterDef{
-				code: d.code + "-ch1", planetCode: d.code, index: 1, unlockCostAC: ChapterUnlockCostAC, pageCount: 20,
-				title:    mathengine.LocaleText{EN: "Chapter 1 — Hidden Orbit", ID: "Bab 1 — Orbit Rahasia"},
-				heroName: hero, planetName: pName, grade: d.grade, accentColor: d.color,
-			},
-			chapterDef{
-				code: d.code + "-ch2", planetCode: d.code, index: 2, unlockCostAC: ChapterUnlockCostAC, pageCount: 20,
-				title:    mathengine.LocaleText{EN: "Chapter 2 — Star Core Mystery", ID: "Bab 2 — Misteri Inti Bintang"},
-				heroName: hero, planetName: pName, grade: d.grade, accentColor: d.color,
-			},
-		)
-	}
-	return planets, chapters
 }
 
 type Handler struct {
@@ -415,7 +398,7 @@ func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
 	return &Handler{svc: svc, authSvc: authSvc}
 }
 
-type authIn struct {
+type AuthIn struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 	Locale        string `query:"locale" default:"en"`
@@ -424,7 +407,7 @@ type authIn struct {
 // resolve returns the authenticated student ID and locale. Missing or invalid
 // credentials map to HTTP 401 and non-student principals to HTTP 403; there is
 // no shared demo identity in production routes.
-func (h *Handler) resolve(ctx context.Context, in authIn) (string, string, error) {
+func (h *Handler) resolve(ctx context.Context, in AuthIn) (string, string, error) {
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
@@ -444,7 +427,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/stories/planets",
 		Summary:     "List all 6 Planet Stories worlds and chapter unlock statuses",
 		Tags:        []string{"Stories"},
-	}, func(ctx context.Context, in *authIn) (*struct {
+	}, func(ctx context.Context, in *AuthIn) (*struct {
 		Body struct {
 			Planets []PlanetWorld `json:"planets"`
 		}
@@ -453,12 +436,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		planets, err := h.svc.listPlanetsWithErr(ctx, id, locale)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("could not load Planet Stories; try again")
+		}
 		out := &struct {
 			Body struct {
 				Planets []PlanetWorld `json:"planets"`
 			}
 		}{}
-		out.Body.Planets = h.svc.ListPlanets(ctx, id, locale)
+		out.Body.Planets = planets
 		return out, nil
 	})
 
@@ -469,10 +456,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Open an unlocked 20-page Planet Stories digital storybook",
 		Tags:        []string{"Stories"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Code string `path:"code"`
 	}) (*struct{ Body ChapterViewer }, error) {
-		id, locale, err := h.resolve(ctx, in.authIn)
+		id, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -481,7 +468,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, economy.ErrInsufficientFunds) {
 				return nil, huma.Error403Forbidden("chapter locked; unlock for 20 Astro Coins")
 			}
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, ErrChapterNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("could not open story chapter; try again")
 		}
 		return &struct{ Body ChapterViewer }{Body: viewer}, nil
 	})
@@ -493,10 +483,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Atomically deduct 20 Astro Coins to unlock a Planet Stories chapter",
 		Tags:        []string{"Stories"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Code string `path:"code"`
 	}) (*struct{ Body ChapterViewer }, error) {
-		id, locale, err := h.resolve(ctx, in.authIn)
+		id, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -505,7 +495,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, economy.ErrInsufficientFunds) {
 				return nil, huma.Error400BadRequest("insufficient Astro Coins (20 AC required)")
 			}
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, ErrChapterNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("could not unlock story chapter; try again")
 		}
 		return &struct{ Body ChapterViewer }{Body: viewer}, nil
 	})
@@ -517,7 +510,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Bookmark current storybook page number",
 		Tags:        []string{"Stories"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Code string `path:"code"`
 		Body struct {
 			Page int `json:"page" minimum:"1" maximum:"20"`
@@ -527,12 +520,18 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			OK bool `json:"ok"`
 		}
 	}, error) {
-		id, _, err := h.resolve(ctx, in.authIn)
+		id, _, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
 		if err := h.svc.BookmarkPage(ctx, id, in.Code, in.Body.Page); err != nil {
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, economy.ErrInsufficientFunds) {
+				return nil, huma.Error403Forbidden("chapter locked; unlock for 20 Astro Coins")
+			}
+			if errors.Is(err, ErrChapterNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("could not save bookmark; try again")
 		}
 		out := &struct {
 			Body struct {

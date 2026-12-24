@@ -35,7 +35,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     mutationFn: (code: string) => apiClient.unlockStoryChapter(code, locale),
     onSuccess: (v) => {
       setViewer(v);
-      setPageIdx(0);
+      setPageIdx(Math.max(0, (v.lastPageRead || 1) - 1));
       setErrorMsg(null);
       void qc.invalidateQueries({ queryKey: ["story-planets"] });
     },
@@ -43,6 +43,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   });
 
   const bookmarkMut = useMutation({
+    scope: { id: `story-bookmark-${user?.id}` },
     mutationFn: (vars: { code: string; page: number }) =>
       apiClient.bookmarkStoryPage(vars.code, vars.page),
   });

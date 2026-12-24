@@ -18,6 +18,7 @@ import (
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/school"
 )
 
 func main() {
@@ -44,15 +45,26 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := seedCore(ctx, pool, cfg, logger); err != nil {
+	if err := runSeedPipeline(ctx, pool, cfg, logger); err != nil {
 		logger.Error("seed failed", "error", err)
 		os.Exit(1)
 	}
-	if err := braingalaxy.BackfillLegacyAll(ctx, pool); err != nil {
-		logger.Error("brain galaxy legacy backfill failed", "error", err)
-		os.Exit(1)
-	}
 	logger.Info("planetlogi seed completed cleanly")
+}
+
+func runSeedPipeline(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger *slog.Logger) error {
+	if err := seedCore(ctx, pool, cfg, logger); err != nil {
+		return fmt.Errorf("seed core: %w", err)
+	}
+	// Legacy cutover must run after core seeding so demo teacher prerequisites exist
+	// before legacy classroom teacher bindings are resolved.
+	if err := school.NewServiceWithPG(pool).MigrateLegacySchoolState(ctx); err != nil {
+		return fmt.Errorf("legacy school cutover failed: %w", err)
+	}
+	if err := braingalaxy.BackfillLegacyAll(ctx, pool); err != nil {
+		return fmt.Errorf("brain galaxy legacy backfill failed: %w", err)
+	}
+	return nil
 }
 
 func resolveContentFile(rel string) (string, bool) {
@@ -159,7 +171,8 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger
 
 	// Seed demo Teacher & Admin accounts ONLY when explicitly opted in via
 	// SEED_DEMO_STAFF=true in a non-production environment (defaults off).
-	if os.Getenv("SEED_DEMO_STAFF") == "true" && !strings.EqualFold(cfg.AppEnv, "production") {
+	seedStaff := os.Getenv("SEED_DEMO_STAFF") == "true" && !strings.EqualFold(cfg.AppEnv, "production")
+	if seedStaff {
 		const (
 			demoTeacherUUID = "00000000-0000-0000-0000-000000000010"
 			demoAdminUUID   = "00000000-0000-0000-0000-000000000020"
@@ -195,6 +208,11 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger
 		return fmt.Errorf("seed student: %w", err)
 	}
 
+	if seedStaff {
+		if err := school.NewServiceWithPG(pool).EnsureDemoSchoolData(ctx); err != nil {
+			return fmt.Errorf("seed demo classroom: %w", err)
+		}
+	}
 	walletTx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin wallet seed tx: %w", err)

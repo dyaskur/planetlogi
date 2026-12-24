@@ -1,4 +1,5 @@
 import type { BrainGalaxyHeartbeat } from "@planetlogi/api-client";
+import type { BrainGameMove } from "@planetlogi/brain-games";
 import { applyReconciledSyncResult, type ReconciledSyncView } from "./sessionState";
 
 export interface FinalSyncOutcome {
@@ -80,6 +81,73 @@ export class PendingSubmissionGate {
   get size(): number {
     return this.pending.size;
   }
+}
+
+export interface LeavingSessionSnapshot {
+  generation: number;
+  gameId: string;
+  sessionId?: string;
+  sessionDate?: string;
+  score: number;
+  moves: BrainGameMove[];
+  lastSubmittedMoveCount: number;
+  localTimerExpired: boolean;
+  shouldExit: boolean;
+}
+
+export interface LeavingSessionOutcome {
+  keepPending: boolean;
+  pendingScore: {
+    gameId: string;
+    score: number;
+    sessionId?: string;
+    moves: BrainGameMove[];
+  } | null;
+  exitRequest: {
+    gameId: string;
+    sessionId: string;
+    sessionDate?: string;
+  } | null;
+}
+
+/**
+ * Captures the leaving session's state before the page clears active refs and
+ * awaits in-flight score submissions, so a re-entry cannot leak new game state.
+ */
+export function captureLeavingSessionSnapshot(
+  snapshot: LeavingSessionSnapshot
+): LeavingSessionSnapshot {
+  return { ...snapshot, moves: [...snapshot.moves] };
+}
+
+export function resolveLeavingSessionAfterDrain(
+  snapshot: LeavingSessionSnapshot,
+  currentGeneration: number
+): LeavingSessionOutcome {
+  const reentered = snapshot.generation !== currentGeneration;
+  const keepPending =
+    !reentered &&
+    ((snapshot.localTimerExpired && snapshot.score > 0) ||
+      snapshot.moves.length > snapshot.lastSubmittedMoveCount);
+  return {
+    keepPending,
+    pendingScore: keepPending
+      ? {
+          gameId: snapshot.gameId,
+          score: snapshot.score,
+          sessionId: snapshot.sessionId,
+          moves: [...snapshot.moves],
+        }
+      : null,
+    exitRequest:
+      snapshot.shouldExit && snapshot.sessionId
+        ? {
+            gameId: snapshot.gameId,
+            sessionId: snapshot.sessionId,
+            sessionDate: snapshot.sessionDate,
+          }
+        : null,
+  };
 }
 
 export interface SessionScopedTimeoutOptions {

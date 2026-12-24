@@ -14,6 +14,7 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
 
   const showcaseQuery = useQuery({
     queryKey: ["galaxy-showcase", grade, locale],
+    staleTime: 0,
     queryFn: () => apiClient.getGalaxyShowcase(grade),
   });
 

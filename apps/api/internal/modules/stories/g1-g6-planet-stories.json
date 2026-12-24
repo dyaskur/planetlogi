@@ -1,0 +1,3149 @@
+{
+  "version": "2.0.0",
+  "planets": [
+    {
+      "grade": 1,
+      "code": "terra_pebble",
+      "accentColor": "#10B981",
+      "translations": {
+        "en": "Terra Pebble",
+        "id": "Planet Kerikil"
+      },
+      "chapters": [
+        {
+          "index": 0,
+          "code": "terra_pebble-ch0",
+          "unlockCostAc": 0,
+          "translations": {
+            "en": "Opening Chapter — Miko the Star Fox",
+            "id": "Bab Pembuka — Miko si Rubah Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Miko woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
+                "id": "Miko terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Beside her cozy burrow lay a basket with 3 glowing pebbles, and her friend Pip rolled over 2 more.",
+                "id": "Di samping liangnya yang hangat ada keranjang berisi 3 kerikil bercahaya, lalu sahabatnya Pip menggelindingkan 2 lagi."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Together they counted aloud from 1 to 5, laughing as the mossy pebbles shimmered brighter with each number.",
+                "id": "Mereka berhitung bersama dari 1 sampai 5 sambil tertawa saat kerikil berlumut itu bersinar semakin terang."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "A hollow wind blew across the meadow, and 1 of the moon lanterns above the gate flickered dark.",
+                "id": "Angin sepoi bertiup melintasi padang rumput, lalu 1 lentera bulan di atas gerbang padam berkedip."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Grandma Turtle whispered that Terra Pebble stays bright whenever young explorers collect 10 Dew Stars before dusk.",
+                "id": "Nenek Kura-kura berbisik bahwa Planet Kerikil tetap terang bila penjelajah cilik mengumpulkan 10 Bintang Embun sebelum senja."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Miko tucked 4 Dew Stars into her left satchel and set off down the sparkling pebble path.",
+                "id": "Miko memasukkan 4 Bintang Embun ke tas kirinya lalu melangkah menyusuri jalan kerikil yang berkilau."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "At the Silver Brook, jumping frogs arranged lily pads in pairs until Miko counted 6 pads across the water.",
+                "id": "Di Sungai Perak, katak-katak melompat menata daun teratai hingga Miko menghitung ada 6 daun melintasi air."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "She hopped cleanly from pad 1 to pad 6 and discovered 2 more Dew Stars winking beneath a fern leaf.",
+                "id": "Ia melompat ringan dari daun 1 ke daun 6 dan menemukan 2 Bintang Embun lagi berkedip di bawah daun pakis."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Four stars plus 2 stars made 6 Dew Stars, so Miko still needed 4 more to fill her ten-frame pouch.",
+                "id": "Empat bintang ditambah 2 bintang menjadi 6 Bintang Embun, jadi Miko masih butuh 4 lagi untuk memenuhi kantong sepuluhnya."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Soon a sleepy badger blocked the stepping ridge with a pile of 12 smooth river stones.",
+                "id": "Tak lama kemudian, seekor musang mengantuk menutup jembatan batu dengan tumpukan 12 batu sungai halus."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Pip stacked 10 stones into one neat tower, leaving 2 stones beside it so the path opened wide.",
+                "id": "Pip menyusun 10 batu menjadi satu menara rapi dan menyisakan 2 batu di sampingnya agar jalan terbuka lebar."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "In return for the tidy stack, the grateful badger handed Miko 3 warm Dew Stars from his pocket.",
+                "id": "Sebagai ucapan terima kasih, musang itu memberi Miko 3 Bintang Embun hangat dari saku mantelnya."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Now Miko counted 6 and 3 together, nodding happily when her pouch glowed with 9 Dew Stars.",
+                "id": "Kini Miko menggabungkan 6 dan 3, lalu mengangguk senang saat kantongnya berpendar dengan 9 Bintang Embun."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Only 1 empty slot remained in her ten-frame, and dusk clouds drifted slowly past the twin moons.",
+                "id": "Hanya tersisa 1 ruang kosong di bingkai sepuluhnya, sementara awan senja melayang pelan melewati bulan kembar."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "A baby firefly swooped close, saying its family had 11 lanterns on the hill but 3 flew inside a cave.",
+                "id": "Seekor kunang-kunang kecil menukik mendekat, berkata keluarganya punya 11 lentera di bukit namun 3 masuk ke gua."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Miko helped count backward from 11—ten, nine, eight—so the firefly knew 8 lanterns stayed outside to guide travelers.",
+                "id": "Miko membantu menghitung mundur dari 11—sepuluh, sembilan, delapan—hingga kunang-kunang tahu 8 lentera tetap di luar."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Cheering in tiny gold sparks, the fireflies gifted Miko the final Dew Star to complete her set of 10.",
+                "id": "Bersorak dalam percikan emas kecil, kawanan kunang-kunang menghadiahkan Bintang Embun terakhir untuk melengkapi 10 bintang."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "At the hillcrest archway, Miko poured all 10 Dew Stars into the carved stone bowl.",
+                "id": "Di lengkungan puncak bukit, Miko menuangkan seluruh 10 Bintang Embun ke dalam mangkuk batu berukir."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Every moon lantern blinked back to life, painting Terra Pebble in gentle emerald and gold.",
+                "id": "Semua lentera bulan kembali menyala, mewarnai Planet Kerikil dengan kilau zamrud dan emas yang hangat."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Miko grinned at Pip, ready for tomorrow's bigger secret—a hidden ring circling above the meadow.",
+                "id": "Miko tersenyum lebar pada Pip, siap menyambut rahasia esok hari—sebuah cincin tersembunyi di atas padang."
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "code": "terra_pebble-ch1",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 1 — The Hidden Orbit of Terra Pebble",
+            "id": "Bab 1 — Orbit Rahasia Planet Kerikil"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "The next morning, Miko spotted a silver telescope resting beside the newly lit moon lanterns.",
+                "id": "Keesokan paginya, Miko menemukan teleskop perak tergeletak di samping lentera bulan yang baru menyala."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Through its round lens, a faint trail of floating stones looped above the tall pine hill.",
+                "id": "Melalui lensa bulatnya, jalur samar batu melayang tampak melingkar di atas bukit pinus yang tinggi."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Grandma Turtle unrolled a cloth map marked with circles, triangles, squares, and rectangles.",
+                "id": "Nenek Kura-kura membentangkan peta kain bergambar lingkaran, segitiga, persegi, dan persegi panjang."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Only the doorway shaped like a triangle with 3 straight sides opens the path to the Hidden Orbit Observatory.",
+                "id": "Hanya pintu berbentuk segitiga dengan 3 sisi lurus yang membuka jalan menuju Observatorium Orbit Rahasia."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Along the trail, Miko compared a short twig beside a long bamboo pole to pick the sturdier walking stick.",
+                "id": "Di sepanjang jalan, Miko membandingkan ranting pendek dan batang bambu panjang untuk memilih tongkat terkuat."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Pip found a sparkling stream where stone turtles lined up in twos: 2, 4, 6, 8, and 10.",
+                "id": "Pip menemukan sungai berkilau tempat kura-kura batu berbaris dua-dua: 2, 4, 6, 8, dan 10."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Miko stepped gently across each pair, landing safely on the far mossy bank without wetting her tail.",
+                "id": "Miko melangkah hati-hati melewati tiap pasangan dan mendarat aman di tepi berlumut tanpa membasahi ekornya."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Next came a row of mossy chimes ringing by fives: 5, 10, 15, and 20 echoes in the breeze.",
+                "id": "Berikutnya ada deretan lonceng lumut yang berbunyi lima-lima: 5, 10, 15, dan 20 gema di embusan angin."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Three wooden gates stood at the clearing—one round, one square with 4 equal sides, and one pointy triangle.",
+                "id": "Tiga gerbang kayu berdiri di tanah lapang—satu bundar, satu persegi dengan 4 sisi sama panjang, dan satu segitiga."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Miko traced the 3 corners of the triangular gate, and it swung open with a musical chime.",
+                "id": "Miko menelusuri 3 sudut gerbang segitiga, lalu pintu itu berayun terbuka dengan denting merdu."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Inside the garden, lanterns formed a repeating pattern: green circle, yellow square, green circle, yellow square.",
+                "id": "Di dalam taman, lentera membentuk pola berulang: lingkaran hijau, persegi kuning, lingkaran hijau, persegi kuning."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "One empty hook waited right after a green circle, so Pip hung a bright yellow square to fix the spell.",
+                "id": "Satu kait kosong menunggu tepat setelah lingkaran hijau, jadi Pip menggantung persegi kuning untuk memperbaiki mantra."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "A spiral staircase rose upward with 14 glowing steps on the left and 18 on the right.",
+                "id": "Tangga spiral menjulang ke atas dengan 14 anak tangga bercahaya di kiri dan 18 anak tangga di kanan."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Because 14 is fewer than 18, Miko chose the shorter left stairway and reached the balcony first.",
+                "id": "Karena 14 lebih sedikit daripada 18, Miko memilih tangga kiri yang lebih pendek dan tiba di balkon lebih dulu."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "From the stone rail, they measured ribbon bridges side by side using hand spans until finding the longest span.",
+                "id": "Dari pagar batu, mereka membandingkan panjang jembatan pita dengan jengkal tangan hingga menemukan yang terpanjang."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Across the wide bridge hummed the Hidden Orbit Observatory, crowned with a spinning bronze ring.",
+                "id": "Di seberang jembatan lebar itu berdiri Observatorium Orbit Rahasia bermahkota cincin perunggu yang berputar."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "A tiny star map glowed on the desk, showing 15 twinkling dots linked in neat groups of 5.",
+                "id": "Peta bintang mungil berpendar di meja, menampilkan 15 titik berkedip yang dikelompokkan rapi lima-lima."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Pip lined up three glass prisms in order from shortest to tallest so sunlight bent cleanly toward the dome.",
+                "id": "Pip menata tiga prisma kaca dari yang terpendek ke tertinggi agar cahaya matahari membelok tepat ke kubah."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "A secret ladder dropped down from the ceiling, pointing straight toward a glowing tunnel beneath the roots.",
+                "id": "Tangga rahasia turun dari langit-langit, mengarah lurus ke terowongan bercahaya di bawah akar pohon."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Holding their lanterns high, Miko and Pip realized the faint ring was calling them down to the Star Core.",
+                "id": "Sambil mengangkat lentera tinggi-tinggi, Miko dan Pip sadar cincin redup itu memanggil mereka ke Inti Bintang."
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "code": "terra_pebble-ch2",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 2 — Mystery of the Star Core",
+            "id": "Bab 2 — Misteri Inti Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Down the root tunnel, warm quartz walls showed how close Miko and Pip were to Terra Pebble's heart.",
+                "id": "Di terowongan akar, dinding kuarsa hangat menandakan Miko dan Pip semakin dekat dengan jantung Planet Kerikil."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "A tall wooden clock ticked beside the brass arch, waiting for its hands to reach exactly 7 o'clock.",
+                "id": "Jam kayu tinggi berdetak di samping lengkungan kuningan, menunggu jarumnya tepat menunjuk pukul 7."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "When the little hand hit 7 and the big hand hit 12, the brass door unlocked with a soft sigh.",
+                "id": "Saat jarum pendek menunjuk 7 dan jarum panjang menunjuk 12, pintu kuningan terbuka dengan hembusan lembut."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Inside rested the quiet Star Core, dimmed because its energy pebbles had rolled off the balance trays.",
+                "id": "Di dalamnya terbaring Inti Bintang yang redup karena kerikil energinya menggelinding turun dari baki timbangan."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "One tray held 1 bundle of ten golden beads and 6 loose beads, which Miko recognized right away as 16.",
+                "id": "Satu baki berisi 1 ikat sepuluh manik emas dan 6 manik lepas, yang langsung dikenali Miko sebagai 16."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "The twin tray held only 11 beads, so Pip gently placed 5 more beads to make both sides equal.",
+                "id": "Baki kembarnya baru berisi 11 manik, jadi Pip menaruh 5 manik tambahan agar kedua sisi seimbang."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "A gentle chime rang out, and half of the Star Core glowed mint green like morning leaves.",
+                "id": "Lonceng lembut berdenting, lalu separuh Inti Bintang menyala hijau mint seperti dedaunan pagi."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Next, a sleepy owl guard needed 20 moon seeds packed into bundles of ten to wake the sleeping gears.",
+                "id": "Berikutnya, penjaga burung hantu mengantuk membutuhkan 20 biji bulan dalam ikatan sepuluh untuk membangunkan roda gigi."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Miko bundled 10 seeds in a leaf cup and another 10 in a second cup—two tens made 20 with zero leftovers.",
+                "id": "Miko mengikat 10 biji di cangkir daun dan 10 lagi di cangkir kedua—dua puluhan menjadi 20 tanpa sisa."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "The gears whirred smoothly, turning a dial to half past 8 as silver dust floated across the floor.",
+                "id": "Roda gigi berputar mulus, memutar jarum jam ke pukul setengah 9 saat debu perak melayang di lantai."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Seven blue crystals rested on the left shelf while 9 blue crystals shimmered on the right shelf.",
+                "id": "Tujuh kristal biru terletak di rak kiri sementara 9 kristal biru berkilau di rak kanan."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "Pip knew right away that 9 was 2 more than 7, so he moved 1 crystal over to balance 8 on each side.",
+                "id": "Pip langsung tahu 9 lebih banyak 2 dari 7, sehingga ia memindahkan 1 kristal agar tiap sisi berisi 8."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "With the shelves balanced, a hidden drawer slid open carrying a ribbon strip marked in tiny steps.",
+                "id": "Begitu rak seimbang, laci rahasia tergeser membuka pita ukur bertanda langkah-langkah kecil."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Miko found the crack along the pedestal measured 9 pebbles wide, and picked a sparkling patch of equal width.",
+                "id": "Miko mendapati celah di alas inti selebar 9 kerikil, lalu memilih lempeng kilau dengan lebar yang sama."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Pressing the patch firmly sealed the hum inside the chamber, stopping the soft wobble of the floor.",
+                "id": "Menekan lempeng itu rapat-rapat menutup kebocoran energi di ruangan hingga lantai tak lagi bergetar."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "A final lock asked for the number right after 18 and right before 20, glowing warmly above the hearth.",
+                "id": "Kunci terakhir meminta angka tepat sesudah 18 dan sebelum 20, berpendar hangat di atas perapian."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "terra_pebble_scene_1",
+              "text": {
+                "en": "Miko tapped the carving for 19, and beams of green light bounced joyfully between all four walls.",
+                "id": "Miko mengetuk ukiran angka 19, lalu berkas cahaya hijau memantul riang di antara keempat dinding."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "terra_pebble_scene_2",
+              "text": {
+                "en": "The Star Core lifted gently into the air, spinning bright emerald rings straight through the observatory dome.",
+                "id": "Inti Bintang terangkat lembut ke udara, memutar cincin zamrud terang menembus kubah observatorium."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "terra_pebble_scene_3",
+              "text": {
+                "en": "Outside, every sprout on Terra Pebble opened tiny glowing buds beneath the steady evening sky.",
+                "id": "Di luar, setiap tunas di Planet Kerikil membuka kuncup bercahaya di bawah langit senja yang tenang."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "terra_pebble_scene_4",
+              "text": {
+                "en": "Miko waved to the distant teal dot of Planet Tropica, knowing another cosmic friend awaited nearby.",
+                "id": "Miko melambai ke titik biru kehijauan Planet Tropika, tahu ada sahabat kosmik lain yang menanti."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": 2,
+      "code": "tropica",
+      "accentColor": "#14B8A6",
+      "translations": {
+        "en": "Planet Tropica",
+        "id": "Planet Tropika"
+      },
+      "chapters": [
+        {
+          "index": 0,
+          "code": "tropica-ch0",
+          "unlockCostAc": 0,
+          "translations": {
+            "en": "Opening Chapter — Kiki of the Canopy",
+            "id": "Bab Pembuka — Kiki dari Hutan Awan"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "High above misty waterfalls, Kiki swung between sky-trees where lanterns hung like glowing mangoes.",
+                "id": "Tinggi di atas air terjun berkabut, Kiki berayun di antara pohon langit tempat lentera tergantung seperti mangga bercahaya."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "The Canopy Market was buzzing because the annual Cloud Fruit Feast began before sunset.",
+                "id": "Pasar Hutan Awan ramai sekali karena Pesta Buah Awan tahunan dimulai sebelum matahari terbenam."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Kiki picked 27 sunberries from the lower branch and 15 more from the high mossy vine.",
+                "id": "Kiki memetik 27 beri surya dari dahan bawah dan 15 lagi dari sulur tinggi yang berlumut."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "She traded 10 loose berries for one golden ten-crate, turning 27 plus 15 into 42 sweet berries.",
+                "id": "Ia menukar 10 beri lepas dengan satu peti sepuluh emas, mengubah 27 ditambah 15 menjadi 42 beri manis."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Her cousin Bimo dropped off a note saying the Sky Glider team needed 60 berries total.",
+                "id": "Sepupunya Bimo menitipkan pesan bahwa tim Peluncur Awan membutuhkan seluruhnya 60 beri."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Counting up from 42 to 50 and then to 60, Kiki knew they still had to gather 18 more.",
+                "id": "Menghitung maju dari 42 ke 50 lalu ke 60, Kiki tahu mereka masih harus mengumpulkan 18 buah lagi."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "A friendly toucan pointed toward three glowing orchids holding 6 berries on each curving stem.",
+                "id": "Seekor burung tukan ramah menunjuk tiga anggrek bercahaya yang masing-masing membawa 6 beri."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Kiki added 6 + 6 + 6 to get 18, cheering when her woven backpack hit an exact 60.",
+                "id": "Kiki menjumlahkan 6 + 6 + 6 menjadi 18, lalu bersorak saat ransel anyamannya pas berisi 60 buah."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Suddenly a cheeky breeze shook the bridge rope, spilling 14 berries onto the soft moss below.",
+                "id": "Tiba-tiba angin nakal menggoyang tali jembatan hingga 14 beri jatuh ke hamparan lumut lembut di bawah."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Regrouping a crate of ten into loose ones, Kiki subtracted 14 from 60 and saw 46 remained safe.",
+                "id": "Memecah satu peti sepuluh menjadi satuan, Kiki mengurangi 60 dengan 14 dan mendapati 46 buah masih aman."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Kiki slid down a leafy chute and spotted 9 spilled berries perched cleanly inside a fern nest.",
+                "id": "Kiki meluncur di perosotan daun dan menemukan 9 beri yang jatuh tersimpan rapi di sarang pakis."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Five berries stayed tucked behind a smooth rock, bringing her basket right back up to 60.",
+                "id": "Lima beri sisanya terselip di balik batu halus, membuat keranjangnya kembali genap 60 buah."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "At the feast table, Kiki split 24 star-plums into 4 equal bowls so every table smelled fresh.",
+                "id": "Di meja pesta, Kiki membagi 24 plum bintang ke dalam 4 mangkuk sama banyak agar setiap meja harum segar."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Each bowl held 6 bright plums, and nobody had to argue over who received the extra slice.",
+                "id": "Setiap mangkuk berisi 6 plum berkilau, sehingga tak ada yang berebut potongan tambahan."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Chef Panda brought out 35 honey cakes, then baked 28 more when extra tree-gliders landed.",
+                "id": "Koki Panda mengeluarkan 35 kue madu, lalu memanggang 28 lagi saat para peluncur tambahan mendarat."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Kiki added the tens and ones neatly—30 plus 20 made 50, and 5 plus 8 made 13—reaching 63 cakes.",
+                "id": "Kiki menjumlahkan puluhan dan satuan dengan rapi—30 tambah 20 jadi 50, 5 tambah 8 jadi 13—totalnya 63 kue."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Fireworks of mint pollen popped overhead as dusk settled softly across the treetop village.",
+                "id": "Kembang api serbuk mint meletup di atas saat senja menyelimuti desa puncak pohon dengan lembut."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Bimo waved a woven banner showing 38 guests from North Ridge and 24 guests from Misty Bay.",
+                "id": "Bimo melambaikan spanduk tenun berisi 38 tamu dari Bukit Utara dan 24 tamu dari Teluk Kabut."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Checking the count, Kiki smiled—62 guests meant every guest got a cake with 1 left for Chef Panda.",
+                "id": "Memeriksa jumlahnya, Kiki tersenyum—62 tamu berarti semua mendapat kue dan tersisa 1 untuk Koki Panda."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Before bedtime, Kiki noticed a mysterious knot of vines stretching straight past the clouds toward the Sun Mill.",
+                "id": "Sebelum tidur, Kiki melihat ikatan sulur misterius membentang menembus awan menuju Kincir Surya."
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "code": "tropica-ch1",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 1 — The Hidden Orbit of Planet Tropica",
+            "id": "Bab 1 — Orbit Rahasia Planet Tropika"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "At dawn, Kiki tied her measuring tape to her belt and followed the strange braided vine upward.",
+                "id": "Saat fajar, Kiki mengikat pita ukur di sabuknya lalu mengikuti sulur kepang aneh itu ke atas."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "The Sun Mill hung from drifting cloud islands that drifted off-orbit when the rain drums stopped.",
+                "id": "Kincir Surya tergantung di pulau-pulau awan yang bergeser dari orbitnya ketika gendang hujan berhenti."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "To wake the first lift, Kiki needed 4 bundles of bamboo, with 3 sturdy poles inside every bundle.",
+                "id": "Untuk menghidupkan lift pertama, Kiki butuh 4 ikat bambu dengan 3 batang kuat di tiap ikatan."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "She counted 4 equal groups of 3 poles—twelve bamboo poles locked cleanly into the pulley frame.",
+                "id": "Ia menghitung 4 kelompok sama banyak berisi 3 batang—dua belas bambu terkunci rapi di rangka katrol."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Along the bridge platform, a brass ruler showed the torn rope was 85 centimeters long.",
+                "id": "Di anjungan jembatan, penggaris kuningan menunjukkan tali yang putus panjangnya 85 sentimeter."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Kiki fetched a fresh vine measuring 1 meter, trimmed off 15 centimeters, and tied a snug knot.",
+                "id": "Kiki mengambil sulur baru sepanjang 1 meter, memotong 15 sentimeter, lalu mengikat simpul erat."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Up at the Cloud Landing, 5 rows of lanterns sat unlit with 4 tiny dew bulbs inside each row.",
+                "id": "Di Dermaga Awan, 5 baris lentera belum menyala dengan 4 bohlam embun kecil di tiap baris."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Skip-counting by fours, Kiki sparked all 20 bulbs until the landing runway glowed bright teal.",
+                "id": "Menghitung loncat empat-empat, Kiki menyalakan ke-20 bohlam hingga landasan berpendar biru kehijauan."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Inside the wind tower, 30 brass feathers had to be shared evenly across 5 spinning sails.",
+                "id": "Di dalam menara angin, 30 bulu kuningan harus dibagi rata ke 5 layar yang berputar."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Placing 6 feathers on every sail balanced the wheel so it hummed without a single rattle.",
+                "id": "Memasang 6 bulu pada tiap layar menyeimbangkan roda hingga berdengung tanpa bergetar."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "A map carved onto bark compared two sky paths: the cedar path stretched 12 meters, the reed path 9 meters.",
+                "id": "Peta ukir di kulit kayu membandingkan dua jalur: jalur cedar sepanjang 12 meter dan jalur alang-alang 9 meter."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Kiki picked the reed path to save 3 meters of rope and reached the upper terrace ahead of the storm.",
+                "id": "Kiki memilih jalur alang-alang demi menghemat 3 meter tali dan tiba di teras atas sebelum badai."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "There, 10 baskets waited with 2 glowing pollen orbs inside each woven lid.",
+                "id": "Di sana, 10 keranjang menunggu dengan 2 bola serbuk bercahaya di balik setiap tutup anyaman."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Multiplying 10 groups of 2 powered up the second ring of the Sun Mill—20 bright orbs in harmony.",
+                "id": "Mengalikan 10 kelompok berisi 2 menyalakan cincin kedua Kincir Surya—20 bola bercahaya serempak."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "A parrot conductor tapped out a beat of 16 claps, asking Kiki to group them into 2 equal drum solos.",
+                "id": "Seekor kakatua konduktor mengetuk 16 tepukan dan meminta Kiki membaginya jadi 2 solo gendang sama rata."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Eight steady beats followed by 8 more echoed across the canopy, shaking mist from the sky sails.",
+                "id": "Delapan ketukan mantap disusul 8 ketukan lagi bergema melintasi kanopi dan menyingkirkan kabut."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Through the clear air, the Hidden Orbit shone like a ribbon of jade connecting three floating trees.",
+                "id": "Menembus udara jernih, Orbit Rahasia berkilau seperti pita giok yang menyambungkan tiga pohon melayang."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Kiki used 4 wooden pegs spaced 20 centimeters apart to mark a 60-centimeter pointer arrow.",
+                "id": "Kiki menancapkan 4 pasak kayu berjarak 20 sentimeter untuk membentuk penunjuk sepanjang 60 sentimeter."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "The pointer rotated slowly downward, revealing a hollow trunk leading straight to the Canopy Star Core.",
+                "id": "Penunjuk itu berputar pelan ke bawah, menyingkap batang berongga menuju Inti Bintang Hutan Awan."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "With Bimo waving from the treetop bridge, Kiki strapped on her pack and glided into the sunlit trunk.",
+                "id": "Saat Bimo melambai dari jembatan pohon, Kiki memasang tasnya lalu meluncur ke batang bermandi cahaya."
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "code": "tropica-ch2",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 2 — Mystery of the Star Core",
+            "id": "Bab 2 — Misteri Inti Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Sunlight filtered through leaf skylights onto a warm pool guarding Planet Tropica's Star Core.",
+                "id": "Cahaya mentari menyelinap lewat atap daun ke kolam hangat penjaga Inti Bintang Planet Tropika."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "The glowing dial showed the core had slipped to 340 sparks when it needed 500 to steady the winds.",
+                "id": "Jarum pendar menunjukkan inti merosot ke 340 percik, padahal butuh 500 untuk menenangkan angin."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "A stone chart displayed a firefly picture graph where each bright dot stood for 2 glowing insects.",
+                "id": "Papan batu menampilkan grafik gambar kunang-kunang di mana setiap titik terang mewakili 2 serangga bercahaya."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Kiki counted 5 dots in the Cedar column, realizing 10 fireflies stood ready to help carry sparks.",
+                "id": "Kiki menghitung 5 titik di kolom Cedar, menyadari ada 10 kunang-kunang yang siap mengangkut percik."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "First, she sliced a round melon-lantern into 2 equal halves, setting one half in the east basin.",
+                "id": "Pertama, ia membelah lentera melon bundar menjadi 2 bagian sama besar lalu menaruh separuhnya di kolam timur."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "She split a second lantern into 4 equal quarters and matched 2 quarters beside the half to balance the light.",
+                "id": "Ia membagi lentera kedua menjadi 4 seperempat sama besar lalu menyandingkan 2 potongnya agar cahayanya seimbang."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "A third bowl waited for exactly one third of 12 dew pearls resting on a mossy tray.",
+                "id": "Mangkuk ketiga menunggu tepat sepertiga dari 12 mutiara embun yang terletak di baki berlumut."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Sharing 12 pearls into 3 equal groups gave 4 pearls, waking a soft turquoise wave around the core.",
+                "id": "Membagi 12 mutiara menjadi 3 kelompok sama rata menghasilkan 4 mutiara dan membangkitkan riak pirus lembut."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "The spark counter climbed from 340 to 415 as bright pollen drifted up from the open skylights.",
+                "id": "Penghitung percik naik dari 340 ke 415 saat serbuk cerah melayang turun dari atap daun."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Kiki checked her digits carefully: 415 had 4 hundreds, 1 ten, and 5 ones gleaming on the dial.",
+                "id": "Kiki memeriksa angkanya dengan cermat: 415 terdiri atas 4 ratusan, 1 puluhan, dan 5 satuan."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Adding 85 more sparks would carry the total all the way to 500—just enough to restart the core ring.",
+                "id": "Menambahkan 85 percik lagi akan membawa totalnya tepat ke 500—cukup untuk memutar ulang cincin inti."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "Bimo lowered a crate holding 1 hundred-jar minus 15 extra sparks they borrowed for the rope lamp.",
+                "id": "Bimo menurunkan peti berisi 1 guci ratusan dikurangi 15 percik cadangan untuk lampu tali."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Kiki verified 100 minus 15 equals 85, and poured the sparkling dust cleanly into the turquoise pool.",
+                "id": "Kiki memastikan 100 dikurangi 15 sama dengan 85, lalu menuangkan debu berkilau itu ke kolam pirus."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "The dial flipped 498, 499, and finally 500, humming like a hundred flutes in the breeze.",
+                "id": "Angka berubah 498, 499, hingga akhirnya 500, berdengung bagai seratus seruling tertiup angin."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Three golden flowers bloomed above the basin, showing 234 petals on one, 243 on another, and 324 on the last.",
+                "id": "Tiga bunga emas mekar di atas kolam dengan 234 kelopak, 243 kelopak, dan 324 kelopak."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "Placing them from smallest to largest—234, 243, 324—locked the Star Core rings in exact harmony.",
+                "id": "Menyusunnya dari terkecil ke terbesar—234, 243, 324—mengunci cincin Inti Bintang dalam harmoni sempurna."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "tropica_scene_1",
+              "text": {
+                "en": "Warm emerald light raced along every hanging vine across the floating islands of Tropica.",
+                "id": "Cahaya zamrud hangat mengalir di sepanjang sulur gantung di seluruh pulau terapung Tropika."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "tropica_scene_2",
+              "text": {
+                "en": "The firefly chorus doubled on the stone graph, soaring up to 10 bright dots across the chart.",
+                "id": "Paduan kunang-kunang berlipat ganda di papan grafik, naik hingga 10 titik terang penuh."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "tropica_scene_3",
+              "text": {
+                "en": "Market families waved baskets of fruit as gentle rain drizzled right on schedule before sunset.",
+                "id": "Keluarga pasar melambaikan keranjang buah saat hujan lembut turun tepat waktu sebelum senja."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "tropica_scene_4",
+              "text": {
+                "en": "From the highest leaf tower, Kiki spotted the sparkling blue oceans of Planet Aquaris shimmering afar.",
+                "id": "Dari menara daun tertinggi, Kiki melihat lautan biru berkilau milik Planet Akuaris di kejauhan."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": 3,
+      "code": "aquaris",
+      "accentColor": "#0EA5E9",
+      "translations": {
+        "en": "Planet Aquaris",
+        "id": "Planet Akuaris"
+      },
+      "chapters": [
+        {
+          "index": 0,
+          "code": "aquaris-ch0",
+          "unlockCostAc": 0,
+          "translations": {
+            "en": "Opening Chapter — Nori the Reef Diver",
+            "id": "Bab Pembuka — Nori Penyelam Karang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Beneath sapphire waves on Planet Aquaris, Nori strapped on his bubble fins and checked his brass compass.",
+                "id": "Di bawah ombak safir Planet Akuaris, Nori memasang sirip gelembungnya lalu memeriksa kompas kuningan."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Every autumn, the Coral Trench lanterns woke up when divers gathered pearl clusters for the Harbor Beacon.",
+                "id": "Setiap musim gugur, lentera Palung Karang menyala saat penyelam mengumpulkan gugus mutiara bagi Mercusuar Pelabuhan."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Nori swam past 6 giant clams, each guarding 7 shimmering pearls tucked inside velvet shells.",
+                "id": "Nori berenang melewati 6 kerang raksasa yang masing-masing menjaga 7 mutiara berkilau di dalam cangkang."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "He multiplied 6 by 7 quickly to log 42 pearls in his waterproof slate before diving deeper.",
+                "id": "Ia mengalikan 6 dengan 7 secara cepat untuk mencatat 42 mutiara di papan tulis tahan airnya."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "A playful octopus named Tinta waved 8 arms holding 8 glowing sea-marbles apiece.",
+                "id": "Seekor gurita ramah bernama Tinta melambaikan 8 lengan yang masing-masing memegang 8 kelereng laut."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Nori counted 8 times 8 equals 64 marbles—plenty to light the entire kelp boulevard.",
+                "id": "Nori menghitung 8 kali 8 sama dengan 64 kelereng—cukup untuk menerangi seluruh jalan rumput laut."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Suddenly a swirling current nudged 29 silver pearls into the sandy trench between coral pillars.",
+                "id": "Tiba-tiba arus berputar mendorong 29 mutiara perak ke celah pasir di antara pilar karang."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Nori divided 29 pearls equally into 4 net bags, fitting 7 in each bag with 1 sparkle left over.",
+                "id": "Nori membagi 29 mutiara sama banyak ke 4 jaring, memuat 7 per jaring dengan sisa 1 mutiara."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "He placed the single leftover pearl into his helmet pocket so nothing stayed behind for the tide.",
+                "id": "Ia menyimpan satu mutiara sisa di saku helmnya agar tak ada yang hanyut terbawa pasang."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "At the Sand Arch, 9 sea-lantern posts stood tall, waiting for 6 energy bubbles on every hook.",
+                "id": "Di Lengkungan Pasir, 9 tiang lentera laut berdiri tinggi, menunggu 6 gelembung energi di tiap kait."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Knowing 9 times 6 is 54, Nori released exact bursts from his bubble wand until the arch shone blue.",
+                "id": "Tahu 9 kali 6 sama dengan 54, Nori meniup gelembung pas dari tongkatnya hingga lengkungan menyala biru."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Two sea turtles raced past carrying crates labeled 7 times 9, bragging about who knew the faster count.",
+                "id": "Dua penyu laut beradu cepat membawa peti berlabel 7 kali 9 sambil bercanda siapa lebih cepat berhitung."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Nori sketched 70 minus 7 in the drifting bubbles and called out 63 before either turtle turned the reef.",
+                "id": "Nori menggambar 70 dikurangi 7 di gelembung lalu berseru 63 sebelum kedua penyu memutar karang."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Laughing loudly, the turtles shared a map marking 56 pearls hidden inside 8 sunken amphoras.",
+                "id": "Sambil tertawa riang, penyu-penyu itu berbagi peta berisi 56 mutiara di dalam 8 guci karam."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Since 56 divided by 8 equals 7, Nori knew each jar held a tidy cluster he could lift solo.",
+                "id": "Karena 56 dibagi 8 sama dengan 7, Nori yakin tiap guci berisi gugusan rapi yang ringan diangkat."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Bubble dolphins circled above, signaling that only 20 minutes remained before the Harbor Beacon chime.",
+                "id": "Lumba-lumba gelembung berputar di atas, menandakan hanya tersisa 20 menit sebelum lonceng mercusuar berbunyi."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Nori packed all 7 pearls from each amphora into his buoyant sled and rode the warm upward current.",
+                "id": "Nori menata 7 mutiara dari setiap guci ke kereta luncurnya lalu menunggangi arus hangat ke atas."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "At the beacon chamber, the totals lined up: 42 from clams, 54 bubbles, and 56 amphora sparks.",
+                "id": "Di ruang mercusuar, catatannya lengkap: 42 dari kerang, 54 gelembung, dan 56 percik guci."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Adding 42 + 54 + 56 gave 152 shimmering lights, sending a tall cyan beam across the sea.",
+                "id": "Menjumlahkan 42 + 54 + 56 menghasilkan 152 cahaya berkilau yang memancarkan sinar sian tinggi ke laut."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Just as sailors cheered, a faint chime pulsed from the deep currents beyond the Hidden Reef Gate.",
+                "id": "Tepat saat para pelaut bersorak, denting samar berdenyut dari arus dalam di balik Gerbang Karang Rahasia."
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "code": "aquaris-ch1",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 1 — The Hidden Orbit of Planet Aquaris",
+            "id": "Bab 1 — Orbit Rahasia Planet Akuaris"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "The next tide carried a glowing brass key right to Nori's dock, pointing westward toward the Hidden Reef.",
+                "id": "Pasang berikutnya membawa kunci kuningan bercahaya tepat ke dermaga Nori, mengarah ke barat menuju Karang Rahasia."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "At 8:15 in the morning, Nori and Tinta glided out past the breakwaters into crystal-clear water.",
+                "id": "Pukul 08.15 pagi, Nori dan Tinta meluncur melewati pemecah ombak menuju air sejernih kristal."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "A current sign warned that the first reef tunnel stretched 1 kilometer and 400 meters beneath the bay.",
+                "id": "Papan arus mengingatkan bahwa terowongan karang pertama membentang 1 kilometer 400 meter di bawah teluk."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Nori wrote 1,400 meters on his cuff so he could pace his oxygen bubbles safely through the cavern.",
+                "id": "Nori mencatat 1.400 meter di mansetnya agar ia dapat mengatur gelembung oksigen dengan aman di gua."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Twenty-five minutes later they popped out inside a glowing kelp hall—their watch now read 8:40.",
+                "id": "Dua puluh lima menit kemudian mereka muncul di aula rumput laut bercahaya—jam tangan menunjuk pukul 08.40."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Three glass tanks fed the outer ring, each filled with different fractions of singing brine.",
+                "id": "Tiga tangki kaca mengisi cincin luar, masing-masing terisi pecahan air garam berkilau yang berbeda."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Tank A showed 1/2 full, Tank B showed 2/4 full, and Nori grinned realizing both held the exact same amount.",
+                "id": "Tangki A terisi 1/2, Tangki B terisi 2/4, dan Nori tersenyum sadar keduanya memuat jumlah yang persis sama."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Beside them stood two crystal vials labeled 1/3 and 1/5, waiting to be ordered from smallest to largest.",
+                "id": "Di sampingnya ada dua botol kristal berlabel 1/3 dan 1/5 yang menunggu diurutkan dari terkecil ke terbesar."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Knowing fewer slices make bigger pieces, Nori placed 1/5 first and 1/3 second on the silver scale.",
+                "id": "Tahu makin sedikit potongan makin besar ukurannya, Nori menaruh 1/5 lebih dulu lalu 1/3 di timbangan perak."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "The reef wall hummed aside, opening a shortcut 600 meters shorter than the winding canyon route.",
+                "id": "Dinding karang bergetar terbuka, menyingkap jalan pintas 600 meter lebih pendek dari jalur ngarai berliku."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Subtracting 600 from 1,400, Tinta tapped out 800 meters—a quick drift straight to the Tide Dial.",
+                "id": "Mengurangi 1.400 dengan 600, Tinta mengetuk angka 800 meter—arus cepat langsung ke Jam Pasang."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "The Tide Dial needed 3/6 transformed into simplest form before the spinning water ring would unlock.",
+                "id": "Jam Pasang menuntut pecahan 3/6 diubah ke bentuk paling sederhana sebelum cincin air berputar terbuka."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Nori divided both top and bottom by 3, turning 3/6 cleanly into 1/2 on the stone wheel.",
+                "id": "Nori membagi pembilang dan penyebut dengan 3, mengubah 3/6 menjadi 1/2 pada roda batu."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Soft bubbles shot upward, forming a glassy map of an orbit spinning secretly beneath the polar trench.",
+                "id": "Gelembung lembut melonjak membentuk peta kaca orbit tersembunyi yang berputar di bawah palung kutub."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Swimming from 8:40 until 9:10 took exactly 30 minutes to cross the glittering underwater arch.",
+                "id": "Berenang sejak 08.40 sampai 09.10 memakan tepat 30 menit untuk melintasi lengkungan bawah air berkilau."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Two sunken gates displayed fractions 2/3 and 4/6; matching their equivalent light unlocked the upper valve.",
+                "id": "Dua gerbang karam menampilkan pecahan 2/3 dan 4/6; menyamakan sinar ekuivalennya membuka katup atas."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Ahead stretched 2 kilometers of glowing jellyfish lane, equal to 2,000 meters of quiet azure glide.",
+                "id": "Di depan terbentang 2 kilometer jalur ubur-ubur bercahaya, setara 2.000 meter luncuran biru tenang."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Each jellyfish flickered every 100 meters, so Nori counted twenty beacons guiding them smoothly forward.",
+                "id": "Tiap ubur-ubur berkedip setiap 100 meter, jadi Nori menghitung dua puluh suar pemandu ke depan."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "At the far rim of the orbit, heavy coral doors rattled softly with water pressure leaking from below.",
+                "id": "Di tepi jauh orbit, pintu karang berat bergetar pelan akibat tekanan air yang bocor dari bawah."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Nori signaled Tinta—Planet Aquaris's Star Core lay just past the kelp courtyard, waiting for repair.",
+                "id": "Nori memberi isyarat pada Tinta—Inti Bintang Planet Akuaris menanti diperbaiki tepat di balik taman kelp."
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "code": "aquaris-ch2",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 2 — Mystery of the Star Core",
+            "id": "Bab 2 — Misteri Inti Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Past the coral doors stretched a sunken courtyard framed by rectangular kelp gardens glowing pale blue.",
+                "id": "Di balik pintu karang terbentang halaman tenggelam berbingkai taman kelp persegi panjang yang bercahaya biru pucat."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "To seal the leaking trench, Nori had to weave rope fences around the perimeter of the north garden.",
+                "id": "Untuk menutup celah palung, Nori harus menganyam pagar tali mengelilingi keliling taman utara."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "The garden measured 8 meters long and 5 meters wide, marked neatly with glowing barnacle pegs.",
+                "id": "Taman itu berukuran panjang 8 meter dan lebar 5 meter, ditandai rapi dengan pasak teritip bercahaya."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Adding 8 + 5 + 8 + 5 gave a perimeter of 26 meters, so Tinta unrolled just enough braided kelp rope.",
+                "id": "Menjumlahkan 8 + 5 + 8 + 5 memberi keliling 26 meter, jadi Tinta membuka gulungan tali kelp pas segitu."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Inside the fence, soil tiles covered the garden floor—8 rows of 5 square tiles meant an area of 40 square meters.",
+                "id": "Di dalam pagar, ubin tanah menutupi lantai—8 baris kali 5 ubin persegi berarti luasnya 40 meter persegi."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Once all 40 glowing tiles clicked into place, the swirling leak beneath the garden calmed immediately.",
+                "id": "Begitu seluruh 40 ubin bercahaya terpasang rapat, kebocoran pusaran di bawah taman langsung reda."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Next stood a sunken gate whose stone corners had to match exact right angles shaped like the letter L.",
+                "id": "Berikutnya berdiri gerbang karam yang sudut batunya harus membentuk sudut siku-siku tepat seperti huruf L."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Nori checked each slab with his wooden square ruler, turning two tilted blocks upright until every corner aligned.",
+                "id": "Nori memeriksa tiap lempeng memakai penggaris siku kayu, menegakkan dua balok miring hingga semua sudut pas."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "A bright bar model shimmered on the chamber door: Nori's team held 3 equal boxes totaling 45 star-pearls.",
+                "id": "Model batang bercahaya muncul di pintu ruang: tim Nori memegang 3 kotak sama besar berisi total 45 mutiara bintang."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "Dividing 45 by 3 revealed each box represented 15 pearls, cracking the ancient glyph puzzle wide open.",
+                "id": "Membagi 45 dengan 3 mengungkap tiap kotak bernilai 15 mutiara, memecahkan teka-teki simbol kuno itu."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "The second bar model showed a twin clam holding 18 more pearls than the first, with 60 pearls altogether.",
+                "id": "Model batang kedua menunjukkan kerang kembar berisi 18 mutiara lebih banyak, dengan jumlah 60 mutiara."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Subtracting 18 left 42 split cleanly into two bars of 21, so the smaller clam held 21 and the larger held 39.",
+                "id": "Mengurangi 18 menyisakan 42 yang dibagi dua menjadi 21, jadi kerang kecil berisi 21 dan yang besar 39."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Setting the pearl dials to 21 and 39 spun the Star Core's bronze frame back to level alignment.",
+                "id": "Mengatur tombol mutiara ke 21 dan 39 memutar kembali rangka perunggu Inti Bintang hingga sejajar."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Tinta spotted one small square tank measuring 6 meters on every side waiting for protective kelp grass.",
+                "id": "Tinta melihat satu tangki persegi kecil bersisi 6 meter yang menunggu ditanami rumput kelp pelindung."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Its perimeter needed 4 times 6 equals 24 meters of rim lights, and its floor area took 36 square meters.",
+                "id": "Kelilingnya membutuhkan 4 kali 6 sama dengan 24 meter lampu tepi, dan luas dasarnya 36 meter persegi."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Working side by side, Nori and Tinta clicked every last tile and rim bulb shut before the clock struck noon.",
+                "id": "Bekerja bahu-membahu, Nori dan Tinta memasang setiap ubin dan bohlam tepi tepat sebelum tengah hari."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "aquaris_scene_1",
+              "text": {
+                "en": "A brilliant sapphire pillar shot upward from the Star Core, swirling gentle warm currents to every shore.",
+                "id": "Pilar safir cemerlang melesat naik dari Inti Bintang, menyebarkan arus hangat lembut ke seluruh pantai."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "aquaris_scene_2",
+              "text": {
+                "en": "Sea otters danced on the surface waves as the Harbor Beacon doubled its bright blue sweep.",
+                "id": "Berang-berang laut menari di puncak ombak saat Mercusuar Pelabuhan menggandakan sapuan sinar birunya."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "aquaris_scene_3",
+              "text": {
+                "en": "Fishers waved shells in thanks while crystal bubbles carried music all the way down the Coral Trench.",
+                "id": "Para nelayan melambaikan kerang tanda terima kasih saat gelembung kristal mengalunkan musik ke Palung Karang."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "aquaris_scene_4",
+              "text": {
+                "en": "Looking above the sparkling ripples, Nori caught sight of violet prism rays shining from Planet Crystalia.",
+                "id": "Menengok ke atas riak berkilau, Nori menangkap kilatan sinar prisma ungu dari Planet Kristalia."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": 4,
+      "code": "crystalia",
+      "accentColor": "#A855F7",
+      "translations": {
+        "en": "Planet Crystalia",
+        "id": "Planet Kristalia"
+      },
+      "chapters": [
+        {
+          "index": 0,
+          "code": "crystalia-ch0",
+          "unlockCostAc": 0,
+          "translations": {
+            "en": "Opening Chapter — Zara & the Prism Bridge",
+            "id": "Bab Pembuka — Zara & Jembatan Prisma"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Violet cliffs sparkled across Planet Crystalia, linked by floating walkways called the Prism Bridges.",
+                "id": "Tebing-tebing ungu berkilau di seluruh Planet Kristalia, dihubungkan jalan layang bernama Jembatan Prisma."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "When a comet tremor fractured the central arch, Zara raced onto the terrace with her crystal toolkit.",
+                "id": "Saat getaran komet meretakkan lengkungan tengah, Zara bergegas ke teras membawa kotak perkakas kristalnya."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "The arch plaque flashed the code 2,480—asking Zara to name the exact value of the digit 4.",
+                "id": "Plakat lengkungan memancarkan kode 2.480—meminta Zara menyebut nilai tepat angka 4."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Because 4 sat in the hundreds place, she locked a 400-watt prism chip neatly into the socket.",
+                "id": "Karena angka 4 menempati posisi ratusan, ia mengunci keping prisma 400 watt dengan rapi ke soketnya."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Next, 24 loose shards had to be arranged into equal rows with zero leftovers to rebuild the first span.",
+                "id": "Berikutnya, 24 pecahan lepas harus disusun menjadi baris sama panjang tanpa sisa untuk membangun bentang pertama."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Zara listed the factor pairs of 24—1×24, 2×12, 3×8, and 4×6—choosing 4 rows of 6 for sturdy balance.",
+                "id": "Zara mencatat pasangan faktor 24—1×24, 2×12, 3×8, dan 4×6—lalu memilih 4 baris berisi 6 agar kokoh."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "A drifting mirror hound named Lux reminded her that only common multiples of 4 and 6 chime in tune.",
+                "id": "Anjing cermin bernama Lux mengingatkan bahwa hanya kelipatan persekutuan 4 dan 6 yang berbunyi selaras."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Scanning multiples of 4 and 6 side by side, Zara struck the 12th and 24th crystal bells in quick succession.",
+                "id": "Memindai kelipatan 4 dan 6 berdampingan, Zara membunyikan lonceng kristal ke-12 dan ke-24 berturut-turut."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "A translucent floor unrolled partway across the chasm, stopping at a glowing line of symmetry.",
+                "id": "Lantai bening membentang sebagian melintasi jurang, berhenti tepat pada garis simetri bercahaya."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Three sapphire diamonds sparkled on the left half of the plate, leaving the right side empty.",
+                "id": "Tiga berlian safir berkilau di separuh kiri lempeng, menyisakan sisi kanan yang kosong."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Zara mirrored each diamond at the exact matching distance across the center fold until the bridge locked.",
+                "id": "Zara mencerminkan tiap berlian pada jarak yang persis sama di seberang sumbu lipat hingga jembatan terkunci."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Further ahead stood a pillar displaying 1,350 lumens on the left and 1,850 lumens on the right.",
+                "id": "Lebih jauh lagi berdiri pilar bertuliskan 1.350 lumen di kiri dan 1.850 lumen di kanan."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Summing both readings gave 3,200 lumens, restoring enough shimmer to reveal the bridge's middle keystone.",
+                "id": "Menjumlahkan kedua angka menghasilkan 3.200 lumen, cukup terang untuk menampakkan batu kunci tengah jembatan."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "The keystone requested every factor of 18 so its six brass teeth could grip without slipping.",
+                "id": "Batu kunci meminta seluruh faktor dari 18 agar keenam gigi kuningannya mencengkeram tanpa selip."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Zara clicked 1, 2, 3, 6, 9, and 18 cleanly into the wheel, hearing all six latches chime together.",
+                "id": "Zara mengklik 1, 2, 3, 6, 9, dan 18 rapi di roda, mendengar keenam kait berdenting serempak."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Rainbow arches swept high over the canyon, turning afternoon mist into shimmering lavender ribbons.",
+                "id": "Lengkungan pelangi membentang tinggi di atas ngarai, mengubah kabut siang menjadi pita lavender berkilau."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Rounding the total light output of 3,247 to the nearest hundred told Zara the bridge stayed steady at 3,200.",
+                "id": "Membulatkan total cahaya 3.247 ke ratusan terdekat meyakinkan Zara jembatan stabil di angka 3.200."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Children from both cliff towns crossed joyfully, waving crystal lanterns toward the bright violet sky.",
+                "id": "Anak-anak dari kedua kota tebing menyeberang riang sambil melambaikan lentera kristal ke langit ungu terang."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Lux stopped near the center arch, ears perked toward a soft rainbow echo humming under the cliffs.",
+                "id": "Lux berhenti dekat lengkungan tengah, telinganya tegak mendengar gema pelangi halus dari bawah tebing."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Zara peered down the spiraling prism stairs—the Hidden Orbit of Planet Crystalia awaited below.",
+                "id": "Zara mengintip ke bawah tangga prisma spiral—Orbit Rahasia Planet Kristalia menunggu di sana."
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "code": "crystalia-ch1",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 1 — The Hidden Orbit of Planet Crystalia",
+            "id": "Bab 1 — Orbit Rahasia Planet Kristalia"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Stepping down the prism stairs, Zara entered a vaulted gallery where floating glass rings tilted at sharp angles.",
+                "id": "Menuruni tangga prisma, Zara memasuki galeri berkubah tempat cincin kaca melayang miring membentuk sudut tajam."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Lux tapped a brass protractor lying on the pedestal, ready to aim light beams straight through the rings.",
+                "id": "Lux menyentuh busur derajat kuningan di alas batu, siap mengarahkan sinar menembus cincin-cincin itu."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "The first beam stopped shy at 55 degrees when the carved instruction demanded a crisp right angle of 90 degrees.",
+                "id": "Sinar pertama berhenti di 55 derajat, padahal instruksi ukiran menuntut sudut siku-siku tepat 90 derajat."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Zara swung the mirror 35 degrees farther until 55 plus 35 lit the golden 90-degree chime.",
+                "id": "Zara memutar cermin 35 derajat lebih jauh hingga 55 ditambah 35 menyalakan denting emas 90 derajat."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "At the fountain basin, glass flasks carried 1 and 3/4 liters of dew alongside a jar holding 2/4 liter.",
+                "id": "Di kolam air mancur, botol kaca berisi 1 dan 3/4 liter embun di samping guci berisi 2/4 liter."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Pouring them together produced 2 and 1/4 liters—just enough to fill the shining quartz trough.",
+                "id": "Menuangkannya bersama menghasilkan 2 dan 1/4 liter—pas memenuhi palung kuarsa yang berkilau."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Zara noticed the trough gauge marked decimal levels: 2.25 liters glowed cleanly beside the 2 and 1/4 notch.",
+                "id": "Zara melihat penunjuk palung memakai desimal: 2,25 liter berpendar rapi tepat di samping tanda 2 dan 1/4."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "A drifting lock displayed three tenths (0.3) and twenty-five hundredths (0.25) awaiting comparison.",
+                "id": "Kunci melayang menampilkan tiga persepuluh (0,3) dan dua puluh lima perseratus (0,25) untuk dibandingkan."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Turning 0.3 into 0.30 made it clear right away that 0.3 was greater than 0.25.",
+                "id": "Mengubah 0,3 menjadi 0,30 langsung memperlihatkan bahwa 0,3 lebih besar daripada 0,25."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "The greater-than rune flashed bright violet, opening an observatory deck floating directly over the valley.",
+                "id": "Simbol lebih-besar memancarkan ungu terang, membuka dek observatorium yang melayang tepat di atas lembah."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "A giant obtuse reflector angled wide at 135 degrees bent moonlight downward onto a silver track.",
+                "id": "Reflektor tumpul raksasa bersudut 135 derajat membelokkan cahaya bulan turun ke rel perak."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Zara checked the remaining turn toward a straight 180-degree line, nudging the backup lens 45 degrees into place.",
+                "id": "Zara menghitung sisa putaran menuju garis lurus 180 derajat lalu menggeser lensa cadangan 45 derajat."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Adding 1.4 meters of copper cable to 0.85 meters of silver wire bridged the gap across the reflector rim.",
+                "id": "Menyambung 1,4 meter kabel tembaga dengan 0,85 meter kawat perak menjembatani celah di tepi reflektor."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Line-by-line decimals gave 2.25 meters total, and sparks leaped smoothly across the copper joint.",
+                "id": "Penjumlahan desimal sejajar menghasilkan 2,25 meter total, lalu percikan melompat mulus melewati sambungan."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "From a crystal flask holding 3 and 5/8 scoops of prism dust, Zara poured out 1 and 2/8 scoops for the ring gear.",
+                "id": "Dari botol kristal berisi 3 dan 5/8 sendok debu prisma, Zara menuang 1 dan 2/8 sendok ke roda gigi cincin."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Exactly 2 and 3/8 scoops stayed glowing inside the flask—reserve fuel for the final chamber ahead.",
+                "id": "Tersisa tepat 2 dan 3/8 sendok berpendar di dalam botol—cadangan energi bagi ruang terakhir di depan."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "The tilted rings snapped into one sweeping orbit, sending a spiral of amethyst beams down a cliffside shaft.",
+                "id": "Cincin-cincin miring itu menyatu dalam satu orbit luas, menembakkan spiral sinar ametis ke terowongan tebing."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Lux barked softly as an elevator platform aligned flat at 0 degrees beside the railing.",
+                "id": "Lux menggonggong pelan saat anjungan lift berhenti datar 0 derajat di samping pagar."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Below waited Planet Crystalia's vast light vault, humming with uneven beams that begged for alignment.",
+                "id": "Di bawah menanti kubah cahaya raksasa Planet Kristalia yang berdengung dengan sinar tak sejajar."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Zara tightened her tool strap and stepped onto the crystal lift, ready to mend the Star Core.",
+                "id": "Zara mengencangkan tali perkakasnya lalu melangkah ke lift kristal, siap memperbaiki Inti Bintang."
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "code": "crystalia-ch2",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 2 — Mystery of the Star Core",
+            "id": "Bab 2 — Misteri Inti Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Inside the light vault, beams bounced between floating mirrors framing Crystalia's flickering Star Core.",
+                "id": "Di dalam kubah cahaya, berkas sinar memantul di antara cermin melayang yang membingkai Inti Bintang Kristalia."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "A wall display showed an L-shaped floor mosaic missing its sparkling protective tile shield.",
+                "id": "Layar dinding menampilkan mosaik lantai berbentuk L yang kehilangan pelindung ubin berkilaunya."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Zara split the L-shape into two tidy rectangles: one 6 by 4 meters and another 3 by 2 meters.",
+                "id": "Zara membagi bentuk L menjadi dua persegi panjang rapi: satu 6 kali 4 meter dan lainnya 3 kali 2 meter."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Adding 24 square meters and 6 square meters gave 30 square meters—the exact crystal shield needed.",
+                "id": "Menjumlahkan 24 meter persegi dan 6 meter persegi menghasilkan 30 meter persegi—perisai kristal yang pas."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Tracing the outside rim carefully, she summed every edge until confirming a perimeter of 26 meters.",
+                "id": "Menelusuri tepi luarnya dengan cermat, ia menjumlahkan semua sisi hingga memastikan keliling 26 meter."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "With the shield fitted, the vault floor stopped scattering dust and shimmered like a violet mirror.",
+                "id": "Begitu perisai terpasang, lantai kubah berhenti memercikkan debu dan berkilau bagai cermin ungu."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Overhead, twin crystal beams needed to run perfectly parallel like train tracks so they would never collide.",
+                "id": "Di atas kepala, dua berkas kristal harus melaju sejajar sempurna seperti rel kereta agar tak bertabrakan."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "A third stabilizing brace had to drop straight down perpendicular at 90 degrees to lock both rails.",
+                "id": "Penyangga ketiga harus turun tegak lurus membentuk sudut 90 derajat untuk mengunci kedua jalur."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Zara tuned the left mirror while Lux nudged the right lever until the beams glided cleanly side by side.",
+                "id": "Zara menyetel cermin kiri sementara Lux mendorong tuas kanan hingga kedua berkas meluncur sejajar."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "A glowing line graph hovered by the console, tracking light intensity every hour from 1:00 to 5:00.",
+                "id": "Grafik garis bercahaya melayang dekat konsol, mencatat kuat cahaya tiap jam mulai pukul 13.00 hingga 17.00."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Intensity jumped from 20 units at 1:00 to 50 units at 3:00, then dipped sharply down to 35 units at 4:00.",
+                "id": "Kuat cahaya melonjak dari 20 unit pukul 13.00 ke 50 unit pukul 15.00, lalu turun ke 35 unit pukul 16.00."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Spotting that 15-unit drop pointed Zara straight to the loose prism valve humming in the fourth pillar.",
+                "id": "Melihat penurunan 15 unit itu langsung mengarahkan Zara ke katup prisma longgar di pilar keempat."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "She twisted the valve tight, and the line graph shot steadily upward from 35 to 80 units by 5:00.",
+                "id": "Ia memutar katup itu kencang, lalu grafik garis melesat stabil dari 35 ke 80 unit pada pukul 17.00."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "A second composite panel required cutting a 4-by-3 meter notch out of a 10-by-7 meter crystal slab.",
+                "id": "Panel gabungan kedua memerlukan potongan celah 4 kali 3 meter dari lempeng kristal berukuran 10 kali 7 meter."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Subtracting 12 from 70 square meters left 58 square meters of gleaming surface ready for the core hood.",
+                "id": "Mengurangi 12 dari 70 meter persegi menyisakan 58 meter persegi permukaan berkilau untuk penutup inti."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "Zara poured the saved 2 and 3/8 scoops of prism dust onto the final seam to seal the dome forever.",
+                "id": "Zara menuangkan sisa 2 dan 3/8 sendok debu prisma ke celah terakhir demi menutup kubah dengan rapat."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "crystalia_scene_1",
+              "text": {
+                "en": "Every beam surged simultaneously, spinning Planet Crystalia's Star Core into a radiant amethyst lantern.",
+                "id": "Seluruh berkas sinar menyala serempak, memutar Inti Bintang Planet Kristalia menjadi lentera ametis megah."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "crystalia_scene_2",
+              "text": {
+                "en": "Across the valley, every Prism Bridge glowed rainbow-bright without a single wobble or gap.",
+                "id": "Di seberang lembah, setiap Jembatan Prisma berpendar warna pelangi tanpa sedikit pun getaran atau celah."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "crystalia_scene_3",
+              "text": {
+                "en": "Townspeople applauded from crystal balconies as music chimed effortlessly across the parallel beams.",
+                "id": "Warga kota bertepuk tangan dari balkon kristal saat musik berdenting merdu melintasi sinar sejajar."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "crystalia_scene_4",
+              "text": {
+                "en": "High beyond the purple atmosphere, Zara traced a streak of cyan sparks racing across Planet Lumina.",
+                "id": "Tinggi di balik atmosfer ungu, Zara memandangi jejak percik sian yang melesat di Planet Lumina."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": 5,
+      "code": "lumina",
+      "accentColor": "#22D3EE",
+      "translations": {
+        "en": "Planet Lumina",
+        "id": "Planet Lumina"
+      },
+      "chapters": [
+        {
+          "index": 0,
+          "code": "lumina-ch0",
+          "unlockCostAc": 0,
+          "translations": {
+            "en": "Opening Chapter — Taro of Neon Rail",
+            "id": "Bab Pembuka — Taro dari Rel Neon"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Floating electric rails arched above Planet Lumina, carrying silver commuter trains lit like shooting stars.",
+                "id": "Rel listrik melayang membentang di atas Planet Lumina, membawa kereta perak bercahaya bagai bintang jatuh."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Apprentice engineer Taro checked the signal board—the dawn express needed exact timing before fog rolled in.",
+                "id": "Insinyur magang Taro memeriksa papan sinyal—kereta ekspres fajar butuh jadwal presisi sebelum kabut turun."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "The track console flashed an order-of-operations lock: 18 + 6 × 4 − 2, waiting for the true power setting.",
+                "id": "Konsol rel memancarkan kunci urutan operasi: 18 + 6 × 4 − 2, menunggu pengaturan daya yang tepat."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Taro multiplied 6 × 4 first to get 24, added 18 to reach 42, then subtracted 2 to enter 40 cleanly.",
+                "id": "Taro mengalikan 6 × 4 lebih dulu menjadi 24, menambah 18 hingga 42, lalu mengurangi 2 untuk memasukkan 40."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Green arrows pulsed down Platform 3 as his tiny hover-bot Bip buzzed proudly beside his sleeve.",
+                "id": "Panah hijau berdenyut di Peron 3 sementara robot kecilnya Bip mendengung bangga di sisi lengannya."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Each carriage required 3/4 of a liter of cool plasma gel, and 8 carriages sat waiting on the spur track.",
+                "id": "Tiap gerbong membutuhkan 3/4 liter gel plasma dingin, dan 8 gerbong menunggu di jalur samping."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Multiplying 8 × 3/4 told Taro he needed exactly 6 liters—no extra drip spilled across the neon deck.",
+                "id": "Mengalikan 8 × 3/4 memastikan Taro butuh tepat 6 liter—tanpa setetes pun tumpah di dek neon."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Next, a fuel gauge required 2.5 × 0.4 megawatts per brake coil before releasing the magnetic clamps.",
+                "id": "Berikutnya, indikator bahan bakar meminta 2,5 × 0,4 megawatt per koil rem sebelum klem magnet terbuka."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Taro solved 2.5 × 0.4 = 1.0 megawatt instantly, unlocking the sleek silver brakes with a crisp hum.",
+                "id": "Taro langsung menghitung 2,5 × 0,4 = 1,0 megawatt dan membuka rem perak ramping dengan dengung jernih."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "The express departed right at 06:45, gliding smoothly over shimmering sky-bridges toward Harbor Node.",
+                "id": "Ekspres berangkat tepat pukul 06.45, meluncur mulus melewati jembatan langit menuju Simpul Pelabuhan."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "With a 38-minute journey through the eastern sector, Taro logged its scheduled arrival at 07:23.",
+                "id": "Dengan lama perjalanan 38 menit melintasi sektor timur, Taro mencatat jadwal kedatangan pukul 07.23."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Suddenly a switching relay blinked amber, requiring brackets first: (12 + 8) ÷ 5 + 7.",
+                "id": "Tiba-tiba relai pemindah berkedip kuning, menuntut hitungan dalam kurung lebih dulu: (12 + 8) ÷ 5 + 7."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Dividing 20 by 5 gave 4, and adding 7 gave 11—shifting the rails just seconds before the express passed.",
+                "id": "Membagi 20 dengan 5 menghasilkan 4, lalu ditambah 7 menjadi 11—menggeser rel beberapa detik sebelum kereta lewat."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Cargo drones carried 5 crates weighing 1.65 kilograms each across the maintenance gantry.",
+                "id": "Drone kargo mengangkut 5 peti seberat masing-masing 1,65 kilogram melintasi jembatan perawatan."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Taro multiplied 5 × 1.65 = 8.25 kilograms, verifying it stayed safely under the gantry's 10-kilogram cap.",
+                "id": "Taro mengalikan 5 × 1,65 = 8,25 kilogram, memastikan bebannya aman di bawah batas 10 kilogram."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Passengers applauded through clear windows as the train glided past Harbor Node right on the minute.",
+                "id": "Penumpang bertepuk tangan dari balik jendela bening saat kereta tiba di Simpul Pelabuhan tepat waktu."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "A station badge lit up on Taro's jacket, recording 100 percent on-time precision across the morning run.",
+                "id": "Lencana stasiun menyala di jaket Taro, mencatat ketepatan waktu seratus persen sepanjang rute pagi."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Yet Bip zoomed toward an unmapped junction spinning gently high above the neon clouds.",
+                "id": "Namun Bip melesat menuju persimpangan tanpa peta yang berputar lembut di atas awan neon."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Its glowing track map revealed an elevated loop called the Hidden Orbit switching ring.",
+                "id": "Peta rel bercahayanya menyingkap jalur lingkar tinggi bernama cincin pengalih Orbit Rahasia."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Taro tightened his magnetic boots, eager to trace where the silent rail led above the city.",
+                "id": "Taro mengencangkan sepatu magnetnya, tak sabar melacak ke mana rel sunyi itu mengarah."
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "code": "lumina-ch1",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 1 — The Hidden Orbit of Planet Lumina",
+            "id": "Bab 1 — Orbit Rahasia Planet Lumina"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Taro rode the maintenance pod up a spiral ramp onto the gleaming sky-junction of the Hidden Orbit.",
+                "id": "Taro menaiki kapsul perawatan menyusuri tanjakan spiral menuju persimpangan langit Orbit Rahasia."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Three triangular energy sails steered incoming trains around the upper curve of the glowing ring.",
+                "id": "Tiga layar energi berbentuk segitiga mengarahkan kereta yang melaju di tikungan atas cincin bercahaya."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "The first sail's top angle measured 72 degrees and its left base measured 48 degrees.",
+                "id": "Sudut puncak layar pertama berukuran 72 derajat dan sudut alas kirinya 48 derajat."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Knowing every triangle's angles sum to 180 degrees, Taro tuned the right corner to exactly 60 degrees.",
+                "id": "Tahu jumlah sudut segitiga adalah 180 derajat, Taro menyetel sudut kanannya tepat ke 60 derajat."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "A second sail spanned a base of 12 meters and a perpendicular height of 7 meters above the truss.",
+                "id": "Layar kedua memiliki alas 12 meter dan tinggi tegak lurus 7 meter di atas rangka besi."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Using half times base times height, Taro logged its reflective area at 42 square meters.",
+                "id": "Memakai setengah kali alas kali tinggi, Taro mencatat luas pantulannya 42 meter persegi."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Bip scanned four junction batteries reporting charges of 68%, 74%, 82%, and 96%.",
+                "id": "Bip memindai empat baterai persimpangan dengan muatan 68%, 74%, 82%, dan 96%."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Adding all four (320%) and dividing by 4 showed an average charge of 80%—strong enough to open the gate.",
+                "id": "Menjumlahkan keempatnya (320%) lalu dibagi 4 menunjukkan rata-rata 80%—cukup kuat membuka gerbang."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "A station capacitor held 250 units, and the Hidden Orbit demanded 30% of that charge for a clean test pulse.",
+                "id": "Kapasitor stasiun menyimpan 250 unit, dan Orbit Rahasia butuh 30% muatan itu untuk uji denyut."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Taro computed 30% of 250 equals 75 units and routed the exact surge without overheating the rails.",
+                "id": "Taro menghitung 30% dari 250 sama dengan 75 unit lalu menyalurkannya tanpa memanaskan rel."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Blue light rippled along 5 kilometers of suspended cable, awakening a shimmering transit control room.",
+                "id": "Cahaya biru beriak di sepanjang 5 kilometer kabel gantung, membangunkan ruang kendali transit berkilau."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Old logs showed five express cars carrying 44, 52, 49, 55, and 50 passengers during the last orbit check.",
+                "id": "Catatan lama merekam lima gerbong membawa 44, 52, 49, 55, dan 50 penumpang pada pemeriksaan terakhir."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Finding the mean of 250 divided by 5 gave 50 passengers per car, matching the balanced counterweight setting.",
+                "id": "Menghitung rata-rata 250 dibagi 5 memberi 50 penumpang per gerbong, pas dengan beban penyeimbang."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "An emergency brake sign dropped a 15% discount off max speed from 120 km/h before entering the glass tunnel.",
+                "id": "Rambu rem menurunkan kecepatan sebesar 15% dari 120 km/jam sebelum memasuki terowongan kaca."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Subtracting 18 km/h from 120 km/h set the safe tunnel glide smoothly at 102 km/h.",
+                "id": "Mengurangi 18 km/jam dari 120 km/jam menetapkan laju terowongan yang aman di 102 km/jam."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "A final glass triangle showed two equal base angles of 55 degrees flanking a tilted top beacon.",
+                "id": "Segitiga kaca terakhir memiliki dua sudut alas sama besar 55 derajat mengapit suar puncak miring."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Setting the apex to 70 degrees aligned the laser straight through the center of Planet Lumina's sky dome.",
+                "id": "Menyetel puncak ke 70 derajat meluruskan laser tepat menembus pusat kubah langit Planet Lumina."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Beneath the control console, a hatch slid wide revealing the humming core chamber far below the rail.",
+                "id": "Di bawah konsol kendali, pintu palka terbuka menampakkan ruang inti yang berdengung jauh di bawah rel."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Taro checked his percentage dial—only 64% of power cells were stable down in the Star Core vault.",
+                "id": "Taro memeriksa layar persentase—baru 64% sel daya yang stabil di dalam kubah Inti Bintang."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Clapping Bip gently on its round visor, Taro descended the neon shaft to steady the heart of Lumina.",
+                "id": "Menepuk lembut visor bulat Bip, Taro menuruni terowongan neon untuk menstabilkan jantung Lumina."
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "code": "lumina-ch2",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 2 — Mystery of the Star Core",
+            "id": "Bab 2 — Misteri Inti Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Inside Lumina's Star Core vault, cuboid power cells hummed along rows bathed in cool turquoise mist.",
+                "id": "Di kubah Inti Bintang Lumina, sel daya berbentuk balok berdengung sepanjang barisan berkabut pirus sejuk."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "A mixing gauge required cyan gel and gold gel blended in a strict ratio of 3 to 2.",
+                "id": "Indikator pencampur mewajibkan gel sian dan gel emas dicampur dengan rasio tepat 3 banding 2."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "With 40 liters needed altogether, Taro split 40 across 5 parts to get 8 liters per part.",
+                "id": "Dengan kebutuhan total 40 liter, Taro membagi 40 ke 5 bagian hingga mendapat 8 liter per bagian."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Pouring 24 liters of cyan gel alongside 16 liters of gold gel calmed the vault's flashing warning strip.",
+                "id": "Menuangkan 24 liter gel sian bersama 16 liter gel emas meredakan lampu peringatan yang berkedip."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Next stood an empty cuboid tank measuring 25 cm long, 20 cm wide, and 10 cm tall.",
+                "id": "Berikutnya berdiri tangki balok kosong berukuran panjang 25 cm, lebar 20 cm, dan tinggi 10 cm."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Taro multiplied 25 × 20 × 10 = 5,000 cubic centimeters, knowing right away that equaled exactly 5 liters.",
+                "id": "Taro mengalikan 25 × 20 × 10 = 5.000 sentimeter kubik, langsung tahu itu setara tepat 5 liter."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "A cooling pump poured liquid starlight steadily at 2 liters per minute into the waiting tank.",
+                "id": "Pompa pendingin mengalirkan cahaya bintang cair konstan 2 liter per menit ke tangki yang menunggu."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "In 2.5 minutes the gauge kissed the top line without spilling a single bright drop onto the console.",
+                "id": "Dalam 2,5 menit indikator menyentuh garis atas tanpa menumpahkan setetes pun cairan bercahaya."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Farther back, a sleek repair cart had to cover 360 meters down the rail ring at 6 meters per second.",
+                "id": "Lebih ke belakang, gerobak perbaikan harus menempuh 360 meter jalur cincin dengan laju 6 meter per detik."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Dividing distance by speed told Taro the run would take exactly 60 seconds, or 1 clean minute.",
+                "id": "Membagi jarak dengan kecepatan memastikan perjalanan memakan tepat 60 detik alias 1 menit pas."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Bip noticed two smaller coolant cubes with edge lengths of 10 cm each resting beside the core base.",
+                "id": "Bip melihat dua kubus pendingin kecil berusuk 10 cm tergeletak di dekat dasar inti."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Each cube held 1,000 cubic centimeters (1 liter), giving 2 liters of reserve coolant for peak loads.",
+                "id": "Tiap kubus memuat 1.000 sentimeter kubik (1 liter), menyediakan 2 liter cadangan saat beban puncak."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "A final fuel ratio compared blue plasma to white plasma at 5 to 4, with 36 liters of white plasma loaded.",
+                "id": "Rasio bahan bakar terakhir membandingkan plasma biru ke putih sebesar 5 banding 4 dengan 36 liter plasma putih."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "Since 4 parts equaled 36 (9 liters each), Taro added 5 × 9 = 45 liters of glowing blue plasma.",
+                "id": "Karena 4 bagian sama dengan 36 (9 liter per bagian), Taro menambahkan 5 × 9 = 45 liter plasma biru."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Check meters swept across all three rings, leaping from 64% stability straight up to 100% locked.",
+                "id": "Meteran memeriksa ketiga cincin, melonjak dari stabilitas 64% langsung terkunci sempurna di 100%."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "The Neon Rail timetable board updated automatically, restoring express loops across all seven districts.",
+                "id": "Papan jadwal Rel Neon diperbarui otomatis, memulihkan jalur ekspres di ketujuh distrik kota."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "lumina_scene_1",
+              "text": {
+                "en": "Cyan aurora curtains rippled peacefully over glass skyscrapers as commuters cheered from every sky-bridge.",
+                "id": "Tirai aurora sian beriak damai di atas gedung kaca saat penumpang bersorak dari setiap jembatan langit."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "lumina_scene_2",
+              "text": {
+                "en": "Bip spun a tiny victory loop, projecting a golden star stamp across Taro's engineering badge.",
+                "id": "Bip berputar merayakan kemenangan sambil memancarkan cap bintang emas di lencana insinyur Taro."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "lumina_scene_3",
+              "text": {
+                "en": "At midnight, the night freight slid silently past at 90 km/h with zero delays anywhere on the planet.",
+                "id": "Pada tengah malam, kereta barang meluncur senyap 90 km/jam tanpa satu pun keterlambatan di seluruh planet."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "lumina_scene_4",
+              "text": {
+                "en": "Through the clear dome above, Taro admired golden light rays beckoning from the citadel of Planet Solaris.",
+                "id": "Menembus kubah bening di atas, Taro mengagumi berkas emas yang memanggil dari benteng Planet Solaris."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": 6,
+      "code": "solaris",
+      "accentColor": "#FBBF24",
+      "translations": {
+        "en": "Planet Solaris",
+        "id": "Planet Solaris"
+      },
+      "chapters": [
+        {
+          "index": 0,
+          "code": "solaris-ch0",
+          "unlockCostAc": 0,
+          "translations": {
+            "en": "Opening Chapter — Aria at the Citadel of Light",
+            "id": "Bab Pembuka — Aria di Benteng Cahaya"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Golden spires rose above sea-of-cloud terraces where Aria guarded Planet Solaris's Citadel of Light.",
+                "id": "Menara emas menjulang di atas teras lautan awan tempat Aria menjaga Benteng Cahaya Planet Solaris."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "An eclipse chill had dimmed the outer sundials, challenging Aria to recalibrate every towering gate.",
+                "id": "Hawa gerhana meredupkan jam matahari luar, menantang Aria menyetel ulang setiap gerbang tinggi."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "The Sun Gate etched an algebraic clue onto brass: 3x + 5 = 26, where x tuned the mirror elevation.",
+                "id": "Gerbang Surya mengukir petunjuk aljabar di kuningan: 3x + 5 = 26, dengan x sebagai tinggi cermin."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Subtracting 5 left 3x = 21, so Aria dialed x to 7 and watched the heavy golden doors part cleanly.",
+                "id": "Mengurangi 5 menyisakan 3x = 21, maka Aria memutar x ke 7 hingga pintu emas berat itu terbuka mulus."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Her falcon guide Soli swept down to the courtyard carrying two vials of liquid amber totaling 3/4 of a liter.",
+                "id": "Elang pemandunya Soli menukik ke halaman membawa dua botol cairan ambar berjumlah 3/4 liter."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Each sundial cup held 1/8 of a liter, so Aria divided 3/4 ÷ 1/8 to fill exactly 6 gleaming cups.",
+                "id": "Tiap cawan jam matahari memuat 1/8 liter, jadi Aria membagi 3/4 ÷ 1/8 untuk mengisi tepat 6 cawan."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "A shadow plaque compared east beam power to west beam power in a ratio of 4 to 7.",
+                "id": "Plakat bayangan membandingkan daya sinar timur dan barat dalam rasio 4 banding 7."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "When east shone at 36 solar units, Aria scaled both sides by 9 to tune the west mirror to 63 units.",
+                "id": "Saat timur bersinar 36 unit surya, Aria mengalikan keduanya dengan 9 agar cermin barat menyala 63 unit."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Inside the Atrium, an ancient dial displayed 4y − 9 = 27 glowing in warm golden script.",
+                "id": "Di dalam Atrium, cakram kuno memancarkan tulisan emas hangat: 4y − 9 = 27."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Adding 9 gave 4y = 36, so setting y = 9 spun the giant brass pointer straight toward sunrise.",
+                "id": "Menambah 9 menghasilkan 4y = 36, sehingga menyetel y = 9 memutar jarum kuningan lurus ke arah terbit."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Soli perched on a supply shelf holding 2 and 1/2 kilograms of quartz sand meant for 1/4-kilogram timers.",
+                "id": "Soli hinggap di rak yang memuat 2 dan 1/2 kilogram pasir kuarsa bagi jam pasir 1/4 kilogram."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Dividing 5/2 ÷ 1/4 showed Aria she could fill 10 spotless hourglasses for the inner towers.",
+                "id": "Membagi 5/2 ÷ 1/4 memastikan Aria dapat mengisi 10 jam pasir rapi untuk menara dalam."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Two outer lanterns switched on only when their combined expression 2(a + 4) reached 30 lumens.",
+                "id": "Dua lentera luar menyala hanya jika nilai bentuk 2(a + 4) tepat mencapai 30 lumen."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Dividing by 2 made a + 4 = 15, so dialing a = 11 lit the courtyard balconies bright gold.",
+                "id": "Membagi dengan 2 menghasilkan a + 4 = 15, sehingga memutar a = 11 menerangi balkon halaman dengan emas."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Across the stone stairs, solar lenses stood arranged by diameter ratios of 2 : 3 : 5.",
+                "id": "Di sepanjang tangga batu, lensa surya tertata menurut rasio diameter 2 : 3 : 5."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "If the smallest lens measured 14 cm, Aria confirmed the middle measured 21 cm and the largest 35 cm.",
+                "id": "Jika lensa terkecil selebar 14 cm, Aria memastikan yang tengah 21 cm dan yang terbesar 35 cm."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Warm light poured smoothly down every golden corridor, thawing frost off the terrace mosaics.",
+                "id": "Cahaya hangat mengalir mulus melewati setiap koridor emas, mencairkan embun beku di mosaik teras."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Through the glass ceiling, a huge circular solar ring drifted gently out of center above the dome.",
+                "id": "Menembus langit-langit kaca, cincin surya bundar raksasa melayang sedikit keluar poros di atas kubah."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Soli cried softly toward the Observatory stair—someone needed to align the Hidden Orbit before noon.",
+                "id": "Soli berseru lembut ke arah tangga Observatorium—Orbit Rahasia harus diselaraskan sebelum tengah hari."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Aria gathered her compass, brass ruler, and crystal notebook, ascending into the amber clouds.",
+                "id": "Aria mengambil kompas, penggaris kuningan, dan buku catatan kristalnya lalu naik menembus awan ambar."
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "code": "solaris-ch1",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 1 — The Hidden Orbit of Planet Solaris",
+            "id": "Bab 1 — Orbit Rahasia Planet Solaris"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "High on the sunlit observatory deck, Aria gazed up at the circular solar ring framing the horizon.",
+                "id": "Tinggi di dek observatorium bermandi surya, Aria menatap cincin surya bundar yang membingkai cakrawala."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Its radius measured 10 meters, meaning its full diameter spanned 20 meters from golden rim to rim.",
+                "id": "Jari-jarinya berukuran 10 meter, sehingga diameternya membentang 20 meter dari tepi emas ke tepi seberang."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Using π ≈ 3.14, Aria calculated a circumference of 62.8 meters to string protective light filaments.",
+                "id": "Memakai π ≈ 3,14, Aria menghitung keliling 62,8 meter untuk membentangkan filamen cahaya pelindung."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Next she checked the circular glass floor area: 3.14 × 10 × 10 = 314 square meters of pure sunlight.",
+                "id": "Berikutnya ia menghitung luas lantai kaca bundar: 3,14 × 10 × 10 = 314 meter persegi cahaya murni."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "A glowing pie chart tracked Solaris's energy split: 45% to towns, 30% to sky-farms, and 25% to beacons.",
+                "id": "Diagram lingkaran memantau pembagian energi Solaris: 45% ke kota, 30% ke kebun langit, dan 25% ke suar."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Since the total daily output reached 400 units, beacons cleanly received 100 units of golden power.",
+                "id": "Karena total produksi harian mencapai 400 unit, suar menerima tepat 100 unit daya emas."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "A courier glider drifted toward the eastern lens carrying a crystal core 180 kilometers away.",
+                "id": "Peluncur kurir melayang menuju lensa timur membawa inti kristal sejauh 180 kilometer."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Cruising steadily at 60 km/h, Aria calculated it would reach the deck in exactly 3 hours.",
+                "id": "Melaju stabil 60 km/jam, Aria menghitung peluncur itu akan tiba di dek dalam tepat 3 jam."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Meanwhile, a smaller semicircle mirror with diameter 14 cm needed a silver edge around its curved arc.",
+                "id": "Sementara itu, cermin setengah lingkaran berdiameter 14 cm butuh bingkai perak di lengkungnya."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Taking half of 22/7 × 14 gave 22 cm for the curve, plus 14 cm along the flat edge—36 cm total.",
+                "id": "Mengambil separuh dari 22/7 × 14 memberi 22 cm lengkung, ditambah 14 cm sisi lurus—total 36 cm."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Aria plotted a second pie chart sector representing 90 degrees of a circle—exactly 1/4 or 25% of light.",
+                "id": "Aria menggambar juring diagram kedua sebesar 90 derajat—tepat 1/4 atau 25% bagian cahaya."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Checking all angles confirmed 360 degrees remained balanced with zero overlapping shadows.",
+                "id": "Memeriksa seluruh sudut memastikan 360 derajat tetap seimbang tanpa bayangan yang saling bertumpuk."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "When wind boosted the courier glider to 90 km/h for the last 90 kilometers, that final leg took only 1 hour.",
+                "id": "Saat angin mendorong peluncur melaju 90 km/jam pada 90 kilometer terakhir, tahap itu hanya memakan 1 jam."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Altogether, covering 180 km in 2 hours and 30 minutes yielded an average speed of 72 km/h.",
+                "id": "Secara keseluruhan, menempuh 180 km dalam 2 jam 30 menit menghasilkan kecepatan rata-rata 72 km/jam."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "The courier landed gently, sliding a brass key directly onto the giant sundial's golden center.",
+                "id": "Kurir mendarat lembut lalu meletakkan kunci kuningan tepat di pusat emas jam matahari raksasa."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Turning the key rotated the circular ring smoothly along its 62.8-meter perimeter track.",
+                "id": "Memutar kunci menggerakkan cincin bundar dengan mulus menyusuri rel keliling sepanjang 62,8 meter."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "A brilliant lens focused sunlight straight down a spiraling tower directly into the Grand Star Core.",
+                "id": "Lensa cemerlang memfokuskan sinar matahari lurus menuruni menara spiral menuju Inti Bintang Agung."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Soli circled cheerfully as the outer ring's shadow aligned perfectly north at high noon.",
+                "id": "Soli berputar riang saat bayangan cincin luar sejajar tepat ke utara pada tengah hari."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Yet the inner chamber pulsed softly—its final golden locks needed clever problem solving to open.",
+                "id": "Namun ruang dalam berdenyut pelan—kunci emas terakhirnya menuntut pemecahan masalah cerdas."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Aria took a calm breath and spiraled downward into the dazzling chamber of the Grand Star Core.",
+                "id": "Aria menarik napas tenang lalu menuruni tangga spiral menuju ruang megah Inti Bintang Agung."
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "code": "solaris-ch2",
+          "unlockCostAc": 20,
+          "translations": {
+            "en": "Chapter 2 — Mystery of the Star Core",
+            "id": "Bab 2 — Misteri Inti Bintang"
+          },
+          "pages": [
+            {
+              "page": 1,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Radiant gold mirrors circled the Grand Star Core chamber where Solaris's heart floated silently.",
+                "id": "Cermin emas berkilau mengelilingi ruang Inti Bintang Agung tempat jantung Solaris melayang sunyi."
+              }
+            },
+            {
+              "page": 2,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Four nested brass seals guarded the core, opening only when Aria decoded every heuristic puzzle.",
+                "id": "Empat segel kuningan berlapis menjaga inti, hanya terbuka jika Aria memecahkan seluruh teka-teki heuristik."
+              }
+            },
+            {
+              "page": 3,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "The first seal tracked a battery charge: after doubling, losing 10, and adding 4, it ended at 50 sparks.",
+                "id": "Segel pertama melacak muatan baterai: setelah digandakan, dikurangi 10, lalu ditambah 4, hasilnya 50 percik."
+              }
+            },
+            {
+              "page": 4,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Working backwards—subtract 4 to get 46, add 10 to reach 56, halve to 28—Aria unlocked seal one.",
+                "id": "Menghitung mundur—kurang 4 jadi 46, tambah 10 jadi 56, bagi dua jadi 28—Aria membuka segel pertama."
+              }
+            },
+            {
+              "page": 5,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Seal two held 20 glowing rabbits and solar birds sharing 56 legs across the mosaic floor.",
+                "id": "Segel kedua menampung 20 kelinci dan burung surya bercahaya dengan total 56 kaki di lantai mosaik."
+              }
+            },
+            {
+              "page": 6,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Supposing all 20 were 2-legged birds gave 40 legs, leaving 16 extra legs divided by 2 for 8 four-legged rabbits.",
+                "id": "Mengandaikan ke-20-nya burung berkaki 2 memberi 40 kaki; sisa 16 kaki dibagi 2 mengungkap 8 kelinci berkaki 4."
+              }
+            },
+            {
+              "page": 7,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Entering 8 rabbits and 12 birds swung open the second brass ring with a joyous trumpet chime.",
+                "id": "Memasukkan 8 kelinci dan 12 burung membuka cincin kuningan kedua disertai denting terompet riang."
+              }
+            },
+            {
+              "page": 8,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "The third puzzle showed light output rising from 80 units to 100 units after polishing the dome glass.",
+                "id": "Teka-teki ketiga menunjukkan keluaran cahaya naik dari 80 unit ke 100 unit seusai kaca kubah dipoles."
+              }
+            },
+            {
+              "page": 9,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Aria divided the 20-unit gain by the original 80 units to record an exact 25% brightness increase.",
+                "id": "Aria membagi kenaikan 20 unit dengan nilai awal 80 unit untuk mencatat peningkatan kecerahan tepat 25%."
+              }
+            },
+            {
+              "page": 10,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "A ratio shift beacon flashed next: gold beads to silver beads began at 2 : 3 with 15 silver beads.",
+                "id": "Suar perubahan rasio berkedip: manik emas dibanding perak awalnya 2 : 3 dengan 15 manik perak."
+              }
+            },
+            {
+              "page": 11,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "After Aria added 5 gold beads, the ratio shifted from 10 : 15 neatly to 15 : 15—a balanced 1 : 1.",
+                "id": "Setelah Aria menambah 5 manik emas, rasio bergeser dari 10 : 15 menjadi 15 : 15—seimbang 1 : 1."
+              }
+            },
+            {
+              "page": 12,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Seal three clicked apart, uncovering six flat golden squares arranged in a cross-shaped cube net.",
+                "id": "Segel ketiga terbuka, menyingkap enam persegi emas datar yang tersusun membentuk jaring-jaring kubus salib."
+              }
+            },
+            {
+              "page": 13,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Aria folded the 6 faces mentally so the sun emblem sat directly opposite the moon emblem on top.",
+                "id": "Aria melipat ke-6 sisi dalam benaknya hingga lambang matahari duduk tepat berhadapan dengan lambang bulan."
+              }
+            },
+            {
+              "page": 14,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "Snapping the real prism box together locked the final fuel core into the Citadel's central beam.",
+                "id": "Menyatukan kotak prisma aslinya mengunci inti bahan bakar terakhir ke berkas pusat Benteng Cahaya."
+              }
+            },
+            {
+              "page": 15,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "A final dial dimmed by 20% from 250 lumens had to be boosted back up to its original strength.",
+                "id": "Cakram terakhir yang meredup 20% dari 250 lumen harus dipulihkan kembali ke kekuatan awalnya."
+              }
+            },
+            {
+              "page": 16,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Turning 200 lumens upward by 50 lumens—a 25% rise from 200—snapped the Grand Star Core awake.",
+                "id": "Menaikkan 200 lumen sebesar 50 lumen—kenaikan 25% dari 200—membangunkan Inti Bintang Agung seketika."
+              }
+            },
+            {
+              "page": 17,
+              "sceneTheme": "solaris_scene_1",
+              "text": {
+                "en": "Sunlight erupted in warm golden rings, racing across every planet from Terra Pebble through Solaris.",
+                "id": "Cahaya surya memancar dalam cincin emas hangat, melintasi tiap planet mulai Planet Kerikil hingga Solaris."
+              }
+            },
+            {
+              "page": 18,
+              "sceneTheme": "solaris_scene_2",
+              "text": {
+                "en": "Soli soared through the open dome, wings catching prisms reflected from all six grade worlds below.",
+                "id": "Soli terbang tinggi menembus kubah terbuka, sayapnya menangkap prisma pantulan enam dunia kelas di bawah."
+              }
+            },
+            {
+              "page": 19,
+              "sceneTheme": "solaris_scene_3",
+              "text": {
+                "en": "All six heroes waved across the starry sky—Miko, Kiki, Nori, Zara, Taro, and Aria united in the galaxy.",
+                "id": "Keenam pahlawan melambai melintasi langit berbintang—Miko, Kiki, Nori, Zara, Taro, dan Aria bersatu di galaksi."
+              }
+            },
+            {
+              "page": 20,
+              "sceneTheme": "solaris_scene_4",
+              "text": {
+                "en": "Every math clue they solved stayed etched inside the Star Core, welcoming the next curious pilot to read.",
+                "id": "Setiap petunjuk matematika yang mereka pecahkan terukir di Inti Bintang, menyambut pilot penasaran berikutnya."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

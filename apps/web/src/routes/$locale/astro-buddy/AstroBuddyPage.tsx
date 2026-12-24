@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
@@ -15,6 +15,7 @@ const MOUTH_STYLES = ["smile", "grin", "cat", "whistle"] as const;
 
 export function AstroBuddyPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("stories");
+  const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const firstName = (user?.displayName ?? "Raka").split(" ")[0] ?? "Raka";
 
@@ -51,6 +52,8 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
     mutationFn: (cfg: AstroBuddyConfig) => apiClient.saveAstroBuddy(cfg),
     onSuccess: (saved) => {
       setDraft(saved);
+      void qc.invalidateQueries({ queryKey: ["customization-options"] });
+      void qc.invalidateQueries({ queryKey: ["galaxy-showcase"] });
       setSavedToast(true);
       window.setTimeout(() => setSavedToast(false), 3000);
     },

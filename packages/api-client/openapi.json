@@ -1130,6 +1130,10 @@
           "classId": {
             "type": "string"
           },
+          "completedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -1165,6 +1169,7 @@
           "questionCount",
           "dueDate",
           "assignedCount",
+          "completedCount",
           "createdAt"
         ],
         "type": "object"
@@ -1751,6 +1756,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "currentCalendarAcademicYear": {
+            "format": "int64",
+            "type": "integer"
+          },
           "grade": {
             "format": "int64",
             "type": "integer"
@@ -1759,6 +1768,23 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "nextRolloverDate": {
+            "type": "string"
+          },
+          "rolloverDay": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rolloverEligible": {
+            "type": "boolean"
+          },
+          "rolloverMonth": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "schoolId": {
             "type": "string"
           },
           "schoolName": {
@@ -1775,15 +1801,25 @@
           },
           "teacherId": {
             "type": "string"
+          },
+          "timezone": {
+            "type": "string"
           }
         },
         "required": [
           "id",
+          "schoolId",
           "schoolName",
           "name",
           "grade",
           "teacherId",
           "academicYear",
+          "rolloverMonth",
+          "rolloverDay",
+          "timezone",
+          "currentCalendarAcademicYear",
+          "nextRolloverDate",
+          "rolloverEligible",
           "students"
         ],
         "type": "object"
@@ -4938,9 +4974,22 @@
             "format": "int64",
             "type": "integer"
           },
+          "classesUpdated": {
+            "format": "int64",
+            "type": "integer"
+          },
           "promotedCount": {
             "format": "int64",
             "type": "integer"
+          },
+          "rolloverDate": {
+            "type": "string"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
           },
           "targetYear": {
             "format": "int64",
@@ -4948,8 +4997,12 @@
           }
         },
         "required": [
+          "schoolId",
+          "schoolName",
           "targetYear",
+          "rolloverDate",
           "alreadyRan",
+          "classesUpdated",
           "promotedCount",
           "alumniCount"
         ],
@@ -5626,9 +5679,72 @@
         ],
         "type": "object"
       },
+      "StudentCredentialResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/StudentCredentialResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountProvisioned": {
+            "type": "boolean"
+          },
+          "alumni": {
+            "type": "boolean"
+          },
+          "credentialRotatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "credentialVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maskedName": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "tempPassword": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "username",
+          "tempPassword",
+          "displayName",
+          "maskedName",
+          "grade",
+          "alumni",
+          "accountProvisioned",
+          "credentialVersion",
+          "credentialRotatedAt"
+        ],
+        "type": "object"
+      },
       "StudentRosterItem": {
         "additionalProperties": false,
         "properties": {
+          "accountProvisioned": {
+            "type": "boolean"
+          },
           "alumni": {
             "type": "boolean"
           },
@@ -5669,7 +5785,8 @@
           "grade",
           "alumni",
           "starPoints",
-          "masteryPct"
+          "masteryPct",
+          "accountProvisioned"
         ],
         "type": "object"
       },
@@ -6159,6 +6276,9 @@
           "academicYear": {
             "format": "int64",
             "type": "integer"
+          },
+          "schoolId": {
+            "type": "string"
           }
         },
         "required": [
@@ -6184,6 +6304,9 @@
           "questionCount": {
             "format": "int64",
             "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
           },
           "skillCodes": {
             "items": {
@@ -6262,12 +6385,17 @@
           "name": {
             "type": "string"
           },
+          "schoolId": {
+            "type": "string"
+          },
           "schoolName": {
+            "type": "string"
+          },
+          "teacherId": {
             "type": "string"
           }
         },
         "required": [
-          "schoolName",
           "name",
           "grade"
         ],
@@ -6324,6 +6452,10 @@
       "TopicHeatmapCell": {
         "additionalProperties": false,
         "properties": {
+          "attemptedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "avgMasteryPct": {
             "format": "int64",
             "type": "integer"
@@ -6338,6 +6470,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "studentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "weakCount": {
             "format": "int64",
             "type": "integer"
@@ -6348,7 +6484,9 @@
           "skillName",
           "avgMasteryPct",
           "weakCount",
-          "strongCount"
+          "strongCount",
+          "attemptedCount",
+          "studentCount"
         ],
         "type": "object"
       },
@@ -12287,6 +12425,29 @@
         "operationId": "stories-open-chapter",
         "parameters": [
           {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "code",
             "required": true,
@@ -12327,6 +12488,29 @@
       "patch": {
         "operationId": "stories-bookmark",
         "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "code",
@@ -12378,6 +12562,29 @@
       "post": {
         "operationId": "stories-unlock-chapter",
         "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "code",
@@ -12987,6 +13194,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "schoolId",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13011,7 +13226,7 @@
             "description": "Error"
           }
         },
-        "summary": "List classrooms scoped strictly to the authenticated teacher",
+        "summary": "List classrooms scoped strictly to the authenticated teacher or school admin",
         "tags": [
           "Teacher"
         ]
@@ -13066,7 +13281,7 @@
             "description": "Error"
           }
         },
-        "summary": "Create a new classroom",
+        "summary": "Create a new classroom scoped to an authorized school",
         "tags": [
           "Teacher"
         ]
@@ -13131,7 +13346,7 @@
             "description": "Error"
           }
         },
-        "summary": "Create a class-wide bulk math revision assignment",
+        "summary": "Create and deliver a grade-validated class-wide math revision assignment",
         "tags": [
           "Teacher"
         ]
@@ -13195,7 +13410,7 @@
             "description": "Error"
           }
         },
-        "summary": "Get class proficiency heatmap \u0026 weak-topic drilldown",
+        "summary": "Get class proficiency heatmap computed from real student progress and bulk assignments",
         "tags": [
           "Teacher"
         ]
@@ -13260,7 +13475,70 @@
             "description": "Error"
           }
         },
-        "summary": "Bulk import students from CSV with validation report \u0026 login credentials",
+        "summary": "Bulk import students from CSV with validation report and provisioned login accounts",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{classId}/students/{studentId}/reissue-credentials": {
+      "post": {
+        "operationId": "teacher-reissue-student-credentials",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentCredentialResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reissue a one-time temporary password for an existing student identity within an authorized classroom",
         "tags": [
           "Teacher"
         ]
@@ -13317,7 +13595,7 @@
             "description": "Error"
           }
         },
-        "summary": "Run idempotent annual automatic grade promotion (P1-\u003eP2..P6-\u003eAlumni)",
+        "summary": "Run calendar-gated idempotent annual automatic grade promotion for one school",
         "tags": [
           "Teacher"
         ]

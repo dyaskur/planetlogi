@@ -1,0 +1,315 @@
+// @vitest-environment jsdom
+
+import type { ReactNode } from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { resources } from "@planetlogi/i18n";
+import type { PlanetWorld, StoryChapterViewer } from "@planetlogi/api-client";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PlanetStoriesPage } from "./PlanetStoriesPage";
+
+const apiClientMock = vi.hoisted(() => ({
+  getStoryPlanets: vi.fn(),
+  openStoryChapter: vi.fn(),
+  unlockStoryChapter: vi.fn(),
+  bookmarkStoryPage: vi.fn(),
+}));
+
+vi.mock("../../../store/authStore", () => ({
+  apiClient: apiClientMock,
+  useAuthStore: (
+    selector: (state: { user: { id: string; displayName: string; grade: number } }) => unknown
+  ) => selector({ user: { id: "stu-1", displayName: "Raka", grade: 1 } }),
+}));
+
+const authoredPages: Record<"en" | "id", string[]> = {
+  en: [
+    "Miko woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
+    "Beside her cozy burrow lay a basket with 3 glowing pebbles, and her friend Pip rolled over 2 more.",
+    "Page 3 authored English prose.",
+  ],
+  id: [
+    "Miko terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil.",
+    "Di samping liangnya yang hangat ada keranjang berisi 3 kerikil bercahaya, lalu sahabatnya Pip menggelindingkan 2 lagi.",
+    "Halaman 3 prosa Indonesia yang ditulis.",
+  ],
+};
+
+function planetsFor(locale: "en" | "id", overrides: Partial<PlanetWorld["chapters"][number]>[] = []): PlanetWorld[] {
+  const id = locale === "id";
+  const chapters = [
+    {
+      code: "terra_pebble-ch0",
+      index: 0,
+      title: id ? "Bab Pembuka — Miko si Rubah Bintang" : "Opening Chapter — Miko the Star Fox",
+      unlockCostAc: 0,
+      unlocked: true,
+      lastPageRead: 1,
+      pageCount: 20,
+    },
+    {
+      code: "terra_pebble-ch1",
+      index: 1,
+      title: id ? "Bab 1 — Orbit Rahasia Planet Kerikil" : "Chapter 1 — The Hidden Orbit of Terra Pebble",
+      unlockCostAc: 20,
+      unlocked: false,
+      lastPageRead: 1,
+      pageCount: 20,
+    },
+  ].map((chapter, index) => ({ ...chapter, ...overrides[index] }));
+
+  return [
+    {
+      grade: 1,
+      code: "terra_pebble",
+      name: id ? "Planet Kerikil" : "Terra Pebble",
+      accentColor: "#10B981",
+      chapters,
+    },
+  ];
+}
+
+function viewerFor(locale: "en" | "id", chapterCode: string, lastPageRead = 1): StoryChapterViewer {
+  const id = locale === "id";
+  return {
+    planetCode: "terra_pebble",
+    planetName: id ? "Planet Kerikil" : "Terra Pebble",
+    chapterCode,
+    title: id ? "Bab Pembuka — Miko si Rubah Bintang" : "Opening Chapter — Miko the Star Fox",
+    accentColor: "#10B981",
+    lastPageRead,
+    pages: Array.from({ length: 20 }, (_, index) => ({
+      page: index + 1,
+      sceneTheme: `terra_pebble_scene_${(index % 4) + 1}`,
+      text: authoredPages[locale][index] ?? `authored page ${index + 1}`,
+    })),
+  };
+}
+
+async function makeI18n(locale: "en" | "id") {
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    resources: structuredClone(resources),
+    lng: locale,
+    fallbackLng: "en",
+    ns: ["stories"],
+    defaultNS: "stories",
+  });
+  return i18n;
+}
+
+async function waitForAssertion(assertion: () => void) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    try {
+      assertion();
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+  }
+  throw lastError;
+}
+
+function findButton(container: HTMLElement, label: string) {
+  const button = Array.from(container.querySelectorAll("button")).find((candidate) =>
+    candidate.textContent?.includes(label)
+  );
+  if (!button) {
+    throw new Error(`button not found: ${label}`);
+  }
+  return button;
+}
+
+async function clickButton(container: HTMLElement, label: string) {
+  const button = findButton(container, label);
+  await act(async () => {
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
+const mounted: Array<{ root: ReturnType<typeof createRoot>; container: HTMLDivElement; client: QueryClient }> = [];
+
+async function mountPage(locale: "en" | "id") {
+  const i18n = await makeI18n(locale);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const tree: ReactNode = (
+    <QueryClientProvider client={client}>
+      <I18nextProvider i18n={i18n}>
+        <PlanetStoriesPage locale={locale} />
+      </I18nextProvider>
+    </QueryClientProvider>
+  );
+  await act(async () => {
+    root.render(tree);
+  });
+  mounted.push({ root, container, client });
+  return { container, client };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  apiClientMock.bookmarkStoryPage.mockResolvedValue({ ok: true });
+});
+
+afterEach(async () => {
+  while (mounted.length > 0) {
+    const entry = mounted.pop()!;
+    await act(async () => {
+      entry.root.unmount();
+    });
+    entry.container.remove();
+    entry.client.clear();
+  }
+});
+
+describe("PlanetStoriesPage", () => {
+  it.each(["en", "id"] as const)(
+    "renders authored bilingual content, localizes labels and saves bookmarks in %s",
+    async (locale) => {
+      const i18n = await makeI18n(locale);
+      const t = i18n.t.bind(i18n);
+      const planets = planetsFor(locale);
+      apiClientMock.getStoryPlanets.mockResolvedValue({ planets });
+      apiClientMock.openStoryChapter.mockResolvedValue(viewerFor(locale, "terra_pebble-ch0"));
+
+      const { container } = await mountPage(locale);
+
+      await waitForAssertion(() => {
+        expect(container.textContent).toContain(t("stories.title"));
+        expect(container.textContent).toContain(planets[0]!.name);
+        expect(container.textContent).toContain(planets[0]!.chapters[0]!.title);
+        expect(container.textContent).toContain(planets[0]!.chapters[1]!.title);
+      });
+      expect(container.textContent).toContain(t("stories.readAction"));
+      expect(container.textContent).toContain(t("stories.unlockAction", { cost: 20 }));
+      expect(apiClientMock.getStoryPlanets).toHaveBeenCalledWith(locale);
+
+      await clickButton(container, t("stories.readAction"));
+      await waitForAssertion(() => {
+        expect(apiClientMock.openStoryChapter).toHaveBeenCalledWith("terra_pebble-ch0", locale);
+        expect(container.textContent).toContain(authoredPages[locale][0]!);
+      });
+      expect(container.textContent).toContain(t("stories.pageOf", { current: 1, total: 20 }));
+
+      await clickButton(container, t("stories.nextPage"));
+      await waitForAssertion(() => {
+        expect(apiClientMock.bookmarkStoryPage).toHaveBeenCalledWith("terra_pebble-ch0", 2);
+        expect(container.textContent).toContain(authoredPages[locale][1]!);
+      });
+      expect(container.textContent).toContain(t("stories.pageOf", { current: 2, total: 20 }));
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "keeps locked chapters behind the 20 AC unlock flow and localizes failures in %s",
+    async (locale) => {
+      const i18n = await makeI18n(locale);
+      const t = i18n.t.bind(i18n);
+      apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor(locale) });
+      apiClientMock.unlockStoryChapter.mockRejectedValue(new Error("insufficient funds"));
+
+      const { container } = await mountPage(locale);
+      await waitForAssertion(() => {
+        expect(container.textContent).toContain(t("stories.unlockAction", { cost: 20 }));
+      });
+      const readButtons = Array.from(container.querySelectorAll("button")).filter((button) =>
+        button.textContent?.includes(t("stories.readAction"))
+      );
+      expect(readButtons).toHaveLength(1);
+
+      await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => {
+        expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
+        expect(container.textContent).toContain(t("stories.unlockError"));
+      });
+      expect(apiClientMock.openStoryChapter).not.toHaveBeenCalled();
+      expect(apiClientMock.bookmarkStoryPage).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "unlocks a locked chapter for 20 AC and opens authored content in %s",
+    async (locale) => {
+      const i18n = await makeI18n(locale);
+      const t = i18n.t.bind(i18n);
+      apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor(locale) });
+      apiClientMock.unlockStoryChapter.mockResolvedValue(viewerFor(locale, "terra_pebble-ch1", 1));
+
+      const { container } = await mountPage(locale);
+      await waitForAssertion(() => {
+        expect(container.textContent).toContain(t("stories.unlockAction", { cost: 20 }));
+      });
+
+      await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => {
+        expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
+        expect(container.textContent).toContain(authoredPages[locale][0]!);
+        expect(container.textContent).toContain(t("stories.pageOf", { current: 1, total: 20 }));
+      });
+      expect(apiClientMock.openStoryChapter).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "opens an unlocked chapter at the server bookmark from the unlock callback in %s",
+    async (locale) => {
+      const i18n = await makeI18n(locale);
+      const t = i18n.t.bind(i18n);
+      apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor(locale) });
+      apiClientMock.unlockStoryChapter.mockResolvedValue(viewerFor(locale, "terra_pebble-ch1", 7));
+
+      const { container } = await mountPage(locale);
+      await waitForAssertion(() => {
+        expect(container.textContent).toContain(t("stories.unlockAction", { cost: 20 }));
+      });
+
+      await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => {
+        expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
+        expect(container.textContent).toContain(t("stories.pageOf", { current: 7, total: 20 }));
+        expect(container.textContent).toContain("authored page 7");
+      });
+      expect(apiClientMock.openStoryChapter).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "resumes a saved chapter bookmark after unlocking in %s",
+    async (locale) => {
+      const i18n = await makeI18n(locale);
+      const t = i18n.t.bind(i18n);
+      apiClientMock.getStoryPlanets.mockResolvedValue({
+        planets: planetsFor(locale, [
+          {},
+          { unlocked: true, lastPageRead: 7 },
+        ]),
+      });
+      apiClientMock.openStoryChapter.mockResolvedValue(viewerFor(locale, "terra_pebble-ch1", 7));
+
+      const { container } = await mountPage(locale);
+      await waitForAssertion(() => {
+        expect(container.textContent).toContain(t("stories.continuePage", { page: 7, total: 20 }));
+      });
+
+      await clickButton(container, t("stories.continuePage", { page: 7, total: 20 }));
+      await waitForAssertion(() => {
+        expect(apiClientMock.openStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
+        expect(container.textContent).toContain(t("stories.pageOf", { current: 7, total: 20 }));
+        expect(container.textContent).toContain(`authored page 7`);
+      });
+    }
+  );
+});

@@ -183,11 +183,13 @@ Structured video-and-guided-practice curriculum designed for first-time concept 
   - Grade 4: *Planet Crystalia*
   - Grade 5: *Planet Lumina*
   - Grade 6: *Planet Solaris*
+- Each world contains an opening and two follow-up chapters, each with 20 authored pages in English and Indonesian. Switching languages keeps the same chapter access and page bookmark for that student.
 - **Horizontal Chapter Timeline**:
   - **Opening Chapter** (e.g., *Miko the Star Fox*) is **unlocked free by default** for every planet.
   - Subsequent story arcs (**Prologue / Chapter 1 / Chapter 2 / ...**) unlock for **20 Astro Coins (AC)** each.
-- **Illustrated Digital Storybook Viewer (`/stories/[planetId]/viewer/[chapterId]`)**:
-  - ~20-page illustrated picture book with swipe/arrow page navigation, bottom page-thumbnail strip, fullscreen toggle, bilingual text switch (`EN`/`ID`), and optional TTS narration.
+- **Illustrated Digital Storybook Reader (within `/stories`)**:
+  - ~20-page illustrated picture book with arrow/keyboard page navigation, bottom page-thumbnail strip, bilingual text overlays driven by the active `en`/`id` app locale, and optional TTS narration.
+  - Saved page bookmarks resume across devices and locales; locked chapters cannot be opened or bookmarked until unlocked for 20 AC.
   - Links to **PlanetLogi Book Club** reading challenges.
 
 ---
@@ -265,7 +267,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
 - **Astro Buddy Builder**: Interactive SVG/layered alien-monster customizer:
   - **Body Shape**, **15 Cosmic Colors**, **Horns / Antennae / Ears**, **Eyes**, **Mouth**.
   - **2-Part Cosmic Name Generator**: ~50 kid-friendly adjectives (e.g., *Turbo, Starry, Cosmic, Nebula, Bouncy*) + student's first name (zero free-text profanity risk!).
-- **Galaxy Showcase (`/showcase`)**: Showcases students' custom Astro Buddies ranked by Star Points across **Grades 1–6** (requires `>=1 SP` to appear).
+- **Galaxy Showcase (`/showcase`)**: Shows up to 50 saved Astro Buddies for the selected grade across **Grades 1–6**, ranked by current wallet Star Points (API callers may pass `grade=0` for all grades, up to 50 entries total). Students need at least 1 SP and an explicitly saved creation; unsaved defaults and the legacy demo showcase do not appear. Each card uses a sanitized masked display name and rebuilds the Buddy name from an approved adjective and the public first name.
 
 ### 12.3 Brain Galaxy (`/brain-galaxy`)
 - Interactive **HTML5 Galaxy Island** with **5 Cognitive Zones**:

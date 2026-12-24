@@ -30,9 +30,12 @@ import {
 } from "./sessionState";
 import {
   PendingSubmissionGate,
+  captureLeavingSessionSnapshot,
   resolveFinalSyncOutcome,
+  resolveLeavingSessionAfterDrain,
   resolveScoreDisplayAfterSubmit,
   scheduleSessionTimeout,
+  type LeavingSessionSnapshot,
   type SessionScopedTimeoutHandle,
 } from "./brainGalaxyFlow";
 
@@ -68,11 +71,13 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [score, setScore] = useState(0);
   const [moves, setMoves] = useState<BrainGameMove[]>([]);
   const [scoreNotice, setScoreNotice] = useState<string | null>(null);
+  const [scoreNoticeIsWarning, setScoreNoticeIsWarning] = useState(false);
   const [scoreError, setScoreError] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [closedDuringGame, setClosedDuringGame] = useState(false);
   const [pendingScore, setPendingScore] = useState<PendingScoreState | null>(null);
   const [syncFailure, setSyncFailure] = useState<SyncFailureState | null>(null);
+  const [exitDrainPending, setExitDrainPending] = useState(false);
 
   const finalHeartbeatSent = useRef(false);
   const localTimerExpired = useRef(false);
@@ -86,16 +91,30 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const lastAppliedSubmissionSeqRef = useRef(0);
   const [submissionGate] = useState(() => new PendingSubmissionGate());
   const memoryBoardTimerRef = useRef<SessionScopedTimeoutHandle | null>(null);
+  const flipBackTimerRef = useRef<SessionScopedTimeoutHandle | null>(null);
+  const leavingSessionRef = useRef<LeavingSessionSnapshot | null>(null);
 
   function clearMemoryBoardTimer() {
     memoryBoardTimerRef.current?.cancel();
     memoryBoardTimerRef.current = null;
   }
 
+  function clearFlipBackTimer() {
+    flipBackTimerRef.current?.cancel();
+    flipBackTimerRef.current = null;
+  }
+
+  function clearStageTimers() {
+    clearMemoryBoardTimer();
+    clearFlipBackTimer();
+  }
+
   useEffect(() => {
     return () => {
       memoryBoardTimerRef.current?.cancel();
       memoryBoardTimerRef.current = null;
+      flipBackTimerRef.current?.cancel();
+      flipBackTimerRef.current = null;
     };
   }, []);
 
@@ -272,9 +291,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       localTimerExpired.current = false;
       setSyncFailure(null);
       setScoreNotice(null);
+      setScoreNoticeIsWarning(false);
       setScoreError(false);
       setErrorNotice(null);
-      clearMemoryBoardTimer();
+      clearStageTimers();
+      leavingSessionRef.current = null;
       setMemoryBoard(0);
       setDeck(createMemoryDeck(seed > 0 ? seed : 1));
       setFlippedIds([]);
@@ -329,7 +350,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
       if (hb.sessionClosed) {
         gameSession.current += 1;
-        clearMemoryBoardTimer();
+        clearStageTimers();
         const currentGame = activeGameRef.current;
         if (currentGame) {
           setPendingScore(snapshotPendingScore(currentGame.gameId, vars.sessionId));
@@ -373,7 +394,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         err.detail === "brain galaxy is outside operating hours"
       ) {
         gameSession.current += 1;
-        clearMemoryBoardTimer();
+        clearStageTimers();
         const currentGame = activeGameRef.current;
         if (currentGame) {
           setPendingScore(snapshotPendingScore(currentGame.gameId, vars.sessionId));
@@ -420,7 +441,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         applySyncOutcome(res);
       }
       if (outcome.closeActiveGame) {
-        clearMemoryBoardTimer();
+        clearStageTimers();
         gameSession.current += 1;
         const currentGame = activeGameRef.current;
         const meta = activeSessionRef.current;
@@ -488,6 +509,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       sessionId?: string;
       moves: BrainGameMove[];
       pending: boolean;
+      generation: number;
     }) =>
       submitSessionScore({
         gameId: submission.gameId,
@@ -496,7 +518,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         moves: submission.moves,
       }),
     onMutate: (submission) => {
+      if (submission.generation !== gameSession.current) {
+        return { submissionSeq: lastAppliedSubmissionSeqRef.current };
+      }
       setScoreNotice(null);
+      setScoreNoticeIsWarning(false);
       setScoreError(false);
       if (submission.pending) {
         return { submissionSeq: lastAppliedSubmissionSeqRef.current };
@@ -506,6 +532,23 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       return { submissionSeq };
     },
     onSuccess: (res, submission, context) => {
+      const leavingSnapshot = leavingSessionRef.current;
+      const matchesLeavingSession =
+        leavingSnapshot !== null &&
+        leavingSnapshot.generation === gameSession.current &&
+        submission.generation === leavingSnapshot.generation - 1;
+      if (submission.generation !== gameSession.current && !matchesLeavingSession) {
+        void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+        return;
+      }
+      if (matchesLeavingSession) {
+        leavingSnapshot.lastSubmittedMoveCount = Math.max(
+          leavingSnapshot.lastSubmittedMoveCount,
+          submission.moves.length
+        );
+        void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+        return;
+      }
       let latestResponse = true;
       if (submission.pending) {
         setPendingScore(null);
@@ -532,6 +575,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         }
       }
       if (submission.pending || latestResponse) {
+        setScoreNoticeIsWarning(Boolean(res.alreadyFinalized));
         setScoreNotice(
           res.alreadyFinalized
             ? t("scoreAlreadyFinalized", { score: res.score })
@@ -542,7 +586,15 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       }
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
-    onError: () => setScoreError(true),
+    onError: (_err, submission) => {
+      const leavingSnapshot = leavingSessionRef.current;
+      const matchesLeavingSession =
+        leavingSnapshot !== null &&
+        leavingSnapshot.generation === gameSession.current &&
+        submission.generation === leavingSnapshot.generation - 1;
+      if (submission.generation !== gameSession.current && !matchesLeavingSession) return;
+      setScoreError(true);
+    },
   });
 
   function submitScore(submission: {
@@ -552,7 +604,9 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     moves: BrainGameMove[];
     pending: boolean;
   }) {
-    const tracked = submissionGate.track(submitScoreMut.mutateAsync(submission));
+    const tracked = submissionGate.track(
+      submitScoreMut.mutateAsync({ ...submission, generation: gameSession.current })
+    );
     void tracked.catch(() => {
       // Error state is surfaced by the mutation's onError handler.
     });
@@ -593,31 +647,43 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     const gameId = activeGame.gameId;
     const meta = activeSessionRef.current;
     const shouldExit = Boolean(meta?.sessionId && !localTimerExpired.current);
+    const leavingGeneration = gameSession.current + 1;
+    const leavingSnapshot = captureLeavingSessionSnapshot({
+      generation: leavingGeneration,
+      gameId,
+      sessionId: meta?.sessionId,
+      sessionDate: meta?.sessionDate,
+      score: scoreRef.current,
+      moves: movesRef.current,
+      lastSubmittedMoveCount: lastSubmittedMoveCountRef.current,
+      localTimerExpired: localTimerExpired.current,
+      shouldExit,
+    });
+    leavingSessionRef.current = leavingSnapshot;
 
-    clearMemoryBoardTimer();
-    gameSession.current += 1;
+    clearStageTimers();
+    gameSession.current = leavingGeneration;
     setActiveGame(null);
     setActiveSession(null);
     activeGameRef.current = null;
     activeSessionRef.current = null;
 
-    // Preserve newer moves and wait for any in-flight score submission before
-    // exiting the server session, so Back cannot close it prematurely.
+    // Preserve newer moves from the leaving snapshot and wait for any in-flight
+    // score submission before exiting the server session, so Back cannot close
+    // it prematurely and a re-entry cannot read the new game's refs.
+    setExitDrainPending(true);
     await submissionGate.drain();
-    const keepPending =
-      (localTimerExpired.current && scoreRef.current > 0) ||
-      movesRef.current.length > lastSubmittedMoveCountRef.current;
-    if (keepPending) {
-      setPendingScore(snapshotPendingScore(gameId, meta?.sessionId));
+    if (leavingSessionRef.current === leavingSnapshot) {
+      leavingSessionRef.current = null;
     }
-
-    if (shouldExit && meta?.sessionId) {
-      sendExitSession({
-        gameId,
-        sessionId: meta.sessionId,
-        sessionDate: meta.sessionDate,
-      });
+    const outcome = resolveLeavingSessionAfterDrain(leavingSnapshot, gameSession.current);
+    if (outcome.pendingScore) {
+      setPendingScore(outcome.pendingScore);
     }
+    if (outcome.exitRequest) {
+      sendExitSession(outcome.exitRequest);
+    }
+    setExitDrainPending(false);
   }
 
   function handleRetrySyncFailure() {
@@ -687,9 +753,20 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           scoreRef.current = v;
           return v;
         });
+        clearFlipBackTimer();
         setFlippedIds([]);
       } else {
-        window.setTimeout(() => setFlippedIds([]), 650);
+        clearFlipBackTimer();
+        const capturedGeneration = gameSession.current;
+        flipBackTimerRef.current = scheduleSessionTimeout({
+          delayMs: 650,
+          capturedGeneration,
+          getCurrentGeneration: () => gameSession.current,
+          onFire: () => {
+            flipBackTimerRef.current = null;
+            setFlippedIds([]);
+          },
+        });
       }
     }
   }
@@ -996,7 +1073,13 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         ) : null}
 
         {scoreNotice ? (
-          <div className="rounded-xl bg-emerald-500/20 px-4 py-2.5 text-sm font-bold text-emerald-200">
+          <div
+            className={`rounded-xl px-4 py-2.5 text-sm font-bold ${
+              scoreNoticeIsWarning
+                ? "border border-amber-400/40 bg-amber-500/15 text-amber-200"
+                : "bg-emerald-500/20 text-emerald-200"
+            }`}
+          >
             {scoreNotice}
           </div>
         ) : null}
@@ -1079,7 +1162,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
       {scoreError ? <p role="alert" className="text-sm font-bold text-rose-300">{t("scoreError")}</p> : null}
-      {scoreNotice ? <p className="text-sm font-bold text-emerald-300">{scoreNotice}</p> : null}
+      {scoreNotice ? (
+        <p className={`text-sm font-bold ${scoreNoticeIsWarning ? "text-amber-200" : "text-emerald-300"}`}>
+          {scoreNotice}
+        </p>
+      ) : null}
       {pendingScore ? (
         <GalaxyCard className="space-y-3">
           <p className="text-sm text-white">{t("pendingScore", { score: pendingScore.score })}</p>
@@ -1146,6 +1233,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               onClick={() => enterMut.mutate(z.gameId)}
               disabled={
                 enterMut.isPending ||
+                exitDrainPending ||
                 closedDuringGame ||
                 timerLocked ||
                 Boolean(pendingScore) ||

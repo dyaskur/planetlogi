@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { BrainGalaxyHeartbeat } from "@planetlogi/api-client";
 import {
   PendingSubmissionGate,
+  captureLeavingSessionSnapshot,
   resolveFinalSyncOutcome,
+  resolveLeavingSessionAfterDrain,
   resolveScoreDisplayAfterSubmit,
   scheduleSessionTimeout,
 } from "./brainGalaxyFlow";
@@ -112,6 +114,67 @@ describe("Brain Galaxy page flow helpers", () => {
     await drain;
     expect(drained).toBe(true);
     expect(gate.size).toBe(0);
+  });
+
+  it("keeps leaving session snapshot isolated from a newly started game's refs", () => {
+    const leavingRefs = {
+      generation: 5,
+      gameId: "orbit-pairs",
+      sessionId: "sess-old",
+      sessionDate: "2026-12-24",
+      score: 50,
+      moves: [
+        {
+          kind: "memory_pair" as const,
+          board: 0,
+          firstId: "a-1",
+          secondId: "a-2",
+        },
+      ],
+      lastSubmittedMoveCount: 0,
+      localTimerExpired: false,
+      shouldExit: true,
+    };
+    const leavingGeneration = leavingRefs.generation;
+    const snapshot = captureLeavingSessionSnapshot(leavingRefs);
+
+    leavingRefs.generation = leavingGeneration + 1;
+    leavingRefs.gameId = "comet-blitz";
+    leavingRefs.sessionId = "sess-new";
+    leavingRefs.score = 999;
+    leavingRefs.moves.splice(0, leavingRefs.moves.length);
+    leavingRefs.lastSubmittedMoveCount = 1;
+
+    const beforeReentry = resolveLeavingSessionAfterDrain(snapshot, leavingGeneration);
+    expect(beforeReentry.keepPending).toBe(true);
+    expect(beforeReentry.pendingScore).toEqual({
+      gameId: "orbit-pairs",
+      score: 50,
+      sessionId: "sess-old",
+      moves: [
+        {
+          kind: "memory_pair",
+          board: 0,
+          firstId: "a-1",
+          secondId: "a-2",
+        },
+      ],
+    });
+    expect(beforeReentry.exitRequest).toEqual({
+      gameId: "orbit-pairs",
+      sessionId: "sess-old",
+      sessionDate: "2026-12-24",
+    });
+
+    const afterReentry = resolveLeavingSessionAfterDrain(snapshot, leavingRefs.generation);
+    expect(afterReentry.keepPending).toBe(false);
+    expect(afterReentry.pendingScore).toBeNull();
+    expect(afterReentry.exitRequest).toEqual(beforeReentry.exitRequest);
+
+    snapshot.lastSubmittedMoveCount = 1;
+    const alreadySubmitted = resolveLeavingSessionAfterDrain(snapshot, leavingGeneration);
+    expect(alreadySubmitted.keepPending).toBe(false);
+    expect(alreadySubmitted.pendingScore).toBeNull();
   });
 
   it("guards board transitions by session generation and supports cancellation", () => {
