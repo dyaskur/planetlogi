@@ -372,7 +372,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       {t("nav.parentPortal")}
                     </Link>
                   ) : null}
-                  {user?.role === "TEACHER" || user?.role === "ADMIN" ? (
+                  {user?.role === "TEACHER" || user?.role === "SCHOOL_ADMIN" || user?.role === "ADMIN" ? (
                     <Link
                       to="/$locale/teacher"
                       params={{ locale }}

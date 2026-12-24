@@ -357,7 +357,7 @@ const teacherRoute = createRoute({
   component: function TeacherRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/teacher" });
     const normalized = normalizeLocale(locale);
-    return <RoleGate locale={normalized} roles={["TEACHER", "ADMIN"]}><TeacherPortalPage locale={normalized} /></RoleGate>;
+    return <RoleGate locale={normalized} roles={["TEACHER", "SCHOOL_ADMIN", "ADMIN"]}><TeacherPortalPage locale={normalized} /></RoleGate>;
   },
 });
 

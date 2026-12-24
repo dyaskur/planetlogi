@@ -1,3 +1,5 @@
+import type { components } from "./schema";
+
 export type Role =
   | "STUDENT"
   | "PARENT"
@@ -642,15 +644,36 @@ export interface StudentRosterItem {
   alumni: boolean;
   starPoints: number;
   masteryPct: number;
+  accountProvisioned?: boolean;
+}
+
+export interface StudentCredentialResult {
+  studentId: string;
+  username: string;
+  tempPassword: string;
+  displayName: string;
+  maskedName: string;
+  grade: number;
+  alumni: boolean;
+  accountProvisioned: boolean;
+  credentialVersion: number;
+  credentialRotatedAt: string;
 }
 
 export interface Classroom {
   id: string;
+  schoolId: string;
   schoolName: string;
   name: string;
   grade: number;
   teacherId: string;
   academicYear: number;
+  rolloverMonth: number;
+  rolloverDay: number;
+  timezone: string;
+  currentCalendarAcademicYear: number;
+  nextRolloverDate: string;
+  rolloverEligible: boolean;
   students: StudentRosterItem[];
 }
 
@@ -669,6 +692,8 @@ export interface TopicHeatmapCell {
   avgMasteryPct: number;
   weakCount: number;
   strongCount: number;
+  attemptedCount: number;
+  studentCount: number;
 }
 
 export interface BulkAssignmentRecord {
@@ -679,6 +704,7 @@ export interface BulkAssignmentRecord {
   questionCount: number;
   dueDate: string;
   assignedCount: number;
+  completedCount: number;
   createdAt: string;
 }
 
@@ -1599,6 +1625,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         { method: "POST", body: JSON.stringify({ csvContent }) }
       );
     },
+    reissueTeacherStudentCredential(classId: string, studentId: string) {
+      return request<StudentCredentialResult>(
+        `/api/v1/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/reissue-credentials`,
+        { method: "POST" }
+      );
+    },
     getTeacherClassHeatmap(classId: string, locale?: string) {
       const qs = locale ? `?locale=${encodeURIComponent(locale)}` : "";
       return request<{ cells: TopicHeatmapCell[]; assignments: BulkAssignmentRecord[] }>(
@@ -1614,10 +1646,10 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         { method: "POST", body: JSON.stringify(payload) }
       );
     },
-    runAnnualRollover(academicYear: number) {
-      return request<{ targetYear: number; alreadyRan: boolean; promotedCount: number; alumniCount: number }>(
+    runAnnualRollover(academicYear: number, schoolId?: string) {
+      return request<components["schemas"]["RolloverResult"]>(
         "/api/v1/teacher/rollover",
-        { method: "POST", body: JSON.stringify({ academicYear }) }
+        { method: "POST", body: JSON.stringify({ academicYear, schoolId }) }
       );
     },
 

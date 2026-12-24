@@ -50,6 +50,32 @@ jobs:
           go build ./cmd/seed
           go build ./cmd/openapi
 
+  contract-sync:
+    name: OpenAPI & TS Schema Freshness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: apps/api/go.sum
+      - name: Verify OpenAPI spec matches Go source
+        working-directory: apps/api
+        run: |
+          go run ./cmd/openapi > /tmp/openapi.gen.json
+          diff -u ../../packages/api-client/openapi.json /tmp/openapi.gen.json
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify generated TypeScript schema matches OpenAPI
+        run: |
+          pnpm --filter @planetlogi/api-client gen
+          git diff --exit-code -- packages/api-client/src/schema.d.ts
+
   web-packages:
     name: Web PWA & TS Packages
     runs-on: ubuntu-latest
