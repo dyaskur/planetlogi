@@ -1,4 +1,4 @@
-import type { ExtendedBrainGalaxyHub, ExtendedHeartbeatResult } from "./brainGalaxyApi";
+import type { BrainGalaxyHeartbeat, BrainGalaxyHub } from "@planetlogi/api-client";
 
 export interface SyncFailureState {
   kind: "final" | "exit";
@@ -9,9 +9,10 @@ export interface SyncFailureState {
 
 export interface HubRefreshTransitionInput {
   previousLocalDate?: string;
-  hub: ExtendedBrainGalaxyHub;
+  hub: BrainGalaxyHub;
   closedDuringGame: boolean;
   syncFailure: SyncFailureState | null;
+  sessionActive?: boolean;
 }
 
 export interface HubRefreshTransitionOutput {
@@ -41,12 +42,18 @@ export function isSyncFailureBlockingToday(
 export function applyHubRefreshState(
   input: HubRefreshTransitionInput
 ): HubRefreshTransitionOutput {
-  const { previousLocalDate, hub, closedDuringGame, syncFailure } = input;
+  const { previousLocalDate, hub, closedDuringGame, syncFailure, sessionActive } = input;
   const dayChanged = Boolean(previousLocalDate && previousLocalDate !== hub.localDate);
   const nextSyncFailure =
     syncFailure && syncFailure.sessionDate && syncFailure.sessionDate !== hub.localDate
       ? null
       : syncFailure;
+  const unlockedInactive =
+    !sessionActive &&
+    hub.isOpen &&
+    !hub.isLockedByTimer &&
+    hub.remainingSec > 0 &&
+    !hub.activeSession;
 
   if (dayChanged) {
     return {
@@ -59,7 +66,7 @@ export function applyHubRefreshState(
     };
   }
 
-  if (closedDuringGame && hub.isOpen) {
+  if ((closedDuringGame && hub.isOpen) || unlockedInactive) {
     return {
       nextLocalDate: hub.localDate,
       dayChanged: false,
@@ -93,7 +100,7 @@ export interface ReconciledSyncView {
  * response so reconciling yesterday's session never overwrites today's timer.
  */
 export function applyReconciledSyncResult(
-  res: ExtendedHeartbeatResult,
+  res: BrainGalaxyHeartbeat,
   currentLocalDate?: string
 ): ReconciledSyncView {
   if (res.currentLocalDate) {

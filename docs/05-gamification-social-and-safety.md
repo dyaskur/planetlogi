@@ -98,10 +98,10 @@ A central `TimeWindowService` enforces healthy study-play rhythms server-side:
 | **Brain Galaxy Mini-Games** | `08:00 – 18:00` (School) / `08:00 – 20:00` (Individual) | **25 minutes/day hard cap** + 1 AC/game/day | Parent can reduce cap (e.g., `0–25 min`) or narrow hours |
 | **Galaxy Training, Space Academy, Stories, AstroQuiz** | `24/7` (review/learning never blocked, unless parent sets bedtime lock) | None | Optional bedtime lock |
 
-### Brain Galaxy 25-Minute Heartbeat Enforcement
-1. Opening a Brain Galaxy game calls `POST /api/v1/brain-galaxy/sessions/start` (verifies operating hours, remaining seconds `> 0`, and 1 AC daily game entry).
-2. Client sends heartbeat `POST /api/v1/brain-galaxy/sessions/:id/heartbeat` every **30 seconds**; server increments `secondsUsedToday` in Redis/PostgreSQL and returns authoritative `remainingSeconds`.
-3. When `remainingSeconds <= 0`, server closes the session and rejects further score submissions for that day; UI displays a warm *"Great brain workout today! Your 25-minute Brain Galaxy timer resets tomorrow."* screen.
+### Brain Galaxy Authoritative Timer Enforcement
+1. Opening a game calls `POST /api/v1/brain-galaxy/games/{gameId}/enter` after verifying the operating window, remaining daily quota `> 0`, and atomic 1 AC daily entry. The server creates a session bound to its original `(localDate, timezone, windowEndAt, seed)` and returns the authoritative `sessionId`.
+2. While playing, the client sends `POST /api/v1/brain-galaxy/heartbeat` with `sessionId` every **10 seconds** (and a `final` reconciliation at timer expiry). The server ignores client-supplied elapsed values, reconciles elapsed time from its own clock into PostgreSQL under per-student advisory locks, caps idle gaps at **120 seconds**, and returns both session and current-day timer status.
+3. Exiting (`POST /api/v1/brain-galaxy/sessions/{sessionId}/exit`, including a `pagehide` keepalive) or entering another game closes and reconciles the prior session. At the daily cap the session closes with `TIMER_EXPIRED`; verified scores require `sessionId` plus a server-validated move transcript (`POST /api/v1/brain-galaxy/games/{gameId}/score`), and the first score for a closed session is frozen so retries are idempotent. The UI displays the localized 25-minute completion state and refreshes at local midnight; parent cap/window tightening applies on the next reconciliation.
 
 ---
 

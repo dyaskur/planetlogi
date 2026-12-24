@@ -569,3 +569,6 @@
 
 - [x] **PR36-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:32Z)*
   - Updated internal/platform/observability, docs/08 and docs/10 for panic-safe response accounting, timeout isolation and proxy detection. Go vet/build, race tests (observability and server) and scoped golangci-lint passed. No configuration changes.
+
+- [x] **PR41-ISSUE-18** Authoritative Brain Galaxy timing, policies and economy *(Owner: agent-galaxy-41 | Done: 2026-12-24T00:16Z)*
+  - Added migration `202612230101_brain_galaxy_authority.sql` and PostgreSQL-backed sessions, daily unlocks, trackers and frozen verified scores across restarts and instances; parent cap/window policy tightening, 120s idle reconciliation, exact local-date rollover, idempotent 1 AC entry, signed/rate-bounded move transcripts, bilingual UI recovery and Playwright coverage. Follow-up review fixes synchronized generated OpenAPI and `@planetlogi/api-client` Brain Galaxy contracts/methods, removed raw web fetch wrappers, cleared sticky timer locks when the hub reports an unlocked inactive session, corrected docs/05 and added CI contract-sync checks. Verified: Go vet/build, race + PostgreSQL restart/concurrency suites, api-client 9 tests, web 35 tests, typecheck, ESLint, i18n parity, OpenAPI/schema sync and Vite build passed.

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Clock, Lock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { ApiError, type MiniGameZone } from "@planetlogi/api-client";
+import { ApiError, type BrainGalaxyHeartbeat, type MiniGameZone } from "@planetlogi/api-client";
 import {
   createMemoryDeck,
   generateBalancePuzzle,
@@ -21,7 +21,6 @@ import {
   fetchBrainGalaxyHub,
   sendSessionHeartbeat,
   submitSessionScore,
-  type ExtendedHeartbeatResult,
 } from "./brainGalaxyApi";
 import {
   applyHubRefreshState,
@@ -124,6 +123,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       hub: hubQuery.data,
       closedDuringGame: closedDuringGameRef.current,
       syncFailure: syncFailureRef.current,
+      sessionActive: activeGameRef.current !== null,
     });
     lastHubDate.current = transition.nextLocalDate;
     if (transition.clearTimerOverrides) {
@@ -151,6 +151,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           hub: result.data,
           closedDuringGame: closedDuringGameRef.current,
           syncFailure: syncFailureRef.current,
+          sessionActive: activeGameRef.current !== null,
         });
         lastHubDate.current = transition.nextLocalDate;
         if (transition.clearTimerOverrides) {
@@ -194,7 +195,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const timerLocked = timerLockedOverride ?? hubQuery.data?.isLockedByTimer ?? false;
   const syncBlocksToday = isSyncFailureBlockingToday(syncFailure, currentLocalDate);
 
-  function applySyncOutcome(res: ExtendedHeartbeatResult) {
+  function applySyncOutcome(res: BrainGalaxyHeartbeat) {
     const view = applyReconciledSyncResult(res, lastHubDate.current ?? currentLocalDate);
     if (view.localDate) {
       lastHubDate.current = view.localDate;

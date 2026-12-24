@@ -642,7 +642,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit Brain Galaxy mini-game high score */
+        /** Submit verifiable Brain Galaxy mini-game move transcript for authoritative scoring */
         post: operations["brain-galaxy-score"];
         delete?: never;
         options?: never;
@@ -678,6 +678,23 @@ export interface paths {
         get: operations["brain-galaxy-hub"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/brain-galaxy/sessions/{sessionId}/exit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close and reconcile a Brain Galaxy game session onto its original local date */
+        post: operations["brain-galaxy-exit-session"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1708,6 +1725,19 @@ export interface components {
             readonly $schema?: string;
             topics: components["schemas"]["TopicSummary"][] | null;
         };
+        ActiveSessionSummary: {
+            gameId: string;
+            /** Format: date-time */
+            lastSeenAt: string;
+            /** Format: int64 */
+            seed: number;
+            sessionDate: string;
+            sessionId: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            windowEndAt: string;
+        };
         "Admin-cms-generator-previewResponse": {
             /**
              * Format: uri
@@ -1988,16 +2018,6 @@ export interface components {
             /** Format: int64 */
             rewardAc: number;
         };
-        "Brain-galaxy-enterResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/Brain-galaxy-enterResponse.json
-             */
-            readonly $schema?: string;
-            heartbeat: components["schemas"]["HeartbeatResult"];
-            zone: components["schemas"]["MiniGameZone"];
-        };
         "Brain-galaxy-heartbeatRequest": {
             /**
              * Format: uri
@@ -2007,7 +2027,10 @@ export interface components {
             readonly $schema?: string;
             /** Format: int64 */
             elapsedSec: number;
+            exit?: boolean;
+            final?: boolean;
             gameId: string;
+            sessionId?: string;
         };
         "Brain-galaxy-scoreRequest": {
             /**
@@ -2016,8 +2039,10 @@ export interface components {
              * @example https://example.com/schemas/Brain-galaxy-scoreRequest.json
              */
             readonly $schema?: string;
+            moves?: components["schemas"]["GameMove"][] | null;
             /** Format: int64 */
-            score: number;
+            score?: number;
+            sessionId?: string;
         };
         BulkAssignmentRecord: {
             /**
@@ -2468,6 +2493,24 @@ export interface components {
                 };
             };
         };
+        EnterGameResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/EnterGameResponse.json
+             */
+            readonly $schema?: string;
+            heartbeat: components["schemas"]["HeartbeatResult"];
+            /** Format: int64 */
+            idleTimeoutSec: number;
+            /** Format: int64 */
+            seed: number;
+            sessionDate: string;
+            sessionId: string;
+            /** Format: date-time */
+            windowEndAt: string;
+            zone: components["schemas"]["MiniGameZone"];
+        };
         Entitlements: {
             allFeaturesUnlocked: boolean;
             billingEnabled: boolean;
@@ -2588,6 +2631,21 @@ export interface components {
             questionCode: string;
             status: string;
         };
+        GameMove: {
+            accept?: boolean;
+            /** Format: int64 */
+            board?: number;
+            firstId?: string;
+            kind: string;
+            /** Format: int64 */
+            level?: number;
+            /** Format: int64 */
+            round?: number;
+            secondId?: string;
+            side?: string;
+            tileIndices?: number[] | null;
+            weights?: number[] | null;
+        };
         GradeResult: {
             correctAnswers: {
                 [key: string]: string;
@@ -2616,9 +2674,20 @@ export interface components {
              * @example https://example.com/schemas/HeartbeatResult.json
              */
             readonly $schema?: string;
+            closeReason?: string;
+            currentIsOpen: boolean;
+            currentLocalDate?: string;
+            currentLockedByTimer: boolean;
+            /** Format: int64 */
+            currentRemainingSec: number;
+            /** Format: int64 */
+            currentUsedSec: number;
             isLockedByTimer: boolean;
             /** Format: int64 */
             remainingSec: number;
+            sessionClosed?: boolean;
+            sessionDate?: string;
+            sessionId?: string;
             /** Format: int64 */
             usedSec: number;
         };
@@ -2650,8 +2719,11 @@ export interface components {
              */
             readonly $schema?: string;
             accountType: string;
+            activeSession?: components["schemas"]["ActiveSessionSummary"];
             /** Format: int64 */
             dailyCapSec: number;
+            /** Format: int64 */
+            idleTimeoutSec: number;
             isLockedByTimer: boolean;
             isOpen: boolean;
             localDate: string;
@@ -2659,7 +2731,9 @@ export interface components {
             remainingSec: number;
             /** Format: int64 */
             usedSec: number;
+            windowEnd?: string;
             windowNotice: string;
+            windowStart?: string;
             zones: components["schemas"]["MiniGameZone"][] | null;
         };
         HubSummary: {
@@ -5132,7 +5206,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Brain-galaxy-enterResponse"];
+                    "application/json": components["schemas"]["EnterGameResponse"];
                 };
             };
             /** @description Error */
@@ -5248,6 +5322,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HubStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "brain-galaxy-exit-session": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeartbeatResult"];
                 };
             };
             /** @description Error */

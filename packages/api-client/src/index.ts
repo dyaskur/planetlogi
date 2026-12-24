@@ -614,15 +614,29 @@ export interface MiniGameZone {
   bestScore: number;
 }
 
+export interface BrainGalaxyActiveSession {
+  sessionId: string;
+  gameId: string;
+  sessionDate: string;
+  seed: number;
+  startedAt: string;
+  lastSeenAt: string;
+  windowEndAt: string;
+}
+
 export interface BrainGalaxyHub {
   localDate: string;
   isOpen: boolean;
   windowNotice: string;
   accountType: "SCHOOL" | "INDIVIDUAL";
+  windowStart?: string;
+  windowEnd?: string;
+  idleTimeoutSec: number;
   dailyCapSec: number;
   usedSec: number;
   remainingSec: number;
   isLockedByTimer: boolean;
+  activeSession?: BrainGalaxyActiveSession;
   zones: MiniGameZone[];
 }
 
@@ -630,6 +644,46 @@ export interface BrainGalaxyHeartbeat {
   usedSec: number;
   remainingSec: number;
   isLockedByTimer: boolean;
+  sessionId?: string;
+  sessionDate?: string;
+  sessionClosed?: boolean;
+  closeReason?: string;
+  currentLocalDate?: string;
+  currentIsOpen: boolean;
+  currentUsedSec: number;
+  currentRemainingSec: number;
+  currentLockedByTimer: boolean;
+}
+
+export interface BrainGalaxyEnterResponse {
+  zone: MiniGameZone;
+  heartbeat: BrainGalaxyHeartbeat;
+  sessionId: string;
+  sessionDate: string;
+  seed: number;
+  idleTimeoutSec: number;
+  windowEndAt: string;
+}
+
+export interface BrainGalaxyGameMove {
+  kind: string;
+  board?: number;
+  firstId?: string;
+  secondId?: string;
+  round?: number;
+  accept?: boolean;
+  side?: string;
+  level?: number;
+  weights?: number[];
+  tileIndices?: number[];
+}
+
+export interface BrainGalaxyScoreResponse {
+  gameId: string;
+  score: number;
+  bestScore: number;
+  isNewRecord: boolean;
+  remainingSec: number;
 }
 
 export interface StudentRosterItem {
@@ -1397,31 +1451,38 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
 
     // Phase 4: Brain Galaxy
     getBrainGalaxyHub(locale: string) {
-      return request<BrainGalaxyHub>(`/api/v1/brain-galaxy/hub?locale=${locale}`);
+      return request<BrainGalaxyHub>(`/api/v1/brain-galaxy/hub?locale=${encodeURIComponent(locale)}`);
     },
     enterBrainGalaxyGame(gameId: string, locale: string) {
-      return request<{ zone: MiniGameZone; heartbeat: BrainGalaxyHeartbeat }>(
-        `/api/v1/brain-galaxy/games/${encodeURIComponent(gameId)}/enter?locale=${locale}`,
+      return request<BrainGalaxyEnterResponse>(
+        `/api/v1/brain-galaxy/games/${encodeURIComponent(gameId)}/enter?locale=${encodeURIComponent(locale)}`,
         { method: "POST" }
       );
     },
-    sendBrainGalaxyHeartbeat(gameId: string, elapsedSec: number) {
+    sendBrainGalaxyHeartbeat(
+      input: { gameId: string; elapsedSec: number; sessionId?: string; final?: boolean; exit?: boolean },
+      opts?: { keepalive?: boolean }
+    ) {
       return request<BrainGalaxyHeartbeat>("/api/v1/brain-galaxy/heartbeat", {
         method: "POST",
-        body: JSON.stringify({ gameId, elapsedSec }),
+        body: JSON.stringify(input),
+        ...(opts?.keepalive ? { keepalive: true } : {}),
       });
     },
-    submitBrainGalaxyScore(gameId: string, score: number) {
-      return request<{
-        gameId: string;
-        score: number;
-        bestScore: number;
-        isNewRecord: boolean;
-        remainingSec: number;
-      }>(`/api/v1/brain-galaxy/games/${encodeURIComponent(gameId)}/score`, {
-        method: "POST",
-        body: JSON.stringify({ score }),
-      });
+    exitBrainGalaxySession(sessionId: string, opts?: { keepalive?: boolean }) {
+      return request<BrainGalaxyHeartbeat>(
+        `/api/v1/brain-galaxy/sessions/${encodeURIComponent(sessionId)}/exit`,
+        { method: "POST", ...(opts?.keepalive ? { keepalive: true } : {}) }
+      );
+    },
+    submitBrainGalaxyScore(
+      gameId: string,
+      input: { score?: number; sessionId?: string; moves?: BrainGalaxyGameMove[] }
+    ) {
+      return request<BrainGalaxyScoreResponse>(
+        `/api/v1/brain-galaxy/games/${encodeURIComponent(gameId)}/score`,
+        { method: "POST", body: JSON.stringify(input) }
+      );
     },
 
     // Phase 4: Teacher & School Portal

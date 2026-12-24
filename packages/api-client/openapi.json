@@ -173,6 +173,46 @@
         ],
         "type": "object"
       },
+      "ActiveSessionSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "seed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionDate": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "windowEndAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "gameId",
+          "sessionDate",
+          "seed",
+          "startedAt",
+          "lastSeenAt",
+          "windowEndAt"
+        ],
+        "type": "object"
+      },
       "Admin-cms-generator-previewResponse": {
         "additionalProperties": false,
         "properties": {
@@ -968,31 +1008,6 @@
         ],
         "type": "object"
       },
-      "Brain-galaxy-enterResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "https://example.com/schemas/Brain-galaxy-enterResponse.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "heartbeat": {
-            "$ref": "#/components/schemas/HeartbeatResult"
-          },
-          "zone": {
-            "$ref": "#/components/schemas/MiniGameZone"
-          }
-        },
-        "required": [
-          "zone",
-          "heartbeat"
-        ],
-        "type": "object"
-      },
       "Brain-galaxy-heartbeatRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1009,7 +1024,16 @@
             "format": "int64",
             "type": "integer"
           },
+          "exit": {
+            "type": "boolean"
+          },
+          "final": {
+            "type": "boolean"
+          },
           "gameId": {
+            "type": "string"
+          },
+          "sessionId": {
             "type": "string"
           }
         },
@@ -1031,14 +1055,23 @@
             "readOnly": true,
             "type": "string"
           },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/GameMove"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "score": {
             "format": "int64",
             "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
           }
         },
-        "required": [
-          "score"
-        ],
         "type": "object"
       },
       "BulkAssignmentRecord": {
@@ -2386,6 +2419,54 @@
         ],
         "type": "object"
       },
+      "EnterGameResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/EnterGameResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "heartbeat": {
+            "$ref": "#/components/schemas/HeartbeatResult"
+          },
+          "idleTimeoutSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "seed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionDate": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "windowEndAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/MiniGameZone"
+          }
+        },
+        "required": [
+          "zone",
+          "heartbeat",
+          "sessionId",
+          "sessionDate",
+          "seed",
+          "idleTimeoutSec",
+          "windowEndAt"
+        ],
+        "type": "object"
+      },
       "Entitlements": {
         "additionalProperties": false,
         "properties": {
@@ -2705,6 +2786,62 @@
         ],
         "type": "object"
       },
+      "GameMove": {
+        "additionalProperties": false,
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          },
+          "board": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "level": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "round": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "secondId": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "tileIndices": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "weights": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "GradeResult": {
         "additionalProperties": false,
         "properties": {
@@ -2796,12 +2933,41 @@
             "readOnly": true,
             "type": "string"
           },
+          "closeReason": {
+            "type": "string"
+          },
+          "currentIsOpen": {
+            "type": "boolean"
+          },
+          "currentLocalDate": {
+            "type": "string"
+          },
+          "currentLockedByTimer": {
+            "type": "boolean"
+          },
+          "currentRemainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currentUsedSec": {
+            "format": "int64",
+            "type": "integer"
+          },
           "isLockedByTimer": {
             "type": "boolean"
           },
           "remainingSec": {
             "format": "int64",
             "type": "integer"
+          },
+          "sessionClosed": {
+            "type": "boolean"
+          },
+          "sessionDate": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
           },
           "usedSec": {
             "format": "int64",
@@ -2811,7 +2977,11 @@
         "required": [
           "usedSec",
           "remainingSec",
-          "isLockedByTimer"
+          "isLockedByTimer",
+          "currentIsOpen",
+          "currentUsedSec",
+          "currentRemainingSec",
+          "currentLockedByTimer"
         ],
         "type": "object"
       },
@@ -2928,7 +3098,14 @@
           "accountType": {
             "type": "string"
           },
+          "activeSession": {
+            "$ref": "#/components/schemas/ActiveSessionSummary"
+          },
           "dailyCapSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "idleTimeoutSec": {
             "format": "int64",
             "type": "integer"
           },
@@ -2949,7 +3126,13 @@
             "format": "int64",
             "type": "integer"
           },
+          "windowEnd": {
+            "type": "string"
+          },
           "windowNotice": {
+            "type": "string"
+          },
+          "windowStart": {
             "type": "string"
           },
           "zones": {
@@ -2967,6 +3150,7 @@
           "isOpen",
           "windowNotice",
           "accountType",
+          "idleTimeoutSec",
           "dailyCapSec",
           "usedSec",
           "remainingSec",
@@ -8664,7 +8848,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Brain-galaxy-enterResponse"
+                  "$ref": "#/components/schemas/EnterGameResponse"
                 }
               }
             },
@@ -8755,7 +8939,7 @@
             "description": "Error"
           }
         },
-        "summary": "Submit Brain Galaxy mini-game high score",
+        "summary": "Submit verifiable Brain Galaxy mini-game move transcript for authoritative scoring",
         "tags": [
           "BrainGalaxy"
         ]
@@ -8878,6 +9062,70 @@
           }
         },
         "summary": "Get Brain Galaxy 5-zone map, operating window, and authoritative 25-min timer status",
+        "tags": [
+          "BrainGalaxy"
+        ]
+      }
+    },
+    "/api/v1/brain-galaxy/sessions/{sessionId}/exit": {
+      "post": {
+        "operationId": "brain-galaxy-exit-session",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeartbeatResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Close and reconcile a Brain Galaxy game session onto its original local date",
         "tags": [
           "BrainGalaxy"
         ]

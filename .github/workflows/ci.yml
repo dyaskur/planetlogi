@@ -49,6 +49,10 @@ jobs:
           go build ./cmd/worker
           go build ./cmd/seed
           go build ./cmd/openapi
+      - name: Verify OpenAPI Contract Sync
+        run: |
+          go run ./cmd/openapi > /tmp/openapi.json
+          diff -u ../../packages/api-client/openapi.json /tmp/openapi.json
 
   web-packages:
     name: Web PWA & TS Packages
@@ -62,6 +66,10 @@ jobs:
           cache: pnpm
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+      - name: Verify Generated API Types Sync
+        run: |
+          pnpm --filter @planetlogi/api-client gen
+          git diff --exit-code -- packages/api-client/src/schema.d.ts
       - name: Check i18n Key Parity (en & id)
         run: pnpm i18n:check
       - name: Lint
