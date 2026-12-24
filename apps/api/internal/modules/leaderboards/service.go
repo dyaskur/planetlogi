@@ -39,6 +39,7 @@ var (
 	ErrEventNotFound       = errors.New("sunday meteor session not found")
 	ErrEventClosed         = errors.New("sunday meteor challenge is only open during its scheduled window (Sunday 06:00-22:00)")
 	ErrMeteorAlreadyDone   = errors.New("sunday meteor challenge already completed today")
+	ErrMeteorStaleSession  = errors.New("sunday meteor session was superseded by a newer daily session")
 	// ErrLedgerUnavailable signals the ledger could not be reached, so the
 	// reward or claim was not recorded; the client can safely retry.
 	ErrLedgerUnavailable = errors.New("reward ledger temporarily unavailable; try again")
@@ -612,11 +613,43 @@ func (s *Service) StartSundayMeteor(ctx context.Context, studentID string, grade
 	return SundayMeteorStart{SessionID: sid, Questions: qs}, nil
 }
 
+// isSingleAnswerMeteorTemplate reports whether the template can be graded from
+// the single "answer" field submitted by the Sunday Meteor web client. Multi-part
+// templates (such as tens/ones place value) stay in the content catalog for
+// practice, quizzes, and assignments, but are excluded from Sunday Meteor.
+func isSingleAnswerMeteorTemplate(t mathengine.TemplateMeta) bool {
+	prob, ok := mathengine.GenerateByCode(t.Code, 0, "en")
+	if !ok || len(prob.Solution.CorrectAnswers) != 1 {
+		return false
+	}
+	if _, ok := prob.Solution.CorrectAnswers["answer"]; !ok {
+		return false
+	}
+	if prob.GradingStrategy == "fraction_equiv" {
+		return false
+	}
+	for _, part := range prob.Question.Parts {
+		if part.Key != "answer" {
+			return false
+		}
+	}
+	return true
+}
+
 func buildMeteorQuestions(sid string, grade int, locale string) ([]string, []int64, []mathengine.RenderedQuestion) {
 	list := mathengine.TemplatesForGrade(grade)
 	codes := make([]string, 0, len(list))
 	for _, t := range list {
-		codes = append(codes, t.Code)
+		if isSingleAnswerMeteorTemplate(t) {
+			codes = append(codes, t.Code)
+		}
+	}
+	if len(codes) == 0 {
+		for _, t := range mathengine.Registry() {
+			if isSingleAnswerMeteorTemplate(t) {
+				codes = append(codes, t.Code)
+			}
+		}
 	}
 	if len(codes) == 0 {
 		codes = []string{"g1_add_within_20", "g1_sub_within_20"}
@@ -719,6 +752,12 @@ func (s *Service) SubmitSundayMeteor(ctx context.Context, studentID, sessionID, 
 			}
 			if doc.Done {
 				return nil, ErrMeteorAlreadyDone
+			}
+			// A late submission from an older Sunday must never clobber a newer
+			// day's durable session or mark it complete. Same-day late completion
+			// (and legacy documents without a LocalDate) still works.
+			if doc.LocalDate != "" && doc.LocalDate != sessDate {
+				return nil, ErrMeteorStaleSession
 			}
 			doc.LocalDate = sessDate
 			doc.Templates = templates
@@ -1064,7 +1103,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		res, err := h.svc.SubmitSundayMeteor(ctx, ident.ID, in.Body.SessionID, ident.Timezone, locale, in.Body.Answers)
 		if err != nil {
-			if errors.Is(err, ErrMeteorAlreadyDone) {
+			if errors.Is(err, ErrMeteorAlreadyDone) || errors.Is(err, ErrMeteorStaleSession) {
 				return nil, huma.Error409Conflict(err.Error())
 			}
 			if errors.Is(err, ErrLedgerUnavailable) {

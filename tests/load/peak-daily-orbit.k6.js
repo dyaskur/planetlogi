@@ -10,12 +10,19 @@ import { check, fail, sleep } from "k6";
 // a multi-node API deployment, and monitoring enabled. Defaults are intentionally small
 // (VUS=25) so local smoke runs do not claim peak launch volume.
 //
-// Staging 5k example (run only against dedicated staging during the 19:00-21:00 WIB peak,
-// with sessions valid for the run — e.g. a staging JWT access TTL longer than the run):
+// Staging 5k example (run only against dedicated staging targeting the 19:00-21:00 WIB
+// peak-traffic window, with sessions valid for the run — e.g. a staging JWT access TTL
+// longer than setup + run):
 //   docker run --rm -i --network=<staging-network> -e BASE_URL=http://api:8080 \
-//     -e VUS=5000 -e DURATION=30m -e RAMP_UP=3m \
+//     -e VUS=5000 -e DURATION=30m -e RAMP_UP=3m -e SETUP_TIMEOUT=5m \
 //     -e LOAD_TEST_ACCOUNTS="load-student-0001,..." -e LOAD_TEST_PASSWORD="..." \
 //     grafana/k6:0.55.0 run - < tests/load/peak-daily-orbit.k6.js
+//
+// `SETUP_TIMEOUT` bounds the sequential login/setup phase (default "5m"); choose a value
+// that fits the account count and ensure the staging session lifetime covers setup + run.
+// `SMOKE_MODE=true` explicitly opts into reusing fewer accounts than VUS for local smoke
+// runs. Student-capacity acceptance mode (SMOKE_MODE not "true") requires at least VUS
+// unique configured accounts and at least VUS distinct authenticated `user.id` values.
 //
 // Expected status handling: every request in this script expects HTTP 200. Real 4xx/5xx
 // responses (including 401/403/503) are counted as failed requests and FAIL the gate; no
@@ -32,6 +39,7 @@ const LOAD_TEST_ACCOUNTS = (__ENV.LOAD_TEST_ACCOUNTS || "pilot1")
   .map((value) => value.trim())
   .filter(Boolean);
 const LOAD_TEST_PASSWORD = __ENV.LOAD_TEST_PASSWORD || "planet123";
+const SMOKE_MODE = __ENV.SMOKE_MODE === "true";
 
 if (!Number.isFinite(VUS) || VUS < 1) {
   throw new Error("VUS must be a positive number");
@@ -45,10 +53,10 @@ if (!Number.isFinite(P95_MS) || P95_MS <= 0) {
 if (LOAD_TEST_ACCOUNTS.length === 0) {
   throw new Error("LOAD_TEST_ACCOUNTS must contain at least one synthetic student account");
 }
-
 http.setResponseCallback(http.expectedStatuses(200));
 
 export const options = {
+  setupTimeout: __ENV.SETUP_TIMEOUT || "5m",
   scenarios: {
     peak_daily_orbit: {
       executor: "ramping-vus",
@@ -87,6 +95,19 @@ function extractAccessToken(response) {
 }
 
 export function setup() {
+  if (!SMOKE_MODE && LOAD_TEST_ACCOUNTS.length < VUS) {
+    fail(
+      `LOAD_TEST_ACCOUNTS has ${LOAD_TEST_ACCOUNTS.length} account(s) but VUS=${VUS}; ` +
+        "student-capacity acceptance mode requires at least one unique synthetic account per VU " +
+        '(set SMOKE_MODE=true only for local smoke runs that intentionally reuse accounts)'
+    );
+  }
+  if (!SMOKE_MODE && new Set(LOAD_TEST_ACCOUNTS).size !== LOAD_TEST_ACCOUNTS.length) {
+    fail(
+      "LOAD_TEST_ACCOUNTS contains duplicate account identifiers; " +
+        "student-capacity acceptance mode requires unique accounts (set SMOKE_MODE=true for smoke reuse)"
+    );
+  }
   const sessions = [];
   for (const identifier of LOAD_TEST_ACCOUNTS) {
     const login = http.post(
@@ -107,7 +128,35 @@ export function setup() {
     if (!token) {
       fail(`setup login for ${identifier} returned no pl_access session token`);
     }
-    sessions.push({ identifier, token });
+    let loginBody;
+    try {
+      loginBody = login.json();
+    } catch (err) {
+      fail(`setup login for ${identifier} returned invalid JSON: ${err}`);
+    }
+    const user = loginBody && loginBody.user;
+    const userId = user && user.id;
+    if (typeof userId !== "string" || userId.trim() === "") {
+      fail(`setup login for ${identifier} returned no authenticated user.id`);
+    }
+    sessions.push({ identifier, token, userId });
+  }
+  const seenUserIds = new Set();
+  for (const session of sessions) {
+    if (!SMOKE_MODE && seenUserIds.has(session.userId)) {
+      fail(
+        `setup authenticated duplicate student identity ${session.userId} for multiple accounts; ` +
+          "student-capacity acceptance mode requires unique authenticated accounts"
+      );
+    }
+    seenUserIds.add(session.userId);
+  }
+  if (!SMOKE_MODE && seenUserIds.size < VUS) {
+    fail(
+      `setup authenticated only ${seenUserIds.size} distinct student identity(ies) for VUS=${VUS}; ` +
+        "student-capacity acceptance mode requires at least one unique authenticated student per VU " +
+        '(set SMOKE_MODE=true only for local smoke runs that intentionally reuse accounts)'
+    );
   }
   return { sessions };
 }
@@ -138,8 +187,9 @@ export function studentWorkload(data) {
   });
   check(hub, {
     "brain-galaxy/hub 200": (r) => r.status === 200,
-    // The hub is only available inside the student's configured operating window.
-    // Run staging load inside the 19:00-21:00 WIB peak / configured open window.
+    // GET /hub returns 200 with isOpen=false outside operating hours; closed-hours
+    // 403 enforcement applies to game entry, not this GET. Run during the
+    // 19:00-21:00 WIB peak-traffic target window for representative load.
   });
 
   const leaderboard = http.get(
