@@ -19,7 +19,7 @@ PlanetLogi treats localization across **5 distinct layers** — UI translation a
 
 ## 2. Routing, Locale Persistence & Resolution
 
-- **URL Prefix Routing**: All web routes are locale-prefixed via TanStack Router (`apps/web/src/routes/$locale/...`), supporting `/en/...` and `/id/...` with **`i18next` (`react-i18next`)** bundled cleanly for static Cloudflare Pages deployment (`/* /index.html 200` SPA fallback).
+- **URL Prefix Routing**: All web routes are locale-prefixed via TanStack Router (`apps/web/src/routes/$locale/...`), supporting `/en/...` and `/id/...` with **`i18next` (`react-i18next`)** bundled cleanly for static Cloudflare Pages deployment (Cloudflare Pages built-in SPA fallback; no `_redirects` catch-all rule).
 - **Locale Resolution Priority**:
   1. Explicit URL prefix (`/en/` or `/id/`)
   2. Logged-in user's saved `preferredLocale` (from Parent/Student Settings)
@@ -102,3 +102,25 @@ packages/i18n/
 
 1. **Automated CI Gate (`pnpm i18n:check`)**: Runs on every PR to verify 100% key parity between `locales/en/*.json` and `locales/id/*.json` and valid ICU syntax.
 2. **Pedagogical Terminology Glossary**: Maintained in `packages/i18n/GLOSSARY.md` so math terms stay consistent across all agents and content editors (e.g., *Fraction* = *Pecahan*, *Remainder* = *Sisa*, *Perimeter* = *Keliling*, *Area* = *Luas*, *Bar Model* = *Model Batang*, *Place Value* = *Nilai Tempat*, *LCM/GCF* = *KPK/FPB*).
+
+---
+
+## 7. Landing page rendering and accessibility
+
+The web build runs `scripts/prerender-marketing.mjs` after Vite. It renders the same `LandingView` and locale resources as the browser, using React static markup. Each locale gets `dist/{locale}/landing.html` and `dist/{locale}.html`. Cloudflare Pages serves those files at `/{locale}/landing` and `/{locale}` without a redirect, redirects `/{locale}/landing/` and `/{locale}/landing.html` to the slashless URL, and keeps unmatched routes on the built-in SPA fallback. Both files point to the canonical `/{locale}/landing` and include English, Indonesian and x-default alternates, Open Graph, Twitter and JSON-LD metadata. Set `SITE_ORIGIN` at build time to override `https://planetlogi.com`.
+
+Do not restore the old `_redirects` catch-all: the repository no longer ships `apps/web/public/_redirects`. Wrangler rejects `/* /index.html 200` as an infinite redirect loop because Pages strips `/index.html`, and Cloudflare Pages already falls back to root `index.html` for unmatched paths such as `/id/dashboard` when no top-level `404.html` exists. Do not add a top-level 404 page without retesting that fallback.
+
+The project registers TanStack routes manually in `src/router.tsx`. The locale index and landing routes both mount `LandingPage` from the marketing directory. The existing `createRoot` entry replaces the static HTML on startup. Standard anchors request each destination directly, so crawlers and direct visits get that page's metadata. Reading the page and following links work without scripts. Submitting the demo requires JavaScript.
+
+The demo uses a visible localized label, a description linked to the question, native Enter submission and a persistent polite status region. The feedback child changes on each attempt. Grade labels use the shared grade translation. Narrow screens move secondary actions into the overflow menu.
+
+### Deployment smoke test
+
+Build with `pnpm --filter @planetlogi/web build`. Run `pnpm dlx wrangler pages dev apps/web/dist --port 8788` locally or set `E2E_BASE_URL` to the deployed preview. Use the same `SITE_ORIGIN` value for the test and build.
+
+```sh
+LANDING_SMOKE=1 E2E_BASE_URL=http://127.0.0.1:8788 pnpm test:e2e landing-a11y-seo --project=chromium-desktop --workers=1
+```
+
+The smoke run checks generated files and served HTML with JavaScript disabled, then exercises the interactive demo, locale links, client routing and navigation at 375, 768 and 1440 CSS pixels. Check spoken feedback separately with a screen reader on a touch device.

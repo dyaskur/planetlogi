@@ -424,8 +424,15 @@
 - [x] **PR37-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:33Z)*
   - Removed persistent-mode memory copies and sanitized reward failures in internal/modules/social. Updated docs/05 and reconciled main handoffs. Go vet/build, PostgreSQL social race tests and scoped golangci-lint passed. Regenerated OpenAPI and TypeScript after integrating auth and Super Nova from main. No migration.
 
+- [x] **FE-29-30** Landing accessibility, narrow navigation and localized SEO (#29, #30) *(Owner: agent-fe-29 | Done: 2026-12-24T00:19Z)*
+  - **Handoff**: Added `LandingView`/static renderer with visible EN/ID answer label, stem description, polite/atomic live feedback replaced per attempt, localized Grade/Kelas labels, plain non-nested anchors, locale index route, and responsive `TopNavShell` menus with 44px targets and Escape dismissal. Prerender emits `dist/{en,id}/landing.html` and `dist/{en,id}.html` with exact canonical/hreflang URLs; removed `_redirects` catch-all after confirming Wrangler 4.55 rejects it as a redirect loop while Pages serves `/en/landing` and `/id/landing` with 200, slash variants 308 to slashless, and SPA fallback for `/en/pricing`/`/en/dashboard`. Updated docs/07, docs/08, tests and unit/E2E coverage.
+  - Verified: i18n parity, web typecheck/lint, 32 Vitest tests, build + prerender, landing smoke 8/8 against `wrangler pages dev` (no-JS EN/ID, hydration/routing, responsive 375/768/1440 CSS px), and full Chromium desktop+tablet suite 124 passed (16 live-API skipped). Not verified: actual Cloudflare Pages deployment, real device/screen reader, or non-Chromium browsers.
+
 ## Section 7 — Handoff & Activity Log
 
+- [x] **FE-29-30** Landing accessibility, narrow navigation and localized SEO (#29, #30) *(Owner: agent-fe-29 | Done: 2026-12-24T00:19Z)*
+  - Updated landing/static SEO, nav shell, router, locales, docs and tests. Emits crawlable bilingual `/en/landing` and `/id/landing` HTML without JS; removed invalid `_redirects` catch-all relying on Cloudflare Pages built-in fallback; keyboard/live-region/non-nested anchors and responsive header controls verified.
+  - Passed i18n parity, web typecheck/lint, 32 unit tests, production build/prerender, 8/8 Chromium landing smoke cases on Wrangler static server, and 124 Chromium desktop+tablet E2E cases (16 live-API skipped). Real device/screen-reader, deployed Cloudflare Pages preview and non-Chromium browsers remain unverified.
 - [x] **PR39-FIX** `[INFRA/QA]` Address six PostgreSQL backup review findings in scripts/ops, tests/ops and docs/10 *(Owner: agent-ops-39 | Done: 2026-12-23T23:57Z)*
   - Hardened restore with an explicit commit after verified producer completion, destination identity checks in both modes, a strict URI option allowlist, sanitized child environments, temp-copy traps, unique drill Docker resources and corrected RPO documentation. `tests/ops/run-all.sh` passed: 138/138 security and failure-path assertions plus the PostgreSQL 16 drill (21/21, 42 tables).
 - [x] **PR37-RECONCILE** Atomic crew transitions and pending duel retry *(Owner: agent-be-review | Done: 2026-12-23T14:29Z)*

@@ -133,6 +133,15 @@ const loginRoute = createRoute({
   },
 });
 
+const localeIndexRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/",
+  component: function LocaleIndex() {
+    const { locale } = useParams({ from: "/$locale" });
+    return <LandingPage locale={normalizeLocale(locale)} />;
+  },
+});
+
 const landingRoute = createRoute({
   getParentRoute: () => localeRoute,
   path: "/landing",
@@ -399,6 +408,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   localeRoute.addChildren([
     loginRoute,
+    localeIndexRoute,
     landingRoute,
     astroQuizPrintRoute,
     appShellRoute.addChildren([
