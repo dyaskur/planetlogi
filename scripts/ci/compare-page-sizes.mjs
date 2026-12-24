@@ -30,6 +30,18 @@ export function formatPercent(percent) {
   return `${percent > 0 ? "+" : "-"}${Math.abs(percent).toFixed(1)}%`;
 }
 
+export function escapeMarkdown(value) {
+  return String(value ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll("|", "\\|")
+    .replaceAll("`", "\\`")
+    .replaceAll("[", "\\[")
+    .replaceAll("]", "\\]");
+}
+
 function percentDelta(baseBytes, headBytes) {
   if (baseBytes == null || headBytes == null) return null;
   if (baseBytes === 0) return headBytes === 0 ? 0 : null;
@@ -146,7 +158,7 @@ export function comparePageSizes(headDoc, baseDoc) {
 
   const site = compareBucket(base?.site ?? null, headDoc.site, baseAvailable && Boolean(base?.site));
   const baseChunks = new Map(
-    (base?.site?.topChunks ?? []).map((chunk) => [chunk.path, chunk])
+    (base?.site?.allChunks ?? base?.site?.topChunks ?? []).map((chunk) => [chunk.path, chunk])
   );
   const headChunks = headDoc.site.topChunks ?? [];
   const chunks = headChunks.map((chunk) => {
@@ -195,12 +207,12 @@ export function renderSizeMarkdown(compare, options = {}) {
   lines.push("## Frontend Bundle Size Diff");
   lines.push("");
   lines.push(
-    `- Head commit: \`${compare.headCommit ?? options.headCommit ?? "unknown"}\``
+    `- Head commit: \`${escapeMarkdown(compare.headCommit ?? options.headCommit ?? "unknown")}\``
   );
   lines.push(
     `- Base commit: ${
       compare.baseAvailable
-        ? `\`${compare.baseCommit ?? options.baseCommit ?? "unknown"}\``
+        ? `\`${escapeMarkdown(compare.baseCommit ?? options.baseCommit ?? "unknown")}\``
         : "unavailable (baseline build missing or failed)"
     }`
   );
@@ -217,7 +229,7 @@ export function renderSizeMarkdown(compare, options = {}) {
   lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|");
   const routeUrls = Object.keys(compare.routes);
   for (const url of routeUrls) {
-    lines.push(routeRow(`\`${url}\``, compare.routes[url]));
+    lines.push(routeRow(`\`${escapeMarkdown(url)}\``, compare.routes[url]));
   }
   lines.push(routeRow("**Site total**", compare.site));
   lines.push("");
@@ -229,7 +241,7 @@ export function renderSizeMarkdown(compare, options = {}) {
     lines.push("|---|---|---:|---:|---:|---|");
     for (const chunk of compare.chunks) {
       lines.push(
-        `| \`${chunk.path}\` | ${chunk.type} | ${formatBytes(chunk.raw.head)} | ${formatBytes(chunk.gzip.head)} | ${
+        `| \`${escapeMarkdown(chunk.path)}\` | ${chunk.type} | ${formatBytes(chunk.raw.head)} | ${formatBytes(chunk.gzip.head)} | ${
           chunk.raw.delta == null ? "n/a" : formatDelta(chunk.raw.delta)
         } | ${chunk.status} |`
       );
@@ -239,14 +251,22 @@ export function renderSizeMarkdown(compare, options = {}) {
   return `${lines.join("\n")}\n`;
 }
 
+function requireOptionValue(argv, index, option) {
+  const value = argv[index];
+  if (index >= argv.length || !value || value.startsWith("--")) {
+    throw new Error(`compare-page-sizes: missing value for ${option}`);
+  }
+  return value;
+}
+
 function parseArgs(argv) {
   const options = { head: null, base: null, out: null, markdown: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--head") options.head = argv[++i];
-    else if (arg === "--base") options.base = argv[++i];
-    else if (arg === "--out") options.out = argv[++i];
-    else if (arg === "--markdown") options.markdown = argv[++i];
+    if (arg === "--head") options.head = requireOptionValue(argv, ++i, "--head");
+    else if (arg === "--base") options.base = requireOptionValue(argv, ++i, "--base");
+    else if (arg === "--out") options.out = requireOptionValue(argv, ++i, "--out");
+    else if (arg === "--markdown") options.markdown = requireOptionValue(argv, ++i, "--markdown");
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
     else if (!options.head) options.head = arg;
     else if (!options.base) options.base = arg;

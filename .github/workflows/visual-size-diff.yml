@@ -65,17 +65,36 @@ jobs:
       - name: Build base web bundle in isolated worktree
         id: base_build
         continue-on-error: true
+        env:
+          BASE_SHA: ${{ steps.base_ref.outputs.sha }}
         run: |
           set -euo pipefail
-          BASE_SHA="${{ steps.base_ref.outputs.sha }}"
-          rm -rf /tmp/planetlogi-base "$GITHUB_WORKSPACE/tmp-base-dist"
-          git worktree add --detach /tmp/planetlogi-base "$BASE_SHA"
-          cd /tmp/planetlogi-base
+          BASE_WORKTREE=/tmp/planetlogi-base
+          cleanup_worktree() {
+            cd "$GITHUB_WORKSPACE"
+            rm -rf "$GITHUB_WORKSPACE/tmp-base-dist.partial"
+            git worktree remove --force "$BASE_WORKTREE" >/dev/null 2>&1 || rm -rf "$BASE_WORKTREE"
+            git worktree prune >/dev/null 2>&1 || true
+          }
+          trap cleanup_worktree EXIT
+          rm -rf "$BASE_WORKTREE" "$GITHUB_WORKSPACE/tmp-base-dist" "$GITHUB_WORKSPACE/tmp-base-dist.partial"
+          git worktree add --detach "$BASE_WORKTREE" "$BASE_SHA"
+          cd "$BASE_WORKTREE"
           pnpm install --frozen-lockfile --prefer-offline
           pnpm --filter @planetlogi/web build
-          cp -a apps/web/dist "$GITHUB_WORKSPACE/tmp-base-dist"
+          cp -a apps/web/dist "$GITHUB_WORKSPACE/tmp-base-dist.partial"
+          mv "$GITHUB_WORKSPACE/tmp-base-dist.partial" "$GITHUB_WORKSPACE/tmp-base-dist"
+
+      - name: Clean up base worktree
+        if: always()
+        run: |
+          git worktree remove --force /tmp/planetlogi-base >/dev/null 2>&1 || rm -rf /tmp/planetlogi-base
+          git worktree prune >/dev/null 2>&1 || true
+          rm -rf "$GITHUB_WORKSPACE/tmp-base-dist.partial"
 
       - name: Measure and compare page sizes
+        env:
+          BASE_SHA: ${{ steps.base_ref.outputs.sha }}
         run: |
           set -euo pipefail
           mkdir -p page-sizes
@@ -85,7 +104,7 @@ jobs:
           if [ -d tmp-base-dist ]; then
             node scripts/ci/measure-page-sizes.mjs tmp-base-dist \
               --out page-sizes/page-sizes-base.json \
-              --commit "${{ steps.base_ref.outputs.sha }}"
+              --commit "$BASE_SHA"
           fi
           node scripts/ci/compare-page-sizes.mjs \
             --head page-sizes/page-sizes.json \
@@ -94,7 +113,6 @@ jobs:
             --markdown page-sizes/page-sizes-comment.md
 
       - name: Cache Playwright browsers
-        id: playwright_cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -103,12 +121,14 @@ jobs:
             ${{ runner.os }}-playwright-
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Capture screenshots and compute pixel diffs
+        env:
+          BASE_SHA: ${{ steps.base_ref.outputs.sha }}
         run: |
           set -euo pipefail
-          ARGS=(--head tmp-head-dist --out shots --head-sha "$HEAD_SHA" --base-sha "${{ steps.base_ref.outputs.sha }}")
+          ARGS=(--head tmp-head-dist --out shots --head-sha "$HEAD_SHA" --base-sha "$BASE_SHA")
           if [ -d tmp-base-dist ]; then
             ARGS+=(--base tmp-base-dist)
           fi

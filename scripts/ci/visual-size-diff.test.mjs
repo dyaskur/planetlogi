@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,7 @@ import {
 } from "./measure-page-sizes.mjs";
 import {
   comparePageSizes,
+  escapeMarkdown,
   formatBytes,
   formatDelta,
   formatPercent,
@@ -25,6 +27,7 @@ import {
   renderGalleryHtml,
   renderShotsMarkdown,
 } from "./build-shot-gallery.mjs";
+import { startStaticServer } from "./capture-and-compare-shots.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -552,4 +555,262 @@ test("build-shot-gallery marks baseline-unavailable gallery cleanly", () => {
   assert.match(markdown, /Baseline unavailable/);
   assert.match(markdown, /\*\*added\*\*/);
   assert.match(markdown, /1 added/);
+});
+
+function makeZeroDoc({ commit, routeTotal, chunkRaw, chunkGzip }) {
+  const route = {
+    url: "/",
+    htmlFile: "index.html",
+    raw: { html: 0, js: routeTotal, css: 0, assets: 0, total: routeTotal },
+    gzip: { html: 0, js: chunkGzip, css: 0, assets: 0, total: chunkGzip },
+  };
+  return {
+    schemaVersion: 1,
+    commit,
+    routes: { "/": route },
+    site: {
+      fileCount: 1,
+      raw: { html: 0, js: routeTotal, css: 0, assets: 0, total: routeTotal },
+      gzip: { html: 0, js: chunkGzip, css: 0, assets: 0, total: chunkGzip },
+      topChunks: [
+        { path: "assets/app.js", type: "js", raw: chunkRaw, gzip: chunkGzip },
+      ],
+    },
+  };
+}
+
+test("compare-page-sizes handles zero-byte route and chunk deltas", () => {
+  const zero = comparePageSizes(
+    makeZeroDoc({ commit: "zero", routeTotal: 0, chunkRaw: 0, chunkGzip: 0 }),
+    makeZeroDoc({ commit: "zero", routeTotal: 0, chunkRaw: 0, chunkGzip: 0 })
+  );
+  assert.equal(zero.routes["/"].status, "unchanged");
+  assert.equal(zero.routes["/"].raw.delta, 0);
+  assert.equal(zero.routes["/"].raw.percent, 0);
+  assert.equal(zero.routes["/"].gzip.delta, 0);
+  assert.equal(zero.site.raw.delta, 0);
+  assert.equal(zero.chunks[0].status, "unchanged");
+  assert.equal(zero.chunks[0].raw.delta, 0);
+  assert.equal(formatDelta(zero.routes["/"].raw.delta), "0 B");
+  const zeroMarkdown = renderSizeMarkdown(zero);
+  assert.match(zeroMarkdown, /\| 0 B \| 0 B \| 0 B \| 0\.0% \|/);
+
+  const created = comparePageSizes(
+    makeZeroDoc({ commit: "created", routeTotal: 100, chunkRaw: 100, chunkGzip: 80 }),
+    makeZeroDoc({ commit: "zero", routeTotal: 0, chunkRaw: 0, chunkGzip: 0 })
+  );
+  assert.equal(created.routes["/"].status, "new");
+  assert.equal(created.routes["/"].raw.delta, 100);
+  assert.equal(created.routes["/"].raw.percent, null);
+  const createdMarkdown = renderSizeMarkdown(created);
+  assert.match(createdMarkdown, /\+100 B/);
+  assert.match(createdMarkdown, /\| new \|/);
+});
+
+test("escapeMarkdown neutralizes table, code, HTML, and link syntax", () => {
+  assert.equal(
+    escapeMarkdown("a|b`c<script>[link]"),
+    "a\\|b\\`c&lt;script&gt;\\[link\\]"
+  );
+  assert.equal(escapeMarkdown("line1\nline2\r\nline3"), "line1 line2 line3");
+
+  const compare = {
+    baseAvailable: true,
+    headCommit: "head|`<script>alert(1)</script>[x]",
+    baseCommit: "base|`[link](javascript:alert(1))<b>",
+    routes: {
+      "/en|route`<img>[x]": {
+        status: "unchanged",
+        raw: { base: 0, head: 0, delta: 0, percent: 0 },
+        gzip: { base: 0, head: 0, delta: 0, percent: 0 },
+      },
+    },
+    site: {
+      status: "unchanged",
+      raw: { base: 0, head: 0, delta: 0, percent: 0 },
+      gzip: { base: 0, head: 0, delta: 0, percent: 0 },
+    },
+    chunks: [
+      {
+        path: "assets/app`<script>[x].js",
+        type: "js",
+        raw: { base: 0, head: 0, delta: 0, percent: 0 },
+        gzip: { base: 0, head: 0, delta: 0, percent: 0 },
+        status: "unchanged",
+      },
+    ],
+  };
+  const markdown = renderSizeMarkdown(compare);
+  assert.match(markdown, /head\\\|\\`&lt;script&gt;alert\(1\)&lt;\/script&gt;\\\[x\\\]/);
+  assert.match(markdown, /base\\\|\\`\\\[link\\\]\(javascript:alert\(1\)\)&lt;b&gt;/);
+  assert.ok(markdown.includes("`/en\\|route\\`&lt;img&gt;\\[x\\]`"));
+  assert.match(markdown, /assets\/app\\`&lt;script&gt;\\\[x\\\]\.js/);
+  assert.equal(markdown.includes("<script>"), false);
+  assert.equal(markdown.includes("[link](javascript:alert(1))"), false);
+});
+
+test("compare-page-sizes matches base chunks indexed beyond top 10", () => {
+  const baseChunks = Array.from({ length: 11 }, (_, index) => ({
+    path: `assets/chunk-${index + 1}.js`,
+    type: "js",
+    raw: 1000 - index * 10,
+    gzip: 500 - index * 5,
+  }));
+  const headChunks = baseChunks.slice(0, 10).map((chunk) => ({ ...chunk }));
+  headChunks[9] = { ...headChunks[9], raw: headChunks[9].raw + 250, gzip: headChunks[9].gzip + 100 };
+  const makeDoc = (commit, chunks) => ({
+    schemaVersion: 1,
+    commit,
+    routes: {},
+    site: {
+      fileCount: chunks.length,
+      raw: { html: 0, js: 0, css: 0, assets: 0, total: 0 },
+      gzip: { html: 0, js: 0, css: 0, assets: 0, total: 0 },
+      allChunks: chunks,
+      topChunks: chunks.slice(0, 10),
+    },
+  });
+  const compared = comparePageSizes(makeDoc("head", headChunks), makeDoc("base", baseChunks));
+  const promoted = compared.chunks.find((chunk) => chunk.path === "assets/chunk-10.js");
+  assert.ok(promoted);
+  assert.equal(promoted.raw.base, baseChunks[9].raw);
+  assert.equal(promoted.raw.delta, 250);
+  assert.equal(promoted.status, "larger");
+});
+
+test("gallery rejects unsafe run URLs and image paths in HTML and Markdown", () => {
+  const compare = {
+    headCommit: "head-safe",
+    baseCommit: "base-safe",
+    baseAvailable: true,
+    shots: [
+      {
+        id: "unsafe-shot",
+        route: "/en",
+        viewport: { name: "desktop", width: 1440, height: 900 },
+        status: "changed",
+        diffPercent: 1,
+        baseImage: "javascript:alert(1)",
+        headImage: "data:image/png;base64,AAAA",
+        diffImage: "../escape.png",
+        baseDimensions: { width: 1440, height: 900 },
+        headDimensions: { width: 1440, height: 900 },
+        sizeMismatch: true,
+        unionWidth: 1440,
+        unionHeight: 901,
+      },
+    ],
+    summary: { total: 1, changed: 1, unchanged: 0, added: 0, removed: 0, error: 0 },
+  };
+  const html = renderGalleryHtml(compare, { runUrl: "javascript:alert(1)//" });
+  assert.equal(html.includes("javascript:"), false);
+  assert.equal(html.includes("data:image"), false);
+  assert.equal(html.includes("../escape.png"), false);
+  assert.equal(html.includes("<img src=\"javascript"), false);
+  assert.match(html, /Baseline unavailable/);
+  assert.match(html, /Artifact: <code>planetlogi-preview-screenshots<\/code>/);
+  assert.match(html, /1440×901 union canvas/);
+  assert.match(html, /data-status="changed"/);
+  assert.match(html, /data-filter="removed"/);
+  assert.equal(html.includes('data-filter="error"'), false);
+
+  const markdown = renderShotsMarkdown(compare, { runUrl: "data:text/html,alert(1)" });
+  assert.equal(markdown.includes("javascript:"), false);
+  assert.equal(markdown.includes("data:text/html"), false);
+  assert.equal(markdown.includes("../escape.png"), false);
+  assert.equal(markdown.includes("[base]("), false);
+  assert.equal(markdown.includes("[head]("), false);
+  assert.equal(markdown.includes("[diff]("), false);
+
+  const errorHtml = renderGalleryHtml({
+    headCommit: "h",
+    shots: [{ id: "err", route: "/", status: "error", viewport: { width: 1, height: 1 } }],
+  });
+  assert.match(errorHtml, /data-filter="error"/);
+});
+
+test("measure-page-sizes rejects traversal references and symlinks escaping dist", (t) => {
+  const parent = makeTempDir(t, "planetlogi-measure-traversal-");
+  const dist = join(parent, "dist");
+  mkdirSync(dist, { recursive: true });
+  writeFileSync(join(parent, "outside.js"), "console.log('outside secret');", "utf8");
+  writeFileSync(
+    join(dist, "index.html"),
+    `<!doctype html><html><head>
+      <script src="/../outside.js"></script>
+      <script src="/assets/../../outside.js"></script>
+      <script src="/leak.js"></script>
+      <script src="/assets/inside.js"></script>
+    </head></html>`,
+    "utf8"
+  );
+  mkdirSync(join(dist, "assets"), { recursive: true });
+  writeFileSync(join(dist, "assets/inside.js"), "console.log('inside');", "utf8");
+  symlinkSync(join(parent, "outside.js"), join(dist, "leak.js"));
+
+  const measured = measurePageSizes(dist, { commit: "c" });
+  assert.deepEqual(measured.routes["/"].files.js, ["assets/inside.js"]);
+  assert.equal(measured.routes["/"].raw.js, Buffer.byteLength("console.log('inside');"));
+  assert.equal(measured.site.raw.js, Buffer.byteLength("console.log('inside');"));
+});
+
+test("startStaticServer blocks traversal, supports HEAD, and rejects unsupported methods", async (t) => {
+  const parent = makeTempDir(t, "planetlogi-server-");
+  const dist = join(parent, "dist");
+  mkdirSync(dist, { recursive: true });
+  const indexHtml = "<!doctype html><html><body>planetlogi</body></html>";
+  writeFileSync(join(dist, "index.html"), indexHtml, "utf8");
+  writeFileSync(join(parent, "secret.txt"), "top secret", "utf8");
+  symlinkSync(join(parent, "secret.txt"), join(dist, "leak.txt"));
+
+  const srv = await startStaticServer(dist);
+  const request = (path, method = "GET") =>
+    new Promise((resolveRequest, rejectRequest) => {
+      const req = http.request(
+        { host: "127.0.0.1", port: srv.port, path, method },
+        (res) => {
+          const chunks = [];
+          res.on("data", (chunk) => chunks.push(chunk));
+          res.on("end", () =>
+            resolveRequest({
+              status: res.statusCode,
+              headers: res.headers,
+              body: Buffer.concat(chunks).toString("utf8"),
+            })
+          );
+        }
+      );
+      req.on("error", rejectRequest);
+      req.end();
+    });
+
+  try {
+    const traversal = await request("/../secret.txt");
+    assert.equal(traversal.status, 403);
+    assert.equal(traversal.body.includes("top secret"), false);
+
+    const bareTraversal = await request("/..");
+    assert.equal(bareTraversal.status, 403);
+
+    const encodedTraversal = await request("/%2e%2e/secret.txt");
+    assert.equal(encodedTraversal.status, 403);
+
+    const symlinkEscape = await request("/leak.txt");
+    assert.equal(symlinkEscape.status, 404);
+    assert.equal(symlinkEscape.body.includes("top secret"), false);
+
+    const fallback = await request("/en/unknown-route");
+    assert.equal(fallback.status, 200);
+    assert.equal(fallback.body, indexHtml);
+
+    const head = await request("/", "HEAD");
+    assert.equal(head.status, 200);
+    assert.equal(head.body, "");
+    assert.equal(Number(head.headers["content-length"]), Buffer.byteLength(indexHtml));
+
+    const post = await request("/", "POST");
+    assert.equal(post.status, 405);
+  } finally {
+    await srv.close();
+  }
 });

@@ -1,6 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { escapeMarkdown } from "./compare-page-sizes.mjs";
+
+export { escapeMarkdown };
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -11,14 +14,14 @@ export function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-export function escapeMarkdown(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll("|", "\\|")
-    .replaceAll("`", "\\`")
-    .replace(/[\r\n]+/g, " ");
+export function isSafeShotImagePath(value) {
+  return typeof value === "string" && /^(?:base|head|diff)\/[A-Za-z0-9._-]+\.png$/.test(value);
+}
+
+export function sanitizeRunUrl(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return /^https?:\/\/[^\s]+$/i.test(trimmed) ? trimmed : null;
 }
 
 export function countStatuses(shots) {
@@ -68,7 +71,7 @@ function viewportLabel(viewport) {
 }
 
 function imagePane(title, imagePath, shotId, dimensionsLabelText, placeholderText) {
-  const src = typeof imagePath === "string" && imagePath.length > 0 ? imagePath : null;
+  const src = isSafeShotImagePath(imagePath) ? imagePath : null;
   if (!src) {
     return `<figure class="pane">
           <figcaption>${escapeHtml(title)}</figcaption>
@@ -90,7 +93,7 @@ export function renderGalleryHtml(compare, options = {}) {
   const summary = normalizeSummary(compare);
   const headCommit = compare?.headCommit ?? options.headCommit ?? "unknown";
   const baseCommit = compare?.baseCommit ?? options.baseCommit ?? null;
-  const runUrl = options.runUrl ?? null;
+  const runUrl = sanitizeRunUrl(options.runUrl);
   const artifactName = options.artifactName ?? "planetlogi-preview-screenshots";
   const baselineAvailable = compare?.baseAvailable !== false && shots.some((shot) => shot.baseImage);
 
@@ -112,6 +115,13 @@ export function renderGalleryHtml(compare, options = {}) {
 
       const baseDims = shot.baseDimensions ? dimensionsLabel(shot.baseDimensions) : null;
       const headDims = shot.headDimensions ? dimensionsLabel(shot.headDimensions) : null;
+      const hasUnionDims =
+        Number.isFinite(shot.unionWidth) && Number.isFinite(shot.unionHeight);
+      const diffDims = shot.diffImage
+        ? shot.sizeMismatch && hasUnionDims
+          ? `${shot.unionWidth}×${shot.unionHeight} union canvas`
+          : `${viewport.width ?? "?"}×${viewport.height ?? "?"} union canvas`
+        : null;
 
       return `<article class="shot-card" data-status="${escapeHtml(status)}" data-shot-id="${escapeHtml(shot.id)}">
         <div class="shot-header">
@@ -130,7 +140,7 @@ export function renderGalleryHtml(compare, options = {}) {
         <div class="panes">
           ${imagePane("Base", shot.baseImage, shot.id, baseDims, "Baseline unavailable")}
           ${imagePane("Head", shot.headImage, shot.id, headDims, "Head screenshot unavailable")}
-          ${imagePane("Diff", shot.diffImage, shot.id, shot.diffImage ? `${viewport.width ?? "?"}×${viewport.height ?? "?"} union canvas` : null, "No diff available")}
+          ${imagePane("Diff", shot.diffImage, shot.id, diffDims, "No diff available")}
         </div>
       </article>`;
     })
@@ -239,6 +249,12 @@ export function renderGalleryHtml(compare, options = {}) {
       <button type="button" class="filter-btn" data-filter="changed">Changed <span class="count">${escapeHtml(summary.changed)}</span></button>
       <button type="button" class="filter-btn" data-filter="added">Added <span class="count">${escapeHtml(summary.added)}</span></button>
       <button type="button" class="filter-btn" data-filter="unchanged">Unchanged <span class="count">${escapeHtml(summary.unchanged)}</span></button>
+      <button type="button" class="filter-btn" data-filter="removed">Removed <span class="count">${escapeHtml(summary.removed)}</span></button>
+      ${
+        summary.error > 0
+          ? `<button type="button" class="filter-btn" data-filter="error">Error <span class="count">${escapeHtml(summary.error)}</span></button>`
+          : ""
+      }
       <span class="visible-count" id="visible-count">${escapeHtml(summary.total)} shown</span>
     </div>
 
@@ -280,7 +296,7 @@ export function renderGalleryHtml(compare, options = {}) {
 export function renderShotsMarkdown(compare, options = {}) {
   const shots = Array.isArray(compare?.shots) ? compare.shots : [];
   const summary = normalizeSummary(compare);
-  const runUrl = options.runUrl ?? null;
+  const runUrl = sanitizeRunUrl(options.runUrl);
   const artifactName = options.artifactName ?? "planetlogi-preview-screenshots";
   const lines = [];
 
@@ -323,9 +339,9 @@ export function renderShotsMarkdown(compare, options = {}) {
     const baseDims = shot.baseDimensions ? dimensionsLabel(shot.baseDimensions) : "n/a";
     const headDims = shot.headDimensions ? dimensionsLabel(shot.headDimensions) : "n/a";
     const links = [];
-    if (shot.baseImage) links.push(`[base](${escapeHtml(shot.baseImage)})`);
-    if (shot.headImage) links.push(`[head](${escapeHtml(shot.headImage)})`);
-    if (shot.diffImage) links.push(`[diff](${escapeHtml(shot.diffImage)})`);
+    if (isSafeShotImagePath(shot.baseImage)) links.push(`[base](${shot.baseImage})`);
+    if (isSafeShotImagePath(shot.headImage)) links.push(`[head](${shot.headImage})`);
+    if (isSafeShotImagePath(shot.diffImage)) links.push(`[diff](${shot.diffImage})`);
     const diffCell =
       shot.diffPercent == null
         ? formatDiffPercent(shot.diffPercent)

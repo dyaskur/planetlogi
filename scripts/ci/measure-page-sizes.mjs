@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, posix, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -126,6 +126,12 @@ function resolveDistReference(distDir, htmlFile, rawRef) {
   if (!pathname) return null;
 
   const root = resolve(distDir);
+  let realRoot;
+  try {
+    realRoot = realpathSync(root);
+  } catch {
+    return null;
+  }
   const candidates = pathname.startsWith("/")
     ? [resolve(root, "." + pathname)]
     : [
@@ -134,11 +140,23 @@ function resolveDistReference(distDir, htmlFile, rawRef) {
       ];
 
   for (const candidate of candidates) {
-    if (!existsSync(candidate) || !statSync(candidate).isFile()) continue;
     const rel = toPosix(relative(root, candidate));
-    if (rel.startsWith("../") || rel === ".." || !ASSET_EXTENSIONS.has(extname(rel).toLowerCase())) {
+    if (
+      !rel ||
+      rel === ".." ||
+      rel.startsWith("../") ||
+      !ASSET_EXTENSIONS.has(extname(rel).toLowerCase())
+    ) {
       continue;
     }
+    if (!existsSync(candidate) || !statSync(candidate).isFile()) continue;
+    let realCandidate;
+    try {
+      realCandidate = realpathSync(candidate);
+    } catch {
+      continue;
+    }
+    if (realCandidate !== realRoot && !realCandidate.startsWith(realRoot + sep)) continue;
     return rel;
   }
   return null;
@@ -269,6 +287,7 @@ export function measurePageSizes(distDir, options = {}) {
       fileCount: allFiles.length,
       raw: siteRaw,
       gzip: siteGzip,
+      allChunks: chunkSizes,
       topChunks: chunkSizes.slice(0, 10),
     },
   };

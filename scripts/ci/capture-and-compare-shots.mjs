@@ -1,8 +1,15 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium } from "@playwright/test";
+
+let chromiumModule = null;
+async function loadChromium() {
+  if (!chromiumModule) {
+    chromiumModule = await import("@playwright/test");
+  }
+  return chromiumModule.chromium;
+}
 
 export const DIFF_SETTINGS = {
   tolerance: 16,
@@ -130,7 +137,16 @@ const MIME_TYPES = {
 function isFileInsideRoot(root, candidate) {
   const absolute = resolve(root, candidate);
   if (absolute !== root && !absolute.startsWith(root + sep)) return false;
-  return existsSync(absolute) && statSync(absolute).isFile();
+  if (!existsSync(absolute) || !statSync(absolute).isFile()) return false;
+  let realRoot;
+  let realAbsolute;
+  try {
+    realRoot = realpathSync(root);
+    realAbsolute = realpathSync(absolute);
+  } catch {
+    return false;
+  }
+  return realAbsolute === realRoot || realAbsolute.startsWith(realRoot + sep);
 }
 
 function staticCandidates(pathname) {
@@ -158,6 +174,24 @@ export async function startStaticServer(distDir) {
         return;
       }
 
+      const rawTarget = String(req.url ?? "/").split("?")[0].split("#")[0];
+      let decodedRawTarget;
+      try {
+        decodedRawTarget = decodeURIComponent(rawTarget);
+      } catch {
+        res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Bad Request");
+        return;
+      }
+      if (
+        decodedRawTarget.includes("\0") ||
+        decodedRawTarget.split(/[\\/]+/).includes("..")
+      ) {
+        res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Forbidden");
+        return;
+      }
+
       const requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
       let pathname;
       try {
@@ -170,6 +204,11 @@ export async function startStaticServer(distDir) {
       if (pathname.includes("\0")) {
         res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
         res.end("Bad Request");
+        return;
+      }
+      if (pathname.split(/[\\/]+/).includes("..")) {
+        res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Forbidden");
         return;
       }
 
@@ -222,6 +261,7 @@ export async function startStaticServer(distDir) {
     url: `http://127.0.0.1:${port}`,
     close: () =>
       new Promise((resolveClose) => {
+        server.closeAllConnections?.();
         server.close(() => resolveClose());
       }),
   };
@@ -656,13 +696,15 @@ export async function captureAndCompareShots(options = {}) {
     mkdirSync(resolve(outDir, sub), { recursive: true });
   }
 
-  const headServer = await startStaticServer(headDir);
+  let headServer = null;
   let baseServer = null;
-  if (baseDir) baseServer = await startStaticServer(baseDir);
-
-  let browser;
+  let browser = null;
   const shots = [];
   try {
+    headServer = await startStaticServer(headDir);
+    if (baseDir) baseServer = await startStaticServer(baseDir);
+
+    const chromium = await loadChromium();
     browser = await chromium.launch({
       headless: true,
       args: [
@@ -698,6 +740,8 @@ export async function captureAndCompareShots(options = {}) {
         diffImage: null,
         baseDimensions: null,
         headDimensions: null,
+        unionWidth: null,
+        unionHeight: null,
         baseError: null,
       };
 
@@ -747,6 +791,8 @@ export async function captureAndCompareShots(options = {}) {
         entry.diffRatio = Number(diff.diffRatio.toFixed(8));
         entry.withinNoiseFloor = diff.withinNoiseFloor;
         entry.sizeMismatch = diff.sizeMismatch;
+        entry.unionWidth = diff.unionWidth;
+        entry.unionHeight = diff.unionHeight;
       } catch (err) {
         entry.status = "error";
         entry.error = `pixel diff failed: ${err.message}`;
@@ -756,9 +802,23 @@ export async function captureAndCompareShots(options = {}) {
 
     await diffPage.close();
   } finally {
-    if (browser) await browser.close();
-    await headServer.close();
-    if (baseServer) await baseServer.close();
+    const closeServer = async (server) => {
+      if (!server) return;
+      try {
+        await server.close();
+      } catch {
+        // Swallow close errors so remaining resources still get released.
+      }
+    };
+    if (browser) {
+      try {
+        await browser.close();
+      } catch {
+        // Ignore browser close failures to keep cleanup deterministic.
+      }
+    }
+    await closeServer(headServer);
+    await closeServer(baseServer);
   }
 
   const summary = {
