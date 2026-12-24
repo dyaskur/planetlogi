@@ -3,8 +3,11 @@ package dbmigrations
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"net/url"
 	"os"
 	"testing"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
@@ -17,15 +20,37 @@ func TestUpAppliesMissingEarlierMigrationsPG(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	db, err := sql.Open("pgx", dsn)
+	adminDB, err := sql.Open("pgx", dsn)
 	if err != nil {
-		t.Fatalf("open db: %v", err)
+		t.Fatalf("open admin db: %v", err)
+	}
+
+	// Run inside an isolated schema so we never wipe the seeded public schema
+	// used by subsequent packages during `go test -race -p 1 ./...`.
+	schemaName := fmt.Sprintf("goose_missing_test_%d", time.Now().UnixNano())
+	if _, err := adminDB.ExecContext(ctx, fmt.Sprintf(`CREATE SCHEMA %s`, schemaName)); err != nil {
+		_ = adminDB.Close()
+		t.Fatalf("create temp schema: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), fmt.Sprintf(`DROP SCHEMA IF EXISTS %s CASCADE`, schemaName))
+		_ = adminDB.Close()
+	})
+
+	parsed, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("parse TEST_DATABASE_URL: %v", err)
+	}
+	q := parsed.Query()
+	q.Set("search_path", schemaName)
+	parsed.RawQuery = q.Encode()
+
+	db, err := sql.Open("pgx", parsed.String())
+	if err != nil {
+		t.Fatalf("open isolated db: %v", err)
 	}
 	defer func() { _ = db.Close() }()
-
-	if _, err := db.ExecContext(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`); err != nil {
-		t.Fatalf("reset schema: %v", err)
-	}
+	db.SetMaxOpenConns(1)
 
 	goose.SetBaseFS(MigrationsFS)
 	if err := goose.SetDialect("postgres"); err != nil {
