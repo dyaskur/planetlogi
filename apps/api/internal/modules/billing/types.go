@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
 const (

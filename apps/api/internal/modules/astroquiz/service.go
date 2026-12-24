@@ -14,11 +14,11 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
 )
 
 const WeeklySupplyPodRewardAC = 5

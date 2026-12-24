@@ -6,11 +6,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/reports"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/streak"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/training"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/reports"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 )
 
 func TestProfileSettingsOTPGateAndScreenTimeCap(t *testing.T) {

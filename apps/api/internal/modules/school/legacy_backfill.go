@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 const (

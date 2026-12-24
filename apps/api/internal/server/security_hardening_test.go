@@ -13,16 +13,16 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/admincms"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/billing"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/leaderboards"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/profile"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/school"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/social"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/admincms"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/billing"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/customization"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/leaderboards"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/profile"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/social"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 )
 
 type stubAuthStore struct {

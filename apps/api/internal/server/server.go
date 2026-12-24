@@ -15,8 +15,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/observability"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/observability"
 )
 
 // ReadinessChecker checks external dependencies (PostgreSQL & Redis) for GET /readyz.

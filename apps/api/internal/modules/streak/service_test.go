@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/timewindow"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
 
 func TestOrbitStreakAndCryoShieldTimeTravel(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 )
 
 func TestTeacherRBACAnd500StudentCSVImport(t *testing.T) {

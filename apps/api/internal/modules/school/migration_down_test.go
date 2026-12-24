@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
+	dbmigrations "github.com/dyaskur/planetlogi/apps/api/db"
 )
 
 func TestSchoolTeacherWorkflowMigrationsDownAreFailClosed(t *testing.T) {

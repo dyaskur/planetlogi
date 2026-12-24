@@ -17,11 +17,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/reports"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/streak"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/training"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/reports"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 var (

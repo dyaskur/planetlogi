@@ -11,11 +11,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/academy"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/assignments"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/astroquiz"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/assignments"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/astroquiz"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
 )
 
 // TestPhase2StateSurvivesRestart simulates a process restart by constructing

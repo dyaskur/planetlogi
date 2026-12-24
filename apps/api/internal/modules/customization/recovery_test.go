@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 )
 
 func TestBadgeRecoveryUsesLocalDateAndRejectsInvalidDatesWithoutDebit(t *testing.T) {

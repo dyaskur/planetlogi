@@ -12,8 +12,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 )
 
 type unavailableAuthStore struct{}

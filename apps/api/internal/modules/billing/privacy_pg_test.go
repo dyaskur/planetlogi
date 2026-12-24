@@ -13,10 +13,10 @@ import (
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/social"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/customization"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/social"
 )
 
 func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {

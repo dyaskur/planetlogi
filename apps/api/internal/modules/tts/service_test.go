@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/server"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/server"
 )
 
 func TestMathVerbalizerBilingualAndCacheHitRate(t *testing.T) {

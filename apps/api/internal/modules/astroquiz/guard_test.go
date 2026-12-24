@@ -10,10 +10,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
 )
 
 func TestPaperPayloadIsBounded(t *testing.T) {

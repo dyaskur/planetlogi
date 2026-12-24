@@ -8,9 +8,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/config"
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/billing"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/billing"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 )
 
 func TestSecurityHeadersAndParentGateEnforcement(t *testing.T) {

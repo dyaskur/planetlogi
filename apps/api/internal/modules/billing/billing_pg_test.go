@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	dbmigrations "github.com/AICSbench/planetlogi/apps/api/db"
+	dbmigrations "github.com/dyaskur/planetlogi/apps/api/db"
 )
 
 // goose/v3 stores baseFS and dialect globally, so serialize migration calls under -race.

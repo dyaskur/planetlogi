@@ -9,8 +9,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
-	"github.com/AICSbench/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
 )
 
 // Family settings and the parent overview are parent-sensitive (AGENTS.md guardrail #6):
