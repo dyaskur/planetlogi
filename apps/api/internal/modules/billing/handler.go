@@ -154,6 +154,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error403Forbidden(err.Error())
 			case errors.Is(err, ErrPlanNotFound), errors.Is(err, ErrInvalidCheckoutPlan), errors.Is(err, ErrInvalidCurrency), errors.Is(err, ErrInvalidPaymentMethod):
 				return nil, huma.Error422UnprocessableEntity(err.Error())
+			case errors.Is(err, ErrPlanChangeUnsupported):
+				return nil, huma.Error409Conflict(err.Error())
 			default:
 				return nil, huma.Error503ServiceUnavailable("checkout store unavailable")
 			}
@@ -206,7 +208,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error503ServiceUnavailable("webhook verification is not configured")
 			case errors.Is(err, ErrInvalidWebhookSignature), errors.Is(err, ErrWebhookTimestampExpired):
 				return nil, huma.Error401Unauthorized(err.Error())
-			case errors.Is(err, ErrWebhookReplayConflict), errors.Is(err, ErrCheckoutAlreadySettled):
+			case errors.Is(err, ErrWebhookReplayConflict), errors.Is(err, ErrCheckoutAlreadySettled), errors.Is(err, ErrPaidPeriodActive):
 				return nil, huma.Error409Conflict(err.Error())
 			case errors.Is(err, ErrUnsupportedProvider), errors.Is(err, ErrInvalidWebhook), errors.Is(err, ErrUnknownWebhookEvent),
 				errors.Is(err, ErrUnknownCheckout), errors.Is(err, ErrWebhookMismatch), errors.Is(err, ErrCheckoutExpired),
@@ -278,18 +280,21 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		exportOp.DefaultStatus = http.StatusServiceUnavailable
 		exportOp.Errors = []int{http.StatusServiceUnavailable}
 	}
-	huma.Register(api, exportOp, func(ctx context.Context, in *AuthIn) (*struct{ Body PrivacyExportBundle }, error) {
+	huma.Register(api, exportOp, func(ctx context.Context, in *struct {
+		AuthIn
+		OTPCode string `header:"X-Parent-OTP"`
+	}) (*struct{ Body PrivacyExportBundle }, error) {
 		if !h.opts.PrivacyHTTPReviewed {
 			return nil, huma.Error503ServiceUnavailable("privacy export is unavailable")
 		}
-		p, _, err := h.resolveParentPrincipal(ctx, *in)
+		p, _, err := h.resolveParentPrincipal(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
-		bundle, err := h.svc.ExportPrivacyDataCtx(ctx, p, "")
+		bundle, err := h.svc.ExportPrivacyDataCtx(ctx, p, PrivacyExportRequest{OTPCode: in.OTPCode})
 		if err != nil {
 			switch {
-			case errors.Is(err, ErrParentGateRequired), errors.Is(err, ErrUnauthorizedPrivacyAction):
+			case errors.Is(err, ErrParentGateRequired), errors.Is(err, ErrUnauthorizedPrivacyAction), errors.Is(err, ErrOTPRequired):
 				return nil, huma.Error403Forbidden(err.Error())
 			case errors.Is(err, ErrAccountNotFound):
 				return nil, huma.Error404NotFound(err.Error())

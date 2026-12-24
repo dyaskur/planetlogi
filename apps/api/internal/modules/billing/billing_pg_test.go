@@ -640,3 +640,177 @@ func TestBillingWebhookConcurrencyMultiInstancePG(t *testing.T) {
 		t.Fatalf("expected exactly 1 invoice per account, got %d and %d", invCount1, invCount2)
 	}
 }
+
+func TestBillingActivePaidPeriodProtectionAndPlanChangePG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "billing_period")
+	ctx := context.Background()
+	now := time.Date(2026, 12, 24, 4, 0, 0, 0, time.UTC)
+	const secret = "period-mid-secret"
+
+	svc := NewServiceWithPG(pool, nil, true)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: secret})
+
+	account := "parent-period-1"
+	initialChk, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	activated, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
+		EventID: "evt-period-start", CheckoutID: initialChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumAnnual, Currency: "IDR", AmountMinor: 790000, PaymentMethod: "QRIS",
+		EventType: EventPaymentSucceeded,
+	}))
+	if err != nil || activated.Status != StatusActive || len(activated.Invoices) != 1 {
+		t.Fatalf("initial activation failed: err=%v sub=%+v", err, activated)
+	}
+	initialEnd := activated.CurrentPeriodEnd
+	if !initialEnd.Equal(now.AddDate(1, 0, 0)) {
+		t.Fatalf("unexpected initial period end: %v", initialEnd)
+	}
+
+	// Spend 15 days of the annual period; remaining paid time must be preserved.
+	now = now.Add(15 * 24 * time.Hour)
+	svc.SetClockForTest(func() time.Time { return now })
+
+	if _, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS"); !errors.Is(err, ErrPlanChangeUnsupported) {
+		t.Fatalf("expected ErrPlanChangeUnsupported for plan change during active paid period, got %v", err)
+	}
+	var monthlyCheckouts int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE account_id = $1 AND plan_code = $2`, account, PlanGalaxyPremiumMonthly).Scan(&monthlyCheckouts); err != nil || monthlyCheckouts != 0 {
+		t.Fatalf("rejected plan change still created checkout: count=%d err=%v", monthlyCheckouts, err)
+	}
+
+	// Same-plan checkout remains available for renewal, but PAYMENT_SUCCEEDED cannot overwrite the active period.
+	renewalChk, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatalf("same-plan renewal checkout: %v", err)
+	}
+	if _, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
+		EventID: "evt-period-overwrite", CheckoutID: renewalChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumAnnual, Currency: "IDR", AmountMinor: 790000, PaymentMethod: "QRIS",
+		EventType: EventPaymentSucceeded,
+	})); !errors.Is(err, ErrPaidPeriodActive) {
+		t.Fatalf("expected ErrPaidPeriodActive for PAYMENT_SUCCEEDED during active paid period, got %v", err)
+	}
+	afterReject, err := svc.GetSubscriptionCtx(ctx, account, "en")
+	if err != nil || !afterReject.CurrentPeriodEnd.Equal(initialEnd) || len(afterReject.Invoices) != 1 {
+		t.Fatalf("rejected overwrite changed subscription: err=%v sub=%+v", err, afterReject)
+	}
+	var rejectedChkStatus string
+	if err := pool.QueryRow(ctx, `SELECT status FROM billing_checkout_transactions WHERE checkout_id = $1`, renewalChk.CheckoutID).Scan(&rejectedChkStatus); err != nil || rejectedChkStatus != CheckoutPending {
+		t.Fatalf("rejected overwrite changed checkout status: status=%q err=%v", rejectedChkStatus, err)
+	}
+
+	// Renewal extends from the existing period end, preserving remaining paid time.
+	renewed, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
+		EventID: "evt-period-renew", CheckoutID: renewalChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumAnnual, Currency: "IDR", AmountMinor: 790000, PaymentMethod: "QRIS",
+		EventType: EventRenewalSucceeded,
+	}))
+	if err != nil || renewed.Status != StatusActive || len(renewed.Invoices) != 2 || !renewed.CurrentPeriodEnd.Equal(initialEnd.AddDate(1, 0, 0)) {
+		t.Fatalf("renewal did not preserve paid remainder: err=%v sub=%+v", err, renewed)
+	}
+
+	// After expiry, a different plan can be purchased and activated.
+	now = renewed.CurrentPeriodEnd.Add(time.Minute)
+	svc.SetClockForTest(func() time.Time { return now })
+	newChk, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
+	if err != nil {
+		t.Fatalf("checkout after expiry: %v", err)
+	}
+	newPlan, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
+		EventID: "evt-period-new-plan", CheckoutID: newChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumMonthly, Currency: "IDR", AmountMinor: 99000, PaymentMethod: "QRIS",
+		EventType: EventPaymentSucceeded,
+	}))
+	if err != nil || newPlan.Status != StatusActive || newPlan.PlanCode != PlanGalaxyPremiumMonthly || !newPlan.CurrentPeriodEnd.Equal(now.AddDate(0, 1, 0)) {
+		t.Fatalf("new plan activation after expiry failed: err=%v sub=%+v", err, newPlan)
+	}
+}
+
+func TestBillingConcurrentPaymentSucceededDoesNotOverwritePaidPeriodPG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "billing_activate_conc")
+	ctx := context.Background()
+	now := time.Date(2026, 12, 24, 5, 0, 0, 0, time.UTC)
+	const secret = "activate-conc-secret"
+
+	svcA := NewServiceWithPG(pool, nil, true)
+	svcB := NewServiceWithPG(pool, nil, true)
+	for _, s := range []*Service{svcA, svcB} {
+		s.SetClockForTest(func() time.Time { return now })
+		s.SetWebhookSecrets(map[string]string{ProviderMidtrans: secret})
+	}
+
+	account := "parent-activate-conc"
+	chkAnnual, err := svcA.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	chkMonthly, err := svcB.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "VIRTUAL_ACCOUNT")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		plan string
+		dup  bool
+		err  error
+	}
+	results := make(chan result, 2)
+	launch := func(svc *Service, chk CheckoutSession, evtID, plan string, amount int64, method string) {
+		go func() {
+			sub, dup, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
+				EventID: evtID, CheckoutID: chk.CheckoutID, AccountID: account,
+				PlanCode: plan, Currency: "IDR", AmountMinor: amount, PaymentMethod: method,
+				EventType: EventPaymentSucceeded,
+			}))
+			results <- result{plan: sub.PlanCode, dup: dup, err: err}
+		}()
+	}
+	launch(svcA, chkAnnual, "evt-activate-annual", PlanGalaxyPremiumAnnual, 790000, "QRIS")
+	launch(svcB, chkMonthly, "evt-activate-monthly", PlanGalaxyPremiumMonthly, 99000, "VIRTUAL_ACCOUNT")
+
+	successes, conflicts := 0, 0
+	for i := 0; i < 2; i++ {
+		res := <-results
+		switch {
+		case res.err == nil:
+			successes++
+		case errors.Is(res.err, ErrPaidPeriodActive):
+			conflicts++
+		default:
+			t.Fatalf("unexpected concurrent activation error: %v", res.err)
+		}
+	}
+	if successes != 1 || conflicts != 1 {
+		t.Fatalf("expected exactly one activation and one conflict, got successes=%d conflicts=%d", successes, conflicts)
+	}
+
+	var invoiceCount int
+	var planCode, status string
+	var periodEnd time.Time
+	if err := pool.QueryRow(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM billing_invoices WHERE account_id = $1),
+			plan_code, status, current_period_end
+		FROM billing_subscriptions WHERE account_id = $1
+	`, account).Scan(&invoiceCount, &planCode, &status, &periodEnd); err != nil {
+		t.Fatal(err)
+	}
+	if invoiceCount != 1 || status != StatusActive {
+		t.Fatalf("expected one active subscription invoice, got invoices=%d status=%q plan=%q", invoiceCount, status, planCode)
+	}
+	switch planCode {
+	case PlanGalaxyPremiumAnnual:
+		if !periodEnd.Equal(now.AddDate(1, 0, 0)) {
+			t.Fatalf("annual winner period end overwritten: %v", periodEnd)
+		}
+	case PlanGalaxyPremiumMonthly:
+		if !periodEnd.Equal(now.AddDate(0, 1, 0)) {
+			t.Fatalf("monthly winner period end overwritten: %v", periodEnd)
+		}
+	default:
+		t.Fatalf("unexpected winning plan %q", planCode)
+	}
+}

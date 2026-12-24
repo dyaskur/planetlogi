@@ -154,10 +154,15 @@ func TestWebhookSignatureVerificationAndSkew(t *testing.T) {
 	if err := VerifyWebhookSignature("midtrans", "sec", now, fmt.Sprintf("%d", ts), goodSig, append([]byte(" "), body...)); !errors.Is(err, ErrInvalidWebhookSignature) {
 		t.Fatalf("expected ErrInvalidWebhookSignature for tampered body, got %v", err)
 	}
-	// Stripe rotated signatures (multiple v1 values) accepted when one matches.
-	rotated := fmt.Sprintf("t=%d,v1=%s,v1=%s", ts, "deadbeef", SignWebhookPayload("whsec", ts, body))
-	if err := VerifyWebhookSignature("stripe", "whsec", now, "", rotated, body); err != nil {
-		t.Fatalf("expected rotated Stripe signature to verify, got %v", err)
+	// Multiple v1 candidates in one header are accepted when one matches the configured secret.
+	// Multi-secret key rotation is not implemented: a signature made only with another key fails.
+	multipleV1 := fmt.Sprintf("t=%d,v1=%s,v1=%s", ts, "deadbeef", SignWebhookPayload("whsec", ts, body))
+	if err := VerifyWebhookSignature("stripe", "whsec", now, "", multipleV1, body); err != nil {
+		t.Fatalf("expected multiple Stripe v1 candidates to verify against configured secret, got %v", err)
+	}
+	otherKeyOnly := FormatStripeSignatureHeader("other-secret", ts, body)
+	if err := VerifyWebhookSignature("stripe", "whsec", now, "", otherKeyOnly, body); !errors.Is(err, ErrInvalidWebhookSignature) {
+		t.Fatalf("expected signature made with an unconfigured key to fail, got %v", err)
 	}
 }
 
@@ -217,5 +222,52 @@ func TestMemoryRenewalFailureAfterPeriodEndAndCancelExpiry(t *testing.T) {
 	}))
 	if err != nil || late.Status != StatusExpired || late.PlanCode != PlanFreeExplorer || late.GraceUntil != nil || late.Entitlements.AllFeaturesUnlocked {
 		t.Fatalf("expected late renewal failure to expire: err=%v sub=%+v", err, late)
+	}
+}
+
+func TestMemoryPaidPeriodProtectionAndRenewalRemainder(t *testing.T) {
+	now := time.Date(2026, 12, 24, 6, 0, 0, 0, time.UTC)
+	svc := NewService(true)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: "memory-period-secret"})
+
+	account := "parent-memory-period"
+	chk, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	active, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "memory-period-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-mem-period-start", CheckoutID: chk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumAnnual, Currency: "IDR", AmountMinor: 790000, PaymentMethod: "QRIS",
+		EventType: EventPaymentSucceeded,
+	}))
+	if err != nil || active.Status != StatusActive {
+		t.Fatalf("activate: err=%v sub=%+v", err, active)
+	}
+	initialEnd := active.CurrentPeriodEnd
+
+	now = now.Add(10 * 24 * time.Hour)
+	svc.SetClockForTest(func() time.Time { return now })
+	if _, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS"); !errors.Is(err, ErrPlanChangeUnsupported) {
+		t.Fatalf("expected ErrPlanChangeUnsupported in memory checkout, got %v", err)
+	}
+	renewalChk, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "memory-period-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-mem-period-overwrite", CheckoutID: renewalChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumAnnual, Currency: "IDR", AmountMinor: 790000, PaymentMethod: "QRIS",
+		EventType: EventPaymentSucceeded,
+	})); !errors.Is(err, ErrPaidPeriodActive) {
+		t.Fatalf("expected ErrPaidPeriodActive in memory, got %v", err)
+	}
+	renewed, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "memory-period-secret", now.Unix(), WebhookEvent{
+		EventID: "evt-mem-period-renew", CheckoutID: renewalChk.CheckoutID, AccountID: account,
+		PlanCode: PlanGalaxyPremiumAnnual, Currency: "IDR", AmountMinor: 790000, PaymentMethod: "QRIS",
+		EventType: EventRenewalSucceeded,
+	}))
+	if err != nil || !renewed.CurrentPeriodEnd.Equal(initialEnd.AddDate(1, 0, 0)) || len(renewed.Invoices) != 2 {
+		t.Fatalf("memory renewal failed to preserve period: err=%v sub=%+v", err, renewed)
 	}
 }

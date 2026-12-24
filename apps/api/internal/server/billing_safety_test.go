@@ -25,7 +25,11 @@ type openAPIDoc struct {
 	Paths map[string]map[string]struct {
 		OperationID string                     `json:"operationId"`
 		Security    []map[string][]string      `json:"security"`
-		Responses   map[string]json.RawMessage `json:"responses"`
+		Parameters  []struct {
+			Name string `json:"name"`
+			In   string `json:"in"`
+		} `json:"parameters"`
+		Responses map[string]json.RawMessage `json:"responses"`
 	} `json:"paths"`
 }
 
@@ -107,6 +111,23 @@ func TestBillingDemoEndpointsFailClosed(t *testing.T) {
 			t.Fatalf("live-openapi: missing security scheme %q", scheme)
 		}
 	}
+	hasHeaderParam := func(doc openAPIDoc, path, method, name string) bool {
+		for _, p := range doc.Paths[path][method].Parameters {
+			if p.Name == name && p.In == "header" {
+				return true
+			}
+		}
+		return false
+	}
+	for _, path := range []string{"/api/v1/privacy/export", "/api/v1/privacy/erasure"} {
+		method := "get"
+		if path == "/api/v1/privacy/erasure" {
+			method = "delete"
+		}
+		if !hasHeaderParam(liveDoc, path, method, "X-Parent-OTP") {
+			t.Fatalf("live-openapi: %s %s missing X-Parent-OTP header parameter", method, path)
+		}
+	}
 	for _, op := range []struct{ path, method string }{
 		{"/api/v1/billing/subscription", "get"},
 		{"/api/v1/billing/checkout", "post"},
@@ -139,6 +160,15 @@ func TestBillingDemoEndpointsFailClosed(t *testing.T) {
 		t.Fatalf("parse generated OpenAPI artifact: %v", err)
 	}
 	assertNo2xxAndRequires503(t, "generated-openapi", artifactDoc)
+	for _, path := range []string{"/api/v1/privacy/export", "/api/v1/privacy/erasure"} {
+		method := "get"
+		if path == "/api/v1/privacy/erasure" {
+			method = "delete"
+		}
+		if !hasHeaderParam(artifactDoc, path, method, "X-Parent-OTP") {
+			t.Fatalf("generated-openapi: %s %s missing X-Parent-OTP header parameter", method, path)
+		}
+	}
 	if artifactDoc.Paths["/api/v1/billing/plans"]["get"].Responses["200"] == nil {
 		t.Fatalf("generated-openapi: /api/v1/billing/plans must document 200")
 	}

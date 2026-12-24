@@ -10533,6 +10533,13 @@
               "default": "en",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-Parent-OTP",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

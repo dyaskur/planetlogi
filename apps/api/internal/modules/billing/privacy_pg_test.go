@@ -14,6 +14,7 @@ import (
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
 )
 
 func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
@@ -197,13 +198,43 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('crew', $1, '{"code":"123456789"}'::jsonb)`, "member:"+childB1); err != nil {
 		t.Fatal(err)
 	}
-	showcasePayload, _ := json.Marshal([]map[string]any{
-		{"studentId": childA1, "maskedName": "Pilot A1", "grade": 3, "starPoints": 50},
-		{"studentId": childB1, "maskedName": "Pilot B1", "grade": 3, "starPoints": 50},
-	})
-	if _, err := pool.Exec(ctx, `INSERT INTO shared_state (scope, key, payload) VALUES ('showcase', 'entries', $1::jsonb)`, showcasePayload); err != nil {
-		t.Fatal(err)
+	// Real persisted showcase entries created through the production SaveBuddy path.
+	customSvc := customization.NewServiceWithPG(pool, nil)
+	for _, entry := range []struct {
+		studentID string
+		name      string
+		masked    string
+	}{
+		{childA1, "PilotAOne", "Pilot A1"},
+		{childB1, "PilotBOne", "Pilot B1"},
+	} {
+		if _, err := customSvc.SaveBuddy(ctx, entry.studentID, entry.name, customization.AstroBuddyConfig{
+			Adjective: "Cosmic", BodyShape: "star", ColorHex: "#22D3EE",
+			HornsStyle: "halo", EyesStyle: "starry", MouthStyle: "smile",
+		}); err != nil {
+			t.Fatalf("SaveBuddy for showcase linkage: %v", err)
+		}
 	}
+	var showcaseRaw []byte
+	if err := pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='showcase' AND key='entries'`).Scan(&showcaseRaw); err != nil {
+		t.Fatalf("read persisted showcase: %v", err)
+	}
+	var persistedShowcase []map[string]any
+	if err := json.Unmarshal(showcaseRaw, &persistedShowcase); err != nil {
+		t.Fatalf("decode persisted showcase: %v", err)
+	}
+	foundA, foundB := false, false
+	for _, entry := range persistedShowcase {
+		if sid, _ := entry["studentId"].(string); sid == childA1 {
+			foundA = true
+		} else if sid == childB1 {
+			foundB = true
+		}
+	}
+	if !foundA || !foundB {
+		t.Fatalf("persisted showcase lacks durable studentId linkage: A=%t B=%t raw=%s", foundA, foundB, showcaseRaw)
+	}
+
 	schoolPayload, _ := json.Marshal(map[string]any{
 		"classes": map[string]any{
 			"cls-1": map[string]any{
@@ -237,7 +268,7 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.CreateCheckoutCtx(ctx, parentA, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "VIRTUAL_ACCOUNT"); err != nil {
+	if _, err := svc.CreateCheckoutCtx(ctx, parentA, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "VIRTUAL_ACCOUNT"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -272,25 +303,42 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	})
 
 	// 1. Authorization checks.
-	if _, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: childA1, Role: auth.RoleStudent}, parentA); !errors.Is(err, ErrParentGateRequired) {
+	if _, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: childA1, Role: auth.RoleStudent}, PrivacyExportRequest{TargetAccountID: parentA}); !errors.Is(err, ErrParentGateRequired) {
 		t.Fatalf("expected student export blocked, got %v", err)
 	}
-	if _, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: parentB, Role: auth.RoleTeacher}, parentB); !errors.Is(err, ErrParentGateRequired) {
+	if _, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: parentB, Role: auth.RoleTeacher}, PrivacyExportRequest{TargetAccountID: parentB}); !errors.Is(err, ErrParentGateRequired) {
 		t.Fatalf("expected teacher export blocked, got %v", err)
 	}
-	if _, err := svc.ExportPrivacyDataCtx(ctx, *parentBPrincipal, parentA); !errors.Is(err, ErrUnauthorizedPrivacyAction) {
+	if _, err := svc.ExportPrivacyDataCtx(ctx, *parentBPrincipal, PrivacyExportRequest{TargetAccountID: parentA}); !errors.Is(err, ErrUnauthorizedPrivacyAction) {
 		t.Fatalf("expected cross-parent export blocked, got %v", err)
 	}
 	if _, err := svc.EraseAccountDataCtx(ctx, *parentBPrincipal, ErasureRequest{TargetAccountID: parentA}); !errors.Is(err, ErrUnauthorizedPrivacyAction) {
 		t.Fatalf("expected cross-parent erasure blocked, got %v", err)
 	}
 
+	// OTP-disabled parent can export without an OTP code.
+	if _, err := svc.ExportPrivacyDataCtx(ctx, *parentBPrincipal, PrivacyExportRequest{}); err != nil {
+		t.Fatalf("otp-disabled parent export failed: %v", err)
+	}
+
+	// OTP-enabled parent must supply a valid OTP for export as well as erasure.
+	if _, err := svc.ExportPrivacyDataCtx(ctx, *parentAPrincipal, PrivacyExportRequest{}); !errors.Is(err, ErrOTPRequired) {
+		t.Fatalf("expected ErrOTPRequired for export without OTP, got %v", err)
+	}
+	if _, err := svc.ExportPrivacyDataCtx(ctx, *parentAPrincipal, PrivacyExportRequest{OTPCode: "000000"}); !errors.Is(err, ErrOTPRequired) {
+		t.Fatalf("expected ErrOTPRequired for export with wrong OTP, got %v", err)
+	}
+	exportOTP, err := authSvc.RequestParentOTP(ctx, *parentAPrincipal)
+	if err != nil {
+		t.Fatalf("RequestParentOTP for export: %v", err)
+	}
+
 	// 2. Export completeness, no password_hash, no Family B leakage.
-	bundle, err := svc.ExportPrivacyDataCtx(ctx, *parentAPrincipal, parentA)
+	bundle, err := svc.ExportPrivacyDataCtx(ctx, *parentAPrincipal, PrivacyExportRequest{OTPCode: exportOTP})
 	if err != nil {
 		t.Fatalf("ExportPrivacyDataCtx: %v", err)
 	}
-	if bundle.AccountID != parentA || len(bundle.Children) != 2 || bundle.InvoiceCount != 1 || bundle.StoreCounts["phase2_state"] != 1 || bundle.StoreCounts["currency_transactions"] != 1 || bundle.StoreCounts["shared_state"] != 4 {
+	if bundle.AccountID != parentA || len(bundle.Children) != 2 || bundle.InvoiceCount != 1 || bundle.StoreCounts["phase2_state"] != 2 || bundle.StoreCounts["currency_transactions"] != 1 || bundle.StoreCounts["shared_state"] != 4 {
 		t.Fatalf("unexpected export bundle counts: %+v", bundle.StoreCounts)
 	}
 	for learningKey, countKey := range map[string]string{
@@ -344,7 +392,11 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	if _, err := svc.GetPrivacyJob(ctx, *parentBPrincipal, bundle.JobID); !errors.Is(err, ErrPrivacyJobNotFound) {
 		t.Fatalf("foreign receipt: %v", err)
 	}
-	pending, err := svc.EnqueuePrivacyExport(ctx, *parentAPrincipal, parentA)
+	pendingOTP, err := authSvc.RequestParentOTP(ctx, *parentAPrincipal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending, err := svc.EnqueuePrivacyExport(ctx, *parentAPrincipal, PrivacyExportRequest{OTPCode: pendingOTP})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -455,7 +507,7 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE status = 'PAID' AND anonymized_at IS NOT NULL AND retention_until IS NOT NULL AND sandbox_url = '' AND external_ref IS NULL AND account_id LIKE 'ERASED:%'`).Scan(&chkPaidAnon)
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_invoices WHERE anonymized_at IS NOT NULL AND retention_until IS NOT NULL AND account_id LIKE 'ERASED:%'`).Scan(&invAnon)
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_webhook_events WHERE provider = 'MIDTRANS' AND event_id = 'evt-priv-a-paid' AND account_id LIKE 'ERASED:%' AND anonymized_at IS NOT NULL AND retention_until IS NOT NULL`).Scan(&whPreserved)
-	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM audit_logs WHERE actor_id = '00000000-0000-0000-0000-000000000000'::uuid AND entity_id LIKE 'ERASED:%' AND diff_json->>'redacted' = 'true'`).Scan(&auditRedacted)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM audit_logs WHERE actor_id = '00000000-0000-0000-0000-000000000000'::uuid AND entity_id LIKE 'ERASED:%' AND diff_json->>'redacted' = 'true' AND anonymized_at IS NOT NULL AND retention_until = created_at + INTERVAL '1 year'`).Scan(&auditRedacted)
 	var auditBPreserved, childBPreserved, attemptsBPreserved int
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM audit_logs WHERE actor_id = $1::uuid AND entity_id = $2 AND diff_json->>'note' = 'synthetic-secret'`, parentB, childB1).Scan(&auditBPreserved)
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM student_profiles WHERE id = $1::uuid AND parent_account_id = $2::uuid`, childB1, parentB).Scan(&childBPreserved)
@@ -466,11 +518,11 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	}
 
 	// Verify shared_state preserved Family B and removed Family A.
-	var crewRaw, showcaseRaw, schoolRaw []byte
+	var crewRaw, showcaseRawAfter, schoolRaw []byte
 	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='crew' AND key='code:123456789'`).Scan(&crewRaw)
-	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='showcase' AND key='entries'`).Scan(&showcaseRaw)
+	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='showcase' AND key='entries'`).Scan(&showcaseRawAfter)
 	_ = pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope='school_portal' AND key='state_v1'`).Scan(&schoolRaw)
-	for label, raw := range map[string][]byte{"crew": crewRaw, "showcase": showcaseRaw, "school_portal": schoolRaw} {
+	for label, raw := range map[string][]byte{"crew": crewRaw, "showcase": showcaseRawAfter, "school_portal": schoolRaw} {
 		s := string(raw)
 		if strings.Contains(s, childA1) || strings.Contains(s, "syn_child_a1") {
 			t.Fatalf("shared_state %s still contains erased child A1: %s", label, s)
@@ -478,6 +530,10 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 		if !strings.Contains(s, childB1) {
 			t.Fatalf("shared_state %s lost Family B child B1: %s", label, s)
 		}
+	}
+	var queueRemaining int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM privacy_job_queue`).Scan(&queueRemaining); err != nil || queueRemaining != 0 {
+		t.Fatalf("expected privacy job queue cleaned after terminal jobs, remaining=%d err=%v", queueRemaining, err)
 	}
 
 	// 6. Verify Redis invalidation: old Family A tokens rejected; Family B session still valid!

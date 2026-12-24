@@ -74,7 +74,9 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 			created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`, quotedSchema),
 		fmt.Sprintf(`CREATE TABLE %s.student_profiles (
-			id UUID PRIMARY KEY DEFAULT gen_random_uuid()
+			id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			masked_display_name TEXT NOT NULL DEFAULT 'Synthetic Pilot',
+			grade              SMALLINT NOT NULL DEFAULT 3
 		)`, quotedSchema),
 		fmt.Sprintf(`CREATE TABLE %s.student_wallets (
 			student_id         UUID PRIMARY KEY REFERENCES %s.student_profiles(id) ON DELETE CASCADE,
@@ -614,5 +616,94 @@ func TestDailyBadgesTiersAndRecoveryPersistAcrossRestartPG(t *testing.T) {
 	}
 	if gotBuddy := restarted.GetBuddy(ctx, studentID, "Nadia"); gotBuddy.FullName != "Cosmic Nadia" {
 		t.Fatalf("after restart buddy lost: %+v", gotBuddy)
+	}
+}
+
+func TestSaveBuddyPersistsShowcaseStudentLinkageAndHidesItPubliclyPG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	before := snapshotPublicShowcase(t, env.adminPool)
+	t.Cleanup(func() {
+		assertPublicShowcaseUnchanged(t, env.adminPool, before)
+	})
+	ctx := context.Background()
+	svc := NewServiceWithPG(env.pool, nil)
+	studentID := env.createStudent(t, 0)
+	if _, err := env.pool.Exec(ctx, `
+		UPDATE student_wallets SET total_sp = 77 WHERE student_id = $1::uuid
+	`, studentID); err != nil {
+		t.Fatalf("set synthetic SP: %v", err)
+	}
+	cfg := AstroBuddyConfig{
+		BodyShape: "star", ColorHex: "#22D3EE", HornsStyle: "halo",
+		EyesStyle: "starry", MouthStyle: "smile", Adjective: "Cosmic",
+	}
+	if _, err := svc.SaveBuddy(ctx, studentID, "Nadia", cfg); err != nil {
+		t.Fatalf("SaveBuddy: %v", err)
+	}
+	readRaw := func() []map[string]any {
+		t.Helper()
+		var raw []byte
+		if err := env.pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope = $1 AND key = $2`, showcaseScope, showcaseKey).Scan(&raw); err != nil {
+			t.Fatalf("read durable showcase: %v", err)
+		}
+		var entries []map[string]any
+		if err := json.Unmarshal(raw, &entries); err != nil {
+			t.Fatalf("decode durable showcase: %v", err)
+		}
+		return entries
+	}
+	findLinked := func(entries []map[string]any) map[string]any {
+		t.Helper()
+		matched := make([]map[string]any, 0)
+		for _, e := range entries {
+			if sid, _ := e["studentId"].(string); sid == studentID {
+				matched = append(matched, e)
+			}
+		}
+		if len(matched) != 1 {
+			t.Fatalf("expected exactly one linked showcase entry, got %d: %+v", len(matched), entries)
+		}
+		return matched[0]
+	}
+	entry := findLinked(readRaw())
+	if entry["maskedName"] != "Synthetic Pilot" || entry["grade"] != float64(3) || entry["starPoints"] != float64(77) {
+		t.Fatalf("unexpected persisted showcase entry: %+v", entry)
+	}
+
+	// Updating the buddy refreshes the same linked entry instead of duplicating it.
+	if _, err := env.pool.Exec(ctx, `UPDATE student_wallets SET total_sp = 88 WHERE student_id = $1::uuid`, studentID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SaveBuddy(ctx, studentID, "Nadia", AstroBuddyConfig{
+		BodyShape: "cube", ColorHex: "#FBBF24", HornsStyle: "antennae",
+		EyesStyle: "bright", MouthStyle: "grin", Adjective: "Orbit",
+	}); err != nil {
+		t.Fatalf("second SaveBuddy: %v", err)
+	}
+	entry = findLinked(readRaw())
+	if entry["starPoints"] != float64(88) {
+		t.Fatalf("refresh did not update linked entry: %+v", entry)
+	}
+
+	// Public showcase DTO must not expose studentId.
+	public := svc.GetShowcase(ctx, 3)
+	if len(public) != 1 || public[0].MaskedName != "Synthetic Pilot" || public[0].StarPoints != 88 {
+		t.Fatalf("unexpected public showcase: %+v", public)
+	}
+	publicJSON, err := json.Marshal(public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if json.Valid(publicJSON) && len(publicJSON) > 0 && string(publicJSON) != "" {
+		// encoding/json on the public struct cannot emit studentId.
+		var decoded []map[string]any
+		if err := json.Unmarshal(publicJSON, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range decoded {
+			if _, ok := e["studentId"]; ok {
+				t.Fatalf("public showcase leaked studentId: %s", publicJSON)
+			}
+		}
 	}
 }

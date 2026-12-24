@@ -137,8 +137,8 @@ func (s *Service) authorizeParentPrivacyAction(ctx context.Context, actor auth.P
 	return actor.ID, nil
 }
 
-func (s *Service) EnqueuePrivacyExport(ctx context.Context, actor auth.Principal, targetAccountID string) (PrivacyJob, error) {
-	accountID, err := s.authorizeParentPrivacyAction(ctx, actor, targetAccountID, false, "")
+func (s *Service) EnqueuePrivacyExport(ctx context.Context, actor auth.Principal, req PrivacyExportRequest) (PrivacyJob, error) {
+	accountID, err := s.authorizeParentPrivacyAction(ctx, actor, req.TargetAccountID, true, req.OTPCode)
 	if err != nil {
 		return PrivacyJob{}, err
 	}
@@ -169,13 +169,23 @@ func (s *Service) createPrivacyJob(ctx context.Context, jobType, accountID, role
 	if err != nil {
 		return PrivacyJob{}, err
 	}
-	if err := s.pool.QueryRow(ctx, `
-		INSERT INTO privacy_jobs (
-			job_type, account_id_hash, requested_by_role, status,
-			retention_policy, store_proofs, summary, requested_at, updated_at
-		) VALUES ($1,$2,$3,$4,$5::jsonb,'[]'::jsonb,'{}'::jsonb,$6,$6)
-		RETURNING id::text
-	`, job.JobType, job.AccountIDHash, job.RequestedByRole, job.Status, policyJSON, now).Scan(&job.ID); err != nil {
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO privacy_jobs (
+				job_type, account_id_hash, requested_by_role, status,
+				retention_policy, store_proofs, summary, requested_at, updated_at
+			) VALUES ($1,$2,$3,$4,$5::jsonb,'[]'::jsonb,'{}'::jsonb,$6,$6)
+			RETURNING id::text
+		`, job.JobType, job.AccountIDHash, job.RequestedByRole, job.Status, policyJSON, now).Scan(&job.ID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `
+			INSERT INTO privacy_job_queue (
+				job_id, job_type, account_id, available_at, created_at, updated_at
+			) VALUES ($1::uuid,$2,$3,$4,$4,$4)
+		`, job.ID, job.JobType, accountID, now)
+		return err
+	}); err != nil {
 		return PrivacyJob{}, err
 	}
 	return job, nil
@@ -231,6 +241,122 @@ func (s *Service) WaitAsyncJobs() {
 	s.asyncWG.Wait()
 }
 
+// ClaimNextPrivacyJob leases the oldest claimable durable privacy job under
+// SKIP LOCKED. Jobs whose lease expired after a crash become claimable again.
+func (s *Service) ClaimNextPrivacyJob(ctx context.Context, workerID string, leaseDuration time.Duration) (ClaimedPrivacyJob, error) {
+	if s.pool == nil {
+		return ClaimedPrivacyJob{}, ErrPrivacyStoreUnavailable
+	}
+	workerID = strings.TrimSpace(workerID)
+	if workerID == "" {
+		workerID = "privacy-worker"
+	}
+	if leaseDuration <= 0 {
+		leaseDuration = PrivacyJobLeaseDuration
+	}
+	now := s.now()
+	leaseUntil := now.Add(leaseDuration)
+	var claim ClaimedPrivacyJob
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var accountHash, requestedByRole string
+		err := tx.QueryRow(ctx, `
+			SELECT q.job_id::text, q.job_type, q.account_id, q.attempts,
+			       j.account_id_hash, j.requested_by_role
+			FROM privacy_job_queue q
+			JOIN privacy_jobs j ON j.id = q.job_id
+			WHERE j.status IN ('PENDING', 'RUNNING')
+			  AND q.available_at <= $1
+			  AND (q.lease_until IS NULL OR q.lease_until <= $1)
+			ORDER BY q.created_at, q.job_id
+			LIMIT 1
+			FOR UPDATE OF q SKIP LOCKED
+		`, now).Scan(&claim.JobID, &claim.JobType, &claim.AccountID, &claim.Attempts, &accountHash, &requestedByRole)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoPrivacyJobAvailable
+		}
+		if err != nil {
+			return err
+		}
+		if requestedByRole != string(auth.RoleParent) || hashAccountID(claim.AccountID) != accountHash {
+			return ErrPrivacyVerification
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE privacy_job_queue
+			SET attempts = attempts + 1, lease_owner = $2, lease_until = $3, updated_at = $4
+			WHERE job_id = $1::uuid
+		`, claim.JobID, workerID, leaseUntil, now); err != nil {
+			return err
+		}
+		claim.Attempts++
+		tag, err := tx.Exec(ctx, `
+			UPDATE privacy_jobs
+			SET status = 'RUNNING', started_at = COALESCE(started_at, $2), updated_at = $2
+			WHERE id = $1::uuid AND status IN ('PENDING', 'RUNNING')
+		`, claim.JobID, now)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrNoPrivacyJobAvailable
+		}
+		return nil
+	})
+	if err != nil {
+		return ClaimedPrivacyJob{}, err
+	}
+	return claim, nil
+}
+
+// ProcessClaimedPrivacyJob executes an already-leased job. Completion/failure
+// removes its queue row so the temporary raw account linkage is not retained.
+func (s *Service) ProcessClaimedPrivacyJob(ctx context.Context, claim ClaimedPrivacyJob) error {
+	if s.pool == nil {
+		return ErrPrivacyStoreUnavailable
+	}
+	var accountHash, status string
+	err := s.pool.QueryRow(ctx, `
+		SELECT account_id_hash, status FROM privacy_jobs WHERE id = $1::uuid
+	`, claim.JobID).Scan(&accountHash, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrPrivacyJobNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if status != PrivacyJobRunning || accountHash != hashAccountID(claim.AccountID) {
+		return ErrPrivacyJobNotFound
+	}
+	switch claim.JobType {
+	case PrivacyJobErasure:
+		_, err = s.executePrivacyErasureJob(ctx, claim.JobID, claim.AccountID)
+		return err
+	case PrivacyJobExport:
+		_, err = s.executePrivacyExportJob(ctx, claim.JobID, claim.AccountID)
+		return err
+	default:
+		return ErrPrivacyJobNotFound
+	}
+}
+
+// RunPrivacyJobsOnce processes all currently claimable durable privacy jobs.
+func (s *Service) RunPrivacyJobsOnce(ctx context.Context, workerID string, leaseDuration time.Duration) (int, error) {
+	processed := 0
+	for processed < 100 {
+		claim, err := s.ClaimNextPrivacyJob(ctx, workerID, leaseDuration)
+		if errors.Is(err, ErrNoPrivacyJobAvailable) {
+			return processed, nil
+		}
+		if err != nil {
+			return processed, err
+		}
+		if err := s.ProcessClaimedPrivacyJob(ctx, claim); err != nil {
+			return processed, err
+		}
+		processed++
+	}
+	return processed, nil
+}
+
 func (s *Service) markPrivacyJobRunning(ctx context.Context, jobID, accountID, kind string, now time.Time) error {
 	if s.pool == nil {
 		return ErrPrivacyStoreUnavailable
@@ -265,10 +391,14 @@ func markPrivacyJobCompleted(ctx context.Context, db interface {
 		SET status = $2, store_proofs = $3::jsonb, summary = $4::jsonb,
 		    error_message = NULL, completed_at = $5, updated_at = $5
 		WHERE id = $1::uuid AND status='RUNNING'
- `, jobID, PrivacyJobCompleted, proofsRaw, summaryRaw, now)
+	`, jobID, PrivacyJobCompleted, proofsRaw, summaryRaw, now)
 	if err == nil && tag.RowsAffected() != 1 {
 		return ErrPrivacyJobNotFound
 	}
+	if err != nil {
+		return err
+	}
+	_, err = db.Exec(ctx, `DELETE FROM privacy_job_queue WHERE job_id = $1::uuid`, jobID)
 	return err
 }
 
@@ -277,17 +407,26 @@ func (s *Service) markPrivacyJobFailed(ctx context.Context, jobID string, errMsg
 	defer cancel()
 	errMsg = "privacy processing failed"
 	proofsRaw, _ := json.Marshal(proofs)
-	_, _ = s.pool.Exec(ctx, `
-		UPDATE privacy_jobs
-		SET status = $2, error_message = $3, store_proofs = $4::jsonb, updated_at = $5
-		WHERE id = $1::uuid AND status='RUNNING'
- `, jobID, PrivacyJobFailed, errMsg, proofsRaw, now)
+	_ = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			UPDATE privacy_jobs
+			SET status = $2, error_message = $3, store_proofs = $4::jsonb, updated_at = $5
+			WHERE id = $1::uuid AND status='RUNNING'
+		`, jobID, PrivacyJobFailed, errMsg, proofsRaw, now); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM privacy_job_queue WHERE job_id = $1::uuid`, jobID); err != nil {
+			return err
+		}
+		return nil
+	})
 }
 
-// ExportPrivacyDataCtx authorizes a parent and produces a full cross-store export
-// bundle tracked durably in privacy_jobs. Password hashes are strictly excluded.
-func (s *Service) ExportPrivacyDataCtx(ctx context.Context, actor auth.Principal, targetAccountID string) (PrivacyExportBundle, error) {
-	job, err := s.EnqueuePrivacyExport(ctx, actor, targetAccountID)
+// ExportPrivacyDataCtx authorizes a parent (including Parent OTP when enabled) and
+// produces a full cross-store export bundle tracked durably in privacy_jobs.
+// Password hashes are strictly excluded.
+func (s *Service) ExportPrivacyDataCtx(ctx context.Context, actor auth.Principal, req PrivacyExportRequest) (PrivacyExportBundle, error) {
+	job, err := s.EnqueuePrivacyExport(ctx, actor, req)
 	if err != nil {
 		return PrivacyExportBundle{}, err
 	}
@@ -299,6 +438,11 @@ func (s *Service) ProcessPrivacyExportJob(ctx context.Context, jobID, accountID 
 	if err := s.markPrivacyJobRunning(ctx, jobID, accountID, PrivacyJobExport, now); err != nil {
 		return PrivacyExportBundle{}, err
 	}
+	return s.executePrivacyExportJob(ctx, jobID, accountID)
+}
+
+func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID string) (PrivacyExportBundle, error) {
+	now := s.now()
 	var bundle PrivacyExportBundle
 	bundle.JobID = jobID
 	bundle.AccountID = accountID
@@ -558,7 +702,7 @@ func (s *Service) ProcessPrivacyExportJob(ctx context.Context, jobID, accountID 
 		// Audit logs tied to parent or children
 		entityIDs := append([]string{accountID}, childIDs...)
 		auditRows, err := queryRowsAsMaps(ctx, tx, `
-			SELECT id::text, actor_role, action, entity_type, CASE WHEN entity_id=ANY($2::text[]) THEN entity_id END AS entity_id, created_at
+			SELECT id::text, actor_role, action, entity_type, CASE WHEN entity_id=ANY($2::text[]) THEN entity_id END AS entity_id, created_at, anonymized_at, retention_until
 			FROM audit_logs
 			WHERE actor_id::text = ANY($2::text[]) OR entity_id = ANY($2::text[]) OR actor_id=$1::uuid
 			ORDER BY created_at DESC
@@ -574,14 +718,18 @@ func (s *Service) ProcessPrivacyExportJob(ctx context.Context, jobID, accountID 
 		s.markPrivacyJobFailed(ctx, jobID, err.Error(), nil, s.now())
 		return PrivacyExportBundle{}, err
 	}
-	if err := markPrivacyJobCompleted(ctx, s.pool, jobID, nil, map[string]any{"storeCounts": bundle.StoreCounts}, s.now()); err != nil {
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		return markPrivacyJobCompleted(ctx, tx, jobID, nil, map[string]any{"storeCounts": bundle.StoreCounts}, s.now())
+	}); err != nil {
 		return PrivacyExportBundle{}, err
 	}
 	return bundle, nil
 }
 
-// StartAsyncPrivacyErasure authorizes a parent, persists a PENDING privacy job,
-// and executes cross-store erasure asynchronously.
+// StartAsyncPrivacyErasure authorizes a parent, persists a PENDING privacy job
+// and durable queue row, and attempts prompt processing via the same leased
+// queue used by the worker. If the process crashes, the worker/reclaim loop
+// resumes once the lease expires.
 func (s *Service) StartAsyncPrivacyErasure(ctx context.Context, actor auth.Principal, req ErasureRequest) (PrivacyJob, error) {
 	job, err := s.EnqueuePrivacyErasure(ctx, actor, req)
 	if err != nil {
@@ -592,7 +740,7 @@ func (s *Service) StartAsyncPrivacyErasure(ctx context.Context, actor auth.Princ
 		defer s.asyncWG.Done()
 		bgCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
-		_, _ = s.ProcessPrivacyErasureJob(bgCtx, job.ID, actor.ID)
+		_, _ = s.RunPrivacyJobsOnce(bgCtx, "async-"+job.ID, PrivacyJobLeaseDuration)
 	}()
 	return job, nil
 }
@@ -612,6 +760,11 @@ func (s *Service) ProcessPrivacyErasureJob(ctx context.Context, jobID, accountID
 	if err := s.markPrivacyJobRunning(ctx, jobID, accountID, PrivacyJobErasure, now); err != nil {
 		return ErasureReceipt{}, err
 	}
+	return s.executePrivacyErasureJob(ctx, jobID, accountID)
+}
+
+func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID string) (ErasureReceipt, error) {
+	now := s.now()
 	if s.rdb == nil || s.rdb.Ping(ctx).Err() != nil {
 		s.markPrivacyJobFailed(ctx, jobID, ErrCacheInvalidationFailed.Error(), nil, now)
 		return ErasureReceipt{}, ErrCacheInvalidationFailed
@@ -792,14 +945,16 @@ func (s *Service) ProcessPrivacyErasureJob(ctx context.Context, jobID, accountID
 			return err
 		}
 
-		// 7. Audit logs (anonymized & redacted for security trail)
+		// 7. Audit logs (anonymized, redacted, and retention-timestamped for security trail)
 		auditTag, err := tx.Exec(ctx, `
 			UPDATE audit_logs
 			SET actor_id = $2::uuid,
 			    entity_id = $3,
-			    diff_json = jsonb_build_object('redacted', true, 'erasureJobId', $4::text)
-			WHERE actor_id = $1::uuid OR actor_id::text=ANY($5::text[]) OR entity_id = ANY($5::text[])
-		`, accountID, nilUUID, tombstone, jobID, subjectIDs)
+			    diff_json = jsonb_build_object('redacted', true, 'erasureJobId', $4::text),
+			    anonymized_at = $5,
+			    retention_until = created_at + INTERVAL '1 year'
+			WHERE actor_id = $1::uuid OR actor_id::text=ANY($6::text[]) OR entity_id = ANY($6::text[])
+		`, accountID, nilUUID, tombstone, jobID, now, subjectIDs)
 		if err != nil {
 			return err
 		}

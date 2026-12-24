@@ -191,6 +191,27 @@ func (s *Service) normalizeExpiredState(now time.Time, st *subState) bool {
 	return false
 }
 
+func paidPeriodActive(now time.Time, st *subState) bool {
+	if st == nil || st.planCode == "" || st.planCode == PlanFreeExplorer {
+		return false
+	}
+	switch st.status {
+	case StatusActive, StatusCancelled:
+		return now.Before(st.currentPeriodEnd)
+	case StatusGracePeriod:
+		return st.graceUntil != nil && now.Before(*st.graceUntil)
+	default:
+		return false
+	}
+}
+
+func validateCheckoutPlanChange(now time.Time, planCode string, st *subState) error {
+	if paidPeriodActive(now, st) && planCode != st.planCode {
+		return ErrPlanChangeUnsupported
+	}
+	return nil
+}
+
 func computeEntitlements(billingEnabled bool, now time.Time, st *subState) Entitlements {
 	planCode := PlanFreeExplorer
 	if st != nil && st.planCode != "" {
@@ -445,21 +466,55 @@ func (s *Service) CreateCheckoutWithProviderCtx(ctx context.Context, accountID, 
 	}
 
 	if s.pool != nil {
-		if _, err := s.pool.Exec(ctx, `
-			INSERT INTO billing_checkout_transactions (
-				checkout_id, account_id, plan_code, provider, payment_method,
-				currency, amount_minor, amount_display, status, sandbox_url,
-				expires_at, created_at, updated_at
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12)
-		`, rec.checkoutID, rec.accountID, rec.planCode, rec.provider, rec.paymentMethod,
-			rec.currency, rec.amountMinor, rec.amountDisplay, rec.status, rec.sandboxURL,
-			rec.expiresAt, rec.createdAt); err != nil {
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, accountID); err != nil {
+				return err
+			}
+			var st subState
+			err := tx.QueryRow(ctx, `
+				SELECT plan_code, status, provider, auto_renew, cancel_at_period_end,
+				       current_period_start, current_period_end, grace_until, cancelled_at, last_event_at
+				FROM billing_subscriptions
+				WHERE account_id = $1
+				FOR UPDATE
+			`, accountID).Scan(
+				&st.planCode, &st.status, &st.provider, &st.autoRenew, &st.cancelAtPeriodEnd,
+				&st.currentPeriodStart, &st.currentPeriodEnd, &st.graceUntil, &st.cancelledAt, &st.lastEventAt,
+			)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if err == nil {
+				s.normalizeExpiredState(now, &st)
+				if err := validateCheckoutPlanChange(now, planCode, &st); err != nil {
+					return err
+				}
+			}
+			_, err = tx.Exec(ctx, `
+				INSERT INTO billing_checkout_transactions (
+					checkout_id, account_id, plan_code, provider, payment_method,
+					currency, amount_minor, amount_display, status, sandbox_url,
+					expires_at, created_at, updated_at
+				) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12)
+			`, rec.checkoutID, rec.accountID, rec.planCode, rec.provider, rec.paymentMethod,
+				rec.currency, rec.amountMinor, rec.amountDisplay, rec.status, rec.sandboxURL,
+				rec.expiresAt, rec.createdAt)
+			return err
+		})
+		if err != nil {
 			return CheckoutSession{}, err
 		}
 	} else {
 		s.mu.Lock()
+		defer s.mu.Unlock()
+		if st := s.subs[accountID]; st != nil {
+			stCopy := *st
+			s.normalizeExpiredState(now, &stCopy)
+			if err := validateCheckoutPlanChange(now, planCode, &stCopy); err != nil {
+				return CheckoutSession{}, err
+			}
+		}
 		s.checkouts[cid] = rec
-		s.mu.Unlock()
 	}
 
 	return CheckoutSession{
@@ -590,6 +645,9 @@ func (s *Service) handleWebhookPG(ctx context.Context, provider string, evt Webh
 }
 
 func (s *Service) applyWebhookEventTx(ctx context.Context, tx pgx.Tx, provider string, evt WebhookEvent, now time.Time) (string, error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, evt.AccountID); err != nil {
+		return "", err
+	}
 	switch evt.EventType {
 	case EventPaymentSucceeded, EventPaymentFailed:
 		if evt.CheckoutID == "" {
@@ -611,6 +669,16 @@ func (s *Service) applyWebhookEventTx(ctx context.Context, tx pgx.Tx, provider s
 				return "", err
 			}
 			return "PAYMENT_FAILED", nil
+		}
+		existingSt, err := lockSubscriptionTx(ctx, tx, chk.accountID)
+		if err != nil && !errors.Is(err, ErrSubscriptionNotFound) {
+			return "", err
+		}
+		if existingSt != nil {
+			s.normalizeExpiredState(now, existingSt)
+			if paidPeriodActive(now, existingSt) {
+				return "", ErrPaidPeriodActive
+			}
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE billing_checkout_transactions
@@ -945,6 +1013,12 @@ func (s *Service) handleWebhookMemory(provider string, evt WebhookEvent, digest 
 			chk.externalRef = evt.ExternalRef
 			outcome = "PAYMENT_FAILED"
 		} else {
+			if existingSt := s.subs[chk.accountID]; existingSt != nil {
+				s.normalizeExpiredState(now, existingSt)
+				if paidPeriodActive(now, existingSt) {
+					return SubscriptionView{}, false, ErrPaidPeriodActive
+				}
+			}
 			chk.status = CheckoutPaid
 			paidAt := now
 			chk.paidAt = &paidAt

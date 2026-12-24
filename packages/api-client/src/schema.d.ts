@@ -6181,6 +6181,7 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
+                "X-Parent-OTP"?: string;
             };
             path?: never;
             cookie?: {

@@ -40,8 +40,9 @@ const (
 	EventSubscriptionCancelled = "SUBSCRIPTION_CANCELLED"
 	EventSubscriptionExpired   = "SUBSCRIPTION_EXPIRED"
 
-	GracePeriodDuration = 7 * 24 * time.Hour
-	CheckoutTTL         = 24 * time.Hour
+	GracePeriodDuration     = 7 * 24 * time.Hour
+	CheckoutTTL             = 24 * time.Hour
+	PrivacyJobLeaseDuration = 2 * time.Minute
 
 	PrivacyJobExport    = "EXPORT"
 	PrivacyJobErasure   = "ERASURE"
@@ -70,12 +71,15 @@ var (
 	ErrWebhookReplayConflict      = errors.New("webhook eventId was already processed with a different payload")
 	ErrSubscriptionNotFound       = errors.New("subscription not found")
 	ErrSubscriptionNotRenewable   = errors.New("subscription cannot be renewed in its current state")
+	ErrPaidPeriodActive           = errors.New("account already has an active paid period")
+	ErrPlanChangeUnsupported      = errors.New("plan changes during an active paid period are not supported")
 	ErrUnauthorizedPrivacyAction  = errors.New("not authorized to access another account's privacy records")
 	ErrAccountNotFound            = errors.New("account not found")
-	ErrOTPRequired                = errors.New("valid parent OTP code is required for erasure")
+	ErrOTPRequired                = errors.New("valid parent OTP code is required for privacy export or erasure")
 	ErrPrivacyStoreUnavailable    = errors.New("privacy store unavailable")
 	ErrPrivacyVerification        = errors.New("privacy verification failed")
 	ErrPrivacyJobNotFound         = errors.New("privacy job not found")
+	ErrNoPrivacyJobAvailable      = errors.New("no privacy job available")
 	ErrCacheInvalidationFailed    = errors.New("session or cache invalidation failed")
 )
 
@@ -189,9 +193,21 @@ type PrivacyJob struct {
 	CompletedAt     *time.Time               `json:"completedAt,omitempty"`
 }
 
+type PrivacyExportRequest struct {
+	TargetAccountID string `json:"targetAccountId,omitempty"`
+	OTPCode         string `json:"otpCode,omitempty"`
+}
+
 type ErasureRequest struct {
 	TargetAccountID string `json:"targetAccountId,omitempty"`
 	OTPCode         string `json:"otpCode,omitempty"`
+}
+
+type ClaimedPrivacyJob struct {
+	JobID     string
+	JobType   string
+	AccountID string
+	Attempts  int
 }
 
 type PrivacyExportBundle struct {

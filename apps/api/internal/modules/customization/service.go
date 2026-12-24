@@ -12,6 +12,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/mathengine"
@@ -47,6 +48,14 @@ type ShowcaseEntry struct {
 	Grade      int              `json:"grade"`
 	StarPoints int64            `json:"starPoints"`
 	Buddy      AstroBuddyConfig `json:"buddy"`
+}
+
+// persistedShowcaseEntry carries the durable student linkage in shared_state
+// while remaining hidden from public API responses (GetShowcase returns the
+// public ShowcaseEntry shape without studentId).
+type persistedShowcaseEntry struct {
+	ShowcaseEntry
+	StudentID string `json:"studentId,omitempty"`
 }
 
 type DailyBadgeCard struct {
@@ -234,10 +243,78 @@ func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cf
 		}); err != nil {
 			return AstroBuddyConfig{}, err
 		}
+		if err := s.linkShowcaseEntry(ctx, studentID, firstName, cfg); err != nil {
+			return AstroBuddyConfig{}, err
+		}
 		return cfg, nil
 	}
 	s.buddies[studentID] = cfg
 	return cfg, nil
+}
+
+func (s *Service) linkShowcaseEntry(ctx context.Context, studentID, firstName string, cfg AstroBuddyConfig) error {
+	if s.store == nil || s.pool == nil {
+		return nil
+	}
+	var maskedName string
+	var grade int
+	if err := s.pool.QueryRow(ctx, `
+		SELECT masked_display_name, grade FROM student_profiles WHERE id = $1::uuid
+	`, studentID).Scan(&maskedName, &grade); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	var starPoints int64
+	if err := s.pool.QueryRow(ctx, `
+		SELECT COALESCE((SELECT total_sp FROM student_wallets WHERE student_id = $1::uuid), 0)
+	`, studentID).Scan(&starPoints); err != nil {
+		return err
+	}
+	maskedName = strings.TrimSpace(maskedName)
+	if maskedName == "" {
+		maskedName = strings.TrimSpace(firstName)
+		if maskedName == "" {
+			maskedName = "Pilot"
+		}
+	}
+	return s.store.SaveSharedMerged(ctx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
+		var entries []persistedShowcaseEntry
+		if len(current) > 0 && json.Unmarshal(current, &entries) == nil {
+			// Keep the persisted list, including an intentionally empty showcase.
+		} else {
+			entries = make([]persistedShowcaseEntry, 0, len(s.showcase))
+			for _, e := range s.showcase {
+				entries = append(entries, persistedShowcaseEntry{ShowcaseEntry: e})
+			}
+		}
+		updated := false
+		for i := range entries {
+			if entries[i].StudentID == studentID {
+				entries[i].ShowcaseEntry = ShowcaseEntry{
+					MaskedName: maskedName,
+					Grade:      grade,
+					StarPoints: starPoints,
+					Buddy:      cfg,
+				}
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			entries = append(entries, persistedShowcaseEntry{
+				ShowcaseEntry: ShowcaseEntry{
+					MaskedName: maskedName,
+					Grade:      grade,
+					StarPoints: starPoints,
+					Buddy:      cfg,
+				},
+				StudentID: studentID,
+			})
+		}
+		return entries, nil
+	})
 }
 
 // showcaseScope stores the Galaxy Showcase entry list in the shared
@@ -257,27 +334,36 @@ const (
 func (s *Service) GetShowcase(ctx context.Context, grade int) []ShowcaseEntry {
 	entries := s.showcase
 	if s.store != nil {
-		var durable []ShowcaseEntry
+		var durable []persistedShowcaseEntry
 		found, err := s.store.LoadShared(ctx, showcaseScope, showcaseKey, &durable)
 		if err == nil && found {
-			entries = durable
+			entries = make([]ShowcaseEntry, 0, len(durable))
+			for _, p := range durable {
+				entries = append(entries, p.ShowcaseEntry)
+			}
 		} else if err == nil {
 			// Seed missing showcase atomically under row lock so concurrent readers
 			// or writers cannot clobber each other's showcase entries (#15).
-			var seeded []ShowcaseEntry
+			var seeded []persistedShowcaseEntry
 			hasSeeded := false
 			if mergeErr := s.store.SaveSharedMerged(ctx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
-				var existing []ShowcaseEntry
+				var existing []persistedShowcaseEntry
 				if len(current) > 0 && json.Unmarshal(current, &existing) == nil {
 					seeded = existing
 					hasSeeded = true
 					return existing, nil
 				}
-				seeded = append([]ShowcaseEntry(nil), s.showcase...)
+				seeded = make([]persistedShowcaseEntry, 0, len(s.showcase))
+				for _, e := range s.showcase {
+					seeded = append(seeded, persistedShowcaseEntry{ShowcaseEntry: e})
+				}
 				hasSeeded = true
 				return seeded, nil
 			}); mergeErr == nil && hasSeeded {
-				entries = seeded
+				entries = make([]ShowcaseEntry, 0, len(seeded))
+				for _, p := range seeded {
+					entries = append(entries, p.ShowcaseEntry)
+				}
 			}
 		}
 	}
