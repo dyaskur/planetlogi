@@ -110,3 +110,35 @@ When generating a student's 10-question Daily Orbit set:
 - Displayed transparently on the student's Profile screen (e.g., *"Scheduled promotion to Grade 2 on 1 Jul 2027"*).
 - Scheduled idempotent cron job promotes `Grade 1 → Grade 2 → ... → Grade 6` (and marks `Grade 6 → Graduated/Archive` while retaining read/review access), while preserving all historical SP, AC, XP, Badges, Stories, and Proficiency reports across past grades.
 - Parents or School Admins can manually override a student's grade at any time in Profile Settings / Teacher Portal.
+
+---
+
+## 6. Bilingual Content CMS Persistence, Validation, Editorial Governance & TTS Status
+
+### 6.1 Durable PostgreSQL Storage & Append-Only Audit Trail
+CMS authoring data is persisted in normalized relational PostgreSQL tables added by additive migration `apps/api/db/migrations/202612230301_admin_cms_durable.sql`:
+- **`cms_questions`**: Stores authored bilingual questions (`stem_en`, `stem_id`, `hint_en`, `hint_id`, `solution_step_en`, `solution_step_id`, `correct_answer`), `author_id` / `author_role`, deterministic SHA-256 `content_hash`, serialized `validation_json` and `review_json`, publication metadata (`published_by`, `published_at`), and workflow status (`DRAFT` | `REVIEW` | `PUBLISHED`).
+- **`cms_feedback_tickets`**: Stores student/editorial feedback items (`OPEN` | `IN_REVIEW` | `RESOLVED`) along with optional `resolution_note`, `updated_by`, and timestamps.
+- **`cms_audit_logs`**: Append-only, monotonically sequenced (`seq BIGSERIAL`) audit history recording `INIT`, `MIGRATE_LEGACY_STATE`, `SAVE_QUESTION`, `SUBMIT_FOR_REVIEW`, `REVIEW_APPROVED`, `REVIEW_SELF_OVERRIDE_APPROVED`, `REVIEW_CHANGES_REQUESTED`, `PUBLISH_QUESTION`, `CREATE_FEEDBACK`, and `TRIAGE_FEEDBACK`. Application code never executes `UPDATE` or `DELETE` against `cms_audit_logs`, and every CMS mutation commits atomically alongside its audit record inside the same PostgreSQL transaction.
+- On the first database operation against an empty CMS, `ensureSeeded` acquires a transaction-scoped advisory lock and either migrates any existing legacy `shared_state` (`admin_cms`/`state_v1`) snapshot **without fabricating human review approvals**, or seeds the starter bilingual example (`cms-q-1`) and sample feedback ticket (`fb-1`).
+
+### 6.2 Structural Validation vs. Human Editorial Review (No Self-Grading Claims)
+Automated validation in `apps/api/internal/modules/admincms/validation.go` **never** calls `mathengine.Grade` against a question's own answer and **never** claims semantic mathematical correctness or translation accuracy. Instead, quality assurance is split into two distinct layers:
+
+1. **Automated Structural Checks** (server-side on save, submit-review, review approval, and publish):
+   - **Blocking Errors (`ERROR`)**: `grade_range` (1–6), `difficulty_range` (1–5), `skill_code_format`, `bilingual_stems_present`, `bilingual_stems_distinct` (rejects untranslated copy-pasted EN/ID stems containing letters), `bilingual_hints_present`, `bilingual_solutions_present`, `answer_syntax` (dedicated rational parser supporting integers, `.`/`,` decimals without ambiguity, `a/b` fractions with `b ≠ 0`, and `w_a/b` mixed numbers — syntax only), and `no_placeholder_tokens` (`{{...}}`, `TODO`, `TBD`, `FIXME`, `LOREM`, `XXX`).
+   - **Non-Blocking Reviewer Signals (`WARNING`)**: `numeric_token_parity` (compares normalized numeric multisets extracted from EN and ID stems), `solution_references_answer`, `stem_length_balance` (>2.5× length ratio warning), and `skill_code_catalog` (flags skill codes absent from `mathengine.Registry()`).
+2. **Mandatory Human Editorial Review & Separation of Duties**:
+   - Workflow transitions strictly follow `DRAFT → submit-review (requires StructuralValid) → REVIEW → human review (APPROVED | CHANGES_REQUESTED) → publish`.
+   - Both review decisions require `expectedContentHash` from the inspected question. A mismatch under the row lock returns HTTP 409. Reopen the latest version and inspect it before retrying.
+   - Approval requires all **4 attestation checkboxes**: mathematical correctness independently solved, EN/ID wording and numbers verified, elementary grade appropriateness (1–6), and worked solution pedagogy verified.
+   - **Separation of Duties**: A `CONTENT_EDITOR` author cannot approve their own question (`403`). An `ADMIN` author may only self-approve with a documented reason (minimum 12 Unicode code points after trimming), which flags `selfApproved: true` and writes an immutable `REVIEW_SELF_OVERRIDE_APPROVED` audit entry.
+   - **Content-Hash Invalidation**: Editing any `REVIEW` or `PUBLISHED` question (or changing any authored field that alters `content_hash`) automatically resets status to `DRAFT`, invalidates prior approval (`invalidatedByEdit: true`), and blocks publishing until re-submitted and re-approved.
+   - Requesting changes (`CHANGES_REQUESTED`) requires non-empty review notes and returns the item to `DRAFT`.
+
+### 6.3 Honest TTS Capability, Fallback & Cache Status
+The `apps/api/internal/modules/tts/` module provides deterministic EN/ID math text verbalization (fractions, operators, decimals) and SHA-256 content-hash metadata caching:
+- **External Neural TTS Synthesis & Durable CDN Upload**: **Not configured** by default (passing a `cdnBaseURL` string alone does not enable live synthesis or uploads).
+- When no `AudioBackend` is wired, `POST /api/v1/tts/synthesize` returns `status: "FALLBACK_ONLY"`, `audioAvailable: false`, `audioUrl: ""`, `providerConfigured: false`, `cdnUploadConfigured: false`, `fallbackMode: "WEB_SPEECH_API"`, `storageScope: "PROCESS_MEMORY_VERBALIZATION_ONLY"`, and `Cache-Control: no-store`.
+- Clients fall back to the browser's built-in **Web Speech API** using the verbalized math text.
+- `GET /api/v1/tts/status` reports capabilities only. `GET /api/v1/tts/metrics` exposes live process-memory cache counters (`durableStorage: false`, resets on process restart, no audio files persisted) alongside honest capability flags. The Admin CMS **TTS Status & Preview** tab displays these runtime flags directly.

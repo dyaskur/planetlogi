@@ -680,6 +680,13 @@ func TestBillingActivePaidPeriodProtectionAndPlanChangePG(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE account_id = $1 AND plan_code = $2`, account, PlanGalaxyPremiumMonthly).Scan(&monthlyCheckouts); err != nil || monthlyCheckouts != 0 {
 		t.Fatalf("rejected plan change still created checkout: count=%d err=%v", monthlyCheckouts, err)
 	}
+	if _, err := svc.CreateCheckoutWithProviderCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "USD", "", "STRIPE_CARD"); !errors.Is(err, ErrPlanChangeUnsupported) {
+		t.Fatalf("expected ErrPlanChangeUnsupported for cross-provider switch during active paid period, got %v", err)
+	}
+	var stripeCheckouts int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM billing_checkout_transactions WHERE account_id = $1 AND provider = $2`, account, ProviderStripe).Scan(&stripeCheckouts); err != nil || stripeCheckouts != 0 {
+		t.Fatalf("rejected cross-provider switch still created checkout: count=%d err=%v", stripeCheckouts, err)
+	}
 
 	// Same-plan checkout remains available for renewal, but PAYMENT_SUCCEEDED cannot overwrite the active period.
 	renewalChk, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
@@ -715,6 +722,16 @@ func TestBillingActivePaidPeriodProtectionAndPlanChangePG(t *testing.T) {
 	// After expiry, a different plan can be purchased and activated.
 	now = renewed.CurrentPeriodEnd.Add(time.Minute)
 	svc.SetClockForTest(func() time.Time { return now })
+	if _, _, err := svc.VerifyAndHandleWebhook(ctx, signedInput("midtrans", secret, now.Unix(), WebhookEvent{
+		EventID: "evt-period-expire-wrong-plan", AccountID: account,
+		PlanCode: PlanGalaxyPremiumMonthly, EventType: EventSubscriptionExpired,
+	})); !errors.Is(err, ErrWebhookMismatch) {
+		t.Fatalf("expected ErrWebhookMismatch for SUBSCRIPTION_EXPIRED plan mismatch, got %v", err)
+	}
+	var storedPlan, storedStatus string
+	if err := pool.QueryRow(ctx, `SELECT plan_code, status FROM billing_subscriptions WHERE account_id = $1`, account).Scan(&storedPlan, &storedStatus); err != nil || storedPlan != PlanGalaxyPremiumAnnual || storedStatus != StatusActive {
+		t.Fatalf("mismatched expiry event mutated subscription row: plan=%q status=%q err=%v", storedPlan, storedStatus, err)
+	}
 	newChk, err := svc.CreateCheckoutCtx(ctx, account, "PARENT", PlanGalaxyPremiumMonthly, "IDR", "QRIS")
 	if err != nil {
 		t.Fatalf("checkout after expiry: %v", err)

@@ -43,6 +43,9 @@ const (
 	GracePeriodDuration     = 7 * 24 * time.Hour
 	CheckoutTTL             = 24 * time.Hour
 	PrivacyJobLeaseDuration = 2 * time.Minute
+	PrivacyJobMaxAttempts   = 5
+	privacyJobRetryBase     = 30 * time.Second
+	privacyJobRetryMax      = 10 * time.Minute
 
 	PrivacyJobExport    = "EXPORT"
 	PrivacyJobErasure   = "ERASURE"
@@ -80,6 +83,7 @@ var (
 	ErrPrivacyVerification        = errors.New("privacy verification failed")
 	ErrPrivacyJobNotFound         = errors.New("privacy job not found")
 	ErrNoPrivacyJobAvailable      = errors.New("no privacy job available")
+	ErrPrivacyLeaseLost           = errors.New("privacy job lease lost")
 	ErrCacheInvalidationFailed    = errors.New("session or cache invalidation failed")
 )
 
@@ -204,10 +208,11 @@ type ErasureRequest struct {
 }
 
 type ClaimedPrivacyJob struct {
-	JobID     string
-	JobType   string
-	AccountID string
-	Attempts  int
+	JobID      string
+	JobType    string
+	AccountID  string
+	LeaseOwner string
+	Attempts   int
 }
 
 type PrivacyExportBundle struct {

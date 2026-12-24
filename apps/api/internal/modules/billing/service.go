@@ -205,8 +205,8 @@ func paidPeriodActive(now time.Time, st *subState) bool {
 	}
 }
 
-func validateCheckoutPlanChange(now time.Time, planCode string, st *subState) error {
-	if paidPeriodActive(now, st) && planCode != st.planCode {
+func validateCheckoutPlanChange(now time.Time, planCode, provider string, st *subState) error {
+	if paidPeriodActive(now, st) && (planCode != st.planCode || (st.provider != "" && provider != st.provider)) {
 		return ErrPlanChangeUnsupported
 	}
 	return nil
@@ -486,7 +486,7 @@ func (s *Service) CreateCheckoutWithProviderCtx(ctx context.Context, accountID, 
 			}
 			if err == nil {
 				s.normalizeExpiredState(now, &st)
-				if err := validateCheckoutPlanChange(now, planCode, &st); err != nil {
+				if err := validateCheckoutPlanChange(now, planCode, provider, &st); err != nil {
 					return err
 				}
 			}
@@ -510,7 +510,7 @@ func (s *Service) CreateCheckoutWithProviderCtx(ctx context.Context, accountID, 
 		if st := s.subs[accountID]; st != nil {
 			stCopy := *st
 			s.normalizeExpiredState(now, &stCopy)
-			if err := validateCheckoutPlanChange(now, planCode, &stCopy); err != nil {
+			if err := validateCheckoutPlanChange(now, planCode, provider, &stCopy); err != nil {
 				return CheckoutSession{}, err
 			}
 		}
@@ -563,7 +563,7 @@ func (s *Service) VerifyAndHandleWebhook(ctx context.Context, in VerifiedWebhook
 	dec := json.NewDecoder(bytes.NewReader(in.RawBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&evt); err != nil {
-		return SubscriptionView{}, false, fmt.Errorf("%w: %v", ErrInvalidWebhook, err)
+		return SubscriptionView{}, false, ErrInvalidWebhook
 	}
 	evt.EventID = strings.TrimSpace(evt.EventID)
 	evt.CheckoutID = strings.TrimSpace(evt.CheckoutID)
@@ -877,6 +877,9 @@ func (s *Service) applyWebhookEventTx(ctx context.Context, tx pgx.Tx, provider s
 			return "", err
 		}
 		if st.provider != provider || now.Before(st.currentPeriodEnd) || (st.graceUntil != nil && now.Before(*st.graceUntil)) {
+			return "", ErrWebhookMismatch
+		}
+		if evt.PlanCode != "" && evt.PlanCode != PlanFreeExplorer && evt.PlanCode != st.planCode {
 			return "", ErrWebhookMismatch
 		}
 		if _, err := tx.Exec(ctx, `
@@ -1195,6 +1198,9 @@ func (s *Service) handleWebhookMemory(provider string, evt WebhookEvent, digest 
 			return SubscriptionView{}, false, ErrSubscriptionNotFound
 		}
 		if st.provider != provider || now.Before(st.currentPeriodEnd) || (st.graceUntil != nil && now.Before(*st.graceUntil)) {
+			return SubscriptionView{}, false, ErrWebhookMismatch
+		}
+		if evt.PlanCode != "" && evt.PlanCode != PlanFreeExplorer && evt.PlanCode != st.planCode {
 			return SubscriptionView{}, false, ErrWebhookMismatch
 		}
 		evTime := now

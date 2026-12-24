@@ -142,8 +142,9 @@ Managed via timestamped **`goose` SQL migrations** with type-safe Go queries gen
   - `/academy/*` — topics, lessons, `POST /do-learn/save`, `POST /do-learn/check`, `PATCH /self-check`
   - `/astro-quiz/*` — papers, start/save/submit, `GET /:id/print`
   - `/assignments/*` — student list, parent builder endpoints
-  - `/stories/*` — planets, chapters, `POST /chapters/:id/unlock`, progress bookmark
-  - `/super-nova/*`, `/star-duels/*`, `/star-crew/*`, `/leaderboard/*`, `/events/*`, `/achievement/daily-badges/*`, `/astro-buddy/*`, `/showcase/*`, `/brain-galaxy/*`
+  - `/stories/*` — planets, localized chapters, `POST /chapters/:id/unlock` and progress bookmarks. Edit `content/stories/g1-g6-planet-stories.json`, then run `go generate ./internal/modules/stories` from `apps/api` and commit both copies. The API embeds the validated catalog. Keep chapter codes stable because unlocks and bookmarks use them across locales.
+  - `PUT /customization/buddy` saves the approved configuration in both student profile and customization state in one transaction, preserving badges. `GET /showcase?grade=1` reads saved creations and live wallet SP from PostgreSQL, preferring customization state over the profile copy; `grade=0` returns all grades, capped at 50 entries. Ties use student ID internally. The response excludes IDs, raw surnames and submitted name strings. The legacy shared showcase row is ignored.
+  - `/super-nova/*`, `/star-duels/*`, `/star-crew/*`, `/leaderboard/*`, `/events/*`, `/achievement/daily-badges/*`, `/brain-galaxy/*`
   - `/reports/*` — proficiency & high-score reports
   - `/parent/*`, `/teacher/*`, `/admin/*`, `/billing/*`, `/tts/*`
 - **Redis Leaderboard Key Pattern**:

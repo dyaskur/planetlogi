@@ -271,3 +271,79 @@ func TestMemoryPaidPeriodProtectionAndRenewalRemainder(t *testing.T) {
 		t.Fatalf("memory renewal failed to preserve period: err=%v sub=%+v", err, renewed)
 	}
 }
+
+func TestWebhookDecodeErrorDoesNotLeakInternalDetails(t *testing.T) {
+	now := time.Date(2026, 12, 24, 7, 0, 0, 0, time.UTC)
+	svc := NewService(false)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: "decode-secret"})
+
+	raw := []byte(`{"eventId":"evt-bad","accountId":"parent-1","eventType":"PAYMENT_SUCCEEDED","unknownInternalField":"secret-detail"}`)
+	in := VerifiedWebhookInput{
+		Provider:        ProviderMidtrans,
+		TimestampHeader: fmt.Sprintf("%d", now.Unix()),
+		SignatureHeader: "sha256=" + SignWebhookPayload("decode-secret", now.Unix(), raw),
+		RawBody:         raw,
+	}
+	_, _, err := svc.VerifyAndHandleWebhook(context.Background(), in)
+	if !errors.Is(err, ErrInvalidWebhook) {
+		t.Fatalf("expected ErrInvalidWebhook, got %v", err)
+	}
+	if err.Error() != ErrInvalidWebhook.Error() {
+		t.Fatalf("webhook decode error leaked internal details: %q", err.Error())
+	}
+}
+
+func TestMemoryExpiredEventPlanMismatchAndCrossProviderSwitchRejected(t *testing.T) {
+	now := time.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC)
+	svc := NewService(true)
+	svc.SetClockForTest(func() time.Time { return now })
+	svc.SetWebhookSecrets(map[string]string{ProviderMidtrans: "provider-secret"})
+
+	account := "parent-provider-guard"
+	chk, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumAnnual, "IDR", "QRIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "provider-secret", now.Unix(), WebhookEvent{
+		EventID:       "evt-provider-start",
+		CheckoutID:    chk.CheckoutID,
+		AccountID:     account,
+		PlanCode:      PlanGalaxyPremiumAnnual,
+		Currency:      "IDR",
+		AmountMinor:   790000,
+		PaymentMethod: "QRIS",
+		EventType:     EventPaymentSucceeded,
+	}))
+	if err != nil || sub.Status != StatusActive {
+		t.Fatalf("activate: err=%v sub=%+v", err, sub)
+	}
+
+	// Same plan via Stripe (USD) is a cross-provider switch while paid time remains.
+	if _, err := svc.CreateCheckout(account, "PARENT", PlanGalaxyPremiumAnnual, "USD", "STRIPE_CARD"); !errors.Is(err, ErrPlanChangeUnsupported) {
+		t.Fatalf("expected cross-provider switch to be rejected with ErrPlanChangeUnsupported, got %v", err)
+	}
+
+	// SubscriptionExpired with a mismatched paid plan code must be rejected.
+	now = sub.CurrentPeriodEnd.Add(time.Minute)
+	svc.SetClockForTest(func() time.Time { return now })
+	if _, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "provider-secret", now.Unix(), WebhookEvent{
+		EventID:   "evt-provider-expire-wrong-plan",
+		AccountID: account,
+		PlanCode:  PlanGalaxyPremiumMonthly,
+		EventType: EventSubscriptionExpired,
+	})); !errors.Is(err, ErrWebhookMismatch) {
+		t.Fatalf("expected ErrWebhookMismatch for expired event wrong plan, got %v", err)
+	}
+
+	// Matching plan (and FREE_EXPLORER or omitted) still expires cleanly.
+	expired, _, err := svc.VerifyAndHandleWebhook(context.Background(), signedInput("midtrans", "provider-secret", now.Unix(), WebhookEvent{
+		EventID:   "evt-provider-expire-right-plan",
+		AccountID: account,
+		PlanCode:  PlanGalaxyPremiumAnnual,
+		EventType: EventSubscriptionExpired,
+	}))
+	if err != nil || expired.Status != StatusExpired || expired.PlanCode != PlanFreeExplorer {
+		t.Fatalf("expected expiry with matching plan, err=%v sub=%+v", err, expired)
+	}
+}

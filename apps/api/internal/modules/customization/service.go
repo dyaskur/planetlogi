@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -81,15 +80,15 @@ type customizationProgressDoc struct {
 const customizationProgressModule = "customization_progress_v1"
 
 type Service struct {
-	mu        sync.Mutex
-	ledger    economy.Ledger
-	pool      *pgxpool.Pool
-	store     *state.PGStore // nil in in-memory (test) mode
-	buddies   map[string]AstroBuddyConfig
-	badges    map[string]map[string]int  // studentID -> YYYY-MM-DD -> tier (1..4) (memory mode only)
-	recovered map[string]map[string]bool // studentID -> YYYY-MM-DD -> recovered via AC (memory mode only)
-	showcase  []ShowcaseEntry
-	nowClock  func() time.Time
+	mu          sync.Mutex
+	ledger      economy.Ledger
+	pool        *pgxpool.Pool
+	store       *state.PGStore // nil in in-memory (test) mode
+	buddies     map[string]AstroBuddyConfig
+	memProfiles map[string]showcaseStudentProfile
+	badges      map[string]map[string]int  // studentID -> YYYY-MM-DD -> tier (1..4) (memory mode only)
+	recovered   map[string]map[string]bool // studentID -> YYYY-MM-DD -> recovered via AC (memory mode only)
+	nowClock    func() time.Time
 }
 
 var CosmicColors = []string{
@@ -110,21 +109,14 @@ var CosmicAdjectives = []string{
 
 // NewService creates an in-memory service for unit tests.
 func NewService(ledger economy.Ledger) *Service {
-	s := &Service{
-		ledger:    ledger,
-		buddies:   make(map[string]AstroBuddyConfig),
-		badges:    make(map[string]map[string]int),
-		recovered: make(map[string]map[string]bool),
-		nowClock:  time.Now,
+	return &Service{
+		ledger:      ledger,
+		buddies:     make(map[string]AstroBuddyConfig),
+		memProfiles: make(map[string]showcaseStudentProfile),
+		badges:      make(map[string]map[string]int),
+		recovered:   make(map[string]map[string]bool),
+		nowClock:    time.Now,
 	}
-	s.showcase = []ShowcaseEntry{
-		{MaskedName: "Maya K.", Grade: 1, StarPoints: 68, Buddy: AstroBuddyConfig{BodyShape: "star", ColorHex: "#22D3EE", HornsStyle: "halo", EyesStyle: "starry", MouthStyle: "smile", Adjective: "Cosmic", FullName: "Cosmic Maya"}},
-		{MaskedName: "Ethan L.", Grade: 1, StarPoints: 52, Buddy: AstroBuddyConfig{BodyShape: "round", ColorHex: "#FBBF24", HornsStyle: "antennae", EyesStyle: "visor", MouthStyle: "grin", Adjective: "Turbo", FullName: "Turbo Ethan"}},
-		{MaskedName: "Raka S.", Grade: 1, StarPoints: 29, Buddy: AstroBuddyConfig{BodyShape: "round", ColorHex: "#6366F1", HornsStyle: "cat_ears", EyesStyle: "bright", MouthStyle: "smile", Adjective: "Starry", FullName: "Starry Raka"}},
-		{MaskedName: "Siti R.", Grade: 2, StarPoints: 44, Buddy: AstroBuddyConfig{BodyShape: "pear", ColorHex: "#EC4899", HornsStyle: "comet_horns", EyesStyle: "bright", MouthStyle: "cat", Adjective: "Nova", FullName: "Nova Siti"}},
-		{MaskedName: "Zero S.", Grade: 1, StarPoints: 0, Buddy: AstroBuddyConfig{BodyShape: "cube", ColorHex: "#10B981", FullName: "Hidden Zero"}}, // MUST be filtered out (<1 SP)
-	}
-	return s
 }
 
 // NewServiceWithPG creates a production service whose Astro Buddy config and
@@ -190,17 +182,18 @@ func AvatarPacks(locale string) []AvatarPack {
 }
 
 func (s *Service) GetBuddy(ctx context.Context, studentID, firstName string) AstroBuddyConfig {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	safeFirst := safeFirstName(firstName, "Raka")
 	if s.store != nil {
 		if b := s.loadProgressPG(ctx, studentID).Buddy; b != nil {
-			return *b
+			return sanitizeBuddyConfig(*b, safeFirst)
 		}
-	} else if b, ok := s.buddies[studentID]; ok {
-		return b
-	}
-	if firstName == "" {
-		firstName = "Raka"
+	} else {
+		s.mu.Lock()
+		b, ok := s.buddies[studentID]
+		s.mu.Unlock()
+		if ok {
+			return sanitizeBuddyConfig(b, safeFirst)
+		}
 	}
 	return AstroBuddyConfig{
 		BodyShape:    "round",
@@ -209,85 +202,98 @@ func (s *Service) GetBuddy(ctx context.Context, studentID, firstName string) Ast
 		EyesStyle:    "bright",
 		MouthStyle:   "smile",
 		Adjective:    "Starry",
-		FullName:     "Starry " + firstName,
+		FullName:     "Starry " + safeFirst,
 		AvatarPackID: "space_pets",
 		AvatarItemID: "astro_fox",
 	}
 }
 
-// SaveBuddy persists the Astro Buddy config durably (PG mode); a persistence
-// failure is propagated so the client knows the save did not stick instead of
-// receiving a false success.
+// SaveBuddy persists the sanitized Astro Buddy config durably (PG mode) into
+// both phase2_state (preserving Daily Star Badges) and student_profiles in one
+// transaction; a persistence failure is propagated so the client never sees a
+// false success. PostgreSQL mode persists the customization state, profile
+// copy, and privacy-safe showcase linkage in a single transaction; the in-memory
+// mutex is never held across PostgreSQL I/O.
 func (s *Service) SaveBuddy(ctx context.Context, studentID, firstName string, cfg AstroBuddyConfig) (AstroBuddyConfig, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if firstName == "" {
-		firstName = "Raka"
-	}
-	// Strictly construct 2-part name from safe cosmic adjective list + first name (zero free-text risk!)
-	adj := "Starry"
-	for _, a := range CosmicAdjectives {
-		if a == cfg.Adjective {
-			adj = a
-			break
-		}
-	}
-	cfg.Adjective = adj
-	cfg.FullName = adj + " " + firstName
+	cfg = sanitizeBuddyConfig(cfg, safeFirstName(firstName, "Raka"))
 	if s.store != nil {
-		if err := s.store.SaveMerged(ctx, studentID, customizationProgressModule, func(current []byte) (any, error) {
-			var doc customizationProgressDoc
-			_ = json.Unmarshal(current, &doc)
-			doc.Buddy = &cfg
-			return doc, nil
-		}); err != nil {
+		buddyJSON, err := json.Marshal(cfg)
+		if err != nil {
 			return AstroBuddyConfig{}, err
 		}
-		if err := s.linkShowcaseEntry(ctx, studentID, firstName, cfg); err != nil {
+		if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			var maskedName string
+			var grade int
+			if err := tx.QueryRow(ctx, `
+				SELECT masked_display_name, grade FROM student_profiles WHERE id = $1::uuid FOR UPDATE
+			`, studentID).Scan(&maskedName, &grade); err != nil {
+				return err
+			}
+			if err := s.store.SaveMergedTx(ctx, tx, studentID, customizationProgressModule, func(current []byte) (any, error) {
+				var doc customizationProgressDoc
+				if len(current) > 0 {
+					if err := json.Unmarshal(current, &doc); err != nil {
+						return nil, err
+					}
+				}
+				doc.Buddy = &cfg
+				return doc, nil
+			}); err != nil {
+				return err
+			}
+			tag, err := tx.Exec(ctx, `
+				UPDATE student_profiles
+				SET avatar_pack_id = $2,
+				    avatar_item_id = $3,
+				    astro_buddy_config = $4::jsonb,
+				    astro_buddy_name = $5,
+				    updated_at = NOW()
+				WHERE id = $1::uuid
+			`, studentID, cfg.AvatarPackID, cfg.AvatarItemID, buddyJSON, cfg.FullName)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() != 1 {
+				return pgx.ErrNoRows
+			}
+			var starPoints int64
+			if err := tx.QueryRow(ctx, `
+				SELECT COALESCE((SELECT total_sp FROM student_wallets WHERE student_id = $1::uuid), 0)
+			`, studentID).Scan(&starPoints); err != nil {
+				return err
+			}
+			return s.linkShowcaseEntryTx(ctx, tx, studentID, maskedName, grade, starPoints, cfg)
+		}); err != nil {
 			return AstroBuddyConfig{}, err
 		}
 		return cfg, nil
 	}
+	s.mu.Lock()
 	s.buddies[studentID] = cfg
+	s.mu.Unlock()
 	return cfg, nil
 }
 
-func (s *Service) linkShowcaseEntry(ctx context.Context, studentID, firstName string, cfg AstroBuddyConfig) error {
+// linkShowcaseEntryTx stores the durable privacy-safe showcase linkage inside
+// the caller's transaction (profile row, wallet, and shared_state row lock all
+// share the SaveBuddy transaction so erasure and concurrent saves cannot
+// resurrect erased child data).
+func (s *Service) linkShowcaseEntryTx(ctx context.Context, tx pgx.Tx, studentID, maskedName string, grade int, starPoints int64, cfg AstroBuddyConfig) error {
 	if s.store == nil || s.pool == nil {
 		return nil
 	}
-	var maskedName string
-	var grade int
-	if err := s.pool.QueryRow(ctx, `
-		SELECT masked_display_name, grade FROM student_profiles WHERE id = $1::uuid
-	`, studentID).Scan(&maskedName, &grade); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		return err
-	}
-	var starPoints int64
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COALESCE((SELECT total_sp FROM student_wallets WHERE student_id = $1::uuid), 0)
-	`, studentID).Scan(&starPoints); err != nil {
-		return err
-	}
 	maskedName = strings.TrimSpace(maskedName)
-	if maskedName == "" {
-		maskedName = strings.TrimSpace(firstName)
-		if maskedName == "" {
-			maskedName = "Pilot"
-		}
+	if maskedName == "" || strings.Contains(maskedName, "@") {
+		maskedName = "Pilot"
 	}
-	return s.store.SaveSharedMerged(ctx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
+	publicBuddy := cfg
+	publicBuddy.FullName = cfg.Adjective + " " + maskedName
+	return s.store.SaveSharedMergedTx(ctx, tx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
 		var entries []persistedShowcaseEntry
 		if len(current) > 0 && json.Unmarshal(current, &entries) == nil {
 			// Keep the persisted list, including an intentionally empty showcase.
 		} else {
-			entries = make([]persistedShowcaseEntry, 0, len(s.showcase))
-			for _, e := range s.showcase {
-				entries = append(entries, persistedShowcaseEntry{ShowcaseEntry: e})
-			}
+			entries = make([]persistedShowcaseEntry, 0)
 		}
 		updated := false
 		for i := range entries {
@@ -296,7 +302,7 @@ func (s *Service) linkShowcaseEntry(ctx context.Context, studentID, firstName st
 					MaskedName: maskedName,
 					Grade:      grade,
 					StarPoints: starPoints,
-					Buddy:      cfg,
+					Buddy:      publicBuddy,
 				}
 				updated = true
 				break
@@ -308,7 +314,7 @@ func (s *Service) linkShowcaseEntry(ctx context.Context, studentID, firstName st
 					MaskedName: maskedName,
 					Grade:      grade,
 					StarPoints: starPoints,
-					Buddy:      cfg,
+					Buddy:      publicBuddy,
 				},
 				StudentID: studentID,
 			})
@@ -317,72 +323,14 @@ func (s *Service) linkShowcaseEntry(ctx context.Context, studentID, firstName st
 	})
 }
 
-// showcaseScope stores the Galaxy Showcase entry list in the shared
-// shared_state store, so the entry set is consistent across restarts and API
-// instances and future writes (e.g. moderation-approved entries) persist.
-// Wiring real students' buddies and SP into the showcase (CR-13) is a
-// deferred product decision — this only makes the entry store durable.
+// showcaseScope stores the durable Galaxy Showcase linkage list in the shared
+// shared_state store. Public reads come from live student_profile/wallet data
+// (showcase.go), while this row keeps the durable studentId linkage hidden from
+// public API responses and scrubbable during erasure.
 const (
 	showcaseScope = "showcase"
 	showcaseKey   = "entries"
 )
-
-// GetShowcase returns buddies ranked by SP for the selected grade (requires >=1 SP, masked names only).
-// In durable (PG) mode the entries are loaded from the shared store; the demo
-// seed list is written once on first use, and read errors fall back to the
-// in-memory seed so the endpoint keeps working.
-func (s *Service) GetShowcase(ctx context.Context, grade int) []ShowcaseEntry {
-	entries := s.showcase
-	if s.store != nil {
-		var durable []persistedShowcaseEntry
-		found, err := s.store.LoadShared(ctx, showcaseScope, showcaseKey, &durable)
-		if err == nil && found {
-			entries = make([]ShowcaseEntry, 0, len(durable))
-			for _, p := range durable {
-				entries = append(entries, p.ShowcaseEntry)
-			}
-		} else if err == nil {
-			// Seed missing showcase atomically under row lock so concurrent readers
-			// or writers cannot clobber each other's showcase entries (#15).
-			var seeded []persistedShowcaseEntry
-			hasSeeded := false
-			if mergeErr := s.store.SaveSharedMerged(ctx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
-				var existing []persistedShowcaseEntry
-				if len(current) > 0 && json.Unmarshal(current, &existing) == nil {
-					seeded = existing
-					hasSeeded = true
-					return existing, nil
-				}
-				seeded = make([]persistedShowcaseEntry, 0, len(s.showcase))
-				for _, e := range s.showcase {
-					seeded = append(seeded, persistedShowcaseEntry{ShowcaseEntry: e})
-				}
-				hasSeeded = true
-				return seeded, nil
-			}); mergeErr == nil && hasSeeded {
-				entries = make([]ShowcaseEntry, 0, len(seeded))
-				for _, p := range seeded {
-					entries = append(entries, p.ShowcaseEntry)
-				}
-			}
-		}
-	}
-	filtered := make([]ShowcaseEntry, 0, len(entries))
-	for _, e := range entries {
-		if e.StarPoints < 1 {
-			continue
-		}
-		if grade > 0 && e.Grade != grade {
-			continue
-		}
-		filtered = append(filtered, e)
-	}
-	sort.Slice(filtered, func(i, j int) bool { return filtered[i].StarPoints > filtered[j].StarPoints })
-	for i := range filtered {
-		filtered[i].Rank = i + 1
-	}
-	return filtered
-}
 
 func tierName(tier int) string {
 	switch tier {
@@ -501,12 +449,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Entries []ShowcaseEntry `json:"entries"`
 		}
 	}, error) {
+		entries, err := h.svc.GetShowcase(ctx, in.Grade)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("could not load Galaxy Showcase; try again")
+		}
 		out := &struct {
 			Body struct {
 				Entries []ShowcaseEntry `json:"entries"`
 			}
 		}{}
-		out.Body.Entries = h.svc.GetShowcase(ctx, in.Grade)
+		out.Body.Entries = entries
 		return out, nil
 	})
 

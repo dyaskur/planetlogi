@@ -62,7 +62,7 @@ func (h *Handler) resolveParentPrincipal(ctx context.Context, in AuthIn) (auth.P
 		if errors.Is(err, auth.ErrInvalidCredentials) {
 			return auth.Principal{}, "", huma.Error401Unauthorized("authentication required")
 		}
-		return auth.Principal{}, "", err
+		return auth.Principal{}, "", huma.Error503ServiceUnavailable("authentication store unavailable")
 	}
 	if p.Role != auth.RoleParent {
 		return auth.Principal{}, "", huma.Error403Forbidden("parent account required")

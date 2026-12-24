@@ -562,3 +562,90 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 		t.Fatalf("expected Family B session to stay valid, err=%v p=%+v", err, pB)
 	}
 }
+
+func TestPrivacyEraseConcurrentSaveBuddyCannotResurrectShowcasePG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_showcase_race")
+	ctx := context.Background()
+	parent := seedWorkerParent(t, pool, "privacy-showcase-race")
+	var child string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'race_child', 'synthetic-hash', 'NadiaRaw', 'Pilot R.', 3, '555666777')
+		RETURNING id::text
+	`, parent).Scan(&child); err != nil {
+		t.Fatalf("seed child: %v", err)
+	}
+	custom := customization.NewServiceWithPG(pool, nil)
+	cfg := customization.AstroBuddyConfig{Adjective: "Cosmic", BodyShape: "star", ColorHex: "#22D3EE"}
+	if _, err := custom.SaveBuddy(ctx, child, "NadiaRaw", cfg); err != nil {
+		t.Fatalf("initial SaveBuddy: %v", err)
+	}
+	var initialRaw []byte
+	if err := pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope = 'showcase' AND key = 'entries'`).Scan(&initialRaw); err != nil {
+		t.Fatalf("read initial showcase: %v", err)
+	}
+	if !strings.Contains(string(initialRaw), child) || strings.Contains(string(initialRaw), "NadiaRaw") {
+		t.Fatalf("unexpected initial showcase linkage: %s", initialRaw)
+	}
+
+	// Hold the child profile row and shared_state exactly like an in-flight
+	// erasure transaction before committing, while SaveBuddy starts concurrently.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM student_profiles WHERE id = $1::uuid FOR UPDATE`, child); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM phase2_state WHERE student_id = $1::uuid`, child); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE shared_state SET payload = '[]'::jsonb, updated_at = NOW() WHERE scope = 'showcase' AND key = 'entries'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM student_profiles WHERE id = $1::uuid`, child); err != nil {
+		t.Fatal(err)
+	}
+
+	saveErrCh := make(chan error, 1)
+	go func() {
+		_, err := custom.SaveBuddy(ctx, child, "NadiaRaw", cfg)
+		saveErrCh <- err
+	}()
+
+	deadline := time.Now().Add(5 * time.Second)
+	blocked := false
+	for time.Now().Before(deadline) {
+		var waiting int
+		if err := pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM pg_stat_activity
+			WHERE wait_event_type = 'Lock' AND query ILIKE '%SELECT masked_display_name%student_profiles%FOR UPDATE%'
+		`).Scan(&waiting); err == nil && waiting > 0 {
+			blocked = true
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !blocked {
+		t.Fatal("SaveBuddy did not wait for the erasure row lock")
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit simulated erasure: %v", err)
+	}
+	if err := <-saveErrCh; err == nil {
+		t.Fatal("SaveBuddy succeeded against an erased student profile")
+	}
+
+	var showcaseRaw []byte
+	if err := pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope = 'showcase' AND key = 'entries'`).Scan(&showcaseRaw); err != nil {
+		t.Fatalf("read post-race showcase: %v", err)
+	}
+	if strings.Contains(string(showcaseRaw), child) || strings.Contains(string(showcaseRaw), "NadiaRaw") {
+		t.Fatalf("SaveBuddy resurrected erased child in showcase shared_state: %s", showcaseRaw)
+	}
+	var phase2Count int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM phase2_state WHERE student_id = $1::uuid`, child).Scan(&phase2Count); err != nil || phase2Count != 0 {
+		t.Fatalf("SaveBuddy resurrected erased phase2_state: count=%d err=%v", phase2Count, err)
+	}
+}
