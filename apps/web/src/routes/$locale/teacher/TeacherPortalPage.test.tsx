@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@planetlogi/api-client";
 import { resources } from "@planetlogi/i18n";
 import { GRADE_SKILL_OPTIONS, resolveGradeSkills } from "./curriculumSkills";
+import { useAuthStore } from "../../../store/authStore";
 import { runSchoolRollover } from "./teacherApi";
 
 afterEach(() => {
+  useAuthStore.getState().setUser(null);
   vi.unstubAllGlobals();
 });
 
@@ -92,5 +94,40 @@ describe("Teacher portal grade curriculum skill mapping", () => {
     expect(err).toMatchObject({
       status: 409,
     });
+  });
+});
+
+describe("School rollover session handling", () => {
+  const admin = {
+    id: "admin-a",
+    role: "SCHOOL_ADMIN",
+    displayName: "Admin",
+    preferredLocale: "id",
+    timezone: "Asia/Jakarta",
+  } as const;
+  const payload = { schoolId: "school-a", academicYear: 2027 };
+
+  it.each([401, 403, 503])("handles a %i refresh response", async (status) => {
+    useAuthStore.getState().setUser(admin);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runSchoolRollover(payload)).rejects.toMatchObject({ sessionExpired: status !== 503 });
+    expect(useAuthStore.getState().sessionExpired).toBe(status !== 503);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not replay a rollover when refresh changes the account", async () => {
+    useAuthStore.getState().setUser(admin);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ user: { ...admin, id: "admin-b" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runSchoolRollover(payload)).rejects.toMatchObject({ sessionExpired: false });
+    expect(useAuthStore.getState().user?.id).toBe("admin-b");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

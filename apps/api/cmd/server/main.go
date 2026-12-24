@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -90,11 +89,7 @@ func main() {
 	lbSvc := leaderboards.NewServiceWithPG(pool, ledger)
 	brainSvc := braingalaxy.NewServiceWithPG(pool, ledger)
 	schoolSvc := school.NewServiceWithPG(pool)
-	if os.Getenv("SEED_DEMO_STAFF") == "true" && !strings.EqualFold(cfg.AppEnv, "production") {
-		if err := schoolSvc.EnsureDemoSchoolData(ctx); err != nil {
-			logger.Warn("failed to initialize non-production demo school data", "error", err)
-		}
-	}
+
 	cmsSvc := admincms.NewServiceWithPG(pool)
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
 	billingSvc := billing.NewService(cfg.BillingEnabled)

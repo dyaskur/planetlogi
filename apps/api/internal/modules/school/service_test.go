@@ -28,11 +28,11 @@ func TestTeacherRBACAnd500StudentCSVImport(t *testing.T) {
 	var sb strings.Builder
 	sb.WriteString("display_name,grade,preferred_locale\n")
 	for i := 1; i <= 500; i++ {
-		sb.WriteString(fmt.Sprintf("Student%d Space,3,id\n", i))
+		fmt.Fprintf(&sb, "Student%d Space,3,id\n", i)
 	}
-	sb.WriteString("X,3,en\n")       // invalid short name
-	sb.WriteString("TooOld,9,en\n")  // invalid grade (>6)
-	sb.WriteString("BadLoc,3,fr\n")  // invalid locale
+	sb.WriteString("X,3,en\n")      // invalid short name
+	sb.WriteString("TooOld,9,en\n") // invalid grade (>6)
+	sb.WriteString("BadLoc,3,fr\n") // invalid locale
 
 	rep, err := svc.ImportCSV("teacher-1", "TEACHER", "cls-3a", sb.String())
 	if err != nil {
@@ -240,5 +240,15 @@ func TestRealHeatmapProgressAndGradeSkillValidation(t *testing.T) {
 	}
 	if rec.AssignedCount != 3 || rec.QuestionCount != 6 {
 		t.Fatalf("unexpected bulk assignment record: %+v", rec)
+	}
+}
+
+func TestCSVTracksDefaultGradeSeparatelyFromExplicitGrade(t *testing.T) {
+	_, rows, issues, err := parseCSVRows("Alya,,id\nBudi,3,en\nCitra", 3)
+	if err != nil || len(issues) != 0 || len(rows) != 3 {
+		t.Fatalf("parseCSVRows: rows=%v issues=%v err=%v", rows, issues, err)
+	}
+	if !rows[0].useClassGrade || rows[1].useClassGrade || !rows[2].useClassGrade {
+		t.Fatalf("only blank or absent grades should follow a concurrent rollover: %+v", rows)
 	}
 }

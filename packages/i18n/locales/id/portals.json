@@ -84,7 +84,7 @@
   "parentOnlyNotice": "Hanya akun orang tua yang dapat melihat atau mengubah pengaturan keluarga ini.",
   "teacherPortal": {
     "scopeSummary": "Cakupan sekolah: {{school}} • Tahun ajaran {{year}}",
-    "rolloverSchedule": "Jadwal kenaikan kelas: {{month}}/{{day}} ({{timezone}}) • Berikutnya: {{nextDate}}",
+    "rolloverSchedule": "Jadwal kenaikan kelas: {{day}}/{{month}} ({{timezone}}) • Berikutnya: {{nextDate}}",
     "rolloverBtnScoped": "Jalankan Kenaikan {{year}} ({{school}})",
     "rolloverNotDue": "Kenaikan tahun ajaran {{year}} belum jatuh tempo menurut kalender sekolah ini.",
     "rolloverAlreadyRan": "Kenaikan tahun ajaran {{year}} sudah dijalankan untuk {{school}} ({{promoted}} naik kelas, {{alumni}} alumni).",

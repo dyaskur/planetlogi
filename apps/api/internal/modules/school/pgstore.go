@@ -31,13 +31,13 @@ type pgClassRow struct {
 }
 
 type preparedStudent struct {
-	row             parsedCSVRow
-	loginID         string
-	tempPassword    string
-	passwordHash    string
-	crewCode        string
-	maskedName      string
-	prepareErr      error
+	row          parsedCSVRow
+	loginID      string
+	tempPassword string
+	passwordHash string
+	crewCode     string
+	maskedName   string
+	prepareErr   error
 }
 
 // teacherAssignmentState mirrors assignments.assignmentState in phase2_state.
@@ -105,9 +105,9 @@ func (s *Service) pgMemberSchools(ctx context.Context, q interface {
 	return out, rows.Err()
 }
 
-func containsString(slice []string, target string) bool {
+func containsSchoolID(slice []string, target string) bool {
 	for _, v := range slice {
-		if v == target {
+		if strings.EqualFold(v, target) {
 			return true
 		}
 	}
@@ -125,7 +125,7 @@ func (s *Service) authorizeSchoolAccessPG(ctx context.Context, q interface {
 		if err != nil {
 			return err
 		}
-		if len(schools) == 0 || !containsString(schools, schoolID) {
+		if len(schools) == 0 || !containsSchoolID(schools, schoolID) {
 			return ErrForbiddenSchool
 		}
 		return nil
@@ -177,14 +177,14 @@ func (s *Service) loadAndAuthorizeClassPG(ctx context.Context, q interface {
 		}
 		return row, nil
 	case string(auth.RoleTeacher):
-		if !reqguard.IsUUID(actorID) || row.teacherID != actorID {
+		if !reqguard.IsUUID(actorID) || !strings.EqualFold(row.teacherID, actorID) {
 			return pgClassRow{}, ErrForbiddenClass
 		}
 		teacherSchools, err := s.pgMemberSchools(ctx, q, actorID, string(auth.RoleTeacher))
 		if err != nil {
 			return pgClassRow{}, err
 		}
-		if len(teacherSchools) > 0 && !containsString(teacherSchools, row.schoolID) {
+		if len(teacherSchools) > 0 && !containsSchoolID(teacherSchools, row.schoolID) {
 			return pgClassRow{}, ErrForbiddenClass
 		}
 		return row, nil
@@ -211,7 +211,7 @@ func (s *Service) listClassesPG(ctx context.Context, actorID, role, schoolIDFilt
 			return nil, ErrForbiddenSchool
 		}
 		if schoolIDFilter != "" {
-			if !containsString(schools, schoolIDFilter) {
+			if !containsSchoolID(schools, schoolIDFilter) {
 				return nil, ErrForbiddenSchool
 			}
 			allowedSchools = []string{schoolIDFilter}
@@ -228,7 +228,7 @@ func (s *Service) listClassesPG(ctx context.Context, actorID, role, schoolIDFilt
 			return nil, err
 		}
 		if schoolIDFilter != "" {
-			if len(teacherSchools) > 0 && !containsString(teacherSchools, schoolIDFilter) {
+			if len(teacherSchools) > 0 && !containsSchoolID(teacherSchools, schoolIDFilter) {
 				return nil, ErrForbiddenSchool
 			}
 			allowedSchools = []string{schoolIDFilter}
@@ -421,7 +421,7 @@ func (s *Service) createClassPG(ctx context.Context, actorID, role string, in Cr
 				if !reqguard.IsUUID(in.SchoolID) {
 					return fmt.Errorf("%w: schoolId must be a valid UUID", ErrInvalidInput)
 				}
-				if !containsString(schools, in.SchoolID) {
+				if !containsSchoolID(schools, in.SchoolID) {
 					return ErrForbiddenSchool
 				}
 				schoolID = in.SchoolID
@@ -452,7 +452,7 @@ func (s *Service) createClassPG(ctx context.Context, actorID, role string, in Cr
 				targetTeacherID = &tid
 			}
 		case string(auth.RoleTeacher):
-			if in.TeacherID != "" && in.TeacherID != actorID {
+			if in.TeacherID != "" && !strings.EqualFold(in.TeacherID, actorID) {
 				return ErrForbiddenClass
 			}
 			if !reqguard.IsUUID(actorID) {
@@ -469,7 +469,7 @@ func (s *Service) createClassPG(ctx context.Context, actorID, role string, in Cr
 				if !reqguard.IsUUID(in.SchoolID) {
 					return fmt.Errorf("%w: schoolId must be a valid UUID", ErrInvalidInput)
 				}
-				if !containsString(schools, in.SchoolID) {
+				if !containsSchoolID(schools, in.SchoolID) {
 					return ErrForbiddenSchool
 				}
 				schoolID = in.SchoolID
@@ -573,6 +573,9 @@ func (s *Service) importCSVPG(ctx context.Context, actorID, role, classID, csvCo
 		go func() {
 			defer wg.Done()
 			for idx := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
 				row := validRows[idx]
 				loginID, lErr := generateLoginID(row.displayName)
 				if lErr != nil {
@@ -606,6 +609,9 @@ func (s *Service) importCSVPG(ctx context.Context, actorID, role, classID, csvCo
 		}()
 	}
 	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return CSVImportReport{}, err
+	}
 	for _, p := range prepared {
 		if p.prepareErr != nil {
 			return CSVImportReport{}, p.prepareErr
@@ -617,6 +623,12 @@ func (s *Service) importCSVPG(ctx context.Context, actorID, role, classID, csvCo
 		lockedCls, err := s.loadAndAuthorizeClassPG(ctx, tx, actorID, role, classID, true)
 		if err != nil {
 			return err
+		}
+		// Rollover may have advanced the classroom during password hashing.
+		for i := range prepared {
+			if prepared[i].row.useClassGrade {
+				prepared[i].row.grade = lockedCls.grade
+			}
 		}
 		_, _, nextRollover := CalendarAcademicYear(now, lockedCls.timezone, lockedCls.rolloverMonth, lockedCls.rolloverDay)
 		nextPromoDate := nextRollover.Format("2006-01-02")
@@ -826,14 +838,6 @@ func (s *Service) createBulkAssignmentPG(ctx context.Context, actorID, role, cla
 		if err != nil {
 			return err
 		}
-		cleanTitle, cleanDue, qc, specs, templateCodes, err := validateBulkAssignmentRequest(cls.grade, title, dueDate, skillCodes, questionCount)
-		if err != nil {
-			return err
-		}
-		canonicalSkills := make([]string, len(specs))
-		for i, sp := range specs {
-			canonicalSkills[i] = sp.SkillCode
-		}
 		var reqIDPtr *string
 		if requestID != "" {
 			reqIDPtr = &requestID
@@ -858,6 +862,14 @@ func (s *Service) createBulkAssignmentPG(ctx context.Context, actorID, role, cla
 			}
 		}
 
+		cleanTitle, cleanDue, qc, specs, templateCodes, err := validateBulkAssignmentRequest(cls.grade, title, dueDate, skillCodes, questionCount)
+		if err != nil {
+			return err
+		}
+		canonicalSkills := make([]string, len(specs))
+		for i, sp := range specs {
+			canonicalSkills[i] = sp.SkillCode
+		}
 		assignedByName := "Teacher"
 		if reqguard.IsUUID(actorID) {
 			var name string
@@ -1045,7 +1057,7 @@ func (s *Service) runSchoolRolloverPG(ctx context.Context, actorID, role, school
 				if !reqguard.IsUUID(resolvedSchoolID) {
 					return fmt.Errorf("%w: schoolId must be a valid UUID", ErrInvalidInput)
 				}
-				if !containsString(schools, resolvedSchoolID) {
+				if !containsSchoolID(schools, resolvedSchoolID) {
 					return ErrForbiddenSchool
 				}
 			} else if len(schools) == 1 {

@@ -53,7 +53,7 @@ Enables elementary schools (SD / Primary Schools) to deploy PlanetLogi across cl
   - **CSV Bulk Import** (`display_name,grade[,preferred_locale]`, supporting 500+ rows with physical line-number validation) provisions real, loginable student accounts inside a PostgreSQL transaction:
     - Generates kid-friendly unique `login_id`s and cryptographically random one-time temporary passwords (`star-xxxxxx`), hashed with `bcrypt` before storage. Plaintext temporary passwords are returned **only once** in the import response for Printable Student Login Slips and are never exposed on subsequent roster reads.
     - Generates unique 9-digit `crew_code`s, initializes `student_wallets` and `student_streaks`, and links `parent_account_id` to a locked per-school custodian account (`password_hash = '!locked-school-custodian'`, never usable for login).
-  - Optional non-production demo data (`DemoSchoolUUID`, `DemoTeacherUUID`, `DemoSchoolAdminUUID`, `DemoClassroomUUID`, with `pilot1` enrolled) is created only when `SEED_DEMO_STAFF=true` and `APP_ENV != production`.
+  - The seed command always creates or reuses the demo school, parent and `pilot1`, including in production. It seeds staff accounts, school memberships, the `1-Alpha` classroom and pilot enrollment only when `SEED_DEMO_STAFF=true` and `APP_ENV != production`.
 - **Calendar-Based Per-School Academic Rollover Policy**:
   - Each school configures `(academic_rollover_month, academic_rollover_day, timezone)` (default `07/01`, `Asia/Jakarta`). The server computes `currentCalendarAcademicYear` in the school's IANA timezone and enforces:
     - Target year strictly after `currentCalendarAcademicYear` (not yet due) → `409 Conflict`.

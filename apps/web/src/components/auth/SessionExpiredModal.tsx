@@ -163,7 +163,7 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
         await setAppLocale(targetLocale);
         if (res.user.role === "PARENT") {
           void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
-        } else if (res.user.role === "TEACHER") {
+        } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
           void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
         } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {
           void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });

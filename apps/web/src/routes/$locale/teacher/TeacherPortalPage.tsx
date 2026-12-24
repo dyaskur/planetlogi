@@ -48,8 +48,10 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const activeClass = classes.find((c) => c.id === selectedClassId) ?? classes[0];
   const classId = activeClass?.id ?? "";
 
+  const activeGrade = activeClass?.grade ?? 1;
+  const selectionKey = `${classId}:${activeGrade}`;
   const heatmapQuery = useQuery({
-    queryKey: ["teacher-heatmap", account, classId, locale],
+    queryKey: ["teacher-heatmap", account, classId, activeGrade, locale],
     queryFn: () => apiClient.getTeacherClassHeatmap(classId, locale),
     enabled: Boolean(classId),
     retry: (failureCount, err) =>
@@ -58,10 +60,9 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
   const heatmapCells = (heatmapQuery.data?.cells ?? []) as ExtendedHeatmapCell[];
   const deliveredAssignments = (heatmapQuery.data?.assignments ?? []) as ExtendedBulkAssignmentRecord[];
-  const activeGrade = activeClass?.grade ?? 1;
   const availableSkills = resolveGradeSkills(activeGrade, locale, heatmapCells);
   const selectedSkills =
-    selectedSkillsByClass[classId] ??
+    selectedSkillsByClass[selectionKey] ??
     availableSkills.slice(0, 2).map((skill) => skill.skillCode);
 
   const targetRolloverYear =
@@ -171,11 +172,11 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
     setActionError((current) => (current === "bulk" ? null : current));
     setSelectedSkillsByClass((prev) => {
       const current =
-        prev[classId] ?? availableSkills.slice(0, 2).map((skill) => skill.skillCode);
+        prev[selectionKey] ?? availableSkills.slice(0, 2).map((skill) => skill.skillCode);
       const next = current.includes(skillCode)
         ? current.filter((code) => code !== skillCode)
         : [...current, skillCode];
-      return { ...prev, [classId]: next };
+      return { ...prev, [selectionKey]: next };
     });
   }
 

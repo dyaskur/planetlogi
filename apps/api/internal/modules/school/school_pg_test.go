@@ -181,7 +181,7 @@ func TestSchoolAdminCrossSchoolAndTeacherBindingPG(t *testing.T) {
 	}
 
 	// School Admin A sees both classes in School A, zero classes from School B.
-	aClasses, err := svc.ListClassesContext(ctx, f.schoolAdminA, string(auth.RoleSchoolAdmin), "")
+	aClasses, err := svc.ListClassesContext(ctx, f.schoolAdminA, string(auth.RoleSchoolAdmin), strings.ToUpper(f.schoolAID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,6 +309,10 @@ func TestCSVProvisioningRealLoginBulkAssignmentDeliveryAndHeatmapPG(t *testing.T
 	if bulk.AssignedCount != 2 {
 		t.Fatalf("expected AssignedCount=2, got %+v", bulk)
 	}
+	// A retry must recover the accepted request even after a grade change.
+	if _, err := f.pool.Exec(ctx, "UPDATE classrooms SET grade=4 WHERE id=$1", f.classA3ID); err != nil {
+		t.Fatal(err)
+	}
 	bulkDup, err := svc2.CreateBulkAssignmentContext(
 		ctx, f.teacherA1, string(auth.RoleTeacher), f.classA3ID,
 		"Grade 3 Multiplication Check", "2027-07-10",
@@ -318,6 +322,9 @@ func TestCSVProvisioningRealLoginBulkAssignmentDeliveryAndHeatmapPG(t *testing.T
 		t.Fatalf("expected idempotent bulk assignment return, got id=%s err=%v", bulkDup.ID, err)
 	}
 
+	if _, err := f.pool.Exec(ctx, "UPDATE classrooms SET grade=3 WHERE id=$1", f.classA3ID); err != nil {
+		t.Fatal(err)
+	}
 	// Student sees real TEACHER assignment and completes it to earn 5 AC.
 	ledger := economy.NewPGLedger(f.pool)
 	assignSvc := assignments.NewServiceWithDeps(f.pool, state.NewPGStore(f.pool), ledger)

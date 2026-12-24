@@ -227,7 +227,7 @@ for (const locale of ["en", "id"] as const) {
         json: {
           user: {
             id: "admin-1",
-            role: "ADMIN",
+            role: id ? "SCHOOL_ADMIN" : "ADMIN",
             displayName: "Admin",
             preferredLocale: locale,
             timezone: "Asia/Jakarta",
@@ -245,7 +245,7 @@ for (const locale of ["en", "id"] as const) {
               schoolId: "school-alpha",
               schoolName: "School Alpha",
               name: "3-Alpha",
-              grade: 3,
+              grade: rolloverCalls >= 2 ? 4 : 3,
               teacherId: "teacher-a1",
               academicYear: 2026,
               rolloverMonth: 7,
@@ -298,6 +298,9 @@ for (const locale of ["en", "id"] as const) {
     });
 
     await page.goto(`/${locale}/teacher`);
+    await expect(page.getByText(id ? "01/07 (Asia/Jakarta)" : "07/01 (Asia/Jakarta)")).toBeVisible();
+    await page.getByRole("button", { name: id ? "Tugas Massal Kelas" : "Bulk Assignments" }).click();
+    await page.getByRole("checkbox", { name: /num-mul-6-7-8-9/ }).uncheck();
     const rolloverBtn = page.getByRole("button", { name: /School Alpha/ });
     await rolloverBtn.click();
     await expect(
@@ -307,6 +310,7 @@ for (const locale of ["en", "id"] as const) {
     await rolloverBtn.click();
     await expect(page.getByRole("status").filter({ hasText: "2027" })).toBeVisible();
 
+    await expect(page.getByRole("checkbox", { name: /num-factors-multiples/ })).toBeChecked();
     await rolloverBtn.click();
     await expect(
       page.getByRole("status").filter({ hasText: id ? "sudah dijalankan" : "already ran" })

@@ -1439,10 +1439,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List classrooms scoped strictly to the authenticated teacher */
+        /** List classrooms scoped strictly to the authenticated teacher or school admin */
         get: operations["teacher-list-classes"];
         put?: never;
-        /** Create a new classroom */
+        /** Create a new classroom scoped to an authorized school */
         post: operations["teacher-create-class"];
         delete?: never;
         options?: never;
@@ -1459,7 +1459,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a class-wide bulk math revision assignment */
+        /** Create and deliver a grade-validated class-wide math revision assignment */
         post: operations["teacher-bulk-assignment"];
         delete?: never;
         options?: never;
@@ -1474,7 +1474,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get class proficiency heatmap & weak-topic drilldown */
+        /** Get class proficiency heatmap computed from real student progress and bulk assignments */
         get: operations["teacher-class-heatmap"];
         put?: never;
         post?: never;
@@ -1493,7 +1493,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bulk import students from CSV with validation report & login credentials */
+        /** Bulk import students from CSV with validation report and provisioned login accounts */
         post: operations["teacher-import-csv"];
         delete?: never;
         options?: never;
@@ -1510,7 +1510,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run idempotent annual automatic grade promotion (P1->P2..P6->Alumni) */
+        /** Run calendar-gated idempotent annual automatic grade promotion for one school */
         post: operations["teacher-annual-rollover"];
         delete?: never;
         options?: never;
@@ -2029,6 +2029,8 @@ export interface components {
             /** Format: int64 */
             assignedCount: number;
             classId: string;
+            /** Format: int64 */
+            completedCount: number;
             /** Format: date-time */
             createdAt: string;
             dueDate: string;
@@ -2192,12 +2194,22 @@ export interface components {
             /** Format: int64 */
             academicYear: number;
             /** Format: int64 */
+            currentCalendarAcademicYear: number;
+            /** Format: int64 */
             grade: number;
             id: string;
             name: string;
+            nextRolloverDate: string;
+            /** Format: int64 */
+            rolloverDay: number;
+            rolloverEligible: boolean;
+            /** Format: int64 */
+            rolloverMonth: number;
+            schoolId: string;
             schoolName: string;
             students: components["schemas"]["StudentRosterItem"][] | null;
             teacherId: string;
+            timezone: string;
         };
         CreatorSubmission: {
             /**
@@ -3129,7 +3141,12 @@ export interface components {
             /** Format: int64 */
             alumniCount: number;
             /** Format: int64 */
+            classesUpdated: number;
+            /** Format: int64 */
             promotedCount: number;
+            rolloverDate: string;
+            schoolId: string;
+            schoolName: string;
             /** Format: int64 */
             targetYear: number;
         };
@@ -3358,6 +3375,7 @@ export interface components {
             timeLocal?: string;
         };
         StudentRosterItem: {
+            accountProvisioned: boolean;
             alumni: boolean;
             displayName: string;
             /** Format: int64 */
@@ -3545,6 +3563,7 @@ export interface components {
             readonly $schema?: string;
             /** Format: int64 */
             academicYear: number;
+            schoolId?: string;
         };
         "Teacher-bulk-assignmentRequest": {
             /**
@@ -3556,6 +3575,7 @@ export interface components {
             dueDate: string;
             /** Format: int64 */
             questionCount: number;
+            requestId?: string;
             skillCodes: string[] | null;
             title: string;
         };
@@ -3579,7 +3599,9 @@ export interface components {
             /** Format: int64 */
             grade: number;
             name: string;
-            schoolName: string;
+            schoolId?: string;
+            schoolName?: string;
+            teacherId?: string;
         };
         "Teacher-import-csvRequest": {
             /**
@@ -3601,11 +3623,15 @@ export interface components {
         };
         TopicHeatmapCell: {
             /** Format: int64 */
+            attemptedCount: number;
+            /** Format: int64 */
             avgMasteryPct: number;
             skillCode: string;
             skillName: string;
             /** Format: int64 */
             strongCount: number;
+            /** Format: int64 */
+            studentCount: number;
             /** Format: int64 */
             weakCount: number;
         };
@@ -6877,7 +6903,9 @@ export interface operations {
     };
     "teacher-list-classes": {
         parameters: {
-            query?: never;
+            query?: {
+                schoolId?: string;
+            };
             header?: {
                 Authorization?: string;
             };

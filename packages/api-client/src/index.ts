@@ -1,3 +1,5 @@
+import type { components } from "./schema";
+
 export type Role =
   | "STUDENT"
   | "PARENT"
@@ -1455,10 +1457,10 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         { method: "POST", body: JSON.stringify(payload) }
       );
     },
-    runAnnualRollover(academicYear: number) {
-      return request<{ targetYear: number; alreadyRan: boolean; promotedCount: number; alumniCount: number }>(
+    runAnnualRollover(academicYear: number, schoolId?: string) {
+      return request<components["schemas"]["RolloverResult"]>(
         "/api/v1/teacher/rollover",
-        { method: "POST", body: JSON.stringify({ academicYear }) }
+        { method: "POST", body: JSON.stringify({ academicYear, schoolId }) }
       );
     },
 

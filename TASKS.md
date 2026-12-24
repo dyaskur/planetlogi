@@ -7,6 +7,8 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **PR40-FIX** School and teacher review fixes (#19, #20) *(Owner: agent-school-40 | Done: 2026-12-24T00:00Z)*
+  - Scoped school and teacher authorization consistently, moved demo classroom seeding into explicit seed runs, fixed rollover/import/bulk-assignment timing, restored `SCHOOL_ADMIN` access to the teacher portal, routed rollover through the shared API client, corrected ID rollover date order and regenerated OpenAPI/schema. Verified with `go test` (school, PostgreSQL), `go vet`, API-client tests/typecheck, web tests/typecheck, i18n parity and ESLint.
 ---
 
 ## Status Legend & Phase Progress

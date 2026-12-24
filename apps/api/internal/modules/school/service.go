@@ -155,6 +155,7 @@ type parsedCSVRow struct {
 	rowNum          int
 	displayName     string
 	grade           int
+	useClassGrade   bool
 	preferredLocale string
 }
 
@@ -585,7 +586,8 @@ func parseCSVRows(csvContent string, defaultGrade int) (totalRows int, valid []p
 			continue
 		}
 		grade := defaultGrade
-		if len(rec.fields) >= 2 && strings.TrimSpace(rec.fields[1]) != "" {
+		useClassGrade := len(rec.fields) < 2 || strings.TrimSpace(rec.fields[1]) == ""
+		if !useClassGrade {
 			g, convErr := strconv.Atoi(strings.TrimSpace(rec.fields[1]))
 			if convErr != nil || g < 1 || g > 6 {
 				issues = append(issues, CSVValidationIssue{Row: rec.line, Reason: "grade must be an integer between 1 and 6"})
@@ -606,6 +608,7 @@ func parseCSVRows(csvContent string, defaultGrade int) (totalRows int, valid []p
 			rowNum:          rec.line,
 			displayName:     firstCol,
 			grade:           grade,
+			useClassGrade:   useClassGrade,
 			preferredLocale: locale,
 		})
 	}
