@@ -79,16 +79,36 @@ jobs:
             exit 1
           fi
 
-          if [ "$ALLOW_SAME_ORIGIN_API" != "true" ]; then
-            if [ -z "$RAW_API_BASE_URL" ]; then
-              echo "::error::Missing required repository variable VITE_API_BASE_URL (https://... Go API origin). Set vars.VITE_API_BASE_URL, or set vars.ALLOW_SAME_ORIGIN_API=true only when a same-origin /api proxy is configured." >&2
-              exit 1
-            fi
-            API_URL_RE='^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]*)?$'
-            if ! [[ "$RAW_API_BASE_URL" =~ $API_URL_RE ]]; then
-              echo "::error::Invalid VITE_API_BASE_URL: must be an https:// URL" >&2
-              exit 1
-            fi
+          if [ -n "$RAW_API_BASE_URL" ]; then
+            python3 - <<'PY'
+          import os, sys
+          from urllib.parse import urlsplit
+
+          raw = os.environ["RAW_API_BASE_URL"].strip()
+          if any(ch.isspace() for ch in raw):
+              print("::error::Invalid VITE_API_BASE_URL: must not contain whitespace", file=sys.stderr)
+              sys.exit(1)
+          parts = urlsplit(raw)
+          if parts.scheme != "https" or not parts.hostname:
+              print("::error::Invalid VITE_API_BASE_URL: must be an https:// URL with a hostname", file=sys.stderr)
+              sys.exit(1)
+          if parts.username is not None or parts.password is not None:
+              print("::error::Invalid VITE_API_BASE_URL: must not contain credentials", file=sys.stderr)
+              sys.exit(1)
+          try:
+              port = parts.port
+          except ValueError:
+              print("::error::Invalid VITE_API_BASE_URL: invalid port", file=sys.stderr)
+              sys.exit(1)
+          if port is not None and not (1 <= port <= 65535):
+              print("::error::Invalid VITE_API_BASE_URL: port must be 1..65535", file=sys.stderr)
+              sys.exit(1)
+          PY
+            RAW_API_BASE_URL="${RAW_API_BASE_URL%"${RAW_API_BASE_URL##*[![:space:]]}"}"
+            RAW_API_BASE_URL="${RAW_API_BASE_URL#"${RAW_API_BASE_URL%%[![:space:]]*}"}"
+          elif [ "$ALLOW_SAME_ORIGIN_API" != "true" ]; then
+            echo "::error::Missing required repository variable VITE_API_BASE_URL (https://... Go API origin). Set vars.VITE_API_BASE_URL, or set vars.ALLOW_SAME_ORIGIN_API=true only when a same-origin /api proxy is configured." >&2
+            exit 1
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
