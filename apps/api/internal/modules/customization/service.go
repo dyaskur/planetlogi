@@ -1,9 +1,11 @@
 package customization
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -282,18 +284,16 @@ func (s *Service) linkShowcaseEntryTx(ctx context.Context, tx pgx.Tx, studentID,
 	if s.store == nil || s.pool == nil {
 		return nil
 	}
-	maskedName = strings.TrimSpace(maskedName)
-	if maskedName == "" || strings.Contains(maskedName, "@") {
-		maskedName = "Pilot"
-	}
+	maskedName = sanitizeMaskedName(strings.TrimSpace(maskedName), "")
 	publicBuddy := cfg
 	publicBuddy.FullName = cfg.Adjective + " " + maskedName
 	return s.store.SaveSharedMergedTx(ctx, tx, showcaseScope, showcaseKey, func(current []byte) (any, error) {
 		var entries []persistedShowcaseEntry
-		if len(current) > 0 && json.Unmarshal(current, &entries) == nil {
-			// Keep the persisted list, including an intentionally empty showcase.
-		} else {
+		trimmed := bytes.TrimSpace(current)
+		if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("{}")) {
 			entries = make([]persistedShowcaseEntry, 0)
+		} else if err := json.Unmarshal(trimmed, &entries); err != nil {
+			return nil, fmt.Errorf("decode showcase entries: %w", err)
 		}
 		updated := false
 		for i := range entries {

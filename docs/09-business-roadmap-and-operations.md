@@ -51,7 +51,7 @@ When enabled in Phase 5, PlanetLogi introduces a generous, child-friendly **Free
 >
 > **Not verified / external gaps**: No real Midtrans/Xendit/Stripe sandbox or production credential test has been run; provider-specific notification payload adapters, live signature formats, settlement reconciliation, refunds/chargebacks, webhook retry handling, multi-secret webhook key rotation, and production scheduler wiring for `ReconcileExpiredSubscriptions` are still required before enablement. Production enablement requires independent security review; `BILLING_ENABLED=true` remains rejected by server configuration.
 
-- **Additive PostgreSQL Schema** (`apps/api/db/migrations/202612230501_billing_and_privacy_durability.sql` and `202612240001_billing_privacy_review_fixes.sql`):
+- **Additive PostgreSQL Schema** (`apps/api/db/migrations/202612230501_billing_and_privacy_durability.sql` and `202612240201_billing_privacy_review_fixes.sql`):
   - `billing_subscriptions`: authoritative subscription state (`FREE`, `ACTIVE`, `GRACE_PERIOD`, `CANCELLED`, `EXPIRED`), `provider`, `auto_renew`, `cancel_at_period_end`, `current_period_start`, `current_period_end`, `grace_until`, `cancelled_at`, `last_event_at`.
   - `billing_checkout_transactions`: server-created checkout intents with canonical `amount_minor` (whole Rupiah for IDR; cents for USD), `currency`, `payment_method`, `provider`, `expires_at`, settlement `status`, and anonymization/retention timestamps.
   - `billing_invoices`: durable receipts uniquely keyed by `(provider, event_id)`, linked to `billing_checkout_transactions`, with anonymization/retention timestamps.

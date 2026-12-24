@@ -770,7 +770,7 @@ func TestSaveBuddyPersistsShowcaseStudentLinkageAndHidesItPubliclyPG(t *testing.
 		return matched[0]
 	}
 	entry := findLinked(readRaw())
-	if entry["maskedName"] != "Synthetic Pilot" || entry["grade"] != float64(3) || entry["starPoints"] != float64(77) {
+	if entry["maskedName"] != "Synthetic P." || entry["grade"] != float64(3) || entry["starPoints"] != float64(77) {
 		t.Fatalf("unexpected persisted showcase entry: %+v", entry)
 	}
 
@@ -827,5 +827,36 @@ func TestSaveBuddyPersistsShowcaseStudentLinkageAndHidesItPubliclyPG(t *testing.
 				t.Fatalf("public showcase leaked studentId: %s", publicJSON)
 			}
 		}
+	}
+}
+
+func TestSaveBuddyRejectsCorruptedShowcaseSharedStatePG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	before := snapshotPublicShowcase(t, env.adminPool)
+	t.Cleanup(func() {
+		assertPublicShowcaseUnchanged(t, env.adminPool, before)
+	})
+	ctx := context.Background()
+	studentID := env.createStudent(t, 0)
+	if _, err := env.pool.Exec(ctx, `
+		INSERT INTO shared_state (scope, key, payload)
+		VALUES ($1, $2, '{"corrupted":true}'::jsonb)
+	`, showcaseScope, showcaseKey); err != nil {
+		t.Fatalf("seed corrupted showcase payload: %v", err)
+	}
+	svc := NewServiceWithPG(env.pool, nil)
+	_, err := svc.SaveBuddy(ctx, studentID, "Nadia", AstroBuddyConfig{
+		BodyShape: "star", ColorHex: "#22D3EE", HornsStyle: "halo",
+		EyesStyle: "starry", MouthStyle: "smile", Adjective: "Cosmic",
+	})
+	if err == nil || !strings.Contains(err.Error(), "decode showcase entries") {
+		t.Fatalf("SaveBuddy should fail on corrupted showcase shared_state, got err=%v", err)
+	}
+	var raw []byte
+	if err := env.pool.QueryRow(ctx, `SELECT payload FROM shared_state WHERE scope = $1 AND key = $2`, showcaseScope, showcaseKey).Scan(&raw); err != nil {
+		t.Fatalf("read corrupted showcase payload: %v", err)
+	}
+	if !strings.Contains(string(raw), `"corrupted"`) {
+		t.Fatalf("corrupted showcase payload was overwritten: %s", raw)
 	}
 }
