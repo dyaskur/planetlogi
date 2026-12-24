@@ -100,8 +100,8 @@ func TestStructuralValidationChecksAndHonestDisclaimer(t *testing.T) {
 	// Non-blocking warning signals
 	warned := completeDraft("g4_warn")
 	warned.StemID = "Hitung luas persegi panjang dengan lebar 5 cm dan panjang 8 cm." // 8 != 6
-	warned.SolutionStepID = "Kalikan sisi-sisinya untuk mendapatkan hasilnya."       // omits 30
-	warned.SkillCode = "custom_unlisted_skill"                                       // not in mathengine catalog
+	warned.SolutionStepID = "Kalikan sisi-sisinya untuk mendapatkan hasilnya."        // omits 30
+	warned.SkillCode = "custom_unlisted_skill"                                        // not in mathengine catalog
 	warned.StemEN = "Find the total surface area of a very large rectangular space station landing pad that measures exactly 5 cm wide and 6 cm long in the updated orbital blueprint diagram."
 	rep = ValidateQuestion(warned)
 	if !rep.StructuralValid {
@@ -177,9 +177,10 @@ func TestEditorialWorkflowSeparationOfDutiesAndInvalidation(t *testing.T) {
 
 	// CONTENT_EDITOR author CANNOT self-approve even with a reason.
 	if _, err := svc.ReviewQuestion("editor-1", string(auth.RoleContentEditor), draft.ID, EditorialReviewInput{
-		Decision:           ReviewDecisionApproved,
-		Checklist:          allChecked(),
-		SelfApprovalReason: "I wrote this and checked it twice myself",
+		ExpectedContentHash: draft.ContentHash,
+		Decision:            ReviewDecisionApproved,
+		Checklist:           allChecked(),
+		SelfApprovalReason:  "I wrote this and checked it twice myself",
 	}); !errors.Is(err, ErrSelfReviewForbidden) {
 		t.Fatalf("expected ErrSelfReviewForbidden for author self-approval, got %v", err)
 	}
@@ -188,21 +189,24 @@ func TestEditorialWorkflowSeparationOfDutiesAndInvalidation(t *testing.T) {
 	partial := allChecked()
 	partial.BilingualAccuracyVerified = false
 	if _, err := svc.ReviewQuestion("editor-2", string(auth.RoleContentEditor), draft.ID, EditorialReviewInput{
-		Decision:  ReviewDecisionApproved,
-		Checklist: partial,
+		ExpectedContentHash: draft.ContentHash,
+		Decision:            ReviewDecisionApproved,
+		Checklist:           partial,
 	}); !errors.Is(err, ErrChecklistIncomplete) {
 		t.Fatalf("expected ErrChecklistIncomplete, got %v", err)
 	}
 
 	// Requesting changes requires notes and moves back to DRAFT.
 	if _, err := svc.ReviewQuestion("editor-2", string(auth.RoleContentEditor), draft.ID, EditorialReviewInput{
-		Decision: ReviewDecisionChangesRequested,
+		ExpectedContentHash: draft.ContentHash,
+		Decision:            ReviewDecisionChangesRequested,
 	}); !errors.Is(err, ErrReviewNotesRequired) {
 		t.Fatalf("expected ErrReviewNotesRequired, got %v", err)
 	}
 	returned, err := svc.ReviewQuestion("editor-2", string(auth.RoleContentEditor), draft.ID, EditorialReviewInput{
-		Decision: ReviewDecisionChangesRequested,
-		Notes:    "Clarify unit label in Indonesian hint.",
+		ExpectedContentHash: draft.ContentHash,
+		Decision:            ReviewDecisionChangesRequested,
+		Notes:               "Clarify unit label in Indonesian hint.",
 	})
 	if err != nil || returned.Status != "DRAFT" || returned.Review == nil || returned.Review.Decision != ReviewDecisionChangesRequested {
 		t.Fatalf("expected DRAFT with CHANGES_REQUESTED, err=%v q=%+v", err, returned)
@@ -213,9 +217,10 @@ func TestEditorialWorkflowSeparationOfDutiesAndInvalidation(t *testing.T) {
 		t.Fatalf("re-submit failed: %v", err)
 	}
 	approved, err := svc.ReviewQuestion("editor-2", string(auth.RoleContentEditor), draft.ID, EditorialReviewInput{
-		Decision:  ReviewDecisionApproved,
-		Checklist: allChecked(),
-		Notes:     "Math and EN/ID translation verified.",
+		ExpectedContentHash: draft.ContentHash,
+		Decision:            ReviewDecisionApproved,
+		Checklist:           allChecked(),
+		Notes:               "Math and EN/ID translation verified.",
 	})
 	if err != nil || approved.Review == nil || approved.Review.Decision != ReviewDecisionApproved || approved.Review.SelfApproved {
 		t.Fatalf("expected independent approval, err=%v q=%+v", err, approved)
@@ -257,16 +262,18 @@ func TestAdminSelfApprovalRequiresDocumentedReason(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := svc.ReviewQuestion("admin-1", string(auth.RoleAdmin), q.ID, EditorialReviewInput{
-		Decision:           ReviewDecisionApproved,
-		Checklist:          allChecked(),
-		SelfApprovalReason: "short",
+		ExpectedContentHash: q.ContentHash,
+		Decision:            ReviewDecisionApproved,
+		Checklist:           allChecked(),
+		SelfApprovalReason:  "已核对题",
 	}); !errors.Is(err, ErrSelfReviewForbidden) {
 		t.Fatalf("expected ErrSelfReviewForbidden without adequate reason, got %v", err)
 	}
 	approved, err := svc.ReviewQuestion("admin-1", string(auth.RoleAdmin), q.ID, EditorialReviewInput{
-		Decision:           ReviewDecisionApproved,
-		Checklist:          allChecked(),
-		SelfApprovalReason: "Solo admin hotfix verified against answer key.",
+		ExpectedContentHash: q.ContentHash,
+		Decision:            ReviewDecisionApproved,
+		Checklist:           allChecked(),
+		SelfApprovalReason:  "Solo admin hotfix verified against answer key.",
 	})
 	if err != nil || approved.Review == nil || !approved.Review.SelfApproved {
 		t.Fatalf("expected audited admin self-approval, err=%v q=%+v", err, approved)
@@ -380,5 +387,34 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 		if g.EmptyCount != 0 || g.SkillCount == 0 || len(g.Locales) != 2 {
 			t.Fatalf("grade %d has invalid planning targets: %+v", g.Grade, g)
 		}
+	}
+}
+
+func TestReviewRequiresInspectedContent(t *testing.T) {
+	svc := NewService()
+	role := string(auth.RoleContentEditor)
+	q := saveQuestion(t, svc, "author", completeDraft("g4_conflict"))
+	first, err := svc.SubmitForReview("author", role, q.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q.HintEN += " Check units."
+	q = saveQuestion(t, svc, "author", q)
+	if _, err = svc.SubmitForReview("author", role, q.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, decision := range []string{ReviewDecisionApproved, ReviewDecisionChangesRequested} {
+		for _, hash := range []string{"", first.ContentHash} {
+			_, err = svc.ReviewQuestion("reviewer", role, q.ID, EditorialReviewInput{ExpectedContentHash: hash, Decision: decision, Checklist: allChecked(), Notes: "Check units"})
+			if !errors.Is(err, ErrReviewConflict) {
+				t.Fatalf("%s stale review: %v", decision, err)
+			}
+		}
+	}
+}
+
+func TestMixedNumberTokens(t *testing.T) {
+	if got := extractNumericTokens("Answer: 1_1/2"); len(got) != 1 || got[0] != "3/2" {
+		t.Fatal(got)
 	}
 }

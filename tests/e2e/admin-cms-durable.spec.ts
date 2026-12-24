@@ -236,14 +236,23 @@ for (const locale of ["en", "id"] as const) {
       log("SUBMIT_FOR_REVIEW", "QUESTION", q.id, `Submitted ${q.code}`);
       return route.fulfill({ json: q });
     });
+    let staleReview = true;
     await page.route("**/api/v1/admin/cms/questions/*/review", (route) => {
       const qid = route.request().url().split("/questions/")[1]!.split("/")[0]!;
       const q = questions.find((item) => item.id === qid)!;
       const body = route.request().postDataJSON() as {
+        expectedContentHash: string;
         decision: "APPROVED" | "CHANGES_REQUESTED";
         checklist: NonNullable<MockQuestion["review"]>["checklist"];
         notes?: string;
       };
+      expect(body.expectedContentHash).toBe(q.contentHash);
+      if (staleReview) {
+        staleReview = false;
+        q.stemEn += " Check your units.";
+        q.contentHash += "-updated";
+        return route.fulfill({ status: 409, json: { detail: "question content changed since it was opened for review" } });
+      }
       if (body.decision === "APPROVED" && q.authorId === currentUser.id && currentUser.role !== "ADMIN") {
         return route.fulfill({ status: 403, json: { detail: "self approval forbidden" } });
       }
@@ -327,6 +336,7 @@ for (const locale of ["en", "id"] as const) {
       page.getByText(id ? /Perbaiki semua galat struktural/i : /Fix all structural errors/i)
     ).toBeVisible();
     await expect(submitBtn).toBeDisabled();
+    await expect(page.getByText(id ? "Masukkan soal dalam bahasa Inggris dan Indonesia." : "Enter the question in English and Indonesian.")).toBeVisible();
 
     // Complete Indonesian stem -> passes structural checks -> submit for review.
     await stemIdInput.fill("Kapten Raka mengumpulkan 2/5 kg kristal bulan lalu tambah 1/5 kg lagi.");
@@ -364,6 +374,14 @@ for (const locale of ["en", "id"] as const) {
     await page
       .getByLabel(id ? "Catatan Tinjauan" : "Review Notes")
       .fill(id ? "Matematika dan terjemahan diverifikasi." : "Math and translation verified.");
+    await page.getByRole("button", { name: id ? "Setujui Tinjauan" : "Approve Review" }).click();
+    await expect(page.getByText(id ? /Soal telah berubah/ : /The question changed/)).toBeVisible();
+    await expect(checkboxes.first()).not.toBeChecked();
+    await page.getByRole("button", { name: id ? "Buka" : "Open" }).first().click();
+    await expect(page.getByText(/Check your units/).first()).toBeVisible();
+    for (let i = 0; i < 4; i++) {
+      await checkboxes.nth(i).check();
+    }
     await page.getByRole("button", { name: id ? "Setujui Tinjauan" : "Approve Review" }).click();
     await expect(
       page.getByText(id ? "TINJAUAN — Disetujui" : "REVIEW — Approved")

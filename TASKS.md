@@ -569,3 +569,6 @@
 
 - [x] **PR36-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:32Z)*
   - Updated internal/platform/observability, docs/08 and docs/10 for panic-safe response accounting, timeout isolation and proxy detection. Go vet/build, race tests (observability and server) and scoped golangci-lint passed. No configuration changes.
+
+- [x] **PR38-FIX** Address CMS review findings across API, client, web, locales and docs *(Owner: agent-cms38 | Done: 2026-12-24T00:00Z)*
+  - Added optimistic `expectedContentHash` review checks (409 on stale review), Unicode-aware self-approval reasons and mixed-number token parsing, guarded TTS cache generations, routed CMS calls through the shared API client, localized review diagnostics and regenerated OpenAPI/schema. Verified with `go test` (admincms, tts), `go vet`, API-client tests/typecheck, web tests/typecheck, i18n parity and ESLint.

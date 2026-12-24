@@ -114,7 +114,7 @@ func TestAdminCMSHTTPRBACAndWorkflow(t *testing.T) {
 		{"GET", "/api/v1/admin/cms/overview", ""},
 		{"POST", "/api/v1/admin/cms/questions", `{"code":"rbac","grade":3,"skillCode":"g3_add","difficulty":2,"stemEn":"a","stemId":"b","hintEn":"","hintId":"","correctAnswer":"1","solutionStepEn":"","solutionStepId":""}`},
 		{"POST", "/api/v1/admin/cms/questions/cms-q-1/submit-review", ""},
-		{"POST", "/api/v1/admin/cms/questions/cms-q-1/review", `{"decision":"APPROVED","checklist":{"mathCorrectnessVerified":true,"bilingualAccuracyVerified":true,"gradeAppropriatenessVerified":true,"solutionPedagogyVerified":true}}`},
+		{"POST", "/api/v1/admin/cms/questions/cms-q-1/review", `{"expectedContentHash":"test","decision":"APPROVED","checklist":{"mathCorrectnessVerified":true,"bilingualAccuracyVerified":true,"gradeAppropriatenessVerified":true,"solutionPedagogyVerified":true}}`},
 		{"POST", "/api/v1/admin/cms/questions/cms-q-1/publish", ""},
 		{"GET", "/api/v1/admin/cms/generator/preview", ""},
 		{"POST", "/api/v1/admin/cms/feedback", `{"questionCode":"q1","locale":"en","message":"typo"}`},
@@ -154,7 +154,10 @@ func TestAdminCMSHTTPRBACAndWorkflow(t *testing.T) {
 	if rec := do("POST", "/api/v1/admin/cms/questions/"+saved.ID+"/submit-review", "", "editor-1", auth.RoleContentEditor); rec.Code != http.StatusOK {
 		t.Fatalf("submit review = %d: %s", rec.Code, rec.Body.String())
 	}
-	approveBody := `{"decision":"APPROVED","checklist":{"mathCorrectnessVerified":true,"bilingualAccuracyVerified":true,"gradeAppropriatenessVerified":true,"solutionPedagogyVerified":true},"notes":"Checked"}`
+	approveBody := `{"expectedContentHash":"` + saved.ContentHash + `","decision":"APPROVED","checklist":{"mathCorrectnessVerified":true,"bilingualAccuracyVerified":true,"gradeAppropriatenessVerified":true,"solutionPedagogyVerified":true},"notes":"Checked"}`
+	if rec := do("POST", "/api/v1/admin/cms/questions/"+saved.ID+"/review", strings.Replace(approveBody, saved.ContentHash, "stale", 1), "admin-1", auth.RoleAdmin); rec.Code != http.StatusConflict {
+		t.Fatalf("stale review = %d, want 409", rec.Code)
+	}
 	if rec := do("POST", "/api/v1/admin/cms/questions/"+saved.ID+"/review", approveBody, "editor-1", auth.RoleContentEditor); rec.Code != http.StatusForbidden {
 		t.Fatalf("self review = %d, want 403: %s", rec.Code, rec.Body.String())
 	}
@@ -185,7 +188,8 @@ func TestAdminCMSPersistsAcrossRestartPG(t *testing.T) {
 		t.Fatalf("SubmitForReview: %v", err)
 	}
 	if _, err := svc1.ReviewQuestionContext(ctx, "editor-2", string(auth.RoleContentEditor), saved.ID, admincms.EditorialReviewInput{
-		Decision: admincms.ReviewDecisionApproved,
+		ExpectedContentHash: saved.ContentHash,
+		Decision:            admincms.ReviewDecisionApproved,
 		Checklist: admincms.EditorialReviewChecklist{
 			MathCorrectnessVerified:      true,
 			BilingualAccuracyVerified:    true,

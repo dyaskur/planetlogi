@@ -77,16 +77,17 @@ type EditorialReview struct {
 }
 
 type EditorialReviewInput struct {
-	Decision           string                   `json:"decision"`
-	Checklist          EditorialReviewChecklist `json:"checklist"`
-	Notes              string                   `json:"notes,omitempty"`
-	SelfApprovalReason string                   `json:"selfApprovalReason,omitempty"`
+	ExpectedContentHash string                   `json:"expectedContentHash"`
+	Decision            string                   `json:"decision"`
+	Checklist           EditorialReviewChecklist `json:"checklist"`
+	Notes               string                   `json:"notes,omitempty"`
+	SelfApprovalReason  string                   `json:"selfApprovalReason,omitempty"`
 }
 
 var (
 	skillCodeRe        = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}$`)
 	placeholderTokenRe = regexp.MustCompile(`\{\{[^}]*\}\}|(?i)\b(?:TODO|TBD|FIXME|LOREM|XXX)\b`)
-	numericTokenRe     = regexp.MustCompile(`(\d+\s*/\s*\d+|\d+[.,]\d+|\d+)`)
+	numericTokenRe     = regexp.MustCompile(`([+-]?\d+_\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d+[.,]\d+|\d+)`)
 	intRe              = regexp.MustCompile(`^[+-]?\d+$`)
 	decDotRe           = regexp.MustCompile(`^[+-]?\d+\.\d+$`)
 	decCommaRe         = regexp.MustCompile(`^[+-]?\d+,\d+$`)

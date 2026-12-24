@@ -1,6 +1,7 @@
 package tts
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -159,5 +160,30 @@ func TestVerbalizeUnspacedOperators(t *testing.T) {
 		if got := VerbalizeMath(tc.input, tc.locale); got != tc.want {
 			t.Errorf("%q (%s): got %q, want %q", tc.input, tc.locale, got, tc.want)
 		}
+	}
+}
+
+type blockingBackend struct{ started, release chan struct{} }
+
+func (b blockingBackend) SynthesizeAndStore(context.Context, string, string, string, string) (string, error) {
+	close(b.started)
+	<-b.release
+	return "https://audio.example/test.mp3", nil
+}
+
+func TestBackendChangeDiscardsInFlightCacheWrite(t *testing.T) {
+	svc := NewService("")
+	b := blockingBackend{make(chan struct{}), make(chan struct{})}
+	svc.SetBackend(b)
+	done := make(chan SynthesizeResult, 1)
+	go func() { done <- svc.Synthesize("1+2", "en") }()
+	<-b.started
+	svc.SetBackend(nil)
+	close(b.release)
+	if !(<-done).AudioAvailable {
+		t.Fatal("backend did not finish")
+	}
+	if got := svc.Synthesize("1+2", "en"); got.CacheHit || got.AudioAvailable {
+		t.Fatalf("obsolete cache hit: %+v", got)
 	}
 }

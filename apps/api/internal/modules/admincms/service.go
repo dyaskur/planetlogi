@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
@@ -26,6 +27,7 @@ var (
 	ErrSelfReviewForbidden     = errors.New("authors cannot self-approve their own question; assign an independent reviewer or provide an audited admin override reason")
 	ErrChecklistIncomplete     = errors.New("all editorial review checklist attestations must be checked before approving")
 	ErrReviewNotesRequired     = errors.New("review notes are required when requesting changes")
+	ErrReviewConflict          = errors.New("question content changed since it was opened for review")
 	ErrNotInReview             = errors.New("question must be in REVIEW status before recording an editorial review")
 	ErrAlreadyPublished        = errors.New("question is already published; save edits as a new draft before re-submitting for review")
 	ErrInvalidDraft            = errors.New("grade must be 1-6 and difficulty must be 1-5")
@@ -371,6 +373,9 @@ func applyReviewDecision(q *CMSQuestion, actorID, actorRole string, input Editor
 	}
 	notes := strings.TrimSpace(input.Notes)
 	rep := ValidateQuestion(*q)
+	if input.ExpectedContentHash != rep.ContentHash {
+		return "", rep, ErrReviewConflict
+	}
 	q.ContentHash = rep.ContentHash
 	q.Validation = &rep
 
@@ -416,7 +421,7 @@ func applyReviewDecision(q *CMSQuestion, actorID, actorRole string, input Editor
 	selfApproved := false
 	overrideReason := strings.TrimSpace(input.SelfApprovalReason)
 	if q.AuthorID != "" && q.AuthorID == actorID {
-		if actorRole != string(auth.RoleAdmin) || len(overrideReason) < MinSelfApprovalReasonLen {
+		if actorRole != string(auth.RoleAdmin) || utf8.RuneCountInString(overrideReason) < MinSelfApprovalReasonLen {
 			return "", rep, ErrSelfReviewForbidden
 		}
 		selfApproved = true
@@ -1260,7 +1265,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error403Forbidden(err.Error())
 			case errors.Is(err, ErrQuestionNotFound):
 				return nil, huma.Error404NotFound(err.Error())
-			case errors.Is(err, ErrNotInReview):
+			case errors.Is(err, ErrNotInReview), errors.Is(err, ErrReviewConflict):
 				return nil, huma.Error409Conflict(err.Error())
 			default:
 				return nil, huma.Error503ServiceUnavailable("unable to record editorial review")

@@ -64,16 +64,20 @@ function draftContentMatches(a: AdminCMSQuestion, b: AdminCMSQuestion | null): b
   );
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiError && err.detail) {
-    return err.detail;
-  }
-  return fallback;
-}
-
 export function AdminCmsPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("teacher-admin");
   const { t: tc } = useTranslation(CMS_NAMESPACE);
+  function errorMessage(err: unknown, fallback: string): string {
+    if (!(err instanceof ApiError)) return fallback;
+    if (err.status === 403) return tc("permissionError");
+    if (err.status === 404) return tc("missingError");
+    if (err.status === 409) {
+      return err.detail === "cms question code already exists"
+        ? tc("duplicateCode")
+        : tc("contentConflict");
+    }
+    return fallback;
+  }
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
@@ -130,7 +134,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const activePersisted =
     (draft.id && overview?.questions?.find((q) => q.id === draft.id)) || savedSnapshot;
 
-  const isSavedAndClean = Boolean(draft.id && savedSnapshot && draftContentMatches(draft, savedSnapshot));
+  const isSavedAndClean = Boolean(draft.id && draft.contentHash && savedSnapshot && draftContentMatches(draft, savedSnapshot));
   const validation = draft.validation ?? activePersisted?.validation;
   const review = draft.review ?? activePersisted?.review;
   const currentStatus = (draft.status ?? activePersisted?.status ?? "DRAFT") as "DRAFT" | "REVIEW" | "PUBLISHED";
@@ -155,7 +159,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
     review?.decision === "APPROVED" &&
     Boolean(draft.contentHash && review.reviewedContentHash === draft.contentHash);
 
-  const approveBlockedBySoD = isSameAuthor && (!isAdmin || overrideReason.trim().length < 12);
+  const approveBlockedBySoD = isSameAuthor && (!isAdmin || Array.from(overrideReason.trim()).length < 12);
 
   function loadQuestionIntoEditor(q: AdminCMSQuestion) {
     setDraft(q);
@@ -192,6 +196,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const reviewMut = useMutation({
     mutationFn: (decision: "APPROVED" | "CHANGES_REQUESTED") =>
       cmsApi.reviewQuestion(draft.id!, {
+        expectedContentHash: draft.contentHash!,
         decision,
         checklist,
         notes: reviewNotes,
@@ -211,7 +216,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
     },
-    onError: (err) => setStatusMsg({ kind: "err", text: errorMessage(err, tc("reviewError")) }),
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        setChecklist(emptyChecklist);
+        void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+      }
+      setStatusMsg({ kind: "err", text: errorMessage(err, tc("reviewError")) });
+    },
   });
 
   const publishMut = useMutation({
@@ -542,7 +553,9 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="font-bold text-white">{label}</p>
-                            <p className="text-slate-300 break-words">{chk.message}</p>
+                            <p className="text-slate-300 break-words">{chk.passed
+                                ? tc("checkPassed", { label })
+                                : tc(`checkFixes.${chk.code}`, { defaultValue: tc("checkFailed", { label }) })}</p>
                           </div>
                           <span
                             className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 font-bold ${

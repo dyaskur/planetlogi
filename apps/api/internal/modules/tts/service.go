@@ -77,6 +77,7 @@ type Service struct {
 	mu         sync.Mutex
 	cdnBaseURL string
 	backend    AudioBackend
+	generation uint64
 	cache      map[string]SynthesizeResult
 	cacheOrder []string
 	totalReq   int64
@@ -100,6 +101,7 @@ func (s *Service) SetBackend(backend AudioBackend) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.backend = backend
+	s.generation++
 	s.cache = make(map[string]SynthesizeResult)
 	s.cacheOrder = nil
 }
@@ -216,6 +218,7 @@ func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) Sy
 		return cached
 	}
 	backend := s.backend
+	generation := s.generation
 	s.mu.Unlock()
 
 	res := SynthesizeResult{
@@ -258,6 +261,9 @@ func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) Sy
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if generation != s.generation {
+		return res
+	}
 	if _, exists := s.cache[hash]; !exists {
 		if len(s.cacheOrder) == maxCachedObjects {
 			delete(s.cache, s.cacheOrder[0])

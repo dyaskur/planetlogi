@@ -78,3 +78,36 @@ describe("Phase 3 API client", () => {
     expect(body).not.toHaveProperty("updatedAt");
   });
 });
+
+describe("CMS authenticated writes", () => {
+  it.each([
+    ["same account", 200, "A", 200, 3, 0],
+    ["account changed", 200, "B", 200, 2, 0],
+    ["refresh denied", 403, "A", 200, 2, 1],
+    ["transient failure", 503, "A", 200, 2, 0],
+    ["retry denied", 200, "A", 401, 3, 1],
+  ] as const)("%s", async (_, refreshStatus, id, retryStatus, calls, expiryCount) => {
+    let epoch = 1;
+    const expired = vi.fn();
+    const cms = createApiClient(base, {
+      captureSessionToken: () => epoch,
+      onSessionRefreshed: (user) => {
+        if (user.id !== "A") epoch++;
+      },
+      onSessionExpired: expired,
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ user: { id } }, { status: refreshStatus }))
+      .mockResolvedValueOnce(Response.json({ id: "q" }, { status: retryStatus }));
+    vi.stubGlobal("fetch", fetchMock);
+    const write = cms.submitCmsForReview("q");
+    if (calls === 3 && retryStatus === 200) {
+      await expect(write).resolves.toEqual({ id: "q" });
+    } else {
+      await expect(write).rejects.toBeInstanceOf(ApiError);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    expect(expired).toHaveBeenCalledTimes(expiryCount);
+  });
+});
