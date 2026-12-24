@@ -150,8 +150,132 @@ jobs:
             echo "shots/compare.json not found; skipping gallery build" >&2
           fi
 
+      - name: Publish screenshot gallery to Cloudflare Pages
+        id: cf_shots
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('shots/index.html') != '' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RAW_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN}" || -z "${CLOUDFLARE_ACCOUNT_ID}" ]]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cloudflare Pages secrets not configured; keeping artifact-only screenshot gallery."
+            exit 0
+          fi
+          if ! [[ "${RAW_PROJECT}" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::warning::Invalid CF_PAGES_PROJECT; skipping gallery publish."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "${PR_NUMBER}" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Invalid PR_NUMBER; skipping gallery publish."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache\n' > shots/_headers
+          python3 - <<'PY'
+          import json, os
+          with open("shots/deploy-meta.json", "w", encoding="utf-8") as fh:
+              json.dump({
+                  "headSha": os.environ["HEAD_SHA"],
+                  "runId": os.environ["GITHUB_RUN_ID"],
+                  "runAttempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              }, fh)
+          PY
+          CF_BRANCH="shots-pr-${PR_NUMBER}"
+          OUT_FILE="$(mktemp)"
+          trap 'rm -f "$OUT_FILE"' EXIT
+          pnpm dlx wrangler@3.90.0 pages deploy shots \
+            --project-name="${RAW_PROJECT}" \
+            --branch="${CF_BRANCH}" \
+            --commit-hash="${HEAD_SHA}" \
+            --commit-message="Screenshot gallery PR #${PR_NUMBER}" \
+            2>&1 | tee "$OUT_FILE"
+          DEPLOY_URL="$(grep -Eo "https://[a-z0-9-]+\.${RAW_PROJECT}\.pages\.dev" "$OUT_FILE" | grep -Fvx "https://${CF_BRANCH}.${RAW_PROJECT}.pages.dev" | head -n 1 || true)"
+          if [[ -z "${DEPLOY_URL}" ]]; then
+            echo "::warning::Could not determine specific Cloudflare Pages deployment URL; keeping artifact-only report."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          API_URL="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/${RAW_PROJECT}/deployments?per_page=25"
+          STAGE_STATUS="unknown"
+          for attempt in 1 2 3 4 5 6; do
+            RESP="$(curl -fsS --max-time 15 -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API_URL}" 2>/dev/null || true)"
+            if [[ -n "${RESP}" ]]; then
+              STAGE_STATUS="$(printf '%s' "${RESP}" | DEPLOY_URL="${DEPLOY_URL}" python3 -c '
+          import json, os, sys
+          data = json.load(sys.stdin)
+          target_url = os.environ["DEPLOY_URL"].rstrip("/")
+          for item in data.get("result") or []:
+              url = str(item.get("url") or "").rstrip("/")
+              if url == target_url:
+                  print((item.get("latest_stage") or {}).get("status") or "unknown")
+                  sys.exit(0)
+          print("unknown")
+          ' 2>/dev/null || echo "unknown")"
+            else
+              STAGE_STATUS="unknown"
+            fi
+            if [[ "${STAGE_STATUS}" == "success" || "${STAGE_STATUS}" == "failure" || "${STAGE_STATUS}" == "canceled" ]]; then
+              break
+            fi
+            sleep 3
+          done
+          if [[ "${STAGE_STATUS}" != "success" ]]; then
+            echo "::warning::Cloudflare Pages deployment ${DEPLOY_URL} final status is '${STAGE_STATUS}'; keeping artifact-only report."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          GALLERY_URL="https://${CF_BRANCH}.${RAW_PROJECT}.pages.dev"
+          READY=false
+          for attempt in 1 2 3 4 5; do
+            META="$(curl -fsS --max-time 15 -H "Cache-Control: no-cache" "${GALLERY_URL}/deploy-meta.json" 2>/dev/null || true)"
+            if [[ -n "${META}" ]] && printf '%s' "${META}" | python3 -c '
+          import json, os, sys
+          data = json.load(sys.stdin)
+          ok = (
+              data.get("headSha") == os.environ["HEAD_SHA"]
+              and str(data.get("runId")) == os.environ["GITHUB_RUN_ID"]
+              and str(data.get("runAttempt")) == os.environ["GITHUB_RUN_ATTEMPT"]
+          )
+          sys.exit(0 if ok else 1)
+          ' 2>/dev/null; then
+              READY=true
+              break
+            fi
+            sleep 3
+          done
+          if [[ "${READY}" != "true" ]]; then
+            echo "::warning::Gallery alias ${GALLERY_URL} did not serve deploy-meta for run ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}; keeping artifact-only report."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "published=true"
+            echo "gallery_url=${GALLERY_URL}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Refresh screenshot markdown with published gallery URL
+        if: ${{ !cancelled() && steps.cf_shots.outputs.published == 'true' && hashFiles('shots/compare.json') != '' }}
+        env:
+          GALLERY_URL: ${{ steps.cf_shots.outputs.gallery_url }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/build-shot-gallery.mjs \
+            --shots shots \
+            --markdown-only \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --gallery-url "${GALLERY_URL}"
+
       - name: Write job summary and PR comment body
         if: ${{ !cancelled() }}
+        env:
+          GALLERY_URL: ${{ steps.cf_shots.outputs.gallery_url }}
+          GALLERY_PUBLISHED: ${{ steps.cf_shots.outputs.published }}
         run: |
           set -euo pipefail
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -170,9 +294,13 @@ jobs:
               echo "_Screenshot report unavailable._"
             fi
             echo
-            echo "**Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
-            echo
-            echo "The interactive gallery (shots/index.html) is uploaded inside planetlogi-preview-screenshots. Deploying the gallery publicly to Cloudflare Pages or GitHub Pages can enable inline preview images on PRs later, with no Netlify secrets required."
+            if [[ "${GALLERY_PUBLISHED:-false}" == "true" && -n "${GALLERY_URL:-}" ]]; then
+              echo "**Gallery:** [Open full screenshot gallery](${GALLERY_URL}/) · **Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
+            else
+              echo "**Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
+              echo
+              echo "The interactive gallery (shots/index.html) is uploaded inside planetlogi-preview-screenshots."
+            fi
           } > pr-comment.md
           cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
 

@@ -18,9 +18,10 @@ const (
 type Config struct {
 	AppEnv           string
 	APIPort          string
-	WebOrigin        string
-	AllowedOrigins   []string
-	CookieDomain     string
+	WebOrigin                  string
+	AllowedOrigins             []string
+	PreviewAllowedOriginSuffix string
+	CookieDomain               string
 	CookieSecure     bool
 	CookieSameSite   string
 	DatabaseURL      string
@@ -52,11 +53,12 @@ func Load() Config {
 	}
 
 	return Config{
-		AppEnv:               appEnv,
-		APIPort:              getEnv("API_PORT", "8080"),
-		WebOrigin:            webOrigin,
-		AllowedOrigins:       origins,
-		CookieDomain:         getEnv("COOKIE_DOMAIN", ""),
+		AppEnv:                     appEnv,
+		APIPort:                    getEnv("API_PORT", "8080"),
+		WebOrigin:                  webOrigin,
+		AllowedOrigins:             origins,
+		PreviewAllowedOriginSuffix: NormalizePreviewOriginSuffix(getEnv("PREVIEW_ALLOWED_ORIGIN_SUFFIX", "")),
+		CookieDomain:               getEnv("COOKIE_DOMAIN", ""),
 		CookieSecure:         getEnvBool("COOKIE_SECURE", isProd),
 		CookieSameSite:       strings.ToLower(getEnv("COOKIE_SAME_SITE", "lax")),
 		DatabaseURL:          getEnv("DATABASE_URL", "postgres://planetlogi:planetlogi_dev@localhost:5432/planetlogi?sslmode=disable"),
@@ -73,6 +75,47 @@ func Load() Config {
 	}
 }
 
+// NormalizePreviewOriginSuffix trims whitespace, lowercases, and removes a leading dot.
+func NormalizePreviewOriginSuffix(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	s = strings.TrimPrefix(s, ".")
+	return s
+}
+
+// ValidatePreviewOriginSuffix ensures an opt-in PR preview suffix cannot match
+// broad shared hosting domains such as all of *.pages.dev.
+func ValidatePreviewOriginSuffix(raw string) error {
+	s := NormalizePreviewOriginSuffix(raw)
+	if s == "" {
+		return nil
+	}
+	if strings.Contains(s, "://") || strings.ContainsAny(s, "/*?:@# \t\r\n") {
+		return errors.New("PREVIEW_ALLOWED_ORIGIN_SUFFIX must be a bare DNS hostname suffix without scheme, wildcard, or path")
+	}
+	labels := strings.Split(s, ".")
+	if len(labels) < 2 {
+		return errors.New("PREVIEW_ALLOWED_ORIGIN_SUFFIX must contain at least two DNS labels")
+	}
+	if s == "pages.dev" {
+		return errors.New("PREVIEW_ALLOWED_ORIGIN_SUFFIX must be a project-specific subdomain under pages.dev, not bare pages.dev")
+	}
+	if strings.HasSuffix(s, ".pages.dev") && len(labels) < 3 {
+		return errors.New("PREVIEW_ALLOWED_ORIGIN_SUFFIX must be a project-specific subdomain under pages.dev")
+	}
+	for _, label := range labels {
+		if label == "" || label[0] == '-' || label[len(label)-1] == '-' {
+			return errors.New("PREVIEW_ALLOWED_ORIGIN_SUFFIX contains an invalid DNS label")
+		}
+		for i := 0; i < len(label); i++ {
+			ch := label[i]
+			if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-') {
+				return errors.New("PREVIEW_ALLOWED_ORIGIN_SUFFIX contains invalid hostname characters")
+			}
+		}
+	}
+	return nil
+}
+
 // ValidateForServer rejects insecure default or identical JWT secrets when running in production.
 func (c Config) ValidateForServer() error {
 	if c.BillingEnabled {
@@ -80,6 +123,9 @@ func (c Config) ValidateForServer() error {
 	}
 	if strings.EqualFold(c.CookieSameSite, "none") && !c.CookieSecure {
 		return errors.New("COOKIE_SAME_SITE=none requires COOKIE_SECURE=true")
+	}
+	if err := ValidatePreviewOriginSuffix(c.PreviewAllowedOriginSuffix); err != nil {
+		return err
 	}
 	if !strings.EqualFold(c.AppEnv, "production") {
 		return nil

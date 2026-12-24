@@ -384,3 +384,81 @@ func TestChildPrivacyShowcaseLeaderboardsAndDuelLobby(t *testing.T) {
 		t.Fatal("raw first_name leaked into showcase")
 	}
 }
+
+func TestPRPreviewCORSAndCSRFAllowlist(t *testing.T) {
+	// Default (empty suffix) rejects PR preview origins.
+	defaultApp := New(Dependencies{Config: config.Config{
+		AppEnv:         "development",
+		AllowedOrigins: []string{"https://app.pages.dev"},
+	}})
+	preflight := func(app *App, origin string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodOptions, "/api/v1/auth/login", nil)
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+		req.Header.Set("Access-Control-Request-Headers", "content-type")
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+	cookiePost := func(app *App, origin string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/healthz", nil)
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Cookie", "pl_access=test-token")
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if got := preflight(defaultApp, "https://pr-53.app.pages.dev").Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("expected PR preview origin rejected by default, got ACAO=%q", got)
+	}
+	if rec := cookiePost(defaultApp, "https://pr-53.app.pages.dev"); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected CSRF 403 by default for PR preview origin, got %d", rec.Code)
+	}
+
+	// Opt-in project-specific suffix permits strictly https://pr-<digits>.<suffix>.
+	previewApp := New(Dependencies{Config: config.Config{
+		AppEnv:                     "development",
+		AllowedOrigins:             []string{"https://app.pages.dev"},
+		PreviewAllowedOriginSuffix: ".App.Pages.Dev",
+	}})
+	for _, allowed := range []string{"https://app.pages.dev", "https://pr-1.app.pages.dev", "https://pr-53.app.pages.dev"} {
+		if got := preflight(previewApp, allowed).Header().Get("Access-Control-Allow-Origin"); got != allowed {
+			t.Errorf("origin %q: got ACAO=%q, want %q", allowed, got, allowed)
+		}
+		if rec := cookiePost(previewApp, allowed); rec.Code == http.StatusForbidden {
+			t.Errorf("origin %q: unexpectedly blocked by CSRF middleware (403)", allowed)
+		}
+	}
+
+	denied := []string{
+		"http://pr-53.app.pages.dev",
+		"https://pr-abc.app.pages.dev",
+		"https://shots-pr-53.app.pages.dev",
+		"https://evil.app.pages.dev",
+		"https://pr-53.other.pages.dev",
+		"https://pr-53.app.pages.dev.evil.com",
+		"https://evil.pages.dev",
+	}
+	for _, origin := range denied {
+		if got := preflight(previewApp, origin).Header().Get("Access-Control-Allow-Origin"); got != "" {
+			t.Errorf("denied origin %q unexpectedly got ACAO=%q", origin, got)
+		}
+		if rec := cookiePost(previewApp, origin); rec.Code != http.StatusForbidden {
+			t.Errorf("denied origin %q: got %d, want 403 from CSRF middleware", origin, rec.Code)
+		}
+	}
+
+	// Broad or malformed suffixes fail validation.
+	for _, bad := range []string{"pages.dev", ".pages.dev", "dev", "https://app.pages.dev", "*.app.pages.dev", "app.pages.dev/path"} {
+		if err := config.ValidatePreviewOriginSuffix(bad); err == nil {
+			t.Errorf("expected ValidatePreviewOriginSuffix(%q) to fail", bad)
+		}
+	}
+	if err := config.ValidatePreviewOriginSuffix("app.pages.dev"); err != nil {
+		t.Errorf("expected ValidatePreviewOriginSuffix(app.pages.dev) to pass, got %v", err)
+	}
+	if err := (config.Config{AppEnv: "development", PreviewAllowedOriginSuffix: "pages.dev"}).ValidateForServer(); err == nil {
+		t.Errorf("expected ValidateForServer to reject bare pages.dev suffix")
+	}
+}

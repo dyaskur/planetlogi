@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -74,6 +75,8 @@ func New(deps Dependencies) *App {
 		metricsCIDRs = observability.ParseCIDRList(os.Getenv("METRICS_ALLOWED_CIDRS"))
 	}
 
+	originMatcher := newOriginMatcher(deps.Config.AllowedOrigins, deps.Config.PreviewAllowedOriginSuffix, logger)
+
 	r.Use(middleware.RequestID)
 	r.Use(metrics.Middleware)
 	r.Use(observability.RequestLogger(logger))
@@ -81,14 +84,16 @@ func New(deps Dependencies) *App {
 	r.Use(observability.TimeoutMiddleware(timeout, isStreamingRequest, logger, metrics))
 	r.Use(observability.Recoverer(logger, metrics))
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   deps.Config.AllowedOrigins,
+		AllowOriginFunc: func(_ *http.Request, origin string) bool {
+			return originMatcher.allows(origin)
+		},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Parent-OTP", "X-Request-ID"},
 		ExposedHeaders:   []string{"X-Request-ID"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
-	r.Use(csrfOriginMiddleware(deps.Config.AllowedOrigins))
+	r.Use(csrfOriginMiddleware(originMatcher))
 
 	// Prometheus Observability Metrics Endpoint (defense-in-depth access control).
 	metricsPolicy := observability.MetricsAccessConfig{
@@ -169,18 +174,58 @@ func isStreamingRequest(r *http.Request) bool {
 	return strings.HasSuffix(path, "/stream") || strings.HasSuffix(path, "/events")
 }
 
-func csrfOriginMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
-	allowed := make(map[string]bool, len(allowedOrigins))
+type originMatcher struct {
+	exact   map[string]bool
+	preview *regexp.Regexp
+}
+
+func newOriginMatcher(allowedOrigins []string, rawPreviewSuffix string, logger *slog.Logger) originMatcher {
+	exact := make(map[string]bool, len(allowedOrigins))
 	for _, o := range allowedOrigins {
-		allowed[strings.ToLower(strings.TrimSpace(o))] = true
+		trimmed := strings.ToLower(strings.TrimSpace(o))
+		if trimmed != "" {
+			exact[trimmed] = true
+		}
 	}
+	var preview *regexp.Regexp
+	if suffix := config.NormalizePreviewOriginSuffix(rawPreviewSuffix); suffix != "" {
+		if err := config.ValidatePreviewOriginSuffix(suffix); err != nil {
+			if logger != nil {
+				logger.Warn("ignoring invalid PREVIEW_ALLOWED_ORIGIN_SUFFIX", "error", err)
+			}
+		} else {
+			preview = regexp.MustCompile(`^https://pr-[0-9]+\.` + regexp.QuoteMeta(suffix) + `$`)
+		}
+	}
+	return originMatcher{exact: exact, preview: preview}
+}
+
+func (m originMatcher) hasRules() bool {
+	return len(m.exact) > 0 || m.preview != nil
+}
+
+func (m originMatcher) allows(origin string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(origin))
+	if normalized == "" {
+		return false
+	}
+	if m.exact[normalized] {
+		return true
+	}
+	if m.preview != nil && m.preview.MatchString(normalized) {
+		return true
+	}
+	return false
+}
+
+func csrfOriginMiddleware(matcher originMatcher) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
 				origin := strings.ToLower(strings.TrimSpace(r.Header.Get("Origin")))
 				cookieHdr := r.Header.Get("Cookie")
 				hasSessionCookie := strings.Contains(cookieHdr, "pl_access=") || strings.Contains(cookieHdr, "pl_refresh=")
-				if origin != "" && hasSessionCookie && len(allowed) > 0 && !allowed[origin] {
+				if origin != "" && hasSessionCookie && matcher.hasRules() && !matcher.allows(origin) {
 					writeJSON(w, http.StatusForbidden, map[string]string{"detail": "cross-origin cookie request blocked"})
 					return
 				}

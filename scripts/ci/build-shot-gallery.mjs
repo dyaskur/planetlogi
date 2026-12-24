@@ -24,6 +24,21 @@ export function sanitizeRunUrl(value) {
   return /^https?:\/\/[^\s]+$/i.test(trimmed) ? trimmed : null;
 }
 
+export function sanitizeGalleryUrl(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed || /\s/.test(trimmed) || /[?#]/.test(trimmed)) return null;
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || !parsed.hostname) return null;
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+  return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, "");
+}
+
 export function escapeMarkdownUrl(value) {
   return String(value ?? "")
     .replaceAll("(", "%28")
@@ -300,15 +315,32 @@ export function renderGalleryHtml(compare, options = {}) {
 `;
 }
 
+function inlineImgTag(galleryUrl, imagePath, altText, viewport) {
+  if (!galleryUrl || !isSafeShotImagePath(imagePath)) return null;
+  const width = viewport?.name === "mobile" || (Number.isFinite(viewport?.width) && viewport.width <= 480) ? 180 : 280;
+  const src = `${galleryUrl}/${imagePath}`;
+  return `<a href="${escapeHtml(src)}"><img src="${escapeHtml(src)}" width="${width}" alt="${escapeHtml(altText)}"></a>`;
+}
+
 export function renderShotsMarkdown(compare, options = {}) {
   const shots = Array.isArray(compare?.shots) ? compare.shots : [];
   const summary = normalizeSummary(compare);
   const runUrl = sanitizeRunUrl(options.runUrl);
+  const galleryUrl = sanitizeGalleryUrl(options.galleryUrl);
   const artifactName = options.artifactName ?? "planetlogi-preview-screenshots";
+  const changedShots = shots.filter((shot) =>
+    ["changed", "added", "removed", "error"].includes(String(shot?.status ?? ""))
+  );
   const lines = [];
 
   lines.push("## Preview Screenshots & Diff");
   lines.push("");
+  if (galleryUrl) {
+    lines.push(
+      `**[View all screenshots (interactive gallery)](${escapeMarkdownUrl(`${galleryUrl}/`)})** — full-page, base/head/diff comparison, all viewports.`
+    );
+    lines.push("");
+  }
   lines.push(`- Head commit: \`${escapeMarkdown(compare?.headCommit ?? options.headCommit ?? "unknown")}\``);
   lines.push(
     `- Base commit: ${
@@ -325,11 +357,15 @@ export function renderShotsMarkdown(compare, options = {}) {
   lines.push("");
   if (runUrl) {
     lines.push(
-      `Artifacts: [${escapeMarkdown(artifactName)}](${escapeMarkdownUrl(`${runUrl}#artifacts`)}) · [Workflow run](${escapeMarkdownUrl(runUrl)}) — open the artifact and download \`shots/index.html\` for the interactive gallery.`
+      galleryUrl
+        ? `Artifacts: [${escapeMarkdown(artifactName)}](${escapeMarkdownUrl(`${runUrl}#artifacts`)}) · [Workflow run](${escapeMarkdownUrl(runUrl)})`
+        : `Artifacts: [${escapeMarkdown(artifactName)}](${escapeMarkdownUrl(`${runUrl}#artifacts`)}) · [Workflow run](${escapeMarkdownUrl(runUrl)}) — open the artifact and download \`shots/index.html\` for the interactive gallery.`
     );
   } else {
     lines.push(
-      `Artifact: \`${escapeMarkdown(artifactName)}\` — open \`shots/index.html\` from the workflow artifact for the interactive gallery.`
+      galleryUrl
+        ? `Artifact: \`${escapeMarkdown(artifactName)}\``
+        : `Artifact: \`${escapeMarkdown(artifactName)}\` — open \`shots/index.html\` from the workflow artifact for the interactive gallery.`
     );
   }
   if (compare?.baseAvailable === false) {
@@ -339,6 +375,55 @@ export function renderShotsMarkdown(compare, options = {}) {
     );
   }
   lines.push("");
+
+  if (galleryUrl && changedShots.length > 0) {
+    lines.push("<details open>");
+    lines.push(`<summary><b>Changed from base</b> (${changedShots.length})</summary>`);
+    lines.push("");
+    lines.push("| Screen | Before (`base`) | After (`head`) | Diff |");
+    lines.push("| --- | :---: | :---: | :---: |");
+    for (const shot of changedShots) {
+      const baseDims = shot.baseDimensions ? dimensionsLabel(shot.baseDimensions) : "n/a";
+      const headDims = shot.headDimensions ? dimensionsLabel(shot.headDimensions) : "n/a";
+      const metaParts = [
+        `**${escapeMarkdown(shot.status)}**`,
+        shot.diffPercent != null ? escapeMarkdown(formatDiffPercent(shot.diffPercent)) : null,
+        shot.changedPixels != null ? `${shot.changedPixels.toLocaleString("en-US")} px` : null,
+        shot.sizeMismatch ? `${escapeMarkdown(baseDims)} → ${escapeMarkdown(headDims)}` : null,
+      ].filter(Boolean);
+      const label = `${escapeMarkdown(shot.id)}<br><sub>${escapeMarkdown(shot.route)} · ${escapeMarkdown(viewportLabel(shot.viewport))}</sub><br><sub>${metaParts.join(" · ")}</sub>`;
+      const beforeCell =
+        inlineImgTag(galleryUrl, shot.baseImage, `${shot.id} before`, shot.viewport) ?? "_unavailable_";
+      const afterCell =
+        inlineImgTag(galleryUrl, shot.headImage, `${shot.id} after`, shot.viewport) ?? "_unavailable_";
+      const diffCell =
+        inlineImgTag(galleryUrl, shot.diffImage, `${shot.id} diff`, shot.viewport) ?? "_unavailable_";
+      lines.push(`| ${label} | ${beforeCell} | ${afterCell} | ${diffCell} |`);
+    }
+    lines.push("");
+    lines.push("</details>");
+    lines.push("");
+  }
+
+  if (galleryUrl && shots.length > 0) {
+    lines.push("<details>");
+    lines.push(`<summary><b>All screenshots</b> (${shots.length})</summary>`);
+    lines.push("");
+    lines.push("| Screen | Status | Preview (`head`) |");
+    lines.push("| --- | --- | :---: |");
+    for (const shot of shots) {
+      const headCell =
+        inlineImgTag(galleryUrl, shot.headImage, `${shot.id} head`, shot.viewport) ?? "_unavailable_";
+      lines.push(
+        `| ${escapeMarkdown(shot.id)}<br><sub>${escapeMarkdown(shot.route)} · ${escapeMarkdown(viewportLabel(shot.viewport))}</sub> | **${escapeMarkdown(shot.status)}** (${escapeMarkdown(formatDiffPercent(shot.diffPercent))}) | ${headCell} |`
+      );
+    }
+    lines.push("");
+    lines.push("</details>");
+    lines.push("");
+    return `${lines.join("\n")}\n`;
+  }
+
   lines.push("| Shot | Route | Viewport | Status | Diff | Dimensions (base → head) | Files |");
   lines.push("|---|---|---|---|---:|---|---|");
 
@@ -367,25 +452,37 @@ export function renderShotsMarkdown(compare, options = {}) {
 export function buildShotGallery(compare, options = {}) {
   const outDir = resolve(options.outDir ?? options.shotsDir ?? "shots");
   mkdirSync(outDir, { recursive: true });
-  const html = renderGalleryHtml(compare, options);
+  const htmlPath = resolve(outDir, "index.html");
+  const markdownPath = resolve(outDir, "shots-comment.md");
+  if (!options.markdownOnly) {
+    const html = renderGalleryHtml(compare, options);
+    writeFileSync(htmlPath, html, "utf8");
+  }
   const markdown = renderShotsMarkdown(compare, options);
-  writeFileSync(resolve(outDir, "index.html"), html, "utf8");
-  writeFileSync(resolve(outDir, "shots-comment.md"), markdown, "utf8");
+  writeFileSync(markdownPath, markdown, "utf8");
   return {
     outDir,
-    htmlPath: resolve(outDir, "index.html"),
-    markdownPath: resolve(outDir, "shots-comment.md"),
+    htmlPath,
+    markdownPath,
     summary: normalizeSummary(compare),
   };
 }
 
 function parseArgs(argv) {
-  const options = { shotsDir: "shots", runUrl: null, artifactName: "planetlogi-preview-screenshots" };
+  const options = {
+    shotsDir: "shots",
+    runUrl: null,
+    galleryUrl: null,
+    artifactName: "planetlogi-preview-screenshots",
+    markdownOnly: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--shots" || arg === "--out") options.shotsDir = argv[++i];
     else if (arg === "--run-url") options.runUrl = argv[++i];
+    else if (arg === "--gallery-url") options.galleryUrl = argv[++i];
     else if (arg === "--artifact-name") options.artifactName = argv[++i];
+    else if (arg === "--markdown-only") options.markdownOnly = true;
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
     else options.shotsDir = arg;
   }
@@ -409,7 +506,9 @@ if (isMainModule()) {
   const result = buildShotGallery(compare, {
     outDir: shotsDir,
     runUrl: options.runUrl,
+    galleryUrl: options.galleryUrl,
     artifactName: options.artifactName,
+    markdownOnly: options.markdownOnly,
   });
   console.log(
     `Built gallery (${result.summary.total} shots) -> ${result.htmlPath} and ${result.markdownPath}`
