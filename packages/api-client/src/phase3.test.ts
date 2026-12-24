@@ -49,6 +49,24 @@ describe("Phase 3 API client", () => {
     expect(JSON.parse(String(request?.body))).toEqual(body);
   });
 
+  it("requests localized story chapters and grade-filtered showcase entries", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() => Promise.resolve(Response.json({})));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await client.openStoryChapter("terra_pebble-ch0", "id");
+    await client.getGalaxyShowcase(2);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      `${base}/api/v1/stories/chapters/terra_pebble-ch0?locale=id`
+    );
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ credentials: "include" });
+    expect(fetchMock.mock.calls[1]![0]).toBe(`${base}/api/v1/showcase?grade=2`);
+    expect(fetchMock.mock.calls[1]![1]).toMatchObject({ credentials: "include" });
+  });
+
   it("propagates insufficient funds when a story unlock is denied", async () => {
     const detail = "insufficient Astro Coins (20 AC required)";
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ detail }, { status: 400 }));
