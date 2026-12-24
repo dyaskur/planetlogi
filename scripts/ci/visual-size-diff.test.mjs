@@ -29,6 +29,11 @@ import {
   renderShotsMarkdown,
 } from "./build-shot-gallery.mjs";
 import { startStaticServer } from "./capture-and-compare-shots.mjs";
+import {
+  hasManifestLinkInHead,
+  hasRobotsNoindex,
+  isManifestObject,
+} from "./verify-pwa-dist.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -101,6 +106,48 @@ function makeDistFixture(t) {
 
   return { dist, contents };
 }
+
+test("verify-pwa-dist rejects non-object manifests, commented head links, and reversed robots meta", (t) => {
+  assert.equal(isManifestObject(null), false);
+  assert.equal(isManifestObject([]), false);
+  assert.equal(isManifestObject(true), false);
+  assert.equal(isManifestObject(123), false);
+  assert.equal(isManifestObject("manifest"), false);
+  assert.equal(isManifestObject({ name: "PlanetLogi" }), true);
+
+  const commentedManifest = `<!doctype html><html><head>
+    <!-- <link rel="manifest" href="/manifest.webmanifest"> -->
+  </head><body><div id="root"></div></body></html>`;
+  assert.equal(hasManifestLinkInHead(commentedManifest), false);
+  assert.equal(
+    hasManifestLinkInHead(`<html><body><link rel="manifest" href="/manifest.webmanifest"></body></html>`),
+    false
+  );
+  assert.equal(
+    hasManifestLinkInHead(`<html><head><link href="/manifest.webmanifest" rel="manifest"></head></html>`),
+    true
+  );
+
+  const reversedRobots = `<html><head><meta content="noindex" name="robots"></head></html>`;
+  assert.equal(hasRobotsNoindex(reversedRobots), true);
+  assert.equal(
+    hasRobotsNoindex(`<html><head><!-- <meta name="robots" content="noindex"> --></head></html>`),
+    false
+  );
+
+  const dist = makeTempDir(t, "planetlogi-pwa-");
+  writeFiles(dist, {
+    "manifest.webmanifest": "null",
+    "index.html": `<html><head><!-- <link rel="manifest" href="/manifest.webmanifest"> --><meta content="noindex" name="robots"></head><body><div id="root"></div></body></html>`,
+  });
+  const result = spawnSync(process.execPath, [join(SCRIPT_DIR, "verify-pwa-dist.mjs"), dist], {
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /manifest\.webmanifest is a JSON object/);
+  assert.match(result.stderr, /index\.html links manifest\.webmanifest/);
+  assert.match(result.stderr, /index\.html is not noindex/);
+});
 
 test("measure-page-sizes computes raw and gzip sizes and discovers static routes", (t) => {
   const { dist, contents } = makeDistFixture(t);

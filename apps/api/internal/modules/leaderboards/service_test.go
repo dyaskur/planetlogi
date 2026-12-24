@@ -136,6 +136,122 @@ func TestBonusGiftIdempotencyAndEvents(t *testing.T) {
 	}
 }
 
+func TestSundayMeteorGrade1UsesOnlySingleAnswerQuestions(t *testing.T) {
+	ctx := context.Background()
+	svc := NewService(economy.NewMemoryLedger(economy.Wallet{StudentID: "stu-meteor-g1"}))
+	svc.SetClockForTest(func() time.Time {
+		return time.Date(2026, 11, 29, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+	})
+
+	start, err := svc.StartSundayMeteor(ctx, "stu-meteor-g1", 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatalf("StartSundayMeteor: %v", err)
+	}
+	if len(start.Questions) != SundayMeteorCount {
+		t.Fatalf("expected %d meteor questions, got %d", SundayMeteorCount, len(start.Questions))
+	}
+	sess := svc.meteorSess[start.SessionID]
+	if sess == nil || len(sess.templates) != SundayMeteorCount {
+		t.Fatalf("expected persisted session with %d templates, got %+v", SundayMeteorCount, sess)
+	}
+	answers := make(map[int]map[string]string, SundayMeteorCount)
+	for i, tpl := range sess.templates {
+		if tpl == "g1_place_value_tens_ones" {
+			t.Fatalf("multi-part template %s must be excluded from Sunday Meteor", tpl)
+		}
+		if len(start.Questions[i].Parts) > 1 {
+			t.Fatalf("question %d has %d input parts", i, len(start.Questions[i].Parts))
+		}
+		prob, ok := mathengine.GenerateByCode(tpl, sess.seeds[i], "en")
+		if !ok {
+			t.Fatalf("template %s failed to generate", tpl)
+		}
+		if len(prob.Solution.CorrectAnswers) != 1 {
+			t.Fatalf("template %s has %d answer keys", tpl, len(prob.Solution.CorrectAnswers))
+		}
+		answer, ok := prob.Solution.CorrectAnswers["answer"]
+		if !ok {
+			t.Fatalf("template %s is not gradable from a single answer field: %+v", tpl, prob.Solution.CorrectAnswers)
+		}
+		answers[i] = map[string]string{"answer": answer}
+	}
+
+	res, err := svc.SubmitSundayMeteor(ctx, "stu-meteor-g1", start.SessionID, "Asia/Jakarta", "en", answers)
+	if err != nil {
+		t.Fatalf("SubmitSundayMeteor: %v", err)
+	}
+	if res.Correct != SundayMeteorCount || res.Total != SundayMeteorCount ||
+		res.RewardSP != int64(SundayMeteorCount*SundayMeteorSPPerQ) {
+		t.Fatalf("unexpected meteor result: %+v", res)
+	}
+}
+
+func TestSundayMeteorLateSubmissionDoesNotOverwriteNewerSessionPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	var student string
+	err = pool.QueryRow(ctx, `INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code) SELECT parent_account_id, 'meteor-late-' || gen_random_uuid(), password_hash, 'Test', 'Test P.', 1, left(replace(gen_random_uuid()::text, '-', ''), 9) FROM student_profiles WHERE login_id='pilot1' RETURNING id::text`).Scan(&student)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(ctx, `DELETE FROM student_profiles WHERE id=$1::uuid`, student); err != nil {
+			t.Error(err)
+		}
+	})
+	svc := NewServiceWithPG(pool, economy.NewPGLedger(pool))
+	clock := time.Date(2026, 11, 29, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+	svc.SetClockForTest(func() time.Time { return clock })
+
+	oldStart, err := svc.StartSundayMeteor(ctx, student, 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.AddDate(0, 0, 7)
+	newStart, err := svc.StartSundayMeteor(ctx, student, 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if oldStart.SessionID == newStart.SessionID {
+		t.Fatalf("expected distinct sessions across Sundays, got %s", oldStart.SessionID)
+	}
+	newDate := strings.TrimPrefix(newStart.SessionID, "meteor-"+student+"-")
+
+	if _, err := svc.SubmitSundayMeteor(ctx, student, oldStart.SessionID, "Asia/Jakarta", "en", nil); !errors.Is(err, ErrMeteorStaleSession) {
+		t.Fatalf("expected ErrMeteorStaleSession for late submission, got %v", err)
+	}
+
+	var doc meteorDailyDoc
+	found, err := svc.store.Load(ctx, student, meteorDailyModule, &doc)
+	if err != nil || !found {
+		t.Fatalf("load durable meteor doc: found=%v err=%v", found, err)
+	}
+	if doc.LocalDate != newDate {
+		t.Fatalf("durable LocalDate=%q, want newer session date %q", doc.LocalDate, newDate)
+	}
+	if doc.Done {
+		t.Fatalf("late submission marked newer Sunday session Done=true")
+	}
+
+	reloaded := NewServiceWithPG(pool, economy.NewPGLedger(pool))
+	reloaded.SetClockForTest(func() time.Time { return clock })
+	resumed, err := reloaded.StartSundayMeteor(ctx, student, 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatalf("newer session should remain resumable, got %v", err)
+	}
+	if resumed.SessionID != newStart.SessionID {
+		t.Fatalf("resumed session=%q, want %q", resumed.SessionID, newStart.SessionID)
+	}
+}
+
 func TestSundayMeteorWindowEnforced(t *testing.T) {
 	svc := NewService(economy.NewMemoryLedger())
 	// Saturday 10:00 Asia/Jakarta — outside the Sunday 06:00-22:00 window.

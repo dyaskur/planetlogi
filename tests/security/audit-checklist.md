@@ -1,13 +1,23 @@
 # PlanetLogi — Security and Child Privacy Audit Tracking
 
-> Automated verification suite: [`apps/api/internal/server/security_audit_test.go`](../../apps/api/internal/server/security_audit_test.go)
+> Automated verification suites:
+> - [`apps/api/internal/server/security_audit_test.go`](../../apps/api/internal/server/security_audit_test.go)
+> - [`apps/api/internal/server/security_hardening_test.go`](../../apps/api/internal/server/security_hardening_test.go)
+> - [`apps/api/internal/server/billing_safety_test.go`](../../apps/api/internal/server/billing_safety_test.go)
+> - [`apps/api/internal/server/phase4_access_test.go`](../../apps/api/internal/server/phase4_access_test.go)
+> - [`apps/api/internal/modules/school/school_pg_test.go`](../../apps/api/internal/modules/school/school_pg_test.go) (PostgreSQL RBAC/cross-school)
+> - [`apps/api/internal/modules/customization/service_test.go`](../../apps/api/internal/modules/customization/service_test.go), [`leaderboards/visibility_test.go`](../../apps/api/internal/modules/leaderboards/visibility_test.go), [`apps/api/internal/modules/social/service_test.go`](../../apps/api/internal/modules/social/service_test.go)
+> - [`apps/web/public/_headers`](../../apps/web/public/_headers) (Cloudflare Pages static security headers)
 
 | Control Area | Verification Method | Status |
 |---|---|---|
-| **RBAC & Parent Gate** | Billing mutations are disabled; comprehensive verified-token RBAC and parent settings coverage still required | NOT VERIFIED |
-| **Teacher Class Scoping (IDOR)** | `school.Service` unit test verifies Teacher A receives `403 ErrForbiddenClass` on Teacher B's class | PASS |
-| **Economy Concurrency Safety** | 50-goroutine race test (`go test -race`) confirms atomic balance deduction & zero double-spend | PASS |
-| **Anti-Cheat Server Authority** | Brain Galaxy durable lifecycle and reconciliation remain open | NOT VERIFIED |
-| **HTTP Security Headers** | Four header values are checked for presence on `/healthz`, not every response | PARTIAL |
-| **Child PII Leakage** | Scrubber is not wired into production logging; no comprehensive leakage audit | NOT VERIFIED |
-| **Data Portability/Erasure** | Export and erasure endpoints disabled; cross-store implementation and verification required | NOT IMPLEMENTED |
+| **RBAC & Parent Gate** | `TestHTTPRoleBoundariesAndDisabledBillingGates` covers unauthenticated 401, student/parent/teacher/admin role boundaries (student 403 on parent/teacher/admin endpoints, parent billing allowed), cross-school/unassigned teacher & school-admin 403, and `TestSchoolHTTPAuthorizationPG` covers PostgreSQL school isolation. | PASS (automated CI) |
+| **Disabled Billing & Privacy Mutations** | `TestBillingDemoEndpointsFailClosed`, `TestBillingReviewedHandlerDefenseInDepth`, `TestPrivacyReviewedHandlerStillRequiresParentAndStore`, and `TestHTTPRoleBoundariesAndDisabledBillingGates` verify `BILLING_ENABLED=false` keeps checkout/webhook/renew/export/erasure at HTTP 503 with no 2xx OpenAPI responses. Live provider adapters, sandbox, and legal/privacy sign-off remain blocked (`P5-BE-01`, `P5-FE-01`, `P5-QA-01`). | PASS for fail-closed gates; BLOCKED for live enablement/legal sign-off |
+| **Teacher Class Scoping (IDOR)** | `school.Service` unit tests and PostgreSQL HTTP tests verify Teacher A receives `403 ErrForbiddenClass` on Teacher B's class, and unassigned/cross-school admins receive `403 ErrForbiddenSchool`. | PASS (automated CI) |
+| **Economy Concurrency Safety** | 50-goroutine race test (`go test -race`) confirms atomic balance deduction & zero double-spend. | PASS (automated CI) |
+| **Anti-Cheat Server Authority** | Brain Galaxy durable timing/policy/economy enforcement merged & CI-tested in PR #41 (#18); daily orbit/duels server authority tests pass. External pentest not performed. | PASS (automated CI) |
+| **HTTP Security Headers & CORS** | `TestSecurityHeadersTransportAndCORSAllowlist` and `TestSecurityHeadersAndParentGateEnforcement` verify `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, CSP `frame-ancestors 'none'` on API responses (including 401 errors), conditional `Strict-Transport-Security` for TLS/production, and CORS allowlist reflection/denial. `apps/web/public/_headers` mirrors static security headers and is validated by `scripts/ci/verify-pwa-dist.mjs`. | PASS (automated CI) |
+| **Child PII Leakage** | `TestChildPrivacyShowcaseLeaderboardsAndDuelLobby`, `TestShowcaseNeverPublishesPrivateProfileOrFreeText`, `TestCreatorSubmissionStaysOutOfPublicHubUntilModerated`, and `TestPersistedRankingSourcesAndPrivacyPG` distinguish the contracts: unauthenticated `/api/v1/showcase` omits student IDs (empty `studentId`) and private fields; authenticated `/api/v1/leaderboards` masks display names and returns only the assigned profile UUID as `studentId` (production query in `leaderboards/results.go:39-54`, not raw `first_name`/`email`); `/api/v1/duels/lobby` masks display names without raw `first_name`/`email`. PII-scrubbing logger covered by observability tests. | PASS (automated CI) |
+| **Data Portability/Erasure** | Durable cross-store export/erasure engine and worker tests exist (PR #45), but HTTP endpoints remain 503 and privacy/legal compliance sign-off is pending (`P5-QA-01`). | BLOCKED (legal/privacy sign-off & HTTP enablement pending) |
+| **Backup Restore & Off-Host DR** | Authenticated encrypted backup/restore scripts and local synthetic PostgreSQL 16 drill pass (`tests/ops/run-all.sh`), but production KMS, off-host storage, scheduled backups/alerting, and an off-host restore drill in staging remain pending (`P5-INFRA-01`). | BLOCKED (staging off-host drill pending) |
+| **Load / Lighthouse Launch Gate** | k6 script hardened with authenticated representative workload and failing thresholds and syntax-inspected via `grafana/k6:0.55.0 inspect` (not executed as a CI workload run); PWA dist verification passes. Live 5,000-student staging load and staging Lighthouse CI scoring not executed (`P5-QA-02`). | BLOCKED (dedicated staging run pending) |

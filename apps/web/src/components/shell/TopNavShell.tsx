@@ -61,7 +61,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const notifQuery = useQuery({
     queryKey: ["shell-notifications", locale],
     queryFn: () => apiClient.getNotifications(locale),
-    enabled: Boolean(user),
+    enabled: Boolean(user) && !sessionExpired,
   });
   const markReadMut = useMutation({
     mutationFn: () => apiClient.markNotificationsRead(),
@@ -71,7 +71,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const bonusQuery = useQuery({
     queryKey: ["shell-bonus-gift", user?.id ?? "guest"],
     queryFn: () => apiClient.getBonusGift(),
-    enabled: isStudent,
+    enabled: isStudent && !sessionExpired,
   });
   const claimBonusMut = useMutation({
     mutationFn: () => apiClient.claimBonusGift(),

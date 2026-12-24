@@ -50,12 +50,61 @@ let loginGeneration = 0;
 let authEpoch = 0;
 let logoutInFlight = 0;
 
+// Billing, subscription, children, and portal queries hold one account's private data.
+const ACCOUNT_SCOPED_QUERY_PREFIXES = [
+  "billing",
+  "invoice",
+  "subscription",
+  "profile",
+  "parent",
+  "assignments",
+  "assignment-detail",
+  "reports",
+  "shell-notifications",
+  "shell-bonus-gift",
+  "teacher",
+  "admin-",
+  "customization-options",
+  "astro-quiz-papers",
+  "astro-quiz-attempt",
+  "astro-quiz-print",
+  "galaxy-showcase",
+  "duels-lobby",
+  "star-crew",
+  "lb-",
+];
+
+function isAccountScopedQueryKey(key: readonly unknown[]): boolean {
+  const root = key[0];
+  if (typeof root !== "string") return false;
+  return ACCOUNT_SCOPED_QUERY_PREFIXES.some(
+    (prefix) => root === prefix || root.startsWith(`${prefix}-`) || (prefix.endsWith("-") && root.startsWith(prefix))
+  );
+}
+
 // Cached queries hold one account's data. Drop them whenever the signed-in identity changes,
 // on every path that can change it (login, hydration, refresh, logout).
 function clearIfAccountChanged(previous: Principal | null, next: Principal | null) {
   if ((previous?.id ?? null) !== (next?.id ?? null)) {
     queryClient.clear();
   }
+}
+
+// On confirmed session expiry keep the mounted user/draft queries alive (issue #32),
+// but drop sensitive account-scoped cached data such as subscriptions, invoices, and children.
+// ONLY an actively observed assignment-detail query is exempt because AssignmentsPage keeps
+// unsaved QuestionPlayer answers in local component state; logout and account switches still
+// call queryClient.clear(), which wipes every query unconditionally.
+function clearAccountScopedQueries() {
+  queryClient.removeQueries({
+    predicate: (query) => {
+      if (!isAccountScopedQueryKey(query.queryKey)) return false;
+      if (query.queryKey[0] === "assignment-detail" && query.getObserversCount() > 0) {
+        return false;
+      }
+      return true;
+    },
+  });
 }
 
 /** Identity segment for query keys of account-scoped data, so late responses for a previous
@@ -111,9 +160,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // session (so anonymous visitors on public/preview routes are not interrupted).
     // Keep the current user snapshot mounted so active drafts (e.g. Daily Orbit)
     // are not unmounted before the user signs back in.
-    if (get().user !== null) {
-      set({ sessionExpired: true });
-    }
+    const state = get();
+    if (state.user === null) return;
+    // Idempotent: concurrent 401s must not repeatedly remove queries or thrash state.
+    if (state.sessionExpired) return;
+    set({ sessionExpired: true });
+    clearAccountScopedQueries();
   },
   openLoginModal: () => {
     if (logoutInFlight > 0) return;
@@ -158,7 +210,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           if (get().user !== null) {
             // An already-signed-in user's session expired: open the re-login modal
             // without unmounting the current page or wiping unsaved answers.
+            // Flip sessionExpired first so removal callbacks see the expired state
+            // and any nested markSessionExpired() call becomes a no-op.
+            const alreadyExpired = get().sessionExpired;
             set({ hydrated: true, hydrationError: false, sessionExpired: true });
+            if (!alreadyExpired) clearAccountScopedQueries();
           } else {
             clearIfAccountChanged(get().user, null);
             set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });

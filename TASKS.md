@@ -15,22 +15,26 @@
 
 ## Status Legend & Phase Progress
 
-> The phase summary below is historical and not verified. Phase 4 QA/content and Phase 5 release gates remain blocked; it is not evidence of launch readiness.
+> **Release Tracker Reconciliation (ISSUE-28, 2026-12-24):** GitHub issues **#7, #8, #10, #11, #12, #13, #14, #15, #18, #19, #20, #21, #22, #24, #25, #26, #27, #29, #30, #32** are merged into `main` (`9b08bc9`, PRs #33–#47) and CI-verified. "Merged & CI-verified" is **not** launch readiness: blocked `[!]` gates below (human bilingual content QA, cross-browser E2E coverage, billing/payment-provider and legal/privacy sign-off, off-host backup restore drill in staging, live 5,000-student staging load, full Lighthouse staging run, and staged beta launch) still require external sign-off or dedicated staging verification.
+>
+> The counts below are generated programmatically from every task checkbox in this file and reflect actual `[x]`/`[~]`/`[ ]`/`[!]` markers, not planned targets.
 
 - `[ ]` Unclaimed / Pending
 - `[~]` In Progress (Locked by an agent)
 - `[x]` Completed & Verified
 - `[!]` Blocked
 
-| Phase | Name | Total Tasks | Done | Status |
-|---|---|---:|---:|---|
-| Phase 0 | Foundation & Architecture | 8 | 8 | Completed |
-| Phase 1 | Core Learning Engine & Daily Orbit (MVP) | 12 | 12 | Completed |
-| Phase 2 | Space Academy, AstroQuiz & Parent Portal | 10 | 10 | Completed |
-| Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | Completed |
-| Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 9 | Completed |
-| Phase 5 | Monetization, Security Audit, Performance & Launch | 7 | 7 | Completed |
-| **Total** | | **59** | **59** | **100.0%** |
+| Section | Name | Total | Done `[x]` | In Progress `[~]` | Blocked `[!]` | Pending `[ ]` | Status |
+|---|---|---:|---:|---:|---:|---:|---|
+| Phase 0 | Foundation & Architecture | 8 | 8 | 0 | 0 | 0 | Completed & CI-verified |
+| Phase 1 | Core Learning Engine & Daily Orbit (MVP) | 12 | 12 | 0 | 0 | 0 | Completed & CI-verified |
+| Phase 2 | Space Academy, AstroQuiz & Parent Portal | 10 | 10 | 0 | 0 | 0 | Completed & CI-verified |
+| Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
+| Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
+| Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
+| Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
+| Section 7 | Handoff & Activity Log | 33 | 28 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **93** | **80** | **0** | **13** | **0** | **80/93 done; 13 blocked gates pending** |
 
 ---
 
@@ -356,7 +360,7 @@
   - **Scope**: `apps/web/src/routes/$locale/admin/` — Side-by-side `en` / `id` Question Authoring editor with live Question Player preview, Generator parameter tester, Story/Lesson uploader, Event scheduler, and Student Feedback triage queue.
   - **Acceptance Criteria**: Content editors can author, preview in both languages, and publish a new question without developer intervention.
 
-- [!] **P4-QA-01** `[QA]` Expand Automated E2E Test Suite (All 4 Portals, Bilingual) *(Owner: agent-qa-1 | Blocked: existing specs do not verify all portal workflows or establish cross-browser CI acceptance)*
+- [!] **P4-QA-01** `[QA]` Expand Automated E2E Test Suite (All 4 Portals, Bilingual) *(Owner: agent-qa-1 | Blocked: existing specs do not verify all portal workflows or establish cross-browser CI acceptance; prerequisites: deterministic Chromium & WebKit mobile/tablet/desktop CI E2E coverage for Student, Parent, Teacher, and Admin CMS in both en & id)*
   - **Depends On**: `P4-GAME-01`, `P4-FE-02`, `P4-FE-03`
   - **Spec**: `docs/08-technical-architecture-and-database.md` §7
   - **Scope**: `tests/e2e/` — Playwright specs covering Student (Daily Orbit, Training, Academy, Stories, AstroQuiz, Duels, Brain Galaxy), Parent (Custom Assignment, OTP Settings), Teacher (CSV Import, Bulk Task), and Admin CMS in both `en` and `id`.
@@ -368,7 +372,7 @@
   - **Scope**: `apps/api/internal/modules/tts/` — Child-friendly neural TTS synthesis with SHA-256 content hash caching in object storage (S3/R2) + CDN headers, fallback to Web Speech API, math-expression verbalizer (`3/4` → "three quarters" / "tiga per empat").
   - **Acceptance Criteria**: Repeated TTS requests hit CDN cache (`>95%` hit rate); math operators and fractions read naturally in both English and Indonesian.
 
-- [!] **P4-CNT-01** `[CONTENT]` Expand Full G1–G6 Bilingual Content Library (Release Candidate) *(Owner: agent-content-1 | Blocked: corpus targets and bilingual QA sign-off are not substantiated by the checked-in sources)*
+- [!] **P4-CNT-01** `[CONTENT]` Expand Full G1–G6 Bilingual Content Library (Release Candidate) *(Owner: agent-content-1 | Blocked: corpus targets and human bilingual QA sign-off are not substantiated by the checked-in sources; prerequisites: zero empty skills in G1–G6 primary tracks and documented human en/id QA sign-off)*
   - **Depends On**: `P4-FE-03`, `P1-CNT-02`, `P2-CNT-01`, `P2-CNT-02`
   - **Spec**: `docs/09-business-roadmap-and-operations.md` §1
   - **Scope**: `content/` — Complete target launch corpus: 150+ procedural templates + 1,500+ curated word/HOTS problems, 30+ Space Academy topics, 36+ AstroQuiz papers, 6 Planet Story Opening + Chapter 1–2 arcs in `en` & `id`.
@@ -380,31 +384,31 @@
 
 > **Feature-First Policy**: All product features (Phases 0–4) run **100% unlocked** with zero paywalls. Monetization tasks (`P5-BE-01`, `P5-FE-01`) are strictly deferred until all Phases 0–4 features are complete and verified, and can be toggled on via feature flag (`BILLING_ENABLED=false` by default until ready).
 
-- [x] **P5-BE-01** `[BE]` *(Deferred — Post-Feature)* Implement Subscription, Entitlements & Payment Gateways (ID + Global) *(Owner: agent-be-1 | Done: 2026-11-27T06:18Z)*
+- [!] **P5-BE-01** `[BE]` *(Deferred — Post-Feature)* Implement Subscription, Entitlements & Payment Gateways (ID + Global) *(Owner: agent-be-1 | Blocked: durable billing engine merged & CI-tested in PR #45 (#24), but live payment-provider adapters/sandbox verification and legal/payment sign-off remain pending; BILLING_ENABLED=false and HTTP 503 fail-closed gates stay enforced)*
   - **Depends On**: `P0-05`, `P2-BE-04`, `P4-QA-01`
   - **Spec**: `docs/09-business-roadmap-and-operations.md` §2
   - **Scope**: `apps/api/internal/modules/billing/` — Plan tiers (Free Explorer, Galaxy Premium Monthly/Annual, School B2B License), Midtrans/Xendit (QRIS, Virtual Account, e-wallet for Indonesia) + Stripe (Global cards), idempotent webhook handlers, grace periods, entitlement guards (e.g., 8am–8pm Brain Galaxy, full Story/HOTS/Quiz access).
   - **Acceptance Criteria**: Webhook replay tests idempotent; upgrading/downgrading updates entitlements immediately; My Subscription page displays live dates & receipts.
 
-- [x] **P5-FE-01** `[FE]` Build Pricing, Checkout & My Subscription Management UI *(Owner: agent-fe-1 | Done: 2026-11-27T06:18Z)*
+- [!] **P5-FE-01** `[FE]` Build Pricing, Checkout & My Subscription Management UI *(Owner: agent-fe-1 | Blocked: pricing/subscription UI merged & CI-tested in PR #45, but sandbox checkout verification for IDR & USD requires payment-provider legal sign-off; billing remains disabled with HTTP 503)*
   - **Depends On**: `P2-FE-04`, `P5-BE-01`
   - **Spec**: `docs/02-features-student-portal.md` §15, `docs/09-business-roadmap-and-operations.md` §2
   - **Scope**: `apps/web/src/routes/$locale/pricing/`, `apps/web/src/routes/$locale/profile-settings/subscription/` — Localized pricing (IDR & USD), Parent-gated checkout flow, invoice history, cancel/renew controls, upgrade prompts that never pressure children directly without parent gate.
   - **Acceptance Criteria**: Child accounts see a "Ask a Parent" gate on purchase buttons; checkout tested in sandbox for IDR & USD.
 
-- [x] **P5-INFRA-01** `[INFRA]` Set Up Production Observability, Backups & Disaster Recovery *(Owner: agent-infra-1 | Done: 2026-11-27T06:18Z)*
+- [!] **P5-INFRA-01** `[INFRA]` Set Up Production Observability, Backups & Disaster Recovery *(Owner: agent-infra-1 | Blocked: observability/metrics and authenticated encrypted backup/restore scripts merged & CI-tested in PR #39 (#26) with local synthetic PostgreSQL 16 drill passing; production off-host backup storage/KMS/scheduled alerting and an off-host restore drill in staging remain pending)*
   - **Depends On**: `P0-01`
   - **Spec**: `docs/08-technical-architecture-and-database.md` §8
   - **Scope**: Structured JSON logging, OpenTelemetry traces, Sentry error tracking (PII-scrubbed), Prometheus/Grafana dashboards, automated encrypted daily PostgreSQL backups with tested restore script, uptime alerts.
   - **Acceptance Criteria**: Simulated DB restore succeeds within RPO/RTO targets; zero child PII appears in logs or Sentry events.
 
-- [x] **P5-QA-01** `[QA]` Execute Security, Anti-Cheat & Child Privacy Audit (UU PDP & COPPA) *(Owner: agent-qa-1 | Done: 2026-11-27T06:18Z)*
+- [!] **P5-QA-01** `[QA]` Execute Security, Anti-Cheat & Child Privacy Audit (UU PDP & COPPA) *(Owner: agent-qa-1 | Blocked: automated RBAC/header/child-PII/economy tests are CI-verified, but compliance/legal privacy sign-off, independent penetration review, and enabling cross-store export/erasure HTTP flows remain pending; HTTP export/erasure stay 503)*
   - **Depends On**: `P5-BE-01`, `P4-QA-01`
   - **Spec**: `docs/05-gamification-social-and-safety.md` §6
   - **Scope**: `tests/security/` — RBAC penetration checks, IDOR verification across student/parent/teacher endpoints, OTP brute-force protection, economy race-condition tests, CSP/XSS/CSRF headers, data export & right-to-delete (account erasure) verification.
   - **Acceptance Criteria**: Zero Critical/High vulnerabilities; verified account deletion purges child PII cleanly.
 
-- [x] **P5-QA-02** `[QA]` Run Load, Performance & PWA Lighthouse Audits *(Owner: agent-qa-1 | Done: 2026-11-27T06:18Z)*
+- [!] **P5-QA-02** `[QA]` Run Load, Performance & PWA Lighthouse Audits *(Owner: agent-qa-1 | Blocked: authenticated representative k6 workload and PWA dist verification are hardened/CI-tested, but k6 was only syntax-inspected via `grafana/k6:0.55.0 inspect`, NOT executed as a CI workload run, and the live 5,000-student staging peak-load run and staging Lighthouse CI scoring have not been executed; dedicated staging infrastructure is required)*
   - **Depends On**: `P4-QA-01`, `P5-INFRA-01`
   - **Spec**: `docs/08-technical-architecture-and-database.md` §7
   - **Scope**: `tests/load/` — k6 load scripts simulating 5,000 concurrent students during peak Daily Orbit (19:00–21:00 local time) + Leaderboard refresh storms; Lighthouse audit on tablet & mobile networks.
@@ -416,7 +420,7 @@
   - **Scope**: `apps/web/src/routes/$locale/(marketing)/` — Static build-time prerendered (`/en/index.html`, `/id/index.html`) Galaxy-themed landing page for Parents & Schools on Cloudflare Pages, interactive sample math question demo (no login required), curriculum showcase, FAQ, Privacy Policy & Terms of Service (`en` & `id`), plus optional pricing section controlled by `BILLING_ENABLED`.
   - **Acceptance Criteria**: Prerendered HTML includes SEO metadata, OpenGraph tags, hreflang (`en`/`id`), and interactive demo works smoothly on mobile & desktop.
 
-- [x] **P5-OPS-01** `[INFRA]` Execute Staged Beta Rollout & Production Launch Checklist *(Owner: agent-infra-1 | Done: 2026-11-27T06:18Z)*
+- [!] **P5-OPS-01** `[INFRA]` Execute Staged Beta Rollout & Production Launch Checklist *(Owner: agent-infra-1 | Blocked: staged beta rollout and production cutover have not been executed; requires 5k staging soak, off-host restore drill in staging, closed beta pilot metrics, human bilingual QA sign-off, legal compliance sign-off, and production monitoring/rollback verification)*
   - **Depends On**: `P5-QA-01`, `P5-QA-02`, `P5-FE-02`, `P4-CNT-01`
   - **Spec**: `docs/09-business-roadmap-and-operations.md` §4–5
   - **Scope**: Staging soak test, Closed Beta with pilot families/schools (G1–G6), telemetry dashboard verification (D1/D7 retention, Daily Orbit completion rate, crash-free sessions), production cutover runbook.
@@ -424,7 +428,7 @@
 
 ---
 
-
+## Section 7 — Handoff & Activity Log
 - [x] **ISSUE-10** Persisted grade-scoped matching and challenge results in social and leaderboards *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
 
 - [x] **ISSUE-11-13** Protect roster names and verify atomic crew transitions in social *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
@@ -432,7 +436,12 @@
 - [x] **PR37-REVIEW** Fix review findings *(Owner: agent-be-review | Done: 2026-12-23T10:33Z)*
   - Removed persistent-mode memory copies and sanitized reward failures in internal/modules/social. Updated docs/05 and reconciled main handoffs. Go vet/build, PostgreSQL social race tests and scoped golangci-lint passed. Regenerated OpenAPI and TypeScript after integrating auth and Super Nova from main. No migration.
 
-## Section 7 — Handoff & Activity Log
+- [x] **ISSUE-28** Correct release tracker and verify launch quality gates *(Owner: agent-issue-28 | Done: 2026-12-24T06:44Z)*
+  - Reconciled release tracker counts/statuses against merged PRs #33–#47 on `main` `9b08bc9` (issues #7, #8, #10, #11, #12, #13, #14, #15, #18, #19, #20, #21, #22, #24, #25, #26, #27, #29, #30, #32 merged & CI-verified); kept external/staging/legal gates `[!]` honestly (P4-QA-01, P4-CNT-01, P5-BE-01, P5-FE-01, P5-INFRA-01, P5-QA-01, P5-QA-02, P5-OPS-01).
+  - Hardened `tests/load/peak-daily-orbit.k6.js` with honest expected-status handling, failing `checks`/`http_req_failed`/p95 thresholds, and authenticated representative student workload via login/session tokens; added `scripts/ci/verify-pwa-dist.mjs` validating real built PWA manifest/icons/sw.js/offline shell/localized landing SEO/noindex and `_headers`; added API security-header/HSTS/CORS/role-boundary/disabled-billing/child-privacy HTTP tests; purged account-scoped query caches on session expiry and added authStore subscription-cleanup tests.
+
+- [x] **ISSUE-28** Reconcile release tracker and harden launch quality gates (#28) *(Owner: agent-issue-28 | Done: 2026-12-24T06:44Z)*
+  - **Handoff**: Reconciled `TASKS.md` statuses and summary counts programmatically (all checkboxes counted from body) against `origin/main` `9b08bc9` / merged PRs #33–#47: issues #7, #8, #10, #11, #12, #13, #14, #15, #18, #19, #20, #21, #22, #24, #25, #26, #27, #29, #30, #32 recorded as merged & CI-verified; Phase 5 billing/privacy/legal, backup staging drill, live 5k load, Lighthouse staging, cross-browser E2E, human bilingual QA, and staged beta launch kept `[!]` with exact prerequisites. Hardened k6 gate (`tests/load/peak-daily-orbit.k6.js`) with authenticated representative endpoints, `expectedStatuses(200)`, checks `rate>0.99`, `http_req_failed rate<0.01`, p95<250ms, configurable `BASE_URL`/`VUS`/`DURATION`/`LOAD_TEST_ACCOUNTS`, and honest 5k staging caveat. Added `scripts/ci/verify-pwa-dist.mjs` + CI wiring; hardened API security headers with conditional HSTS and added `apps/web/public/_headers`; added security/RBAC/disabled-billing/child-privacy HTTP tests; added query-cache cleanup on session expiry and Vitest subscription cleanup tests on logout and account switch. Docs/10 updated with staging prerequisites. Historical handoff rows preserved.
 - [x] **ISSUE-10** Persisted matching and leaderboard results *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
   - Social matchmaking/incoming rounds and leaderboard rankings now use persisted eligible profiles, server-graded duel scores, SP ledger, streaks, and Super Nova weekly S scores with grade/scope isolation and masked names; seeded peers, fixed scores, and synthetic Hall of Fame removed in PostgreSQL mode. Leaderboard read failures return 503. No migration or OpenAPI/DTO change. Follow-up: no-opponent 422 now has distinct EN/ID UI messaging plus matching docs update; `astro_buddy_name` privacy comment reconciled.
 - [x] **ISSUE-11-13** Crew roster masking and atomic transitions *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
@@ -560,6 +569,8 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-24T07:50Z | `agent-pr48-cr` | `PR48-CR` | `[x]` | Resolved all 12 CodeRabbit inline threads on PR #48: filtered Sunday Meteor templates to single-`answer` gradable questions and rejected stale-session submissions with 409; made session-expiry idempotent, preserved only active-observed `assignment-detail` drafts while clearing observed sensitive caches, and suspended shell queries while expired; corrected Brain Galaxy hub docs, PWA manifest/HTML parsing hardening + tests, TASKS Section 7 ordering/counts and honest k6 inspect status, configurable `SETUP_TIMEOUT`, unique-account `SMOKE_MODE` enforcement, and leaderboard `studentId` contract wording. Verified via Docker Go 1.27.5/PG16/Redis (25 top-level + 87 subtests pass, 0 skip/fail), Node 24 i18n/typecheck/lint/Vitest 75/75/build/PWA 60/60 checks/visual-size-diff 20/20, k6 0.55.0 inspect, and programmatic TASKS.md totals 93/80/0/13/0 matching summary table. |
+| 2026-12-24T06:44Z | `agent-issue-28` | `ISSUE-28` | `[x]` | Reconciled `TASKS.md` statuses/counts programmatically against `main` `9b08bc9` (PRs #33–#47 / issues #7,#8,#10,#11,#12,#13,#14,#15,#18,#19,#20,#21,#22,#24,#25,#26,#27,#29,#30,#32 merged & CI-verified); kept P4-QA-01, P4-CNT-01, P5-BE-01, P5-FE-01, P5-INFRA-01, P5-QA-01, P5-QA-02, P5-OPS-01 `[!]` with exact external/staging/legal prerequisites. Hardened k6 load gate (authenticated representative workload, expectedStatuses(200), checks>0.99 / http_req_failed<0.01 / p95<250ms, env vars, honest 5k staging note); added `scripts/ci/verify-pwa-dist.mjs` + CI step and `_headers`; added API security-header/HSTS/CORS/RBAC/disabled-billing/child-privacy tests; purged account-scoped query cache on session expiry + Vitest tests for subscription cache cleanup on logout/account switch. Verified via Docker Go/PostgreSQL/Redis + Node24 web build/PWA script/Vitest and programmatic checkbox count parity. Historical handoffs preserved. |
 | 2026-12-24T01:46Z | `agent-be-24-r4` | `PR45-R4` | `[x]` | Addressed Helium r4 on PR #45: renamed duplicate billing/privacy Goose migration from version `202612240001` to `202612240201_billing_privacy_review_fixes.sql` (keeping PR #40's `202612240001_school_teacher_review_fixes.sql` intact) and updated references in TASKS.md and docs/09; `linkShowcaseEntryTx` now reuses `sanitizeMaskedName` before persisting `shared_state` showcase entries and only treats empty/`{}` sentinel payloads as an empty list while returning an error for corrupted JSON (PG regression added); merged `origin/main` (`e492b9e`) cleanly. Verified in disposable PG16/Golang 1.27.5 Docker: `go run ./cmd/seed` from empty DB (all migrations incl. `202612240001` and `202612240201`, migration down/up replay), `go vet ./...`, scoped `go test -race -p 2 -count=1`, `go build ./cmd/server ./cmd/worker`, and zero stale references to the old billing/privacy migration filename. |
 | 2026-12-24T01:30Z | `agent-school-40` | `PR40-FIX` | `[x]` | PR #40 review r4 fixes (Issues #19/#20) + merged `origin/main` (`5f63d92`) resolving `TASKS.md` while retaining PR #38 and PR #40 entries: (1) added `portals.teacherPortal.credentialsCol` in `en` ("Credentials") and `id` ("Kredensial") portals.json, plus unit and EN/ID Chromium desktop/tablet e2e checks that roster column headers resolve and never render raw `credentialsCol`/`portals:` keys; (2) `cmd/seed` now runs `runSeedPipeline` -> `seedCore` before `school.MigrateLegacySchoolState` so demo teacher prerequisites exist for legacy `teacher-1` bindings; `MigrateLegacySchoolState` also reconciles still-`NULL` legacy classroom bindings idempotently on existing cutover markers; added `TestSeedLegacyCutoverBindsDemoTeacherAfterCoreSeedPG`; (3) canonicalized/deduplicated legacy school names case-insensitively to one deterministic school per canonical name and fixed multi-school rollover attribution by writing zero per-school promoted/alumni (never arbitrary first-school attribution or double-counting) while recording aggregate totals and `scope=multi_school_aggregate_unattributed`/`attributedPerSchool=false` in `school_legacy_cutover.summary.rolloverAggregates`; added `TestLegacyMultiSchoolCutoverDeduplicatesCaseVariantsAndRolloverAttributionPG`; updated docs/06 & docs/08. Verified in isolated PG16/Redis/Golang 1.27.5/Node 26.15 Docker: `go vet ./...`, `go test -race -p 2 -count=1 ./internal/modules/school/... ./internal/server/...`, `go test -race -count=1 ./cmd/seed`, 2 Go binary builds, OpenAPI diff clean + api-client schema regen clean, `pnpm i18n:check` (14 namespaces), web lint/typecheck/Vitest 40/40/build, and Playwright `school-teacher.spec.ts` 10/10 on chromium-desktop & chromium-tablet (`--workers=1`). |
 | 2026-12-24T00:54Z | `agent-school-40` | `PR40-FIX` | `[x]` | Addressed PR #40 review r3 findings for issues #19/#20: (1) `curriculumSkills.ts` now holds authoritative skill codes only and resolves EN/ID fallback labels via `teacher-admin.teacher.skillNames` with parity tests (TeacherPortalPage/EN-ID e2e). (2) Added migration `202612240001_school_teacher_review_fixes.sql`; `school.MigrateLegacySchoolState` transactionally/advisory-lock backfills legacy `shared_state (school_portal/state_v1)` into deterministic UUID schools/classrooms/rosters/wallets/assignment headers/rollover receipts with `school_legacy_cutover` SHA+summary evidence, preserves raw snapshot, locks legacy plaintext credentials, expands only valid assignment templates, fails closed on snapshot drift, and runs at server/seed startup plus lazy service guard; PG test seeds legacy snapshot and proves readable/assignable/reissuable records. (3) Both school/teacher workflow migrations now fail closed on goose Down (`RAISE EXCEPTION`, no destructive DDL/DML) with recovery procedure documented in docs/06 §2.1.1 and docs/08 §3.5; embedded-migration verification test added. (4) Added `POST /api/v1/teacher/classes/{classId}/students/{studentId}/reissue-credentials` (teacher own class / school-admin own school / platform admin; 403/404 scoped), transactional bcrypt hash + `credential_version`/`credential_rotated_at`/`credential_rotated_by` + `SCHOOL_STUDENT_CREDENTIAL_REISSUED` audit without plaintext, one-time temp password response, client method, roster UI action and EN/ID labels; PG auth/audit/login tests and UI/client/e2e coverage. (5) Daily Orbit locks `student_profiles` and re-reads authoritative grade inside its tx, syncing/saving `daily_orbit_prefs.grade` so stale principal grade cannot revert rollover; PG deterministic + concurrency tests added. (6) Closed test-quality gaps: uppercase school list/create/rollover (memory+PG), CSV context cancellation and locked default-grade revalidation (memory+PG), seed `SEED_DEMO_STAFF` true/false + production guard test, and CI `contract-sync` job diffing `go run ./cmd/openapi` vs `packages/api-client/openapi.json` and regenerated `schema.d.ts`. Updated docs/06, docs/08 and regenerated OpenAPI/schema. Verified in disposable PG16/Golang 1.27.5/Node 24 environment: `go vet ./...`, 4 Go binary builds, `go run ./cmd/seed`, full `go test -race -count=1 -p 1 ./...` incl. all new PG tests (no skips for new tests), OpenAPI diff + generated TS schema diff clean, `pnpm i18n:check`, `pnpm lint`, `pnpm typecheck`, web/api-client Vitest (37 web + 6 client), `pnpm build`, and Playwright `school-teacher.spec.ts` 5/5 EN/ID tests on Chromium desktop and tablet. No new env vars; additive migration + endpoint; forward-only migration policy. |

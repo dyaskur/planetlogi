@@ -14,6 +14,7 @@
     "test": "turbo run test",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "i18n:check": "pnpm --filter @planetlogi/i18n check",
+    "pwa:verify": "node scripts/ci/verify-pwa-dist.mjs",
     "api:gen": "pnpm --filter @planetlogi/api-client gen",
     "clean": "turbo run clean && node -e \"require('node:fs').rmSync('node_modules', { recursive: true, force: true })\""
   },
