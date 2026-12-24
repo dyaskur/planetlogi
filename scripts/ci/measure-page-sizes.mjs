@@ -162,24 +162,27 @@ function resolveDistReference(distDir, htmlFile, rawRef) {
   return null;
 }
 
+function parseSrcsetCandidates(value) {
+  return value
+    .split(",")
+    .map((candidate) => candidate.trim().split(/\s+/)[0])
+    .filter(Boolean);
+}
+
 export function extractReferencedAssets(distDir, htmlFile, html) {
   const found = new Set();
-  const patterns = [
-    /\b(?:src|href|poster)\s*=\s*["']([^"']+)["']/gi,
-    /\bsrcset\s*=\s*["']([^"']+)["']/gi,
-  ];
+  const attributePattern = /\b(?:src|href|poster)\s*=\s*["']([^"']+)["']/gi;
+  const srcsetPattern = /\bsrcset\s*=\s*["']([^"']+)["']/gi;
 
-  for (const pattern of patterns) {
-    let match;
-    while ((match = pattern.exec(html)) !== null) {
-      const value = match[1];
-      const parts = value.includes(",")
-        ? value.split(",").map((part) => part.trim().split(/\s+/)[0])
-        : [value];
-      for (const part of parts) {
-        const resolved = resolveDistReference(distDir, htmlFile, part);
-        if (resolved && resolved !== htmlFile) found.add(resolved);
-      }
+  let match;
+  while ((match = attributePattern.exec(html)) !== null) {
+    const resolved = resolveDistReference(distDir, htmlFile, match[1].trim());
+    if (resolved && resolved !== htmlFile) found.add(resolved);
+  }
+  while ((match = srcsetPattern.exec(html)) !== null) {
+    for (const candidate of parseSrcsetCandidates(match[1])) {
+      const resolved = resolveDistReference(distDir, htmlFile, candidate);
+      if (resolved && resolved !== htmlFile) found.add(resolved);
     }
   }
 

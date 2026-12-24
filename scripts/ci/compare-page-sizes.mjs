@@ -313,9 +313,12 @@ if (isMainModule()) {
     mkdirSync(dirname(resolve(options.markdown)), { recursive: true });
     writeFileSync(options.markdown, markdown, "utf8");
   }
-  console.log(
-    `Compared page sizes (base ${comparison.baseAvailable ? "available" : "unavailable"}) -> ${
-      options.out ?? "stdout"
-    }`
-  );
+  const statusMessage = `Compared page sizes (base ${
+    comparison.baseAvailable ? "available" : "unavailable"
+  }) -> ${options.out ?? "stdout"}`;
+  if (options.out) {
+    console.log(statusMessage);
+  } else {
+    console.error(statusMessage);
+  }
 }

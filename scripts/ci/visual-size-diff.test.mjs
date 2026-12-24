@@ -10,6 +10,7 @@ import { gzipSync } from "node:zlib";
 
 import {
   discoverRouteHtmlFiles,
+  extractReferencedAssets,
   gzipSize,
   measurePageSizes,
 } from "./measure-page-sizes.mjs";
@@ -360,6 +361,29 @@ test("compare-page-sizes handles missing or invalid baseline gracefully", () => 
   rmSync(temp, { recursive: true, force: true });
 });
 
+test("compare-page-sizes writes only JSON to stdout when --out is omitted", (t) => {
+  const temp = makeTempDir(t, "planetlogi-compare-stdout-");
+  const headPath = join(temp, "head.json");
+  const head = sampleSizeDoc({
+    commit: "head444",
+    routeTotal: 5000,
+    routeGzip: 2200,
+    chunkRaw: 4000,
+    chunkGzip: 1700,
+  });
+  writeFileSync(headPath, JSON.stringify(head), "utf8");
+  const cli = spawnSync(
+    process.execPath,
+    [resolve(SCRIPT_DIR, "compare-page-sizes.mjs"), "--head", headPath],
+    { encoding: "utf8" }
+  );
+  assert.equal(cli.status, 0, cli.stderr);
+  const parsed = JSON.parse(cli.stdout);
+  assert.equal(parsed.baseAvailable, false);
+  assert.equal(parsed.headCommit, "head444");
+  assert.match(cli.stderr, /Compared page sizes/);
+});
+
 let tempCounter = 0;
 function makeTempDirViaTest() {
   const dir = mkdtempSync(join(tmpdir(), `planetlogi-compare-cli-${tempCounter}-`));
@@ -502,11 +526,27 @@ test("renderShotsMarkdown lists every shot with viewport, status, and diff", () 
   assert.match(markdown, /\*\*removed\*\*/);
   assert.match(markdown, /1\.23%/);
   assert.match(markdown, /0\.00%/);
-  assert.match(markdown, /\[base\]\(base\/changed\.png\)/);
-  assert.match(markdown, /\[diff\]\(diff\/changed\.png\)/);
+  assert.match(markdown, /`base\/changed\.png`/);
+  assert.match(markdown, /`diff\/changed\.png`/);
   assert.match(markdown, /actions\/runs\/123/);
+  assert.equal(markdown.includes("[base]("), false);
+  assert.equal(markdown.includes("(base/"), false);
   assert.equal(markdown.includes("<script>"), false);
   assert.match(markdown, /&lt;script&gt;/);
+});
+
+test("renderShotsMarkdown uses code filenames and escapes runUrl parentheses", () => {
+  const markdown = renderShotsMarkdown(sampleCompare(), {
+    runUrl: "https://example.test/run/(1)",
+  });
+
+  assert.equal(/\]\((?:base|head|diff)\//.test(markdown), false);
+  assert.equal(markdown.includes("(base/"), false);
+  assert.match(markdown, /`base\/changed\.png`/);
+  assert.match(markdown, /`head\/changed\.png`/);
+  assert.match(markdown, /`diff\/changed\.png`/);
+  assert.match(markdown, /https:\/\/example\.test\/run\/%281%29/);
+  assert.equal(markdown.includes("(https://example.test/run/(1))"), false);
 });
 
 test("buildShotGallery writes index.html and shots-comment.md", (t) => {
@@ -657,7 +697,11 @@ test("compare-page-sizes matches base chunks indexed beyond top 10", () => {
     gzip: 500 - index * 5,
   }));
   const headChunks = baseChunks.slice(0, 10).map((chunk) => ({ ...chunk }));
-  headChunks[9] = { ...headChunks[9], raw: headChunks[9].raw + 250, gzip: headChunks[9].gzip + 100 };
+  headChunks[9] = {
+    ...baseChunks[10],
+    raw: baseChunks[10].raw + 250,
+    gzip: baseChunks[10].gzip + 100,
+  };
   const makeDoc = (commit, chunks) => ({
     schemaVersion: 1,
     commit,
@@ -671,9 +715,9 @@ test("compare-page-sizes matches base chunks indexed beyond top 10", () => {
     },
   });
   const compared = comparePageSizes(makeDoc("head", headChunks), makeDoc("base", baseChunks));
-  const promoted = compared.chunks.find((chunk) => chunk.path === "assets/chunk-10.js");
+  const promoted = compared.chunks.find((chunk) => chunk.path === "assets/chunk-11.js");
   assert.ok(promoted);
-  assert.equal(promoted.raw.base, baseChunks[9].raw);
+  assert.equal(promoted.raw.base, baseChunks[10].raw);
   assert.equal(promoted.raw.delta, 250);
   assert.equal(promoted.status, "larger");
 });
@@ -752,6 +796,31 @@ test("measure-page-sizes rejects traversal references and symlinks escaping dist
   assert.deepEqual(measured.routes["/"].files.js, ["assets/inside.js"]);
   assert.equal(measured.routes["/"].raw.js, Buffer.byteLength("console.log('inside');"));
   assert.equal(measured.site.raw.js, Buffer.byteLength("console.log('inside');"));
+});
+
+test("measure-page-sizes strips descriptors from single-candidate srcset", (t) => {
+  const dist = makeTempDir(t, "planetlogi-srcset-");
+  const indexHtml = `<!doctype html><html><body>
+    <img src="/assets/fallback.png" srcset="/assets/hero.png 1x" poster="/assets/poster.png">
+  </body></html>`;
+  writeFiles(dist, {
+    "index.html": indexHtml,
+    "assets/fallback.png": "fallback",
+    "assets/hero.png": "hero",
+    "assets/poster.png": "poster",
+  });
+
+  assert.deepEqual(extractReferencedAssets(dist, "index.html", indexHtml), [
+    "assets/fallback.png",
+    "assets/hero.png",
+    "assets/poster.png",
+  ]);
+  const measured = measurePageSizes(dist, { commit: "srcset" });
+  assert.deepEqual(measured.routes["/"].files.assets, [
+    "assets/fallback.png",
+    "assets/hero.png",
+    "assets/poster.png",
+  ]);
 });
 
 test("startStaticServer blocks traversal, supports HEAD, and rejects unsupported methods", async (t) => {

@@ -33,6 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup pnpm
@@ -49,9 +50,12 @@ jobs:
 
       - name: Resolve base commit
         id: base_ref
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" --quiet || true
+          AUTH_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags "$AUTH_URL" "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" --quiet || true
           BASE_SHA="$(git merge-base "origin/${BASE_REF}" HEAD)"
           echo "sha=${BASE_SHA}" >> "$GITHUB_OUTPUT"
 
@@ -135,22 +139,36 @@ jobs:
           node scripts/ci/capture-and-compare-shots.mjs "${ARGS[@]}"
 
       - name: Build screenshot gallery
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
-          node scripts/ci/build-shot-gallery.mjs \
-            --shots shots \
-            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [[ -f shots/compare.json ]]; then
+            node scripts/ci/build-shot-gallery.mjs \
+              --shots shots \
+              --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          else
+            echo "shots/compare.json not found; skipping gallery build" >&2
+          fi
 
       - name: Write job summary and PR comment body
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           {
             echo '<!-- planetlogi-visual-size-comment -->'
             echo
-            cat page-sizes/page-sizes-comment.md
+            if [[ -f page-sizes/page-sizes-comment.md ]]; then
+              cat page-sizes/page-sizes-comment.md
+            else
+              echo "_Page size report unavailable._"
+            fi
             echo
-            cat shots/shots-comment.md
+            if [[ -f shots/shots-comment.md ]]; then
+              cat shots/shots-comment.md
+            else
+              echo "_Screenshot report unavailable._"
+            fi
             echo
             echo "**Artifacts (14-day retention):** [planetlogi-page-sizes](${RUN_URL}#artifacts) · [planetlogi-preview-screenshots](${RUN_URL}#artifacts)"
             echo
@@ -159,23 +177,25 @@ jobs:
           cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload page size report artifact
+        if: ${{ !cancelled() && hashFiles('page-sizes/page-sizes-compare.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: planetlogi-page-sizes
           path: page-sizes/
           retention-days: 14
-          if-no-files-found: error
+          if-no-files-found: warn
 
       - name: Upload preview screenshots artifact
+        if: ${{ !cancelled() && hashFiles('shots/compare.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: planetlogi-preview-screenshots
           path: shots/
           retention-days: 14
-          if-no-files-found: error
+          if-no-files-found: warn
 
       - name: Upsert sticky PR comment
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('pr-comment.md') != '' }}
         uses: actions/github-script@v7
         with:
           script: |

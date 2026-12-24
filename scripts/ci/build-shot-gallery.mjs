@@ -24,6 +24,12 @@ export function sanitizeRunUrl(value) {
   return /^https?:\/\/[^\s]+$/i.test(trimmed) ? trimmed : null;
 }
 
+export function escapeMarkdownUrl(value) {
+  return String(value ?? "")
+    .replaceAll("(", "%28")
+    .replaceAll(")", "%29");
+}
+
 export function countStatuses(shots) {
   const summary = {
     total: shots.length,
@@ -95,7 +101,8 @@ export function renderGalleryHtml(compare, options = {}) {
   const baseCommit = compare?.baseCommit ?? options.baseCommit ?? null;
   const runUrl = sanitizeRunUrl(options.runUrl);
   const artifactName = options.artifactName ?? "planetlogi-preview-screenshots";
-  const baselineAvailable = compare?.baseAvailable !== false && shots.some((shot) => shot.baseImage);
+  const baselineAvailable =
+    compare?.baseAvailable !== false && shots.some((shot) => isSafeShotImagePath(shot.baseImage));
 
   const cards = shots
     .map((shot) => {
@@ -305,7 +312,7 @@ export function renderShotsMarkdown(compare, options = {}) {
   lines.push(`- Head commit: \`${escapeMarkdown(compare?.headCommit ?? options.headCommit ?? "unknown")}\``);
   lines.push(
     `- Base commit: ${
-      compare?.baseAvailable === false || !shots.some((shot) => shot.baseImage)
+      compare?.baseAvailable === false || !shots.some((shot) => isSafeShotImagePath(shot.baseImage))
         ? "unavailable (baseline screenshots missing)"
         : `\`${escapeMarkdown(compare?.baseCommit ?? options.baseCommit ?? "unknown")}\``
     }`
@@ -318,7 +325,7 @@ export function renderShotsMarkdown(compare, options = {}) {
   lines.push("");
   if (runUrl) {
     lines.push(
-      `Artifacts: [${escapeMarkdown(artifactName)}](${escapeHtml(`${runUrl}#artifacts`)}) · [Workflow run](${escapeHtml(runUrl)}) — open the artifact and download \`shots/index.html\` for the interactive gallery.`
+      `Artifacts: [${escapeMarkdown(artifactName)}](${escapeMarkdownUrl(`${runUrl}#artifacts`)}) · [Workflow run](${escapeMarkdownUrl(runUrl)}) — open the artifact and download \`shots/index.html\` for the interactive gallery.`
     );
   } else {
     lines.push(
@@ -338,10 +345,10 @@ export function renderShotsMarkdown(compare, options = {}) {
   for (const shot of shots) {
     const baseDims = shot.baseDimensions ? dimensionsLabel(shot.baseDimensions) : "n/a";
     const headDims = shot.headDimensions ? dimensionsLabel(shot.headDimensions) : "n/a";
-    const links = [];
-    if (isSafeShotImagePath(shot.baseImage)) links.push(`[base](${shot.baseImage})`);
-    if (isSafeShotImagePath(shot.headImage)) links.push(`[head](${shot.headImage})`);
-    if (isSafeShotImagePath(shot.diffImage)) links.push(`[diff](${shot.diffImage})`);
+    const fileNames = [];
+    if (isSafeShotImagePath(shot.baseImage)) fileNames.push(`\`${escapeMarkdown(shot.baseImage)}\``);
+    if (isSafeShotImagePath(shot.headImage)) fileNames.push(`\`${escapeMarkdown(shot.headImage)}\``);
+    if (isSafeShotImagePath(shot.diffImage)) fileNames.push(`\`${escapeMarkdown(shot.diffImage)}\``);
     const diffCell =
       shot.diffPercent == null
         ? formatDiffPercent(shot.diffPercent)
@@ -349,7 +356,7 @@ export function renderShotsMarkdown(compare, options = {}) {
             shot.changedPixels != null ? ` (${shot.changedPixels.toLocaleString("en-US")} px)` : ""
           }${shot.sizeMismatch ? " · size mismatch" : ""}`;
     lines.push(
-      `| ${escapeMarkdown(shot.id)} | ${escapeMarkdown(shot.route)} | ${escapeMarkdown(viewportLabel(shot.viewport))} | **${escapeMarkdown(shot.status)}** | ${escapeMarkdown(diffCell)} | ${escapeMarkdown(baseDims)} → ${escapeMarkdown(headDims)} | ${links.join(" · ") || "n/a"} |`
+      `| ${escapeMarkdown(shot.id)} | ${escapeMarkdown(shot.route)} | ${escapeMarkdown(viewportLabel(shot.viewport))} | **${escapeMarkdown(shot.status)}** | ${escapeMarkdown(diffCell)} | ${escapeMarkdown(baseDims)} → ${escapeMarkdown(headDims)} | ${fileNames.join(" · ") || "n/a"} |`
     );
   }
   if (shots.length === 0) lines.push("| _no shots_ | n/a | n/a | n/a | n/a | n/a | n/a |");
