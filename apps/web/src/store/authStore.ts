@@ -50,12 +50,50 @@ let loginGeneration = 0;
 let authEpoch = 0;
 let logoutInFlight = 0;
 
+// Billing, subscription, children, and portal queries hold one account's private data.
+const ACCOUNT_SCOPED_QUERY_PREFIXES = [
+  "billing",
+  "invoice",
+  "subscription",
+  "profile",
+  "parent",
+  "assignments",
+  "assignment-detail",
+  "reports",
+  "shell-notifications",
+  "shell-bonus-gift",
+  "teacher",
+  "admin-",
+  "customization-options",
+  "astro-quiz-papers",
+  "astro-quiz-attempt",
+  "astro-quiz-print",
+  "galaxy-showcase",
+  "duels-lobby",
+  "star-crew",
+  "lb-",
+];
+
+function isAccountScopedQueryKey(key: readonly unknown[]): boolean {
+  const root = key[0];
+  if (typeof root !== "string") return false;
+  return ACCOUNT_SCOPED_QUERY_PREFIXES.some(
+    (prefix) => root === prefix || root.startsWith(`${prefix}-`) || (prefix.endsWith("-") && root.startsWith(prefix))
+  );
+}
+
 // Cached queries hold one account's data. Drop them whenever the signed-in identity changes,
 // on every path that can change it (login, hydration, refresh, logout).
 function clearIfAccountChanged(previous: Principal | null, next: Principal | null) {
   if ((previous?.id ?? null) !== (next?.id ?? null)) {
     queryClient.clear();
   }
+}
+
+// On confirmed session expiry keep the mounted user/draft queries alive (issue #32),
+// but drop sensitive account-scoped cached data such as subscriptions, invoices, and children.
+function clearAccountScopedQueries() {
+  queryClient.removeQueries({ predicate: (query) => isAccountScopedQueryKey(query.queryKey) });
 }
 
 /** Identity segment for query keys of account-scoped data, so late responses for a previous
@@ -112,6 +150,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Keep the current user snapshot mounted so active drafts (e.g. Daily Orbit)
     // are not unmounted before the user signs back in.
     if (get().user !== null) {
+      clearAccountScopedQueries();
       set({ sessionExpired: true });
     }
   },
@@ -158,6 +197,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           if (get().user !== null) {
             // An already-signed-in user's session expired: open the re-login modal
             // without unmounting the current page or wiping unsaved answers.
+            clearAccountScopedQueries();
             set({ hydrated: true, hydrationError: false, sessionExpired: true });
           } else {
             clearIfAccountChanged(get().user, null);

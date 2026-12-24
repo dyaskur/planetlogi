@@ -849,6 +849,10 @@ type authIn struct {
 	Locale        string `query:"locale" default:"en"`
 }
 
+// AuthIn exports the auth query/cookie/header fields so Huma binds them on
+// routes that embed it in an anonymous input struct.
+type AuthIn = authIn
+
 // resolve returns the authenticated student identity. Grade and timezone come
 // from the trusted principal — never from client query strings — and missing,
 // invalid, or non-student credentials are rejected.
@@ -895,13 +899,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get Galaxy Leaderboard (Class/School/National, Top 50 or Nearby +/-5, masked names)",
 		Tags:        []string{"Leaderboards"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Challenge   string `path:"challenge"`
 		Scope       string `query:"scope" default:"NATIONAL"`
 		FilterGrade int    `query:"filterGrade" default:"0"`
 		ViewMode    string `query:"viewMode" default:"TOP50"`
 	}) (*struct{ Body LeaderboardBoard }, error) {
-		ident, locale, err := h.resolve(ctx, in.authIn)
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -1048,13 +1052,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Grade Sunday Meteor Challenge answers and award SP",
 		Tags:        []string{"Events"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			SessionID string                    `json:"sessionId"`
 			Answers   map[int]map[string]string `json:"answers"`
 		}
 	}) (*struct{ Body SundayMeteorResult }, error) {
-		ident, locale, err := h.resolve(ctx, in.authIn)
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
@@ -1078,13 +1082,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Submit a Quarterly Creator Challenge entry (masked author name)",
 		Tags:        []string{"Events"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			Title   string `json:"title" minLength:"3" maxLength:"100"`
 			Summary string `json:"summary" minLength:"10" maxLength:"400"`
 		}
 	}) (*struct{ Body CreatorSubmission }, error) {
-		ident, _, err := h.resolve(ctx, in.authIn)
+		ident, _, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}

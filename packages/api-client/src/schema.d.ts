@@ -6765,10 +6765,16 @@ export interface operations {
     };
     "events-creator-submit": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6868,10 +6874,16 @@ export interface operations {
     };
     "events-sunday-meteor-submit": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6933,15 +6945,20 @@ export interface operations {
     "leaderboards-board": {
         parameters: {
             query?: {
+                locale?: string;
                 scope?: string;
                 filterGrade?: number;
                 viewMode?: string;
             };
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 challenge: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {

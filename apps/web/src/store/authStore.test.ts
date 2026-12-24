@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient, type Principal } from "@planetlogi/api-client";
 import { apiClient, currentSessionGeneration, useAuthStore } from "./authStore";
+import { queryClient } from "./queryClient";
 
 const demoStudent: Principal = {
   id: "stu-1",
@@ -14,6 +15,7 @@ const demoStudent: Principal = {
 describe("useAuthStore session resilience", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    queryClient.clear();
     useAuthStore.setState({
       user: null,
       hydrated: false,
@@ -523,4 +525,96 @@ describe("useAuthStore session resilience", () => {
     expect(useAuthStore.getState().logoutError).toBe(false);
     expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
+
+
+  it("purges subscription, invoice, and children caches on logout", async () => {
+    const parentA: Principal = {
+      id: "parent-a",
+      role: "PARENT",
+      displayName: "Parent A",
+      preferredLocale: "en",
+      timezone: "Asia/Jakarta",
+    };
+    useAuthStore.getState().setUser(parentA);
+    queryClient.setQueryData(["billing-subscription", "parent-a", "en"], {
+      planCode: "GALAXY_PREMIUM_ANNUAL",
+      invoices: [{ id: "inv-parent-a" }],
+    });
+    queryClient.setQueryData(["profile-children", "parent-a"], [{ studentId: "child-a" }]);
+    queryClient.setQueryData(["parent-overview", "parent-a", "child-a", "en"], { streakDays: 4 });
+    vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true });
+
+    const ok = await useAuthStore.getState().logout();
+
+    expect(ok).toBe(true);
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(queryClient.getQueryData(["billing-subscription", "parent-a", "en"])).toBeUndefined();
+    expect(queryClient.getQueryData(["profile-children", "parent-a"])).toBeUndefined();
+    expect(queryClient.getQueryData(["parent-overview", "parent-a", "child-a", "en"])).toBeUndefined();
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  });
+
+  it("purges Parent A subscription and children caches on same-browser switch to Parent B", () => {
+    const parentA: Principal = {
+      id: "parent-a",
+      role: "PARENT",
+      displayName: "Parent A",
+      preferredLocale: "en",
+      timezone: "Asia/Jakarta",
+    };
+    const parentB: Principal = {
+      id: "parent-b",
+      role: "PARENT",
+      displayName: "Parent B",
+      preferredLocale: "id",
+      timezone: "Asia/Jakarta",
+    };
+    useAuthStore.getState().setUser(parentA);
+    queryClient.setQueryData(["billing-subscription", "parent-a", "en"], {
+      planCode: "GALAXY_PREMIUM_ANNUAL",
+      invoices: [{ id: "inv-parent-a" }],
+    });
+    queryClient.setQueryData(["profile-children", "parent-a"], [{ studentId: "child-a" }]);
+
+    useAuthStore.getState().setUser(parentB);
+
+    expect(useAuthStore.getState().user?.id).toBe("parent-b");
+    expect(queryClient.getQueryData(["billing-subscription", "parent-a", "en"])).toBeUndefined();
+    expect(queryClient.getQueryData(["profile-children", "parent-a"])).toBeUndefined();
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+
+    queryClient.setQueryData(["billing-subscription", "parent-b", "id"], {
+      planCode: "FREE_EXPLORER",
+      invoices: [],
+    });
+    useAuthStore.getState().setUser(parentA);
+    expect(queryClient.getQueryData(["billing-subscription", "parent-b", "id"])).toBeUndefined();
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  });
+
+  it("clears sensitive account caches on session expiry while preserving active draft queries", () => {
+    const parentA: Principal = {
+      id: "parent-a",
+      role: "PARENT",
+      displayName: "Parent A",
+      preferredLocale: "en",
+      timezone: "Asia/Jakarta",
+    };
+    useAuthStore.getState().setUser(parentA);
+    queryClient.setQueryData(["billing-subscription", "parent-a", "en"], {
+      planCode: "GALAXY_PREMIUM_ANNUAL",
+      invoices: [{ id: "inv-parent-a" }],
+    });
+    queryClient.setQueryData(["profile-children", "parent-a"], [{ studentId: "child-a" }]);
+    queryClient.setQueryData(["daily-orbit-today", "parent-a", "en", 1], { isOpen: true });
+
+    useAuthStore.getState().markSessionExpired();
+
+    expect(useAuthStore.getState().sessionExpired).toBe(true);
+    expect(useAuthStore.getState().user?.id).toBe("parent-a");
+    expect(queryClient.getQueryData(["billing-subscription", "parent-a", "en"])).toBeUndefined();
+    expect(queryClient.getQueryData(["profile-children", "parent-a"])).toBeUndefined();
+    expect(queryClient.getQueryData(["daily-orbit-today", "parent-a", "en", 1])).toEqual({ isOpen: true });
+  });
+
 });

@@ -77,7 +77,7 @@ func New(deps Dependencies) *App {
 	r.Use(middleware.RequestID)
 	r.Use(metrics.Middleware)
 	r.Use(observability.RequestLogger(logger))
-	r.Use(securityHeadersMiddleware)
+	r.Use(securityHeadersMiddleware(deps.Config))
 	r.Use(observability.TimeoutMiddleware(timeout, isStreamingRequest, logger, metrics))
 	r.Use(observability.Recoverer(logger, metrics))
 	r.Use(cors.Handler(cors.Options{
@@ -190,15 +190,20 @@ func csrfOriginMiddleware(allowedOrigins []string) func(http.Handler) http.Handl
 	}
 }
 
-func securityHeadersMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
-		w.Header().Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
-		next.ServeHTTP(w, r)
-	})
+func securityHeadersMiddleware(cfg config.Config) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+			w.Header().Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
+			if r.TLS != nil || strings.EqualFold(cfg.AppEnv, "production") {
+				w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

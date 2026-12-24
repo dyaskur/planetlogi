@@ -106,3 +106,5 @@ jobs:
         run: pnpm test
       - name: Build Static Cloudflare Pages Bundle
         run: pnpm build
+      - name: Verify PWA dist output (manifest, icons, sw.js, offline shell, SEO crawlability)
+        run: node scripts/ci/verify-pwa-dist.mjs
