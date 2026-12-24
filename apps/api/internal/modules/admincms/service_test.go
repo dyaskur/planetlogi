@@ -367,11 +367,12 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 		t.Fatalf("read RC manifest: %v", err)
 	}
 	var manifest struct {
-		TotalProceduralTemplates int `json:"totalProceduralTemplates"`
-		TotalCuratedProblems     int `json:"totalCuratedProblems"`
-		SpaceAcademyTopics       int `json:"spaceAcademyTopics"`
-		AstroQuizPapers          int `json:"astroQuizPapers"`
-		PlanetStoryArcs          int `json:"planetStoryArcs"`
+		TotalProceduralTemplates int   `json:"totalProceduralTemplates"`
+		TotalCuratedProblems     int   `json:"totalCuratedProblems"`
+		SpaceAcademyTopics       int   `json:"spaceAcademyTopics"`
+		AstroQuizPapers          int   `json:"astroQuizPapers"`
+		PlanetStoryArcs          int   `json:"planetStoryArcs"`
+		BilingualQaSignedOff     *bool `json:"bilingualQaSignedOff"`
 		Grades                   []struct {
 			Grade      int      `json:"grade"`
 			SkillCount int      `json:"skillCount"`
@@ -386,13 +387,45 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 		manifest.SpaceAcademyTopics < 30 || manifest.AstroQuizPapers < 36 || manifest.PlanetStoryArcs < 6 {
 		t.Fatalf("RC planning targets are below the roadmap: %+v", manifest)
 	}
+	if manifest.BilingualQaSignedOff == nil || *manifest.BilingualQaSignedOff {
+		t.Fatalf("RC manifest must honestly keep bilingualQaSignedOff=false, got %v", manifest.BilingualQaSignedOff)
+	}
 	if len(manifest.Grades) != 6 {
 		t.Fatalf("expected 6 grades (G1-G6), got %d", len(manifest.Grades))
 	}
+	seenGrades := make(map[int]bool, 6)
 	for _, g := range manifest.Grades {
-		if g.EmptyCount != 0 || g.SkillCount == 0 || len(g.Locales) != 2 {
+		if seenGrades[g.Grade] {
+			t.Fatalf("duplicate grade %d in RC manifest planning targets", g.Grade)
+		}
+		seenGrades[g.Grade] = true
+		if g.EmptyCount != 0 || g.SkillCount == 0 {
 			t.Fatalf("grade %d has invalid planning targets: %+v", g.Grade, g)
 		}
+		if len(g.Locales) != 2 {
+			t.Fatalf("grade %d must plan exactly 2 locales, got %v", g.Grade, g.Locales)
+		}
+		seenLocales := make(map[string]bool, 2)
+		for _, loc := range g.Locales {
+			if loc != "en" && loc != "id" {
+				t.Fatalf("grade %d has unexpected planned locale %q", g.Grade, loc)
+			}
+			if seenLocales[loc] {
+				t.Fatalf("grade %d has duplicate planned locale %q", g.Grade, loc)
+			}
+			seenLocales[loc] = true
+		}
+		if !seenLocales["en"] || !seenLocales["id"] {
+			t.Fatalf("grade %d must plan both en and id, got %v", g.Grade, g.Locales)
+		}
+	}
+	for grade := 1; grade <= 6; grade++ {
+		if !seenGrades[grade] {
+			t.Fatalf("missing grade %d in RC manifest planning targets", grade)
+		}
+	}
+	if len(seenGrades) != 6 {
+		t.Fatalf("expected exact grade set {1,2,3,4,5,6}, got %v", seenGrades)
 	}
 }
 

@@ -221,6 +221,9 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
     if (reason === "display name must be at least 2 characters") {
       return t("teacher-admin:teacher.csvNameError");
     }
+    if (reason === "display name must be 80 characters or fewer") {
+      return t("teacher-admin:teacher.csvNameMaxError");
+    }
     if (reason === "grade must be an integer between 1 and 6") {
       return t("teacher-admin:teacher.csvGradeError");
     }

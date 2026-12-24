@@ -29,7 +29,7 @@ ensureAdminCmsI18n();
 const initialDraft: AdminCMSQuestion = {
   code: "",
   grade: 3,
-  skillCode: "g3_fractions_add",
+  skillCode: "frac-add-like",
   difficulty: 2,
   stemEn: "Captain Raka collects 2/5 kg of moon crystals and 1/5 kg more. How much in total?",
   stemId: "Kapten Raka mengumpulkan 2/5 kg kristal bulan lalu tambah 1/5 kg lagi. Berapa totalnya?",

@@ -56,5 +56,12 @@
   "noBtn": "TIDAK (Lewati)",
   "targetLabel": "Target",
   "currentSum": "Jumlah Saat Ini",
-  "resetScale": "Hapus Pilihan"
+  "resetScale": "Hapus Pilihan",
+  "games": {
+    "orbitPairs": "Pasangan Orbit",
+    "ruleSwitcher": "Pengubah Aturan",
+    "cometBlitz": "Serbu Komet",
+    "balanceScale": "Timbangan Bintang",
+    "starPathfinder": "Pencari Bintang"
+  }
 }

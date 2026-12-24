@@ -60,6 +60,31 @@ func TestImportCSVReportsPhysicalStartLines(t *testing.T) {
 	}
 }
 
+func TestImportCSVReportsNameLengthValidationReasons(t *testing.T) {
+	maxName := strings.Repeat("A", 80)
+	tooLong := strings.Repeat("A", 81)
+	totalRows, rows, issues, err := parseCSVRows("X,3\n"+maxName+",3\n"+tooLong+",3\n", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if totalRows != 3 || len(rows) != 1 || len(issues) != 2 {
+		t.Fatalf("unexpected name length parse result: total=%d rows=%d issues=%+v", totalRows, len(rows), issues)
+	}
+	if issues[0].Row != 1 || issues[0].Reason != "display name must be at least 2 characters" {
+		t.Fatalf("short name must report the minimum length reason: %+v", issues[0])
+	}
+	if issues[1].Row != 3 || issues[1].Reason != "display name must be 80 characters or fewer" {
+		t.Fatalf("too-long name must report the maximum length reason: %+v", issues[1])
+	}
+	_, rows, issues, err = parseCSVRows(tooLong+",3\n", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 || len(issues) != 1 || issues[0].Reason != "display name must be 80 characters or fewer" {
+		t.Fatalf("too-long name alone must report the maximum length reason: rows=%+v issues=%+v", rows, issues)
+	}
+}
+
 func TestImportCSVPreservesUnicodeInitials(t *testing.T) {
 	svc := NewService()
 	report, err := svc.ImportCSV("teacher-1", "TEACHER", "cls-3a", "display_name,grade\nAlya élan,3\nBudi 李,3\nCitra putri,3\n")

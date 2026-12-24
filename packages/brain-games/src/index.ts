@@ -28,6 +28,13 @@ export const BRAIN_GAME_CATALOG: readonly BrainGameDescriptor[] = [
   { code: "star-pathfinder", zone: "adventure", titleKey: "games.starPathfinder", entryCostAc: 1 },
 ] as const;
 
+export function formatGameDecimal(label: string, locale: "en" | "id"): string {
+  if (locale === "id") {
+    return label.replace(/(\d)\.(\d)/g, "$1,$2");
+  }
+  return label.replace(/(\d),(?=\d)(?!\d{3}(?!\d))/g, "$1.");
+}
+
 export type BrainGameMove =
   | { kind: "memory_pair"; board: number; firstId: string; secondId: string }
   | { kind: "flex_answer"; round: number; accept: boolean }
