@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -47,6 +47,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
   >(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNotifRef = useRef<HTMLDivElement>(null);
+  const notifOriginRef = useRef<"mobile" | "desktop" | null>(null);
   const [showBonusModal, setShowBonusModal] = useState(false);
   const [bonusToast, setBonusToast] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -79,6 +83,68 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
   const notifications = notifQuery.data?.items ?? [];
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const streakCount = user ? (user.currentStreak ?? 0) : 0;
+  const nextLocale: Locale = locale === "en" ? "id" : "en";
+  const nextLocaleName = locale === "en" ? t("language.id") : t("language.en");
+  const focusRing =
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]";
+
+  const closeNotif = useCallback((restoreFocus: boolean) => {
+    const origin = notifOriginRef.current;
+    notifOriginRef.current = null;
+    setOpenMenu(null);
+    if (!restoreFocus) return;
+    const preferred = origin === "mobile" ? moreButtonRef.current : bellButtonRef.current;
+    const fallback = origin === "mobile" ? bellButtonRef.current : moreButtonRef.current;
+    if (preferred && preferred.offsetParent !== null) {
+      preferred.focus();
+    } else if (fallback && fallback.offsetParent !== null) {
+      fallback.focus();
+    }
+  }, []);
+
+  const notifPanelContent = (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-bold text-white">{t("nav.notifications")}</p>
+        <div className="flex items-center gap-1">
+          {unreadCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => markReadMut.mutate()}
+              className={`min-h-11 min-w-11 text-xs font-semibold text-cyan-300 hover:underline cursor-pointer ${focusRing}`}
+            >
+              {t("social:shell.markAllRead")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => closeNotif(true)}
+            className={`min-h-11 min-w-11 rounded-xl px-2.5 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer ${focusRing}`}
+          >
+            {t("common.close")}
+          </button>
+        </div>
+      </div>
+      {notifications.length > 0 ? (
+        <div className="max-h-72 space-y-2 overflow-y-auto">
+          {notifications.map((n) => (
+            <div
+              key={n.id}
+              className={`rounded-xl p-2.5 text-xs ${
+                n.read ? "bg-white/5 text-slate-300" : "bg-indigo-500/20 text-white"
+              }`}
+            >
+              <p className="font-bold">{n.title}</p>
+              <p className="mt-0.5 text-slate-300">{n.body}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-400">{t("nav.noNotifications")}</p>
+      )}
+    </>
+  );
 
   useEffect(() => {
     const onOnline = () => setIsOffline(false);
@@ -93,11 +159,36 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMenu(null);
+      if (e.key !== "Escape" || openMenu === null) return;
+      if (openMenu === "notif") {
+        closeNotif(true);
+        return;
+      }
+      setOpenMenu(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [openMenu, closeNotif]);
+
+  useEffect(() => {
+    if (openMenu === "notif" && notifOriginRef.current === "mobile") {
+      mobileNotifRef.current?.focus();
+    }
+  }, [openMenu]);
+
+  useEffect(() => {
+    if (openMenu !== "notif" || notifOriginRef.current !== "mobile") return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Node)) return;
+      if (mobileNotifRef.current?.contains(target) || moreButtonRef.current?.contains(target)) {
+        return;
+      }
+      closeNotif(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [openMenu, closeNotif]);
 
   const primaryLinks = [
     { label: t("nav.home"), slug: "dashboard" },
@@ -139,29 +230,30 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       {/* Persistent Responsive Top Navigation Bar (docs/02 §2.1) */}
       <header className="sticky top-0 z-40 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-5">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 xl:px-5">
           {/* Left Cluster: Logo + Subject Switcher */}
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Link
               to="/$locale/dashboard"
               params={{ locale }}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl px-1.5 sm:px-2 font-extrabold tracking-tight text-white hover:bg-white/5"
+              className={`flex min-h-11 min-w-0 shrink items-center gap-1.5 sm:gap-2 rounded-xl px-1 sm:px-2 font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
             >
               <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] text-white shadow">
                 <Rocket className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
-              <span className="text-base sm:text-lg">{t("brand")}</span>
+              <span className="truncate text-sm sm:text-lg">{t("brand")}</span>
             </Link>
 
-            <div className="relative hidden sm:block">
+            <div className="relative hidden md:block">
               <button
                 type="button"
+                aria-haspopup="menu"
                 aria-expanded={openMenu === "subject"}
                 onClick={() => setOpenMenu(openMenu === "subject" ? null : "subject")}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-[#1E2A55] px-3 py-1.5 text-sm font-semibold text-indigo-100 hover:bg-[#2A3A73] cursor-pointer"
+                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-indigo-400/25 bg-[#1E2A55] px-3 py-1.5 text-sm font-semibold text-indigo-100 hover:bg-[#2A3A73] cursor-pointer ${focusRing}`}
               >
                 <span>{t("nav.subjectMath")}</span>
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
               {openMenu === "subject" ? (
                 <div
@@ -170,18 +262,25 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                 >
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => setOpenMenu(null)}
-                    className="flex w-full min-h-11 items-center justify-between rounded-xl bg-[#6366F1]/25 px-3 text-sm font-semibold text-white"
+                    className={`flex w-full min-h-11 items-center justify-between rounded-xl bg-[#6366F1]/25 px-3 text-sm font-semibold text-white cursor-pointer ${focusRing}`}
                   >
-                    <span>🪐 {t("nav.subjectMath")}</span>
+                    <span>
+                      <span aria-hidden="true">🪐</span> {t("nav.subjectMath")}
+                    </span>
                     <span className="text-xs text-[#22D3EE]">{t("nav.subjectActive")}</span>
                   </button>
                   <div className="mt-1 flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-slate-400">
-                    <span>🔬 {t("nav.subjectScience")}</span>
+                    <span>
+                      <span aria-hidden="true">🔬</span> {t("nav.subjectScience")}
+                    </span>
                     <span className="text-xs">{t("nav.subjectComingSoon")}</span>
                   </div>
                   <div className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-slate-400">
-                    <span>📚 {t("nav.subjectEnglish")}</span>
+                    <span>
+                      <span aria-hidden="true">📚</span> {t("nav.subjectEnglish")}
+                    </span>
                     <span className="text-xs">{t("nav.subjectComingSoon")}</span>
                   </div>
                 </div>
@@ -189,18 +288,24 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             </div>
           </div>
 
-          {/* Primary Navigation Links (visible on tablet/desktop) */}
-          <nav aria-label={t("nav.primaryNav")} className="hidden lg:flex items-center gap-1">
+          {/* Primary Navigation Links (visible on desktop >=1280px) */}
+          <nav aria-label={t("nav.primaryNav")} className="hidden xl:flex items-center gap-1">
             {primaryLinks.map((item) => {
               const targetPath = `/${locale}/${item.slug}`;
               const active = pathname === targetPath;
-              const cls = `flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold transition-colors ${
+              const cls = `flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 xl:px-3 text-sm font-semibold transition-colors ${focusRing} ${
                 active
                   ? "bg-[#6366F1] text-white shadow shadow-indigo-500/30"
                   : "text-slate-200 hover:bg-white/10"
               }`;
               return item.slug === "dashboard" ? (
-                <Link key={item.slug} to="/$locale/dashboard" params={{ locale }} className={cls}>
+                <Link
+                  key={item.slug}
+                  to="/$locale/dashboard"
+                  params={{ locale }}
+                  aria-current={active ? "page" : undefined}
+                  className={cls}
+                >
                   {item.label}
                 </Link>
               ) : (
@@ -208,6 +313,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                   key={item.slug}
                   to="/$locale/$"
                   params={{ locale, _splat: item.slug }}
+                  aria-current={active ? "page" : undefined}
                   className={cls}
                 >
                   {item.label}
@@ -217,16 +323,17 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           </nav>
 
           {/* Right Utility Cluster */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             {/* Streak Counter */}
             <Link
               to="/$locale/$"
               params={{ locale, _splat: "streak" }}
               title={t("nav.streak")}
-              className="flex min-h-11 items-center gap-1 rounded-xl border border-orange-400/30 bg-orange-500/15 px-2 sm:px-2.5 text-sm font-bold text-orange-300 hover:bg-orange-500/25 planetlogi-tabular"
+              aria-label={`${t("nav.streak")}: ${streakCount}`}
+              className={`flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl border border-orange-400/30 bg-orange-500/15 px-2 sm:px-2.5 text-xs sm:text-sm font-bold text-orange-300 hover:bg-orange-500/25 planetlogi-tabular ${focusRing}`}
             >
-              <Flame className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
-              <span>{user ? (user.currentStreak ?? 0) : 0}</span>
+              <Flame className="h-4 w-4 shrink-0 text-[#F97316]" aria-hidden="true" />
+              <span>{streakCount}</span>
             </Link>
 
             {/* Bonus Gift Button (student-only) */}
@@ -240,7 +347,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                   setBonusToast(null);
                   setShowBonusModal(true);
                 }}
-                className="relative hidden sm:flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 cursor-pointer"
+                className={`relative hidden sm:flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 cursor-pointer ${focusRing}`}
               >
                 <Gift className="h-5 w-5" aria-hidden="true" />
                 {bonusQuery.data && !bonusQuery.data.claimed ? (
@@ -252,11 +359,20 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             {/* Notifications */}
             <div className="relative hidden sm:block">
               <button
+                ref={bellButtonRef}
                 type="button"
                 aria-label={t("nav.notifications")}
                 aria-expanded={openMenu === "notif"}
-                onClick={() => setOpenMenu(openMenu === "notif" ? null : "notif")}
-                className="relative flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer"
+                onClick={() => {
+                  if (openMenu === "notif") {
+                    closeNotif(false);
+                    bellButtonRef.current?.focus();
+                  } else {
+                    notifOriginRef.current = "desktop";
+                    setOpenMenu("notif");
+                  }
+                }}
+                className={`relative flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer ${focusRing}`}
               >
                 <Bell className="h-5 w-5" aria-hidden="true" />
                 {unreadCount > 0 ? (
@@ -267,35 +383,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               </button>
               {openMenu === "notif" ? (
                 <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-4 shadow-2xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-bold text-white">{t("nav.notifications")}</p>
-                    {unreadCount > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => markReadMut.mutate()}
-                        className="text-xs font-semibold text-cyan-300 hover:underline cursor-pointer"
-                      >
-                        {t("social:shell.markAllRead")}
-                      </button>
-                    ) : null}
-                  </div>
-                  {notifications.length > 0 ? (
-                    <div className="max-h-72 space-y-2 overflow-y-auto">
-                      {notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          className={`rounded-xl p-2.5 text-xs ${
-                            n.read ? "bg-white/5 text-slate-300" : "bg-indigo-500/20 text-white"
-                          }`}
-                        >
-                          <p className="font-bold">{n.title}</p>
-                          <p className="mt-0.5 text-slate-300">{n.body}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-400">{t("nav.noNotifications")}</p>
-                  )}
+                  {notifPanelContent}
                 </div>
               ) : null}
             </div>
@@ -307,12 +395,12 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                 aria-label={t("nav.appLauncher")}
                 aria-expanded={openMenu === "launcher"}
                 onClick={() => setOpenMenu(openMenu === "launcher" ? null : "launcher")}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer"
+                className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer ${focusRing}`}
               >
                 <Grid3x3 className="h-5 w-5" aria-hidden="true" />
               </button>
               {openMenu === "launcher" ? (
-                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1rem)] sm:w-80 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-3 shadow-2xl">
+                <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-3 shadow-2xl">
                   <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
                     {t("nav.appLauncher")}
                   </p>
@@ -323,7 +411,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                         to="/$locale/$"
                         params={{ locale, _splat: app.path }}
                         onClick={() => setOpenMenu(null)}
-                        className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl bg-[#1E2A55]/80 p-2 text-center text-xs font-semibold text-slate-100 hover:bg-[#6366F1]/40"
+                        className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl bg-[#1E2A55]/80 p-2 text-center text-xs font-semibold text-slate-100 hover:bg-[#6366F1]/40 ${focusRing}`}
                       >
                         <span className="text-xl" aria-hidden="true">
                           {app.icon}
@@ -339,11 +427,14 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             {/* Language Quick Switcher (EN / ID) */}
             <button
               type="button"
-              onClick={() => handleLocaleSwitch(locale === "en" ? "id" : "en")}
-              aria-label={t("language.label")}
-              className="hidden md:flex min-h-11 items-center gap-1 rounded-xl border border-indigo-400/25 px-2.5 text-xs font-bold uppercase text-cyan-200 hover:bg-white/10 cursor-pointer"
+              onClick={() => handleLocaleSwitch(nextLocale)}
+              aria-label={t("language.switchTo", {
+                code: locale.toUpperCase(),
+                lang: nextLocaleName,
+              })}
+              className={`hidden lg:flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl border border-indigo-400/25 px-2.5 text-xs font-bold uppercase text-cyan-200 hover:bg-white/10 cursor-pointer ${focusRing}`}
             >
-              <Globe className="h-4 w-4" aria-hidden="true" />
+              <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
             </button>
 
@@ -351,23 +442,24 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             <div className="relative">
               <button
                 type="button"
+                aria-label={t("nav.accountMenu")}
                 aria-expanded={openMenu === "account"}
                 onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-[#1E2A55] px-2.5 text-sm font-semibold text-white hover:bg-[#2A3A73] cursor-pointer"
+                className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-indigo-400/25 bg-[#1E2A55] px-1.5 sm:px-2.5 text-sm font-semibold text-white hover:bg-[#2A3A73] cursor-pointer ${focusRing}`}
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#6366F1] text-xs font-bold">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6366F1] text-xs font-bold">
                   {(user?.displayName ?? "P").slice(0, 1).toUpperCase()}
                 </span>
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                <ChevronDown className="hidden h-4 w-4 sm:block" aria-hidden="true" />
               </button>
               {openMenu === "account" ? (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
+                <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-56 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
                   {user?.role === "PARENT" ? (
                     <Link
                       to="/$locale/parent"
                       params={{ locale }}
                       onClick={() => setOpenMenu(null)}
-                      className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10"
+                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10 ${focusRing}`}
                     >
                       {t("nav.parentPortal")}
                     </Link>
@@ -377,7 +469,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       to="/$locale/teacher"
                       params={{ locale }}
                       onClick={() => setOpenMenu(null)}
-                      className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10"
+                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10 ${focusRing}`}
                     >
                       {t("nav.teacherPortal")}
                     </Link>
@@ -387,7 +479,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       to="/$locale/admin"
                       params={{ locale }}
                       onClick={() => setOpenMenu(null)}
-                      className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10"
+                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
                     >
                       {t("nav.adminCms")}
                     </Link>
@@ -404,7 +496,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       to="/$locale/$"
                       params={{ locale, _splat: item.slug }}
                       onClick={() => setOpenMenu(null)}
-                      className="flex min-h-11 items-center rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10"
+                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10 ${focusRing}`}
                     >
                       {item.label}
                     </Link>
@@ -414,7 +506,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                     type="button"
                     disabled={loggingOut}
                     onClick={handleLogout}
-                    className="flex w-full min-h-11 items-center rounded-xl px-3 text-left text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:opacity-60 cursor-pointer"
+                    className={`flex w-full min-h-11 items-center rounded-xl px-3 text-left text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:opacity-60 cursor-pointer ${focusRing}`}
                   >
                     {loggingOut ? t("auth:loggingOut") : t("nav.logout")}
                   </button>
@@ -422,28 +514,37 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               ) : null}
             </div>
 
-            {/* 3-Dot Overflow Menu on <1440px viewports */}
-            <div className="relative 2xl:hidden">
+            {/* 3-Dot Overflow Menu on <1280px viewports */}
+            <div className="relative xl:hidden">
               <button
+                ref={moreButtonRef}
                 type="button"
                 aria-label={t("nav.moreMenu")}
                 aria-expanded={openMenu === "overflow"}
                 onClick={() => setOpenMenu(openMenu === "overflow" ? null : "overflow")}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer"
+                className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-white/10 text-slate-200 cursor-pointer ${focusRing}`}
               >
                 <MoreVertical className="h-5 w-5" aria-hidden="true" />
               </button>
               {openMenu === "overflow" ? (
-                <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
-                  <div className="lg:hidden">
-                    {primaryLinks.map((item) =>
-                      item.slug === "dashboard" ? (
+                <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-60 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
+                  <div className="xl:hidden">
+                    {primaryLinks.map((item) => {
+                      const targetPath = `/${locale}/${item.slug}`;
+                      const active = pathname === targetPath;
+                      const linkClass = `flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold ${focusRing} ${
+                        active
+                          ? "bg-[#6366F1]/40 text-white"
+                          : "text-slate-100 hover:bg-white/10"
+                      }`;
+                      return item.slug === "dashboard" ? (
                         <Link
                           key={item.slug}
                           to="/$locale/dashboard"
                           params={{ locale }}
+                          aria-current={active ? "page" : undefined}
                           onClick={() => setOpenMenu(null)}
-                          className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-100 hover:bg-white/10"
+                          className={linkClass}
                         >
                           {item.label}
                         </Link>
@@ -452,20 +553,25 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                           key={item.slug}
                           to="/$locale/$"
                           params={{ locale, _splat: item.slug }}
+                          aria-current={active ? "page" : undefined}
                           onClick={() => setOpenMenu(null)}
-                          className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-100 hover:bg-white/10"
+                          className={linkClass}
                         >
                           {item.label}
                         </Link>
-                      )
-                    )}
+                      );
+                    })}
                     <hr className="my-1 border-indigo-400/20" />
                   </div>
-                  <div className="sm:hidden">
+                  <div className="md:hidden">
                     <div className="flex min-h-11 items-center justify-between rounded-xl px-3 text-xs font-semibold text-indigo-200">
-                      <span>🪐 {t("nav.subjectMath")}</span>
+                      <span>
+                        <span aria-hidden="true">🪐</span> {t("nav.subjectMath")}
+                      </span>
                       <span className="text-[#22D3EE]">{t("nav.subjectActive")}</span>
                     </div>
+                  </div>
+                  <div className="sm:hidden">
                     {isStudent ? (
                       <button
                         type="button"
@@ -474,29 +580,60 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                           setBonusToast(null);
                           setShowBonusModal(true);
                         }}
-                        className="flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-purple-200 hover:bg-white/10 cursor-pointer"
+                        className={`flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-purple-200 hover:bg-white/10 cursor-pointer ${focusRing}`}
                       >
                         <span>{t("nav.bonusGift")}</span>
                         <Gift className="h-4 w-4" aria-hidden="true" />
                       </button>
                     ) : null}
-                    <hr className="my-1 border-indigo-400/20" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        notifOriginRef.current = "mobile";
+                        setOpenMenu("notif");
+                      }}
+                      className={`flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10 cursor-pointer ${focusRing}`}
+                    >
+                      <span>{t("nav.notifications")}</span>
+                      <span className="flex items-center gap-1.5">
+                        {unreadCount > 0 ? (
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white">
+                            {unreadCount}
+                          </span>
+                        ) : null}
+                        <Bell className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleLocaleSwitch(locale === "en" ? "id" : "en")}
-                    className="flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-cyan-200 hover:bg-white/10 cursor-pointer"
-                  >
-                    <span>{t("language.label")}</span>
-                    <span className="font-bold">
-                      {locale === "en" ? t("language.id") : t("language.en")}
-                    </span>
-                  </button>
+                  <div className="lg:hidden">
+                    <hr className="my-1 border-indigo-400/20" />
+                    <button
+                      type="button"
+                      onClick={() => handleLocaleSwitch(nextLocale)}
+                      className={`flex w-full min-h-11 items-center justify-between rounded-xl px-3 text-sm text-cyan-200 hover:bg-white/10 cursor-pointer ${focusRing}`}
+                    >
+                      <span>{t("language.label")}</span>
+                      <span className="font-bold">{nextLocaleName}</span>
+                    </button>
+                  </div>
                 </div>
               ) : null}
             </div>
           </div>
         </div>
+
+        {/* Mobile notifications popover (opened from Overflow menu) */}
+        {openMenu === "notif" ? (
+          <div
+            ref={mobileNotifRef}
+            role="region"
+            aria-label={t("nav.notifications")}
+            tabIndex={-1}
+            className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-4 shadow-2xl space-y-3 sm:hidden focus:outline-none"
+          >
+            {notifPanelContent}
+          </div>
+        ) : null}
       </header>
 
       {/* Logout Revocation Failure Banner (fail-closed until retry succeeds) */}
@@ -546,15 +683,24 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
       {/* Daily Bonus Gift Modal (student-only) */}
       {showBonusModal && isStudent ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bonus-gift-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
           <GalaxyCard className="max-w-md w-full space-y-4 text-center">
-            <Gift className="mx-auto h-10 w-10 text-purple-300" />
-            <h2 className="text-xl font-extrabold text-white">
+            <Gift className="mx-auto h-10 w-10 text-purple-300" aria-hidden="true" />
+            <h2 id="bonus-gift-modal-title" className="text-xl font-extrabold text-white">
               {t("social:shell.bonusGiftTitle")}
             </h2>
             <p className="text-sm text-slate-300">{t("social:shell.bonusGiftBody")}</p>
             {bonusToast ? (
-              <p className="rounded-xl bg-emerald-500/20 px-3 py-2 text-sm font-bold text-emerald-200">
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-xl bg-emerald-500/20 px-3 py-2 text-sm font-bold text-emerald-200"
+              >
                 {bonusToast}
               </p>
             ) : null}

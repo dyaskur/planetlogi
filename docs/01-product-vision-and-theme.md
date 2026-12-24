@@ -89,7 +89,7 @@ PlanetLogi uses a **Cosmic Chrome + Crisp Study Surface** dual strategy: rich de
 - **Base Scale**: Minimum `16px` body text; `18px–22px` for Grade 1–3 math question stems.
 
 ### 4.3 Core Reusable Components (`packages/ui`)
-- **Cosmic Shell & Top Bar** (full expansion `>=1440px`, 3-dot overflow menu `<1440px`).
+- **Cosmic Shell & Top Bar** (full expansion `>=1280px`, 3-dot overflow menu `<1280px`).
 - **Pillar Tab Switcher** (4 cosmic tabs with icon + badge counts).
 - **Difficulty Meter** (5-flame/comet intensity icons, accessible `aria-label="Difficulty 3 of 5"`).
 - **Star Rating Badge** (0–3 animated stars).
@@ -106,8 +106,8 @@ PlanetLogi uses a **Cosmic Chrome + Crisp Study Surface** dual strategy: rich de
 |---|---|---|
 | `375px – 639px` | Smartphones | Single column; bottom drawer for 4 Math Tools; compact top bar with 3-dot overflow & 9-dot launcher |
 | `640px – 1023px` | Tablets Portrait (iPad) | 2-column cards; collapsible left profile sidebar; touch-optimized Question Player |
-| `1024px – 1439px` | Tablets Landscape & Laptops | Full dashboard 3-zone grid; right-docked collapsible Math Tools panel; 3-dot overflow for secondary nav items |
-| `>= 1440px` | Wide Desktops | Full top navigation bar with zero overflow; simultaneous Question Side Nav + Question Canvas + Math Tools |
+| `1024px – 1279px` | Tablets Landscape & Laptops | Full dashboard 3-zone grid; right-docked collapsible Math Tools panel; primary navigation moves into the 3-dot overflow menu |
+| `>= 1280px` | Desktops | Full top navigation bar with zero overflow; simultaneous Question Side Nav + Question Canvas + Math Tools |
 
 ### PWA Capabilities
 - **Installable Manifest**: Standalone display mode, galaxy app icon set (`192x192`, `512x512`, maskable), deep-space splash screen (`#0B1026`).

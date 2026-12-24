@@ -1,5 +1,7 @@
 {
   "landing": {
+    "seoTitle": "PlanetLogi — Petualangan Galaksi Matematika SD Kelas 1–6",
+    "seoDescription": "Platform belajar matematika SD Kelas 1–6 bilingual (Indonesia & Inggris) dengan Orbit Harian, Space Academy, Bar Model HOTS, Cerita Planet, dan Brain Galaxy.",
     "badge": "SD Kelas 1–6 • Bilingual Bahasa Indonesia & English",
     "heroTitle": "Ubah Matematika SD Jadi Petualangan Galaksi Harian",
     "heroSubtitle": "PlanetLogi membantu siswa SD Kelas 1–6 belajar percaya diri setiap hari lewat misi Orbit Harian 10 menit, video Space Academy, Bar Model HOTS, Cerita Planet, dan kendali aman orang tua.",
@@ -14,6 +16,7 @@
     "demoWrong": "Hampir benar! Petunjuk: jumlahkan 3/4 + 1/4 = 4/4.",
     "curriculumTitle": "Dirancang untuk SD Kelas 1–6 & 6 Kurikulum Internasional",
     "curriculumBody": "Selaras dengan Kurikulum Merdeka (SD Kelas 1–6), Singapore Primary Math, Cambridge Primary, UK National, US Common Core, dan Australian ACARA.",
+    "gradesListLabel": "Jenjang kelas SD yang didukung",
     "faqTitle": "Pertanyaan yang Sering Diajukan",
     "faq1Q": "Apakah PlanetLogi aman untuk anak SD?",
     "faq1A": "PlanetLogi adalah demo. Hindari memasukkan informasi pribadi sensitif saat mencobanya.",

@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/planetlogi-icon.svg", "icons/apple-touch-icon.png", "_redirects"],
+      includeAssets: ["icons/planetlogi-icon.svg", "icons/apple-touch-icon.png"],
       manifest: {
         name: "PlanetLogi — Cosmic Math Adventures",
         short_name: "PlanetLogi",
@@ -39,7 +39,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/(?:en|id)(?:\/landing)?(?:\.html)?\/?$/],
       },
     }),
   ],

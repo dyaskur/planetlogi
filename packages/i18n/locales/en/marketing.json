@@ -1,5 +1,7 @@
 {
   "landing": {
+    "seoTitle": "PlanetLogi — Elementary Math Galaxy Adventure (Grades 1–6)",
+    "seoDescription": "Bilingual English & Indonesian elementary math platform for Grades 1–6 with Daily Orbit, Space Academy, HOTS Bar Models, Planet Stories, and Brain Galaxy.",
     "badge": "Grades 1–6 • Bilingual English & Bahasa Indonesia",
     "heroTitle": "Turn Elementary Math into a Daily Galaxy Adventure",
     "heroSubtitle": "PlanetLogi helps Grades 1–6 students build daily confidence with 10-minute Daily Orbit missions, Space Academy videos, HOTS Bar Models, Planet Stories, and safe parent-guided controls.",
@@ -14,6 +16,7 @@
     "demoWrong": "Almost! Hint: add 3/4 + 1/4 = 4/4.",
     "curriculumTitle": "Built for Grades 1–6 & 6 International Curricula",
     "curriculumBody": "Aligned with Kurikulum Merdeka (SD Kelas 1–6), Singapore Primary Math, Cambridge Primary, UK National, US Common Core, and Australian ACARA.",
+    "gradesListLabel": "Supported elementary grades",
     "faqTitle": "Frequently Asked Questions",
     "faq1Q": "Is PlanetLogi safe for elementary children?",
     "faq1A": "PlanetLogi is a demo. Please avoid entering sensitive personal information while exploring it.",

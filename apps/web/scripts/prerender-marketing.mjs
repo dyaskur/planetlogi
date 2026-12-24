@@ -1,10 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { createServer } from "vite";
 
-// Build localized static SEO HTML (metadata + full landing copy) for Cloudflare Pages.
-const distDir = resolve(process.cwd(), "dist");
+const webDir = fileURLToPath(new URL("..", import.meta.url));
+const distDir = resolve(webDir, "dist");
 const baseHtml = readFileSync(resolve(distDir, "index.html"), "utf8");
-const localesDir = resolve(process.cwd(), "../../packages/i18n/locales");
+const siteOrigin = (process.env.SITE_ORIGIN || "https://planetlogi.com").replace(/\/+$/, "");
 
 function escapeHtml(text) {
   return String(text)
@@ -14,85 +17,123 @@ function escapeHtml(text) {
     .replaceAll('"', "&quot;");
 }
 
-const PAGES = [
-  {
-    locale: "en",
-    title: "PlanetLogi — Elementary Math Galaxy Adventure (Grades 1–6)",
-    description:
-      "Bilingual English & Indonesian elementary math platform for Grades 1–6 with Daily Orbit, Space Academy, HOTS Bar Models, Planet Stories, and Brain Galaxy.",
-  },
-  {
-    locale: "id",
-    title: "PlanetLogi — Petualangan Galaksi Matematika SD Kelas 1–6",
-    description:
-      "Platform belajar matematika SD Kelas 1–6 bilingual (Indonesia & Inggris) dengan Orbit Harian, Space Academy, Bar Model HOTS, Cerita Planet, dan Brain Galaxy.",
-  },
-];
-
-for (const page of PAGES) {
-  const copy = JSON.parse(
-    readFileSync(resolve(localesDir, page.locale, "marketing.json"), "utf8")
-  ).landing;
-
-  const seoTags = `
-    <title>${escapeHtml(page.title)}</title>
-    <meta name="description" content="${escapeHtml(page.description)}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="${escapeHtml(page.title)}" />
-    <meta property="og:description" content="${escapeHtml(page.description)}" />
-    <meta property="og:site_name" content="PlanetLogi" />
-    <link rel="alternate" hreflang="en" href="https://planetlogi.com/en/landing" />
-    <link rel="alternate" hreflang="id" href="https://planetlogi.com/id/landing" />
-    <link rel="alternate" hreflang="x-default" href="https://planetlogi.com/en/landing" />
-  `;
-
-  const staticMarkup = `
-    <div class="min-h-screen planetlogi-galaxy-bg text-slate-100">
-      <main class="mx-auto max-w-6xl space-y-12 px-4 py-12">
-        <section class="text-center space-y-5 max-w-3xl mx-auto">
-          <p>${escapeHtml(copy.badge)}</p>
-          <h1>${escapeHtml(copy.heroTitle)}</h1>
-          <p>${escapeHtml(copy.heroSubtitle)}</p>
-          <div>
-            <a href="/${page.locale}/login">${escapeHtml(copy.ctaStart)}</a>
-            <a href="/${page.locale}/pricing">${escapeHtml(copy.ctaPricing)}</a>
-          </div>
-        </section>
-        <section>
-          <h2>${escapeHtml(copy.curriculumTitle)}</h2>
-          <p>${escapeHtml(copy.curriculumBody)}</p>
-        </section>
-        <section>
-          <h2>${escapeHtml(copy.faqTitle)}</h2>
-          <h3>${escapeHtml(copy.faq1Q)}</h3>
-          <p>${escapeHtml(copy.faq1A)}</p>
-          <h3>${escapeHtml(copy.faq2Q)}</h3>
-          <p>${escapeHtml(copy.faq2A)}</p>
-        </section>
-        <section>
-          <h2>${escapeHtml(copy.legalTitle)}</h2>
-          <p>${escapeHtml(copy.privacyBody)}</p>
-          <p>${escapeHtml(copy.termsBody)}</p>
-        </section>
-      </main>
-    </div>
-  `.trim();
-
-  const rendered = baseHtml
-    .replace(/<html lang="[^"]*">/, `<html lang="${page.locale}">`)
-    .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/>/, "")
-    .replace(/<title>.*?<\/title>/s, seoTags.trim())
-    .replace(/<div id="root"><\/div>/, `<div id="root">${staticMarkup}</div>`);
-
-  for (const outDir of [
-    resolve(distDir, page.locale, "landing"),
-    resolve(distDir, page.locale),
-  ]) {
-    mkdirSync(outDir, { recursive: true });
-    writeFileSync(resolve(outDir, "index.html"), rendered, "utf8");
+function replaceRequired(source, pattern, replacer, label) {
+  let matched = false;
+  const result = source.replace(pattern, (...args) => {
+    matched = true;
+    return replacer(...args);
+  });
+  if (!matched) {
+    throw new Error(`prerender-marketing: expected template pattern not found for ${label}`);
   }
+  return result;
+}
+
+const LOCALES = ["en", "id"];
+
+const vite = await createServer({
+  root: webDir,
+  configFile: false,
+  logLevel: "error",
+  appType: "custom",
+  plugins: [react()],
+  optimizeDeps: { noDiscovery: true },
+  ssr: {
+    noExternal: ["@planetlogi/ui", "@planetlogi/i18n"],
+  },
+  server: {
+    middlewareMode: true,
+    hmr: false,
+    ws: false,
+    watch: null,
+  },
+});
+
+try {
+  const { renderLandingStatic } = await vite.ssrLoadModule(
+    "/src/routes/$locale/(marketing)/renderLandingStatic.tsx"
+  );
+
+  for (const locale of LOCALES) {
+    const { html: staticMarkup, title, description, ogLocale, ogAlternateLocale } =
+      renderLandingStatic(locale);
+
+    const canonicalUrl = `${siteOrigin}/${locale}/landing`;
+    const jsonLd = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "PlanetLogi",
+      url: canonicalUrl,
+      inLanguage: locale,
+      applicationCategory: "EducationalApplication",
+      description,
+    }).replaceAll("<", "\\u003c");
+
+    const seoTags = [
+      `<title>${escapeHtml(title)}</title>`,
+      `<meta name="description" content="${escapeHtml(description)}" />`,
+      `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+      `<link rel="alternate" hreflang="en" href="${escapeHtml(`${siteOrigin}/en/landing`)}" />`,
+      `<link rel="alternate" hreflang="id" href="${escapeHtml(`${siteOrigin}/id/landing`)}" />`,
+      `<link rel="alternate" hreflang="x-default" href="${escapeHtml(`${siteOrigin}/en/landing`)}" />`,
+      `<meta property="og:type" content="website" />`,
+      `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+      `<meta property="og:title" content="${escapeHtml(title)}" />`,
+      `<meta property="og:description" content="${escapeHtml(description)}" />`,
+      `<meta property="og:site_name" content="PlanetLogi" />`,
+      `<meta property="og:locale" content="${escapeHtml(ogLocale)}" />`,
+      `<meta property="og:locale:alternate" content="${escapeHtml(ogAlternateLocale)}" />`,
+      `<meta name="twitter:card" content="summary_large_image" />`,
+      `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
+      `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
+      `<script type="application/ld+json">${jsonLd}</script>`,
+    ].join("\n    ");
+
+    let rendered = baseHtml.replace(
+      /<meta\b[^>]*\bname=["']description["'][^>]*>\s*/gi,
+      ""
+    );
+    rendered = replaceRequired(
+      rendered,
+      /<html lang="[^"]*">/,
+      () => `<html lang="${locale}">`,
+      `<html lang> (${locale})`
+    );
+    rendered = replaceRequired(
+      rendered,
+      /<title>[\s\S]*?<\/title>/,
+      () => seoTags,
+      `<title> (${locale})`
+    );
+    rendered = replaceRequired(
+      rendered,
+      /<div id="root"><\/div>/,
+      () => `<div id="root">${staticMarkup}</div>`,
+      `<div id="root"> (${locale})`
+    );
+
+    for (const requiredSnippet of [
+      `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+      `hreflang="en"`,
+      `hreflang="id"`,
+      `hreflang="x-default"`,
+      `<h1`,
+    ]) {
+      if (!rendered.includes(requiredSnippet)) {
+        throw new Error(
+          `prerender-marketing: generated HTML for ${locale} is missing ${requiredSnippet}`
+        );
+      }
+    }
+
+    mkdirSync(resolve(distDir, locale), { recursive: true });
+    writeFileSync(resolve(distDir, locale, "landing.html"), rendered, "utf8");
+    writeFileSync(resolve(distDir, `${locale}.html`), rendered, "utf8");
+  }
+} finally {
+  await vite.close();
 }
 
 console.log(
-  "Generated prerendered SEO landing pages: dist/en/landing/index.html, dist/id/landing/index.html, dist/en/index.html, dist/id/index.html"
+  "Generated prerendered SEO landing pages: dist/en/landing.html, dist/id/landing.html, dist/en.html, dist/id.html"
 );
