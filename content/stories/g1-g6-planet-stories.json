@@ -15,8 +15,8 @@
           "code": "terra_pebble-ch0",
           "unlockCostAc": 0,
           "translations": {
-            "en": "Opening Chapter — Miko the Star Fox",
-            "id": "Bab Pembuka — Miko si Rubah Bintang"
+            "en": "Opening Chapter — Miko the Star Explorer",
+            "id": "Bab Pembuka — Miko si Penjelajah Bintang"
           },
           "pages": [
             {
@@ -242,8 +242,8 @@
               "page": 7,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Miko stepped gently across each pair, landing safely on the far mossy bank without wetting her tail.",
-                "id": "Miko melangkah hati-hati melewati tiap pasangan dan mendarat aman di tepi berlumut tanpa membasahi ekornya."
+                "en": "Miko stepped gently across each pair, landing safely on the far mossy bank without wetting her boots.",
+                "id": "Miko melangkah hati-hati melewati tiap pasangan dan mendarat aman di tepi berlumut tanpa membasahi sepatu botnya."
               }
             },
             {

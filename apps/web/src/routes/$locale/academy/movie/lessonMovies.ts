@@ -1,0 +1,5 @@
+export const MOVIE_LESSONS = ["g1-wn-l2", "g2-tm-l1", "g3-ap-l1"] as const;
+export type MovieLesson = (typeof MOVIE_LESSONS)[number];
+
+export const isMovieLesson = (code: string): code is MovieLesson =>
+  (MOVIE_LESSONS as readonly string[]).includes(code);

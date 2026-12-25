@@ -816,6 +816,7 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{code: "g1-sub-patterns", grade: 1, ageBand: "6-8", title: mathengine.LocaleText{EN: "Subtraction & Star Patterns", ID: "Pengurangan & Pola Bintang"}},
 		{code: "g2-add-1000", grade: 2, ageBand: "7-9", title: mathengine.LocaleText{EN: "Addition within 1,000", ID: "Penjumlahan sampai 1.000"}},
 		{code: "g2-bar-models", grade: 2, ageBand: "7-9", title: mathengine.LocaleText{EN: "Multiplication & Comparison Models", ID: "Perkalian & Model Perbandingan"}},
+		{code: "g2-time", grade: 2, ageBand: "7-9", title: mathengine.LocaleText{EN: "Telling Time", ID: "Membaca Jam"}},
 		{code: "g3-mul-div", grade: 3, ageBand: "8-10", title: mathengine.LocaleText{EN: "Multiplication & Division with Remainders", ID: "Perkalian & Pembagian Bersisa"}},
 		{code: "g3-area-perim", grade: 3, ageBand: "8-10", title: mathengine.LocaleText{EN: "Area & Perimeter", ID: "Luas & Keliling"}},
 		{code: "g4-factors-multiples", grade: 4, ageBand: "9-11", title: mathengine.LocaleText{EN: "Factors & Multiples (LCM/GCF)", ID: "Faktor & Kelipatan (KPK/FPB)"}},
@@ -845,7 +846,7 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 			code: "g1-wn-l2", topicCode: "g1-whole-numbers-1", grade: 1, ageBand: "6-8",
 			templateCode: "g1_place_value_tens_ones", skillCode: "num-place-value-100",
 			title:        mathengine.LocaleText{EN: "Tens and Ones up to 100", ID: "Puluhan dan Satuan sampai 100"},
-			storyVideo:   mathengine.LocaleText{EN: "Packing Star Rocks in Bundles of 10", ID: "Mengemas Batu Bintang dalam Ikat 10"},
+			storyVideo:   mathengine.LocaleText{EN: "Packing Star Rocks in Bundles of 10", ID: "Mengemas Batu Bintang per 10"},
 			conceptVideo: mathengine.LocaleText{EN: "Breaking Numbers into Tens and Ones", ID: "Menguraikan Bilangan Menjadi Puluhan & Satuan"},
 			selfCheck: []struct {
 				key  string
@@ -891,6 +892,20 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 				text mathengine.LocaleText
 			}{
 				{key: "draw_bar", text: mathengine.LocaleText{EN: "I can draw a comparison bar model for word problems.", ID: "Saya bisa menggambar model batang perbandingan untuk soal cerita."}},
+			},
+		},
+		{
+			code: "g2-tm-l1", topicCode: "g2-time", grade: 2, ageBand: "7-9",
+			templateCode: "g2_clock_minutes", skillCode: "measure-elapsed-minutes",
+			title:        mathengine.LocaleText{EN: "Reading a Clock & Counting Minutes", ID: "Membaca Jam & Menghitung Selisih Menit"},
+			storyVideo:   mathengine.LocaleText{EN: "Countdown at the Tropica Launch Pad", ID: "Hitung Mundur di Landasan Tropika"},
+			conceptVideo: mathengine.LocaleText{EN: "Turn the Hands, Count the Minutes", ID: "Putar Jarum, Hitung Menitnya"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "read_clock", text: mathengine.LocaleText{EN: "I can show a time by turning the minute hand.", ID: "Saya bisa menunjukkan waktu dengan memutar jarum menit."}},
+				{key: "elapsed_minutes", text: mathengine.LocaleText{EN: "I can count how many minutes pass between two times.", ID: "Saya bisa menghitung selisih menit antara dua waktu."}},
 			},
 		},
 		{

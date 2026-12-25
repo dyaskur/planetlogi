@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 33 | 28 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **93** | **80** | **0** | **13** | **0** | **80/93 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 37 | 32 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **97** | **84** | **0** | **13** | **0** | **84/97 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,21 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **ACADEMY-REVIEW-NOTES** `[FE]` CodeRabbit and carried-over review notes on PR #72 *(Owner: agent-academy-review | Done: 2026-12-25T12:40Z)*
+  - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT`
+  - **Scope**: `apps/web/src/routes/$locale/academy/`, `apps/web/src/components/speechTurn.ts`, `QuestionPlayer.tsx`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
+  - **Acceptance Criteria**: A movie that fails to load leaves the exercises usable; pausing and muting are silent at once; the walkthrough's sound, Auto-Play and keyboard controls work with one press; only one reader on the page speaks at a time.
+  - **Handoff**: `movie/LessonMovieSlot.tsx` contains load failures and offers a retry. `speechTurn.ts` hands the page's one voice to whoever speaks last: new code that uses `speechSynthesis` in the Academy should call `takeSpeechTurn` first. `MovieAudio.silence()` cuts scheduled sounds. Jumping to a challenge starts it at once and only delays the narration. Walkthrough math symbols are read as words, and the Grade 5 ratio line is now "(2 + 3) unit = 25". The movie stays next to a lesson's first real video until both videos exist. Not done: moving movie cue text from TSX into the i18n files, because each cue keeps its text next to its timing and that would rewrite every movie. No API, content catalog, env or migration changes. Checked with typecheck, lint, unit tests, i18n parity, build and PWA check. Not tried on a real iPad or iPhone.
+
+- [x] **MIKO-ASTRONAUT** `[FE/CONTENT]` Miko is now a faceless human astronaut, Miko the Star Explorer *(Owner: agent-academy-review | Done: 2026-12-25T10:57Z)*
+  - **Handoff**: Redrew `movie/Miko.tsx`: a closed helmet whose visor light shows idle, talking, puzzled and wow, and stays still with reduced motion. Renamed "Miko the Star Fox" / "Miko si Rubah Bintang" to "Miko the Star Explorer" / "Miko si Penjelajah Bintang" in the star rock movie, the Planet Stories catalog and its embedded API copy, and docs/02; one sentence about her tail is now about her boots. No migrations or reseed: the API must be redeployed for the Planet Stories text. Web typecheck, lint, 104 tests, build, PWA check, i18n parity and the stories Go tests passed. Scenes were checked as rendered pictures, not in a browser.
+
+- [x] **ACADEMY-MOVIE-FIX** `[FE]` Review fixes for the Academy story movies *(Owner: agent-academy-review | Done: 2026-12-25T10:48Z)*
+  - **Handoff**: In `apps/web/src/routes/$locale/academy/movie/`: narration now starts inside the tap, as iOS requires, and a dropped line no longer holds the movie back; the launch clock tells "too far" and "not moved" from "backwards"; working on a challenge resumes a paused movie; the solar panel has size and check buttons (scenes can portal buttons into `MovieSceneProps.controls`); screen readers get subtitles and hints from a live region. No API, env or migration changes. Web typecheck, lint, 102 tests, build, PWA check, i18n parity, and academy/mathengine Go tests passed. Not checked: a real browser at the three viewports, audio, and a real iPad or iPhone.
+
+- [x] **ACADEMY-MOVIE** `[FE/BE/CONTENT]` Playable story movies in place of lesson videos: `g1-wn-l2`, `g2-tm-l1`, `g3-ap-l1` *(Owner: agent-academy-movie | Done: 2026-12-25T10:29Z)*
+  - **Handoff**: Added `apps/web/src/routes/$locale/academy/movie/`: `MoviePlayer` (clock, narration, music, subtitles, seeking), `stage`/`props`/`Miko` (shared art) and one file per movie. To add a movie, write its cues and scene, then register it in `lessonMovies.ts` and `LessonMoviePlayer.tsx`. New topic `g2-time` / lesson `g2-tm-l1` in the Academy catalog and content manifest. No API contract, migration or env changes; the API must be redeployed for the new lesson. Narration uses the device voice until recordings are added through `LessonMovie.recordings`. Web typecheck, lint, tests and build, i18n parity and academy Go tests passed; all three movies were played to the end in Chromium with touch at 375 px. Not checked: audio, real phones, and a human review of the teaching text.
+
 - [x] **ISSUE-10** Persisted grade-scoped matching and challenge results in social and leaderboards *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
 
 - [x] **ISSUE-11-13** Protect roster names and verify atomic crew transitions in social *(Owner: agent-social | Done: 2026-12-24T00:23Z)*
@@ -569,6 +584,11 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-25T12:40Z | `agent-academy-review` | `ACADEMY-REVIEW-NOTES` | `[x]` | Fixed the CodeRabbit notes and the four notes carried over from PR #63: movie load failures, sound after pause or mute, walkthrough Auto-Play and Read Aloud, one voice per page, keyboard focus, reduced motion and the Grade 5 ratio line. Count is now `97/84/0/13/0`. See the Section 7 entry. |
+| 2026-12-25T12:11Z | `agent-academy-review` | `PR-72` | `[x]` | PR #72 now targets `main` and carries everything from PR #63 (step-by-step concept walkthroughs for `g1-wn-l1`, `g2-bm-l1` and `g5-rv-l1`), so #63 is closed unmerged. PR #70 was already closed for the same reason. No checkbox count change (`96/83/0/13/0`). |
+| 2026-12-25T10:57Z | `agent-academy-review` | `MIKO-ASTRONAUT` | `[x]` | Redrew Miko as a faceless human astronaut and renamed her Miko the Star Explorer / Miko si Penjelajah Bintang in the movie, Planet Stories and docs. API redeploy needed for the story text. See the Section 7 entry. |
+| 2026-12-25T10:48Z | `agent-academy-review` | `ACADEMY-MOVIE-FIX` | `[x]` | Fixed five review findings in the Academy story movies: iOS narration start, launch clock feedback, resuming a paused challenge, solar panel buttons, and screen reader subtitles. See the Section 7 entry for paths and checks. |
+| 2026-12-25T10:29Z | `agent-academy-movie` | `ACADEMY-MOVIE` | `[x]` | Added three playable story movies (tens and ones, clock, area and perimeter) and the Grade 2 `g2-tm-l1` lesson. No API contract changes. See the Section 7 entry for paths and checks. |
 | 2026-12-24T11:55Z | `agent-docs-sync` | `DOCS-SYNC` | `[x]` | Synced documentation through `main` (`37081ab`, PRs #47–#51): updated `docs/08` (Go 1.27+, PG 19 vs 16 parity note, `goose.WithAllowMissing()`, 12 migrations incl. `202612240101`, all 4 GitHub Actions workflows), updated `docs/10` (deployment workflow status & CI/CD gate), and backfilled PR #47/#49/#50/#51 handoff rows in `TASKS.md` (no checkbox count change: `93/80/0/13/0`). |
 | 2026-12-24T11:46Z | `agent-refactor-51` | `PR-51` | `[x]` | Merged PR #51 (`37081ab`): renamed Go module path from `github.com/AICSbench/planetlogi` to `github.com/dyaskur/planetlogi` across 87 files under `apps/api/` (`go.mod` + 86 `.go` files; 0 remaining old-org references in code/config). Verified via PR CI `51576778039`, `main` CI `51578331186`, and Docker Go 1.27.5/PG16/Redis race tests (31/31 packages pass). |
 | 2026-12-24T11:30Z | `agent-db-50` | `PR-50` | `[x]` | Merged PR #50 (`e108402`): updated `apps/api/db/embed.go` to pass `goose.WithAllowMissing()` so disjoint earlier-timestamped migrations (`202612230101`, `202612230201`) apply cleanly on databases already past `202612230301`; added isolated temp-schema regression test `apps/api/db/embed_test.go`. Verified: CI `51575768437` and `Deploy API to VPS` `51575768374` both succeeded. |

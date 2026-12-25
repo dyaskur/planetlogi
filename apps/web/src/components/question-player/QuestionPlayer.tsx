@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Flag, HelpCircle, PlayCircle, Sparkles, Volume2 } from "lucide-react";
 import type { RenderedQuestion, WorkedSolution } from "@planetlogi/api-client";
 import { DifficultyMeter, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { takeSpeechTurn } from "../speechTurn";
 import { DiagramRenderer } from "./DiagramRenderer";
 import { MathToolsDrawer } from "./tools/MathToolsDrawer";
 
@@ -26,6 +27,8 @@ export interface QuestionPlayerProps {
   onDraftChange?: (answers: Record<string, string>) => void;
   extraHeaderActions?: React.ReactNode;
 }
+
+const stopReading = () => window.speechSynthesis.cancel();
 
 export function QuestionPlayer(props: QuestionPlayerProps) {
   return <QuestionPlayerInner key={props.question.id} {...props} />;
@@ -65,6 +68,7 @@ function QuestionPlayerInner({
 
   function speakQuestion() {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    takeSpeechTurn(stopReading);
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(question.ttsText || question.stem);
     utter.lang = locale === "id" ? "id-ID" : "en-US";
