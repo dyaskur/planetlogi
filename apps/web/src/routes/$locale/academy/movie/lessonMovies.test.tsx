@@ -140,8 +140,8 @@ describe("solar panel buttons", () => {
 });
 
 describe.each([
-  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", pick: "Pilih dulu lantai mulainya", slow: "Tapi dari 5 harus naik 13 lantai", quick: "Dari 13, cukup naik 5 lantai", change: "sentuh 13 di sebelah kiri", practice: "Lanjut ke latihan" },
-  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", pick: "Choose where the lift starts", slow: "from 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", change: "tap 13 on the left", practice: "Go to practice" },
+  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", which: "Mulai dari lantai mana", slow: "Dari 5, naiknya 13 lantai", quick: "Dari 13, cukup naik 5 lantai", next: "Sekarang naik, lalu tekan Buka", change: "tekan Ganti, lalu mulai dari 13", again: "Ganti lantai mulai", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", which: "Which start gets us there quicker", slow: "From 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", next: "Now go up, then press Open", change: "tap Change and start from 13", again: "Change the start floor", practice: "Go to practice" },
 ])("rocket lift movie ($locale)", (copy) => {
   const press = async (button: string, times: number) => {
     for (let i = 0; i < times; i++) await movie.press(button);
@@ -186,15 +186,29 @@ describe.each([
 
     // Challenge 3: 5 + 13. Starting from 5 is allowed, but 13 is quicker.
     await movie.run(60);
-    await movie.press(copy.up);
-    expect(movie.subtitle()).toContain(copy.pick);
+    // Until a start is chosen there is nothing else to press.
+    expect(movie.subtitle()).toContain(copy.which);
+    expect(movie.find(copy.up)).toBeUndefined();
+    expect(movie.find(copy.open)).toBeUndefined();
     await movie.press(`${copy.from} 5`);
     expect(movie.subtitle()).toContain(copy.slow);
+    // The choice stays in view while the lift travels, and a second tap changes nothing.
+    await movie.press(`${copy.from} 13`);
+    await movie.run(2);
+    expect(floor()).toBe(`${copy.floor} 5`);
+    expect(movie.find(`${copy.from} 5`)).toBeUndefined();
+    await movie.run(8);
+    expect(movie.subtitle()).toContain(copy.next);
     await press(copy.up, 2);
     await press(copy.open, 3);
     expect(movie.subtitle()).toContain(copy.change);
+    await movie.press(copy.again);
+    expect(movie.subtitle()).toContain(copy.which);
+    expect(movie.find(copy.up)).toBeUndefined();
     await movie.press(`${copy.from} 13`);
     expect(movie.subtitle()).toContain(copy.quick);
+    await movie.run(2);
+    expect(floor()).toBe(`${copy.floor} 13`);
     await press(copy.up, 5);
     await movie.press(copy.open);
 
@@ -218,6 +232,7 @@ describe.each([
 
     await movie.run(60);
     await movie.press(`${copy.from} 5`);
+    await movie.run(2);
     await press(copy.up, 13);
     await movie.run(1);
     expect(floor()).toBe(`${copy.floor} 18`);
@@ -234,6 +249,29 @@ describe("the lift shaft", () => {
     const shaft = movie.container.querySelector("[data-testid=lift-shaft]")!;
     await act(async () => void shaft.dispatchEvent(new MouseEvent("click", { bubbles: true, clientY: 0 })));
     await movie.run(1);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("Lantai 5");
+  });
+});
+
+describe("choosing where the lift starts", () => {
+  it("moves the keyboard on to the lift, and takes a tap on the floor itself", async () => {
+    movie = await startMovie("g1-wn-l1", "id");
+    await movie.run(120);
+    for (let i = 0; i < 3; i++) await movie.press("Naik");
+    await movie.run(60);
+    for (let i = 0; i < 5; i++) await movie.press("Naik");
+    await movie.press("Buka!");
+    await movie.run(60);
+    // jsdom hides an open dialog, and hidden buttons take no focus.
+    movie.container.querySelector("dialog")!.style.display = "block";
+    await movie.press("Mulai dari lantai 13");
+    await movie.run(2);
+    expect(document.activeElement).toBe(movie.find("Naik"));
+
+    await movie.press("Ganti lantai mulai");
+    const floor5 = movie.container.querySelector("[data-testid=start-5]")!;
+    await act(async () => void floor5.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await movie.run(2);
     expect(movie.container.querySelector("[role=status]")!.textContent).toBe("Lantai 5");
   });
 });

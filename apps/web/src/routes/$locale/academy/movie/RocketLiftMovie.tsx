@@ -1,7 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, DoorOpen, Rocket as RocketIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, DoorOpen, Rocket as RocketIcon } from "lucide-react";
 import { Miko, type MikoPose } from "./Miko";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Countdown, flight, GROUND, LiftoffSmoke, sceneClock, SpaceStage, type Palette } from "./stage";
@@ -14,6 +14,14 @@ const FIRST: Sum = { start: 4, more: 3 };
 const RIDE: Sum = { start: 7, more: 5 };
 /** Written as 5 + 13. The lift may start from either number. */
 const CHOICE: Sum = { start: 13, more: 5 };
+/** Both starts, in the order of the sum, so nothing hints at the quicker one. */
+const STARTS = [CHOICE.more, CHOICE.start];
+/** The lift waits down here, out of view, until the learner has chosen a start. */
+const PARKED = 1;
+/** How long the choice stays on screen while the lift travels to it. */
+const PICK_TIME = 1.2;
+/** When Miko names each start. */
+const NAME_AT = [3, 4.1];
 const totalOf = (sum: Sum) => sum.start + sum.more;
 const TOP_FLOOR = 20;
 /** The cockpit has no battery door, so rides stop one floor below it. */
@@ -76,11 +84,11 @@ const CUES: MovieCue[] = [
   },
   {
     id: "order",
-    say: { en: "Last one: floor five plus thirteen! Start from five, or from thirteen?", id: "Yang terakhir, lantai lima tambah tiga belas! Mulai dari lima, atau dari tiga belas?" },
-    min: 5.6,
-    sfx: [{ at: 0.2, kind: "whoosh" }, { at: 3.2, kind: "pop", step: 2 }, { at: 4, kind: "pop", step: 5 }],
+    say: { en: "Last one: floor five plus thirteen! We can start from five, or from thirteen.", id: "Yang terakhir, lantai lima tambah tiga belas! Kita bisa mulai dari lima, atau dari tiga belas." },
+    min: 5.8,
+    sfx: [{ at: 0.2, kind: "whoosh" }, ...NAME_AT.map((at) => ({ at, kind: "pop" as const, step: 3 }))],
   },
-  { id: "choose", turn: true, say: { en: "Choose the quicker start, go up, then press Open!", id: "Pilih tempat mulai yang lebih cepat, naik, lalu tekan Buka!" } },
+  { id: "choose", turn: true, say: { en: "Which start gets us there quicker? Choose one!", id: "Mulai dari lantai mana supaya cepat sampai? Pilih satu!" } },
   {
     id: "found3",
     say: { en: "Eighteen! That's all three batteries!", id: "Delapan belas! Tiga baterai sudah lengkap!" },
@@ -138,7 +146,7 @@ const POSES: Record<string, MikoPose> = {
   steps: { right: 100, look: { x: 1, y: 0.4 } },
   ride: { right: 60, look: { x: 0, y: -1 } },
   found2: { left: 140, right: 140, mood: "wow", look: { x: -1, y: 0 } },
-  order: { left: 120, mood: "puzzled", look: { x: -1, y: 0 } },
+  order: { left: 130, mood: "puzzled", look: { x: 1, y: -0.4 } },
   choose: { left: 60, look: { x: -1, y: 0 } },
   found3: { left: 140, right: 140, mood: "wow", look: { x: -1, y: 0 } },
   top: { left: 90, look: { x: -1, y: 0 } },
@@ -221,6 +229,8 @@ type Tower = {
   marked: number[];
   /** Size of the marked number tiles. */
   tile: number;
+  /** Darkens every floor but these. */
+  only: readonly number[] | null;
   door: { floor: number; open: number; battery: number; empty: boolean } | null;
   /** How many batteries are in the cockpit. */
   power: number;
@@ -232,7 +242,7 @@ type Tower = {
 };
 
 /** Cutaway rocket around x = 0. Its floors are a number line that stands upright. */
-function RocketTower({ lift, closed, lit, marked, tile, door, power, flame, wall, calm, shows, children }: Tower) {
+function RocketTower({ lift, closed, lit, marked, tile, only, door, power, flame, wall, calm, shows, children }: Tower) {
   const uid = useId().replace(/:/g, "");
   const hull = `url(#${uid}hull)`;
   const here = lift === null ? null : Math.round(lift);
@@ -284,6 +294,11 @@ function RocketTower({ lift, closed, lit, marked, tile, door, power, flame, wall
                 </g>
               );
             })}
+          {only
+            ? Array.from({ length: TOP_FLOOR }, (_, i) => i + 1)
+                .filter((n) => shows(n) && !only.includes(n))
+                .map((n) => <rect key={n} x={-HALF} y={floorY(n) - FLOOR / 2} width={HALF * 2} height={FLOOR + 0.5} fill="#0B1026" opacity="0.62" />)
+            : null}
           {/* Floors that matter now. They grow when the rocket is far away. */}
           {[...(here === null || marked.includes(here) ? [] : [here]), ...marked].map((n) => (
             <g key={n} transform={`translate(0 ${floorY(n)})`}>
@@ -346,44 +361,101 @@ const BUTTON =
 const LIVE = "cursor-pointer";
 const IDLE = "cursor-default opacity-40";
 
-/** The buttons of the lift. They stay in place all movie long, so nothing jumps when a challenge starts. */
-function LiftPanel({ up, down, open, nudge, launch, onMove, onOpen, onLaunch }: {
+/** The two start floors as one question. Both look the same, so the learner has to think. */
+function StartCards({ picked, nudge, onChoose }: { picked: number | null; nudge: boolean; onChoose: (start: number) => void }) {
+  const { t } = useTranslation("academy");
+  return (
+    <div className="relative grid h-full grid-cols-2 gap-3">
+      {STARTS.map((value) => {
+        const chosen = picked === value;
+        const look = chosen ? "bg-[#FBBF24]" : picked === null ? `${LIVE} bg-[#22D3EE] hover:bg-[#67E8F9]` : "bg-[#22D3EE] opacity-30";
+        return (
+          <button
+            key={value}
+            type="button"
+            aria-label={t("movie.lift.startFrom", { value })}
+            aria-disabled={picked !== null}
+            className={`flex h-full min-w-12 flex-col items-center justify-center rounded-3xl border-4 border-white leading-none font-extrabold text-[#0B1026] transition-colors focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24] ${look} ${nudge && picked === null ? "motion-safe:animate-pulse" : ""}`}
+            onClick={() => onChoose(value)}
+          >
+            <span className="text-base">{t("movie.lift.floorWord")}</span>
+            <span className="mt-1 inline-flex items-center gap-1.5 text-4xl">
+              {chosen ? <Check className="h-8 w-8 stroke-[4]" aria-hidden="true" /> : null}
+              {value}
+            </span>
+          </button>
+        );
+      })}
+      {picked === null ? (
+        <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-[#0B1026] bg-white px-2.5 py-1 text-sm leading-none font-extrabold text-[#0B1026]" aria-hidden="true">
+          {t("movie.lift.or")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** The buttons of the lift. They stay in place all movie long. Only the choice of a start floor takes their place. */
+function LiftPanel({ up, down, open, nudge, launch, choosing, picked, onChoose, onMove, onOpen, onLaunch }: {
   up: boolean;
   down: boolean;
   open: boolean;
-  /** Points at the door button when the learner has gone up and then waits. */
+  /** Points at what to press next when the learner waits. */
   nudge: boolean;
   launch: boolean;
+  choosing: boolean;
+  /** The start that was just chosen, while the lift travels there. */
+  picked: number | null;
+  onChoose: (start: number) => void;
   onMove: (by: 1 | -1) => void;
   onOpen: () => void;
   onLaunch: () => void;
 }) {
   const { t } = useTranslation("academy");
-  if (launch) {
-    return (
-      <div className="px-3 pb-3 text-center short:pb-2">
-        <button type="button" className={`${BUTTON} ${LIVE} w-full max-w-md bg-[#DC2626] text-white hover:bg-[#EF4444]`} onClick={onLaunch}>
-          <RocketIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
-          {t("movie.lift.launch")}
-        </button>
-      </div>
-    );
-  }
+  const upRef = useRef<HTMLButtonElement>(null);
+  const chose = useRef(false);
+  // The card that was pressed is gone now, so the keyboard goes on from the button that comes next.
+  useEffect(() => {
+    if (choosing || !chose.current) return;
+    chose.current = false;
+    upRef.current?.focus({ preventScroll: true });
+  }, [choosing]);
+
   // aria-disabled keeps the keyboard focus on a button that rests for a moment.
   return (
-    <div className="mx-auto grid max-w-md grid-cols-[1fr_1.35fr_1fr] gap-2 px-3 pb-3 short:pb-2">
-      <button type="button" aria-disabled={!down} className={`${BUTTON} ${down ? `${LIVE} hover:bg-white/25` : IDLE} bg-white/15`} onClick={() => onMove(-1)}>
-        <ArrowDown className="h-5 w-5 shrink-0" aria-hidden="true" />
-        {t("movie.lift.down")}
-      </button>
-      <button type="button" aria-disabled={!up} className={`${BUTTON} ${up ? `${LIVE} hover:bg-[#67E8F9]` : IDLE} bg-[#22D3EE] text-[#0B1026]`} onClick={() => onMove(1)}>
-        <ArrowUp className="h-6 w-6 shrink-0" aria-hidden="true" />
-        {t("movie.lift.up")}
-      </button>
-      <button type="button" aria-disabled={!open} className={`${BUTTON} ${open ? `${LIVE} hover:bg-[#FCD34D]` : IDLE} ${open && nudge ? "ring-4 ring-white motion-safe:animate-pulse" : ""} bg-[#FBBF24] text-[#111827]`} onClick={onOpen}>
-        <DoorOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
-        {t("movie.lift.open")}
-      </button>
+    <div className="px-3 pb-3 short:pb-2">
+      <div className={`mx-auto max-w-md motion-safe:transition-[height] motion-safe:duration-300 ${choosing ? "h-24" : "h-14 short:h-12"}`}>
+        {choosing ? (
+          <StartCards
+            picked={picked}
+            nudge={nudge}
+            onChoose={(start) => {
+              chose.current = true;
+              onChoose(start);
+            }}
+          />
+        ) : launch ? (
+          <button type="button" className={`${BUTTON} ${LIVE} w-full bg-[#DC2626] text-white hover:bg-[#EF4444]`} onClick={onLaunch}>
+            <RocketIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
+            {t("movie.lift.launch")}
+          </button>
+        ) : (
+          <div className="grid grid-cols-[1fr_1.35fr_1fr] gap-2">
+            <button type="button" aria-disabled={!down} className={`${BUTTON} ${down ? `${LIVE} hover:bg-white/25` : IDLE} bg-white/15`} onClick={() => onMove(-1)}>
+              <ArrowDown className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {t("movie.lift.down")}
+            </button>
+            <button ref={upRef} type="button" aria-disabled={!up} className={`${BUTTON} ${up ? `${LIVE} hover:bg-[#67E8F9]` : IDLE} bg-[#22D3EE] text-[#0B1026]`} onClick={() => onMove(1)}>
+              <ArrowUp className="h-6 w-6 shrink-0" aria-hidden="true" />
+              {t("movie.lift.up")}
+            </button>
+            <button type="button" aria-disabled={!open} className={`${BUTTON} ${open ? `${LIVE} hover:bg-[#FCD34D]` : IDLE} ${open && nudge ? "ring-4 ring-white motion-safe:animate-pulse" : ""} bg-[#FBBF24] text-[#111827]`} onClick={onOpen}>
+              <DoorOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {t("movie.lift.open")}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -393,6 +465,8 @@ type Ride = {
   run?: number;
   /** Null until the learner chooses where the lift starts. */
   start: number | null;
+  /** When the learner chose the start, if they did. */
+  picked: number | null;
   pos: number;
   /** Where the lift and the camera were when the learner last moved. */
   from: number;
@@ -405,7 +479,7 @@ type Ride = {
 const RIDES: Record<RideId, { sum: Sum; next: string; before: number }> = {
   first: { sum: FIRST, next: "found1", before: FIRST.start },
   ride: { sum: RIDE, next: "found2", before: RIDE.start },
-  choose: { sum: CHOICE, next: "found3", before: totalOf(RIDE) },
+  choose: { sum: CHOICE, next: "found3", before: PARKED },
 };
 
 function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, speak, controls }: MovieSceneProps) {
@@ -429,19 +503,24 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     const saved = at(id) >= 0 ? rides[id] : undefined;
     const ride: Ride = saved && saved.run === runs[id]
       ? saved
-      : { run: runs[id], start: id === "choose" ? null : sum.start, pos: before, from: before, shot: null, at: -9, misses: 0, opened: null };
-    return at(next) >= 0 && ride.pos !== totalOf(sum) ? { ...ride, start: sum.start, pos: totalOf(sum), from: totalOf(sum), shot: null, at: -9 } : ride;
+      : { run: runs[id], start: id === "choose" ? null : sum.start, picked: null, pos: before, from: before, shot: null, at: -9, misses: 0, opened: null };
+    return at(next) >= 0 && ride.pos !== totalOf(sum) ? { ...ride, start: sum.start, picked: null, pos: totalOf(sum), from: totalOf(sum), shot: null, at: -9 } : ride;
   };
   const liftOf = (ride: Ride) => lerp(ride.from, ride.pos, calm ? 1 : easeInOut(clamp01((wall - ride.at) / (Math.abs(ride.pos - ride.from) > 1.5 ? 0.9 : 0.4))));
   /** The start floor stays in view for five floors, so every arrow can be counted. */
   const shotOf = (ride: Ride): Camera => {
     const goal = ride.start === null ? bothStarts : inside(Math.max(ride.start, ride.pos - 5));
-    return ride.shot ? blend(ride.shot, goal, calm ? 1 : easeInOut(clamp01((wall - ride.at) / 0.8))) : goal;
+    // After a choice, both starts stay in view until the lift has arrived.
+    const wait = ride.picked === ride.at ? PICK_TIME - 0.3 : 0;
+    return ride.shot ? blend(ride.shot, goal, calm ? Number(wall - ride.at >= wait) : easeInOut(clamp01((wall - ride.at - wait) / 0.8))) : goal;
   };
 
   const current: RideId = at("order") >= 0 ? "choose" : at("ride") >= 0 ? "ride" : "first";
   const ride = rideOf(current);
-  const riding = turn === current;
+  /** The learner is choosing where the lift starts, or the lift is on its way to that floor. */
+  const picking = ride.start !== null && ride.picked !== null && wall - ride.picked < PICK_TIME;
+  const choosing = turn === "choose" && (ride.start === null || picking);
+  const riding = turn === current && !choosing;
   const sum = RIDES[current].sum;
   const total = totalOf(sum);
   const need = ride.start === null ? 0 : total - ride.start;
@@ -486,6 +565,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   // --- Where the lift is --------------------------------------------------------
   const liftNow = () => {
     if (at("top") >= 0) return LAST_FLOORS.reduce((floor, delay) => floor + (calm ? Number(at("top") >= delay) : easeInOut(since("top", delay, 0.7))), totalOf(CHOICE));
+    if (now === "order") return lerp(totalOf(RIDE), PARKED, calm ? 1 : easeInOut(since("order", 0.2, 1.3)));
     if (at("first") >= 0) return liftOf(ride);
     return WARM_UP.reduce((floor, delay) => floor + (calm ? Number(at("up") >= delay) : easeInOut(since("up", delay, 0.6))), 1);
   };
@@ -494,18 +574,20 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   // --- What the learner does ----------------------------------------------------
   const save = (change: Partial<Ride>) => setRides({ ...rides, [current]: { ...ride, run: runs[current], ...change } });
   const chooseStart = (value: number) => {
-    if (turn !== "choose" || ride.start === value) return;
-    save({ start: value, pos: value, from: lift, shot: shotOf(ride), at: wall, misses: 0, opened: null });
+    if (!choosing || ride.start !== null) return;
+    save({ start: value, picked: wall, pos: value, from: lift, shot: shotOf(ride), at: wall, misses: 0, opened: null });
     sfx("whoosh");
     const more = total - value;
-    react(more < value ? t("movie.lift.quick", { start: value, count: more }) : t("movie.lift.slow", { start: value, count: more, big: sum.start }));
+    react(t(more < value ? "movie.lift.quick" : "movie.lift.slow", { start: value, count: more }), t("movie.lift.goUp"));
+  };
+  const chooseAgain = () => {
+    if (!riding) return;
+    save({ start: null, picked: null, pos: PARKED, from: lift, shot: shotOf(ride), at: wall, misses: 0, opened: null });
+    sfx("whoosh");
+    react(t("movie.lift.whichStart"), t("movie.lift.whichStart"));
   };
   const move = (by: 1 | -1) => {
-    if (!riding) return;
-    if (ride.start === null) {
-      react(t("movie.lift.pickFirst"));
-      return;
-    }
+    if (!riding || ride.start === null) return;
     const pos = ride.pos + by;
     if (pos < ride.start || pos > LAST_DOOR) return;
     save({ pos, from: lift, shot: shotOf(ride), at: wall, opened: null });
@@ -515,11 +597,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     if (current === "first" && pos === total) solve();
   };
   const open = () => {
-    if (!riding || current === "first") return;
-    if (ride.start === null) {
-      react(t("movie.lift.pickFirst"));
-      return;
-    }
+    if (!riding || current === "first" || ride.start === null) return;
     if (ride.pos === total) {
       solve();
       return;
@@ -543,7 +621,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     : ride.opened !== null && riding
       ? { floor: ride.pos, open: calm ? 1 : easeOut(clamp01((wall - ride.opened) / 0.35)), battery: 0, empty: true }
       : null;
-  const socket = (i: number) => ({ x: X(200) + 160 * Math.min(spread, 1.5) - 32 + i * 28, y: view.y + 30 });
+  const socket = (i: number) => ({ x: Math.min(X(200) + 160 * Math.min(spread, 1.5) - 32, view.x + view.w - 85) + i * 28, y: view.y + 30 });
   const loaded = [3.4, 3.8, 4.2].map((delay) => since("top", delay, 0.6));
   const power = at("go") >= 0 ? 3 : loaded.filter((k) => k >= 1).length;
 
@@ -555,8 +633,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const quake = !calm && now === "launch" && at("launch") > LIFTOFF && at("launch") < LIFTOFF + 1.8 ? 4 : 0;
 
   // --- Labels ---------------------------------------------------------------------
-  const inRide = at("first") >= 0 && at("top") < 0 && now !== "ways" && now !== "order" && ride.start !== null;
-  const solvedSum = !riding && at(RIDES[current].next) >= 0;
+  const inRide = at("first") >= 0 && at("top") < 0 && now !== "ways" && now !== "order" && ride.start !== null && !picking;
+  const solvedSum = turn !== current && at(RIDES[current].next) >= 0;
   const helped = solvedSum || current === "first" || ride.misses > 0 || need > 5;
   const label = (i: number) => (now === "steps" ? (at("steps") >= POINT_AT[i]! ? i + 1 : undefined) : helped ? i + 1 : undefined);
   const boardCue = at("ways") >= 0 ? "ways" : current === "choose" ? "order" : current;
@@ -568,6 +646,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const boardY = view.y + (spread > 1.4 ? 56 : 66) + 43 * boardScale;
   const startSpot = ride.start === null ? null : onStage(-HALF, floorY(ride.start));
   const idle = wall - ride.at;
+  /** Which start floors are named so far. */
+  const named = choosing ? STARTS : now === "order" ? STARTS.filter((_, i) => at("order") >= NAME_AT[i]!) : [];
+  const thinking = now === "order" ? backOut(since("order", 0.9, 0.5)) : choosing ? 1 - (ride.picked === null ? 0 : clamp01((wall - ride.picked) / 0.3)) : 0;
   const nextFloor = onStage(SHAFT, floorY(ride.pos + 1));
   const pose = POSES[now] ?? {};
   const waving = now === "hello" || now === "bye" ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose;
@@ -600,8 +681,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             lift={at("up") >= 0 ? lift : null}
             closed={closed}
             lit={at("need") >= 0 ? TOP_FLOOR : Math.floor(since("hello", 2.2, 1.4) * TOP_FLOOR)}
-            marked={ride.start !== null && inRide ? [ride.start] : now === "ways" ? [sum.more, sum.start, total] : now === "order" || turn === "choose" ? [sum.more, sum.start] : []}
+            marked={ride.start !== null && inRide ? [ride.start] : now === "ways" ? [sum.more, sum.start, total] : []}
             tile={lerp(1.9, 1, clamp01((camera.z - 0.42) / 0.5))}
+            only={now === "order" && at("order") > 0.8 ? named : choosing ? STARTS : null}
             door={door}
             power={power}
             flame={flame}
@@ -665,7 +747,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       ) : null}
 
       {/* The floor display, also read out by screen readers */}
-      {at("up") >= 0.6 && at("go") < 0 && now !== "ways" ? (
+      {at("up") >= 0.6 && at("go") < 0 && now !== "ways" && now !== "order" && !choosing ? (
         <g transform={`translate(${boardX} ${boardY + 43 * boardScale + 21})`} role="status">
           <rect x="-58" y="-17" width="116" height="34" rx="10" fill="#0B1026" />
           <text y="7" textAnchor="middle" fontSize="20" fontWeight="800" fill={CYAN}>
@@ -707,32 +789,40 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           })
         : null}
 
-      {/* Where may the lift start? */}
-      {now === "order" || turn === "choose" ? (
-        <g>
-          <BigText x={boardX} y={214} size={18 * backOut(since("order", 3, 0.4))}>{t("movie.lift.pickStart")}</BigText>
-          {[{ value: sum.start, y: 260, delay: 4 }, { value: sum.more, y: 338, delay: 3.2 }].map(({ value, y, delay }) => {
-            const pop = backOut(since("order", delay, 0.4));
-            const chosen = turn === "choose" && ride.start === value;
-            const edge = onStage(-HALF, floorY(value));
-            return (
-              <g key={value}>
-                {ride.start === null && pop > 0 ? <path d={`M${boardX} ${y} L${edge.x} ${edge.y}`} stroke={CYAN} strokeWidth="4" strokeDasharray="2 9" strokeLinecap="round" /> : null}
-                <g transform={`translate(${boardX} ${y}) scale(${pop})`}>
-                  {turn === "choose" ? (
-                    <SceneButton label={t("movie.lift.startFrom", { value })} aria-pressed={chosen} onPress={() => chooseStart(value)}>
-                      <StartChip value={value} chosen={chosen} />
-                    </SceneButton>
-                  ) : (
-                    <StartChip value={value} chosen={false} />
-                  )}
-                </g>
-              </g>
-            );
-          })}
+      {/* Where may the lift start? The cards in the panel ask the same. */}
+      {named.map((value) => {
+        const spot = onStage(-HALF, floorY(value));
+        const pop = backOut(since("order", NAME_AT[STARTS.indexOf(value)]!, 0.4));
+        const bob = calm || !choosing || picking ? 0 : Math.sin(wall * 3.2) * 3;
+        return (
+          <g key={value} opacity={picking && ride.start !== value ? 0.3 : 1}>
+            <g transform={`translate(${spot.x + bob} ${spot.y}) scale(${pop})`}>
+              <StartFlag value={value} chosen={picking && ride.start === value} />
+            </g>
+            {/* Tapping a floor chooses it too. The cards do the same with a name. */}
+            {choosing && ride.start === null ? (
+              <rect x={spot.x - 78} y={spot.y - 34} width={78 + HALF * 2 * camera.z} height="68" fill="transparent" className="cursor-pointer" data-testid={`start-${value}`} aria-hidden="true" onClick={() => chooseStart(value)} />
+            ) : null}
+          </g>
+        );
+      })}
+      {thinking > 0 ? (
+        <g transform={`translate(${boardX - 8} ${428 + (calm ? 0 : Math.sin(wall * 2) * 4)}) scale(${0.95 * thinking})`}>
+          <ellipse cy="4" rx="38" ry="8" fill={CYAN} opacity="0.45" />
+          <Miko pose={POSES.order!} wall={wall} talking={talking} calm={calm} />
         </g>
       ) : null}
-      {turn === "choose" && ride.start === null && at("choose") > 1.5 ? <HintHand x={boardX + 18} y={lerp(264, 342, calm ? 0.5 : easeInOut(Math.abs(((wall / 3) % 2) - 1)))} press={1} /> : null}
+      {current === "choose" && riding ? (
+        <g transform={`translate(${boardX} ${boardY + 43 * boardScale + 78})`}>
+          <SceneButton label={t("movie.lift.changeStart")} onPress={chooseAgain}>
+            <rect x="-62" y="-28" width="124" height="56" rx="18" fill="#312E81" stroke="#A5B4FC" strokeWidth="2.5" />
+            <path d="M-43 -6 A10 10 0 1 1 -46 4 M-45 -14 V-5 H-36" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            <text x="15" y="6.5" textAnchor="middle" fontSize="18" fontWeight="800" fill="#FFFFFF">
+              {t("movie.lift.change")}
+            </text>
+          </SceneButton>
+        </g>
+      ) : null}
       {riding && ride.start !== null && climbed === 0 && idle > 2 && at(current) > 1.8 ? (
         <HintHand x={nextFloor.x} y={nextFloor.y - 18} press={calm ? 0 : clamp01(Math.sin(wall * 5))} />
       ) : null}
@@ -773,8 +863,11 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
               up={riding && ride.pos < LAST_DOOR}
               down={riding && climbed > 0}
               open={riding && current !== "first" && ride.start !== null}
-              nudge={climbed > 0 && idle > 6}
+              nudge={choosing ? at("choose") > 4 && idle > 4 : climbed > 0 && idle > 6}
               launch={turn === "go"}
+              choosing={choosing}
+              picked={ride.start}
+              onChoose={chooseStart}
               onMove={move}
               onOpen={open}
               onLaunch={solve}
@@ -786,11 +879,12 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   );
 }
 
-function StartChip({ value, chosen }: { value: number; chosen: boolean }) {
+/** Sign that points at a start floor, with its tip at (0, 0). */
+function StartFlag({ value, chosen }: { value: number; chosen: boolean }) {
   return (
     <g>
-      <rect x="-38" y="-36" width="76" height="72" rx="20" fill={chosen ? GOLD : CYAN} stroke="#FFFFFF" strokeWidth={chosen ? 5 : 3} />
-      <text y="12" textAnchor="middle" fontSize="34" fontWeight="800" fill="#0B1026">
+      <path d="M-72 -26 Q-72 -30 -68 -30 H-20 Q-16 -30 -14 -26 L0 0 L-14 26 Q-16 30 -20 30 H-68 Q-72 30 -72 26 Z" fill={chosen ? GOLD : CYAN} stroke="#FFFFFF" strokeWidth="4" strokeLinejoin="round" />
+      <text x="-42" y="12" textAnchor="middle" fontSize="35" fontWeight="800" fill="#0B1026">
         {value}
       </text>
     </g>

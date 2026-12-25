@@ -32,8 +32,11 @@ export type MovieSceneProps = {
   runs: Readonly<Record<string, number>>;
   solve: () => void;
   sfx: (kind: SfxKind, step?: number) => void;
-  /** Miko says something outside the script, for example a hint. */
-  react: (text: string) => void;
+  /**
+   * Miko says something outside the script, for example a hint. When a challenge has a next step, `next` is the line
+   * that takes over from here. Miko reads it out afterwards, unless the learner is already on the way.
+   */
+  react: (text: string, next?: string) => void;
   /** Speaks a short count without changing the subtitle. */
   speak: (text: string) => void;
   /** Box under the subtitles where a scene can portal buttons. */
@@ -64,6 +67,10 @@ type Engine = {
   runs: Record<string, number>;
   reaction: string | null;
   reactionUntil: number;
+  /** Replaces the line of the open challenge, for its next step. */
+  nextLine: string | null;
+  /** The next line still has to be read out. */
+  nextDue: boolean;
 };
 
 const newEngine = (): Engine => ({
@@ -78,6 +85,8 @@ const newEngine = (): Engine => ({
   runs: {},
   reaction: null,
   reactionUntil: 0,
+  nextLine: null,
+  nextDue: false,
 });
 
 export function MoviePlayer({
@@ -155,6 +164,8 @@ export function MoviePlayer({
       const cue = timeline.cues[idx]!;
       e.cueIdx = idx;
       e.reaction = null;
+      e.nextLine = null;
+      e.nextDue = false;
       if (cue.turn) {
         e.solved.delete(cue.id);
         e.runs[cue.id] = (e.runs[cue.id] ?? 0) + 1;
@@ -196,6 +207,10 @@ export function MoviePlayer({
           s.sayAt = null;
           narrate(s.cueIdx);
         }
+        if (s.nextLine !== null && s.nextDue && s.wall >= s.reactionUntil && !audio.speaking) {
+          s.nextDue = false;
+          audio.say(s.nextLine, locale);
+        }
         const before = s.t;
         const cue = timeline.cues[cueIndexAt(timeline, before)]!;
         const open = Boolean(cue.turn) && !s.solved.has(cue.id);
@@ -223,7 +238,8 @@ export function MoviePlayer({
   const sayCurrentLine = (e: Engine) => {
     const cue = timeline.cues[cueIndexAt(timeline, e.t)]!;
     const word = cue.words?.filter((w) => cue.start + w.at <= e.t).pop();
-    audio.say(pickText(word?.say ?? cue.say, locale), locale);
+    e.nextDue = false;
+    audio.say(e.nextLine ?? pickText(word?.say ?? cue.say, locale), locale);
   };
 
   const play = () => {
@@ -270,9 +286,11 @@ export function MoviePlayer({
     if (engine.current) sayCurrentLine(engine.current);
   };
 
-  const react = (text: string) => {
+  const react = (text: string, next?: string) => {
     audio.say(text, locale);
     update((e) => {
+      e.nextLine = next ?? e.nextLine;
+      e.nextDue = next !== undefined && next !== text;
       e.reaction = text;
       e.reactionUntil = e.wall + readingSeconds(text) + 0.6;
     });
@@ -285,13 +303,14 @@ export function MoviePlayer({
   const cue = timeline.cues[cueIdx]!;
   const turn = frame.started && cue.turn && !frame.solved.has(cue.id) ? cue.id : null;
   const ended = frame.started && !frame.playing && frame.t >= timeline.duration;
-  const reaction = frame.reaction && frame.wall < frame.reactionUntil ? frame.reaction : null;
-  const line = reaction ?? pickText(cue.say, locale);
+  const reaction = frame.reaction && (frame.wall < frame.reactionUntil || frame.nextDue) ? frame.reaction : null;
+  const line = reaction ?? frame.nextLine ?? pickText(cue.say, locale);
   const words = line.split(" ");
   const local = showT - cue.start;
-  const shown = reaction
-    ? words.length
-    : Math.ceil(words.length * clamp01((local + 0.35) / (readingSeconds(line) - 0.7)));
+  const shown =
+    reaction || frame.nextLine
+      ? words.length
+      : Math.ceil(words.length * clamp01((local + 0.35) / (readingSeconds(line) - 0.7)));
   const talking = frame.playing && (frame.speaking || Boolean(reaction) || (!turn && shown < words.length));
 
   const w = Math.max(STAGE_WIDTH, STAGE_HEIGHT * aspect);
@@ -368,11 +387,18 @@ export function MoviePlayer({
                       e.solved.add(cue.id);
                       e.unlocked.add(cue.id);
                       e.reaction = null;
+                      e.nextLine = null;
+                      e.nextDue = false;
                     })
                   }
                   sfx={(kind, step) => audio.sfx(kind, step)}
                   react={react}
-                  speak={(text) => audio.say(text, locale)}
+                  speak={(text) => {
+                    audio.say(text, locale);
+                    update((e) => {
+                      e.nextDue = false;
+                    });
+                  }}
                   controls={controls}
                 />
               </svg>

@@ -12,7 +12,7 @@ export const MOVIE_VIEWPORTS = {
 };
 
 const LESSONS = {
-  "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift },
+  "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
@@ -31,6 +31,9 @@ const shot = (lesson, viewport) => ({
 
 export const MOVIE_SHOTS = [
   ...Object.keys(LESSONS).flatMap((lesson) => [shot(lesson, "phone-small"), shot(lesson, "phone-landscape")]),
+  shot("g1-wn-l1", "phone"),
+  shot("g1-wn-l1", "tablet"),
+  shot("g1-wn-l1", "desktop"),
   // This movie has the most buttons.
   shot("g3-ap-l1", "phone"),
   shot("g3-ap-l1", "tablet"),
@@ -135,6 +138,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   await press(next);
   await waitOpen(page, true, "Continue");
   await page.getByText("Giliranmu!").first().waitFor({ state: "visible", timeout: 4_000 });
+  await LESSONS[shotInfo.lesson].then?.(page, shotInfo, press);
 }
 
 /** Everything the learner needs is inside the screen, on top, and big enough for a finger. */
@@ -199,6 +203,41 @@ async function rideLift(page) {
   const floor = page.locator('dialog [role="status"]').first();
   await page.getByRole("button", { name: "Naik" }).tap();
   await page.waitForFunction((el) => el.textContent === "Lantai 5", await floor.elementHandle(), { timeout: 3_000 });
+}
+
+/** Goes on to 5 + 13, where the learner chooses a start before the lift can move. The picture shows that choice. */
+async function chooseStart(page, shotInfo, press) {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const appears = (name, step) => button(name).waitFor({ state: "visible", timeout: 60_000 }).catch(() => check(false, `no "${name}" after ${step}`));
+  const live = (name) =>
+    page.locator('dialog button[aria-disabled="false"]', { hasText: name }).waitFor({ state: "visible", timeout: 60_000 }).catch(() => check(false, `"${name}" stays at rest`));
+  const floor = (value) =>
+    page
+      .waitForFunction((want) => document.querySelector('dialog [role="status"]')?.textContent === want, `Lantai ${value}`, { timeout: 6_000 })
+      .catch(() => check(false, `the lift did not reach floor ${value}`));
+  // The first ride may be under way already.
+  while (!(await page.locator('dialog [role="status"]').first().textContent()).endsWith(" 7")) {
+    await press(button("Naik"));
+    await page.waitForTimeout(150);
+  }
+  await live("Buka!");
+  for (let up = 0; up < 5; up += 1) await press(button("Naik"));
+  await floor(12);
+  await press(button("Buka!"));
+
+  const [five, thirteen] = ["Mulai dari lantai 5", "Mulai dari lantai 13"];
+  await appears(five, "the second battery");
+  check((await button("Naik").count()) === 0, "the lift can move before a start is chosen");
+  await page.waitForTimeout(400);
+  await checkControls(page, shotInfo);
+  await press(button(thirteen));
+  await live("Naik");
+  await floor(13);
+  await checkControls(page, shotInfo);
+  await press(button("Ganti lantai mulai"));
+  await appears(five, "Ganti");
+  await page.waitForTimeout(400);
+  await checkControls(page, shotInfo);
 }
 
 async function dragRocks(page, touch) {
