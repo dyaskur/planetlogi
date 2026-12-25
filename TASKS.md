@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 36 | 31 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **96** | **83** | **0** | **13** | **0** | **83/96 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 37 | 31 | 1 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **97** | **83** | **1** | **13** | **0** | **83/97 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,11 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [~] **ACADEMY-COUNT-ON-MOVIE** `[FE]` Playable story movie for `g1-wn-l1`, Counting On & Adding within 20 *(Owner: agent-academy-count-on | Started: 2026-12-25T12:17Z)*
+  - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT` (PR #72)
+  - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
+  - **Acceptance Criteria**: Teaches both self-check goals of the lesson (count on from the larger number, add on a number line) with three challenges that work with touch and keyboard, in EN and ID, with every total within 20 and a specific hint for each kind of mistake.
+
 - [x] **MIKO-ASTRONAUT** `[FE/CONTENT]` Miko is now a faceless human astronaut, Miko the Star Explorer *(Owner: agent-academy-review | Done: 2026-12-25T10:57Z)*
   - **Handoff**: Redrew `movie/Miko.tsx`: a closed helmet whose visor light shows idle, talking, puzzled and wow, and stays still with reduced motion. Renamed "Miko the Star Fox" / "Miko si Rubah Bintang" to "Miko the Star Explorer" / "Miko si Penjelajah Bintang" in the star rock movie, the Planet Stories catalog and its embedded API copy, and docs/02; one sentence about her tail is now about her boots. No migrations or reseed: the API must be redeployed for the Planet Stories text. Web typecheck, lint, 104 tests, build, PWA check, i18n parity and the stories Go tests passed. Scenes were checked as rendered pictures, not in a browser.
 
