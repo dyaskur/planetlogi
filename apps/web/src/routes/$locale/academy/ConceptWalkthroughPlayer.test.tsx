@@ -188,6 +188,14 @@ describe("ConceptWalkthroughPlayer", () => {
     act(() => root.unmount());
   });
 
+  it.each(["g2-tm-l1", "g3-ap-l1"])("keeps the page still while the learner drags in %s", async (code) => {
+    const root = await renderWalkthrough(code, "en");
+    // Browsers ignore touch-action on shapes inside an SVG, so the drawing itself must have it.
+    const drawing = container.querySelector<SVGSVGElement>("svg[role=group]")!;
+    expect(drawing.style.touchAction).toBe("none");
+    act(() => root.unmount());
+  });
+
   it("stops Auto-Play at a clock challenge so the learner can answer", async () => {
     vi.useFakeTimers();
     const root = await renderWalkthrough("g2-tm-l1", "en");

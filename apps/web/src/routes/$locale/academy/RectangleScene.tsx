@@ -74,6 +74,8 @@ export function RectangleScene({
         ref={svgRef}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
         className="w-full max-w-md select-none"
+        // Browsers ignore touch-action on shapes inside an SVG, so it has to be here.
+        style={{ touchAction: canResize ? "none" : undefined }}
         role="group"
         aria-label={t("walkthrough.rectangle.picture", { length, width })}
       >
@@ -140,7 +142,6 @@ export function RectangleScene({
               r="33"
               fill="transparent"
               className="cursor-nwse-resize"
-              style={{ touchAction: "none" }}
               onPointerDown={(e) => {
                 draggingRef.current = true;
                 e.currentTarget.setPointerCapture(e.pointerId);

@@ -91,6 +91,8 @@ export function ClockScene({
         ref={svgRef}
         viewBox="0 0 240 240"
         className="w-full max-w-[280px] select-none"
+        // Browsers ignore touch-action on shapes inside an SVG, so it has to be here.
+        style={{ touchAction: canTurn ? "none" : undefined }}
         role="group"
         aria-label={t("walkthrough.clock.dialLabel", { time: formatClock(time) })}
       >
@@ -147,7 +149,7 @@ export function ClockScene({
         {canTurn ? (
           <>
             <circle cx={minuteTip.x} cy={minuteTip.y} r="11" fill="#4F46E5" stroke="#FFFFFF" strokeWidth="3" />
-            {/* Larger invisible grab area; only this blocks page scrolling. */}
+            {/* Larger invisible grab area. */}
             <circle
               cx={minuteTip.x}
               cy={minuteTip.y}
@@ -161,7 +163,6 @@ export function ClockScene({
               aria-valuenow={minute}
               aria-valuetext={formatClock(time)}
               className="cursor-grab outline-none focus-visible:stroke-cyan-600 focus-visible:stroke-[3] active:cursor-grabbing"
-              style={{ touchAction: "none" }}
               onKeyDown={onKeyDown}
               onPointerDown={(e) => {
                 draggingRef.current = true;
