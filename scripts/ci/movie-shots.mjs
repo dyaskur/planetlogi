@@ -199,6 +199,8 @@ async function swipe(touch, points) {
 /** Plays on to the last challenge, because each one has other things to touch and other buttons. */
 async function rideBus(page, touch, shotInfo) {
   const count = page.locator('dialog [role="status"]').first();
+  // The exercises behind the movie have a button that starts with the same word.
+  const button = (name) => page.locator("dialog").getByRole("button", { name, exact: true });
   const reaches = (text, step) =>
     page
       .waitForFunction((want) => document.querySelector('dialog [role="status"]')?.textContent === want, text, { timeout: 30_000 })
@@ -213,19 +215,19 @@ async function rideBus(page, touch, shotInfo) {
   };
   await boardByTouch(8, 3);
 
-  const small = page.getByRole("button", { name: "Rombongan 4 dulu" });
+  const small = button("Rombongan 4 dulu");
   await small.waitFor({ state: "visible", timeout: 30_000 });
   await checkControls(page, shotInfo);
   await small.tap();
   await reaches("4", "the group of four");
   await checkControls(page, shotInfo);
-  await page.getByRole("button", { name: "Tukar rombongan" }).tap();
+  await button("Tukar rombongan").tap();
   await reaches("9", "swapping the groups");
   await page.waitForTimeout(300);
   await boardByTouch(9, 4);
 
   await reaches("13", "the second bus ride");
-  await page.getByRole("button", { name: "Periksa" }).waitFor({ state: "visible", timeout: 30_000 });
+  await button("Periksa").waitFor({ state: "visible", timeout: 30_000 });
   await checkControls(page, shotInfo);
   const seats = await page.getByTestId("flag-seats").boundingBox();
   const seat = (n) => [seats.x + (seats.width * (192 - 169 + (n - 11) * 34)) / 384, seats.y + seats.height * 0.3];
