@@ -139,6 +139,120 @@ describe("solar panel buttons", () => {
   });
 });
 
+describe.each([
+  { locale: "id" as const, board: "Naikkan satu teman", small: "Rombongan 4 dulu", big: "Rombongan 9 dulu", swap: "Tukar rombongan", allowed: "masih ada 9 teman yang harus dihitung", quick: "9 teman langsung duduk!", forward: "Maju", back: "Mundur", check: "Periksa", still: "Benderanya masih di kursi 13", few: "Itu baru cukup untuk 1 teman. Yang menunggu ada 5.", start: "Kursi 13 sudah terisi", fingers: "Berhenti di 5 jari", far: "Itu 6 kursi", eleven: "Delapan tambah tiga jadi sebelas", thirteen: "Tiga belas!", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, board: "Board one friend", small: "Group of 4 first", big: "Group of 9 first", swap: "Swap groups", allowed: "we still count 9 friends", quick: "9 friends sit down right away!", forward: "Forward", back: "Back", check: "Check", still: "The flag is still on seat 13", few: "That is only enough for 1 friend. 5 are waiting.", start: "Seat 13 is taken", fingers: "stop at 5 fingers", far: "That is 6 seats", eleven: "Eight plus three makes eleven", thirteen: "Thirteen!", practice: "Go to practice" },
+])("space bus movie ($locale)", (copy) => {
+  const times = async (count: number, button: string) => {
+    for (let i = 0; i < count; i++) await movie.press(button);
+  };
+  const reached = () => movie.container.querySelector("[role=status]")!.textContent;
+
+  it("teaches counting on, the bigger group first, and steps on the number line", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+
+    // Challenge 1: go on from eight.
+    await movie.run(120);
+    expect(reached()).toBe("8");
+    await times(2, copy.board);
+    expect(reached()).toBe("10");
+    await movie.press(copy.board);
+    await movie.run(1);
+    expect(movie.subtitle()).toContain(copy.eleven);
+
+    // Challenge 2: the small group may go first, but the learner can still swap.
+    await movie.run(60);
+    await movie.press(copy.small);
+    expect(movie.subtitle()).toContain(copy.allowed);
+    await movie.press(copy.board);
+    expect(reached()).toBe("5");
+    await movie.press(copy.swap);
+    expect(movie.subtitle()).toContain(copy.quick);
+    expect(reached()).toBe("9");
+    await times(4, copy.board);
+    await movie.run(1);
+    expect(movie.subtitle()).toContain(copy.thirteen);
+
+    // Challenge 3: 13 + 5. Each kind of mistake gets its own hint.
+    await movie.run(60);
+    expect(reached()).toBe("13");
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.still);
+    await movie.press(copy.forward);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toBe(copy.few);
+    await times(3, copy.forward);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.start);
+    await times(2, copy.forward);
+    expect(reached()).toBe("19");
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.fingers);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("accepts the long way too, and tells the learner who goes too far", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+    await movie.run(120);
+    await times(3, copy.board);
+    await movie.run(60);
+    await movie.press(copy.small);
+    await times(9, copy.board);
+    await movie.run(1);
+    expect(movie.subtitle()).toContain(copy.thirteen);
+
+    await movie.run(60);
+    await times(6, copy.forward);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.far);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
+describe("space bus touches", () => {
+  it("board the friend that is touched, and put the flag on the seat that is touched", async () => {
+    vi.stubGlobal("DOMPoint", class {
+      constructor(readonly x: number, readonly y: number) {}
+      matrixTransform() {
+        return this;
+      }
+    });
+    movie = await startMovie("g1-wn-l1", "id");
+    const touch = async (target: Element, clientX = 0) => {
+      await act(async () => void target.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX, buttons: 1 })));
+    };
+    const friends = () => [...movie.container.querySelectorAll("[data-testid=waiting-friend]")];
+    await movie.run(120);
+    expect(friends()).toHaveLength(3);
+    await touch(friends()[1]!);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("9");
+    await touch(friends()[1]!);
+    await touch(friends()[0]!);
+
+    await movie.run(60);
+    await movie.press("Rombongan 9 dulu");
+    for (let i = 0; i < 4; i++) await movie.press("Naikkan satu teman");
+    await movie.run(60);
+    const seats = movie.container.querySelector<SVGGraphicsElement>("[data-testid=flag-seats]")!;
+    seats.getScreenCTM = () => ({ inverse: () => null }) as unknown as DOMMatrix;
+    // Seat 12 is taken, so the flag stays on 13. Seat 18 is 69 to the right of the middle of the bus.
+    await touch(seats, -135);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("13");
+    await touch(seats, 69);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("18");
+    await movie.press("Periksa");
+    await movie.run(1);
+    expect(movie.subtitle()).toContain("Ayo kita lihat!");
+  });
+});
+
 describe("a movie paused by leaving the tab", () => {
   it("goes on when the learner solves the open challenge", async () => {
     movie = await startMovie("g1-wn-l2", "id");
