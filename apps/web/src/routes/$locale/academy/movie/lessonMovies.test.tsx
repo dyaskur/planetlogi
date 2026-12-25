@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startMovie } from "./movieTestKit";
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
@@ -48,8 +49,8 @@ describe.each([
 });
 
 describe.each([
-  { locale: "id" as const, hand: "Jarum menit", early: "Itu pukul 09:05. Ayo cari pukul 09:10!", quiz: "Setiap lompatan lima menit!", passed: "Dari 09:35 ke situ 10 menit", back: "jarumnya mundur", practice: "Lanjut ke latihan" },
-  { locale: "en" as const, hand: "Minute hand", early: "That is 09:05. Let's find 09:10!", quiz: "Each hop is five minutes!", passed: "From 09:35 to there is 10 minutes", back: "goes back in time", practice: "Go to practice" },
+  { locale: "id" as const, hand: "Jarum menit", early: "Itu pukul 09:05. Ayo cari pukul 09:10!", quiz: "Setiap lompatan lima menit!", still: "Jamnya masih pukul 09:35.", past: "Dari 09:35 ke situ 30 menit", passed: "Dari 09:35 ke situ 10 menit", back: "jarumnya mundur", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, hand: "Minute hand", early: "That is 09:05. Let's find 09:10!", quiz: "Each hop is five minutes!", still: "The clock still shows 09:35.", past: "From 09:35 to there is 30 minutes", passed: "From 09:35 to there is 10 minutes", back: "goes back in time", practice: "Go to practice" },
 ])("clock movie ($locale)", (copy) => {
   it("needs the right times and the right number of minutes", async () => {
     movie = await startMovie("g2-tm-l1", copy.locale);
@@ -64,7 +65,12 @@ describe.each([
     await movie.press("25");
 
     await movie.run(60);
-    await movie.keys(copy.hand, "ArrowLeft", "Enter");
+    await movie.keys(copy.hand, "Enter");
+    expect(movie.subtitle()).toContain(copy.still);
+    // Forward past 12 to 10:05 is too far, not backwards.
+    await movie.keys(copy.hand, ...Array<string>(6).fill("ArrowRight"), "Enter");
+    expect(movie.subtitle()).toContain(copy.past);
+    await movie.keys(copy.hand, ...Array<string>(7).fill("ArrowLeft"), "Enter");
     expect(movie.subtitle()).toContain(copy.back);
     await movie.keys(copy.hand, "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
     expect(movie.subtitle()).toContain(copy.passed);
@@ -112,5 +118,81 @@ describe.each([
     await movie.run(60);
     await movie.keys(copy.corner, "ArrowLeft", "ArrowLeft", "ArrowDown", "ArrowDown", "Enter");
     expect(movie.subtitle()).toContain(copy.turned);
+  });
+});
+
+describe("solar panel buttons", () => {
+  it("solve the challenge without dragging or a keyboard", async () => {
+    movie = await startMovie("g3-ap-l1", "id");
+    expect(movie.find("Tambah panjang")).toBeUndefined();
+    await movie.run(120);
+    await movie.press("Periksa");
+    expect(movie.subtitle()).toContain("4 kali 3, baru 12 kotak");
+    await movie.press("Tambah panjang");
+    await movie.press("Tambah panjang");
+    await movie.press("Tambah lebar");
+    await movie.press("Periksa");
+    await movie.run(1);
+    expect(movie.subtitle()).toContain("Pas, dua puluh empat kotak!");
+    expect(movie.find("Tambah panjang")).toBeUndefined();
+  });
+});
+
+describe("a movie paused by leaving the tab", () => {
+  it("goes on when the learner solves the open challenge", async () => {
+    movie = await startMovie("g1-wn-l2", "id");
+    await movie.run(120);
+    for (let i = 0; i < 9; i++) await movie.press("Masukkan satu batu ke kantong");
+
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    hidden.mockRestore();
+    expect(movie.find("Putar")).toBeDefined();
+
+    // The nine rocks are still in the bag, so one more fills it.
+    await movie.press("Masukkan satu batu ke kantong");
+    expect(movie.find("Jeda")).toBeDefined();
+    await movie.run(1);
+    expect(movie.subtitle()).toBe("Hebat! Kantong kedua sudah penuh!");
+  });
+});
+
+describe("narration", () => {
+  const stubSpeech = (speaking: boolean) => {
+    const spoken: string[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      constructor(readonly text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", {
+      speaking,
+      pending: false,
+      getVoices: () => [],
+      speak: (line: { text: string }) => spoken.push(line.text),
+      cancel: () => {},
+    });
+    return spoken;
+  };
+
+  it("starts inside the tap, because iPhones and iPads ignore speech that starts later", async () => {
+    const spoken = stubSpeech(true);
+    movie = await startMovie("g2-tm-l1", "id");
+    // No frame has run yet.
+    expect(spoken).toEqual(["Halo, ini Miko! Hari ini roketku akan meluncur!"]);
+    await movie.run(1);
+    expect(spoken).toHaveLength(1);
+
+    // The same goes for turning the sound back on.
+    await movie.press("Matikan suara");
+    await movie.press("Nyalakan suara");
+    expect(spoken).toHaveLength(2);
+  });
+
+  it("does not hold the movie back when the device drops the lines", async () => {
+    stubSpeech(false);
+    movie = await startMovie("g2-tm-l1", "id");
+    await movie.run(60);
+    expect(movie.container.textContent).toContain("Giliranmu!");
   });
 });

@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { Minus, Plus } from "lucide-react";
 import type { MikoPose } from "./Miko";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, HintHand, Tag } from "./props";
@@ -180,9 +182,44 @@ function House({ power, wall }: { power: number; wall: number }) {
   );
 }
 
+const STEP_BUTTON =
+  "inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#6366F1] text-white hover:bg-[#818CF8] focus-visible:outline-3 focus-visible:outline-[#FBBF24] disabled:cursor-not-allowed disabled:opacity-40";
+
+/** Buttons for learners who cannot drag the corner. */
+function SizeButtons({ size, onResize, onCheck }: { size: Size; onResize: (length: number, width: number) => void; onCheck: () => void }) {
+  const { t } = useTranslation("academy");
+  const { length, width } = size;
+  const sides = [
+    { side: "length", value: length, max: MAX.length, less: "shorter", more: "longer", set: (n: number) => onResize(n, width) },
+    { side: "width", value: width, max: MAX.width, less: "narrower", more: "wider", set: (n: number) => onResize(length, n) },
+  ];
+  return (
+    <div className="flex flex-wrap items-end justify-center gap-2.5 px-3 pb-3 sm:gap-6">
+      {sides.map(({ side, value, max, less, more, set }) => (
+        <div key={side} className="grid grid-cols-2 gap-1.5">
+          <span className="col-span-2 text-center text-sm font-extrabold">{t(`movie.panel.${side}`)}</span>
+          <button type="button" className={STEP_BUTTON} aria-label={t(`movie.panel.${less}`)} disabled={value <= 1} onClick={() => set(value - 1)}>
+            <Minus className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button type="button" className={STEP_BUTTON} aria-label={t(`movie.panel.${more}`)} disabled={value >= max} onClick={() => set(value + 1)}>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={onCheck}
+        className="min-h-12 cursor-pointer rounded-xl bg-[#FBBF24] px-3 font-extrabold sm:px-6 text-[#111827] focus-visible:outline-3 focus-visible:outline-white"
+      >
+        {t("movie.panel.check")}
+      </button>
+    </div>
+  );
+}
+
 type Draft = { run?: number; size: Size; touched: boolean; misses: number };
 
-function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }: MovieSceneProps) {
+function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, controls }: MovieSceneProps) {
   const { t } = useTranslation("academy");
   const [firstDraft, setFirst] = useState<Draft>({ size: SMALL, touched: false, misses: 0 });
   const [secondDraft, setSecond] = useState<Draft>({ size: SMALL, touched: false, misses: 0 });
@@ -354,6 +391,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
         {now === "idea" ? <IdeaBulb e={at("idea")} wall={wall} /> : null}
       </MikoActor>
 
+      {resizing && controls ? createPortal(<SizeButtons size={size} onResize={resize} onCheck={check} />, controls) : null}
       {resizing ? (
         <>
           <Tag x={X(120)} y={348} text={t("movie.panel.goal", { target: NEEDED })} color="#FBBF24" scale={1.25 * backOut(since(turn!, 0.3, 0.4))} />

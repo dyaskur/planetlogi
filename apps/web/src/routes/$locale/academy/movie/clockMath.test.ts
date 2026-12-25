@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatClock, shiftTime, turnMinuteHand } from "./clockMath";
+import { formatClock, minutesBetween, shiftTime, turnMinuteHand } from "./clockMath";
 
 describe("clockMath", () => {
   it("formats a 12-hour dial", () => {
@@ -11,6 +11,13 @@ describe("clockMath", () => {
     expect(turnMinuteHand(595, 0, -10)).toBe(600);
     expect(turnMinuteHand(540, -5, -8.66)).toBe(535);
     expect(shiftTime(0, -5)).toBe(715);
+  });
+
+  it("tells later from earlier across the hour", () => {
+    expect(minutesBetween(575, 605)).toBe(30);
+    expect(minutesBetween(575, 535)).toBe(-40);
+    expect(minutesBetween(575, 0)).toBe(145);
+    expect(minutesBetween(575, 575)).toBe(0);
   });
 
   it("snaps to the nearest 5 minutes and ignores the exact centre", () => {

@@ -9,6 +9,12 @@ export function shiftTime(time: number, delta: number) {
   return mod(time + delta, DIAL_MINUTES);
 }
 
+/** Minutes from one time to another. Negative when `to` is earlier, by the shorter way round the dial. */
+export function minutesBetween(from: number, to: number) {
+  const forward = mod(to - from, DIAL_MINUTES);
+  return forward > DIAL_MINUTES / 2 ? forward - DIAL_MINUTES : forward;
+}
+
 export function formatClock(time: number) {
   const hour = Math.floor(mod(time, DIAL_MINUTES) / 60) || 12;
   return `${String(hour).padStart(2, "0")}:${String(mod(time, 60)).padStart(2, "0")}`;

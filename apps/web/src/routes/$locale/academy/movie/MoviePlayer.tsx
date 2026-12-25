@@ -35,6 +35,8 @@ export type MovieSceneProps = {
   react: (text: string) => void;
   /** Speaks a short count without changing the subtitle. */
   speak: (text: string) => void;
+  /** Box under the subtitles where a scene can portal buttons. */
+  controls: HTMLElement | null;
 };
 
 export type LessonMovie = {
@@ -100,6 +102,7 @@ export function MoviePlayer({
   );
   const shellRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [controls, setControls] = useState<HTMLDivElement | null>(null);
   const [aspect, setAspect] = useState(STAGE_WIDTH / STAGE_HEIGHT);
 
   const update = useCallback(
@@ -141,13 +144,8 @@ export function MoviePlayer({
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [pause]);
 
-  // The movie clock. Runs once per screen refresh while playing.
-  useEffect(() => {
-    if (!frame.playing) return;
-    let raf = 0;
-    let last: number | null = null;
-
-    const enter = (e: Engine, idx: number) => {
+  const enter = useCallback(
+    (e: Engine, idx: number) => {
       const cue = timeline.cues[idx]!;
       e.cueIdx = idx;
       e.reaction = null;
@@ -157,7 +155,15 @@ export function MoviePlayer({
       }
       if (cue.words) audio.hush();
       else audio.say(pickText(cue.say, locale), locale);
-    };
+    },
+    [audio, locale, timeline]
+  );
+
+  // The movie clock. Runs once per screen refresh while playing.
+  useEffect(() => {
+    if (!frame.playing) return;
+    let raf = 0;
+    let last: number | null = null;
 
     const tick = (now: number) => {
       const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
@@ -190,7 +196,14 @@ export function MoviePlayer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [audio, frame.playing, locale, timeline, update]);
+  }, [audio, enter, frame.playing, locale, timeline, update]);
+
+  /** The line on screen, or the last word of a counted line. */
+  const sayCurrentLine = (e: Engine) => {
+    const cue = timeline.cues[cueIndexAt(timeline, e.t)]!;
+    const word = cue.words?.filter((w) => cue.start + w.at <= e.t).pop();
+    audio.say(pickText(word?.say ?? cue.say, locale), locale);
+  };
 
   const play = () => {
     audio.unlock();
@@ -199,9 +212,13 @@ export function MoviePlayer({
       if (e.t >= timeline.duration) e.t = 0;
       e.started = true;
       e.playing = true;
-      // Say the current line again, because pausing cut it off.
-      const cue = timeline.cues[cueIndexAt(timeline, e.t)]!;
-      if (e.cueIdx >= 0 && !(cue.turn && e.cueIdx === cueIndexAt(timeline, e.t))) e.cueIdx = -1;
+      const idx = cueIndexAt(timeline, e.t);
+      const seeked = e.enterAt !== null;
+      e.enterAt = null;
+      // Speak now, not on the next frame: iPhones and iPads stay silent until a tap itself starts speech.
+      // It also repeats the line that pausing cut off. An open challenge keeps its progress.
+      if (timeline.cues[idx]!.turn && e.cueIdx === idx && !seeked) sayCurrentLine(e);
+      else enter(e, idx);
     });
   };
 
@@ -227,7 +244,9 @@ export function MoviePlayer({
     const next = !muted;
     setMuted(next);
     audio.setMuted(next);
-    if (!next && frame.playing) audio.startMusic();
+    if (next || !frame.playing) return;
+    audio.startMusic();
+    if (engine.current) sayCurrentLine(engine.current);
   };
 
   const react = (text: string) => {
@@ -258,6 +277,10 @@ export function MoviePlayer({
   const starts = new Map(timeline.cues.map((c) => [c.id, c.start]));
   const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
   const { Scene } = movie;
+  // Leaving the tab pauses the movie. Working on an open challenge starts it again.
+  const resume = () => {
+    if (turn && !engine.current?.playing) play();
+  };
   const roundButton =
     "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white cursor-pointer focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
 
@@ -275,6 +298,11 @@ export function MoviePlayer({
           style={{ touchAction: turn ? "none" : undefined }}
           role="group"
           aria-label={title}
+          onPointerDownCapture={resume}
+          onClickCapture={resume}
+          onKeyDownCapture={(event) => {
+            if (event.key !== "Tab" && event.key !== "Shift") resume();
+          }}
         >
           <Scene
             at={(id) => showT - (starts.get(id) ?? Infinity)}
@@ -294,6 +322,7 @@ export function MoviePlayer({
             sfx={(kind, step) => audio.sfx(kind, step)}
             react={react}
             speak={(text) => audio.say(text, locale)}
+            controls={controls}
           />
         </svg>
 
@@ -342,12 +371,15 @@ export function MoviePlayer({
         ) : null}
       </div>
 
+      {/* Screen readers get the whole line once. The visible one changes word by word. */}
+      <p className="sr-only" aria-live="polite">
+        {frame.started ? line : ""}
+      </p>
       <p
         className="flex min-h-[5.25rem] items-center justify-center px-4 py-2 text-center text-lg font-extrabold leading-snug text-balance sm:text-xl"
-        aria-live="polite"
-        aria-label={frame.started ? line : title}
+        aria-hidden="true"
       >
-        <span aria-hidden="true">
+        <span>
           {frame.started
             ? words.map((word, i) => (
                 <span
@@ -360,6 +392,8 @@ export function MoviePlayer({
             : t("movie.start")}
         </span>
       </p>
+
+      <div ref={setControls} />
 
       <div className="flex items-center gap-2 px-3 pb-3">
         <button

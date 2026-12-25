@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { formatClock, turnMinuteHand } from "./clockMath";
+import { formatClock, minutesBetween, shiftTime, turnMinuteHand } from "./clockMath";
 import type { MikoPose } from "./Miko";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, HintHand, Tag } from "./props";
@@ -160,9 +160,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
   const minuteTip = onDial(minute, HAND);
   const hourTip = onDial(time / 12, 48);
 
-  // The hour stays at nine, so only the long hand has to be right.
+  // Only the long hand has to be right, so the target minute always shows the target hour.
+  // Before that, the launch dial follows the real time, so it can tell "too far" from "backwards".
   const show = (turned: number) => {
-    const next = NINE + (((turned % 60) + 60) % 60);
+    const next = settingStart || turned % 60 === LAUNCH % 60 ? NINE + (turned % 60) : turned;
     const state = { run: settingStart ? runs.setStart : runs.setLaunch, time: next, touched: true, at: wall };
     if (settingStart) setStartDial(state);
     else setLaunchDial(state);
@@ -176,8 +177,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
     sfx("oops");
     if (settingStart) react(t("movie.clock.notYet", { time: formatClock(shown), target: formatClock(target) }));
     else {
-      const passed = shown - FUEL_END;
-      react(passed > 0 ? t("movie.clock.passed", { count: passed, target: LAUNCH_WAIT }) : t("movie.clock.earlier", { time: formatClock(FUEL_END) }));
+      const passed = minutesBetween(FUEL_END, shown);
+      if (passed === 0) react(t("movie.clock.notMoved", { time: formatClock(FUEL_END) }));
+      else react(passed > 0 ? t("movie.clock.passed", { count: passed, target: LAUNCH_WAIT }) : t("movie.clock.earlier", { time: formatClock(FUEL_END) }));
     }
   };
   const turnTo = (event: PointerEvent<SVGGraphicsElement>) => {
@@ -186,8 +188,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") check(learnerTime);
-    else if (event.key === "ArrowRight" || event.key === "ArrowUp") show(learnerTime + 5);
-    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") show(learnerTime - 5);
+    else if (event.key === "ArrowRight" || event.key === "ArrowUp") show(shiftTime(learnerTime, 5));
+    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") show(shiftTime(learnerTime, -5));
     else return;
     event.preventDefault();
   };
@@ -205,7 +207,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
   };
 
   // --- Decorations on the dial --------------------------------------------
-  const shaded = at("fuel") >= 0 && at("setLaunch") < 0 ? [10, minute] : (turn === "setLaunch" && learnerTime > FUEL_END) || now === "right" ? [35, minute] : null;
+  const waited = turn === "setLaunch" ? minutesBetween(FUEL_END, learnerTime) : now === "right" ? LAUNCH_WAIT : 0;
+  const shaded = at("fuel") >= 0 && at("setLaunch") < 0 ? [10, minute] : waited > 0 && waited < 60 ? [35, 35 + waited] : null;
   const hopsShown =
     now === "fives" ? FIVES.map((_, i) => ({ from: i * 5, k: since("fives", 3.6 + i * HOP_STEP, 0.3) * (1 - since("fives", 9.4, 0.4)) }))
     : now === "answer" ? FIVES.slice(0, 5).map((_, i) => ({ from: 10 + i * 5, k: since("answer", HOP_FROM + 1.2 + i * HOP_STEP, 0.3) }))

@@ -43,8 +43,11 @@ export class MovieAudio {
   }
 
   get speaking(): boolean {
-    // Some phones never report the end of a line, so stop waiting after a generous limit.
-    return (this.clip !== null || this.pending.size > 0) && performance.now() < this.speechDeadline;
+    if (performance.now() >= this.speechDeadline) return false;
+    if (this.clip) return true;
+    // Some phones drop a line, or never report its end. Then the synthesizer is idle, so do not wait for it.
+    // The deadline covers a synthesizer that stays busy.
+    return this.pending.size > 0 && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
   }
 
   say(text: string, locale: Locale, interrupt = true) {

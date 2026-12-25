@@ -44,7 +44,7 @@ export async function startMovie(lessonCode: MovieLesson, locale: Locale) {
   return {
     container,
     find,
-    subtitle: () => container.querySelector("p[aria-live]")!.getAttribute("aria-label")!,
+    subtitle: () => container.querySelector("p[aria-live]")!.textContent!,
     /** Lets the movie play for some seconds. */
     run: async (seconds: number) => {
       await act(async () => {
