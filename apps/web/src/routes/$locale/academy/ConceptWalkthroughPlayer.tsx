@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import {
   pickText,
@@ -8,10 +17,58 @@ import {
   type ConceptWalkthrough,
   type NumberLineStepVisual,
   type RatioUnitsStepVisual,
+  type WalkthroughStep,
   type WalkthroughVisual,
 } from "./conceptWalkthroughs";
 
-const AUTO_PLAY_MS = 4500;
+const FALLBACK_AUTO_PLAY_MS = 4500;
+const POST_SPEECH_PAUSE_MS = 750;
+
+function playTone(
+  ctx: AudioContext,
+  freq: number,
+  startOffsetSec: number,
+  durationSec: number,
+  volume: number
+) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffsetSec);
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime + startOffsetSec);
+  gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + startOffsetSec + 0.018);
+  gain.gain.exponentialRampToValueAtTime(
+    0.0001,
+    ctx.currentTime + startOffsetSec + durationSec
+  );
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime + startOffsetSec);
+  osc.stop(ctx.currentTime + startOffsetSec + durationSec + 0.02);
+}
+
+function playStepSfx(kind: "step" | "reveal") {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    if (kind === "reveal") {
+      playTone(ctx, 523.25, 0, 0.18, 0.08);
+      playTone(ctx, 659.25, 0.09, 0.2, 0.08);
+      playTone(ctx, 783.99, 0.18, 0.28, 0.09);
+      window.setTimeout(() => void ctx.close().catch(() => {}), 700);
+    } else {
+      playTone(ctx, 440, 0, 0.11, 0.06);
+      playTone(ctx, 587.33, 0.06, 0.14, 0.05);
+      window.setTimeout(() => void ctx.close().catch(() => {}), 400);
+    }
+  } catch {
+    // Ignore autoplay/audio-device errors silently.
+  }
+}
 
 function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
   const ticks = Array.from({ length: visual.max - visual.min + 1 }, (_, i) => visual.min + i);
@@ -45,7 +102,6 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
         );
       })}
 
-      {/* Jump arcs animate smoothly as hopsShown increases */}
       {[0, 1, 2, 3].map((hopIdx) => {
         const from = visual.start + hopIdx;
         const to = from + 1;
@@ -94,14 +150,7 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
         className="transition-all duration-500 ease-out motion-reduce:transition-none"
       />
       {!visual.revealEnd && visual.hopsShown > 0 ? (
-        <text
-          x={xFor(targetValue)}
-          y="64"
-          textAnchor="middle"
-          fontSize="16"
-          fontWeight="800"
-          fill="#6366F1"
-        >
+        <text x={xFor(targetValue)} y="64" textAnchor="middle" fontSize="16" fontWeight="800" fill="#6366F1">
           ?
         </text>
       ) : null}
@@ -247,76 +296,186 @@ export function ConceptWalkthroughPlayer({
   const [stepIdx, setStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [ttsNotice, setTtsNotice] = useState(false);
+
+  const playGenRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const startStepRef = useRef<(idx: number, autoAdvance: boolean) => void>(() => {});
 
   const total = walkthrough.steps.length;
   const step = walkthrough.steps[stepIdx] ?? walkthrough.steps[0]!;
   const isLast = stepIdx >= total - 1;
 
-  const cancelSpeechOnly = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
   }, []);
 
-  const stopSpeech = useCallback(() => {
-    cancelSpeechOnly();
-    setIsSpeaking(false);
-  }, [cancelSpeechOnly]);
+  const stopMediaOnly = useCallback(() => {
+    playGenRef.current += 1;
+    clearTimer();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [clearTimer]);
 
-  const goToStep = useCallback(
-    (nextIdx: number, stopAutoPlay = true) => {
-      if (stopAutoPlay) setIsPlaying(false);
-      stopSpeech();
-      setStepIdx(Math.max(0, Math.min(total - 1, nextIdx)));
+  const stopAll = useCallback(() => {
+    stopMediaOnly();
+    setIsPlaying(false);
+    setIsSpeaking(false);
+  }, [stopMediaOnly]);
+
+  const speakStep = useCallback(
+    (targetStep: WalkthroughStep, gen: number, onFinished: () => void) => {
+      if (!soundEnabled) {
+        onFinished();
+        return;
+      }
+
+      const audioSrc = targetStep.audioUrl?.[locale];
+      if (audioSrc && typeof Audio !== "undefined") {
+        const audio = new Audio(audioSrc);
+        audioRef.current = audio;
+        setIsSpeaking(true);
+        const done = () => {
+          if (playGenRef.current !== gen) return;
+          audioRef.current = null;
+          setIsSpeaking(false);
+          onFinished();
+        };
+        audio.onended = done;
+        audio.onerror = () => {
+          if (playGenRef.current !== gen) return;
+          audioRef.current = null;
+          setIsSpeaking(false);
+          onFinished();
+        };
+        audio.play().catch(() => {
+          if (playGenRef.current !== gen) return;
+          audioRef.current = null;
+          setIsSpeaking(false);
+          onFinished();
+        });
+        return;
+      }
+
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        setTtsNotice(false);
+        const utterance = new SpeechSynthesisUtterance(
+          `${pickText(targetStep.title, locale)}. ${pickText(targetStep.caption, locale)}`
+        );
+        utterance.lang = locale === "id" ? "id-ID" : "en-US";
+        utterance.rate = 0.92;
+        const done = () => {
+          if (playGenRef.current !== gen) return;
+          setIsSpeaking(false);
+          onFinished();
+        };
+        utterance.onend = done;
+        utterance.onerror = done;
+        window.speechSynthesis.cancel();
+        setIsSpeaking(true);
+        window.speechSynthesis.speak(utterance);
+        return;
+      }
+
+      setTtsNotice(true);
+      onFinished();
     },
-    [stopSpeech, total]
+    [locale, soundEnabled]
+  );
+
+  const playStep = useCallback(
+    (idx: number, autoAdvance: boolean) => {
+      const clamped = Math.max(0, Math.min(total - 1, idx));
+      const targetStep = walkthrough.steps[clamped] ?? walkthrough.steps[0]!;
+      const reachedEnd = clamped >= total - 1;
+
+      stopMediaOnly();
+      const gen = playGenRef.current;
+      setStepIdx(clamped);
+      setIsPlaying(autoAdvance);
+
+      if (soundEnabled) {
+        playStepSfx(reachedEnd ? "reveal" : "step");
+      }
+
+      if (!autoAdvance) {
+        setIsSpeaking(false);
+        return;
+      }
+
+      speakStep(targetStep, gen, () => {
+        if (playGenRef.current !== gen) return;
+        if (reachedEnd) {
+          setIsPlaying(false);
+          return;
+        }
+        const delay = soundEnabled ? POST_SPEECH_PAUSE_MS : FALLBACK_AUTO_PLAY_MS;
+        timerRef.current = window.setTimeout(() => {
+          if (playGenRef.current !== gen) return;
+          startStepRef.current(clamped + 1, true);
+        }, delay);
+      });
+    },
+    [soundEnabled, speakStep, stopMediaOnly, total, walkthrough.steps]
   );
 
   useEffect(() => {
-    return () => {
-      cancelSpeechOnly();
-    };
-  }, [cancelSpeechOnly, locale, walkthrough.lessonCode]);
+    startStepRef.current = playStep;
+  }, [playStep]);
 
   useEffect(() => {
-    if (!isPlaying || isLast) return;
-    const timer = window.setTimeout(() => {
-      cancelSpeechOnly();
-      setIsSpeaking(false);
-      setStepIdx((prev) => {
-        const next = Math.min(total - 1, prev + 1);
-        if (next >= total - 1) setIsPlaying(false);
-        return next;
-      });
-    }, AUTO_PLAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [isPlaying, isLast, stepIdx, total, cancelSpeechOnly]);
+    return () => {
+      stopMediaOnly();
+    };
+  }, [stopMediaOnly, locale, walkthrough.lessonCode]);
 
   const toggleSpeech = () => {
     if (isSpeaking) {
-      stopSpeech();
+      stopMediaOnly();
+      setIsSpeaking(false);
+      setIsPlaying(false);
       return;
     }
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    if (!soundEnabled) setSoundEnabled(true);
+    const hasAudio = Boolean(step.audioUrl?.[locale]) && typeof Audio !== "undefined";
+    const hasTts = typeof window !== "undefined" && "speechSynthesis" in window;
+    if (!hasAudio && !hasTts) {
       setTtsNotice(true);
       return;
     }
-    setTtsNotice(false);
-    const utterance = new SpeechSynthesisUtterance(
-      `${pickText(step.title, locale)}. ${pickText(step.caption, locale)}`
-    );
-    utterance.lang = locale === "id" ? "id-ID" : "en-US";
-    utterance.rate = 0.92;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.cancel();
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    stopMediaOnly();
+    const gen = playGenRef.current;
+    setIsPlaying(false);
+    speakStep(step, gen, () => {});
   };
 
-  const handlePrimaryAction = () => {
-    goToStep(isLast ? 0 : stepIdx + 1, true);
+  const toggleAutoPlay = () => {
+    if (isPlaying) {
+      stopAll();
+      return;
+    }
+    playStep(isLast ? 0 : stepIdx, true);
+  };
+
+  const toggleSound = () => {
+    if (soundEnabled) {
+      stopMediaOnly();
+      setIsSpeaking(false);
+      setSoundEnabled(false);
+    } else {
+      setSoundEnabled(true);
+    }
   };
 
   return (
@@ -325,9 +484,9 @@ export function ConceptWalkthroughPlayer({
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" && !isLast) {
-          goToStep(stepIdx + 1, true);
+          playStep(stepIdx + 1, false);
         } else if (e.key === "ArrowLeft" && stepIdx > 0) {
-          goToStep(stepIdx - 1, true);
+          playStep(stepIdx - 1, false);
         }
       }}
     >
@@ -339,9 +498,24 @@ export function ConceptWalkthroughPlayer({
           </span>
           <p className="mt-1 text-sm font-extrabold text-slate-900">{title}</p>
         </div>
-        <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-          {t("walkthrough.stepProgress", { current: stepIdx + 1, total })}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-slate-700 cursor-pointer hover:border-indigo-400"
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            )}
+            {soundEnabled ? t("walkthrough.sfxOn") : t("walkthrough.sfxOff")}
+          </button>
+          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
+            {t("walkthrough.stepProgress", { current: stepIdx + 1, total })}
+          </span>
+        </div>
       </div>
 
       <p className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold leading-relaxed text-slate-700">
@@ -374,7 +548,7 @@ export function ConceptWalkthroughPlayer({
             type="button"
             role="tab"
             aria-selected={idx === stepIdx}
-            onClick={() => goToStep(idx, true)}
+            onClick={() => playStep(idx, false)}
             className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-extrabold cursor-pointer transition-colors ${
               idx === stepIdx
                 ? "border-indigo-600 bg-indigo-600 text-white"
@@ -393,7 +567,7 @@ export function ConceptWalkthroughPlayer({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => goToStep(stepIdx - 1, true)}
+            onClick={() => playStep(stepIdx - 1, false)}
             disabled={stepIdx === 0}
             className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -403,7 +577,7 @@ export function ConceptWalkthroughPlayer({
 
           <button
             type="button"
-            onClick={handlePrimaryAction}
+            onClick={() => playStep(isLast ? 0 : stepIdx + 1, false)}
             className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-indigo-600 px-3.5 text-xs font-extrabold text-white cursor-pointer hover:bg-indigo-700"
           >
             {isLast ? (
@@ -423,10 +597,7 @@ export function ConceptWalkthroughPlayer({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              if (isLast && !isPlaying) setStepIdx(0);
-              setIsPlaying((prev) => !prev);
-            }}
+            onClick={toggleAutoPlay}
             className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-bold text-indigo-900 cursor-pointer hover:bg-indigo-100"
           >
             {isPlaying ? (

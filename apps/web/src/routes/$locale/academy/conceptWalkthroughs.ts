@@ -46,6 +46,8 @@ export type WalkthroughStep = {
   title: LocalizedText;
   caption: LocalizedText;
   visual: WalkthroughVisual;
+  /** Optional pre-generated neural TTS MP3 URLs per locale (falls back to Web Speech API). */
+  audioUrl?: Partial<LocalizedText>;
 };
 
 export type ConceptWalkthrough = {

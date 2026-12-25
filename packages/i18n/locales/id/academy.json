@@ -28,6 +28,8 @@
     "replay": "Ulangi",
     "readAloud": "Bacakan",
     "stopAudio": "Hentikan",
+    "sfxOn": "Suara Aktif",
+    "sfxOff": "Senyap",
     "ttsUnavailable": "Fitur baca suara tidak tersedia di browser ini."
   }
 }

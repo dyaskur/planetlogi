@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 
@@ -33,6 +33,8 @@ describe("ConceptWalkthroughPlayer", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     container.remove();
   });
 
@@ -104,6 +106,59 @@ describe("ConceptWalkthroughPlayer", () => {
     expect(container.textContent).toContain("1 unit = 25 ÷ 5 = 5");
     clickButton("Langkah Berikutnya");
     expect(container.textContent).toContain("3 × 5 = 15");
+    act(() => root.unmount());
+  });
+
+  it("narrates each step during Auto-Play and advances after speech finishes", async () => {
+    vi.useFakeTimers();
+    const spoken: Array<{ text: string; lang: string; onend: (() => void) | null }> = [];
+    const cancel = vi.fn();
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class MockUtterance {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      }
+    );
+    vi.stubGlobal("speechSynthesis", {
+      cancel,
+      speak: (u: { text: string; lang: string; onend: (() => void) | null }) => {
+        spoken.push(u);
+      },
+    });
+
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    clickButton("Putar Otomatis");
+    expect(spoken.length).toBe(1);
+    expect(spoken[0]!.lang).toBe("id-ID");
+    expect(spoken[0]!.text).toContain("Mulai dari 5");
+
+    // Still on Step 1 until speech finishes.
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(container.textContent).toContain("Langkah 1 dari 3");
+
+    // After narration completes + brief pause, advances and speaks Step 2.
+    act(() => {
+      spoken[0]!.onend?.();
+      vi.advanceTimersByTime(800);
+    });
+    expect(container.textContent).toContain("Langkah 2 dari 3");
+    expect(spoken.length).toBe(2);
+    expect(spoken[1]!.text).toContain("Lompat maju 4 kali");
+
+    // Mute cancels active speech and stops speaking further.
+    clickButton("Suara Aktif");
+    expect(cancel).toHaveBeenCalled();
+    expect(container.textContent).toContain("Senyap");
+
     act(() => root.unmount());
   });
 });

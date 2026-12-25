@@ -28,6 +28,8 @@
     "replay": "Replay",
     "readAloud": "Read Aloud",
     "stopAudio": "Stop Audio",
+    "sfxOn": "Sound On",
+    "sfxOff": "Muted",
     "ttsUnavailable": "Audio read-aloud isn't available in this browser."
   }
 }
