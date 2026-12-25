@@ -28,6 +28,13 @@ const TOP_FLOOR = 20;
 const LAST_DOOR = TOP_FLOOR - 1;
 
 const numeral = (n: number) => ({ en: String(n), id: String(n) });
+/** The windows go dark, because the batteries are empty. */
+const POWER_OFF = 2.5;
+/** When the three doors with spare batteries open, and when the note shows each floor. */
+const DOORS_AT = [1, 1.6, 2.2];
+const ROWS_AT = [0.7, 1.2, 1.7];
+/** When Miko runs to the lift. */
+const BOARDING = 4.4;
 /** When the lift leaves for floors 2, 3 and 4. */
 const WARM_UP = [1.7, 2.7, 3.7];
 /** When Miko points at each floor that counts. */
@@ -47,9 +54,22 @@ const CUES: MovieCue[] = [
     sfx: [{ at: 0.2, kind: "whoosh" }, { at: 1.7, kind: "whoosh" }, { at: 3.6, kind: "pop", step: 9 }],
   },
   {
+    id: "stop",
+    say: { en: "I want to fly to that purple planet. But my rocket's batteries are empty!", id: "Aku mau terbang ke planet ungu itu. Tapi baterai roketku habis!" },
+    min: 5.6,
+    sfx: [{ at: 0.6, kind: "whoosh" }, { at: POWER_OFF, kind: "thud" }],
+  },
+  {
     id: "need",
-    say: { en: "To fly, it needs three star batteries. Let's find them!", id: "Supaya bisa terbang, roketku butuh tiga baterai bintang. Ayo cari!" },
-    sfx: [0.9, 1.2, 1.5].map((at, step) => ({ at, kind: "pop" as const, step: step * 2 })),
+    say: { en: "There are three spare ones, kept behind doors on different floors.", id: "Ada tiga baterai cadangan, disimpan di balik pintu di lantai berbeda." },
+    min: 5.6,
+    sfx: DOORS_AT.map((at, step) => ({ at, kind: "pop" as const, step: step * 2 })),
+  },
+  {
+    id: "note",
+    say: { en: "This note tells us which floors. Let's take the lift and get them all!", id: "Catatan ini petunjuk lantainya. Yuk, naik lift dan ambil semuanya!" },
+    min: BOARDING + 1.6,
+    sfx: [{ at: 0.1, kind: "zip" }, ...ROWS_AT.map((at, step) => ({ at, kind: "pop" as const, step: step * 2 })), { at: BOARDING, kind: "whoosh" }],
   },
   {
     id: "up",
@@ -58,7 +78,7 @@ const CUES: MovieCue[] = [
     words: [{ at: 0.05, say: { en: "We take the lift!", id: "Kita naik lift!" } }, ...WARM_UP.map((at, i) => ({ at, say: numeral(i + 2) }))],
     sfx: WARM_UP.map((at, step) => ({ at, kind: "pop" as const, step })),
   },
-  { id: "first", turn: true, say: { en: "The first battery is three floors up. Press Up three times!", id: "Baterai pertama ada tiga lantai di atas. Tekan Naik tiga kali!" } },
+  { id: "first", turn: true, say: { en: "The first battery is on floor four plus three. Press Up three times!", id: "Baterai pertama di lantai empat tambah tiga. Tekan Naik tiga kali!" } },
   {
     id: "found1",
     say: { en: "Seven! Four plus three makes seven.", id: "Tujuh! Empat tambah tiga sama dengan tujuh." },
@@ -75,7 +95,7 @@ const CUES: MovieCue[] = [
     ],
     sfx: [{ at: 0.3, kind: "pop" }, ...POINT_AT.map((at, step) => ({ at, kind: "pop" as const, step }))],
   },
-  { id: "ride", turn: true, say: { en: "From seven, go up five floors, then press Open!", id: "Dari tujuh, naik lima lantai, lalu tekan Buka!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "ride", turn: true, say: { en: "The second battery is on floor seven plus five. Go up, then press Open!", id: "Baterai kedua di lantai tujuh tambah lima. Naik, lalu tekan Buka!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   {
     id: "found2",
     say: { en: "Twelve! Seven plus five makes twelve.", id: "Dua belas! Tujuh tambah lima sama dengan dua belas." },
@@ -84,7 +104,7 @@ const CUES: MovieCue[] = [
   },
   {
     id: "order",
-    say: { en: "Last one: floor five plus thirteen! We can start from five, or from thirteen.", id: "Yang terakhir, lantai lima tambah tiga belas! Kita bisa mulai dari lima, atau dari tiga belas." },
+    say: { en: "The last one is on floor five plus thirteen! We can start from five, or from thirteen.", id: "Yang terakhir di lantai lima tambah tiga belas! Kita bisa mulai dari lima, atau dari tiga belas." },
     min: 5.8,
     sfx: [{ at: 0.2, kind: "whoosh" }, ...NAME_AT.map((at) => ({ at, kind: "pop" as const, step: 3 }))],
   },
@@ -112,7 +132,7 @@ const CUES: MovieCue[] = [
     words: [...LAST_FLOORS.map((at, i) => ({ at, say: numeral(totalOf(CHOICE) + 1 + i) })), { at: 2.6, say: { en: "We're in the cockpit!", id: "Sampai di kokpit!" } }],
     sfx: [...LAST_FLOORS.map((at, step) => ({ at, kind: "pop" as const, step: step + 6 })), ...[3.5, 3.9, 4.3].map((at) => ({ at, kind: "zip" as const }))],
   },
-  { id: "go", turn: true, say: { en: "The rocket is ready. Press Launch!", id: "Roketnya siap terbang. Tekan Luncurkan!" } },
+  { id: "go", turn: true, say: { en: "All three batteries are in. Ready to fly! Press Launch!", id: "Ketiga baterai terpasang. Roketnya siap terbang! Tekan Luncurkan!" } },
   {
     id: "launch",
     say: { en: "Three, two, one... blast off!", id: "Tiga, dua, satu... meluncur!" },
@@ -140,6 +160,9 @@ const CYAN = "#22D3EE";
 const GOLD = "#FBBF24";
 
 const POSES: Record<string, MikoPose> = {
+  stop: { left: 25, right: 125, look: { x: 1, y: -0.6 } },
+  need: { left: 25, right: 150, look: { x: 0.4, y: -1 } },
+  note: { left: 150, right: 150, look: { x: 0, y: -1 } },
   up: { right: 60, look: { x: 0, y: -1 } },
   first: { right: 120, look: { x: 0, y: -1 } },
   found1: { left: 140, right: 140, mood: "wow", look: { x: -1, y: 0 } },
@@ -176,6 +199,19 @@ function Battery({ x, y, scale, wall = 0 }: { x: number; y: number; scale: numbe
       <rect x="-6" y="-19" width="12" height="6" rx="2" fill="#CBD5E1" />
       <rect x="-12" y="-15" width="24" height="31" rx="6" fill="#0E7490" stroke="#A5F3FC" strokeWidth="2.5" />
       <StarRock x={0} y={1} r={9} />
+    </g>
+  );
+}
+
+/** The battery that ran out, with a red light. */
+function EmptyBattery({ x, y, scale, wall, calm }: { x: number; y: number; scale: number; wall: number; calm: boolean }) {
+  if (scale <= 0.01) return null;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <rect x="-6" y="-19" width="12" height="6" rx="2" fill="#94A3B8" />
+      <rect x="-12" y="-15" width="24" height="31" rx="6" fill="#0B1026" stroke="#CBD5E1" strokeWidth="2.5" />
+      <rect x="-8" y="8" width="16" height="4" rx="1.5" fill="#EF4444" opacity={calm || wall % 1 < 0.6 ? 1 : 0.25} />
+      <path d="M-4 -9 L4 -1 M4 -9 L-4 -1" stroke="#EF4444" strokeWidth="3" strokeLinecap="round" />
     </g>
   );
 }
@@ -531,7 +567,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     switch (cue) {
       case "hello":
         return blend({ z: 1.3, y: GROUND, sx: X(275), sy: 300 }, wholeRocket, calm ? Number(at("hello") > 1.7) : easeInOut(since("hello", 1.7, 1.3)));
-      case "need": case "launch":
+      case "stop": case "need": case "note": case "launch":
         return wholeRocket;
       case "up":
         return inside(0.7);
@@ -557,6 +593,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const camera = cueIdx === 0 || now === "bye" ? settled : blend(shotFor(CUES[cueIdx - 1]!.id), settled, calm ? 1 : easeInOut(since(now, 0, 1.1)));
   const midY = view.y + view.h / 2;
   const onStage = (x: number, y: number) => ({ x: camera.sx + camera.z * x, y: camera.sy + camera.z * (y - camera.y) });
+  const sceneCamera: [number, number, number] = [camera.z, 200 + (rocketX - (camera.sx - 200) / camera.z - 200) / spread, camera.y + 220 - midY - (camera.sy - midY) / camera.z];
   const shows = (floor: number) => {
     const { y } = onStage(0, floorY(floor));
     return y > view.y - FLOOR * camera.z && y < view.y + view.h + FLOOR * camera.z;
@@ -629,7 +666,13 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const rise = now === "launch" ? climb * 1900 : 0;
   const flame = now === "launch" && at("launch") > LIFTOFF - 0.6 ? 1.2 : now === "bye" ? 1 : 0;
   const closed = at("up") < 0 ? 1 : at("launch") >= 0 ? (now === "bye" ? 0 : since("launch", 0, 0.7)) : 1 - since("up", 0, 0.7);
-  const boarded = since("need", 0.6, 1.6);
+  const boarded = since("note", BOARDING, 1.4);
+  const lit = () => {
+    if (at("launch") >= 0) return TOP_FLOOR;
+    if (at("stop") < 0) return Math.floor(since("hello", 2.2, 1.4) * TOP_FLOOR);
+    const off = at("stop") - POWER_OFF;
+    return off < 0 || (!calm && off > 0.2 && off < 0.4) ? TOP_FLOOR : 0;
+  };
   const quake = !calm && now === "launch" && at("launch") > LIFTOFF && at("launch") < LIFTOFF + 1.8 ? 4 : 0;
 
   // --- Labels ---------------------------------------------------------------------
@@ -654,14 +697,21 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const waving = now === "hello" || now === "bye" ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose;
   const cheer = finding && !calm && at(finding.id) < 1.6 ? Math.abs(Math.sin(at(finding.id) * 6.3)) * 3 : 0;
   const walkIn = calm ? 1 : easeOut(ramp(at("hello"), 0, 1.1));
-  const strolling = !calm && ((walkIn > 0 && walkIn < 1) || (boarded > 0 && boarded < 1));
+  const strolling = !calm && walkIn > 0 && walkIn < 1;
+  /** Miko steps up to the learner to tell why the lift ride is needed, then runs to the rocket. */
+  const near = calm ? Number(boarded <= 0) : easeInOut(since("stop", 0, 0.7)) * (1 - easeInOut(boarded));
+  const storyX = X(92);
+  /** Middle of the free space above Miko. */
+  const storyY = (view.y + 286) / 2;
+  const planet = { x: X(338) - (sceneCamera[1] - 200) * 0.25, y: 54 - (sceneCamera[2] - 220) * 0.2 };
+  const nose = { x: camera.sx + 8, y: camera.sy - 393 };
 
   return (
     <g>
       <SpaceStage
         view={view}
         wall={wall}
-        camera={[camera.z, 200 + (rocketX - (camera.sx - 200) / camera.z - 200) / spread, camera.y + 220 - midY - (camera.sy - midY) / camera.z]}
+        camera={sceneCamera}
         palette={SKY}
         X={X}
         quake={quake}
@@ -680,7 +730,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           <RocketTower
             lift={at("up") >= 0 ? lift : null}
             closed={closed}
-            lit={at("need") >= 0 ? TOP_FLOOR : Math.floor(since("hello", 2.2, 1.4) * TOP_FLOOR)}
+            lit={lit()}
             marked={ride.start !== null && inRide ? [ride.start] : now === "ways" ? [sum.more, sum.start, total] : []}
             tile={lerp(1.9, 1, clamp01((camera.z - 0.42) / 0.5))}
             only={now === "order" && at("order") > 0.8 ? named : choosing ? STARTS : null}
@@ -706,8 +756,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
               )
             : null}
         </g>
-        {at("up") < 0 && boarded < 1 ? (
-          <g transform={`translate(${lerp(rocketX - 150 - (1 - walkIn) * 190, rocketX - 40, boarded)} ${GROUND + 14 - (strolling ? Math.abs(Math.sin(wall * 9)) * 12 : 0)})`} opacity={1 - ramp(boarded, 0.85, 0.15)}>
+        {at("stop") < 0 ? (
+          <g transform={`translate(${rocketX - 150 - (1 - walkIn) * 190} ${GROUND + 14 - (strolling ? Math.abs(Math.sin(wall * 9)) * 12 : 0)})`}>
             <Miko pose={waving} wall={wall} talking={talking} calm={calm} />
           </g>
         ) : null}
@@ -743,6 +793,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           ) : (
             <BigText x={0} y={20} size={33} color={solvedSum ? "#34D399" : GOLD}>{`= ${solvedSum ? total : "?"}`}</BigText>
           )}
+          {/* The sum is the floor of a battery, like on the note */}
+          {now === "ways" ? null : <Battery x={60} y={-38} scale={0.8} />}
         </g>
       ) : null}
 
@@ -762,7 +814,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       ) : null}
 
       {/* Batteries */}
-      {at("need") >= 0.7 && at("go") < 0 ? (
+      {at("stop") >= POWER_OFF + 0.2 && at("go") < 0 ? (
         <g>
           <rect x={socket(0).x - 19} y={socket(0).y - 21} width="94" height="42" rx="21" fill="#0B1026" stroke="#6366F1" strokeWidth="2.5" opacity="0.92" />
           {[0, 1, 2].map((i) => {
@@ -773,7 +825,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             const p = leave > 0 ? flight(leave, spot, onStage(-22 + i * 15, floorY(TOP_FLOOR) - 7), 10) : flight(fly, onStage(DOOR, floorY(find.floor)), spot, 30);
             return (
               <g key={find.id}>
-                <rect x={spot.x - 8} y={spot.y - 11} width="16" height="23" rx="5" fill="none" stroke="#94A3C8" strokeWidth="2" strokeDasharray="4 3" opacity={backOut(since("need", 0.8 + i * 0.3, 0.3))} />
+                <rect x={spot.x - 8} y={spot.y - 11} width="16" height="23" rx="5" fill="none" stroke="#94A3C8" strokeWidth="2" strokeDasharray="4 3" opacity={backOut(since("stop", POWER_OFF + 0.3 + i * 0.2, 0.3))} />
                 {fly > 0 && leave < 1 ? <Battery x={p.x} y={p.y} scale={lerp(0.9, 0.7, fly)} wall={wall} /> : null}
               </g>
             );
@@ -781,13 +833,50 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         </g>
       ) : null}
 
-      {now === "need"
-        ? [0, 1, 2].map((i) => {
-            const fly = flight(calm ? 0 : since("need", 3 + i * 0.2, 0.9), { x: X(42 + i * 57), y: 150 }, socket(i), 20);
-            const gone = calm ? 0 : since("need", 3.7 + i * 0.2, 0.2);
-            return <Battery key={i} x={fly.x} y={fly.y} scale={1.35 * backOut(since("need", 0.9 + i * 0.3, 0.4)) * (1 - gone)} wall={wall} />;
+      {/* Why Miko needs the lift: the batteries are empty, the spare ones are behind doors, and a note says where */}
+      {now === "stop"
+        ? Array.from({ length: 9 }, (_, i) => {
+            const spot = flight((i + 1) / 10, nose, planet, 26);
+            return at("stop") > 0.5 + i * 0.09 ? <circle key={i} cx={spot.x} cy={spot.y} r="3.2" fill={GOLD} /> : null;
           })
         : null}
+      {now === "stop" ? <EmptyBattery x={storyX} y={storyY} scale={3 * backOut(since("stop", POWER_OFF + 0.3, 0.45))} wall={wall} calm={calm} /> : null}
+      {now === "need"
+        ? DOORS_AT.map((delay, i) => (
+            <g key={delay} transform={`translate(${storyX + (i - 1) * 58} ${storyY}) scale(${backOut(since("need", 0.1 + i * 0.12, 0.4))})`}>
+              <rect x="-27" y="-60" width="54" height="92" rx="9" fill="#E2E8F5" stroke="#6366F1" strokeWidth="2.5" />
+              <text y="-35" textAnchor="middle" fontSize="23" fontWeight="800" fill="#0B1026">?</text>
+              <g transform={`translate(${-DOOR * 0.92} 3) scale(.92)`}>
+                <Door open={calm ? Number(at("need") >= delay) : easeOut(since("need", delay, 0.4))} battery={0.95 * backOut(since("need", delay + 0.15, 0.4))} empty={false} wall={wall} />
+              </g>
+            </g>
+          ))
+        : null}
+      {now === "note" && boarded < 1 ? (
+        <g transform={`translate(${storyX} ${storyY}) scale(${backOut(since("note", 0.1, 0.45)) * (1 - boarded)}) rotate(-3)`}>
+          <rect x="-66" y="-72" width="132" height="144" rx="10" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="3" />
+          <rect x="-20" y="-81" width="40" height="16" rx="3" fill="#F472B6" />
+          <text y="-44" textAnchor="middle" fontSize="18" fontWeight="800" fill="#92400E">
+            {t("movie.lift.floorWord")}
+          </text>
+          {[`${FIRST.start} + ${FIRST.more}`, `${RIDE.start} + ${RIDE.more}`, `${CHOICE.more} + ${CHOICE.start}`].map((floors, i) => (
+            <g key={floors} transform={`translate(0 ${-18 + i * 35}) scale(${backOut(since("note", ROWS_AT[i]!, 0.35))})`}>
+              <Battery x={-42} y={0} scale={0.72} />
+              <text x="16" y="8.5" textAnchor="middle" fontSize="25" fontWeight="800" fill="#0B1026">
+                {floors}
+              </text>
+            </g>
+          ))}
+        </g>
+      ) : null}
+      {at("stop") >= 0 && at("up") < 0 && boarded < 1 ? (
+        <g
+          transform={`translate(${lerp(camera.sx - lerp(150, 40, boarded) * camera.z, storyX - 14, near)} ${lerp(camera.sy + 14 * camera.z, 430, near)}) scale(${lerp(camera.z, 0.95, near)})`}
+          opacity={1 - ramp(boarded, 0.85, 0.15)}
+        >
+          <Miko pose={now === "stop" && at("stop") > POWER_OFF ? { left: 30, right: 60, mood: "puzzled", look: { x: 1, y: -0.4 } } : waving} wall={wall} talking={talking} calm={calm} />
+        </g>
+      ) : null}
 
       {/* Where may the lift start? The cards in the panel ask the same. */}
       {named.map((value) => {
@@ -851,6 +940,12 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {now === "launch" ? <Countdown e={at("launch")} x={X(110)} y={190} /> : null}
       {now === "bye" ? (
         <g>
+          {/* The planet Miko wanted to fly to */}
+          <g transform={`translate(${X(76)} ${calm ? 372 : lerp(520, 372, easeOut(ramp(at("bye"), 0.2, 4)))})`}>
+            <circle r="66" fill="#7C3AED" />
+            <path d="M-46 -47 A66 66 0 0 1 56 -34 Q0 -12 -46 -47 Z" fill="#A78BFA" />
+            <path d="M-62 -10 C-128 26 -60 44 10 22 C84 -2 128 -46 60 -28" fill="none" stroke="#FDE68A" strokeWidth="9" strokeLinecap="round" />
+          </g>
           <Tag x={X(108)} y={62} text={t("movie.lift.recap")} color={GOLD} scale={1.05 * backOut(since("bye", 0.5, 0.45))} />
           <BigText x={X(108)} y={112} size={33 * backOut(since("bye", 1.3, 0.45))}>{`${sum.start} + ${sum.more} = ${total}`}</BigText>
           <Confetti e={calm ? 0 : at("bye") - 2.4} x={X(150)} y={130} />
