@@ -12,6 +12,7 @@ export const MOVIE_VIEWPORTS = {
 };
 
 const LESSONS = {
+  "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
@@ -200,6 +201,14 @@ async function swipe(touch, points) {
     }
   }
   return () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+async function peelSticker(page) {
+  const status = page.locator('dialog [role="status"]').first();
+  const before = await status.textContent({ timeout: 3_000 });
+  check(before === "Diberikan: 0 • Sisa: 14", `expected starting sticker status, got ${before}`);
+  await page.getByRole("button", { name: "Berikan 1" }).tap();
+  await page.waitForFunction((el) => el.textContent === "Diberikan: 1 • Sisa: 13", await status.elementHandle(), { timeout: 3_000 });
 }
 
 async function rideLift(page) {

@@ -128,6 +128,33 @@
       "hint": "Hint: make it {{width}} wide first. {{width}} times what makes {{area}}?",
       "thatIsArea": "That is the area, the squares inside. Perimeter goes around the edge!",
       "onlyTwoSides": "That is only two sides. The panel has four sides!"
+    },
+    "stickers": {
+      "boardLabel": "Sticker board with {{count}} stickers",
+      "giveSticker": "Give sticker {{num}}",
+      "returnSticker": "Put one sticker back",
+      "stoneLabel": "Number {{num}}",
+      "trackLabel": "Count-back number track",
+      "giveOne": "Give 1",
+      "putBack": "Put back",
+      "hopBack": "Hop back",
+      "hopForward": "Forward",
+      "check": "Check",
+      "leftStatus": "{{count}} stickers",
+      "givenStatus": "Given: {{given}} • Left: {{left}}",
+      "posStatus": "At {{pos}} ({{hops}} hops back)",
+      "noneGiven": "No stickers are in the gift box yet. Give 4 stickers!",
+      "tooFew": "You gave {{given}} stickers so far. Give {{target}} in total!",
+      "tooMany": "That is {{given}} stickers ({{extra}} too many). Put back until there are {{target}}!",
+      "addedInstead": "Eighteen is thirteen plus five. Taking away makes the number smaller!",
+      "countedStart": "Don't count thirteen as the first hop. Start counting at twelve!",
+      "notMoved": "You are still on fifteen. Hop backwards six steps!",
+      "wentForward": "Oops, that hopped forward! Count backwards from fifteen.",
+      "countedStartHop": "So close! Don't count fifteen as step one. Take one more hop back!",
+      "tooFewHops": "That is only {{hops}} hops back. Hop back {{target}} steps in total!",
+      "tooManyHops": "You hopped back {{hops}} steps, a bit too far. We need {{target}} steps!",
+      "hint": "Hint: from 15 count back 6 steps: 14, 13, 12, 11, 10, then one more!",
+      "recap": "Subtract = count back"
     }
   }
 }

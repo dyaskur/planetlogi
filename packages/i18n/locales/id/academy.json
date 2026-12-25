@@ -128,6 +128,33 @@
       "hint": "Petunjuk: buat lebarnya {{width}} dulu. {{width}} kali berapa supaya jadi {{area}}?",
       "thatIsArea": "Itu luasnya, kotak di dalam. Keliling itu jalan di tepi!",
       "onlyTwoSides": "Itu baru dua sisi. Panelnya punya empat sisi!"
+    },
+    "stickers": {
+      "boardLabel": "Papan stiker berisi {{count}} stiker",
+      "giveSticker": "Berikan stiker {{num}}",
+      "returnSticker": "Kembalikan satu stiker",
+      "stoneLabel": "Angka {{num}}",
+      "trackLabel": "Lintasan angka hitung mundur",
+      "giveOne": "Berikan 1",
+      "putBack": "Kembalikan",
+      "hopBack": "Mundur",
+      "hopForward": "Maju",
+      "check": "Periksa",
+      "leftStatus": "{{count}} stiker",
+      "givenStatus": "Diberikan: {{given}} • Sisa: {{left}}",
+      "posStatus": "Di {{pos}} ({{hops}} lompatan mundur)",
+      "noneGiven": "Belum ada stiker di kotak kado. Berikan 4 stiker!",
+      "tooFew": "Baru {{given}} stiker yang diberikan. Berikan {{target}} stiker!",
+      "tooMany": "Itu {{given}} stiker (kelebihan {{extra}}). Kembalikan supaya jadi {{target}}!",
+      "addedInstead": "Delapan belas itu tiga belas tambah lima. Mengurangi membuat hasilnya lebih kecil!",
+      "countedStart": "Jangan hitung tiga belas sebagai lompatan pertama. Mulai dari dua belas!",
+      "notMoved": "Kamu masih di lima belas. Lompat mundur enam langkah!",
+      "wentForward": "Eh, itu maju! Hitung mundur dari lima belas.",
+      "countedStartHop": "Hampir tepat! Jangan hitung lima belas sebagai langkah pertama. Mundur satu lagi!",
+      "tooFewHops": "Itu baru {{hops}} lompatan mundur. Lompat mundur {{target}} langkah!",
+      "tooManyHops": "Kamu mundur {{hops}} langkah, kejauhan. Yang diminta {{target}} langkah!",
+      "hint": "Petunjuk: dari 15 hitung mundur 6 langkah: 14, 13, 12, 11, 10, lalu satu lagi!",
+      "recap": "Mengurangi = hitung mundur"
     }
   }
 }

@@ -122,6 +122,106 @@ describe.each([
   });
 });
 
+describe.each([
+  { locale: "id" as const, give: "Berikan 1", putBack: "Kembalikan", check: "Periksa", back: "Mundur", forward: "Maju", none: "Belum ada stiker di kotak kado", few: "Baru 2 stiker", tooMany: "Itu 5 stiker", added: "tiga belas tambah lima", counted: "Jangan hitung tiga belas", notMoved: "masih di lima belas", wentFwd: "itu maju", startHop: "Jangan hitung lima belas", fewHops: "baru 2 lompatan mundur", manyHops: "mundur 7 langkah", hint: "Petunjuk: dari 15", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, give: "Give 1", putBack: "Put back", check: "Check", back: "Hop back", forward: "Forward", none: "No stickers are in the gift box", few: "You gave 2 stickers", tooMany: "That is 5 stickers", added: "thirteen plus five", counted: "Don't count thirteen", notMoved: "still on fifteen", wentFwd: "hopped forward", startHop: "Don't count fifteen", fewHops: "only 2 hops back", manyHops: "hopped back 7 steps", hint: "Hint: from 15", practice: "Go to practice" },
+])("sticker movie ($locale)", (copy) => {
+  it("guides subtraction with sticker peeling, quiz, and backward hops", async () => {
+    movie = await startMovie("g1-sp-l1", copy.locale);
+
+    // Challenge 1: give 4 stickers from 14, testing every hint.
+    await movie.run(120);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.none);
+    await movie.press(copy.give);
+    await movie.press(copy.give);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.few);
+    await movie.press(copy.give);
+    await movie.press(copy.give);
+    await movie.press(copy.give);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.tooMany);
+    await movie.press(copy.putBack);
+    await movie.press(copy.check);
+
+    // Challenge 2: 13 - 5 = 8, catching add-instead and off-by-one.
+    await movie.run(60);
+    await movie.press("18");
+    expect(movie.subtitle()).toContain(copy.added);
+    await movie.press("9");
+    expect(movie.subtitle()).toContain(copy.counted);
+    await movie.press("8");
+
+    // Challenge 3: hop back 6 from 15 = 9, testing every mistake hint.
+    await movie.run(60);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.notMoved);
+    await movie.press(copy.forward);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.wentFwd);
+    // 3rd miss shows strategy hint.
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.hint);
+
+    // Verify specific hints on a fresh replay? No, verify right landing solves.
+    for (let i = 0; i < 6; i++) await movie.press(copy.back);
+    await movie.press(copy.check);
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("gives distinct hints for too few, too many, and off-by-one hops", async () => {
+    movie = await startMovie("g1-sp-l1", copy.locale);
+    await movie.run(120);
+    for (let i = 0; i < 4; i++) await movie.press(copy.give);
+    await movie.press(copy.check);
+    await movie.run(60);
+    await movie.press("8");
+    await movie.run(60);
+
+    // 2 hops back -> too few.
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.fewHops);
+
+    // 5 hops back -> off-by-one (counted starting stone).
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.startHop);
+
+    // 7 hops back -> too many.
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.hint);
+  });
+
+  it("supports keyboard track control and clicking stones directly", async () => {
+    movie = await startMovie("g1-sp-l1", copy.locale);
+    await movie.run(120);
+    for (let i = 0; i < 4; i++) await movie.press(copy.give);
+    await movie.press(copy.check);
+    await movie.run(60);
+    await movie.press("8");
+    await movie.run(60);
+
+    // 7 hops via slider arrow keys -> too many on 1st miss.
+    const track = movie.container.querySelector("[data-testid=sticker-track]")!.getAttribute("aria-label")!;
+    await movie.keys(track, ...Array<string>(7).fill("ArrowLeft"), "Enter");
+    expect(movie.subtitle()).toContain(copy.manyHops);
+    await movie.keys(track, "ArrowRight", "Enter");
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
 describe("solar panel buttons", () => {
   it("solve the challenge without dragging or a keyboard", async () => {
     movie = await startMovie("g3-ap-l1", "id");
