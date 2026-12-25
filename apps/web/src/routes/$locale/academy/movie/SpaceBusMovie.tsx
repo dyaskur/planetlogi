@@ -314,10 +314,11 @@ function BusButtons({ list }: { list: Control[] }) {
     });
   };
   return (
-    <div ref={box} className="flex justify-center gap-2 px-3 pb-3 sm:gap-3">
+    // Always as tall as its buttons, so the picture keeps its size between the challenges.
+    <div ref={box} className={`flex min-h-15 justify-center gap-2 px-3 pb-3 sm:gap-3 ${list.length > 2 ? "short-wide:grid short-wide:grid-cols-2" : ""}`}>
       {list.map(({ label, tone, Icon, onPress, disabled }) => (
-        <button key={label} type="button" className={`${BUTTON} ${TONES[tone]} flex-1 sm:flex-none`} disabled={disabled} onClick={() => press(onPress)}>
-          {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /> : null}
+        <button key={label} type="button" className={`${BUTTON} ${TONES[tone]} flex-1 sm:flex-none short-wide:flex-1 ${list.length > 2 ? "short-wide:last:col-span-2" : ""}`} disabled={disabled} onClick={() => press(onPress)}>
+          {Icon ? <Icon className="h-5 w-5 shrink-0 short-wide:hidden" aria-hidden="true" /> : null}
           {label}
         </button>
       ))}
@@ -713,7 +714,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         </g>
       ) : null}
 
-      {controls && buttons.length > 0 ? createPortal(<BusButtons list={buttons} />, controls) : null}
+      {controls ? createPortal(<BusButtons list={buttons} />, controls) : null}
     </SpaceStage>
   );
 }
