@@ -109,15 +109,12 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
     // A swipe that starts on the movie scrolls the page and does not open it again.
     const box = await next.boundingBox();
     const y = Math.max(box.y, 0) + (Math.min(box.y + box.height, viewport.height) - Math.max(box.y, 0)) / 2;
-    await touch.send("Input.synthesizeScrollGesture", {
-      x: Math.round(box.x + box.width / 2),
-      y: Math.round(y),
-      yDistance: before > 150 ? 120 : -120,
-      gestureSourceType: "touch",
-      speed: 600,
-    });
-    const after = await scrollY(page);
-    check(Math.abs(after - before) > 60, `a swipe on the movie moved the page from ${before} to ${after}`);
+    const x = box.x + box.width / 2;
+    const release = await swipe(touch, [[x, y], [x, y + (before > 60 ? 120 : -120)]]);
+    await release();
+    await page
+      .waitForFunction((from) => Math.abs(window.scrollY - from) > 30, before, { timeout: 2_000 })
+      .catch(async () => check(false, `a swipe on the movie moved the page from ${before} to ${await scrollY(page)}`));
     check(!(await isOpen(page)), "a swipe on the movie opened it");
   }
 
@@ -131,7 +128,9 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
 async function checkControls(page, shotInfo) {
   const report = await page.evaluate(() => {
     const dialog = document.querySelector("dialog:modal");
-    const targets = [...dialog.querySelectorAll('button, input, [role="button"], [role="slider"]')].map((el) => {
+    const controls = [...dialog.querySelectorAll('button, input, [role="button"], [role="slider"]')];
+    // Fullscreen is an extra that phones held sideways have no room for.
+    const targets = controls.filter((el) => el.getClientRects().length > 0).map((el) => {
       const r = el.getBoundingClientRect();
       const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return {

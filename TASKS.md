@@ -429,10 +429,11 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
-- [~] **ACADEMY-MOVIE-FOCUS** `[FE/QA]` Focus mode for the Academy story movies *(Owner: agent-academy-lift | Started: 2026-12-25T13:29Z)*
+- [x] **ACADEMY-MOVIE-FOCUS** `[FE/QA]` Focus mode for the Academy story movies *(Owner: agent-academy-lift | Done: 2026-12-25T13:37Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-REVIEW-NOTES`
   - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `apps/web/src/styles/app.css`, `scripts/ci/`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
   - **Acceptance Criteria**: While a movie plays, the stage, subtitle, challenge buttons and player controls fit on the screen without scrolling, down to 360x512 and 640x300. Close button, Escape and the back button return to the lesson with the progress kept. Outside focus mode a swipe on the movie scrolls the page.
+  - **Handoff**: `movie/useFocusMode.ts` turns the player's own `<dialog>` into a modal one and back, so a scene keeps its state; it also locks the page, adds one history entry for the back button and restores the scroll position. New movies get this from `MoviePlayer` and need no changes, but their buttons must fit: use the `short` and `short-wide` variants from `app.css` for small phones. `scripts/ci/movie-shots.mjs` plays each movie to its first challenge in the visual preview job and checks that controls are in view, drags work, back returns to the lesson and swipes scroll the page. Add new movie lessons to its `LESSONS`. No API, content, env or migration changes. Not tried on a real iPhone or iPad.
 
 - [x] **ACADEMY-REVIEW-NOTES** `[FE]` CodeRabbit and carried-over review notes on PR #72 *(Owner: agent-academy-review | Done: 2026-12-25T12:40Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT`
@@ -595,7 +596,8 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
-| 2026-12-25T13:14Z | `agent-academy-lift` | `ACADEMY-LIFT-MOVIE` | `[x]` | Added a playable rocket lift movie for `g1-wn-l1`, one of the alternatives to PR #73. No API redeploy needed. Count is now `98/85/0/13/0`. See the Section 7 entry for paths and checks. |
+| 2026-12-25T13:37Z | `agent-academy-lift` | `ACADEMY-MOVIE-FOCUS` | `[x]` | Story movies now play in a focus mode that fills the screen, and the visual preview job checks them at phone, tablet and desktop sizes. Count is now `98/85/0/13/0`. See the Section 7 entry. |
+| 2026-12-25T13:14Z | `agent-academy-lift` | `ACADEMY-LIFT-MOVIE` | `[x]` | Added a playable rocket lift movie for `g1-wn-l1`, one of the alternatives to PR #73. No API redeploy needed. Merged after `ACADEMY-MOVIE-FOCUS`, so the count is `99/86/0/13/0`. See the Section 7 entry for paths and checks. |
 | 2026-12-25T12:40Z | `agent-academy-review` | `ACADEMY-REVIEW-NOTES` | `[x]` | Fixed the CodeRabbit notes and the four notes carried over from PR #63: movie load failures, sound after pause or mute, walkthrough Auto-Play and Read Aloud, one voice per page, keyboard focus, reduced motion and the Grade 5 ratio line. Count is now `97/84/0/13/0`. See the Section 7 entry. |
 | 2026-12-25T12:11Z | `agent-academy-review` | `PR-72` | `[x]` | PR #72 now targets `main` and carries everything from PR #63 (step-by-step concept walkthroughs for `g1-wn-l1`, `g2-bm-l1` and `g5-rv-l1`), so #63 is closed unmerged. PR #70 was already closed for the same reason. No checkbox count change (`96/83/0/13/0`). |
 | 2026-12-25T10:57Z | `agent-academy-review` | `MIKO-ASTRONAUT` | `[x]` | Redrew Miko as a faceless human astronaut and renamed her Miko the Star Explorer / Miko si Penjelajah Bintang in the movie, Planet Stories and docs. API redeploy needed for the story text. See the Section 7 entry. |
