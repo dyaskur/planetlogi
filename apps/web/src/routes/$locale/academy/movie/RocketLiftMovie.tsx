@@ -61,7 +61,7 @@ const CUES: MovieCue[] = [
   },
   {
     id: "need",
-    say: { en: "There are three spare ones, kept behind doors on different floors.", id: "Ada tiga baterai cadangan, disimpan di balik pintu di lantai berbeda." },
+    say: { en: "There are three spare ones, kept behind doors on different floors.", id: "Ada tiga baterai cadangan di balik pintu, di lantai berbeda." },
     min: 5.6,
     sfx: DOORS_AT.map((at, step) => ({ at, kind: "pop" as const, step: step * 2 })),
   },
