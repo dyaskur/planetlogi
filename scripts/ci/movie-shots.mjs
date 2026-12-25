@@ -76,8 +76,10 @@ function check(ok, message) {
 }
 
 const isOpen = (page) => page.evaluate(() => Boolean(document.querySelector("dialog:modal")));
-const waitOpen = (page, open) =>
-  page.waitForFunction((want) => Boolean(document.querySelector("dialog:modal")) === want, open, { timeout: 4_000 });
+const waitOpen = (page, open, step) =>
+  page
+    .waitForFunction((want) => Boolean(document.querySelector("dialog:modal")) === want, open, { timeout: 4_000 })
+    .catch(() => check(false, `the movie did not ${open ? "open" : "close"} after ${step}`));
 const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
 
 async function playToFirstChallenge(page, shotInfo, viewport) {
@@ -88,7 +90,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   const press = (target) => (viewport.touch ? target.tap() : target.click());
 
   await press(start);
-  await waitOpen(page, true);
+  await waitOpen(page, true, "Play");
   await page.getByText("Giliranmu!").first().waitFor({ state: "visible", timeout: 60_000 });
   await checkControls(page, shotInfo);
   const touch = await page.context().newCDPSession(page);
@@ -98,7 +100,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   const before = await scrollY(page);
   if (viewport.touch) await page.evaluate(() => window.history.back());
   else await page.keyboard.press("Escape");
-  await waitOpen(page, false);
+  await waitOpen(page, false, viewport.touch ? "the back button" : "Escape");
   const next = page.getByRole("button", { name: /Lanjutkan/ });
   await next.waitFor({ state: "visible", timeout: 4_000 });
   check(await next.evaluate((el) => el === document.activeElement), "the keyboard focus did not return to the movie");
@@ -115,12 +117,22 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
     await page
       .waitForFunction((from) => Math.abs(window.scrollY - from) > 30, before, { timeout: 2_000 })
       .catch(async () => check(false, `a swipe on the movie moved the page from ${before} to ${await scrollY(page)}`));
+    // The page glides on after a swipe, and a tap during that time only stops it.
+    await page.waitForFunction(
+      () => {
+        const last = window.lastScroll ?? { y: -1, still: 0 };
+        window.lastScroll = { y: window.scrollY, still: last.y === window.scrollY ? last.still + 1 : 0 };
+        return window.lastScroll.still >= 5;
+      },
+      null,
+      { polling: 50, timeout: 5_000 }
+    );
     check(!(await isOpen(page)), "a swipe on the movie opened it");
   }
 
   await next.scrollIntoViewIfNeeded();
   await press(next);
-  await waitOpen(page, true);
+  await waitOpen(page, true, "Continue");
   await page.getByText("Giliranmu!").first().waitFor({ state: "visible", timeout: 4_000 });
 }
 
