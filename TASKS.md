@@ -578,6 +578,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-25T12:11Z | `agent-academy-review` | `PR-72` | `[x]` | PR #72 now targets `main` and carries everything from PR #63 (step-by-step concept walkthroughs for `g1-wn-l1`, `g2-bm-l1` and `g5-rv-l1`), so #63 is closed unmerged. PR #70 was already closed for the same reason. No checkbox count change (`96/83/0/13/0`). |
 | 2026-12-25T10:57Z | `agent-academy-review` | `MIKO-ASTRONAUT` | `[x]` | Redrew Miko as a faceless human astronaut and renamed her Miko the Star Explorer / Miko si Penjelajah Bintang in the movie, Planet Stories and docs. API redeploy needed for the story text. See the Section 7 entry. |
 | 2026-12-25T10:48Z | `agent-academy-review` | `ACADEMY-MOVIE-FIX` | `[x]` | Fixed five review findings in the Academy story movies: iOS narration start, launch clock feedback, resuming a paused challenge, solar panel buttons, and screen reader subtitles. See the Section 7 entry for paths and checks. |
 | 2026-12-25T10:29Z | `agent-academy-movie` | `ACADEMY-MOVIE` | `[x]` | Added three playable story movies (tens and ones, clock, area and perimeter) and the Grade 2 `g2-tm-l1` lesson. No API contract changes. See the Section 7 entry for paths and checks. |
