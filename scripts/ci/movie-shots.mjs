@@ -155,7 +155,7 @@ async function checkControls(page, shotInfo) {
         html: el instanceof HTMLElement,
         rect: [r.x, r.y, r.width, r.height].map(Math.round),
         inside: r.left >= -1 && r.top >= -1 && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1,
-        reachable: Boolean(top && (el === top || el.contains(top) || top.contains(el))),
+        reachable: Boolean(top && el.contains(top)),
       };
     });
     const box = (el) => {
@@ -178,6 +178,9 @@ async function checkControls(page, shotInfo) {
   check(report.dialog.join() === [0, 0, width, height].join(), `the movie covers ${report.dialog} of ${width}x${height}`);
   check(report.stage[3] >= height * 0.4, `the stage is only ${report.stage[3]} px tall`);
   check(report.lineFits && !report.scrolls, "the subtitle or the buttons do not fit");
+  for (const name of ["Jeda", "Pindah ke bagian lain", "Matikan suara", "Tutup film"]) {
+    check(report.targets.some((target) => target.name === name), `"${name}" is hidden`);
+  }
   for (const { name, html, rect, inside, reachable } of report.targets) {
     // A drawing may reach past the edge of the stage, but buttons may not.
     check(reachable && (inside || !html), `"${name}" is not in view at ${rect}`);
@@ -216,7 +219,9 @@ async function chooseStart(page, shotInfo, press) {
       .waitForFunction((want) => document.querySelector('dialog [role="status"]')?.textContent === want, `Lantai ${value}`, { timeout: 6_000 })
       .catch(() => check(false, `the lift did not reach floor ${value}`));
   // The first ride may be under way already.
-  while (!(await page.locator('dialog [role="status"]').first().textContent()).endsWith(" 7")) {
+  const shown = () => page.locator('dialog [role="status"]').first().textContent({ timeout: 4_000 });
+  for (let tries = 0; !(await shown()).endsWith(" 7"); tries += 1) {
+    check(tries < 20, `the first ride stopped at ${await shown()}`);
     await press(button("Naik"));
     await page.waitForTimeout(150);
   }
@@ -246,7 +251,7 @@ async function dragRocks(page, touch) {
   const y = area.y + area.height * 0.2;
   const release = await swipe(touch, [[area.x + 12, y], [area.x + area.width - 12, y]]);
   await release();
-  const count = await page.locator('dialog [role="status"]').first().textContent({ timeout: 2_000 }).catch(() => "solved");
+  const count = await page.locator('dialog [role="status"]').first().textContent({ timeout: 2_000 });
   check(count !== "0/10", "a swipe over the rocks picked none");
 }
 

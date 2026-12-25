@@ -82,6 +82,20 @@ describe("focus mode", () => {
     expect(window.history.state?.movieFocus).toBeUndefined();
   });
 
+  it("closes with one press of the back button after the forward button was used", async () => {
+    movie = await startMovie("g1-wn-l2", "id");
+    window.history.back();
+    await settle();
+    window.history.forward();
+    await settle();
+    expect(window.history.state?.movieFocus).toBe(true);
+    await act(async () => goOn()!.click());
+    window.history.back();
+    await settle();
+    expect(dialog().open).toBe(false);
+    expect(window.history.state?.movieFocus).toBeUndefined();
+  });
+
   it("goes to the exercises after it closes", async () => {
     const onFinish = vi.fn(() => expect(dialog().open).toBe(false));
     movie = await startMovie("g1-wn-l2", "id", onFinish);

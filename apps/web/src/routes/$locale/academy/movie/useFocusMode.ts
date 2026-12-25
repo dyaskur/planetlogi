@@ -58,8 +58,8 @@ export function useFocusMode(onLeave: () => void) {
     playRef.current?.focus({ preventScroll: true });
 
     // The phone's back button closes the movie, not the lesson. This goes around the router's own copy of
-    // pushState, because the page stays the same.
-    History.prototype.pushState.call(window.history, { ...window.history.state, [MARK]: true }, "");
+    // pushState, because the page stays the same. The forward button may have led back to an older mark, which will do.
+    if (!onMark()) History.prototype.pushState.call(window.history, { ...window.history.state, [MARK]: true }, "");
     const onPop = () => {
       if (!onMark()) leave();
     };

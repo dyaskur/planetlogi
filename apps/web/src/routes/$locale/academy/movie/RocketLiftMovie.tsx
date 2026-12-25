@@ -904,6 +904,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {current === "choose" && riding ? (
         <g transform={`translate(${boardX} ${boardY + 43 * boardScale + 78})`}>
           <SceneButton label={t("movie.lift.changeStart")} onPress={chooseAgain}>
+            {/* Big enough for a finger on a phone held sideways, where the stage is small */}
+            <rect x="-66" y="-36" width="132" height="72" fill="transparent" />
             <rect x="-62" y="-28" width="124" height="56" rx="18" fill="#312E81" stroke="#A5B4FC" strokeWidth="2.5" />
             <path d="M-43 -6 A10 10 0 1 1 -46 4 M-45 -14 V-5 H-36" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
             <text x="15" y="6.5" textAnchor="middle" fontSize="18" fontWeight="800" fill="#FFFFFF">
