@@ -44,7 +44,7 @@ function planetsFor(locale: "en" | "id", overrides: Partial<PlanetWorld["chapter
     {
       code: "terra_pebble-ch0",
       index: 0,
-      title: id ? "Bab Pembuka — Miko si Rubah Bintang" : "Opening Chapter — Miko the Star Fox",
+      title: id ? "Bab Pembuka — Miko si Penjelajah Bintang" : "Opening Chapter — Miko the Star Explorer",
       unlockCostAc: 0,
       unlocked: true,
       lastPageRead: 1,
@@ -78,7 +78,7 @@ function viewerFor(locale: "en" | "id", chapterCode: string, lastPageRead = 1): 
     planetCode: "terra_pebble",
     planetName: id ? "Planet Kerikil" : "Terra Pebble",
     chapterCode,
-    title: id ? "Bab Pembuka — Miko si Rubah Bintang" : "Opening Chapter — Miko the Star Fox",
+    title: id ? "Bab Pembuka — Miko si Penjelajah Bintang" : "Opening Chapter — Miko the Star Explorer",
     accentColor: "#10B981",
     lastPageRead,
     pages: Array.from({ length: 20 }, (_, index) => ({

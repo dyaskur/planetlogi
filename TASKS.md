@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 35 | 30 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **95** | **82** | **0** | **13** | **0** | **82/95 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 36 | 31 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **96** | **83** | **0** | **13** | **0** | **83/96 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,9 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **MIKO-ASTRONAUT** `[FE/CONTENT]` Miko is now a faceless human astronaut, Miko the Star Explorer *(Owner: agent-academy-review | Done: 2026-12-25T10:57Z)*
+  - **Handoff**: Redrew `movie/Miko.tsx`: a closed helmet whose visor light shows idle, talking, puzzled and wow, and stays still with reduced motion. Renamed "Miko the Star Fox" / "Miko si Rubah Bintang" to "Miko the Star Explorer" / "Miko si Penjelajah Bintang" in the star rock movie, the Planet Stories catalog and its embedded API copy, and docs/02; one sentence about her tail is now about her boots. No migrations or reseed: the API must be redeployed for the Planet Stories text. Web typecheck, lint, 104 tests, build, PWA check, i18n parity and the stories Go tests passed. Scenes were checked as rendered pictures, not in a browser.
+
 - [x] **ACADEMY-MOVIE-FIX** `[FE]` Review fixes for the Academy story movies *(Owner: agent-academy-review | Done: 2026-12-25T10:48Z)*
   - **Handoff**: In `apps/web/src/routes/$locale/academy/movie/`: narration now starts inside the tap, as iOS requires, and a dropped line no longer holds the movie back; the launch clock tells "too far" and "not moved" from "backwards"; working on a challenge resumes a paused movie; the solar panel has size and check buttons (scenes can portal buttons into `MovieSceneProps.controls`); screen readers get subtitles and hints from a live region. No API, env or migration changes. Web typecheck, lint, 102 tests, build, PWA check, i18n parity, and academy/mathengine Go tests passed. Not checked: a real browser at the three viewports, audio, and a real iPad or iPhone.
 
@@ -575,6 +578,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-25T10:57Z | `agent-academy-review` | `MIKO-ASTRONAUT` | `[x]` | Redrew Miko as a faceless human astronaut and renamed her Miko the Star Explorer / Miko si Penjelajah Bintang in the movie, Planet Stories and docs. API redeploy needed for the story text. See the Section 7 entry. |
 | 2026-12-25T10:48Z | `agent-academy-review` | `ACADEMY-MOVIE-FIX` | `[x]` | Fixed five review findings in the Academy story movies: iOS narration start, launch clock feedback, resuming a paused challenge, solar panel buttons, and screen reader subtitles. See the Section 7 entry for paths and checks. |
 | 2026-12-25T10:29Z | `agent-academy-movie` | `ACADEMY-MOVIE` | `[x]` | Added three playable story movies (tens and ones, clock, area and perimeter) and the Grade 2 `g2-tm-l1` lesson. No API contract changes. See the Section 7 entry for paths and checks. |
 | 2026-12-24T11:55Z | `agent-docs-sync` | `DOCS-SYNC` | `[x]` | Synced documentation through `main` (`37081ab`, PRs #47–#51): updated `docs/08` (Go 1.27+, PG 19 vs 16 parity note, `goose.WithAllowMissing()`, 12 migrations incl. `202612240101`, all 4 GitHub Actions workflows), updated `docs/10` (deployment workflow status & CI/CD gate), and backfilled PR #47/#49/#50/#51 handoff rows in `TASKS.md` (no checkbox count change: `93/80/0/13/0`). |

@@ -170,7 +170,7 @@ Structured video-and-guided-practice curriculum designed for first-time concept 
   1. **Story Launch (*Fun with Math*)**: Short animated/embedded story video introducing the math concept in a real-world or cosmic setting.
   2. **Watch & Learn**: Concise instructional concept video(s) with bilingual subtitles/audio track.
      - Lessons without a concept video show an interactive walkthrough or a playable story movie instead. A real lesson video takes priority once one exists.
-     - Story movies (`g1-wn-l2`, `g2-tm-l1`, `g3-ap-l1`) cover stages 1 and 2 together. Miko the Star Fox tells the story, and the movie waits at three challenges until the learner solves them. Challenge answers are practice only and award nothing.
+     - Story movies (`g1-wn-l2`, `g2-tm-l1`, `g3-ap-l1`) cover stages 1 and 2 together. Miko the Star Explorer tells the story, and the movie waits at three challenges until the learner solves them. Challenge answers are practice only and award nothing.
   3. **Do & Learn**: Interactive 4–6 question guided drill using the Space Academy Question Player (`Save`, `Check Answer` → `Try Again` on wrong answer to encourage mastery) awarding **Star Scrolls**.
   4. **Mission Self-Check**: Interactive learning-objective checklist (e.g., *"Count on to 10"*, *"Write numbers 0–10 in numerals and words"*) with a direct button to jump into **Galaxy Training** for extra practice.
 
@@ -187,7 +187,7 @@ Structured video-and-guided-practice curriculum designed for first-time concept 
   - Grade 6: *Planet Solaris*
 - Each world contains an opening and two follow-up chapters, each with 20 authored pages in English and Indonesian. Switching languages keeps the same chapter access and page bookmark for that student.
 - **Horizontal Chapter Timeline**:
-  - **Opening Chapter** (e.g., *Miko the Star Fox*) is **unlocked free by default** for every planet.
+  - **Opening Chapter** (e.g., *Miko the Star Explorer*) is **unlocked free by default** for every planet.
   - Subsequent story arcs (**Prologue / Chapter 1 / Chapter 2 / ...**) unlock for **20 Astro Coins (AC)** each.
 - **Illustrated Digital Storybook Reader (within `/stories`)**:
   - ~20-page illustrated picture book with arrow/keyboard page navigation, bottom page-thumbnail strip, bilingual text overlays driven by the active `en`/`id` app locale, and optional TTS narration.

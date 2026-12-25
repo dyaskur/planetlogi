@@ -18,7 +18,7 @@ const FILL_STEP = 0.75;
 const LIFTOFF = 3.4;
 
 const CUES: MovieCue[] = [
-  { id: "hello", say: { en: "Hi! I'm Miko, the star fox!", id: "Halo! Aku Miko, si rubah bintang!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "hello", say: { en: "Hi! I'm Miko, the star explorer!", id: "Halo! Aku Miko, si penjelajah bintang!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   {
     id: "rain",
     say: { en: "Whoa, look up! It's raining star rocks!", id: "Wah, lihat ke atas! Hujan batu bintang!" },

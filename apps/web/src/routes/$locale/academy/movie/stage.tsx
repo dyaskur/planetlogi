@@ -167,7 +167,7 @@ export function MikoActor({
   const step = enter < 1 && !calm ? Math.abs(Math.sin(enter * Math.PI * 3)) * 20 : 0;
   return (
     <g transform={`translate(${X(MIKO_X) - (1 - enter) * 190} ${GROUND + 10 - jump - step})`}>
-      <Miko pose={waving ? { ...pose, right: 145 + Math.sin(wall * 9) * 22 } : pose} wall={wall} talking={talking} />
+      <Miko pose={waving ? { ...pose, right: 145 + Math.sin(wall * 9) * 22 } : pose} wall={wall} talking={talking} calm={calm} />
       {children}
     </g>
   );
