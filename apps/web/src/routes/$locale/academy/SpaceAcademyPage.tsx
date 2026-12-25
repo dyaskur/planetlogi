@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,9 @@ import { QuestionPlayer } from "../../../components/question-player/QuestionPlay
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
+import { isMovieLesson } from "./movie/lessonMovies";
+
+const LessonMoviePlayer = lazy(() => import("./movie/LessonMoviePlayer"));
 
 type LessonMutationVars = {
   sessionKey: string;
@@ -90,6 +93,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const [qIdx, setQIdx] = useState(1);
   const [actionError, setActionError] = useState<string | null>(null);
   const sessionKey = user?.id ?? "guest";
+  const practiceRef = useRef<HTMLDivElement>(null);
 
   const topicsQuery = useQuery({
     queryKey: ["academy-topics", sessionKey, grade, locale],
@@ -182,6 +186,10 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   if (activeLessonCode && lessonQuery.data) {
     const lesson = lessonQuery.data;
     const activeQ = lesson.doAndLearn[qIdx - 1] ?? lesson.doAndLearn[0]!;
+    // A real video, once a lesson has one, takes priority over the playable movie.
+    const hasVideo =
+      lesson.storyYoutubeId || lesson.storyVideoUrl || lesson.conceptYoutubeId || lesson.conceptVideoUrl;
+    const movie = !hasVideo && isMovieLesson(lesson.code) ? lesson.code : null;
 
     return (
       <div className="space-y-5">
@@ -203,46 +211,65 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
 
         {/* Stage 1 & 2: Story Launch & Watch & Learn Videos */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <GalaxyCard className="space-y-2.5">
-            <p className="text-xs font-bold uppercase text-amber-300">
-              {t("academy:stages.storyLaunch")}
-            </p>
-            <LessonVideo
-              title={lesson.storyVideoTitle}
-              youtubeId={lesson.storyYoutubeId}
-              url={lesson.storyVideoUrl}
-              captionsUrl={lesson.storyCaptionsUrl}
-              locale={locale}
-              placeholder={t("academy:videoPlaceholder")}
-            />
-          </GalaxyCard>
-
-          <GalaxyCard className="space-y-2.5">
-            <p className="text-xs font-bold uppercase text-cyan-300">
-              {t("academy:stages.watchLearn")}
-            </p>
-            {!lesson.conceptYoutubeId && !lesson.conceptVideoUrl && CONCEPT_WALKTHROUGHS[lesson.code] ? (
-              <ConceptWalkthroughPlayer
-                key={lesson.code}
-                walkthrough={CONCEPT_WALKTHROUGHS[lesson.code]!}
+        {movie ? (
+          <div className="space-y-2.5">
+            <h2 className="text-lg font-extrabold text-white">{t("academy:stages.watchPlay")}</h2>
+            <Suspense fallback={<GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>}>
+              <LessonMoviePlayer
+                key={`${lesson.code}-${locale}`}
+                lessonCode={movie}
                 locale={locale}
-                title={lesson.conceptVideoTitle}
+                title={lesson.storyVideoTitle}
+                onFinish={() => {
+                  if (document.fullscreenElement) void document.exitFullscreen();
+                  practiceRef.current?.scrollIntoView({ behavior: "smooth" });
+                }}
               />
-            ) : (
+            </Suspense>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <GalaxyCard className="space-y-2.5">
+              <p className="text-xs font-bold uppercase text-amber-300">
+                {t("academy:stages.storyLaunch")}
+              </p>
               <LessonVideo
-                title={lesson.conceptVideoTitle}
-                youtubeId={lesson.conceptYoutubeId}
-                url={lesson.conceptVideoUrl}
-                captionsUrl={lesson.conceptCaptionsUrl}
+                title={lesson.storyVideoTitle}
+                youtubeId={lesson.storyYoutubeId}
+                url={lesson.storyVideoUrl}
+                captionsUrl={lesson.storyCaptionsUrl}
                 locale={locale}
                 placeholder={t("academy:videoPlaceholder")}
               />
-            )}
-          </GalaxyCard>
-        </div>
+            </GalaxyCard>
+
+            <GalaxyCard className="space-y-2.5">
+              <p className="text-xs font-bold uppercase text-cyan-300">
+                {t("academy:stages.watchLearn")}
+              </p>
+              {!lesson.conceptYoutubeId && !lesson.conceptVideoUrl && CONCEPT_WALKTHROUGHS[lesson.code] ? (
+                <ConceptWalkthroughPlayer
+                  key={lesson.code}
+                  walkthrough={CONCEPT_WALKTHROUGHS[lesson.code]!}
+                  locale={locale}
+                  title={lesson.conceptVideoTitle}
+                />
+              ) : (
+                <LessonVideo
+                  title={lesson.conceptVideoTitle}
+                  youtubeId={lesson.conceptYoutubeId}
+                  url={lesson.conceptVideoUrl}
+                  captionsUrl={lesson.conceptCaptionsUrl}
+                  locale={locale}
+                  placeholder={t("academy:videoPlaceholder")}
+                />
+              )}
+            </GalaxyCard>
+          </div>
+        )}
 
         {/* Stage 3: Do & Learn Guided Drills (with Save & Try Again!) */}
+        <div ref={practiceRef} className="scroll-mt-24" />
         <GalaxyCard className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-white">{t("academy:stages.doLearn")}</h2>

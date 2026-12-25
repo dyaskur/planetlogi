@@ -1,0 +1,439 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
+import { Maximize, Pause, Play, RotateCcw, Star, Volume2, VolumeX } from "lucide-react";
+import type { Locale } from "@planetlogi/i18n";
+import { pickText } from "../conceptWalkthroughs";
+import { MovieAudio } from "./movieAudio";
+import {
+  advance,
+  buildTimeline,
+  clamp01,
+  cueIndexAt,
+  readingSeconds,
+  seekLimit,
+  type MovieCue,
+  type SfxKind,
+} from "./timeline";
+
+export type MovieView = { x: number; y: number; w: number; h: number };
+
+export type MovieSceneProps = {
+  /** Seconds since a cue started. Negative before it starts. */
+  at: (cueId: string) => number;
+  /** Runs while the movie plays, also during challenges. Drives idle motion. */
+  wall: number;
+  view: MovieView;
+  calm: boolean;
+  talking: boolean;
+  /** Id of the challenge the learner is on, if any. */
+  turn: string | null;
+  /** How many times each challenge has started, so a replay starts clean. */
+  runs: Readonly<Record<string, number>>;
+  solve: () => void;
+  sfx: (kind: SfxKind, step?: number) => void;
+  /** Miko says something outside the script, for example a hint. */
+  react: (text: string) => void;
+  /** Speaks a short count without changing the subtitle. */
+  speak: (text: string) => void;
+};
+
+export type LessonMovie = {
+  cues: MovieCue[];
+  Scene: ComponentType<MovieSceneProps>;
+  /** Frame shown behind the start button. */
+  poster: { cue: string; at: number };
+  recordings?: Partial<Record<Locale, Record<string, string>>>;
+};
+
+const STAGE_HEIGHT = 440;
+const STAGE_WIDTH = 400;
+
+type Engine = {
+  t: number;
+  wall: number;
+  playing: boolean;
+  started: boolean;
+  cueIdx: number;
+  /** Wall time at which to (re)start the current cue's narration, after a seek. */
+  enterAt: number | null;
+  solved: Set<string>;
+  unlocked: Set<string>;
+  runs: Record<string, number>;
+  reaction: string | null;
+  reactionUntil: number;
+};
+
+const newEngine = (): Engine => ({
+  t: 0,
+  wall: 0,
+  playing: false,
+  started: false,
+  cueIdx: -1,
+  enterAt: null,
+  solved: new Set(),
+  unlocked: new Set(),
+  runs: {},
+  reaction: null,
+  reactionUntil: 0,
+});
+
+export function MoviePlayer({
+  movie,
+  locale,
+  title,
+  onFinish,
+}: {
+  movie: LessonMovie;
+  locale: Locale;
+  title: string;
+  /** Takes the learner on to the exercises. */
+  onFinish?: () => void;
+}) {
+  const { t } = useTranslation("academy");
+  const timeline = useMemo(() => buildTimeline(movie.cues, locale), [movie, locale]);
+  const [audio] = useState(() => new MovieAudio(movie.recordings?.[locale]));
+  const engine = useRef<Engine | null>(null);
+  const [frame, setFrame] = useState(() => ({ ...newEngine(), speaking: false }));
+  const [muted, setMuted] = useState(false);
+  const [calm] = useState(
+    () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  );
+  const shellRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [aspect, setAspect] = useState(STAGE_WIDTH / STAGE_HEIGHT);
+
+  const update = useCallback(
+    (change?: (e: Engine) => void) => {
+      const e = (engine.current ??= newEngine());
+      change?.(e);
+      setFrame({ ...e, runs: { ...e.runs }, unlocked: new Set(e.unlocked), speaking: audio.speaking });
+      return e;
+    },
+    [audio]
+  );
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry?.contentRect;
+      if (box && box.width > 0 && box.height > 0) setAspect(box.width / box.height);
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => () => audio.dispose(), [audio]);
+
+  const pause = useCallback(() => {
+    audio.hush();
+    audio.stopMusic();
+    update((e) => {
+      e.playing = false;
+    });
+  }, [audio, update]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [pause]);
+
+  // The movie clock. Runs once per screen refresh while playing.
+  useEffect(() => {
+    if (!frame.playing) return;
+    let raf = 0;
+    let last: number | null = null;
+
+    const enter = (e: Engine, idx: number) => {
+      const cue = timeline.cues[idx]!;
+      e.cueIdx = idx;
+      e.reaction = null;
+      if (cue.turn) {
+        e.solved.delete(cue.id);
+        e.runs[cue.id] = (e.runs[cue.id] ?? 0) + 1;
+      }
+      if (cue.words) audio.hush();
+      else audio.say(pickText(cue.say, locale), locale);
+    };
+
+    const tick = (now: number) => {
+      const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const e = update((s) => {
+        s.wall += dt;
+        if (s.enterAt !== null) {
+          if (s.wall < s.enterAt) return;
+          s.enterAt = null;
+          enter(s, cueIndexAt(timeline, s.t));
+        }
+        const before = s.t;
+        const cue = timeline.cues[cueIndexAt(timeline, before)]!;
+        const open = Boolean(cue.turn) && !s.solved.has(cue.id);
+        s.t = cue.turn && !open ? cue.end : advance(timeline, before, dt, open || audio.speaking);
+        const idx = cueIndexAt(timeline, s.t);
+        if (idx !== s.cueIdx) enter(s, idx);
+        const current = timeline.cues[idx]!;
+        const passed = (at: number) => current.start + at > before && current.start + at <= s.t;
+        current.sfx?.forEach((fx) => {
+          if (passed(fx.at)) audio.sfx(fx.kind, fx.step);
+        });
+        current.words?.forEach((word) => {
+          if (passed(word.at)) audio.say(pickText(word.say, locale), locale, false);
+        });
+        if (s.t >= timeline.duration && !audio.speaking) s.playing = false;
+      });
+      if (e.playing) raf = requestAnimationFrame(tick);
+      else audio.stopMusic();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [audio, frame.playing, locale, timeline, update]);
+
+  const play = () => {
+    audio.unlock();
+    audio.startMusic();
+    update((e) => {
+      if (e.t >= timeline.duration) e.t = 0;
+      e.started = true;
+      e.playing = true;
+      // Say the current line again, because pausing cut it off.
+      const cue = timeline.cues[cueIndexAt(timeline, e.t)]!;
+      if (e.cueIdx >= 0 && !(cue.turn && e.cueIdx === cueIndexAt(timeline, e.t))) e.cueIdx = -1;
+    });
+  };
+
+  const replay = () => {
+    update((e) => {
+      e.t = 0;
+      e.cueIdx = -1;
+    });
+    play();
+  };
+
+  const seek = (to: number) => {
+    audio.hush();
+    update((e) => {
+      e.t = Math.min(to, seekLimit(timeline, e.unlocked));
+      e.reaction = null;
+      e.cueIdx = cueIndexAt(timeline, e.t);
+      e.enterAt = e.wall + 0.25;
+    });
+  };
+
+  const toggleMuted = () => {
+    const next = !muted;
+    setMuted(next);
+    audio.setMuted(next);
+    if (!next && frame.playing) audio.startMusic();
+  };
+
+  const react = (text: string) => {
+    audio.say(text, locale);
+    update((e) => {
+      e.reaction = text;
+      e.reactionUntil = e.wall + readingSeconds(text) + 0.6;
+    });
+  };
+
+  const showT = frame.started
+    ? frame.t
+    : (timeline.cues.find((c) => c.id === movie.poster.cue)?.start ?? 0) + movie.poster.at;
+  const cueIdx = cueIndexAt(timeline, showT);
+  const cue = timeline.cues[cueIdx]!;
+  const turn = frame.started && cue.turn && !frame.solved.has(cue.id) ? cue.id : null;
+  const ended = frame.started && !frame.playing && frame.t >= timeline.duration;
+  const reaction = frame.reaction && frame.wall < frame.reactionUntil ? frame.reaction : null;
+  const line = reaction ?? pickText(cue.say, locale);
+  const words = line.split(" ");
+  const local = showT - cue.start;
+  const shown = reaction ? words.length : Math.ceil(words.length * clamp01((local + 0.35) / (readingSeconds(line) - 0.7)));
+  const talking = frame.playing && (frame.speaking || Boolean(reaction) || (!turn && shown < words.length));
+
+  const w = Math.max(STAGE_WIDTH, STAGE_HEIGHT * aspect);
+  const h = Math.max(STAGE_HEIGHT, STAGE_WIDTH / aspect);
+  const view: MovieView = { x: STAGE_WIDTH / 2 - w / 2, y: STAGE_HEIGHT - h, w, h };
+  const starts = new Map(timeline.cues.map((c) => [c.id, c.start]));
+  const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
+  const { Scene } = movie;
+  const roundButton =
+    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white cursor-pointer focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
+
+  return (
+    <section
+      ref={shellRef}
+      aria-label={title}
+      className="mx-auto flex w-full flex-col overflow-hidden rounded-3xl sm:max-w-[calc((100dvh-17rem)*1.78)] [&:fullscreen]:max-w-none [&:fullscreen]:rounded-none border border-indigo-400/30 bg-[#0B1026] text-white select-none"
+    >
+      <div ref={stageRef} className="relative aspect-[10/11] min-h-0 w-full flex-1 overflow-hidden sm:aspect-[16/9] [:fullscreen>&]:aspect-auto">
+        <svg
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          className="absolute inset-0 h-full w-full"
+          // Swipes and drags must not scroll the page. Browsers ignore this on shapes inside the SVG.
+          style={{ touchAction: turn ? "none" : undefined }}
+          role="group"
+          aria-label={title}
+        >
+          <Scene
+            at={(id) => showT - (starts.get(id) ?? Infinity)}
+            wall={frame.wall}
+            view={view}
+            calm={calm}
+            talking={talking}
+            turn={turn}
+            runs={frame.runs}
+            solve={() =>
+              update((e) => {
+                e.solved.add(cue.id);
+                e.unlocked.add(cue.id);
+                e.reaction = null;
+              })
+            }
+            sfx={(kind, step) => audio.sfx(kind, step)}
+            react={react}
+            speak={(text) => audio.say(text, locale)}
+          />
+        </svg>
+
+        {turn ? (
+          <p className="pointer-events-none absolute left-3 top-3 whitespace-nowrap rounded-full bg-[#FBBF24] px-4 py-1.5 text-sm font-extrabold text-[#111827] shadow-lg motion-safe:animate-bounce">
+            {t("movie.yourTurn")}
+          </p>
+        ) : null}
+
+        {!frame.started ? (
+          <button
+            type="button"
+            onClick={play}
+            className="absolute inset-0 flex w-full cursor-pointer flex-col items-center justify-center gap-4 bg-[#0B1026]/45 p-6 text-center"
+          >
+            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#FBBF24] text-[#111827] shadow-2xl motion-safe:animate-pulse">
+              <Play className="ml-1.5 h-12 w-12 fill-current" aria-hidden="true" />
+            </span>
+            <span className="text-2xl font-extrabold text-balance drop-shadow-lg">{title}</span>
+            <span className="rounded-full bg-[#0B1026]/75 px-4 py-1.5 text-sm font-bold">
+              {t("movie.about", { count: timeline.cues.filter((c) => c.turn).length })}
+            </span>
+          </button>
+        ) : null}
+
+        {ended ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-end gap-3 bg-gradient-to-t from-[#0B1026]/90 to-transparent p-6">
+            {onFinish ? (
+              <button
+                type="button"
+                onClick={onFinish}
+                className="min-h-14 w-full max-w-xs cursor-pointer rounded-2xl bg-[#FBBF24] px-6 text-lg font-extrabold text-[#111827]"
+              >
+                {t("movie.practice")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={replay}
+              className="inline-flex min-h-12 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-white/60 bg-[#0B1026]/70 px-6 font-extrabold"
+            >
+              <RotateCcw className="h-5 w-5" aria-hidden="true" />
+              {t("movie.replay")}
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <p
+        className="flex min-h-[5.25rem] items-center justify-center px-4 py-2 text-center text-lg font-extrabold leading-snug text-balance sm:text-xl"
+        aria-live="polite"
+        aria-label={frame.started ? line : title}
+      >
+        <span aria-hidden="true">
+          {frame.started
+            ? words.map((word, i) => (
+                <span
+                  key={`${cue.id}-${i}`}
+                  className={`transition-colors duration-200 ${i < shown ? "text-white" : "text-white/30"} ${reaction ? "text-[#FBBF24]" : ""}`}
+                >
+                  {word}{" "}
+                </span>
+              ))
+            : t("movie.start")}
+        </span>
+      </p>
+
+      <div className="flex items-center gap-2 px-3 pb-3">
+        <button
+          type="button"
+          onClick={ended ? replay : frame.playing ? pause : play}
+          aria-label={ended ? t("movie.replay") : frame.playing ? t("movie.pause") : t("movie.play")}
+          className={`${roundButton} bg-[#6366F1] hover:bg-[#818CF8]`}
+        >
+          {ended ? (
+            <RotateCcw className="h-6 w-6" aria-hidden="true" />
+          ) : frame.playing ? (
+            <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
+          ) : (
+            <Play className="ml-0.5 h-6 w-6 fill-current" aria-hidden="true" />
+          )}
+        </button>
+
+        <div className="relative h-12 min-w-0 flex-1">
+          <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-white/20">
+            <div
+              className="h-full rounded-full bg-[#22D3EE]"
+              style={{ width: `${(frame.t / timeline.duration) * 100}%` }}
+            />
+          </div>
+          {timeline.cues.map((c) =>
+            c.turn ? (
+              <span
+                key={c.id}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${(c.start / timeline.duration) * 100}%` }}
+              >
+                <Star
+                  className={`h-6 w-6 stroke-[#0B1026] stroke-2 ${frame.unlocked.has(c.id) ? "fill-[#FBBF24]" : "fill-slate-400"}`}
+                  aria-hidden="true"
+                />
+              </span>
+            ) : null
+          )}
+          <input
+            type="range"
+            min={0}
+            max={timeline.duration}
+            step={0.1}
+            value={frame.t}
+            disabled={!frame.started}
+            onChange={(e) => seek(Number(e.target.value))}
+            aria-label={t("movie.seek")}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={toggleMuted}
+          aria-pressed={muted}
+          aria-label={muted ? t("movie.unmute") : t("movie.mute")}
+          className={`${roundButton} hover:bg-white/10`}
+        >
+          {muted ? <VolumeX className="h-6 w-6" aria-hidden="true" /> : <Volume2 className="h-6 w-6" aria-hidden="true" />}
+        </button>
+        {canFullscreen ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void shellRef.current?.requestFullscreen().catch(() => {});
+            }}
+            aria-label={t("movie.fullscreen")}
+            className={`${roundButton} hover:bg-white/10`}
+          >
+            <Maximize className="h-6 w-6" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
