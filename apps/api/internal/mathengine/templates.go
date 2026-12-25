@@ -3,6 +3,7 @@ package mathengine
 import (
 	"fmt"
 	"math/rand"
+	"sync"
 )
 
 type TemplateMeta struct {
@@ -10,13 +11,23 @@ type TemplateMeta struct {
 	Grade          int
 	SkillCode      string
 	SkillName      LocaleText
+	TopicCode      string
+	TopicName      LocaleText
 	CurriculumCode string
+	Curricula      []string
+	Category       string
+	AgeBand        string
 	Difficulty     int
 	HeuristicCode  string
 	HeuristicName  LocaleText
 	InputType      InputType
 	Generate       func(rng *rand.Rand, locale string, seed int64) GeneratedProblem
 }
+
+var (
+	registryOnce sync.Once
+	registryAll  []TemplateMeta
+)
 
 var kidNames = []string{"Rina", "Budi", "Maya", "Lucas", "Siti", "Ethan", "Nadia", "Raka"}
 
@@ -34,13 +45,33 @@ func gcd(a, b int) int {
 	return a
 }
 
-// Registry returns all 60 deterministic procedural templates spanning Grades 1-6.
+// Registry returns all 180 deterministic procedural templates spanning Grades 1-6.
 func Registry() []TemplateMeta {
+	registryOnce.Do(func() {
+		raw := buildBaseTemplates()
+		raw = append(raw, extraTemplates()...)
+		raw = append(raw, grade1ExpandedTemplates()...)
+		raw = append(raw, grade2ExpandedTemplates()...)
+		raw = append(raw, grade3ExpandedTemplates()...)
+		raw = append(raw, grade4ExpandedTemplates()...)
+		raw = append(raw, grade5ExpandedTemplates()...)
+		raw = append(raw, grade6ExpandedTemplates()...)
+		registryAll = make([]TemplateMeta, len(raw))
+		for i, t := range raw {
+			registryAll[i] = enrichTemplateMeta(t)
+		}
+	})
+	out := make([]TemplateMeta, len(registryAll))
+	copy(out, registryAll)
+	return out
+}
+
+func buildBaseTemplates() []TemplateMeta {
 	base := []TemplateMeta{
 		// ==================== GRADE 1 ====================
 		{
 			Code: "g1_add_within_20", Grade: 1, SkillCode: "num-add-within-20",
-			SkillName: LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"},
+			SkillName:      LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 1, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				name := pickName(rng)
@@ -67,7 +98,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g1_sub_within_20", Grade: 1, SkillCode: "num-sub-within-20",
-			SkillName: LocaleText{EN: "Subtraction within 20", ID: "Pengurangan sampai 20"},
+			SkillName:      LocaleText{EN: "Subtraction within 20", ID: "Pengurangan sampai 20"},
 			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 1, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				name := pickName(rng)
@@ -88,7 +119,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g1_place_value_tens_ones", Grade: 1, SkillCode: "num-place-value-100",
-			SkillName: LocaleText{EN: "Place Value (Tens & Ones)", ID: "Nilai Tempat (Puluhan & Satuan)"},
+			SkillName:      LocaleText{EN: "Place Value (Tens & Ones)", ID: "Nilai Tempat (Puluhan & Satuan)"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 2, InputType: InputMultiNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				tens := 2 + rng.Intn(8)
@@ -102,7 +133,7 @@ func Registry() []TemplateMeta {
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G1-PV-%d", seed), TemplateCode: "g1_place_value_tens_ones", Seed: seed,
 						Grade: 1, SkillCode: "num-place-value-100",
-						SkillName: LocaleText{EN: "Place Value (Tens & Ones)", ID: "Nilai Tempat (Puluhan & Satuan)"}.For(locale),
+						SkillName:      LocaleText{EN: "Place Value (Tens & Ones)", ID: "Nilai Tempat (Puluhan & Satuan)"}.For(locale),
 						CurriculumCode: "SINGAPORE_MOE", Difficulty: 2, InputType: InputMultiNumeric, Locale: locale,
 						Stem: stem, TTSText: VerbalizeMath(stem, locale),
 						Hints: []string{LocaleText{EN: "The first digit shows tens; the second digit shows ones.", ID: "Angka pertama adalah puluhan; angka kedua adalah satuan."}.For(locale)},
@@ -123,7 +154,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g1_pattern_hots", Grade: 1, SkillCode: "hots-look-for-patterns-g1",
-			SkillName: LocaleText{EN: "Number Patterns", ID: "Pola Bilangan"},
+			SkillName:      LocaleText{EN: "Number Patterns", ID: "Pola Bilangan"},
 			CurriculumCode: "HOTS_WHEEL", Difficulty: 2, HeuristicCode: "LOOK_FOR_PATTERNS",
 			HeuristicName: LocaleText{EN: "Look for Patterns", ID: "Mencari Pola"}, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
@@ -148,7 +179,7 @@ func Registry() []TemplateMeta {
 		// ==================== GRADE 2 ====================
 		{
 			Code: "g2_add_within_1000", Grade: 2, SkillCode: "num-add-1000",
-			SkillName: LocaleText{EN: "Addition within 1,000", ID: "Penjumlahan sampai 1.000"},
+			SkillName:      LocaleText{EN: "Addition within 1,000", ID: "Penjumlahan sampai 1.000"},
 			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 125 + rng.Intn(400)
@@ -168,7 +199,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g2_mul_tables_2_5_10", Grade: 2, SkillCode: "num-mul-2-3-4-5-10",
-			SkillName: LocaleText{EN: "Multiplication Tables (2–5, 10)", ID: "Perkalian 2–5 & 10"},
+			SkillName:      LocaleText{EN: "Multiplication Tables (2–5, 10)", ID: "Perkalian 2–5 & 10"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				tables := []int{2, 3, 4, 5, 10}
@@ -189,7 +220,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g2_bar_model_compare", Grade: 2, SkillCode: "wp-bar-model-compare",
-			SkillName: LocaleText{EN: "Comparison Word Problems", ID: "Soal Cerita Perbandingan"},
+			SkillName:      LocaleText{EN: "Comparison Word Problems", ID: "Soal Cerita Perbandingan"},
 			CurriculumCode: "HOTS_WHEEL", Difficulty: 3, HeuristicCode: "DRAW_MODELS",
 			HeuristicName: LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"}, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
@@ -223,7 +254,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g2_unit_fraction_mcq", Grade: 2, SkillCode: "frac-intro-compare",
-			SkillName: LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"},
+			SkillName:      LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"},
 			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputMCQ,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				d1 := 2 + rng.Intn(3) // 2..4
@@ -238,7 +269,7 @@ func Registry() []TemplateMeta {
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G2-FRAC-%d", seed), TemplateCode: "g2_unit_fraction_mcq", Seed: seed,
 						Grade: 2, SkillCode: "frac-intro-compare",
-						SkillName: LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"}.For(locale),
+						SkillName:      LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"}.For(locale),
 						CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputMCQ, Locale: locale,
 						Stem: stem, TTSText: VerbalizeMath(stem, locale),
 						Hints: []string{LocaleText{EN: "When numerators are 1, the smaller denominator gives a larger piece.", ID: "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar."}.For(locale)},
@@ -262,7 +293,7 @@ func Registry() []TemplateMeta {
 		// ==================== GRADE 3 ====================
 		{
 			Code: "g3_mul_6_to_9", Grade: 3, SkillCode: "num-mul-6-7-8-9",
-			SkillName: LocaleText{EN: "Multiplication Tables (6–9)", ID: "Perkalian 6–9"},
+			SkillName:      LocaleText{EN: "Multiplication Tables (6–9)", ID: "Perkalian 6–9"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 6 + rng.Intn(4)
@@ -282,7 +313,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g3_div_with_remainder", Grade: 3, SkillCode: "num-div-remainder",
-			SkillName: LocaleText{EN: "Division with Remainders", ID: "Pembagian dengan Sisa"},
+			SkillName:      LocaleText{EN: "Division with Remainders", ID: "Pembagian dengan Sisa"},
 			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 3, InputType: InputMultiNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				divisor := 3 + rng.Intn(6)
@@ -297,7 +328,7 @@ func Registry() []TemplateMeta {
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G3-DIV-%d", seed), TemplateCode: "g3_div_with_remainder", Seed: seed,
 						Grade: 3, SkillCode: "num-div-remainder",
-						SkillName: LocaleText{EN: "Division with Remainders", ID: "Pembagian dengan Sisa"}.For(locale),
+						SkillName:      LocaleText{EN: "Division with Remainders", ID: "Pembagian dengan Sisa"}.For(locale),
 						CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 3, InputType: InputMultiNumeric, Locale: locale,
 						Stem: stem, TTSText: VerbalizeMath(stem, locale),
 						Hints: []string{LocaleText{EN: "Divide and note the remainder.", ID: "Bagi bilangan lalu catat sisanya."}.For(locale)},
@@ -318,7 +349,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g3_area_perimeter_rect", Grade: 3, SkillCode: "geo-area-perimeter-rect",
-			SkillName: LocaleText{EN: "Area & Perimeter of Rectangles", ID: "Luas & Keliling Persegi Panjang"},
+			SkillName:      LocaleText{EN: "Area & Perimeter of Rectangles", ID: "Luas & Keliling Persegi Panjang"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 3, InputType: InputMultiNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				l := 6 + rng.Intn(8)
@@ -334,7 +365,7 @@ func Registry() []TemplateMeta {
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G3-AP-%d", seed), TemplateCode: "g3_area_perimeter_rect", Seed: seed,
 						Grade: 3, SkillCode: "geo-area-perimeter-rect",
-						SkillName: LocaleText{EN: "Area & Perimeter of Rectangles", ID: "Luas & Keliling Persegi Panjang"}.For(locale),
+						SkillName:      LocaleText{EN: "Area & Perimeter of Rectangles", ID: "Luas & Keliling Persegi Panjang"}.For(locale),
 						CurriculumCode: "SINGAPORE_MOE", Difficulty: 3, InputType: InputMultiNumeric, Locale: locale,
 						Stem: stem, TTSText: VerbalizeMath(stem, locale),
 						Hints: []string{LocaleText{EN: "Area = length × width; Perimeter = 2 × (length + width).", ID: "Luas = panjang × lebar; Keliling = 2 × (panjang + lebar)."}.For(locale)},
@@ -357,7 +388,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g3_equiv_fraction", Grade: 3, SkillCode: "frac-add-like",
-			SkillName: LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan"},
+			SkillName:      LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan"},
 			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 3, InputType: InputFraction,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				den := 6 + rng.Intn(4) // 6..9
@@ -374,7 +405,7 @@ func Registry() []TemplateMeta {
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G3-FRAC-%d", seed), TemplateCode: "g3_equiv_fraction", Seed: seed,
 						Grade: 3, SkillCode: "frac-add-like",
-						SkillName: LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan"}.For(locale),
+						SkillName:      LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan"}.For(locale),
 						CurriculumCode: "CAMBRIDGE_0096", Difficulty: 3, InputType: InputFraction, Locale: locale,
 						Stem: stem, TTSText: VerbalizeMath(stem, locale),
 						Hints: []string{LocaleText{EN: "Add the numerators and keep the same denominator.", ID: "Jumlahkan pembilang dan pertahankan penyebut yang sama."}.For(locale)},
@@ -394,7 +425,7 @@ func Registry() []TemplateMeta {
 		// ==================== GRADE 4 ====================
 		{
 			Code: "g4_lcm_gcf", Grade: 4, SkillCode: "num-factors-multiples",
-			SkillName: LocaleText{EN: "Factors & Multiples (GCF/LCM)", ID: "Faktor & Kelipatan (FPB/KPK)"},
+			SkillName:      LocaleText{EN: "Factors & Multiples (GCF/LCM)", ID: "Faktor & Kelipatan (FPB/KPK)"},
 			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				pairs := [][2]int{{4, 6}, {6, 8}, {6, 9}, {8, 12}, {5, 8}, {4, 10}}
@@ -414,7 +445,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g4_decimal_add_sub", Grade: 4, SkillCode: "dec-add-sub",
-			SkillName: LocaleText{EN: "Adding Decimals", ID: "Penjumlahan Desimal"},
+			SkillName:      LocaleText{EN: "Adding Decimals", ID: "Penjumlahan Desimal"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				aInt := 15 + rng.Intn(40) // 1.5 .. 5.4
@@ -437,7 +468,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g4_fraction_of_set", Grade: 4, SkillCode: "frac-of-set",
-			SkillName: LocaleText{EN: "Fraction of a Set", ID: "Pecahan dari Sekumpulan Benda"},
+			SkillName:      LocaleText{EN: "Fraction of a Set", ID: "Pecahan dari Sekumpulan Benda"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				den := 3 + rng.Intn(4) // 3..6
@@ -462,7 +493,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g4_work_backwards_hots", Grade: 4, SkillCode: "hots-work-backwards",
-			SkillName: LocaleText{EN: "Working Backwards", ID: "Bekerja Mundur"},
+			SkillName:      LocaleText{EN: "Working Backwards", ID: "Bekerja Mundur"},
 			CurriculumCode: "HOTS_WHEEL", Difficulty: 4, HeuristicCode: "WORK_BACKWARDS",
 			HeuristicName: LocaleText{EN: "Work Backwards", ID: "Bekerja Mundur"}, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
@@ -490,7 +521,7 @@ func Registry() []TemplateMeta {
 		// ==================== GRADE 5 ====================
 		{
 			Code: "g5_percentage_discount", Grade: 5, SkillCode: "pct-discount",
-			SkillName: LocaleText{EN: "Percentage & Discounts", ID: "Persentase & Diskon"},
+			SkillName:      LocaleText{EN: "Percentage & Discounts", ID: "Persentase & Diskon"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				pcts := []int{10, 20, 25, 30}
@@ -515,7 +546,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g5_ratio_word_problem", Grade: 5, SkillCode: "ratio-two-quantities",
-			SkillName: LocaleText{EN: "Ratio Word Problems", ID: "Soal Cerita Perbandingan Rasio"},
+			SkillName:      LocaleText{EN: "Ratio Word Problems", ID: "Soal Cerita Perbandingan Rasio"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 4, HeuristicCode: "DRAW_MODELS",
 			HeuristicName: LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"}, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
@@ -542,7 +573,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g5_volume_cuboid", Grade: 5, SkillCode: "geo-volume-cuboid",
-			SkillName: LocaleText{EN: "Volume of Cuboids", ID: "Volume Balok"},
+			SkillName:      LocaleText{EN: "Volume of Cuboids", ID: "Volume Balok"},
 			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				l := 6 + rng.Intn(6)
@@ -563,7 +594,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g5_average_mean", Grade: 5, SkillCode: "data-average",
-			SkillName: LocaleText{EN: "Average (Mean)", ID: "Rata-rata (Mean)"},
+			SkillName:      LocaleText{EN: "Average (Mean)", ID: "Rata-rata (Mean)"},
 			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				avg := 14 + rng.Intn(12)
@@ -586,7 +617,7 @@ func Registry() []TemplateMeta {
 		// ==================== GRADE 6 ====================
 		{
 			Code: "g6_algebra_linear", Grade: 6, SkillCode: "alg-linear-eq",
-			SkillName: LocaleText{EN: "Solving Simple Algebra", ID: "Menyelesaikan Aljabar Dasar"},
+			SkillName:      LocaleText{EN: "Solving Simple Algebra", ID: "Menyelesaikan Aljabar Dasar"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 4, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				x := 4 + rng.Intn(12)
@@ -610,7 +641,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g6_speed_distance_time", Grade: 6, SkillCode: "rate-speed-dst",
-			SkillName: LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"},
+			SkillName:      LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 4, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				speed := (5 + rng.Intn(7)) * 10 // 50..110
@@ -630,7 +661,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g6_circle_circumference", Grade: 6, SkillCode: "geo-circles",
-			SkillName: LocaleText{EN: "Circumference of a Circle", ID: "Keliling Lingkaran"},
+			SkillName:      LocaleText{EN: "Circumference of a Circle", ID: "Keliling Lingkaran"},
 			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 4, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				k := 1 + rng.Intn(4)
@@ -650,7 +681,7 @@ func Registry() []TemplateMeta {
 		},
 		{
 			Code: "g6_supposition_hots", Grade: 6, SkillCode: "hots-make-supposition",
-			SkillName: LocaleText{EN: "Make Supposition (Chickens & Rabbits)", ID: "Membuat Pengandaian"},
+			SkillName:      LocaleText{EN: "Make Supposition (Chickens & Rabbits)", ID: "Membuat Pengandaian"},
 			CurriculumCode: "CHALLENGING_MATHS", Difficulty: 5, HeuristicCode: "MAKE_SUPPOSITION",
 			HeuristicName: LocaleText{EN: "Make Supposition", ID: "Membuat Pengandaian"}, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
@@ -675,7 +706,7 @@ func Registry() []TemplateMeta {
 			},
 		},
 	}
-	return append(base, extraTemplates()...)
+	return base
 }
 
 func buildSingleNumeric(

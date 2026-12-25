@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 37 | 32 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **97** | **84** | **0** | **13** | **0** | **84/97 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 38 | 33 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **98** | **85** | **0** | **13** | **0** | **85/98 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CATALOG-EXPANSION-G1-G6** `[ENGINE/BE/FE/CONTENT]` Expand G1–G6 skill catalog, Space Academy, AstroQuiz, SVG diagrams & onboarding tour *(Owner: agent-catalog-g1g6 | Done: 2026-12-25T18:07Z)*
+  - **Scope**: `apps/api/internal/mathengine/`, `apps/api/internal/modules/{training,dailyorbit,academy,astroquiz}/`, `content/{curricula,academy,quizzes}/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/{training,dashboard}.json`, `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/{training,report,academy,dashboard}/`.
+  - **Handoff**: Expanded `mathengine` from 60 to 180 deterministic bilingual procedural templates (30/grade G1–G6) with canonical Topic metadata (`topics.go`, `templates_g1.go`–`templates_g6.go`), yielding 36 topics and 167 unique skills synced to `content/curricula/g1-g6-curricula.json` (`v2.0.0`). Updated `training` (`SkillView.topicCode`/`topicName`, multi-curricula/HOTS metadata, Topic order sorting), `dailyorbit` (`t.Curricula` filter), and regenerated `openapi.json`/`schema.d.ts`. Expanded Space Academy to 30 topics / 36 lessons (`content/academy/g1-g6-lessons.json` `v2.0.0`, 12 interactive concept walkthroughs — 2/grade) and AstroQuiz to 36 papers (`content/quizzes/g1-g6-papers.json` `v2.0.0`, 16 diverse templates/paper). Added 8 SVG diagram types in `DiagramRenderer.tsx` (`object_count`, `clock`, `shape_figure`, `pictograph`, `bar_chart`, `angle_figure`, `circle_figure`, `pie_chart`), Topic sidebar + numbered skill rows in `TrainingPage.tsx`, topic-grouped Proficiency Report in `ReportPage.tsx`, and a 5-step bilingual `OnboardingTourModal.tsx` (auto-shown once for brand-new `STUDENT` accounts with `totalSp === 0 && currentStreak === 0`, persisted per account via `localStorage`, plus replay button). Verified: `go vet`, `go build`, `go test -race -count=1` (11 packages; PG-gated tests skip without `TEST_DATABASE_URL`), `pnpm i18n:check` (14 namespaces EN/ID), `pnpm typecheck` (9/9), `pnpm lint` (9/9), `pnpm test` (25 files, 158 tests), `pnpm build` (5/5 + prerendered EN/ID landing), `pnpm pwa:verify` (60/60), and brand hygiene checks. Not run: PostgreSQL integration tests (no `TEST_DATABASE_URL`), Playwright E2E/visual browser check. Existing `[!]` gates remain unchanged (`P4-CNT-01` still awaits 1,500+ curated static problems and human EN/ID QA sign-off).
+
 - [x] **ACADEMY-REVIEW-NOTES** `[FE]` CodeRabbit and carried-over review notes on PR #72 *(Owner: agent-academy-review | Done: 2026-12-25T12:40Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT`
   - **Scope**: `apps/web/src/routes/$locale/academy/`, `apps/web/src/components/speechTurn.ts`, `QuestionPlayer.tsx`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.

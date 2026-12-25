@@ -78,7 +78,10 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
   const endX = 384;
   const span = endX - startX;
   const xFor = (n: number) => startX + ((n - visual.min) / (visual.max - visual.min)) * span;
-  const targetValue = visual.start + 4;
+  const totalHops = visual.totalHops ?? 4;
+  const stepDelta = visual.stepDelta ?? 1;
+  const targetValue = visual.start + totalHops * stepDelta;
+  const hopLabel = stepDelta > 0 ? `+${stepDelta}` : `${stepDelta}`;
 
   return (
     <svg viewBox="0 0 420 128" className="w-full" role="img" aria-label={visual.equation}>
@@ -104,9 +107,9 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
         );
       })}
 
-      {[0, 1, 2, 3].map((hopIdx) => {
-        const from = visual.start + hopIdx;
-        const to = from + 1;
+      {Array.from({ length: totalHops }, (_, hopIdx) => {
+        const from = visual.start + hopIdx * stepDelta;
+        const to = from + stepDelta;
         const x1 = xFor(from);
         const x2 = xFor(to);
         const midX = (x1 + x2) / 2;
@@ -123,7 +126,7 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
             <path
               d={`M ${x1} 76 Q ${midX} 26 ${x2} 76`}
               fill="none"
-              stroke={hopIdx === 3 ? "#10B981" : "#6366F1"}
+              stroke={hopIdx === totalHops - 1 ? "#10B981" : "#6366F1"}
               strokeWidth="3"
               strokeDasharray="6 4"
             />
@@ -133,9 +136,9 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
               textAnchor="middle"
               fontSize="11"
               fontWeight="800"
-              fill={hopIdx === 3 ? "#047857" : "#4338CA"}
+              fill={hopIdx === totalHops - 1 ? "#047857" : "#4338CA"}
             >
-              +1
+              {hopLabel}
             </text>
           </g>
         );

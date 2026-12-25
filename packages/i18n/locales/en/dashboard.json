@@ -29,5 +29,25 @@
     "totalSp": "Total SP",
     "astroCoins": "Astro Coins",
     "cryoShields": "Cryo Shields"
+  },
+  "onboarding": {
+    "openBtn": "Guided Tour",
+    "stepCounter": "{{current}} / {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "finish": "Start Exploring",
+    "steps": {
+      "pillarsTitle": "Welcome to PlanetLogi!",
+      "pillarsDesc": "Explore four learning pillars from your dashboard: Star Challenges, Galaxy Training, Space Academy, and Cosmic Fun.",
+      "streakTitle": "Daily Orbit & Nova Pet Streak",
+      "streakDesc": "Answer 5 Daily Orbit questions correctly (06:00–22:00) to grow your Nova Pet and extend your Orbit Streak every day.",
+      "cryoTitle": "Cryo Shields Keep You Safe",
+      "cryoDesc": "You can hold up to 3 Cryo Shields. If you miss a day, one shield is used automatically at midnight to protect your streak.",
+      "trainingTitle": "Galaxy Training & 4 Math Tools",
+      "trainingDesc": "Practice topic-by-topic micro-skills across 6 curricula with on-screen Star Sketchpad, Equation Pad, Bar Model Builder, and Column Grid.",
+      "funTitle": "Space Academy, AstroQuiz & Cosmic Fun",
+      "funDesc": "Learn with interactive Space Academy walkthroughs, print A4 AstroQuiz papers, read Planet Stories, and play Brain Galaxy (25 min/day cap)."
+    }
   }
 }

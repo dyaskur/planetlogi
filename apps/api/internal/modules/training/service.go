@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"sync"
 	"time"
 
@@ -42,6 +43,8 @@ type SkillView struct {
 	Code             string          `json:"code"`
 	Name             string          `json:"name"`
 	Grade            int             `json:"grade"`
+	TopicCode        string          `json:"topicCode"`
+	TopicName        string          `json:"topicName"`
 	Curricula        []string        `json:"curricula"`
 	Category         string          `json:"category"`
 	Difficulty       int             `json:"difficulty"`
@@ -83,6 +86,8 @@ type PracticeSession struct {
 type skillCatalogEntry struct {
 	code           string
 	grade          int
+	topicCode      string
+	topicName      mathengine.LocaleText
 	curricula      []string
 	category       string
 	difficulty     int
@@ -91,6 +96,7 @@ type skillCatalogEntry struct {
 	nationalAvgPct int
 	templateCode   string
 	name           mathengine.LocaleText
+	order          int
 }
 
 type skillStat struct {
@@ -540,6 +546,8 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 		Code:             entry.code,
 		Name:             entry.name.For(locale),
 		Grade:            entry.grade,
+		TopicCode:        entry.topicCode,
+		TopicName:        entry.topicName.For(locale),
 		Curricula:        entry.curricula,
 		Category:         entry.category,
 		Difficulty:       entry.difficulty,
@@ -597,36 +605,85 @@ func buildDefaultCatalog() []skillCatalogEntry {
 		{code: "geo-circles", grade: 6, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, category: "CORE", difficulty: 4, nationalAvgPct: 63, templateCode: "g6_circle_circumference", name: mathengine.LocaleText{EN: "Circumference of Circles", ID: "Keliling Lingkaran"}},
 		{code: "hots-make-supposition", grade: 6, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "CHALLENGING", difficulty: 5, heuristicCode: "MAKE_SUPPOSITION", ageBand: "10-13", nationalAvgPct: 52, templateCode: "g6_supposition_hots", name: mathengine.LocaleText{EN: "Supposition Method", ID: "Metode Pengandaian"}},
 	}
+	templates := mathengine.Registry()
+	tmplByCode := make(map[string]mathengine.TemplateMeta, len(templates))
+	for _, tmpl := range templates {
+		tmplByCode[tmpl.Code] = tmpl
+	}
+	for i := range catalog {
+		if tmpl, ok := tmplByCode[catalog[i].templateCode]; ok {
+			catalog[i].topicCode = tmpl.TopicCode
+			catalog[i].topicName = tmpl.TopicName
+		}
+		catalog[i].order = i
+	}
 	knownSkills := make(map[string]bool)
 	for _, entry := range catalog {
 		knownSkills[entry.code] = true
 	}
-	for _, tmpl := range mathengine.Registry() {
+	for idx, tmpl := range templates {
 		if knownSkills[tmpl.SkillCode] {
 			continue
 		}
-		entry := skillCatalogEntry{
-			code: tmpl.SkillCode, grade: tmpl.Grade, curricula: []string{tmpl.CurriculumCode},
-			category: "CORE", difficulty: tmpl.Difficulty, templateCode: tmpl.Code,
-			name: tmpl.SkillName, heuristicCode: tmpl.HeuristicCode,
+		curricula := append([]string(nil), tmpl.Curricula...)
+		if len(curricula) == 0 && tmpl.CurriculumCode != "" {
+			curricula = []string{tmpl.CurriculumCode}
 		}
-		switch tmpl.CurriculumCode {
-		case "HOTS_WHEEL":
-			entry.category = "HOTS"
+		avgPct := 70
+		switch tmpl.Difficulty {
+		case 1:
+			avgPct = 82
+		case 2:
+			avgPct = 76
+		case 3:
+			avgPct = 70
+		case 4:
+			avgPct = 62
+		default:
+			avgPct = 55
+		}
+		entry := skillCatalogEntry{
+			code: tmpl.SkillCode, grade: tmpl.Grade,
+			topicCode: tmpl.TopicCode, topicName: tmpl.TopicName,
+			curricula: curricula, category: tmpl.Category,
+			difficulty: tmpl.Difficulty, templateCode: tmpl.Code,
+			nationalAvgPct: avgPct,
+			name:           tmpl.SkillName, heuristicCode: tmpl.HeuristicCode,
+			ageBand: tmpl.AgeBand, order: len(catalog) + idx,
+		}
+		if entry.category == "" {
+			entry.category = "CORE"
+			switch tmpl.CurriculumCode {
+			case "HOTS_WHEEL":
+				entry.category = "HOTS"
+			case "CHALLENGING_MATHS":
+				entry.category = "CHALLENGING"
+			case "EXPLORER_SERIES":
+				entry.category = "EXPLORER"
+			}
+		}
+		if entry.ageBand == "" && entry.category == "HOTS" {
 			entry.ageBand = "8-11"
 			if tmpl.Grade >= 5 {
 				entry.ageBand = "10-13"
 			} else if tmpl.Grade <= 2 {
 				entry.ageBand = "6-9"
 			}
-		case "CHALLENGING_MATHS":
-			entry.category = "CHALLENGING"
-		case "EXPLORER_SERIES":
-			entry.category = "EXPLORER"
 		}
 		catalog = append(catalog, entry)
 		knownSkills[entry.code] = true
 	}
+	sort.SliceStable(catalog, func(i, j int) bool {
+		if catalog[i].grade != catalog[j].grade {
+			return catalog[i].grade < catalog[j].grade
+		}
+		oi := mathengine.TopicOrder(catalog[i].topicCode)
+		oj := mathengine.TopicOrder(catalog[j].topicCode)
+		if oi != oj {
+			return oi < oj
+		}
+		return catalog[i].order < catalog[j].order
+	})
 	return catalog
 }
 

@@ -1,5 +1,15 @@
 import type { DiagramSpec } from "@planetlogi/api-client";
 
+const ICON_GLYPHS: Record<string, string> = {
+  star: "★",
+  planet: "🪐",
+  rocket: "🚀",
+  gem: "◆",
+  cube: "■",
+};
+
+const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
+
 export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   if (!diagram) return null;
 
@@ -48,7 +58,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       <div className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
         {bars.map((bar, i) => (
           <div key={i} className="flex items-center gap-2">
-            <span className="w-14 text-xs font-bold text-slate-700">{bar.label}</span>
+            <span className="w-16 text-xs font-bold text-slate-700">{bar.label}</span>
             <div
               className="flex h-8 items-center justify-center rounded-lg border-2 border-indigo-500 bg-indigo-100 text-xs font-extrabold text-indigo-900"
               style={{ width: `${Math.max(25, Math.round((bar.units / maxUnits) * 100))}%` }}
@@ -65,7 +75,11 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const num = Math.max(0, Number(diagram.params.numerator ?? 1));
     const den = Math.max(1, Number(diagram.params.denominator ?? 4));
     return (
-      <div className="flex w-full max-w-xs gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
+      <div
+        className="flex w-full max-w-xs gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={`Fraction bar showing ${num} of ${den} parts shaded`}
+      >
         {Array.from({ length: den }).map((_, i) => (
           <div
             key={i}
@@ -97,6 +111,396 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           {width} {unit}
         </text>
       </svg>
+    );
+  }
+
+  if (diagram.type === "object_count") {
+    const iconKey = String(diagram.params.icon ?? "star");
+    const glyph = ICON_GLYPHS[iconKey] ?? "★";
+    const count = Math.max(0, Math.min(40, Number(diagram.params.count ?? 0)));
+    const groups = Math.max(0, Number(diagram.params.groups ?? 0));
+    const perGroup = Math.max(0, Number(diagram.params.perGroup ?? 0));
+    if (groups > 0 && perGroup > 0) {
+      return (
+        <div
+          className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+          role="img"
+          aria-label={`${groups} equal groups of ${perGroup} ${iconKey}s`}
+        >
+          {Array.from({ length: groups }).map((_, g) => (
+            <div
+              key={g}
+              className="flex flex-wrap gap-1 rounded-xl border-2 border-dashed border-indigo-400 bg-white px-2.5 py-2"
+            >
+              {Array.from({ length: perGroup }).map((__, i) => (
+                <span key={i} className="text-xl leading-none text-indigo-600" aria-hidden="true">
+                  {glyph}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div
+        className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+        role="img"
+        aria-label={`${count} ${iconKey} objects`}
+      >
+        {Array.from({ length: count }).map((_, i) => (
+          <span key={i} className="text-2xl leading-none text-amber-500" aria-hidden="true">
+            {glyph}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  if (diagram.type === "clock") {
+    const hour = ((Number(diagram.params.hour ?? 12) % 12) + 12) % 12;
+    const minute = ((Number(diagram.params.minute ?? 0) % 60) + 60) % 60;
+    const minAngle = minute * 6;
+    const hrAngle = (hour + minute / 60) * 30;
+    const displayHr = hour === 0 ? 12 : hour;
+    const padMin = String(minute).padStart(2, "0");
+    return (
+      <svg
+        viewBox="0 0 180 180"
+        className="h-44 w-44 rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={`Analog clock showing ${displayHr}:${padMin}`}
+      >
+        <circle cx="90" cy="90" r="76" fill="#FFFFFF" stroke="#334155" strokeWidth="4" />
+        {Array.from({ length: 12 }).map((_, i) => {
+          const n = i + 1;
+          const rad = ((n * 30 - 90) * Math.PI) / 180;
+          const x = 90 + Math.cos(rad) * 58;
+          const y = 90 + Math.sin(rad) * 58;
+          return (
+            <text
+              key={n}
+              x={x}
+              y={y + 4}
+              textAnchor="middle"
+              fontSize="12"
+              fontWeight="700"
+              fill="#0F172A"
+            >
+              {n}
+            </text>
+          );
+        })}
+        <line
+          x1="90"
+          y1="90"
+          x2={90 + Math.sin((hrAngle * Math.PI) / 180) * 36}
+          y2={90 - Math.cos((hrAngle * Math.PI) / 180) * 36}
+          stroke="#1E293B"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <line
+          x1="90"
+          y1="90"
+          x2={90 + Math.sin((minAngle * Math.PI) / 180) * 52}
+          y2={90 - Math.cos((minAngle * Math.PI) / 180) * 52}
+          stroke="#4F46E5"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <circle cx="90" cy="90" r="5" fill="#F97316" />
+      </svg>
+    );
+  }
+
+  if (diagram.type === "shape_figure") {
+    const shape = String(diagram.params.shape ?? "square");
+    const label = diagram.params.label ? String(diagram.params.label) : "";
+    return (
+      <svg
+        viewBox="0 0 220 150"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={label ? `${shape} diagram labeled ${label}` : `${shape} diagram`}
+      >
+        {shape === "triangle" ? (
+          <polygon points="110,18 40,126 180,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "square" ? (
+          <rect x="60" y="25" width="100" height="100" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "rectangle" ? (
+          <rect x="36" y="34" width="148" height="82" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "circle" ? (
+          <circle cx="110" cy="75" r="52" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "pentagon" ? (
+          <polygon points="110,16 168,58 146,126 74,126 52,58" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "hexagon" ? (
+          <polygon points="75,24 145,24 176,75 145,126 75,126 44,75" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "parallelogram" ? (
+          <polygon points="62,32 182,32 158,118 38,118" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "trapezium" ? (
+          <polygon points="72,32 148,32 180,118 40,118" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "cube" ? (
+          <g fill="#E0E7FF" stroke="#4F46E5" strokeWidth="2.8" strokeLinejoin="round">
+            <polygon points="62,48 134,48 134,120 62,120" />
+            <polygon points="62,48 92,22 164,22 134,48" fill="#C7D2FE" />
+            <polygon points="134,48 164,22 164,94 134,120" fill="#A5B4FC" />
+          </g>
+        ) : (
+          <g fill="#E0E7FF" stroke="#4F46E5" strokeWidth="2.8" strokeLinejoin="round">
+            <polygon points="44,56 144,56 144,118 44,118" />
+            <polygon points="44,56 76,30 176,30 144,56" fill="#C7D2FE" />
+            <polygon points="144,56 176,30 176,92 144,118" fill="#A5B4FC" />
+          </g>
+        )}
+        {label ? (
+          <text x="110" y="143" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+            {label}
+          </text>
+        ) : null}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "pictograph") {
+    const rows = (diagram.params.rows as Array<{ label: string; count: number }>) ?? [];
+    const scale = Number(diagram.params.scale ?? 1);
+    const unit = String(diagram.params.unit ?? "★");
+    return (
+      <div
+        className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+        role="img"
+        aria-label={`Picture graph with scale ${scale}`}
+      >
+        {rows.map((row, i) => {
+          const n = Math.max(0, Math.min(12, Number(row.count ?? 0)));
+          return (
+            <div key={i} className="flex items-center gap-3 border-b border-slate-200 pb-1.5 last:border-b-0 last:pb-0">
+              <span className="w-16 text-xs font-bold text-slate-700">{row.label}</span>
+              <div className="flex flex-wrap gap-1.5 text-lg leading-none text-amber-500">
+                {Array.from({ length: n }).map((_, idx) => (
+                  <span key={idx} aria-hidden="true">
+                    {unit}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        <p className="pt-1 text-right text-xs font-semibold text-slate-600">
+          {unit} = {scale}
+        </p>
+      </div>
+    );
+  }
+
+  if (diagram.type === "bar_chart") {
+    const bars = (diagram.params.bars as Array<{ label: string; value: number }>) ?? [];
+    const yLabel = String(diagram.params.yLabel ?? "");
+    const maxVal = Math.max(1, ...bars.map((b) => Number(b.value ?? 0)));
+    const slotW = bars.length > 0 ? 220 / bars.length : 60;
+    return (
+      <svg
+        viewBox="0 0 300 175"
+        className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={`Bar chart ${yLabel ? `for ${yLabel}` : ""}`.trim()}
+      >
+        <line x1="42" y1="20" x2="42" y2="140" stroke="#334155" strokeWidth="2.5" />
+        <line x1="42" y1="140" x2="282" y2="140" stroke="#334155" strokeWidth="2.5" />
+        {yLabel ? (
+          <text x="42" y="14" fontSize="11" fontWeight="700" fill="#334155">
+            {yLabel}
+          </text>
+        ) : null}
+        {bars.map((bar, i) => {
+          const val = Math.max(0, Number(bar.value ?? 0));
+          const h = Math.round((val / maxVal) * 105);
+          const barW = Math.max(24, slotW - 18);
+          const x = 52 + i * slotW + (slotW - barW) / 2;
+          const y = 140 - h;
+          return (
+            <g key={i}>
+              <rect
+                x={x}
+                y={y}
+                width={barW}
+                height={h}
+                rx="4"
+                fill={SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]}
+              />
+              <text x={x + barW / 2} y={y - 5} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+                {val}
+              </text>
+              <text x={x + barW / 2} y="158" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">
+                {bar.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "angle_figure") {
+    const kind = String(diagram.params.kind ?? "straight_line");
+    const angles = ((diagram.params.angles as Array<string | number>) ?? []).map((a) => String(a));
+    const a0 = angles[0] ?? "?";
+    const a1 = angles[1] ?? "?";
+    const a2 = angles[2] ?? "?";
+    return (
+      <svg
+        viewBox="0 0 280 155"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={`Angle diagram (${kind}): ${angles.join(", ")}`}
+      >
+        {kind === "straight_line" ? (
+          <g>
+            <line x1="25" y1="115" x2="255" y2="115" stroke="#1E293B" strokeWidth="3.5" />
+            <line x1="140" y1="115" x2="205" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
+            <circle cx="140" cy="115" r="4" fill="#F97316" />
+            <text x="104" y="96" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+            <text x="172" y="102" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+          </g>
+        ) : kind === "right_angle" ? (
+          <g>
+            <line x1="65" y1="25" x2="65" y2="125" stroke="#1E293B" strokeWidth="3.5" />
+            <line x1="65" y1="125" x2="215" y2="125" stroke="#1E293B" strokeWidth="3.5" />
+            <line x1="65" y1="125" x2="175" y2="48" stroke="#4F46E5" strokeWidth="3.5" />
+            <rect x="65" y="109" width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
+            <text x="98" y="68" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+            <text x="135" y="114" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+          </g>
+        ) : kind === "triangle" ? (
+          <g>
+            <polygon points="140,22 45,126 235,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+            <text x="140" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+            <text x="78" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+            <text x="202" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a2}</text>
+          </g>
+        ) : kind === "point_360" ? (
+          <g>
+            <circle cx="140" cy="78" r="24" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 3" />
+            <line x1="140" y1="78" x2="140" y2="18" stroke="#1E293B" strokeWidth="3" />
+            <line x1="140" y1="78" x2="210" y2="112" stroke="#1E293B" strokeWidth="3" />
+            <line x1="140" y1="78" x2="72" y2="115" stroke="#4F46E5" strokeWidth="3" />
+            <circle cx="140" cy="78" r="4.5" fill="#F97316" />
+            <text x="174" y="58" fontSize="12" fontWeight="800" fill="#0F172A">{a0}</text>
+            <text x="140" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">{a1}</text>
+            <text x="86" y="58" fontSize="12" fontWeight="800" fill="#4F46E5">{a2}</text>
+          </g>
+        ) : (
+          <g>
+            <line x1="70" y1="120" x2="220" y2="120" stroke="#1E293B" strokeWidth="3.5" />
+            <line x1="70" y1="120" x2="170" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
+            <text x="142" y="102" fontSize="15" fontWeight="800" fill="#4F46E5">{a0}</text>
+          </g>
+        )}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "circle_figure") {
+    const mode = String(diagram.params.mode ?? "full");
+    const radiusLabel = diagram.params.radiusLabel ? String(diagram.params.radiusLabel) : "";
+    const diameterLabel = diagram.params.diameterLabel ? String(diagram.params.diameterLabel) : "";
+    return (
+      <svg
+        viewBox="0 0 240 155"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={`Circle figure (${mode}) ${radiusLabel || diameterLabel}`.trim()}
+      >
+        {mode === "semicircle" ? (
+          <g>
+            <path d="M 45 112 A 75 75 0 0 1 195 112 Z" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+            <circle cx="120" cy="112" r="4" fill="#F97316" />
+            <text x="120" y="136" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+              {diameterLabel || radiusLabel}
+            </text>
+          </g>
+        ) : mode === "quarter" ? (
+          <g>
+            <path d="M 75 122 L 75 30 A 92 92 0 0 1 167 122 Z" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+            <text x="122" y="142" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+              {radiusLabel}
+            </text>
+          </g>
+        ) : (
+          <g>
+            <circle cx="120" cy="76" r="56" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+            <circle cx="120" cy="76" r="4" fill="#F97316" />
+            <line x1="120" y1="76" x2="176" y2="76" stroke="#1E293B" strokeWidth="2.5" />
+            <text x="148" y="68" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {radiusLabel || diameterLabel}
+            </text>
+          </g>
+        )}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "pie_chart") {
+    const slices = (diagram.params.slices as Array<{ label: string; pct: number; color?: string }>) ?? [];
+    const totalPct = Math.max(1, slices.reduce((sum, s) => sum + Math.max(0, Number(s.pct ?? 0)), 0));
+    const cx = 78;
+    const cy = 78;
+    const r = 60;
+    const { paths } = slices.reduce<{
+      deg: number;
+      paths: Array<{ d: string; color: string; label: string; pct: number }>;
+    }>(
+      (acc, s, i) => {
+        const pct = Math.max(0, Number(s.pct ?? 0));
+        const sweepDeg = (pct / totalPct) * 360;
+        const endDeg = acc.deg + sweepDeg;
+        const sRad = (acc.deg * Math.PI) / 180;
+        const eRad = (endDeg * Math.PI) / 180;
+        const x1 = cx + r * Math.cos(sRad);
+        const y1 = cy + r * Math.sin(sRad);
+        const x2 = cx + r * Math.cos(eRad);
+        const y2 = cy + r * Math.sin(eRad);
+        const largeArc = sweepDeg > 180 ? 1 : 0;
+        const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+        return {
+          deg: endDeg,
+          paths: [
+            ...acc.paths,
+            {
+              d,
+              color: s.color || SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]!,
+              label: s.label,
+              pct,
+            },
+          ],
+        };
+      },
+      { deg: -90, paths: [] }
+    );
+
+    return (
+      <div
+        className="flex w-full max-w-md flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3"
+        role="img"
+        aria-label={`Pie chart: ${slices.map((s) => `${s.label} ${s.pct}%`).join(", ")}`}
+      >
+        <svg viewBox="0 0 156 156" className="h-36 w-36 shrink-0">
+          {paths.map((p, i) => (
+            <path key={i} d={p.d} fill={p.color} stroke="#FFFFFF" strokeWidth="2" />
+          ))}
+        </svg>
+        <ul className="space-y-1.5 text-xs font-bold text-slate-700">
+          {paths.map((p, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: p.color }} />
+              <span>
+                {p.label}: {p.pct}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     );
   }
 

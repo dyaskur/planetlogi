@@ -156,6 +156,45 @@ func TestTrainingPGConcurrentAnswers(t *testing.T) {
 	}
 }
 
+func TestAllCurriculaHeuristicsAndTopicsPopulated(t *testing.T) {
+	svc := NewService(nil)
+	for _, locale := range []string{"en", "id"} {
+		for _, cur := range svc.ListCurricula(locale) {
+			if cur.SkillCount <= 0 {
+				t.Fatalf("curriculum %s (%s) has no skills", cur.Code, locale)
+			}
+		}
+		wheel, err := svc.GetHOTSWheel("stu-1", "ALL", locale)
+		if err != nil {
+			t.Fatal(err)
+		}
+		heuristicCount := 0
+		for _, q := range wheel {
+			for _, h := range q.Heuristics {
+				heuristicCount++
+				if h.SkillCount < 1 {
+					t.Fatalf("HOTS heuristic %s (%s) has 0 skills", h.Code, locale)
+				}
+			}
+		}
+		if heuristicCount != 9 {
+			t.Fatalf("expected 9 HOTS heuristics, got %d", heuristicCount)
+		}
+		allSkills, err := svc.ListSkills("stu-1", "ALL", 0, locale)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(allSkills) < 120 {
+			t.Fatalf("expected expanded catalog >= 120 skills, got %d", len(allSkills))
+		}
+		for _, sk := range allSkills {
+			if sk.TopicCode == "" || sk.TopicName == "" {
+				t.Fatalf("skill %s (%s) missing topicCode or topicName", sk.Code, locale)
+			}
+		}
+	}
+}
+
 func TestIsParentLinkedDemoFallback(t *testing.T) {
 	svc := NewService(nil)
 	ok, err := svc.IsParentLinked(context.Background(), "demo-parent", "demo-pilot1")

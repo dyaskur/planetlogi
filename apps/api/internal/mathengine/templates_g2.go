@@ -1,0 +1,500 @@
+package mathengine
+
+import (
+	"fmt"
+	"math/rand"
+)
+
+func grade2ExpandedTemplates() []TemplateMeta {
+	return []TemplateMeta{
+		{
+			Code: "g2_place_value_1000", Grade: 2, SkillCode: "num-place-value-1000",
+			SkillName: LocaleText{EN: "Place Value (Hundreds, Tens & Ones)", ID: "Nilai Tempat (Ratusan, Puluhan & Satuan)"},
+			TopicCode: "g2-numbers-1000", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputMultiNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				h := 1 + rng.Intn(8)
+				t := 1 + rng.Intn(8)
+				o := 1 + rng.Intn(8)
+				num := h*100 + t*10 + o
+				stem := LocaleText{
+					EN: fmt.Sprintf("Break down %d into hundreds, tens, and ones.", num),
+					ID: fmt.Sprintf("Uraikan %d menjadi ratusan, puluhan, dan satuan.", num),
+				}.For(locale)
+				return buildMultiNumeric("g2_place_value_1000", seed, 2, "num-place-value-1000",
+					LocaleText{EN: "Place Value (Hundreds, Tens & Ones)", ID: "Nilai Tempat (Ratusan, Puluhan & Satuan)"}, "SINGAPORE_MOE", 2, locale, stem,
+					[]InputPart{
+						{Key: "hundreds", Label: LocaleText{EN: "Hundreds", ID: "Ratusan"}.For(locale)},
+						{Key: "tens", Label: LocaleText{EN: "Tens", ID: "Puluhan"}.For(locale)},
+						{Key: "ones", Label: LocaleText{EN: "Ones", ID: "Satuan"}.For(locale)},
+					},
+					map[string]string{"hundreds": fmt.Sprintf("%d", h), "tens": fmt.Sprintf("%d", t), "ones": fmt.Sprintf("%d", o)},
+					[]string{LocaleText{EN: "Read each digit from left to right.", ID: "Baca setiap angka dari kiri ke kanan."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("%d = %d + %d + %d", num, h*100, t*10, o)}})
+			},
+		},
+		{
+			Code: "g2_compare_order_1000", Grade: 2, SkillCode: "num-compare-1000",
+			SkillName: LocaleText{EN: "Comparing Numbers up to 1,000", ID: "Membandingkan Bilangan sampai 1.000"},
+			TopicCode: "g2-numbers-1000", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				base := 200 + rng.Intn(500)
+				v1, v2, v3, v4 := base, base+18, base+45, base+90
+				opts := []MCQOption{
+					{Key: "A", Label: fmt.Sprintf("%d", v1)},
+					{Key: "B", Label: fmt.Sprintf("%d", v2)},
+					{Key: "C", Label: fmt.Sprintf("%d", v3)},
+					{Key: "D", Label: fmt.Sprintf("%d", v4)},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Which number is the greatest: %d, %d, %d, or %d?", v3, v1, v4, v2),
+					ID: fmt.Sprintf("Bilangan manakah yang paling besar: %d, %d, %d, atau %d?", v3, v1, v4, v2),
+				}.For(locale)
+				return buildMCQ("g2_compare_order_1000", seed, 2, "num-compare-1000",
+					LocaleText{EN: "Comparing Numbers up to 1,000", ID: "Membandingkan Bilangan sampai 1.000"}, "KURIKULUM_MERDEKA", 2, locale, stem, opts, "D",
+					[]string{LocaleText{EN: "Compare the hundreds digit first, then tens, then ones.", ID: "Bandingkan ratusan dulu, lalu puluhan, lalu satuan."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("%d > %d > %d > %d", v4, v3, v2, v1)}})
+			},
+		},
+		{
+			Code: "g2_odd_even_mcq", Grade: 2, SkillCode: "num-odd-even",
+			SkillName: LocaleText{EN: "Odd and Even Numbers", ID: "Bilangan Ganjil & Genap"},
+			TopicCode: "g2-numbers-1000", CurriculumCode: "CAMBRIDGE_0096",
+			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 1, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				even := (10 + rng.Intn(40)) * 2
+				odd1 := even + 1
+				odd2 := even + 3
+				odd3 := even + 5
+				opts := []MCQOption{
+					{Key: "A", Label: fmt.Sprintf("%d", odd1)},
+					{Key: "B", Label: fmt.Sprintf("%d", even)},
+					{Key: "C", Label: fmt.Sprintf("%d", odd2)},
+					{Key: "D", Label: fmt.Sprintf("%d", odd3)},
+				}
+				stem := LocaleText{
+					EN: "Which of the following numbers is EVEN?",
+					ID: "Manakah di antara bilangan berikut yang merupakan bilangan GENAP?",
+				}.For(locale)
+				return buildMCQ("g2_odd_even_mcq", seed, 2, "num-odd-even",
+					LocaleText{EN: "Odd and Even Numbers", ID: "Bilangan Ganjil & Genap"}, "CAMBRIDGE_0096", 1, locale, stem, opts, "B",
+					[]string{LocaleText{EN: "Even numbers end in 0, 2, 4, 6, or 8.", ID: "Bilangan genap berakhiran 0, 2, 4, 6, atau 8."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ 2 = %d", even, even/2)}})
+			},
+		},
+		{
+			Code: "g2_round_nearest_10", Grade: 2, SkillCode: "num-round-10",
+			SkillName: LocaleText{EN: "Round to Nearest 10", ID: "Membulatkan ke Puluhan Terdekat"},
+			TopicCode: "g2-numbers-1000", CurriculumCode: "CAMBRIDGE_0096",
+			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				base := (2 + rng.Intn(7)) * 10
+				ones := 1 + rng.Intn(9)
+				n := base + ones
+				rounded := base
+				if ones >= 5 {
+					rounded = base + 10
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Round %d to the nearest ten.", n),
+					ID: fmt.Sprintf("Bulatkan %d ke puluhan terdekat.", n),
+				}.For(locale)
+				return buildSingleNumeric("g2_round_nearest_10", seed, 2, "num-round-10",
+					LocaleText{EN: "Round to Nearest 10", ID: "Membulatkan ke Puluhan Terdekat"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", rounded), "",
+					[]string{LocaleText{EN: "If the ones digit is 5 or more, round up.", ID: "Jika satuan 5 atau lebih, bulatkan ke atas."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d → %d", n, rounded)}})
+			},
+		},
+		{
+			Code: "g2_mental_add_tens", Grade: 2, SkillCode: "num-mental-add-tens",
+			SkillName: LocaleText{EN: "Mental Addition of Tens", ID: "Penjumlahan Puluhan Cepat"},
+			TopicCode: "g2-add-sub-1000", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				a := 120 + rng.Intn(400)
+				tens := (2 + rng.Intn(7)) * 10
+				ans := a + tens
+				stem := LocaleText{
+					EN: fmt.Sprintf("Calculate mentally: %d + %d = ?", a, tens),
+					ID: fmt.Sprintf("Hitung cepat: %d + %d = ?", a, tens),
+				}.For(locale)
+				return buildSingleNumeric("g2_mental_add_tens", seed, 2, "num-mental-add-tens",
+					LocaleText{EN: "Mental Addition of Tens", ID: "Penjumlahan Puluhan Cepat"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), "",
+					[]string{LocaleText{EN: "Only add the tens digit; the ones digit stays the same.", ID: "Cukup tambahkan angka puluhannya; satuannya tetap."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, tens, ans)}})
+			},
+		},
+		{
+			Code: "g2_bar_model_part_whole", Grade: 2, SkillCode: "wp-bar-model-part-whole",
+			SkillName: LocaleText{EN: "Part-Whole Bar Model", ID: "Model Batang Bagian-Keseluruhan"},
+			TopicCode: "g2-add-sub-1000", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "HOTS_WHEEL", "KURIKULUM_MERDEKA"}, Category: "WORD_PROBLEM",
+			AgeBand: "6-9", HeuristicCode: "DRAW_MODELS", HeuristicName: LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				partA := 120 + rng.Intn(180)
+				partB := 80 + rng.Intn(160)
+				total := partA + partB
+				diag := &DiagramSpec{
+					Type: "bar_model",
+					Params: map[string]any{
+						"bars": []map[string]any{
+							{"label": LocaleText{EN: "Part A", ID: "Bagian A"}.For(locale), "units": partA, "value": fmt.Sprintf("%d", partA)},
+							{"label": LocaleText{EN: "Part B", ID: "Bagian B"}.For(locale), "units": partB, "value": fmt.Sprintf("%d", partB)},
+							{"label": LocaleText{EN: "Total", ID: "Total"}.For(locale), "units": total, "value": "?"},
+						},
+					},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("A cargo pod carries %d red crystals and %d green crystals. Use the bar model to find the total.", partA, partB),
+					ID: fmt.Sprintf("Sebuah kapsul membawa %d kristal merah dan %d kristal hijau. Gunakan model batang untuk mencari totalnya.", partA, partB),
+				}.For(locale)
+				return buildSingleNumeric("g2_bar_model_part_whole", seed, 2, "wp-bar-model-part-whole",
+					LocaleText{EN: "Part-Whole Bar Model", ID: "Model Batang Bagian-Keseluruhan"}, "SINGAPORE_MOE", 2,
+					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
+					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "crystals", ID: "kristal"}.For(locale),
+					[]string{LocaleText{EN: "Add both parts together to find the whole.", ID: "Jumlahkan kedua bagian untuk mendapat keseluruhan."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", partA, partB, total)}})
+			},
+		},
+		{
+			Code: "g2_mul_table_3_4", Grade: 2, SkillCode: "num-mul-3-4",
+			SkillName: LocaleText{EN: "Multiplication Tables of 3 and 4", ID: "Perkalian 3 dan 4"},
+			TopicCode: "g2-mul-div", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				a := 3 + rng.Intn(2)
+				b := 3 + rng.Intn(8)
+				ans := a * b
+				stem := LocaleText{
+					EN: fmt.Sprintf("Calculate %d × %d = ?", a, b),
+					ID: fmt.Sprintf("Hitung %d × %d = ?", a, b),
+				}.For(locale)
+				return buildSingleNumeric("g2_mul_table_3_4", seed, 2, "num-mul-3-4",
+					LocaleText{EN: "Multiplication Tables of 3 and 4", ID: "Perkalian 3 dan 4"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), "",
+					[]string{LocaleText{EN: fmt.Sprintf("Skip-count by %d, %d times.", a, b), ID: fmt.Sprintf("Hitung lompat %d sebanyak %d kali.", a, b)}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", a, b, ans)}})
+			},
+		},
+		{
+			Code: "g2_missing_factor", Grade: 2, SkillCode: "num-missing-factor-g2",
+			SkillName: LocaleText{EN: "Missing Factor in Multiplication", ID: "Mencari Faktor Perkalian"},
+			TopicCode: "g2-mul-div", CurriculumCode: "CHALLENGING_MATHS",
+			Curricula: []string{"CHALLENGING_MATHS", "SINGAPORE_MOE"}, Category: "CHALLENGING",
+			Difficulty: 3, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				factors := []int{2, 3, 4, 5, 10}
+				a := factors[rng.Intn(len(factors))]
+				m := 2 + rng.Intn(8)
+				prod := a * m
+				stem := LocaleText{
+					EN: fmt.Sprintf("Find the missing number: %d × ? = %d", a, prod),
+					ID: fmt.Sprintf("Temukan bilangan yang hilang: %d × ? = %d", a, prod),
+				}.For(locale)
+				return buildSingleNumeric("g2_missing_factor", seed, 2, "num-missing-factor-g2",
+					LocaleText{EN: "Missing Factor in Multiplication", ID: "Mencari Faktor Perkalian"}, "CHALLENGING_MATHS", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", m), "",
+					[]string{LocaleText{EN: "Use division to find the missing factor.", ID: "Gunakan pembagian untuk mencari angka yang hilang."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d", prod, a, m)}})
+			},
+		},
+		{
+			Code: "g2_div_by_2_5_10", Grade: 2, SkillCode: "num-div-2-5-10",
+			SkillName: LocaleText{EN: "Division Facts (2, 5, 10)", ID: "Pembagian 2, 5, dan 10"},
+			TopicCode: "g2-mul-div", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				divs := []int{2, 5, 10}
+				d := divs[rng.Intn(len(divs))]
+				q := 2 + rng.Intn(9)
+				n := d * q
+				stem := LocaleText{
+					EN: fmt.Sprintf("Calculate %d ÷ %d = ?", n, d),
+					ID: fmt.Sprintf("Hitung %d ÷ %d = ?", n, d),
+				}.For(locale)
+				return buildSingleNumeric("g2_div_by_2_5_10", seed, 2, "num-div-2-5-10",
+					LocaleText{EN: "Division Facts (2, 5, 10)", ID: "Pembagian 2, 5, dan 10"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", q), "",
+					[]string{LocaleText{EN: fmt.Sprintf("Ask yourself: %d × ? = %d.", d, n), ID: fmt.Sprintf("Pikirkan: %d × ? = %d.", d, n)}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d", n, d, q)}})
+			},
+		},
+		{
+			Code: "g2_mul_word_problem", Grade: 2, SkillCode: "wp-mul-groups-g2",
+			SkillName: LocaleText{EN: "Multiplication Word Problems", ID: "Soal Cerita Perkalian"},
+			TopicCode: "g2-mul-div", CurriculumCode: "EXPLORER_SERIES",
+			Curricula: []string{"EXPLORER_SERIES", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "WORD_PROBLEM",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				name := pickName(rng)
+				packs := 3 + rng.Intn(5)
+				each := 4 + rng.Intn(2) // 4 or 5
+				ans := packs * each
+				stem := LocaleText{
+					EN: fmt.Sprintf("%s buys %d packs of star stickers. Each pack has %d stickers. How many stickers does %s have in all?", name, packs, each, name),
+					ID: fmt.Sprintf("%s membeli %d bungkus stiker bintang. Setiap bungkus berisi %d stiker. Berapa stiker yang dimiliki %s seluruhnya?", name, packs, each, name),
+				}.For(locale)
+				return buildSingleNumeric("g2_mul_word_problem", seed, 2, "wp-mul-groups-g2",
+					LocaleText{EN: "Multiplication Word Problems", ID: "Soal Cerita Perkalian"}, "EXPLORER_SERIES", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "stickers", ID: "stiker"}.For(locale),
+					[]string{LocaleText{EN: "Multiply the number of packs by stickers per pack.", ID: "Kalikan banyak bungkus dengan isi tiap bungkus."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", packs, each, ans)}})
+			},
+		},
+		{
+			Code: "g2_fraction_shaded", Grade: 2, SkillCode: "frac-read-shaded",
+			SkillName: LocaleText{EN: "Read Shaded Fraction Bars", ID: "Membaca Pecahan pada Gambar"},
+			TopicCode: "g2-fractions", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 2, InputType: InputFraction,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				den := 4 + rng.Intn(5)
+				num := 1 + rng.Intn(den-1)
+				diag := &DiagramSpec{Type: "fraction_bar", Params: map[string]any{"numerator": num, "denominator": den}}
+				stem := LocaleText{
+					EN: "What fraction of the bar is shaded?",
+					ID: "Berapa pecahan bagian yang diarsir pada batang berikut?",
+				}.For(locale)
+				return buildFractionWithDiagram("g2_fraction_shaded", seed, 2, "frac-read-shaded",
+					LocaleText{EN: "Read Shaded Fraction Bars", ID: "Membaca Pecahan pada Gambar"}, "SINGAPORE_MOE", 2, locale, stem, num, den,
+					[]string{LocaleText{EN: "Top = shaded parts; Bottom = total equal parts.", ID: "Pembilang = bagian diarsir; Penyebut = total bagian sama besar."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d / %d", num, den)}})
+			},
+		},
+		{
+			Code: "g2_add_like_fractions", Grade: 2, SkillCode: "frac-add-like-g2",
+			SkillName: LocaleText{EN: "Add Like Fractions", ID: "Penjumlahan Pecahan Berpenyebut Sama"},
+			TopicCode: "g2-fractions", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 2, InputType: InputFraction,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				den := 5 + rng.Intn(5)
+				a := 1 + rng.Intn(den/2)
+				b := 1 + rng.Intn(den-a-1)
+				if b < 1 {
+					b = 1
+				}
+				ans := a + b
+				stem := LocaleText{
+					EN: fmt.Sprintf("Add the fractions: %d/%d + %d/%d = ?", a, den, b, den),
+					ID: fmt.Sprintf("Jumlahkan pecahan: %d/%d + %d/%d = ?", a, den, b, den),
+				}.For(locale)
+				return buildFraction("g2_add_like_fractions", seed, 2, "frac-add-like-g2",
+					LocaleText{EN: "Add Like Fractions", ID: "Penjumlahan Pecahan Berpenyebut Sama"}, "SINGAPORE_MOE", 2, locale, stem, ans, den,
+					[]string{LocaleText{EN: "Keep the denominator and add the numerators.", ID: "Penyebut tetap, jumlahkan pembilangnya."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %d/%d", a, b, den, ans, den)}})
+			},
+		},
+		{
+			Code: "g2_sub_like_fractions", Grade: 2, SkillCode: "frac-sub-like-g2",
+			SkillName: LocaleText{EN: "Subtract Like Fractions", ID: "Pengurangan Pecahan Berpenyebut Sama"},
+			TopicCode: "g2-fractions", CurriculumCode: "CAMBRIDGE_0096",
+			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 2, InputType: InputFraction,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				den := 6 + rng.Intn(4)
+				a := 4 + rng.Intn(den-4)
+				b := 1 + rng.Intn(a-1)
+				ans := a - b
+				stem := LocaleText{
+					EN: fmt.Sprintf("Subtract the fractions: %d/%d − %d/%d = ?", a, den, b, den),
+					ID: fmt.Sprintf("Kurangkan pecahan: %d/%d − %d/%d = ?", a, den, b, den),
+				}.For(locale)
+				return buildFraction("g2_sub_like_fractions", seed, 2, "frac-sub-like-g2",
+					LocaleText{EN: "Subtract Like Fractions", ID: "Pengurangan Pecahan Berpenyebut Sama"}, "CAMBRIDGE_0096", 2, locale, stem, ans, den,
+					[]string{LocaleText{EN: "Keep the denominator and subtract the numerators.", ID: "Penyebut tetap, kurangkan pembilangnya."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %d/%d", a, b, den, ans, den)}})
+			},
+		},
+		{
+			Code: "g2_mass_compare_kg", Grade: 2, SkillCode: "measure-mass-kg-g2",
+			SkillName: LocaleText{EN: "Mass in Kilograms", ID: "Massa dalam Kilogram"},
+			TopicCode: "g2-measurement-time-money", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				a := 12 + rng.Intn(20)
+				b := 5 + rng.Intn(10)
+				total := a + b
+				stem := LocaleText{
+					EN: fmt.Sprintf("Moon crate A has mass %d kg. Moon crate B is %d kg heavier than crate A. What is the mass of crate B?", a, b),
+					ID: fmt.Sprintf("Peti bulan A bermassa %d kg. Peti bulan B %d kg lebih berat dari peti A. Berapa massa peti B?", a, b),
+				}.For(locale)
+				return buildSingleNumeric("g2_mass_compare_kg", seed, 2, "measure-mass-kg-g2",
+					LocaleText{EN: "Mass in Kilograms", ID: "Massa dalam Kilogram"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", total), "kg",
+					[]string{LocaleText{EN: "Add the extra mass to crate A.", ID: "Tambahkan selisih berat ke massa peti A."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d kg", a, b, total)}})
+			},
+		},
+		{
+			Code: "g2_volume_litres", Grade: 2, SkillCode: "measure-volume-litres",
+			SkillName: LocaleText{EN: "Volume in Litres", ID: "Volume dalam Liter"},
+			TopicCode: "g2-measurement-time-money", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				tank := 25 + rng.Intn(30)
+				used := 8 + rng.Intn(14)
+				left := tank - used
+				stem := LocaleText{
+					EN: fmt.Sprintf("A rover water tank holds %d litres of water. After a trip, %d litres are used. How many litres remain?", tank, used),
+					ID: fmt.Sprintf("Tangki air rover berisi %d liter air. Setelah perjalanan, %d liter digunakan. Berapa liter yang tersisa?", tank, used),
+				}.For(locale)
+				return buildSingleNumeric("g2_volume_litres", seed, 2, "measure-volume-litres",
+					LocaleText{EN: "Volume in Litres", ID: "Volume dalam Liter"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", left), "L",
+					[]string{LocaleText{EN: "Subtract the litres used from the starting volume.", ID: "Kurangi volume awal dengan air yang terpakai."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d − %d = %d L", tank, used, left)}})
+			},
+		},
+		{
+			Code: "g2_clock_five_min", Grade: 2, SkillCode: "measure-clock-5min",
+			SkillName: LocaleText{EN: "Read Clocks to 5 Minutes", ID: "Membaca Jam per 5 Menit"},
+			TopicCode: "g2-measurement-time-money", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 2, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				hr := 1 + rng.Intn(12)
+				min := (1 + rng.Intn(11)) * 5
+				fmtT := func(h, m int) string { return fmt.Sprintf("%d:%02d", h, m) }
+				alt1 := (min + 10) % 60
+				alt2 := (min + 25) % 60
+				alt3 := (min + 40) % 60
+				opts := []MCQOption{
+					{Key: "A", Label: fmtT(hr, alt1)},
+					{Key: "B", Label: fmtT(hr, min)},
+					{Key: "C", Label: fmtT(hr, alt2)},
+					{Key: "D", Label: fmtT(hr, alt3)},
+				}
+				diag := &DiagramSpec{Type: "clock", Params: map[string]any{"hour": hr, "minute": min}}
+				stem := LocaleText{
+					EN: "What exact time does this clock show?",
+					ID: "Pukul berapakah yang ditunjukkan jam berikut?",
+				}.For(locale)
+				return buildMCQWithDiagram("g2_clock_five_min", seed, 2, "measure-clock-5min",
+					LocaleText{EN: "Read Clocks to 5 Minutes", ID: "Membaca Jam per 5 Menit"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, opts, "B",
+					[]string{LocaleText{EN: "Multiply the number pointed by the minute hand by 5.", ID: "Kalikan angka yang ditunjuk jarum menit dengan 5."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmtT(hr, min)}})
+			},
+		},
+		{
+			Code: "g2_money_change", Grade: 2, SkillCode: "measure-money-change",
+			SkillName: LocaleText{EN: "Making Change with Money", ID: "Menghitung Uang Kembalian"},
+			TopicCode: "g2-measurement-time-money", CurriculumCode: "EXPLORER_SERIES",
+			Curricula: []string{"EXPLORER_SERIES", "KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "EXPLORER",
+			Difficulty: 3, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				paid := 50
+				cost := 14 + rng.Intn(28)
+				change := paid - cost
+				stem := LocaleText{
+					EN: fmt.Sprintf("A galaxy notebook costs %d Astro Coins. Maya pays with %d Astro Coins. How much change should she receive?", cost, paid),
+					ID: fmt.Sprintf("Buku catatan galaksi berharga %d Koin Astro. Maya membayar %d Koin Astro. Berapa koin kembaliannya?", cost, paid),
+				}.For(locale)
+				return buildSingleNumeric("g2_money_change", seed, 2, "measure-money-change",
+					LocaleText{EN: "Making Change with Money", ID: "Menghitung Uang Kembalian"}, "EXPLORER_SERIES", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", change), LocaleText{EN: "coins", ID: "koin"}.For(locale),
+					[]string{LocaleText{EN: "Subtract the item cost from the amount paid.", ID: "Kurangi uang yang dibayar dengan harga barang."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d − %d = %d", paid, cost, change)}})
+			},
+		},
+		{
+			Code: "g2_3d_shapes_faces", Grade: 2, SkillCode: "geo-3d-shapes-faces",
+			SkillName: LocaleText{EN: "3D Shapes & Flat Faces", ID: "Bangun Ruang & Sisi Datar"},
+			TopicCode: "g2-shapes-graphs", CurriculumCode: "CAMBRIDGE_0096",
+			Curricula: []string{"CAMBRIDGE_0096", "KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "CORE",
+			Difficulty: 2, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				shapes := []struct {
+					code   string
+					prompt LocaleText
+					faces  string
+				}{
+					{"cube", LocaleText{EN: "How many flat square faces does a cube have?", ID: "Berapa banyak sisi datar berbentuk persegi pada kubus?"}, "6"},
+					{"cuboid", LocaleText{EN: "How many flat rectangular faces does a cuboid have?", ID: "Berapa banyak sisi datar berbentuk persegi panjang pada balok?"}, "6"},
+				}
+				pick := shapes[rng.Intn(len(shapes))]
+				opts := []MCQOption{
+					{Key: "A", Label: "4"},
+					{Key: "B", Label: "5"},
+					{Key: "C", Label: pick.faces},
+					{Key: "D", Label: "8"},
+				}
+				diag := &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": pick.code}}
+				return buildMCQWithDiagram("g2_3d_shapes_faces", seed, 2, "geo-3d-shapes-faces",
+					LocaleText{EN: "3D Shapes & Flat Faces", ID: "Bangun Ruang & Sisi Datar"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
+					locale, pick.prompt.For(locale), opts, "C",
+					[]string{LocaleText{EN: "Count top, bottom, front, back, left, and right.", ID: "Hitung sisi atas, bawah, depan, belakang, kiri, dan kanan."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: LocaleText{EN: "A box-like 3D solid has 6 flat faces.", ID: "Kubus dan balok memiliki 6 sisi datar."}.For(locale)}})
+			},
+		},
+		{
+			Code: "g2_scaled_pictograph", Grade: 2, SkillCode: "data-pictograph-scaled",
+			SkillName: LocaleText{EN: "Scaled Picture Graphs", ID: "Grafik Gambar Berskala"},
+			TopicCode: "g2-shapes-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 3, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				scale := 2 + rng.Intn(2)*3 // 2 or 5
+				r1 := 2 + rng.Intn(4)
+				r2 := 2 + rng.Intn(4)
+				rows := []map[string]any{
+					{"label": LocaleText{EN: "Mon", ID: "Sen"}.For(locale), "count": r1},
+					{"label": LocaleText{EN: "Tue", ID: "Sel"}.For(locale), "count": r2},
+				}
+				total := (r1 + r2) * scale
+				diag := &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": scale, "unit": "★"}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Each ★ represents %d stars collected. How many stars were collected on Monday and Tuesday combined?", scale),
+					ID: fmt.Sprintf("Setiap ★ mewakili %d bintang. Berapa jumlah bintang yang terkumpul pada Senin dan Selasa?", scale),
+				}.For(locale)
+				return buildSingleNumeric("g2_scaled_pictograph", seed, 2, "data-pictograph-scaled",
+					LocaleText{EN: "Scaled Picture Graphs", ID: "Grafik Gambar Berskala"}, "SINGAPORE_MOE", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "stars", ID: "bintang"}.For(locale),
+					[]string{LocaleText{EN: fmt.Sprintf("Count total symbols first, then multiply by %d.", scale), ID: fmt.Sprintf("Hitung total simbol dulu, lalu kalikan %d.", scale)}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) × %d = %d", r1, r2, scale, total)}})
+			},
+		},
+		{
+			Code: "g2_hots_make_list", Grade: 2, SkillCode: "hots-make-list-g2",
+			SkillName: LocaleText{EN: "Count Combinations (Make a List)", ID: "Menghitung Kombinasi (Membuat Daftar)"},
+			TopicCode: "g2-shapes-graphs", CurriculumCode: "HOTS_WHEEL",
+			Curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS"}, Category: "HOTS", AgeBand: "6-9",
+			Difficulty: 3, HeuristicCode: "MAKE_A_LIST", HeuristicName: LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
+			InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				helmets := 2 + rng.Intn(3)
+				suits := 2 + rng.Intn(3)
+				ans := helmets * suits
+				stem := LocaleText{
+					EN: fmt.Sprintf("A pilot has %d helmets and %d space suits. How many different helmet-and-suit outfits can be made?", helmets, suits),
+					ID: fmt.Sprintf("Seorang pilot memiliki %d helm dan %d baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?", helmets, suits),
+				}.For(locale)
+				return buildSingleNumeric("g2_hots_make_list", seed, 2, "hots-make-list-g2",
+					LocaleText{EN: "Count Combinations (Make a List)", ID: "Menghitung Kombinasi (Membuat Daftar)"}, "HOTS_WHEEL", 3,
+					"MAKE_A_LIST", LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
+					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "outfits", ID: "kombinasi"}.For(locale),
+					[]string{LocaleText{EN: "Pair each helmet with every suit systematically.", ID: "Pasangkan setiap helm dengan semua baju secara teratur."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", helmets, suits, ans)}})
+			},
+		},
+	}
+}

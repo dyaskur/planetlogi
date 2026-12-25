@@ -114,8 +114,8 @@ func TestAstroQuizHiddenSolutionsAndWeeklySupplyPodCap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(papers) != 18 || claimed {
-		t.Fatalf("expected 18 papers across 3 categories x 6 grades and unclaimed pod, got %d / %v", len(papers), claimed)
+	if len(papers) != 36 || claimed {
+		t.Fatalf("expected 36 papers across 3 categories x 6 grades x 2 sets and unclaimed pod, got %d / %v", len(papers), claimed)
 	}
 
 	// Open paper -> solutions MUST stay hidden before full submit

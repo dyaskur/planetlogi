@@ -10,6 +10,11 @@ import {
   getPlanetForGrade,
 } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
+import {
+  OnboardingTourModal,
+  isOnboardingDismissed,
+  markOnboardingDismissed,
+} from "./OnboardingTourModal";
 
 const PILLARS = ["challenges", "training", "academy", "fun"] as const;
 type PillarKey = (typeof PILLARS)[number];
@@ -19,6 +24,21 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const user = useAuthStore((s) => s.user);
   const account = useAccountScope();
   const [pillar, setPillar] = useState<PillarKey>("challenges");
+  const [manualTourOpen, setManualTourOpen] = useState(false);
+  const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
+  const tourDismissed = Boolean(dismissedAccounts[account]) || isOnboardingDismissed(account);
+  const shouldAutoOpenTour =
+    user?.role === "STUDENT" &&
+    (user.totalSp ?? 0) === 0 &&
+    (user.currentStreak ?? 0) === 0 &&
+    !tourDismissed;
+  const tourOpen = manualTourOpen || shouldAutoOpenTour;
+
+  function handleCloseTour() {
+    setManualTourOpen(false);
+    setDismissedAccounts((prev) => ({ ...prev, [account]: true }));
+    markOnboardingDismissed(account);
+  }
   const tabRefs = useRef<Record<PillarKey, HTMLButtonElement | null>>({
     challenges: null,
     training: null,
@@ -114,6 +134,13 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               📊 {t("common:nav.report")}
             </Link>
           </div>
+          <button
+            type="button"
+            onClick={() => setManualTourOpen(true)}
+            className={galaxyButtonClass("secondary", "md", "w-full text-xs")}
+          >
+            🚀 {t("dashboard:onboarding.openBtn")}
+          </button>
         </GalaxyCard>
       </aside>
 
@@ -286,6 +313,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
           </Link>
         </GalaxyCard>
       </aside>
+      <OnboardingTourModal open={tourOpen} onClose={handleCloseTour} />
     </div>
   );
 }

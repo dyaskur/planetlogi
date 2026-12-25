@@ -5300,12 +5300,20 @@
           },
           "templateCode": {
             "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "topicName": {
+            "type": "string"
           }
         },
         "required": [
           "code",
           "name",
           "grade",
+          "topicCode",
+          "topicName",
           "curricula",
           "category",
           "difficulty",

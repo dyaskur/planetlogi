@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
-import type { GradeResult, PracticeSession } from "@planetlogi/api-client";
+import type { GradeResult, PracticeSession, SkillView } from "@planetlogi/api-client";
 import {
   DifficultyMeter,
   GalaxyButton,
@@ -15,6 +15,14 @@ import { apiClient, useAuthStore } from "../../../store/authStore";
 
 const QUADRANT_COLORS = ["#6366F1", "#10B981", "#F59E0B", "#0EA5E9"] as const;
 
+interface TopicGroup {
+  code: string;
+  name: string;
+  skills: SkillView[];
+  mastered: number;
+  starsEarned: number;
+}
+
 export function TrainingPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["training", "common"]);
   const queryClient = useQueryClient();
@@ -22,6 +30,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
 
   const [selectedCurriculum, setSelectedCurriculum] = useState("SINGAPORE_MOE");
   const [grade, setGrade] = useState<number>(user?.grade ?? 1);
+  const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
   const [ageBand, setAgeBand] = useState("ALL");
 
@@ -46,6 +55,31 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getHotsWheel(ageBand, locale),
     enabled: selectedCurriculum === "HOTS_WHEEL",
   });
+
+  const skillsList = skillsQuery.data?.skills;
+  const topicGroups = useMemo<TopicGroup[]>(() => {
+    const groups = new Map<string, TopicGroup>();
+    const list = skillsList ?? [];
+    for (const sk of list) {
+      const code = sk.topicCode || "general";
+      const name = sk.topicName || t("training:generalTopic");
+      let group = groups.get(code);
+      if (!group) {
+        group = { code, name, skills: [], mastered: 0, starsEarned: 0 };
+        groups.set(code, group);
+      }
+      group.skills.push(sk);
+      if (sk.proficiencyTier === "MASTERY") group.mastered += 1;
+      group.starsEarned += sk.bestStars;
+    }
+    return Array.from(groups.values());
+  }, [skillsList, t]);
+
+  const visibleGroups =
+    selectedTopic === "ALL"
+      ? topicGroups
+      : topicGroups.filter((g) => g.code === selectedTopic);
+  const totalSkillsCount = skillsList?.length ?? 0;
 
   const startMutation = useMutation({
     mutationFn: (skillCode: string) => apiClient.startPracticeSession(skillCode, locale),
@@ -152,7 +186,10 @@ export function TrainingPage({ locale }: { locale: Locale }) {
               <button
                 key={cur.code}
                 type="button"
-                onClick={() => setSelectedCurriculum(cur.code)}
+                onClick={() => {
+                  setSelectedCurriculum(cur.code);
+                  setSelectedTopic("ALL");
+                }}
                 className={`rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
                   active
                     ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
@@ -223,17 +260,32 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                   {q.heuristics.map((h) => (
                     <div
                       key={h.code}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#0B1026]/60 px-3 py-2 text-xs"
+                      className="space-y-2 rounded-xl bg-[#0B1026]/60 px-3 py-2.5 text-xs"
                     >
-                      <span className="font-semibold text-white">{h.name}</span>
-                      {h.skills[0] ? (
-                        <button
-                          type="button"
-                          onClick={() => startMutation.mutate(h.skills[0]!.code)}
-                          className="rounded-lg bg-[#6366F1] px-2.5 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer"
-                        >
-                          {t("training:practiceBtn")}
-                        </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-white">{h.name}</span>
+                        <span className="rounded-full bg-indigo-500/25 px-2 py-0.5 text-[11px] font-bold text-cyan-200 planetlogi-tabular">
+                          {h.skillCount}
+                        </span>
+                      </div>
+                      {h.skills.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {h.skills.map((sk) => (
+                            <div
+                              key={sk.code}
+                              className="flex items-center justify-between gap-2 rounded-lg bg-[#131B3A]/80 px-2.5 py-1.5"
+                            >
+                              <span className="text-slate-200">{sk.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => startMutation.mutate(sk.code)}
+                                className="min-h-8 shrink-0 rounded-lg bg-[#6366F1] px-2.5 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer"
+                              >
+                                {t("training:practiceBtn")}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       ) : (
                         <span className="text-slate-500">—</span>
                       )}
@@ -248,12 +300,15 @@ export function TrainingPage({ locale }: { locale: Locale }) {
         <GalaxyCard className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Grade 1-6 Switcher */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[1, 2, 3, 4, 5, 6].map((g) => (
                 <button
                   key={g}
                   type="button"
-                  onClick={() => setGrade(g)}
+                  onClick={() => {
+                    setGrade(g);
+                    setSelectedTopic("ALL");
+                  }}
                   className={`min-h-10 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                     grade === g
                       ? "bg-[#6366F1] text-white"
@@ -263,6 +318,9 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                   {t("training:gradeSelector", { grade: g })}
                 </button>
               ))}
+              <span className="ml-1 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-bold text-cyan-200 planetlogi-tabular">
+                {t("training:totalSkills", { count: totalSkillsCount })}
+              </span>
             </div>
 
             {/* High Score Mode vs Proficiency % Mode Toggle */}
@@ -282,52 +340,122 @@ export function TrainingPage({ locale }: { locale: Locale }) {
             </div>
           </div>
 
-          <div className="space-y-2.5">
-            {(skillsQuery.data?.skills ?? []).map((sk) => (
-              <div
-                key={sk.code}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/70 p-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-bold text-white">{sk.name}</h3>
-                    <DifficultyMeter
-                      level={Math.min(5, Math.max(1, sk.difficulty)) as 1 | 2 | 3 | 4 | 5}
-                    />
-                  </div>
-                  {viewMode === "PROFICIENCY" ? (
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                      <ProficiencyPill
-                        tier={sk.proficiencyTier}
-                        label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
-                        pct={sk.proficiencyPct}
-                      />
-                      <span>{t("training:nationalAvg", { pct: sk.nationalAvgPct })}</span>
-                      <span>
-                        •{" "}
-                        {t("training:yourProficiency", {
-                          pct: sk.proficiencyPct,
-                          correct: sk.correctCount,
-                          attempts: sk.attemptsCount,
-                        })}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Topic Sidebar (horizontal scroll on mobile, vertical rail on desktop) */}
+            <aside className="lg:col-span-4">
+              <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-x-visible lg:pb-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTopic("ALL")}
+                  className={`min-h-11 shrink-0 rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition-colors cursor-pointer ${
+                    selectedTopic === "ALL"
+                      ? "border-[#22D3EE] bg-[#6366F1]/30 text-white"
+                      : "border-indigo-400/20 bg-[#1E2A55]/60 text-slate-200 hover:bg-[#2A3A73]"
+                  }`}
+                >
+                  <span>{t("training:allTopics")}</span>
+                  <span className="ml-2 text-cyan-300 planetlogi-tabular">({totalSkillsCount})</span>
+                </button>
+                {topicGroups.map((group) => {
+                  const active = selectedTopic === group.code;
+                  return (
+                    <button
+                      key={group.code}
+                      type="button"
+                      onClick={() => setSelectedTopic(group.code)}
+                      className={`min-h-11 shrink-0 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                        active
+                          ? "border-[#22D3EE] bg-[#6366F1]/30 text-white"
+                          : "border-indigo-400/20 bg-[#1E2A55]/60 text-slate-200 hover:bg-[#2A3A73]"
+                      }`}
+                    >
+                      <p className="text-xs font-extrabold">{group.name}</p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-cyan-200 planetlogi-tabular">
+                        {viewMode === "PROFICIENCY"
+                          ? t("training:topicMastery", { mastered: group.mastered, total: group.skills.length })
+                          : t("training:topicStars", { earned: group.starsEarned, total: group.skills.length * 3 })}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Numbered Skill Rows Grouped by Topic */}
+            <div className="space-y-4 lg:col-span-8">
+              {visibleGroups.length === 0 ? (
+                <p className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center text-sm text-slate-300">
+                  {t("training:emptySkills")}
+                </p>
+              ) : (
+                visibleGroups.map((group) => (
+                  <div key={group.code} className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-400/20 pb-1.5">
+                      <h3 className="text-sm font-extrabold uppercase tracking-wide text-cyan-300">
+                        {group.name}
+                      </h3>
+                      <span className="text-xs font-semibold text-slate-300 planetlogi-tabular">
+                        {viewMode === "PROFICIENCY"
+                          ? t("training:topicMastery", { mastered: group.mastered, total: group.skills.length })
+                          : t("training:topicStars", { earned: group.starsEarned, total: group.skills.length * 3 })}
                       </span>
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-3 text-xs text-slate-300">
-                      <StarRating stars={sk.bestStars as 0 | 1 | 2 | 3} />
-                      <span className="planetlogi-tabular">{sk.bestSessionScore} / 10</span>
-                    </div>
-                  )}
-                </div>
 
-                <GalaxyButton
-                  onClick={() => startMutation.mutate(sk.code)}
-                  disabled={startMutation.isPending}
-                >
-                  {t("training:practiceBtn")} →
-                </GalaxyButton>
-              </div>
-            ))}
+                    {group.skills.map((sk, idx) => (
+                      <div
+                        key={sk.code}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/70 p-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B1026] text-xs font-extrabold text-cyan-300 planetlogi-tabular">
+                            {idx + 1}
+                          </span>
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-base font-bold text-white">{sk.name}</h4>
+                              <DifficultyMeter
+                                level={Math.min(5, Math.max(1, sk.difficulty)) as 1 | 2 | 3 | 4 | 5}
+                              />
+                            </div>
+                            {viewMode === "PROFICIENCY" ? (
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                                <ProficiencyPill
+                                  tier={sk.proficiencyTier}
+                                  label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
+                                  pct={sk.proficiencyPct}
+                                />
+                                <span>{t("training:nationalAvg", { pct: sk.nationalAvgPct })}</span>
+                                <span>
+                                  •{" "}
+                                  {t("training:yourProficiency", {
+                                    pct: sk.proficiencyPct,
+                                    correct: sk.correctCount,
+                                    attempts: sk.attemptsCount,
+                                  })}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-3 text-xs text-slate-300">
+                                <StarRating stars={sk.bestStars as 0 | 1 | 2 | 3} />
+                                <span className="planetlogi-tabular">{sk.bestSessionScore} / 10</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <GalaxyButton
+                          onClick={() => startMutation.mutate(sk.code)}
+                          disabled={startMutation.isPending}
+                          className="min-h-11"
+                        >
+                          {t("training:practiceBtn")} →
+                        </GalaxyButton>
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </GalaxyCard>
       )}
