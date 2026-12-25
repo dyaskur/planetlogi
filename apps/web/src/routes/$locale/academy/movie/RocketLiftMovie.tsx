@@ -16,6 +16,8 @@ const RIDE: Sum = { start: 7, more: 5 };
 const CHOICE: Sum = { start: 13, more: 5 };
 const totalOf = (sum: Sum) => sum.start + sum.more;
 const TOP_FLOOR = 20;
+/** The cockpit has no battery door, so rides stop one floor below it. */
+const LAST_DOOR = TOP_FLOOR - 1;
 
 const numeral = (n: number) => ({ en: String(n), id: String(n) });
 /** When the lift leaves for floors 2, 3 and 4. */
@@ -224,12 +226,13 @@ type Tower = {
   power: number;
   flame: number;
   wall: number;
+  calm: boolean;
   shows: (floor: number) => boolean;
   children: ReactNode;
 };
 
 /** Cutaway rocket around x = 0. Its floors are a number line that stands upright. */
-function RocketTower({ lift, closed, lit, marked, tile, door, power, flame, wall, shows, children }: Tower) {
+function RocketTower({ lift, closed, lit, marked, tile, door, power, flame, wall, calm, shows, children }: Tower) {
   const uid = useId().replace(/:/g, "");
   const hull = `url(#${uid}hull)`;
   const here = lift === null ? null : Math.round(lift);
@@ -242,7 +245,7 @@ function RocketTower({ lift, closed, lit, marked, tile, door, power, flame, wall
         </linearGradient>
       </defs>
       {flame > 0 ? (
-        <g transform={`translate(0 ${GROUND - 6}) scale(2.6 ${flame * 3.4 * (0.85 + Math.abs(Math.sin(wall * 40)) * 0.3)})`}>
+        <g transform={`translate(0 ${GROUND - 6}) scale(2.6 ${flame * 3.4 * (calm ? 1 : 0.85 + Math.abs(Math.sin(wall * 40)) * 0.3)})`}>
           <path d="M-26 0 Q-30 44 0 92 Q30 44 26 0 Z" fill="#F97316" />
           <path d="M-14 0 Q-16 30 0 58 Q16 30 14 0 Z" fill="#FDE68A" />
         </g>
@@ -422,7 +425,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   // --- The learner's rides ----------------------------------------------------
   const rideOf = (id: RideId): Ride => {
     const { sum, next, before } = RIDES[id];
-    const saved = rides[id];
+    // Jumping back to before a challenge shows it unplayed.
+    const saved = at(id) >= 0 ? rides[id] : undefined;
     const ride: Ride = saved && saved.run === runs[id]
       ? saved
       : { run: runs[id], start: id === "choose" ? null : sum.start, pos: before, from: before, shot: null, at: -9, misses: 0, opened: null };
@@ -503,7 +507,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       return;
     }
     const pos = ride.pos + by;
-    if (pos < ride.start || pos > TOP_FLOOR) return;
+    if (pos < ride.start || pos > LAST_DOOR) return;
     save({ pos, from: lift, shot: shotOf(ride), at: wall, opened: null });
     sfx("pop", pos - ride.start);
     speak(String(pos));
@@ -526,9 +530,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     sfx("oops");
     if (climbed === 0) react(t("movie.lift.notMoved", { start }));
     else if (climbed === need - 1) react(t("movie.lift.startNotCounted", { start }));
-    else if (misses >= 3) react(need > start ? t("movie.lift.switchStart", { big: sum.start, count: sum.more }) : t("movie.lift.countArrows", { need }));
-    else if (climbed < need) react(t("movie.lift.tooFew", { count: climbed, start, need }));
-    else react(t("movie.lift.tooFar", { count: climbed - need, start, need }));
+    else if (climbed > need) react(t("movie.lift.tooFar", { count: climbed - need, start, need }));
+    else if (misses < 3) react(t("movie.lift.tooFew", { count: climbed, start, need }));
+    else react(need > start ? t("movie.lift.switchStart", { big: sum.start, count: sum.more }) : t("movie.lift.countArrows", { need }));
   };
 
   // --- Things on their way --------------------------------------------------------
@@ -564,7 +568,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const boardY = view.y + (spread > 1.4 ? 56 : 66) + 43 * boardScale;
   const startSpot = ride.start === null ? null : onStage(-HALF, floorY(ride.start));
   const idle = wall - ride.at;
-  const nextFloor = onStage(SHAFT, floorY(Math.min(TOP_FLOOR, ride.pos + 1)));
+  const nextFloor = onStage(SHAFT, floorY(ride.pos + 1));
   const pose = POSES[now] ?? {};
   const waving = now === "hello" || now === "bye" ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose;
   const cheer = finding && !calm && at(finding.id) < 1.6 ? Math.abs(Math.sin(at(finding.id) * 6.3)) * 3 : 0;
@@ -602,6 +606,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             power={power}
             flame={flame}
             wall={wall}
+            calm={calm}
             shows={shows}
           >
             <g transform={`translate(0 ${26 - cheer}) scale(.36)`}>
@@ -641,7 +646,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             const y = view.y + ((event.clientY - box.top) / (box.height || 1)) * view.h;
-            move(y > onStage(0, floorY(ride.pos)).y + FLOOR / 2 ? -1 : 1);
+            move(y > onStage(0, floorY(lift) + FLOOR / 2).y ? -1 : 1);
           }}
         />
       ) : null}
@@ -727,7 +732,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           })}
         </g>
       ) : null}
-      {turn === "choose" && ride.start === null && at("choose") > 1.5 ? <HintHand x={boardX + 18} y={lerp(264, 342, easeInOut(Math.abs(((wall / 3) % 2) - 1)))} press={1} /> : null}
+      {turn === "choose" && ride.start === null && at("choose") > 1.5 ? <HintHand x={boardX + 18} y={lerp(264, 342, calm ? 0.5 : easeInOut(Math.abs(((wall / 3) % 2) - 1)))} press={1} /> : null}
       {riding && ride.start !== null && climbed === 0 && idle > 2 && at(current) > 1.8 ? (
         <HintHand x={nextFloor.x} y={nextFloor.y - 18} press={calm ? 0 : clamp01(Math.sin(wall * 5))} />
       ) : null}
@@ -765,7 +770,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {controls
         ? createPortal(
             <LiftPanel
-              up={riding && ride.pos < TOP_FLOOR}
+              up={riding && ride.pos < LAST_DOOR}
               down={riding && climbed > 0}
               open={riding && current !== "first" && ride.start !== null}
               nudge={climbed > 0 && idle > 6}

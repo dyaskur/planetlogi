@@ -175,8 +175,11 @@ describe.each([
     expect(movie.subtitle()).toContain(copy.start);
     await press(copy.up, 3);
     await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.far);
+    await press(copy.down, 5);
+    await movie.press(copy.open);
     expect(movie.subtitle()).toContain(copy.count);
-    await press(copy.down, 2);
+    await press(copy.up, 3);
     await movie.run(1);
     expect(floor()).toBe(`${copy.floor} 12`);
     await movie.press(copy.open);
