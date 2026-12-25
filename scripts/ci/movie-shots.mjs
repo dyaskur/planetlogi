@@ -102,6 +102,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   await waitOpen(page, false);
   const next = page.getByRole("button", { name: /Lanjutkan/ });
   await next.waitFor({ state: "visible", timeout: 4_000 });
+  check(await next.evaluate((el) => el === document.activeElement), "the keyboard focus did not return to the movie");
   check(page.url().endsWith(shotInfo.route), `left the lesson page for ${page.url()}`);
   check((await scrollY(page)) === before, `the page jumped from ${before} to ${await scrollY(page)}`);
 
