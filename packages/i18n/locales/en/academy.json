@@ -45,6 +45,7 @@
     "mute": "Turn sound off",
     "unmute": "Turn sound on",
     "fullscreen": "Full screen",
+    "loadError": "The movie couldn't load. Check your connection and try again. You can still do the exercises below.",
     "starRocks": {
       "tensLabel_one": "{{count}} ten",
       "tensLabel": "{{count}} tens",

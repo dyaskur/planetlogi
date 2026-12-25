@@ -6,6 +6,7 @@ import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { takeSpeechTurn } from "../../../components/speechTurn";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 
@@ -101,7 +102,7 @@ describe("ConceptWalkthroughPlayer", () => {
 
   it("renders g5-rv-l1 ratio unit walkthrough cleanly in Indonesian", async () => {
     const root = await renderWalkthrough("g5-rv-l1", "id");
-    expect(container.textContent).toContain("2 + 3 = 5 unit = 25");
+    expect(container.textContent).toContain("(2 + 3) unit = 25");
     clickButton("Langkah Berikutnya");
     expect(container.textContent).toContain("1 unit = 25 ÷ 5 = 5");
     clickButton("Langkah Berikutnya");
@@ -159,6 +160,118 @@ describe("ConceptWalkthroughPlayer", () => {
     expect(cancel).toHaveBeenCalled();
     expect(container.textContent).toContain("Senyap");
 
+    act(() => root.unmount());
+  });
+
+  function stubSpeech() {
+    const spoken: Array<{ text: string; onend: () => void; onerror: () => void }> = [];
+    const cancel = vi.fn();
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        constructor(readonly text: string) {}
+      }
+    );
+    vi.stubGlobal("speechSynthesis", { cancel, speak: (u: (typeof spoken)[number]) => spoken.push(u) });
+    return { spoken, cancel };
+  }
+
+  it("ends Auto-Play when the learner mutes it", async () => {
+    vi.useFakeTimers();
+    const { spoken } = stubSpeech();
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    clickButton("Putar Otomatis");
+    clickButton("Suara Aktif");
+    expect(container.textContent).toContain("Putar Otomatis");
+
+    // One press starts it again, now at reading speed.
+    clickButton("Putar Otomatis");
+    act(() => void vi.advanceTimersByTime(4000));
+    expect(container.textContent).toContain("Langkah 1 dari 3");
+    act(() => void vi.advanceTimersByTime(600));
+    expect(container.textContent).toContain("Langkah 2 dari 3");
+    expect(spoken).toHaveLength(1);
+    act(() => root.unmount());
+  });
+
+  it("reads aloud with one press while muted", async () => {
+    const { spoken } = stubSpeech();
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    clickButton("Suara Aktif");
+    clickButton("Bacakan");
+    expect(spoken).toHaveLength(1);
+    expect(container.textContent).toContain("Suara Aktif");
+    act(() => root.unmount());
+  });
+
+  it("gives time to read when the browser cannot speak, and says so", async () => {
+    vi.useFakeTimers();
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    const status = container.querySelector("[role=status]")!;
+    expect(status.textContent).toBe("");
+    clickButton("Putar Otomatis");
+    expect(status.textContent).toContain("tidak tersedia");
+    act(() => void vi.advanceTimersByTime(4000));
+    expect(container.textContent).toContain("Langkah 1 dari 3");
+    act(() => void vi.advanceTimersByTime(600));
+    expect(container.textContent).toContain("Langkah 2 dari 3");
+    act(() => root.unmount());
+  });
+
+  it("gives time to read when a line fails", async () => {
+    vi.useFakeTimers();
+    const { spoken } = stubSpeech();
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    clickButton("Putar Otomatis");
+    act(() => {
+      spoken[0]!.onerror();
+      vi.advanceTimersByTime(4000);
+    });
+    expect(container.textContent).toContain("Langkah 1 dari 3");
+    act(() => root.unmount());
+  });
+
+  it("shares the voice with other readers on the page", async () => {
+    vi.useFakeTimers();
+    const { spoken, cancel } = stubSpeech();
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    // Moving between steps does not cut off someone else's speech.
+    clickButton("Langkah Berikutnya");
+    expect(cancel).not.toHaveBeenCalled();
+
+    const stopQuestion = vi.fn();
+    takeSpeechTurn(stopQuestion);
+    clickButton("Putar Otomatis");
+    expect(stopQuestion).toHaveBeenCalledTimes(1);
+
+    act(() => takeSpeechTurn(stopQuestion));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    act(() => void vi.advanceTimersByTime(20000));
+    expect(spoken).toHaveLength(1);
+    expect(container.textContent).toContain("Putar Otomatis");
+    act(() => root.unmount());
+  });
+
+  it.each([
+    { locale: "id" as const, read: "Bacakan", words: "25 dibagi 5 sama dengan 5 bintang" },
+    { locale: "en" as const, read: "Read", words: "25 divided by 5 equals 5 stars" },
+  ])("spells out math symbols ($locale)", async ({ locale, read, words }) => {
+    const { spoken } = stubSpeech();
+    const root = await renderWalkthrough("g5-rv-l1", locale);
+    act(() => container.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.click());
+    clickButton(read);
+    expect(spoken[0]!.text).toContain(words);
+    act(() => root.unmount());
+  });
+
+  it("moves focus with the arrow keys", async () => {
+    const root = await renderWalkthrough("g1-wn-l1", "id");
+    const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')];
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+    tabs[0]!.focus();
+    act(() => void tabs[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
     act(() => root.unmount());
   });
 });

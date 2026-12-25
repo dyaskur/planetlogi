@@ -161,6 +161,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     }
   };
   const sweepOver = (event: PointerEvent<SVGGraphicsElement>) => {
+    // A mouse that only passes over the rocks does not pick them.
+    if (event.type === "pointermove" && event.buttons === 0) return;
     const p = localPoint(event);
     if (!p) return;
     const hit = loose.find((i) => Math.hypot(X(ROCKS[i]!.x) - p.x, ROCKS[i]!.y - p.y) < 25);

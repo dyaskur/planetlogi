@@ -161,13 +161,13 @@ export function MikoActor({
   jump?: number;
   children?: ReactNode;
 }) {
-  const enter = easeOut(ramp(at(cues[0]!.id), 0, 1.1));
+  const enter = calm ? 1 : easeOut(ramp(at(cues[0]!.id), 0, 1.1));
   const waving = now === cues[0]!.id || now === cues[cues.length - 1]!.id;
   const pose = poses[now] ?? {};
-  const step = enter < 1 && !calm ? Math.abs(Math.sin(enter * Math.PI * 3)) * 20 : 0;
+  const step = enter < 1 ? Math.abs(Math.sin(enter * Math.PI * 3)) * 20 : 0;
   return (
     <g transform={`translate(${X(MIKO_X) - (1 - enter) * 190} ${GROUND + 10 - jump - step})`}>
-      <Miko pose={waving ? { ...pose, right: 145 + Math.sin(wall * 9) * 22 } : pose} wall={wall} talking={talking} calm={calm} />
+      <Miko pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} />
       {children}
     </g>
   );

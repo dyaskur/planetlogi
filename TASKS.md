@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 36 | 31 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **96** | **83** | **0** | **13** | **0** | **83/96 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 37 | 32 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **97** | **84** | **0** | **13** | **0** | **84/97 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,12 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **ACADEMY-REVIEW-NOTES** `[FE]` CodeRabbit and carried-over review notes on PR #72 *(Owner: agent-academy-review | Done: 2026-12-25T12:40Z)*
+  - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT`
+  - **Scope**: `apps/web/src/routes/$locale/academy/`, `apps/web/src/components/speechTurn.ts`, `QuestionPlayer.tsx`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
+  - **Acceptance Criteria**: A movie that fails to load leaves the exercises usable; pausing and muting are silent at once; the walkthrough's sound, Auto-Play and keyboard controls work with one press; only one reader on the page speaks at a time.
+  - **Handoff**: `movie/LessonMovieSlot.tsx` contains load failures and offers a retry. `speechTurn.ts` hands the page's one voice to whoever speaks last: new code that uses `speechSynthesis` in the Academy should call `takeSpeechTurn` first. `MovieAudio.silence()` cuts scheduled sounds. Jumping to a challenge starts it at once and only delays the narration. Walkthrough math symbols are read as words, and the Grade 5 ratio line is now "(2 + 3) unit = 25". The movie stays next to a lesson's first real video until both videos exist. Not done: moving movie cue text from TSX into the i18n files, because each cue keeps its text next to its timing and that would rewrite every movie. No API, content catalog, env or migration changes. Checked with typecheck, lint, unit tests, i18n parity, build and PWA check. Not tried on a real iPad or iPhone.
+
 - [x] **MIKO-ASTRONAUT** `[FE/CONTENT]` Miko is now a faceless human astronaut, Miko the Star Explorer *(Owner: agent-academy-review | Done: 2026-12-25T10:57Z)*
   - **Handoff**: Redrew `movie/Miko.tsx`: a closed helmet whose visor light shows idle, talking, puzzled and wow, and stays still with reduced motion. Renamed "Miko the Star Fox" / "Miko si Rubah Bintang" to "Miko the Star Explorer" / "Miko si Penjelajah Bintang" in the star rock movie, the Planet Stories catalog and its embedded API copy, and docs/02; one sentence about her tail is now about her boots. No migrations or reseed: the API must be redeployed for the Planet Stories text. Web typecheck, lint, 104 tests, build, PWA check, i18n parity and the stories Go tests passed. Scenes were checked as rendered pictures, not in a browser.
 
@@ -578,6 +584,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-25T12:40Z | `agent-academy-review` | `ACADEMY-REVIEW-NOTES` | `[x]` | Fixed the CodeRabbit notes and the four notes carried over from PR #63: movie load failures, sound after pause or mute, walkthrough Auto-Play and Read Aloud, one voice per page, keyboard focus, reduced motion and the Grade 5 ratio line. Count is now `97/84/0/13/0`. See the Section 7 entry. |
 | 2026-12-25T12:11Z | `agent-academy-review` | `PR-72` | `[x]` | PR #72 now targets `main` and carries everything from PR #63 (step-by-step concept walkthroughs for `g1-wn-l1`, `g2-bm-l1` and `g5-rv-l1`), so #63 is closed unmerged. PR #70 was already closed for the same reason. No checkbox count change (`96/83/0/13/0`). |
 | 2026-12-25T10:57Z | `agent-academy-review` | `MIKO-ASTRONAUT` | `[x]` | Redrew Miko as a faceless human astronaut and renamed her Miko the Star Explorer / Miko si Penjelajah Bintang in the movie, Planet Stories and docs. API redeploy needed for the story text. See the Section 7 entry. |
 | 2026-12-25T10:48Z | `agent-academy-review` | `ACADEMY-MOVIE-FIX` | `[x]` | Fixed five review findings in the Academy story movies: iOS narration start, launch clock feedback, resuming a paused challenge, solar panel buttons, and screen reader subtitles. See the Section 7 entry for paths and checks. |

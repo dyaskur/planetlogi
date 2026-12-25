@@ -56,8 +56,8 @@ type Engine = {
   playing: boolean;
   started: boolean;
   cueIdx: number;
-  /** Wall time at which to (re)start the current cue's narration, after a seek. */
-  enterAt: number | null;
+  /** Wall time at which to start the current cue's narration, after a seek. */
+  sayAt: number | null;
   solved: Set<string>;
   unlocked: Set<string>;
   runs: Record<string, number>;
@@ -71,7 +71,7 @@ const newEngine = (): Engine => ({
   playing: false,
   started: false,
   cueIdx: -1,
-  enterAt: null,
+  sayAt: null,
   solved: new Set(),
   unlocked: new Set(),
   runs: {},
@@ -129,12 +129,14 @@ export function MoviePlayer({
   useEffect(() => () => audio.dispose(), [audio]);
 
   const pause = useCallback(() => {
-    audio.hush();
-    audio.stopMusic();
+    audio.silence();
     update((e) => {
       e.playing = false;
     });
   }, [audio, update]);
+
+  // Reading an exercise aloud pauses the movie, so they do not talk over each other.
+  useEffect(() => audio.whenTurnTaken(pause), [audio, pause]);
 
   useEffect(() => {
     const onHide = () => {
@@ -144,7 +146,7 @@ export function MoviePlayer({
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [pause]);
 
-  const enter = useCallback(
+  const begin = useCallback(
     (e: Engine, idx: number) => {
       const cue = timeline.cues[idx]!;
       e.cueIdx = idx;
@@ -153,10 +155,25 @@ export function MoviePlayer({
         e.solved.delete(cue.id);
         e.runs[cue.id] = (e.runs[cue.id] ?? 0) + 1;
       }
+    },
+    [timeline]
+  );
+
+  const narrate = useCallback(
+    (idx: number) => {
+      const cue = timeline.cues[idx]!;
       if (cue.words) audio.hush();
       else audio.say(pickText(cue.say, locale), locale);
     },
     [audio, locale, timeline]
+  );
+
+  const enter = useCallback(
+    (e: Engine, idx: number) => {
+      begin(e, idx);
+      narrate(idx);
+    },
+    [begin, narrate]
   );
 
   // The movie clock. Runs once per screen refresh while playing.
@@ -170,10 +187,10 @@ export function MoviePlayer({
       last = now;
       const e = update((s) => {
         s.wall += dt;
-        if (s.enterAt !== null) {
-          if (s.wall < s.enterAt) return;
-          s.enterAt = null;
-          enter(s, cueIndexAt(timeline, s.t));
+        if (s.sayAt !== null) {
+          if (s.wall < s.sayAt) return;
+          s.sayAt = null;
+          narrate(s.cueIdx);
         }
         const before = s.t;
         const cue = timeline.cues[cueIndexAt(timeline, before)]!;
@@ -196,7 +213,7 @@ export function MoviePlayer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [audio, enter, frame.playing, locale, timeline, update]);
+  }, [audio, enter, frame.playing, locale, narrate, timeline, update]);
 
   /** The line on screen, or the last word of a counted line. */
   const sayCurrentLine = (e: Engine) => {
@@ -213,11 +230,10 @@ export function MoviePlayer({
       e.started = true;
       e.playing = true;
       const idx = cueIndexAt(timeline, e.t);
-      const seeked = e.enterAt !== null;
-      e.enterAt = null;
+      e.sayAt = null;
       // Speak now, not on the next frame: iPhones and iPads stay silent until a tap itself starts speech.
       // It also repeats the line that pausing cut off. An open challenge keeps its progress.
-      if (timeline.cues[idx]!.turn && e.cueIdx === idx && !seeked) sayCurrentLine(e);
+      if (timeline.cues[idx]!.turn && e.cueIdx === idx) sayCurrentLine(e);
       else enter(e, idx);
     });
   };
@@ -234,9 +250,9 @@ export function MoviePlayer({
     audio.hush();
     update((e) => {
       e.t = Math.min(to, seekLimit(timeline, e.unlocked));
-      e.reaction = null;
-      e.cueIdx = cueIndexAt(timeline, e.t);
-      e.enterAt = e.wall + 0.25;
+      // The challenge is ready at once, so it keeps what the learner does right after the jump.
+      begin(e, cueIndexAt(timeline, e.t));
+      e.sayAt = e.wall + 0.25;
     });
   };
 
@@ -384,7 +400,7 @@ export function MoviePlayer({
             ? words.map((word, i) => (
                 <span
                   key={`${cue.id}-${i}`}
-                  className={`transition-colors duration-200 ${i < shown ? "text-white" : "text-white/30"} ${reaction ? "text-[#FBBF24]" : ""}`}
+                  className={`transition-colors duration-200 ${i < shown ? "text-white" : "text-white/50"} ${reaction ? "text-[#FBBF24]" : ""}`}
                 >
                   {word}{" "}
                 </span>
@@ -411,7 +427,7 @@ export function MoviePlayer({
           )}
         </button>
 
-        <div className="relative h-12 min-w-0 flex-1">
+        <div className="relative h-12 min-w-0 flex-1 rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-[#FBBF24]">
           <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-white/20">
             <div
               className="h-full rounded-full bg-[#22D3EE]"
