@@ -2,6 +2,7 @@
 
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takeSpeechTurn } from "../../../../components/speechTurn";
 import { startMovie } from "./movieTestKit";
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
@@ -272,5 +273,71 @@ describe("narration", () => {
     movie = await startMovie("g2-tm-l1", "id");
     await movie.run(60);
     expect(movie.container.textContent).toContain("Giliranmu!");
+  });
+
+  it("pauses the movie when another reader on the page starts to speak", async () => {
+    stubSpeech(true);
+    movie = await startMovie("g2-tm-l1", "id");
+    await movie.run(1);
+    expect(movie.find("Jeda")).toBeDefined();
+    await act(async () => takeSpeechTurn(() => {}));
+    expect(movie.find("Putar")).toBeDefined();
+  });
+});
+
+describe("jumping to a challenge", () => {
+  it("keeps what the learner does right after the jump", async () => {
+    movie = await startMovie("g2-tm-l1", "id");
+    await movie.run(1);
+    const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, bar.max);
+      bar.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    // One hop is 09:05, before the narration starts.
+    await movie.keys("Jarum menit", "ArrowRight");
+    await movie.run(1);
+    await movie.keys("Jarum menit", "Enter");
+    expect(movie.subtitle()).toBe("Itu pukul 09:05. Ayo cari pukul 09:10!");
+  });
+});
+
+describe("star rocks", () => {
+  it("are picked by a swipe, not by a mouse that only passes over them", async () => {
+    vi.stubGlobal("DOMPoint", class {
+      constructor(readonly x: number, readonly y: number) {}
+      matrixTransform() {
+        return this;
+      }
+    });
+    movie = await startMovie("g1-wn-l2", "id");
+    await movie.run(120);
+    const area = movie.container.querySelector<SVGGraphicsElement>("[data-testid=sweep-area]")!;
+    area.getScreenCTM = () => ({ inverse: () => null }) as unknown as DOMMatrix;
+    const sweep = async (buttons: number) => {
+      for (let x = 0; x < 400; x += 10) {
+        for (const y of [318, 357, 396]) {
+          await act(async () => void area.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX: x, clientY: y, buttons })));
+        }
+      }
+    };
+    const count = () => movie.container.querySelector("[role=status]")!.textContent;
+    await sweep(0);
+    expect(count()).toBe("0/10");
+    await sweep(1);
+    await movie.run(1);
+    expect(movie.subtitle()).toBe("Hebat! Kantong kedua sudah penuh!");
+  });
+});
+
+describe("reduced motion", () => {
+  it("shows Miko in place and without waving", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    movie = await startMovie("g1-wn-l2", "id");
+    const miko = () => movie.container.querySelector("[data-testid=miko-visor]")!.parentElement!.parentElement!.parentElement!.outerHTML.replace(/<g data-testid.*?<\/g>/s, "");
+    await movie.run(0.2);
+    const first = miko();
+    await movie.run(0.5);
+    expect(miko()).toBe(first);
   });
 });

@@ -11,8 +11,10 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
+import { takeSpeechTurn, endSpeechTurn } from "../../../components/speechTurn";
 import {
   pickText,
+  spokenText,
   type BarModelStepVisual,
   type ConceptWalkthrough,
   type NumberLineStepVisual,
@@ -302,6 +304,9 @@ export function ConceptWalkthroughPlayer({
   const playGenRef = useRef(0);
   const timerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  /** Our line in the speech queue, so we never cancel another reader's speech. */
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const startStepRef = useRef<(idx: number, autoAdvance: boolean) => void>(() => {});
 
   const total = walkthrough.steps.length;
@@ -323,7 +328,8 @@ export function ConceptWalkthroughPlayer({
       audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    if (utteranceRef.current) {
+      utteranceRef.current = null;
       window.speechSynthesis.cancel();
     }
   }, [clearTimer]);
@@ -334,64 +340,49 @@ export function ConceptWalkthroughPlayer({
     setIsSpeaking(false);
   }, [stopMediaOnly]);
 
+  /** Reads a step aloud. `onFinished` tells whether the learner really heard it. */
   const speakStep = useCallback(
-    (targetStep: WalkthroughStep, gen: number, onFinished: () => void) => {
-      if (!soundEnabled) {
-        onFinished();
-        return;
-      }
+    (targetStep: WalkthroughStep, gen: number, onFinished: (heard: boolean) => void) => {
+      const finish = (heard: boolean) => {
+        if (playGenRef.current !== gen) return;
+        audioRef.current = null;
+        utteranceRef.current = null;
+        setIsSpeaking(false);
+        onFinished(heard);
+      };
 
       const audioSrc = targetStep.audioUrl?.[locale];
       if (audioSrc && typeof Audio !== "undefined") {
+        takeSpeechTurn(stopAll);
         const audio = new Audio(audioSrc);
         audioRef.current = audio;
         setIsSpeaking(true);
-        const done = () => {
-          if (playGenRef.current !== gen) return;
-          audioRef.current = null;
-          setIsSpeaking(false);
-          onFinished();
-        };
-        audio.onended = done;
-        audio.onerror = () => {
-          if (playGenRef.current !== gen) return;
-          audioRef.current = null;
-          setIsSpeaking(false);
-          onFinished();
-        };
-        audio.play().catch(() => {
-          if (playGenRef.current !== gen) return;
-          audioRef.current = null;
-          setIsSpeaking(false);
-          onFinished();
-        });
+        audio.onended = () => finish(true);
+        audio.onerror = () => finish(false);
+        audio.play().catch(() => finish(false));
         return;
       }
 
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         setTtsNotice(false);
         const utterance = new SpeechSynthesisUtterance(
-          `${pickText(targetStep.title, locale)}. ${pickText(targetStep.caption, locale)}`
+          spokenText(`${pickText(targetStep.title, locale)}. ${pickText(targetStep.caption, locale)}`, locale)
         );
         utterance.lang = locale === "id" ? "id-ID" : "en-US";
         utterance.rate = 0.92;
-        const done = () => {
-          if (playGenRef.current !== gen) return;
-          setIsSpeaking(false);
-          onFinished();
-        };
-        utterance.onend = done;
-        utterance.onerror = done;
-        window.speechSynthesis.cancel();
+        utterance.onend = () => finish(true);
+        utterance.onerror = () => finish(false);
+        takeSpeechTurn(stopAll);
+        utteranceRef.current = utterance;
         setIsSpeaking(true);
         window.speechSynthesis.speak(utterance);
         return;
       }
 
       setTtsNotice(true);
-      onFinished();
+      onFinished(false);
     },
-    [locale, soundEnabled]
+    [locale, stopAll]
   );
 
   const playStep = useCallback(
@@ -414,18 +405,20 @@ export function ConceptWalkthroughPlayer({
         return;
       }
 
-      speakStep(targetStep, gen, () => {
-        if (playGenRef.current !== gen) return;
+      const next = (heard: boolean) => {
         if (reachedEnd) {
           setIsPlaying(false);
           return;
         }
-        const delay = soundEnabled ? POST_SPEECH_PAUSE_MS : FALLBACK_AUTO_PLAY_MS;
+        // A step nobody heard stays long enough to read.
+        const delay = heard ? POST_SPEECH_PAUSE_MS : FALLBACK_AUTO_PLAY_MS;
         timerRef.current = window.setTimeout(() => {
           if (playGenRef.current !== gen) return;
           startStepRef.current(clamped + 1, true);
         }, delay);
-      });
+      };
+      if (soundEnabled) speakStep(targetStep, gen, next);
+      else next(false);
     },
     [soundEnabled, speakStep, stopMediaOnly, total, walkthrough.steps]
   );
@@ -437,14 +430,13 @@ export function ConceptWalkthroughPlayer({
   useEffect(() => {
     return () => {
       stopMediaOnly();
+      endSpeechTurn(stopAll);
     };
-  }, [stopMediaOnly, locale, walkthrough.lessonCode]);
+  }, [stopAll, stopMediaOnly, locale, walkthrough.lessonCode]);
 
   const toggleSpeech = () => {
     if (isSpeaking) {
-      stopMediaOnly();
-      setIsSpeaking(false);
-      setIsPlaying(false);
+      stopAll();
       return;
     }
     if (!soundEnabled) setSoundEnabled(true);
@@ -470,11 +462,18 @@ export function ConceptWalkthroughPlayer({
 
   const toggleSound = () => {
     if (soundEnabled) {
-      stopMediaOnly();
-      setIsSpeaking(false);
+      stopAll();
       setSoundEnabled(false);
     } else {
       setSoundEnabled(true);
+    }
+  };
+
+  const goTo = (idx: number) => {
+    playStep(idx, false);
+    // Keyboard focus follows the selected tab.
+    if (tabsRef.current?.contains(document.activeElement)) {
+      (tabsRef.current.children[idx] as HTMLElement).focus();
     }
   };
 
@@ -484,9 +483,9 @@ export function ConceptWalkthroughPlayer({
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" && !isLast) {
-          playStep(stepIdx + 1, false);
+          goTo(stepIdx + 1);
         } else if (e.key === "ArrowLeft" && stepIdx > 0) {
-          playStep(stepIdx - 1, false);
+          goTo(stepIdx - 1);
         }
       }}
     >
@@ -541,13 +540,14 @@ export function ConceptWalkthroughPlayer({
       </div>
 
       {/* Step selector pills */}
-      <div className="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label={title}>
+      <div ref={tabsRef} className="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label={title}>
         {walkthrough.steps.map((item, idx) => (
           <button
             key={item.title.en}
             type="button"
             role="tab"
             aria-selected={idx === stepIdx}
+            tabIndex={idx === stepIdx ? 0 : -1}
             onClick={() => playStep(idx, false)}
             className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-extrabold cursor-pointer transition-colors ${
               idx === stepIdx
@@ -633,9 +633,10 @@ export function ConceptWalkthroughPlayer({
         </div>
       </div>
 
-      {ttsNotice ? (
-        <p className="text-[11px] font-medium text-amber-800">{t("walkthrough.ttsUnavailable")}</p>
-      ) : null}
+      {/* Always present, because screen readers only announce changes inside an existing status. */}
+      <p role="status" className="text-[11px] font-medium text-amber-800">
+        {ttsNotice ? t("walkthrough.ttsUnavailable") : ""}
+      </p>
     </div>
   );
 }

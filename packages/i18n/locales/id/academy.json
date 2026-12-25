@@ -45,6 +45,7 @@
     "mute": "Matikan suara",
     "unmute": "Nyalakan suara",
     "fullscreen": "Layar penuh",
+    "loadError": "Filmnya gagal dimuat. Periksa koneksi lalu coba lagi. Latihan di bawah tetap bisa dikerjakan.",
     "hops": {
       "startFrom": "Mulai dari {{value}}",
       "countStar": "Hitung satu bintang lagi",

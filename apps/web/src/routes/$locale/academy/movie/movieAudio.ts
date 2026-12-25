@@ -1,4 +1,5 @@
 import type { Locale } from "@planetlogi/i18n";
+import { endSpeechTurn, takeSpeechTurn } from "../../../../components/speechTurn";
 import { readingSeconds, type SfxKind } from "./timeline";
 
 const CHORDS = [
@@ -12,6 +13,8 @@ const BEAT_SEC = 0.42;
 /** Narration, music and sound effects for one movie. Every method is safe without audio support. */
 export class MovieAudio {
   private ctx: AudioContext | null = null;
+  /** Every sound passes through here, so cutting it silences sounds that are already scheduled. */
+  private out: GainNode | null = null;
   private music: GainNode | null = null;
   private musicTimer: number | null = null;
   private nextBeat = 0;
@@ -20,6 +23,8 @@ export class MovieAudio {
   private pending = new Set<SpeechSynthesisUtterance>();
   private speechDeadline = 0;
   private clip: HTMLAudioElement | null = null;
+  private readonly giveUpTurn = () => this.onTurnTaken();
+  private onTurnTaken = () => this.hush();
   muted = false;
 
   /** `recordings` maps a narration line to its audio file. Other lines use the device voice. */
@@ -34,12 +39,25 @@ export class MovieAudio {
     if (!Ctx) return;
     try {
       this.ctx = new Ctx();
-      this.music = this.ctx.createGain();
-      this.music.gain.value = 0.5;
-      this.music.connect(this.ctx.destination);
+      this.connectOutput();
     } catch {
       this.ctx = null;
     }
+  }
+
+  private connectOutput() {
+    if (!this.ctx) return;
+    this.out?.disconnect();
+    this.out = this.ctx.createGain();
+    this.out.connect(this.ctx.destination);
+    this.music = this.ctx.createGain();
+    this.music.gain.value = 0.5;
+    this.music.connect(this.out);
+  }
+
+  /** `react` runs when another reader on the page, such as the question player, starts to speak. */
+  whenTurnTaken(react: () => void) {
+    this.onTurnTaken = react;
   }
 
   get speaking(): boolean {
@@ -52,6 +70,7 @@ export class MovieAudio {
 
   say(text: string, locale: Locale, interrupt = true) {
     if (this.muted || typeof window === "undefined") return;
+    takeSpeechTurn(this.giveUpTurn);
     const recording = this.recordings[text];
     if (interrupt || recording) this.hush();
     if (recording) {
@@ -124,7 +143,7 @@ export class MovieAudio {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(vol, at + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    osc.connect(gain).connect(out ?? ctx.destination);
+    osc.connect(gain).connect(out ?? this.out!);
     osc.start(at);
     osc.stop(at + len + 0.02);
   }
@@ -145,7 +164,7 @@ export class MovieAudio {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(vol, at + len * 0.25);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.out!);
     src.start(at);
   }
 
@@ -196,18 +215,25 @@ export class MovieAudio {
     this.musicTimer = null;
   }
 
-  setMuted(muted: boolean) {
-    this.muted = muted;
-    if (!muted) return;
+  /** Cuts narration, music and sound effects at once. Later sounds play normally. */
+  silence() {
     this.hush();
     this.stopMusic();
+    this.connectOutput();
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    if (muted) this.silence();
   }
 
   dispose() {
     this.hush();
     this.stopMusic();
+    endSpeechTurn(this.giveUpTurn);
     void this.ctx?.close().catch(() => {});
     this.ctx = null;
+    this.out = null;
     this.music = null;
   }
 }

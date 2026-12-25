@@ -200,7 +200,7 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
           showTotalBrace: true,
           showUnitValue: false,
           highlightRight: false,
-          equation: "2 + 3 = 5 unit = 25",
+          equation: "(2 + 3) unit = 25",
         },
       },
       {
@@ -244,6 +244,19 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
     ],
   },
 };
+
+const SPOKEN_SYMBOLS: Record<string, LocalizedText> = {
+  "+": { en: "plus", id: "tambah" },
+  "−": { en: "minus", id: "kurang" },
+  "×": { en: "times", id: "kali" },
+  "÷": { en: "divided by", id: "dibagi" },
+  "=": { en: "equals", id: "sama dengan" },
+};
+
+/** Device voices often skip or misread math symbols, so spell them out. */
+export function spokenText(text: string, locale: Locale): string {
+  return text.replace(/\s*([+−×÷=])\s*/g, (_, symbol: string) => ` ${pickText(SPOKEN_SYMBOLS[symbol]!, locale)} `);
+}
 
 export function pickText(text: LocalizedText, locale: Locale): string {
   return locale === "id" ? text.id : text.en;
