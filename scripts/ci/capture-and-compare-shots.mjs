@@ -308,7 +308,8 @@ function makeDailyOrbitQuestion(index, locale) {
     locale,
     stem: `What is ${a} + ${b}?`,
     ttsText: `What is ${a} plus ${b}?`,
-    hints: ["Count on from 7: 8, 9, 10, 11, 12."],
+    hints: ["Count on from 7."],
+    diagram: { type: "number_line", params: { start: a, jump: b, end: "?" } },
     parts: [{ key: "answer", label: locale === "id" ? "Jawaban" : "Answer", suffix: "?" }],
   };
 }
