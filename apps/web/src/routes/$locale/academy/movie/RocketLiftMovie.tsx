@@ -339,7 +339,7 @@ function StepArrow({ from, side = 1, label, scale = 1 }: { from: number; side?: 
 }
 
 const BUTTON =
-  "inline-flex min-h-14 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-white";
+  "inline-flex min-h-14 short:min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-white";
 const LIVE = "cursor-pointer";
 const IDLE = "cursor-default opacity-40";
 
@@ -358,7 +358,7 @@ function LiftPanel({ up, down, open, nudge, launch, onMove, onOpen, onLaunch }: 
   const { t } = useTranslation("academy");
   if (launch) {
     return (
-      <div className="px-3 pb-3 text-center">
+      <div className="px-3 pb-3 text-center short:pb-2">
         <button type="button" className={`${BUTTON} ${LIVE} w-full max-w-md bg-[#DC2626] text-white hover:bg-[#EF4444]`} onClick={onLaunch}>
           <RocketIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
           {t("movie.lift.launch")}
@@ -368,7 +368,7 @@ function LiftPanel({ up, down, open, nudge, launch, onMove, onOpen, onLaunch }: 
   }
   // aria-disabled keeps the keyboard focus on a button that rests for a moment.
   return (
-    <div className="mx-auto grid max-w-md grid-cols-[1fr_1.35fr_1fr] gap-2 px-3 pb-3">
+    <div className="mx-auto grid max-w-md grid-cols-[1fr_1.35fr_1fr] gap-2 px-3 pb-3 short:pb-2">
       <button type="button" aria-disabled={!down} className={`${BUTTON} ${down ? `${LIVE} hover:bg-white/25` : IDLE} bg-white/15`} onClick={() => onMove(-1)}>
         <ArrowDown className="h-5 w-5 shrink-0" aria-hidden="true" />
         {t("movie.lift.down")}
@@ -539,7 +539,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     : ride.opened !== null && riding
       ? { floor: ride.pos, open: calm ? 1 : easeOut(clamp01((wall - ride.opened) / 0.35)), battery: 0, empty: true }
       : null;
-  const socket = (i: number) => ({ x: X(200) + 160 * Math.min(spread, 1.5) - 32 + i * 28, y: 30 });
+  const socket = (i: number) => ({ x: X(200) + 160 * Math.min(spread, 1.5) - 32 + i * 28, y: view.y + 30 });
   const loaded = [3.4, 3.8, 4.2].map((delay) => since("top", delay, 0.6));
   const power = at("go") >= 0 ? 3 : loaded.filter((k) => k >= 1).length;
 
@@ -559,6 +559,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const board = now === "ways" || (at("first") >= 0 && at("top") < 0) ? backOut(since(boardCue, 0.2, 0.45)) : 0;
   const shown = current === "choose" ? `${sum.more} + ${sum.start}` : `${sum.start} + ${sum.more}`;
   const boardX = X(78);
+  const boardScale = spread > 1.4 ? 1.2 : 1;
+  /** The sum hangs below the "your turn" sign, wherever the top of the stage is. */
+  const boardY = view.y + (spread > 1.4 ? 56 : 66) + 43 * boardScale;
   const startSpot = ride.start === null ? null : onStage(-HALF, floorY(ride.start));
   const idle = wall - ride.at;
   const nextFloor = onStage(SHAFT, floorY(Math.min(TOP_FLOOR, ride.pos + 1)));
@@ -645,7 +648,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
 
       {/* The sum */}
       {board > 0 ? (
-        <g transform={`translate(${boardX} 100) scale(${board * Math.min(1.35, spread)})`}>
+        <g transform={`translate(${boardX} ${boardY}) scale(${board * boardScale})`}>
           <rect x="-67" y="-43" width="134" height="86" rx="18" fill="#0B1026" stroke={solvedSum ? "#34D399" : "#6366F1"} strokeWidth="3.5" />
           <BigText x={0} y={-17} size={now === "ways" ? 21 : 33}>{now === "ways" ? `${shown} = ${total}` : shown}</BigText>
           {now === "ways" ? (
@@ -658,7 +661,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
 
       {/* The floor display, also read out by screen readers */}
       {at("up") >= 0.6 && at("go") < 0 && now !== "ways" ? (
-        <g transform={`translate(${boardX} ${168 + (spread > 1.2 ? 14 : 0)})`} role="status">
+        <g transform={`translate(${boardX} ${boardY + 43 * boardScale + 21})`} role="status">
           <rect x="-58" y="-17" width="116" height="34" rx="10" fill="#0B1026" />
           <text y="7" textAnchor="middle" fontSize="20" fontWeight="800" fill={CYAN}>
             {t("movie.lift.floor", { value: Math.round(lift) })}
@@ -674,7 +677,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {/* Batteries */}
       {at("need") >= 0.7 && at("go") < 0 ? (
         <g>
-          <rect x={socket(0).x - 19} y="9" width="94" height="42" rx="21" fill="#0B1026" stroke="#6366F1" strokeWidth="2.5" opacity="0.92" />
+          <rect x={socket(0).x - 19} y={socket(0).y - 21} width="94" height="42" rx="21" fill="#0B1026" stroke="#6366F1" strokeWidth="2.5" opacity="0.92" />
           {[0, 1, 2].map((i) => {
             const spot = socket(i);
             const find = found[i]!;
@@ -702,8 +705,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {/* Where may the lift start? */}
       {now === "order" || turn === "choose" ? (
         <g>
-          <BigText x={boardX} y={226} size={18 * backOut(since("order", 3, 0.4))}>{t("movie.lift.pickStart")}</BigText>
-          {[{ value: sum.start, y: 270, delay: 4 }, { value: sum.more, y: 340, delay: 3.2 }].map(({ value, y, delay }) => {
+          <BigText x={boardX} y={214} size={18 * backOut(since("order", 3, 0.4))}>{t("movie.lift.pickStart")}</BigText>
+          {[{ value: sum.start, y: 260, delay: 4 }, { value: sum.more, y: 338, delay: 3.2 }].map(({ value, y, delay }) => {
             const pop = backOut(since("order", delay, 0.4));
             const chosen = turn === "choose" && ride.start === value;
             const edge = onStage(-HALF, floorY(value));
@@ -724,7 +727,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           })}
         </g>
       ) : null}
-      {turn === "choose" && ride.start === null && at("choose") > 1.5 ? <HintHand x={boardX + 18} y={lerp(272, 342, easeInOut(Math.abs(((wall / 3) % 2) - 1)))} press={1} /> : null}
+      {turn === "choose" && ride.start === null && at("choose") > 1.5 ? <HintHand x={boardX + 18} y={lerp(264, 342, easeInOut(Math.abs(((wall / 3) % 2) - 1)))} press={1} /> : null}
       {riding && ride.start !== null && climbed === 0 && idle > 2 && at(current) > 1.8 ? (
         <HintHand x={nextFloor.x} y={nextFloor.y - 18} press={calm ? 0 : clamp01(Math.sin(wall * 5))} />
       ) : null}
@@ -781,8 +784,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
 function StartChip({ value, chosen }: { value: number; chosen: boolean }) {
   return (
     <g>
-      <rect x="-36" y="-30" width="72" height="60" rx="18" fill={chosen ? GOLD : CYAN} stroke="#FFFFFF" strokeWidth={chosen ? 5 : 3} />
-      <text y="11" textAnchor="middle" fontSize="32" fontWeight="800" fill="#0B1026">
+      <rect x="-38" y="-36" width="76" height="72" rx="20" fill={chosen ? GOLD : CYAN} stroke="#FFFFFF" strokeWidth={chosen ? 5 : 3} />
+      <text y="12" textAnchor="middle" fontSize="34" fontWeight="800" fill="#0B1026">
         {value}
       </text>
     </g>

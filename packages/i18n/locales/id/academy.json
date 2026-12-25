@@ -44,6 +44,8 @@
     "seek": "Pindah ke bagian lain",
     "mute": "Matikan suara",
     "unmute": "Nyalakan suara",
+    "continue": "Lanjutkan",
+    "close": "Tutup film",
     "fullscreen": "Layar penuh",
     "loadError": "Filmnya gagal dimuat. Periksa koneksi lalu coba lagi. Latihan di bawah tetap bisa dikerjakan.",
     "lift": {

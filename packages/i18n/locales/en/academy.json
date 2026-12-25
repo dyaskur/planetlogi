@@ -44,6 +44,8 @@
     "seek": "Jump to another part",
     "mute": "Turn sound off",
     "unmute": "Turn sound on",
+    "continue": "Keep playing",
+    "close": "Close the movie",
     "fullscreen": "Full screen",
     "loadError": "The movie couldn't load. Check your connection and try again. You can still do the exercises below.",
     "lift": {
