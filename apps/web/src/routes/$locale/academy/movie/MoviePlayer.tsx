@@ -102,8 +102,6 @@ export function MoviePlayer({
     () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
   );
   const shellRef = useRef<HTMLDivElement>(null);
-  const playRef = useRef<HTMLButtonElement>(null);
-  const openRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [controls, setControls] = useState<HTMLDivElement | null>(null);
   const [aspect, setAspect] = useState(STAGE_WIDTH / STAGE_HEIGHT);
@@ -139,7 +137,7 @@ export function MoviePlayer({
   }, [audio, update]);
 
   /** The movie only plays while it fills the screen, so its buttons are always in view and swipes on the page scroll. */
-  const focus = useFocusMode({ onLeave: pause, first: playRef, back: openRef });
+  const { boxRef, dialogRef, playRef, openRef, focused, enter: enterFocus, leave: leaveFocus } = useFocusMode(pause);
 
   // Reading an exercise aloud pauses the movie, so they do not talk over each other.
   useEffect(() => audio.whenTurnTaken(pause), [audio, pause]);
@@ -229,7 +227,7 @@ export function MoviePlayer({
   };
 
   const play = () => {
-    focus.enter();
+    enterFocus();
     audio.unlock();
     audio.startMusic();
     update((e) => {
@@ -301,7 +299,6 @@ export function MoviePlayer({
   const view: MovieView = { x: STAGE_WIDTH / 2 - w / 2, y: STAGE_HEIGHT - h, w, h };
   const starts = new Map(timeline.cues.map((c) => [c.id, c.start]));
   const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
-  const focused = focus.focused;
   const { Scene } = movie;
   // Leaving the tab pauses the movie. Working on an open challenge starts it again.
   const resume = () => {
@@ -311,18 +308,18 @@ export function MoviePlayer({
     "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white cursor-pointer focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
 
   return (
-    <div ref={focus.boxRef}>
+    <div ref={boxRef}>
       <dialog
-        ref={focus.dialogRef}
+        ref={dialogRef}
         // On the page it is a part of the lesson. Only the screen-filling one is a dialog.
         role={focused ? undefined : "group"}
         aria-label={title}
         onCancel={(event) => {
           event.preventDefault();
-          focus.leave();
+          leaveFocus();
         }}
         onClose={(event) => {
-          if (!event.currentTarget.open) focus.leave();
+          if (!event.currentTarget.open) leaveFocus();
         }}
         className={
           focused
@@ -411,7 +408,7 @@ export function MoviePlayer({
                 {onFinish ? (
                   <button
                     type="button"
-                    onClick={() => focus.leave(onFinish)}
+                    onClick={() => leaveFocus(onFinish)}
                     className="min-h-14 w-full max-w-xs cursor-pointer rounded-2xl bg-[#FBBF24] px-6 text-lg font-extrabold text-[#111827]"
                   >
                     {t("movie.practice")}
@@ -545,7 +542,7 @@ export function MoviePlayer({
               ) : null}
               <button
                 type="button"
-                onClick={() => focus.leave()}
+                onClick={() => leaveFocus()}
                 aria-label={t("movie.close")}
                 className={`${roundButton} bg-white/20 hover:bg-white/30`}
               >

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 /** Marks the history entry that the back button removes to close focus mode. */
 const MARK = "movieFocus";
@@ -8,22 +8,17 @@ const onMark = () => Boolean((window.history.state as Record<string, unknown> | 
  * Lets a `<dialog>` that is part of the page fill the screen and come back, without remounting what is inside.
  * As a modal dialog it covers the site header, keeps the keyboard inside and closes with Escape.
  */
-export function useFocusMode({
-  onLeave,
-  first,
-  back,
-}: {
-  onLeave: () => void;
-  /** Gets the keyboard focus when focus mode opens. */
-  first: RefObject<HTMLElement | null>;
-  /** Gets it after focus mode closes. */
-  back: RefObject<HTMLElement | null>;
-}) {
+export function useFocusMode(onLeave: () => void) {
   const boxRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  /** Gets the keyboard focus when focus mode opens. */
+  const playRef = useRef<HTMLButtonElement>(null);
+  /** Gets it after focus mode closes. */
+  const openRef = useRef<HTMLButtonElement>(null);
   const [focused, setFocused] = useState(false);
   const height = useRef(0);
   const after = useRef<(() => void) | null>(null);
+  const opened = useRef(false);
 
   const enter = useCallback(() => {
     height.current = boxRef.current?.offsetHeight ?? 0;
@@ -45,7 +40,11 @@ export function useFocusMode({
   );
 
   useLayoutEffect(() => {
-    if (!focused) return;
+    if (!focused) {
+      if (opened.current) openRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    opened.current = true;
     const box = boxRef.current;
     const dialog = dialogRef.current;
     const root = document.documentElement;
@@ -56,7 +55,7 @@ export function useFocusMode({
     root.style.overflow = "hidden";
     root.style.overscrollBehavior = "none";
     if (dialog && !dialog.open) dialog.showModal?.();
-    first.current?.focus({ preventScroll: true });
+    playRef.current?.focus({ preventScroll: true });
 
     // The phone's back button closes the movie, not the lesson. This goes around the router's own copy of
     // pushState, because the page stays the same.
@@ -78,14 +77,13 @@ export function useFocusMode({
       after.current = null;
       const finish = () => {
         if (then) requestAnimationFrame(then);
-        else back.current?.focus({ preventScroll: true });
       };
       if (onMark()) {
         window.addEventListener("popstate", finish, { once: true });
         window.history.back();
-      } else queueMicrotask(finish);
+      } else finish();
     };
-  }, [back, first, focused, leave]);
+  }, [focused, leave]);
 
-  return { boxRef, dialogRef, focused, enter, leave };
+  return { boxRef, dialogRef, playRef, openRef, focused, enter, leave };
 }
