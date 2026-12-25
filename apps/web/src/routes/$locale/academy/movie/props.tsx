@@ -13,10 +13,12 @@ const STAR = Array.from({ length: 10 }, (_, i) => {
   return `${(Math.sin(a) * r).toFixed(3)},${(-Math.cos(a) * r).toFixed(3)}`;
 }).join(" ");
 
-export function StarRock({ x, y, r = 14, spin = 0, tone = 0 }: { x: number; y: number; r?: number; spin?: number; tone?: number }) {
+const STAR_TONES = { gold: ["#FBBF24", "#FCD34D", "#F59E0B"], blue: ["#38BDF8", "#7DD3FC", "#0EA5E9"] };
+
+export function StarRock({ x, y, r = 14, spin = 0, tone = 0, blue = false }: { x: number; y: number; r?: number; spin?: number; tone?: number; blue?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${spin}) scale(${r})`}>
-      <polygon points={STAR} fill={tone % 3 === 0 ? "#FBBF24" : tone % 3 === 1 ? "#FCD34D" : "#F59E0B"} stroke="#B45309" strokeWidth="0.2" strokeLinejoin="round" />
+      <polygon points={STAR} fill={STAR_TONES[blue ? "blue" : "gold"][tone % 3]} stroke={blue ? "#075985" : "#B45309"} strokeWidth="0.2" strokeLinejoin="round" />
       <ellipse cx="-0.24" cy="-0.3" rx="0.2" ry="0.13" fill="#FFFBEB" transform="rotate(-35 -0.24 -0.3)" />
     </g>
   );

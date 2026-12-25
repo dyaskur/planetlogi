@@ -138,6 +138,84 @@ describe("solar panel buttons", () => {
   });
 });
 
+describe.each([
+  { locale: "id" as const, from: "Mulai dari", star: "Hitung satu bintang lagi", hop: "Lompat", back: "Mundur", done: "Selesai!", light: "Nyalakan!", slower: "menghitung 9 lagi", still: "Miko masih di angka 7", few: "Baru 1 lompatan dari 7. Kita butuh 5.", start: "Angka 7 itu tempat mulai", fingers: "Berhenti di 5 jari", far: "Itu 6 lompatan dari 7", long: "butuh 13 lompatan", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, from: "Start from", star: "Count one more star", hop: "Hop", back: "Back", done: "Done!", light: "Light up!", slower: "you count 9 more", still: "Miko is still on 7", few: "That is only 1 hop from 7. We need 5.", start: "7 is where we start", fingers: "Stop at 5 fingers", far: "That is 6 hops from 7", long: "takes 13 hops", practice: "Go to practice" },
+])("stepping stone movie ($locale)", (copy) => {
+  const hop = async (times: number, button = copy.hop) => {
+    for (let i = 0; i < times; i++) await movie.press(button);
+  };
+  const reached = () => movie.container.querySelector("[role=status]")!.textContent;
+
+  it("teaches counting on, then hopping along the number line", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+
+    // Challenge 1: start from the bigger group and count the other stars on.
+    await movie.run(120);
+    await movie.press(`${copy.from} 4`);
+    expect(movie.subtitle()).toContain(copy.slower);
+    expect(movie.find(copy.star)).toBeUndefined();
+    await movie.press(`${copy.from} 9`);
+    await hop(3, copy.star);
+    expect(reached()).toBe("12");
+    await movie.press(copy.star);
+
+    // Challenge 2: 7 + 5. Each kind of mistake gets its own hint.
+    await movie.run(60);
+    expect(reached()).toBe("7");
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.still);
+    await hop(1);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toBe(copy.few);
+    await hop(3);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.start);
+    await hop(2);
+    expect(reached()).toBe("13");
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.fingers);
+    await movie.press(copy.back);
+    await movie.press(copy.done);
+
+    // Challenge 3: starting from 5 is allowed, but 13 is quicker.
+    await movie.run(60);
+    expect((movie.find(copy.light) as HTMLButtonElement).disabled).toBe(true);
+    await movie.press(`${copy.from} 5`);
+    expect(movie.subtitle()).toContain(copy.long);
+    await hop(2);
+    expect(reached()).toBe("7");
+    await movie.press(`${copy.from} 13`);
+    expect(reached()).toBe("13");
+    await hop(5);
+    await movie.press(copy.light);
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("accepts the long way, and tells the learner who hops too far", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+    await movie.run(120);
+    await movie.press(`${copy.from} 9`);
+    await hop(4, copy.star);
+    await movie.run(60);
+    await hop(6);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.far);
+    await movie.press(copy.back);
+    await movie.press(copy.done);
+
+    await movie.run(60);
+    await movie.press(`${copy.from} 5`);
+    await hop(13);
+    expect(reached()).toBe("18");
+    await movie.press(copy.light);
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
 describe("a movie paused by leaving the tab", () => {
   it("goes on when the learner solves the open challenge", async () => {
     movie = await startMovie("g1-wn-l2", "id");
