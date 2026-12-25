@@ -139,6 +139,102 @@ describe("solar panel buttons", () => {
   });
 });
 
+describe.each([
+  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", pick: "Pilih dulu lantai mulainya", slow: "Tapi dari 5 harus naik 13 lantai", quick: "Dari 13, cukup naik 5 lantai", change: "sentuh 13 di sebelah kiri", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", pick: "Choose where the lift starts", slow: "from 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", change: "tap 13 on the left", practice: "Go to practice" },
+])("rocket lift movie ($locale)", (copy) => {
+  const press = async (button: string, times: number) => {
+    for (let i = 0; i < times; i++) await movie.press(button);
+  };
+  const floor = () => movie.container.querySelector("[role=status]")!.textContent;
+  const resting = (button: string) => movie.find(button)!.getAttribute("aria-disabled");
+
+  it("teaches going up a number line, then starting from the bigger number", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+    // The buttons are there from the start, but they rest until it is the learner's turn.
+    expect(resting(copy.up)).toBe("true");
+    await press(copy.up, 1);
+
+    // Challenge 1: 4 + 3. The lift stops by itself.
+    await movie.run(120);
+    expect(floor()).toBe(`${copy.floor} 4`);
+    expect(resting(copy.up)).toBe("false");
+    await press(copy.up, 3);
+    await movie.run(1);
+    expect(floor()).toBe(`${copy.floor} 7`);
+
+    // Challenge 2: 7 + 5. Each kind of mistake gets its own hint.
+    await movie.run(60);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.still);
+    await press(copy.up, 1);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toBe(copy.few);
+    await press(copy.up, 3);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.start);
+    await press(copy.up, 3);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.count);
+    await press(copy.down, 2);
+    await movie.run(1);
+    expect(floor()).toBe(`${copy.floor} 12`);
+    await movie.press(copy.open);
+
+    // Challenge 3: 5 + 13. Starting from 5 is allowed, but 13 is quicker.
+    await movie.run(60);
+    await movie.press(copy.up);
+    expect(movie.subtitle()).toContain(copy.pick);
+    await movie.press(`${copy.from} 5`);
+    expect(movie.subtitle()).toContain(copy.slow);
+    await press(copy.up, 2);
+    await press(copy.open, 3);
+    expect(movie.subtitle()).toContain(copy.change);
+    await movie.press(`${copy.from} 13`);
+    expect(movie.subtitle()).toContain(copy.quick);
+    await press(copy.up, 5);
+    await movie.press(copy.open);
+
+    // The last press launches the rocket.
+    await movie.run(60);
+    await movie.press(copy.launch);
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("accepts the long way, and says how far to go back down", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+    await movie.run(120);
+    await press(copy.up, 3);
+    await movie.run(60);
+    await press(copy.up, 7);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.far);
+    await press(copy.down, 2);
+    await movie.press(copy.open);
+
+    await movie.run(60);
+    await movie.press(`${copy.from} 5`);
+    await press(copy.up, 13);
+    await movie.run(1);
+    expect(floor()).toBe(`${copy.floor} 18`);
+    await movie.press(copy.open);
+    await movie.run(60);
+    expect(movie.find(copy.launch)).toBeDefined();
+  });
+});
+
+describe("the lift shaft", () => {
+  it("goes up when the learner taps above the lift", async () => {
+    movie = await startMovie("g1-wn-l1", "id");
+    await movie.run(120);
+    const shaft = movie.container.querySelector("[data-testid=lift-shaft]")!;
+    await act(async () => void shaft.dispatchEvent(new MouseEvent("click", { bubbles: true, clientY: 0 })));
+    await movie.run(1);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("Lantai 5");
+  });
+});
+
 describe("a movie paused by leaving the tab", () => {
   it("goes on when the learner solves the open challenge", async () => {
     movie = await startMovie("g1-wn-l2", "id");
