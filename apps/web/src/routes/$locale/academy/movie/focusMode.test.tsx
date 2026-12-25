@@ -42,6 +42,8 @@ describe("focus mode", () => {
 
   it("closes with the button, pauses, and keeps the progress", async () => {
     movie = await startMovie("g1-wn-l2", "id");
+    // The class that keeps the closed dialog on the page has no styles in jsdom, which hides it instead.
+    dialog().style.display = "block";
     const entries = window.history.length;
     await movie.run(120);
     for (let i = 0; i < 9; i++) await movie.press(ROCK);
