@@ -17,5 +17,17 @@
   "loadError": "Couldn't load this lesson. Check your connection and try again.",
   "actionError": "Your answer wasn't saved. Please try again.",
   "retryScroll": "Retry Star Scroll",
-  "scrollRetryHint": "All four questions are solved, but the Star Scroll credit did not complete."
+  "scrollRetryHint": "All four questions are solved, but the Star Scroll credit did not complete.",
+  "walkthrough": {
+    "badge": "Interactive Guide",
+    "stepProgress": "Step {{current}} of {{total}}",
+    "prev": "Previous",
+    "next": "Next Step",
+    "play": "Auto-Play",
+    "pause": "Pause",
+    "replay": "Replay",
+    "readAloud": "Read Aloud",
+    "stopAudio": "Stop Audio",
+    "ttsUnavailable": "Audio read-aloud isn't available in this browser."
+  }
 }

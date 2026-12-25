@@ -17,5 +17,17 @@
   "loadError": "Gagal memuat pelajaran ini. Periksa koneksi lalu coba lagi.",
   "actionError": "Jawabanmu belum tersimpan. Silakan coba lagi.",
   "retryScroll": "Coba Lagi Gulungan Bintang",
-  "scrollRetryHint": "Keempat soal sudah selesai, tetapi kredit Gulungan Bintang belum berhasil."
+  "scrollRetryHint": "Keempat soal sudah selesai, tetapi kredit Gulungan Bintang belum berhasil.",
+  "walkthrough": {
+    "badge": "Panduan Interaktif",
+    "stepProgress": "Langkah {{current}} dari {{total}}",
+    "prev": "Sebelumnya",
+    "next": "Langkah Berikutnya",
+    "play": "Putar Otomatis",
+    "pause": "Jeda",
+    "replay": "Ulangi",
+    "readAloud": "Bacakan",
+    "stopAudio": "Hentikan",
+    "ttsUnavailable": "Fitur baca suara tidak tersedia di browser ini."
+  }
 }

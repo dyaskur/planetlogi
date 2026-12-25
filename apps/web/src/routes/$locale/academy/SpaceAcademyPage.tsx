@@ -7,6 +7,8 @@ import type { Locale } from "@planetlogi/i18n";
 import { CurrencyPill, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
+import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
+import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 
 type LessonMutationVars = {
   sessionKey: string;
@@ -220,14 +222,23 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             <p className="text-xs font-bold uppercase text-cyan-300">
               {t("academy:stages.watchLearn")}
             </p>
-            <LessonVideo
-              title={lesson.conceptVideoTitle}
-              youtubeId={lesson.conceptYoutubeId}
-              url={lesson.conceptVideoUrl}
-              captionsUrl={lesson.conceptCaptionsUrl}
-              locale={locale}
-              placeholder={t("academy:videoPlaceholder")}
-            />
+            {!lesson.conceptYoutubeId && !lesson.conceptVideoUrl && CONCEPT_WALKTHROUGHS[lesson.code] ? (
+              <ConceptWalkthroughPlayer
+                key={lesson.code}
+                walkthrough={CONCEPT_WALKTHROUGHS[lesson.code]!}
+                locale={locale}
+                title={lesson.conceptVideoTitle}
+              />
+            ) : (
+              <LessonVideo
+                title={lesson.conceptVideoTitle}
+                youtubeId={lesson.conceptYoutubeId}
+                url={lesson.conceptVideoUrl}
+                captionsUrl={lesson.conceptCaptionsUrl}
+                locale={locale}
+                placeholder={t("academy:videoPlaceholder")}
+              />
+            )}
           </GalaxyCard>
         </div>
 
