@@ -72,6 +72,22 @@
       ]
     },
     {
+      "code": "g2-time", "grade": 2, "ageBand": "7-9", "totalScrolls": 1,
+      "translations": { "en": "Telling Time", "id": "Membaca Jam" },
+      "lessons": [
+        {
+          "code": "g2-tm-l1", "ageBand": "7-9", "templateCode": "g2_clock_minutes", "skillCode": "measure-elapsed-minutes",
+          "translations": { "en": "Reading a Clock & Counting Minutes", "id": "Membaca Jam & Menghitung Selisih Menit" },
+          "storyVideo": { "en": "Countdown at the Tropica Launch Pad", "id": "Hitung Mundur di Landasan Tropika" },
+          "conceptVideo": { "en": "Turn the Hands, Count the Minutes", "id": "Putar Jarum, Hitung Menitnya" },
+          "selfCheck": [
+            { "key": "read_clock", "en": "I can show a time by turning the minute hand.", "id": "Saya bisa menunjukkan waktu dengan memutar jarum menit." },
+            { "key": "elapsed_minutes", "en": "I can count how many minutes pass between two times.", "id": "Saya bisa menghitung selisih menit antara dua waktu." }
+          ]
+        }
+      ]
+    },
+    {
       "code": "g3-mul-div", "grade": 3, "ageBand": "8-10", "totalScrolls": 1,
       "translations": { "en": "Multiplication & Division with Remainders", "id": "Perkalian & Pembagian Bersisa" },
       "lessons": [

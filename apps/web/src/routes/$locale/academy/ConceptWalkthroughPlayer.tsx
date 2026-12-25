@@ -11,6 +11,9 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
+import { ClockScene } from "./ClockScene";
+import { PlaceValueScene } from "./PlaceValueScene";
+import { RectangleScene } from "./RectangleScene";
 import {
   pickText,
   type BarModelStepVisual,
@@ -277,7 +280,18 @@ function RatioUnitsScene({ visual, locale }: { visual: RatioUnitsStepVisual; loc
   );
 }
 
-function WalkthroughScene({ visual, locale }: { visual: WalkthroughVisual; locale: Locale }) {
+function WalkthroughScene({
+  visual,
+  locale,
+  onSolved,
+}: {
+  visual: WalkthroughVisual;
+  locale: Locale;
+  onSolved: () => void;
+}) {
+  if (visual.kind === "clock") return <ClockScene visual={visual} onSolved={onSolved} />;
+  if (visual.kind === "place_value") return <PlaceValueScene visual={visual} onSolved={onSolved} />;
+  if (visual.kind === "rectangle") return <RectangleScene visual={visual} onSolved={onSolved} />;
   if (visual.kind === "number_line") return <NumberLineScene visual={visual} />;
   if (visual.kind === "bar_model") return <BarModelScene visual={visual} />;
   return <RatioUnitsScene visual={visual} locale={locale} />;
@@ -307,6 +321,9 @@ export function ConceptWalkthroughPlayer({
   const total = walkthrough.steps.length;
   const step = walkthrough.steps[stepIdx] ?? walkthrough.steps[0]!;
   const isLast = stepIdx >= total - 1;
+  const rawEquation = step.visual.equation;
+  const equation =
+    typeof rawEquation === "object" ? pickText(rawEquation, locale) : rawEquation;
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -416,7 +433,11 @@ export function ConceptWalkthroughPlayer({
 
       speakStep(targetStep, gen, () => {
         if (playGenRef.current !== gen) return;
-        if (reachedEnd) {
+        // A challenge step waits for the learner instead of moving on by itself.
+        const waitsForLearner =
+          "mode" in targetStep.visual &&
+          (targetStep.visual.mode === "challenge" || targetStep.visual.mode === "bundle");
+        if (reachedEnd || waitsForLearner) {
           setIsPlaying(false);
           return;
         }
@@ -524,12 +545,21 @@ export function ConceptWalkthroughPlayer({
 
       {/* Calm animated visual stage */}
       <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-        <WalkthroughScene visual={step.visual} locale={locale} />
-        <div className="text-center">
-          <span className="inline-block rounded-lg bg-[#131B3A] px-3 py-1 font-mono text-sm font-extrabold text-[#FBBF24]">
-            {step.visual.equation}
-          </span>
-        </div>
+        <WalkthroughScene
+          key={"mode" in step.visual ? stepIdx : step.visual.kind}
+          visual={step.visual}
+          locale={locale}
+          onSolved={() => {
+            if (soundEnabled) playStepSfx("reveal");
+          }}
+        />
+        {equation ? (
+          <div className="text-center">
+            <span className="inline-block rounded-lg bg-[#131B3A] px-3 py-1 font-mono text-sm font-extrabold text-[#FBBF24]">
+              {equation}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {/* Step narration caption */}

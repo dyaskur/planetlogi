@@ -109,6 +109,101 @@ describe("ConceptWalkthroughPlayer", () => {
     act(() => root.unmount());
   });
 
+  it("lets the learner set the clock, explains a wrong time and accepts the right one", async () => {
+    const root = await renderWalkthrough("g2-tm-l1", "id");
+    expect(container.textContent).toContain("09:00");
+    clickButton("Maju 5 menit");
+    expect(container.textContent).toContain("09:05");
+
+    clickButton("Langkah Berikutnya");
+    clickButton("Maju 5 menit");
+    clickButton("Periksa hasilku");
+    expect(container.textContent).toContain("Jammu menunjukkan 09:05, belum 09:10");
+    clickButton("Maju 5 menit");
+    clickButton("Periksa hasilku");
+    expect(container.textContent).toContain("Benar! Jammu menunjukkan 09:10");
+    expect(container.querySelector('[role="slider"]')).toBeNull();
+
+    clickButton("Langkah Berikutnya");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("");
+    for (let i = 0; i < 5; i++) clickButton("Maju 5 menit");
+    expect(container.querySelector('[data-testid="elapsed"]')).not.toBeNull();
+    clickButton("Periksa hasilku");
+    expect(container.textContent).toContain("Benar! Jammu menunjukkan 09:35");
+
+    clickButton("Langkah Berikutnya");
+    expect(container.textContent).toContain("09:10 → 09:35 = 25 menit");
+    act(() => root.unmount());
+  });
+
+  it("builds 34 from tens and ones, then trades 10 ones for a ten", async () => {
+    const root = await renderWalkthrough("g1-wn-l2", "id");
+    expect(container.textContent).toContain("1 puluhan + 2 satuan = 12");
+    clickButton("Langkah Berikutnya");
+    for (let i = 0; i < 2; i++) clickButton("Tambah puluhan");
+    for (let i = 0; i < 14; i++) clickButton("Tambah satuan");
+    clickButton("Periksa hasilku");
+    expect(container.textContent).toContain("Jumlahnya sudah 34! Sekarang ikat 10 satuan");
+    clickButton("Ikat 10 satuan");
+    clickButton("Periksa hasilku");
+    expect(container.textContent).toContain("Benar! 3 puluhan dan 4 satuan menjadi 34");
+
+    clickButton("Langkah Berikutnya");
+    expect(container.querySelectorAll('[data-testid="ten"]').length).toBe(2);
+    clickButton("Ikat 10 satuan");
+    expect(container.querySelectorAll('[data-testid="ten"]').length).toBe(3);
+    expect(container.querySelectorAll('[data-testid="one"]').length).toBe(4);
+    expect(container.textContent).toContain("Benar! 3 puluhan dan 4 satuan menjadi 34");
+    act(() => root.unmount());
+  });
+
+  it("checks the solar panel size before showing its area and perimeter", async () => {
+    const root = await renderWalkthrough("g3-ap-l1", "en");
+    expect(container.textContent).toContain("Area: 6 cm²");
+    expect(container.textContent).toContain("Perimeter: 10 cm");
+    clickButton("Next Step");
+    clickButton("Check my work");
+    expect(container.textContent).toContain("Your panel is 2 cm long and 2 cm wide");
+    for (let i = 0; i < 4; i++) clickButton("Add length");
+    for (let i = 0; i < 2; i++) clickButton("Add width");
+    clickButton("Check my work");
+    expect(container.textContent).toContain("Correct! Your panel is 6 cm long and 4 cm wide");
+    expect(container.querySelectorAll('[data-testid="tile"]').length).toBe(24);
+    clickButton("Next Step");
+    expect(container.textContent).toContain("6 × 4 = 24 cm²");
+    clickButton("Next Step");
+    expect(container.textContent).toContain("6 + 4 + 6 + 4 = 20 cm");
+    act(() => root.unmount());
+  });
+
+  it("turns the clock with arrow keys without changing the walkthrough step", async () => {
+    const root = await renderWalkthrough("g2-tm-l1", "en");
+    act(() => {
+      container
+        .querySelector('[role="slider"]')!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(container.textContent).toContain("09:05");
+    expect(container.textContent).toContain("Step 1 of 4");
+    act(() => root.unmount());
+  });
+
+  it("stops Auto-Play at a clock challenge so the learner can answer", async () => {
+    vi.useFakeTimers();
+    const root = await renderWalkthrough("g2-tm-l1", "en");
+    clickButton("Sound On");
+    clickButton("Auto-Play");
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(container.textContent).toContain("Step 2 of 4");
+    act(() => {
+      vi.advanceTimersByTime(20000);
+    });
+    expect(container.textContent).toContain("Step 2 of 4");
+    act(() => root.unmount());
+  });
+
   it("narrates each step during Auto-Play and advances after speech finishes", async () => {
     vi.useFakeTimers();
     const spoken: Array<{ text: string; lang: string; onend: (() => void) | null }> = [];

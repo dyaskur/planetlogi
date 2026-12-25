@@ -37,7 +37,41 @@ export type RatioUnitsStepVisual = {
   equation: string;
 };
 
+/** Times are minutes since 12:00 on a 12-hour dial, in 5-minute steps. */
+export type ClockStepVisual = {
+  kind: "clock";
+  mode: "explore" | "challenge" | "reveal";
+  startAt: number;
+  /** Time the learner must show in "challenge" mode. */
+  target?: number;
+  /** Shades the minutes that passed since this time. */
+  elapsedFrom?: number;
+  equation?: LocalizedText;
+};
+
+export type PlaceValueStepVisual = {
+  kind: "place_value";
+  /** "bundle" asks the learner to trade 10 loose ones for a ten. */
+  mode: "explore" | "challenge" | "bundle" | "reveal";
+  tens: number;
+  ones: number;
+  target?: number;
+  equation?: LocalizedText;
+};
+
+export type RectangleStepVisual = {
+  kind: "rectangle";
+  mode: "explore" | "challenge" | "area" | "perimeter";
+  length: number;
+  width: number;
+  target?: { length: number; width: number };
+  equation?: LocalizedText;
+};
+
 export type WalkthroughVisual =
+  | PlaceValueStepVisual
+  | RectangleStepVisual
+  | ClockStepVisual
   | NumberLineStepVisual
   | BarModelStepVisual
   | RatioUnitsStepVisual;
@@ -114,6 +148,53 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       },
     ],
   },
+  "g1-wn-l2": {
+    lessonCode: "g1-wn-l2",
+    problem: {
+      en: "Miko has 34 star rocks. A bag holds exactly 10 rocks. How many full bags and how many loose rocks are there?",
+      id: "Miko punya 34 batu bintang. Satu kantong berisi tepat 10 batu. Ada berapa kantong penuh dan berapa batu lepas?",
+    },
+    steps: [
+      {
+        title: { en: "1. Meet tens and ones", id: "1. Kenali puluhan dan satuan" },
+        caption: {
+          en: "One tall stack is 10 rocks, so it is 1 ten. One small square is 1 rock. Add some and watch the number change.",
+          id: "Satu tumpukan tinggi berisi 10 batu, jadi nilainya 1 puluhan. Satu kotak kecil adalah 1 batu. Tambahkan dan lihat bilangannya berubah.",
+        },
+        visual: { kind: "place_value", mode: "explore", tens: 1, ones: 2 },
+      },
+      {
+        title: { en: "2. Build 34", id: "2. Buat bilangan 34" },
+        caption: {
+          en: "Use tens and ones to build 34, then check your work.",
+          id: "Pakai puluhan dan satuan untuk membuat 34, lalu periksa hasilmu.",
+        },
+        visual: { kind: "place_value", mode: "challenge", tens: 0, ones: 0, target: 34 },
+      },
+      {
+        title: { en: "3. Bundle 10 ones", id: "3. Ikat 10 satuan" },
+        caption: {
+          en: "Here are 2 tens and 14 ones. That is also 34. Bundle the 10 green rocks into 1 ten.",
+          id: "Ini 2 puluhan dan 14 satuan. Jumlahnya juga 34. Ikat 10 batu hijau menjadi 1 puluhan.",
+        },
+        visual: { kind: "place_value", mode: "bundle", tens: 2, ones: 14, target: 34 },
+      },
+      {
+        title: { en: "4. Read the number", id: "4. Baca bilangannya" },
+        caption: {
+          en: "3 tens make 30, and 4 ones make 4. Miko has 3 full bags and 4 loose rocks.",
+          id: "3 puluhan sama dengan 30, dan 4 satuan sama dengan 4. Miko punya 3 kantong penuh dan 4 batu lepas.",
+        },
+        visual: {
+          kind: "place_value",
+          mode: "reveal",
+          tens: 3,
+          ones: 4,
+          equation: { en: "30 + 4 = 34", id: "30 + 4 = 34" },
+        },
+      },
+    ],
+  },
   "g2-bm-l1": {
     lessonCode: "g2-bm-l1",
     problem: {
@@ -173,6 +254,106 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
           showDifference: true,
           revealTotal: true,
           equation: "14 + 6 = 20",
+        },
+      },
+    ],
+  },
+  "g2-tm-l1": {
+    lessonCode: "g2-tm-l1",
+    problem: {
+      en: "A rocket countdown starts at 09:10. The rocket launches at 09:35. How many minutes does the countdown take?",
+      id: "Hitung mundur roket dimulai pukul 09:10. Roket meluncur pukul 09:35. Berapa menit lama hitung mundurnya?",
+    },
+    steps: [
+      {
+        title: { en: "1. Turn the long hand", id: "1. Putar jarum panjang" },
+        caption: {
+          en: "Drag the long hand and watch the time change. Moving it from one number to the next adds 5 minutes. The short hand slowly follows.",
+          id: "Geser jarum panjang dan lihat waktunya berubah. Pindah dari satu angka ke angka berikutnya berarti tambah 5 menit. Jarum pendek ikut bergerak pelan.",
+        },
+        visual: { kind: "clock", mode: "explore", startAt: 540 },
+      },
+      {
+        title: { en: "2. Show when the countdown starts", id: "2. Tunjukkan waktu mulai" },
+        caption: {
+          en: "The countdown starts at 09:10. Turn the long hand to 10 minutes, then check your clock.",
+          id: "Hitung mundur dimulai pukul 09:10. Putar jarum panjang ke 10 menit, lalu periksa jammu.",
+        },
+        visual: { kind: "clock", mode: "challenge", startAt: 540, target: 550 },
+      },
+      {
+        title: { en: "3. Move to the launch time", id: "3. Putar ke waktu meluncur" },
+        caption: {
+          en: "The rocket launches at 09:35. Turn the long hand forward and count by fives as you pass each number.",
+          id: "Roket meluncur pukul 09:35. Putar jarum panjang maju sambil menghitung lima-lima setiap melewati satu angka.",
+        },
+        visual: { kind: "clock", mode: "challenge", startAt: 550, target: 575, elapsedFrom: 550 },
+      },
+      {
+        title: { en: "4. Count the minutes", id: "4. Hitung menitnya" },
+        caption: {
+          en: "The long hand passed 5 numbers: 5, 10, 15, 20, 25. The countdown takes 25 minutes.",
+          id: "Jarum panjang melewati 5 angka: 5, 10, 15, 20, 25. Jadi hitung mundurnya berlangsung 25 menit.",
+        },
+        visual: {
+          kind: "clock",
+          mode: "reveal",
+          startAt: 575,
+          elapsedFrom: 550,
+          equation: { en: "09:10 → 09:35 = 25 minutes", id: "09:10 → 09:35 = 25 menit" },
+        },
+      },
+    ],
+  },
+  "g3-ap-l1": {
+    lessonCode: "g3-ap-l1",
+    problem: {
+      en: "A small solar panel is 6 cm long and 4 cm wide. What are its area and its perimeter?",
+      id: "Sebuah panel surya kecil panjangnya 6 cm dan lebarnya 4 cm. Berapa luas dan kelilingnya?",
+    },
+    steps: [
+      {
+        title: { en: "1. Stretch the panel", id: "1. Tarik panelnya" },
+        caption: {
+          en: "Drag the purple corner. Area counts the squares inside. Perimeter is the distance around the edge.",
+          id: "Tarik sudut ungu. Luas menghitung kotak di dalam. Keliling adalah jarak mengitari tepinya.",
+        },
+        visual: { kind: "rectangle", mode: "explore", length: 3, width: 2 },
+      },
+      {
+        title: { en: "2. Build the solar panel", id: "2. Buat panel suryanya" },
+        caption: {
+          en: "Make a panel 6 cm long and 4 cm wide. Each square is 1 cm long and 1 cm wide.",
+          id: "Buat panel dengan panjang 6 cm dan lebar 4 cm. Setiap kotak panjangnya 1 cm dan lebarnya 1 cm.",
+        },
+        visual: { kind: "rectangle", mode: "challenge", length: 2, width: 2, target: { length: 6, width: 4 } },
+      },
+      {
+        title: { en: "3. Count the area", id: "3. Hitung luasnya" },
+        caption: {
+          en: "There are 4 rows with 6 squares in each row. The area is 24 square centimetres.",
+          id: "Ada 4 baris, setiap baris berisi 6 kotak. Luasnya 24 sentimeter persegi.",
+        },
+        visual: {
+          kind: "rectangle",
+          mode: "area",
+          length: 6,
+          width: 4,
+          equation: { en: "6 × 4 = 24 cm²", id: "6 × 4 = 24 cm²" },
+        },
+      },
+      {
+        title: { en: "4. Go around the edge", id: "4. Kelilingi tepinya" },
+        caption: {
+          en: "Add all four sides: 6, 4, 6 and 4. The perimeter is 20 centimetres.",
+          id: "Jumlahkan keempat sisinya: 6, 4, 6, dan 4. Kelilingnya 20 sentimeter.",
+        },
+        visual: {
+          kind: "rectangle",
+          mode: "perimeter",
+          length: 6,
+          width: 4,
+          equation: { en: "6 + 4 + 6 + 4 = 20 cm", id: "6 + 4 + 6 + 4 = 20 cm" },
         },
       },
     ],

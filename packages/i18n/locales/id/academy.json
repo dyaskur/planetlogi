@@ -30,6 +30,45 @@
     "stopAudio": "Hentikan",
     "sfxOn": "Suara Aktif",
     "sfxOff": "Senyap",
-    "ttsUnavailable": "Fitur baca suara tidak tersedia di browser ini."
+    "ttsUnavailable": "Fitur baca suara tidak tersedia di browser ini.",
+    "clock": {
+      "hourHand": "Jarum pendek: jam",
+      "minuteHand": "Jarum panjang: menit",
+      "minuteHandControl": "Jarum menit",
+      "dialLabel": "Jam menunjukkan {{time}}",
+      "back5": "Mundur 5 menit",
+      "forward5": "Maju 5 menit",
+      "target": "Tunjukkan {{time}}",
+      "correct": "Benar! Jammu menunjukkan {{time}}.",
+      "tryAgain": "Jammu menunjukkan {{time}}, belum {{target}}. Setiap angka pada jam bernilai 5 menit."
+    },
+    "check": "Periksa hasilku",
+    "blocks": {
+      "tens": "Puluhan",
+      "ones": "Satuan",
+      "picture": "{{tens}} puluhan dan {{ones}} satuan",
+      "target": "Buat bilangan {{target}}",
+      "readout": "{{tens}} puluhan + {{ones}} satuan = {{total}}",
+      "addTen": "Tambah puluhan",
+      "addOne": "Tambah satuan",
+      "removeTen": "Kurangi puluhan",
+      "removeOne": "Kurangi satuan",
+      "bundle": "Ikat 10 satuan",
+      "correct": "Benar! {{tens}} puluhan dan {{ones}} satuan menjadi {{total}}.",
+      "tryAgain": "{{tens}} puluhan dan {{ones}} satuan menjadi {{total}}, belum {{target}}.",
+      "stillLoose": "Jumlahnya sudah {{total}}! Sekarang ikat 10 satuan menjadi 1 puluhan."
+    },
+    "rectangle": {
+      "picture": "Persegi panjang dengan panjang {{length}} cm dan lebar {{width}} cm",
+      "target": "Panjang {{length}} cm, lebar {{width}} cm",
+      "areaReadout": "Luas: {{value}} cm²",
+      "perimeterReadout": "Keliling: {{value}} cm",
+      "longer": "Tambah panjang",
+      "shorter": "Kurangi panjang",
+      "wider": "Tambah lebar",
+      "narrower": "Kurangi lebar",
+      "correct": "Benar! Panelmu panjangnya {{length}} cm dan lebarnya {{width}} cm.",
+      "tryAgain": "Panelmu panjangnya {{length}} cm dan lebarnya {{width}} cm. Hitung kotaknya, lalu coba lagi."
+    }
   }
 }

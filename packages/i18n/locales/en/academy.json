@@ -30,6 +30,45 @@
     "stopAudio": "Stop Audio",
     "sfxOn": "Sound On",
     "sfxOff": "Muted",
-    "ttsUnavailable": "Audio read-aloud isn't available in this browser."
+    "ttsUnavailable": "Audio read-aloud isn't available in this browser.",
+    "clock": {
+      "hourHand": "Short hand: hour",
+      "minuteHand": "Long hand: minutes",
+      "minuteHandControl": "Minute hand",
+      "dialLabel": "Clock showing {{time}}",
+      "back5": "5 minutes back",
+      "forward5": "5 minutes forward",
+      "target": "Show {{time}}",
+      "correct": "Correct! Your clock shows {{time}}.",
+      "tryAgain": "Your clock shows {{time}}, not {{target}} yet. Each number on the clock is worth 5 minutes."
+    },
+    "check": "Check my work",
+    "blocks": {
+      "tens": "Tens",
+      "ones": "Ones",
+      "picture": "{{tens}} tens and {{ones}} ones",
+      "target": "Build {{target}}",
+      "readout": "{{tens}} tens + {{ones}} ones = {{total}}",
+      "addTen": "Add a ten",
+      "addOne": "Add a one",
+      "removeTen": "Remove a ten",
+      "removeOne": "Remove a one",
+      "bundle": "Bundle 10 ones",
+      "correct": "Correct! {{tens}} tens and {{ones}} ones make {{total}}.",
+      "tryAgain": "{{tens}} tens and {{ones}} ones make {{total}}, not {{target}} yet.",
+      "stillLoose": "That makes {{total}}! Now bundle 10 ones into 1 ten."
+    },
+    "rectangle": {
+      "picture": "Rectangle {{length}} cm long and {{width}} cm wide",
+      "target": "Length {{length}} cm, width {{width}} cm",
+      "areaReadout": "Area: {{value}} cm²",
+      "perimeterReadout": "Perimeter: {{value}} cm",
+      "longer": "Add length",
+      "shorter": "Reduce length",
+      "wider": "Add width",
+      "narrower": "Reduce width",
+      "correct": "Correct! Your panel is {{length}} cm long and {{width}} cm wide.",
+      "tryAgain": "Your panel is {{length}} cm long and {{width}} cm wide. Count the squares and try again."
+    }
   }
 }

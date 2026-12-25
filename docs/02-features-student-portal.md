@@ -169,6 +169,7 @@ Structured video-and-guided-practice curriculum designed for first-time concept 
 - **4-Stage Lesson Activity Timeline**:
   1. **Story Launch (*Fun with Math*)**: Short animated/embedded story video introducing the math concept in a real-world or cosmic setting.
   2. **Watch & Learn**: Concise instructional concept video(s) with bilingual subtitles/audio track.
+     - Lessons without a concept video show an interactive walkthrough instead. Learners turn clock hands (`g2-tm-l1`), build tens and ones (`g1-wn-l2`) or resize a rectangle (`g3-ap-l1`); Auto-Play stops at challenge steps and waits for the learner. Walkthrough answers are practice only and award nothing.
   3. **Do & Learn**: Interactive 4–6 question guided drill using the Space Academy Question Player (`Save`, `Check Answer` → `Try Again` on wrong answer to encourage mastery) awarding **Star Scrolls**.
   4. **Mission Self-Check**: Interactive learning-objective checklist (e.g., *"Count on to 10"*, *"Write numbers 0–10 in numerals and words"*) with a direct button to jump into **Galaxy Training** for extra practice.
 
