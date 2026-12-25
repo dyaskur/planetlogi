@@ -198,13 +198,15 @@ async function swipe(touch, points) {
 
 /** Plays on to the last challenge, because each one has other things to touch and other buttons. */
 async function rideBus(page, touch, shotInfo) {
-  const count = page.locator('dialog [role="status"]').first();
   // The exercises behind the movie have a button that starts with the same word.
   const button = (name) => page.locator("dialog").getByRole("button", { name, exact: true });
   const reaches = (text, step) =>
     page
       .waitForFunction((want) => document.querySelector('dialog [role="status"]')?.textContent === want, text, { timeout: 30_000 })
-      .catch(async () => check(false, `the count is not ${text} after ${step}`));
+      .catch(async () => {
+        const shown = await page.evaluate(() => document.querySelector('dialog [role="status"]')?.textContent);
+        check(false, `the count is ${shown}, not ${text}, after ${step}`);
+      });
   const boardByTouch = async (from, total) => {
     for (let n = 1; n <= total; n += 1) {
       const box = await page.getByTestId("waiting-friend").first().boundingBox();
@@ -232,9 +234,9 @@ async function rideBus(page, touch, shotInfo) {
   const seats = await page.getByTestId("flag-seats").boundingBox();
   const seat = (n) => [seats.x + (seats.width * (192 - 169 + (n - 11) * 34)) / 384, seats.y + seats.height * 0.3];
   const release = await swipe(touch, [seat(13), seat(17)]);
-  const dragged = await count.textContent();
+  // The browser hands over the last move with the next frame, so wait for it before lifting the finger.
+  await reaches("17", "dragging the flag to seat 17");
   await release();
-  check(dragged === "17", `the flag was dragged to seat 17 and stands on ${dragged}`);
 }
 
 async function dragRocks(page, touch) {
