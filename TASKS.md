@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 40 | 35 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **100** | **87** | **0** | **13** | **0** | **87/100 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 41 | 36 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **101** | **88** | **0** | **13** | **0** | **88/101 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,12 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **ACADEMY-CRYSTAL-CARGO-MOVIE** `[FE]` Playable story movie for `g3-md-l1`, Packing Star Crystals with Remainders *(Owner: agent-academy-crystals | Done: 2026-12-25T17:40Z)*
+  - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT` (PR #72)
+  - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `packages/i18n/locales/{en,id}/academy.json`, `scripts/ci/movie-shots.mjs`, `docs/02-features-student-portal.md`.
+  - **Acceptance Criteria**: Teaches division with remainders across three bilingual challenges (pack 17 into boxes of 5, find remainder of 22 ÷ 4, set full boxes and leftover for 19 ÷ 6) with touch, mouse and keyboard support and mistake-specific hints.
+  - **Handoff**: Added `movie/CrystalCargoMovie.tsx` with hints under `movie.crystals` in `academy.json`, registered `g3-md-l1` in `lessonMovies.ts`, `LessonMoviePlayer.tsx`, and `scripts/ci/movie-shots.mjs`, and added EN/ID tests covering happy paths and every mistake hint. No backend, content, API contract, env or migration changes. Rebased onto `main` (`0f9d990`, post-PR #77) with compact `short` / `short-wide` controls. Verified with i18n parity, web typecheck, lint, unit tests, full build, PWA check, and headless Chromium focus-mode checks at `360x512` and `640x300`. Not checked: real phone/tablet hardware, audio, and human teacher review of EN/ID copy.
+
 - [x] **ACADEMY-STICKER-MOVIE** `[FE]` Playable story movie for `g1-sp-l1`, Taking Away within 20 *(Owner: agent-academy-sticker | Done: 2026-12-25T17:32Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT` (PR #72)
   - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `packages/i18n/locales/{en,id}/academy.json`, `scripts/ci/movie-shots.mjs`, `docs/02-features-student-portal.md`.
@@ -602,6 +608,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-25T17:40Z | `agent-academy-crystals` | `ACADEMY-CRYSTAL-CARGO-MOVIE` | `[x]` | Added playable division-with-remainders story movie (`CrystalCargoMovie.tsx`) for `g3-md-l1` with three bilingual challenges and mistake-specific hints; rebased onto `main` (`0f9d990`, post-PR #77) and added to `scripts/ci/movie-shots.mjs`. No backend changes. Count is now `101/88/0/13/0`. See Section 7 entry. |
 | 2026-12-25T17:32Z | `agent-academy-sticker` | `ACADEMY-STICKER-MOVIE` | `[x]` | Added playable subtraction story movie (`StickerMovie.tsx`) for `g1-sp-l1` with three bilingual challenges and mistake-specific hints; rebased onto `main` (`a6a6b3e`, focus mode) and added to `scripts/ci/movie-shots.mjs`. No backend changes. Count is now `100/87/0/13/0`. See Section 7 entry. |
 | 2026-12-25T13:37Z | `agent-academy-lift` | `ACADEMY-MOVIE-FOCUS` | `[x]` | Story movies now play in a focus mode that fills the screen, and the visual preview job checks them at phone, tablet and desktop sizes. Count is now `98/85/0/13/0`. See the Section 7 entry. |
 | 2026-12-25T13:14Z | `agent-academy-lift` | `ACADEMY-LIFT-MOVIE` | `[x]` | Added a playable rocket lift movie for `g1-wn-l1`, one of the alternatives to PR #73. No API redeploy needed. Merged after `ACADEMY-MOVIE-FOCUS`, so the count is `99/86/0/13/0`. See the Section 7 entry for paths and checks. |

@@ -155,6 +155,32 @@
       "tooManyHops": "Kamu mundur {{hops}} langkah, kejauhan. Yang diminta {{target}} langkah!",
       "hint": "Petunjuk: dari 15 hitung mundur 6 langkah: 14, 13, 12, 11, 10, lalu satu lagi!",
       "recap": "Mengurangi = hitung mundur"
+    },
+    "crystals": {
+      "packBox": "Kemas 1 kotak (+5)",
+      "unpackBox": "Buka (−5)",
+      "done": "Selesai",
+      "boxesLabel": "Kotak penuh",
+      "leftLabel": "Sisa",
+      "lessBoxes": "Kurangi kotak penuh",
+      "moreBoxes": "Tambah kotak penuh",
+      "lessLeft": "Kurangi kristal sisa",
+      "moreLeft": "Tambah kristal sisa",
+      "ship": "Kirim!",
+      "eqRem": "{{a}} ÷ {{b}} = {{q}} sisa {{r}}",
+      "packStatus": "Kotak: {{boxes}} • Sisa: {{left}}",
+      "quizTag": "22 ÷ 4 → 5 kotak penuh (20)",
+      "nonePacked": "Belum ada kotak yang dikemas. Kemas kotak isi 5 kristal!",
+      "canPackMore": "Masih ada {{left}} kristal tersisa. Itu cukup untuk 1 kotak isi {{size}} lagi!",
+      "notEnoughForBox": "Tinggal {{left}} kristal! Butuh {{size}} kristal untuk mengisi satu kotak.",
+      "remTooBig": "Enam lebih besar dari empat! Kita masih bisa mengisi satu kotak isi empat lagi.",
+      "thatIsBoxes": "Lima itu banyak kotak penuhnya, bukan sisa kristalnya!",
+      "remNotSmaller": "{{boxes}} kotak dan sisa {{rem}} memang {{target}}, tapi {{rem}} masih cukup untuk kotak isi {{size}}!",
+      "swapped": "Eh, kotak penuh dan sisanya tertukar! Cek berapa kotak penuh isi 6 yang muat.",
+      "tooFewTotal": "{{boxes}} × {{size}} + {{rem}} baru {{total}}. Kita butuh {{target}} kristal!",
+      "tooManyTotal": "{{boxes}} × {{size}} + {{rem}} jadi {{total}}, kebanyakan! Kita butuh {{target}} kristal.",
+      "hint19": "Petunjuk: 3 kotak isi 6 sama dengan 18 kristal. Berapa sisanya supaya jadi 19?",
+      "recap": "Sisa < isi satu kotak!"
     }
   }
 }
