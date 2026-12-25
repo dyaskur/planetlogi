@@ -393,9 +393,18 @@ function StepArrow({ from, side = 1, label, scale = 1 }: { from: number; side?: 
 }
 
 const BUTTON =
-  "inline-flex min-h-14 short:min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-white";
+  "relative inline-flex min-h-14 short:min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-white";
 const LIVE = "cursor-pointer";
 const IDLE = "cursor-default opacity-40";
+
+/** A hand on the button to press next. */
+function PointAt() {
+  return (
+    <svg viewBox="-28 -26 62 84" className="pointer-events-none absolute top-[20%] -right-1 z-10 h-16 w-12 motion-safe:animate-bounce" aria-hidden="true">
+      <HintHand x={0} y={0} press={0.6} />
+    </svg>
+  );
+}
 
 /** The two start floors as one question. Both look the same, so the learner has to think. */
 function StartCards({ picked, nudge, onChoose }: { picked: number | null; nudge: boolean; onChoose: (start: number) => void }) {
@@ -432,11 +441,13 @@ function StartCards({ picked, nudge, onChoose }: { picked: number | null; nudge:
 }
 
 /** The buttons of the lift. They stay in place all movie long. Only the choice of a start floor takes their place. */
-function LiftPanel({ up, down, open, nudge, launch, choosing, picked, onChoose, onMove, onOpen, onLaunch }: {
+function LiftPanel({ up, down, open, point, nudge, launch, choosing, picked, onChoose, onMove, onOpen, onLaunch }: {
   up: boolean;
   down: boolean;
   open: boolean;
-  /** Points at what to press next when the learner waits. */
+  /** Puts a hand on the button that comes next, to show how the lift works. */
+  point: "up" | "open" | null;
+  /** Lights up what to press next when the learner waits. */
   nudge: boolean;
   launch: boolean;
   choosing: boolean;
@@ -481,13 +492,15 @@ function LiftPanel({ up, down, open, nudge, launch, choosing, picked, onChoose, 
               <ArrowDown className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t("movie.lift.down")}
             </button>
-            <button ref={upRef} type="button" aria-disabled={!up} className={`${BUTTON} ${up ? `${LIVE} hover:bg-[#67E8F9]` : IDLE} bg-[#22D3EE] text-[#0B1026]`} onClick={() => onMove(1)}>
+            <button ref={upRef} type="button" aria-disabled={!up} className={`${BUTTON} ${up ? `${LIVE} hover:bg-[#67E8F9]` : IDLE} ${point === "up" ? "ring-4 ring-white" : ""} bg-[#22D3EE] text-[#0B1026]`} onClick={() => onMove(1)}>
               <ArrowUp className="h-6 w-6 shrink-0" aria-hidden="true" />
               {t("movie.lift.up")}
+              {point === "up" ? <PointAt /> : null}
             </button>
-            <button type="button" aria-disabled={!open} className={`${BUTTON} ${open ? `${LIVE} hover:bg-[#FCD34D]` : IDLE} ${open && nudge ? "ring-4 ring-white motion-safe:animate-pulse" : ""} bg-[#FBBF24] text-[#111827]`} onClick={onOpen}>
+            <button type="button" aria-disabled={!open} className={`${BUTTON} ${open ? `${LIVE} hover:bg-[#FCD34D]` : IDLE} ${point === "open" ? "ring-4 ring-white" : open && nudge ? "ring-4 ring-white motion-safe:animate-pulse" : ""} bg-[#FBBF24] text-[#111827]`} onClick={onOpen}>
               <DoorOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t("movie.lift.open")}
+              {point === "open" ? <PointAt /> : null}
             </button>
           </div>
         )}
@@ -609,6 +622,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const lift = liftNow();
 
   // --- What the learner does ----------------------------------------------------
+  /** The first ride is over once the door opens. The lift waits for that on the right floor. */
+  const arrived = riding && current === "first" && ride.pos === total;
+  const canOpen = riding && ride.start !== null && (current !== "first" || arrived);
   const save = (change: Partial<Ride>) => setRides({ ...rides, [current]: { ...ride, run: runs[current], ...change } });
   const chooseStart = (value: number) => {
     if (!choosing || ride.start !== null) return;
@@ -626,20 +642,20 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const move = (by: 1 | -1) => {
     if (!riding || ride.start === null) return;
     const pos = ride.pos + by;
-    if (pos < ride.start || pos > LAST_DOOR) return;
+    if (arrived || pos < ride.start || pos > LAST_DOOR) return;
     save({ pos, from: lift, shot: shotOf(ride), at: wall, opened: null });
     sfx("pop", pos - ride.start);
-    speak(String(pos));
-    // The first ride only shows how the lift works, so it stops by itself.
-    if (current === "first" && pos === total) solve();
+    // The first ride shows how the lift works, so it stops by itself and Miko says what comes next.
+    if (current === "first" && pos === total) react(t("movie.lift.pressOpen", { floor: pos }), t("movie.lift.pressOpen", { floor: pos }));
+    else speak(String(pos));
   };
   const open = () => {
-    if (!riding || current === "first" || ride.start === null) return;
+    if (!canOpen) return;
     if (ride.pos === total) {
       solve();
       return;
     }
-    const { start } = ride;
+    const start = ride.start!;
     const misses = ride.misses + 1;
     save({ misses, opened: wall });
     sfx("oops");
@@ -689,10 +705,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const boardY = view.y + (spread > 1.4 ? 56 : 66) + 43 * boardScale;
   const startSpot = ride.start === null ? null : onStage(-HALF, floorY(ride.start));
   const idle = wall - ride.at;
+  const doorSpot = onStage(DOOR, floorY(ride.pos));
   /** Which start floors are named so far. */
   const named = choosing ? STARTS : now === "order" ? STARTS.filter((_, i) => at("order") >= NAME_AT[i]!) : [];
   const thinking = now === "order" ? backOut(since("order", 0.9, 0.5)) : choosing ? 1 - (ride.picked === null ? 0 : clamp01((wall - ride.picked) / 0.3)) : 0;
-  const nextFloor = onStage(SHAFT, floorY(ride.pos + 1));
   const pose = POSES[now] ?? {};
   const waving = now === "hello" || now === "bye" ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose;
   const cheer = finding && !calm && at(finding.id) < 1.6 ? Math.abs(Math.sin(at(finding.id) * 6.3)) * 3 : 0;
@@ -781,6 +797,14 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             move(y > onStage(0, floorY(lift) + FLOOR / 2).y ? -1 : 1);
           }}
         />
+      ) : null}
+
+      {/* The door next to the lift opens with a tap too, like the Open button */}
+      {canOpen ? (
+        <g transform={`translate(${doorSpot.x} ${doorSpot.y})`} aria-hidden="true">
+          {arrived ? <rect x="-30" y="-29" width="60" height="60" rx="10" fill={GOLD} fillOpacity={calm ? 0.25 : 0.18 + 0.14 * Math.sin(wall * 5)} stroke={GOLD} strokeWidth="5" /> : null}
+          <rect x="-31" y="-31" width="62" height="62" fill="transparent" className="cursor-pointer" data-testid="lift-door" onClick={open} />
+        </g>
       ) : null}
 
       {/* The sum */}
@@ -914,10 +938,6 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           </SceneButton>
         </g>
       ) : null}
-      {riding && ride.start !== null && climbed === 0 && idle > 2 && at(current) > 1.8 ? (
-        <HintHand x={nextFloor.x} y={nextFloor.y - 18} press={calm ? 0 : clamp01(Math.sin(wall * 5))} />
-      ) : null}
-
       {/* Two ways to the same floor */}
       {now === "ways"
         ? ([[-1, sum.more, LONG_WAY], [1, sum.start, SHORT_WAY]] as const).map(([side, start, delay]) => {
@@ -957,9 +977,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {controls
         ? createPortal(
             <LiftPanel
-              up={riding && ride.pos < LAST_DOOR}
-              down={riding && climbed > 0}
-              open={riding && current !== "first" && ride.start !== null}
+              up={riding && !arrived && ride.pos < LAST_DOOR}
+              down={riding && !arrived && climbed > 0}
+              open={canOpen}
+              point={arrived ? "open" : riding && at(current) > 0.8 && (current === "first" || (climbed === 0 && idle > 2)) ? "up" : null}
               nudge={choosing ? at("choose") > 4 && idle > 4 : climbed > 0 && idle > 6}
               launch={turn === "go"}
               choosing={choosing}

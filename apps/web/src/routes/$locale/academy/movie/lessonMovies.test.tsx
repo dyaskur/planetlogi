@@ -140,8 +140,8 @@ describe("solar panel buttons", () => {
 });
 
 describe.each([
-  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", why: "baterai roketku habis", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", which: "Mulai dari lantai mana", slow: "Dari 5, naiknya 13 lantai", quick: "Dari 13, cukup naik 5 lantai", next: "Sekarang naik, lalu tekan Buka", change: "tekan Ganti, lalu mulai dari 13", again: "Ganti lantai mulai", practice: "Lanjut ke latihan" },
-  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", why: "batteries are empty", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", which: "Which start gets us there quicker", slow: "From 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", next: "Now go up, then press Open", change: "tap Change and start from 13", again: "Change the start floor", practice: "Go to practice" },
+  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", why: "baterai roketku habis", take: "Tekan Buka untuk mengambil baterainya", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", which: "Mulai dari lantai mana", slow: "Dari 5, naiknya 13 lantai", quick: "Dari 13, cukup naik 5 lantai", next: "Sekarang naik, lalu tekan Buka", change: "tekan Ganti, lalu mulai dari 13", again: "Ganti lantai mulai", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", why: "batteries are empty", take: "Press Open to get the battery", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", which: "Which start gets us there quicker", slow: "From 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", next: "Now go up, then press Open", change: "tap Change and start from 13", again: "Change the start floor", practice: "Go to practice" },
 ])("rocket lift movie ($locale)", (copy) => {
   const press = async (button: string, times: number) => {
     for (let i = 0; i < times; i++) await movie.press(button);
@@ -158,13 +158,17 @@ describe.each([
     await movie.run(7);
     expect(movie.subtitle()).toContain(copy.why);
 
-    // Challenge 1: 4 + 3. The lift stops by itself.
+    // Challenge 1: 4 + 3. The lift stops by itself, and the learner opens the door.
     await movie.run(120);
     expect(floor()).toBe(`${copy.floor} 4`);
     expect(resting(copy.up)).toBe("false");
-    await press(copy.up, 3);
+    expect(resting(copy.open)).toBe("true");
+    await press(copy.up, 5);
     await movie.run(1);
     expect(floor()).toBe(`${copy.floor} 7`);
+    expect(movie.subtitle()).toContain(copy.take);
+    expect(resting(copy.up)).toBe("true");
+    await movie.press(copy.open);
 
     // Challenge 2: 7 + 5. Each kind of mistake gets its own hint.
     await movie.run(60);
@@ -226,6 +230,7 @@ describe.each([
     movie = await startMovie("g1-wn-l1", copy.locale);
     await movie.run(120);
     await press(copy.up, 3);
+    await movie.press(copy.open);
     await movie.run(60);
     await press(copy.up, 7);
     await movie.press(copy.open);
@@ -261,6 +266,9 @@ describe("choosing where the lift starts", () => {
     movie = await startMovie("g1-wn-l1", "id");
     await movie.run(120);
     for (let i = 0; i < 3; i++) await movie.press("Naik");
+    // The door itself works like the Open button.
+    const door = movie.container.querySelector("[data-testid=lift-door]")!;
+    await act(async () => void door.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     await movie.run(60);
     for (let i = 0; i < 5; i++) await movie.press("Naik");
     await movie.press("Buka!");

@@ -226,6 +226,9 @@ async function chooseStart(page, shotInfo, press) {
     await page.waitForTimeout(150);
   }
   await live("Buka!");
+  await checkControls(page, shotInfo);
+  await press(button("Buka!"));
+  await live("Naik");
   for (let up = 0; up < 5; up += 1) await press(button("Naik"));
   await floor(12);
   await press(button("Buka!"));
