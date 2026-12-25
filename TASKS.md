@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 37 | 31 | 1 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **97** | **83** | **1** | **13** | **0** | **83/97 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 37 | 32 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **97** | **84** | **0** | **13** | **0** | **84/97 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,10 +429,11 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
-- [~] **ACADEMY-COUNT-ON-MOVIE** `[FE]` Playable story movie for `g1-wn-l1`, Counting On & Adding within 20 *(Owner: agent-academy-count-on | Started: 2026-12-25T12:17Z)*
+- [x] **ACADEMY-COUNT-ON-MOVIE** `[FE]` Playable story movie for `g1-wn-l1`, Counting On & Adding within 20 *(Owner: agent-academy-count-on | Done: 2026-12-25T12:24Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT` (PR #72)
   - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
   - **Acceptance Criteria**: Teaches both self-check goals of the lesson (count on from the larger number, add on a number line) with three challenges that work with touch and keyboard, in EN and ID, with every total within 20 and a specific hint for each kind of mistake.
+  - **Handoff**: Added `movie/SteppingStoneMovie.tsx` with its hints under `movie.hops` in `academy.json`, registered `g1-wn-l1` as a movie lesson, and gave `StarRock` a `blue` option. The `g1-wn-l1` walkthrough stays as the fallback for a lesson with a real story video but no concept video. No API, content, env or migration changes. CI passed typecheck, lint, 108 web tests, build, PWA check and i18n parity. Scenes were checked as rendered pictures. Not checked: a real browser or device, audio, and a human review of the teaching text.
 
 - [x] **MIKO-ASTRONAUT** `[FE/CONTENT]` Miko is now a faceless human astronaut, Miko the Star Explorer *(Owner: agent-academy-review | Done: 2026-12-25T10:57Z)*
   - **Handoff**: Redrew `movie/Miko.tsx`: a closed helmet whose visor light shows idle, talking, puzzled and wow, and stays still with reduced motion. Renamed "Miko the Star Fox" / "Miko si Rubah Bintang" to "Miko the Star Explorer" / "Miko si Penjelajah Bintang" in the star rock movie, the Planet Stories catalog and its embedded API copy, and docs/02; one sentence about her tail is now about her boots. No migrations or reseed: the API must be redeployed for the Planet Stories text. Web typecheck, lint, 104 tests, build, PWA check, i18n parity and the stories Go tests passed. Scenes were checked as rendered pictures, not in a browser.
@@ -583,6 +584,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-25T12:24Z | `agent-academy-count-on` | `ACADEMY-COUNT-ON-MOVIE` | `[x]` | Added a playable counting on and number line movie for `g1-wn-l1`. Builds on PR #72, which merges first. No API redeploy needed. See the Section 7 entry for paths and checks. |
 | 2026-12-25T12:11Z | `agent-academy-review` | `PR-72` | `[x]` | PR #72 now targets `main` and carries everything from PR #63 (step-by-step concept walkthroughs for `g1-wn-l1`, `g2-bm-l1` and `g5-rv-l1`), so #63 is closed unmerged. PR #70 was already closed for the same reason. No checkbox count change (`96/83/0/13/0`). |
 | 2026-12-25T10:57Z | `agent-academy-review` | `MIKO-ASTRONAUT` | `[x]` | Redrew Miko as a faceless human astronaut and renamed her Miko the Star Explorer / Miko si Penjelajah Bintang in the movie, Planet Stories and docs. API redeploy needed for the story text. See the Section 7 entry. |
 | 2026-12-25T10:48Z | `agent-academy-review` | `ACADEMY-MOVIE-FIX` | `[x]` | Fixed five review findings in the Academy story movies: iOS narration start, launch clock feedback, resuming a paused challenge, solar panel buttons, and screen reader subtitles. See the Section 7 entry for paths and checks. |
