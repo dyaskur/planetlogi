@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { Maximize, Pause, Play, RotateCcw, Star, Volume2, VolumeX } from "lucide-react";
+import { Maximize, Pause, Play, RotateCcw, Star, Volume2, VolumeX, X } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { pickText } from "../conceptWalkthroughs";
 import { MovieAudio } from "./movieAudio";
@@ -14,6 +14,7 @@ import {
   type MovieCue,
   type SfxKind,
 } from "./timeline";
+import { useFocusMode } from "./useFocusMode";
 
 export type MovieView = { x: number; y: number; w: number; h: number };
 
@@ -101,6 +102,8 @@ export function MoviePlayer({
     () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
   );
   const shellRef = useRef<HTMLDivElement>(null);
+  const playRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [controls, setControls] = useState<HTMLDivElement | null>(null);
   const [aspect, setAspect] = useState(STAGE_WIDTH / STAGE_HEIGHT);
@@ -134,6 +137,9 @@ export function MoviePlayer({
       e.playing = false;
     });
   }, [audio, update]);
+
+  /** The movie only plays while it fills the screen, so its buttons are always in view and swipes on the page scroll. */
+  const focus = useFocusMode({ onLeave: pause, first: playRef, back: openRef });
 
   // Reading an exercise aloud pauses the movie, so they do not talk over each other.
   useEffect(() => audio.whenTurnTaken(pause), [audio, pause]);
@@ -223,6 +229,7 @@ export function MoviePlayer({
   };
 
   const play = () => {
+    focus.enter();
     audio.unlock();
     audio.startMusic();
     update((e) => {
@@ -284,7 +291,9 @@ export function MoviePlayer({
   const line = reaction ?? pickText(cue.say, locale);
   const words = line.split(" ");
   const local = showT - cue.start;
-  const shown = reaction ? words.length : Math.ceil(words.length * clamp01((local + 0.35) / (readingSeconds(line) - 0.7)));
+  const shown = reaction
+    ? words.length
+    : Math.ceil(words.length * clamp01((local + 0.35) / (readingSeconds(line) - 0.7)));
   const talking = frame.playing && (frame.speaking || Boolean(reaction) || (!turn && shown < words.length));
 
   const w = Math.max(STAGE_WIDTH, STAGE_HEIGHT * aspect);
@@ -292,6 +301,7 @@ export function MoviePlayer({
   const view: MovieView = { x: STAGE_WIDTH / 2 - w / 2, y: STAGE_HEIGHT - h, w, h };
   const starts = new Map(timeline.cues.map((c) => [c.id, c.start]));
   const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
+  const focused = focus.focused;
   const { Scene } = movie;
   // Leaving the tab pauses the movie. Working on an open challenge starts it again.
   const resume = () => {
@@ -301,189 +311,250 @@ export function MoviePlayer({
     "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white cursor-pointer focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
 
   return (
-    <section
-      ref={shellRef}
-      aria-label={title}
-      className="mx-auto flex w-full flex-col overflow-hidden rounded-3xl sm:max-w-[calc((100dvh-17rem)*1.78)] [&:fullscreen]:max-w-none [&:fullscreen]:rounded-none border border-indigo-400/30 bg-[#0B1026] text-white select-none"
-    >
-      <div ref={stageRef} className="relative aspect-[10/11] min-h-0 w-full flex-1 overflow-hidden sm:aspect-[16/9] [:fullscreen>&]:aspect-auto">
-        <svg
-          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-          className="absolute inset-0 h-full w-full"
-          // Swipes and drags must not scroll the page. Browsers ignore this on shapes inside the SVG.
-          style={{ touchAction: turn ? "none" : undefined }}
-          role="group"
-          aria-label={title}
-          onPointerDownCapture={resume}
-          onClickCapture={resume}
-          onKeyDownCapture={(event) => {
-            if (event.key !== "Tab" && event.key !== "Shift") resume();
-          }}
+    <div ref={focus.boxRef}>
+      <dialog
+        ref={focus.dialogRef}
+        // On the page it is a part of the lesson. Only the screen-filling one is a dialog.
+        role={focused ? undefined : "group"}
+        aria-label={title}
+        onCancel={(event) => {
+          event.preventDefault();
+          focus.leave();
+        }}
+        onClose={(event) => {
+          if (!event.currentTarget.open) focus.leave();
+        }}
+        className={
+          focused
+            ? "fixed inset-0 z-50 m-0 block h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#0B1026] p-0 text-white select-none"
+            : "static m-0 mx-auto block w-full max-w-none overflow-hidden rounded-3xl border border-indigo-400/30 bg-[#0B1026] p-0 text-white select-none sm:max-w-[calc((100dvh-17rem)*1.78)]"
+        }
+      >
+        <div
+          ref={shellRef}
+          className={`flex flex-col bg-[#0B1026] ${
+            focused
+              ? "h-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] short-wide:flex-row"
+              : ""
+          }`}
         >
-          <Scene
-            at={(id) => showT - (starts.get(id) ?? Infinity)}
-            wall={frame.wall}
-            view={view}
-            calm={calm}
-            talking={talking}
-            turn={turn}
-            runs={frame.runs}
-            solve={() =>
-              update((e) => {
-                e.solved.add(cue.id);
-                e.unlocked.add(cue.id);
-                e.reaction = null;
-              })
-            }
-            sfx={(kind, step) => audio.sfx(kind, step)}
-            react={react}
-            speak={(text) => audio.say(text, locale)}
-            controls={controls}
-          />
-        </svg>
-
-        {turn ? (
-          <p className="pointer-events-none absolute left-3 top-3 whitespace-nowrap rounded-full bg-[#FBBF24] px-4 py-1.5 text-sm font-extrabold text-[#111827] shadow-lg motion-safe:animate-bounce">
-            {t("movie.yourTurn")}
-          </p>
-        ) : null}
-
-        {!frame.started ? (
-          <button
-            type="button"
-            onClick={play}
-            className="absolute inset-0 flex w-full cursor-pointer flex-col items-center justify-center gap-4 bg-[#0B1026]/45 p-6 text-center"
+          <div
+            ref={stageRef}
+            className={`relative w-full overflow-hidden ${focused ? "min-h-0 min-w-0 flex-1" : "aspect-[10/11] sm:aspect-[16/9]"}`}
           >
-            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#FBBF24] text-[#111827] shadow-2xl motion-safe:animate-pulse">
-              <Play className="ml-1.5 h-12 w-12 fill-current" aria-hidden="true" />
-            </span>
-            <span className="text-2xl font-extrabold text-balance drop-shadow-lg">{title}</span>
-            <span className="rounded-full bg-[#0B1026]/75 px-4 py-1.5 text-sm font-bold">
-              {t("movie.about", { count: timeline.cues.filter((c) => c.turn).length })}
-            </span>
-          </button>
-        ) : null}
-
-        {ended ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-end gap-3 bg-gradient-to-t from-[#0B1026]/90 to-transparent p-6">
-            {onFinish ? (
-              <button
-                type="button"
-                onClick={onFinish}
-                className="min-h-14 w-full max-w-xs cursor-pointer rounded-2xl bg-[#FBBF24] px-6 text-lg font-extrabold text-[#111827]"
+            {/* The scene takes no input on the page, where the movie is paused. */}
+            <div className="absolute inset-0" inert={!focused}>
+              <svg
+                viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+                className="absolute inset-0 h-full w-full"
+                // Drags in a challenge must not become a scroll. Browsers ignore this on shapes inside the SVG.
+                // It is safe for the whole drawing, because nothing scrolls while the movie fills the screen.
+                style={{ touchAction: focused && turn ? "none" : undefined }}
+                role="group"
+                aria-label={title}
+                onPointerDownCapture={resume}
+                onClickCapture={resume}
+                onKeyDownCapture={(event) => {
+                  if (!["Tab", "Shift", "Escape"].includes(event.key)) resume();
+                }}
               >
-                {t("movie.practice")}
+                <Scene
+                  at={(id) => showT - (starts.get(id) ?? Infinity)}
+                  wall={frame.wall}
+                  view={view}
+                  calm={calm}
+                  talking={talking}
+                  turn={turn}
+                  runs={frame.runs}
+                  solve={() =>
+                    update((e) => {
+                      e.solved.add(cue.id);
+                      e.unlocked.add(cue.id);
+                      e.reaction = null;
+                    })
+                  }
+                  sfx={(kind, step) => audio.sfx(kind, step)}
+                  react={react}
+                  speak={(text) => audio.say(text, locale)}
+                  controls={controls}
+                />
+              </svg>
+            </div>
+
+            {turn && focused ? (
+              <p className="pointer-events-none absolute left-3 top-3 whitespace-nowrap rounded-full bg-[#FBBF24] px-4 py-1.5 short:left-2 short:top-2 short:px-3 short:py-1 text-sm font-extrabold text-[#111827] shadow-lg motion-safe:animate-bounce">
+                {t("movie.yourTurn")}
+              </p>
+            ) : null}
+
+            {!focused && !ended ? (
+              <button
+                ref={openRef}
+                type="button"
+                onClick={play}
+                className="absolute inset-0 flex w-full cursor-pointer flex-col items-center justify-center gap-4 bg-[#0B1026]/45 p-6 text-center"
+              >
+                <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#FBBF24] text-[#111827] shadow-2xl motion-safe:animate-pulse">
+                  <Play className="ml-1.5 h-12 w-12 fill-current" aria-hidden="true" />
+                </span>
+                <span className="text-2xl font-extrabold text-balance drop-shadow-lg">{title}</span>
+                <span className="rounded-full bg-[#0B1026]/75 px-4 py-1.5 text-sm font-bold">
+                  {frame.started
+                    ? t("movie.continue")
+                    : t("movie.about", { count: timeline.cues.filter((c) => c.turn).length })}
+                </span>
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={replay}
-              className="inline-flex min-h-12 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-white/60 bg-[#0B1026]/70 px-6 font-extrabold"
-            >
-              <RotateCcw className="h-5 w-5" aria-hidden="true" />
-              {t("movie.replay")}
-            </button>
-          </div>
-        ) : null}
-      </div>
 
-      {/* Screen readers get the whole line once. The visible one changes word by word. */}
-      <p className="sr-only" aria-live="polite">
-        {frame.started ? line : ""}
-      </p>
-      <p
-        className="flex min-h-[5.25rem] items-center justify-center px-4 py-2 text-center text-lg font-extrabold leading-snug text-balance sm:text-xl"
-        aria-hidden="true"
-      >
-        <span>
-          {frame.started
-            ? words.map((word, i) => (
-                <span
-                  key={`${cue.id}-${i}`}
-                  className={`transition-colors duration-200 ${i < shown ? "text-white" : "text-white/50"} ${reaction ? "text-[#FBBF24]" : ""}`}
+            {ended ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-end gap-3 bg-gradient-to-t from-[#0B1026]/90 to-transparent p-6">
+                {onFinish ? (
+                  <button
+                    type="button"
+                    onClick={() => focus.leave(onFinish)}
+                    className="min-h-14 w-full max-w-xs cursor-pointer rounded-2xl bg-[#FBBF24] px-6 text-lg font-extrabold text-[#111827]"
+                  >
+                    {t("movie.practice")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={replay}
+                  className="inline-flex min-h-12 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-white/60 bg-[#0B1026]/70 px-6 font-extrabold"
                 >
-                  {word}{" "}
-                </span>
-              ))
-            : t("movie.start")}
-        </span>
-      </p>
-
-      <div ref={setControls} />
-
-      <div className="flex items-center gap-2 px-3 pb-3">
-        <button
-          type="button"
-          onClick={ended ? replay : frame.playing ? pause : play}
-          aria-label={ended ? t("movie.replay") : frame.playing ? t("movie.pause") : t("movie.play")}
-          className={`${roundButton} bg-[#6366F1] hover:bg-[#818CF8]`}
-        >
-          {ended ? (
-            <RotateCcw className="h-6 w-6" aria-hidden="true" />
-          ) : frame.playing ? (
-            <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
-          ) : (
-            <Play className="ml-0.5 h-6 w-6 fill-current" aria-hidden="true" />
-          )}
-        </button>
-
-        <div className="relative h-12 min-w-0 flex-1 rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-[#FBBF24]">
-          <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-white/20">
-            <div
-              className="h-full rounded-full bg-[#22D3EE]"
-              style={{ width: `${(frame.t / timeline.duration) * 100}%` }}
-            />
+                  <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                  {t("movie.replay")}
+                </button>
+              </div>
+            ) : null}
           </div>
-          {timeline.cues.map((c) =>
-            c.turn ? (
-              <span
-                key={c.id}
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                style={{ left: `${(c.start / timeline.duration) * 100}%` }}
-              >
-                <Star
-                  className={`h-6 w-6 stroke-[#0B1026] stroke-2 ${frame.unlocked.has(c.id) ? "fill-[#FBBF24]" : "fill-slate-400"}`}
-                  aria-hidden="true"
-                />
-              </span>
-            ) : null
-          )}
-          <input
-            type="range"
-            min={0}
-            max={timeline.duration}
-            step={0.1}
-            value={frame.t}
-            disabled={!frame.started}
-            onChange={(e) => seek(Number(e.target.value))}
-            aria-label={t("movie.seek")}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
-          />
-        </div>
 
-        <button
-          type="button"
-          onClick={toggleMuted}
-          aria-pressed={muted}
-          aria-label={muted ? t("movie.unmute") : t("movie.mute")}
-          className={`${roundButton} hover:bg-white/10`}
-        >
-          {muted ? <VolumeX className="h-6 w-6" aria-hidden="true" /> : <Volume2 className="h-6 w-6" aria-hidden="true" />}
-        </button>
-        {canFullscreen ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (document.fullscreenElement) void document.exitFullscreen();
-              else void shellRef.current?.requestFullscreen().catch(() => {});
-            }}
-            aria-label={t("movie.fullscreen")}
-            className={`${roundButton} hover:bg-white/10`}
+          <div
+            className={
+              focused
+                ? "shrink-0 short-wide:flex short-wide:w-72 short-wide:flex-col short-wide:justify-end short-wide:overflow-y-auto"
+                : ""
+            }
           >
-            <Maximize className="h-6 w-6" aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
-    </section>
+            {/* Screen readers get the whole line once. The visible one changes word by word. */}
+            <p className="sr-only" aria-live="polite">
+              {frame.started && focused ? line : ""}
+            </p>
+            <p
+              className={
+                focused
+                  ? "flex min-h-[5.25rem] items-center justify-center px-4 py-2 text-center text-lg font-extrabold leading-snug text-balance sm:text-xl short:min-h-[4.5rem] short:py-1 short:text-base short-wide:flex-1 short-wide:px-3"
+                  : "hidden"
+              }
+              aria-hidden="true"
+            >
+              <span>
+                {frame.started
+                  ? words.map((word, i) => (
+                      <span
+                        key={`${cue.id}-${i}`}
+                        className={`transition-colors duration-200 ${i < shown ? "text-white" : "text-white/50"} ${reaction ? "text-[#FBBF24]" : ""}`}
+                      >
+                        {word}{" "}
+                      </span>
+                    ))
+                  : t("movie.start")}
+              </span>
+            </p>
+
+            <div ref={setControls} className={focused ? "" : "hidden"} />
+
+            <div
+              className={focused ? "mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-3 short:pb-2" : "hidden"}
+            >
+              <button
+                ref={playRef}
+                type="button"
+                onClick={ended ? replay : frame.playing ? pause : play}
+                aria-label={ended ? t("movie.replay") : frame.playing ? t("movie.pause") : t("movie.play")}
+                className={`${roundButton} bg-[#6366F1] hover:bg-[#818CF8]`}
+              >
+                {ended ? (
+                  <RotateCcw className="h-6 w-6" aria-hidden="true" />
+                ) : frame.playing ? (
+                  <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
+                ) : (
+                  <Play className="ml-0.5 h-6 w-6 fill-current" aria-hidden="true" />
+                )}
+              </button>
+
+              <div className="relative h-12 min-w-0 flex-1 rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-[#FBBF24]">
+                <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-white/20">
+                  <div
+                    className="h-full rounded-full bg-[#22D3EE]"
+                    style={{ width: `${(frame.t / timeline.duration) * 100}%` }}
+                  />
+                </div>
+                {timeline.cues.map((c) =>
+                  c.turn ? (
+                    <span
+                      key={c.id}
+                      className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                      style={{ left: `${(c.start / timeline.duration) * 100}%` }}
+                    >
+                      <Star
+                        className={`h-6 w-6 stroke-[#0B1026] stroke-2 ${frame.unlocked.has(c.id) ? "fill-[#FBBF24]" : "fill-slate-400"}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  ) : null
+                )}
+                <input
+                  type="range"
+                  min={0}
+                  max={timeline.duration}
+                  step={0.1}
+                  value={frame.t}
+                  disabled={!frame.started}
+                  onChange={(e) => seek(Number(e.target.value))}
+                  aria-label={t("movie.seek")}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleMuted}
+                aria-pressed={muted}
+                aria-label={muted ? t("movie.unmute") : t("movie.mute")}
+                className={`${roundButton} hover:bg-white/10`}
+              >
+                {muted ? (
+                  <VolumeX className="h-6 w-6" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-6 w-6" aria-hidden="true" />
+                )}
+              </button>
+              {canFullscreen ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (document.fullscreenElement) void document.exitFullscreen();
+                    else void shellRef.current?.requestFullscreen().catch(() => {});
+                  }}
+                  aria-label={t("movie.fullscreen")}
+                  className={`${roundButton} hover:bg-white/10 short-wide:hidden`}
+                >
+                  <Maximize className="h-6 w-6" aria-hidden="true" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => focus.leave()}
+                aria-label={t("movie.close")}
+                className={`${roundButton} bg-white/20 hover:bg-white/30`}
+              >
+                <X className="h-7 w-7" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </div>
   );
 }

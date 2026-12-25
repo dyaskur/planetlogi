@@ -10,7 +10,7 @@ import LessonMoviePlayer from "./LessonMoviePlayer";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Renders a movie with a clock the test controls, and starts it. */
-export async function startMovie(lessonCode: MovieLesson, locale: Locale) {
+export async function startMovie(lessonCode: MovieLesson, locale: Locale, onFinish: () => void = () => {}) {
   let frames: FrameRequestCallback[] = [];
   let now = 0;
   vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => frames.push(f));
@@ -25,7 +25,7 @@ export async function startMovie(lessonCode: MovieLesson, locale: Locale) {
   await act(async () => {
     root.render(
       <I18nextProvider i18n={i18n}>
-        <LessonMoviePlayer lessonCode={lessonCode} locale={locale} title="Movie" onFinish={() => {}} />
+        <LessonMoviePlayer lessonCode={lessonCode} locale={locale} title="Movie" onFinish={onFinish} />
       </I18nextProvider>
     );
   });

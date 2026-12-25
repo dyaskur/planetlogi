@@ -264,10 +264,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
               lessonCode={movie}
               locale={locale}
               title={lesson.storyVideoTitle}
-              onFinish={() => {
-                if (document.fullscreenElement) void document.exitFullscreen();
-                practiceRef.current?.scrollIntoView({ behavior: "smooth" });
-              }}
+              onFinish={() => practiceRef.current?.scrollIntoView({ behavior: "smooth" })}
             />
           </div>
         ) : null}

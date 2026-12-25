@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 37 | 32 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **97** | **84** | **0** | **13** | **0** | **84/97 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 38 | 33 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **98** | **85** | **0** | **13** | **0** | **85/98 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,11 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [~] **ACADEMY-MOVIE-FOCUS** `[FE/QA]` Focus mode for the Academy story movies *(Owner: agent-academy-lift | Started: 2026-12-25T13:29Z)*
+  - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-REVIEW-NOTES`
+  - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `apps/web/src/styles/app.css`, `scripts/ci/`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
+  - **Acceptance Criteria**: While a movie plays, the stage, subtitle, challenge buttons and player controls fit on the screen without scrolling, down to 360x512 and 640x300. Close button, Escape and the back button return to the lesson with the progress kept. Outside focus mode a swipe on the movie scrolls the page.
+
 - [x] **ACADEMY-REVIEW-NOTES** `[FE]` CodeRabbit and carried-over review notes on PR #72 *(Owner: agent-academy-review | Done: 2026-12-25T12:40Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT`
   - **Scope**: `apps/web/src/routes/$locale/academy/`, `apps/web/src/components/speechTurn.ts`, `QuestionPlayer.tsx`, `packages/i18n/locales/{en,id}/academy.json`, `docs/02-features-student-portal.md`.
