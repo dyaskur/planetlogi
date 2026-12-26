@@ -181,6 +181,20 @@
       "tooManyTotal": "{{boxes}} × {{size}} + {{rem}} jadi {{total}}, kebanyakan! Kita butuh {{target}} kristal.",
       "hint19": "Petunjuk: 3 kotak isi 6 sama dengan 18 kristal. Berapa sisanya supaya jadi 19?",
       "recap": "Sisa < isi satu kotak!"
+    },
+    "barModel": {
+      "rinaCards": "Rina: {{base}} kartu",
+      "budiMore": "Budi: +{{extra}} lebih banyak",
+      "sameAsRina": "sama",
+      "shorter": "Lebih pendek",
+      "longer": "Lebih panjang",
+      "wrongShorter": "Ingat ya, batang pendek artinya lebih sedikit! Kartu Budi 6 LEBIH BANYAK, coba Lebih panjang!",
+      "opAdd": "14 tambah 6",
+      "opSub": "14 kurang 6",
+      "wrongSub": "14 kurang 6 jadi 8—malah lebih sedikit dari Rina! Batang Budi lebih panjang, jadi ditambah.",
+      "subtractedFinal": "17 itu 25 kurang 8—lebih sedikit dari Rina! Kartu Budi 8 LEBIH BANYAK, jadi jumlahkan 25 dan 8!",
+      "onlyRinaFinal": "25 itu baru bagian yang sama dengan Rina. Jangan lupa tambah potongan emas 8!",
+      "recap": "Samakan + Lebih = Tambah"
     }
   }
 }

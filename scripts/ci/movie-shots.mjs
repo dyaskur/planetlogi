@@ -15,6 +15,7 @@ const LESSONS = {
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
+  "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
   "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
@@ -266,6 +267,15 @@ async function dragRocks(page, touch) {
   await release();
   const count = await page.locator('dialog [role="status"]').first().textContent({ timeout: 2_000 });
   check(count !== "0/10", "a swipe over the rocks picked none");
+}
+
+async function tapWrongBarChoice(page) {
+  const shorter = page.locator("dialog button", { hasText: "Lebih pendek" });
+  await shorter.tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "Lebih pendek" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping Lebih pendek did not mark it tried"));
 }
 
 async function dragClockHand(page, touch) {

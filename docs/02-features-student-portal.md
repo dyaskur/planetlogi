@@ -170,7 +170,7 @@ Structured video-and-guided-practice curriculum designed for first-time concept 
   1. **Story Launch (*Fun with Math*)**: Short animated/embedded story video introducing the math concept in a real-world or cosmic setting.
   2. **Watch & Learn**: Concise instructional concept video(s) with bilingual subtitles/audio track.
      - Some lessons have an authored interactive walkthrough or playable story movie, shown while a real video is missing. Other lessons without a video show a placeholder. A real video always takes its own stage.
-     - Story movies (`g1-sp-l1`, `g1-wn-l1`, `g1-wn-l2`, `g2-tm-l1`, `g3-ap-l1`, `g3-md-l1`) cover stages 1 and 2 together. Miko the Star Explorer tells the story, and the movie waits at each challenge until the learner solves it. Challenge answers are practice only and award nothing.
+     - Story movies (`g1-sp-l1`, `g1-wn-l1`, `g1-wn-l2`, `g2-bm-l1`, `g2-tm-l1`, `g3-ap-l1`, `g3-md-l1`) cover stages 1 and 2 together. Miko the Star Explorer tells the story, and the movie waits at each challenge until the learner solves it. Challenge answers are practice only and award nothing.
      - A movie plays in focus mode: it fills the screen, so the picture, subtitle and every button are in view without scrolling. The close button, Escape and the phone's back button return to the lesson and keep the progress.
   3. **Do & Learn**: Interactive 4–6 question guided drill using the Space Academy Question Player (`Save`, `Check Answer` → `Try Again` on wrong answer to encourage mastery) awarding **Star Scrolls**.
   4. **Mission Self-Check**: Interactive learning-objective checklist (e.g., *"Count on to 10"*, *"Write numbers 0–10 in numerals and words"*) with a direct button to jump into **Galaxy Training** for extra practice.

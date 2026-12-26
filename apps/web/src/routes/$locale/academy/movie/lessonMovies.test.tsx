@@ -223,6 +223,60 @@ describe.each([
 });
 
 describe.each([
+  { locale: "id" as const, notOnly: "BUKAN cuma 2", why: "membungkus 12", shorter: "Lebih pendek", longer: "Lebih panjang", wrongShort: "artinya lebih sedikit", opAdd: "14 tambah 6", opSub: "14 kurang 6", wrongSub: "jadi 8—malah lebih sedikit", subFinal: "25 kurang 8", onlyRina: "bagian yang sama dengan Rina", mental: "jadi 30, tambah 3", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, notOnly: "NOT mean Budi only has 2", why: "wraps all 12", shorter: "Shorter", longer: "Longer", wrongShort: "means fewer cards", opAdd: "14 plus 6", opSub: "14 minus 6", wrongSub: "is 8—even fewer than Rina", subFinal: "25 minus 8", onlyRina: "part that matches Rina", mental: "is 30, plus 3 more", practice: "Go to practice" },
+])("bar model movie ($locale)", (copy) => {
+  it("uses 1-tap choices with concrete Grade 2 mistake hints across all three challenges", async () => {
+    movie = await startMovie("g2-bm-l1", copy.locale);
+
+    // Challenge 1: 1-tap Shorter (wrong + disabled) then Longer (solves immediately).
+    await movie.run(140);
+    await movie.press(copy.shorter);
+    expect(movie.find(copy.shorter)!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.wrongShort);
+    await movie.press(copy.longer);
+
+    // Challenge 2: 1-tap Add (14 + 6) vs Subtract (14 − 6).
+    await movie.run(80);
+    await movie.press(copy.opSub);
+    expect(movie.find(copy.opSub)!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.wrongSub);
+    await movie.press(copy.opAdd);
+
+    // Challenge 3: guided setup + 1-tap total quiz (25 + 8 = 33).
+    await movie.run(80);
+    await movie.press("17");
+    expect(movie.find("17")!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.subFinal);
+    await movie.press("25");
+    expect(movie.find("25")!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.onlyRina);
+    await movie.press("33");
+
+    await movie.run(1);
+    expect(movie.subtitle()).toContain(copy.mental);
+    await movie.run(80);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("busts the '2 more = only 2' misconception and explains why bars wrap cards", async () => {
+    movie = await startMovie("g2-bm-l1", copy.locale);
+    await movie.run(16);
+    expect(movie.subtitle()).toContain(copy.notOnly);
+    await movie.run(8);
+    expect(movie.subtitle()).toContain(copy.why);
+    await movie.run(120);
+    await movie.press(copy.longer);
+    await movie.run(80);
+    await movie.press(copy.opAdd);
+    await movie.run(80);
+    await movie.press("33");
+    await movie.run(80);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
+describe.each([
   { locale: "id" as const, pack: "Kemas 1 kotak (+5)", unpack: "Buka (−5)", done: "Selesai", moreBoxes: "Tambah kotak penuh", moreLeft: "Tambah kristal sisa", lessLeft: "Kurangi kristal sisa", ship: "Kirim!", none: "Belum ada kotak yang dikemas", canMore: "cukup untuk 1 kotak isi 5 lagi", notEnough: "Tinggal 2 kristal", remBig: "lebih besar dari empat", isBoxes: "banyak kotak penuhnya", remNotSmall: "masih cukup untuk kotak isi 6", swapped: "tertukar", tooFew: "baru 6", tooMany: "jadi 24", hint: "Petunjuk: 3 kotak isi 6", practice: "Lanjut ke latihan" },
   { locale: "en" as const, pack: "Pack 1 box (+5)", unpack: "Unpack (−5)", done: "Done", moreBoxes: "Add full box", moreLeft: "Add leftover crystal", lessLeft: "Remove leftover crystal", ship: "Ship!", none: "No boxes are packed yet", canMore: "fills another box of 5", notEnough: "Only 2 crystals left", remBig: "bigger than four", isBoxes: "number of full boxes", remNotSmall: "can fill another box of 6", swapped: "swapped", tooFew: "is only 6", tooMany: "is 24, too many", hint: "Hint: 3 boxes of 6", practice: "Go to practice" },
 ])("crystal cargo movie ($locale)", (copy) => {

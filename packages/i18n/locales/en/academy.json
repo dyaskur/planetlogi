@@ -181,6 +181,20 @@
       "tooManyTotal": "{{boxes}} × {{size}} + {{rem}} is {{total}}, too many! We need {{target}} crystals.",
       "hint19": "Hint: 3 boxes of 6 make 18 crystals. How many are left over to reach 19?",
       "recap": "Remainder < box size!"
+    },
+    "barModel": {
+      "rinaCards": "Rina: {{base}} cards",
+      "budiMore": "Budi: +{{extra}} more",
+      "sameAsRina": "same",
+      "shorter": "Shorter",
+      "longer": "Longer",
+      "wrongShorter": "Remember, a shorter bar means fewer cards! Budi has 6 MORE than Rina, so try Longer!",
+      "opAdd": "14 plus 6",
+      "opSub": "14 minus 6",
+      "wrongSub": "14 minus 6 is 8—even fewer than Rina! Budi's bar is longer, so we add 14 and 6.",
+      "subtractedFinal": "17 is 25 minus 8—fewer than Rina! Budi has 8 MORE cards, so add 25 and 8!",
+      "onlyRinaFinal": "25 is only the part that matches Rina. Don't forget to add Budi's golden 8!",
+      "recap": "Match + Extra = Add"
     }
   }
 }

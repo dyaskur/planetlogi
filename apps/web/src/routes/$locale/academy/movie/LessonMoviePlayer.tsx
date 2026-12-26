@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { BAR_MODEL_MOVIE } from "./BarModelMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
 import type { MovieLesson } from "./lessonMovies";
@@ -12,6 +13,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-sp-l1": STICKER_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
+  "g2-bm-l1": BAR_MODEL_MOVIE,
   "g2-tm-l1": CLOCK_MOVIE,
   "g3-ap-l1": PANEL_MOVIE,
   "g3-md-l1": CRYSTAL_CARGO_MOVIE,
