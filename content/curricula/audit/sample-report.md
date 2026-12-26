@@ -8,7 +8,8 @@
 |---|---:|
 | Distinct canonical skills | 172 |
 | Total track memberships (skills can span multiple tracks) | 465 |
-| Primary template mappings | 172 |
+| Unique registered templates | 185 |
+| Primary template mappings (unique) | 172 |
 | Optional variant templates | 13 |
 | Orphan templates | 0 |
 | Academy topics / lessons | 36 / 172 |
@@ -33,7 +34,9 @@
 | G5 | 27 | 74 | 17 | 25 | 18 | 5 | 4 | 5 | 27 | 3 | 27 |
 | G6 | 33 | 89 | 18 | 28 | 17 | 13 | 7 | 6 | 33 | 2 | 33 |
 
-## 4. Manifest vs Live `training.Service` Track Parity
+## 4. Manifest vs Live Service Parity
+
+### 4.1 `training.Service` Track Parity
 
 | Track | Manifest Count | `training.Service` Count | Delta |
 |---|---:|---:|---:|
@@ -44,22 +47,31 @@
 | `HOTS_WHEEL` | 23 | 23 | +0 |
 | `EXPLORER_SERIES` | 28 | 28 | +0 |
 
+### 4.2 `academy.Service` Catalog Parity
+
+- Manifest vs live `academy.Service`: topics `36` vs `36`, lessons `172` vs `172`, drift findings `0`.
+
 ## 5. Bilingual Teaching Availability (#115)
 
-Real video/clip coverage (`academy/media.json`) is reported separately from interactive story movies (`lessonMovies.ts`), authored walkthroughs (`conceptWalkthroughs.ts`), and worked-example fallback. Note: per-grade mode counts pick the highest-priority available mode (`movie` > `media_clip` > `walkthrough` > `worked_example_only` > `missing`), while totals above count every lesson having each asset type (some lessons have both a movie and a walkthrough).
+Real video/clip entries (`academy/media.json`, plural keys `storyVideoUrls`/`conceptVideoUrls`/`storyYoutubeIds`/`conceptYoutubeIds`) are reported separately from interactive story movies (`lessonMovies.ts`), authored walkthroughs (`conceptWalkthroughs.ts`), and **static video placeholders**. Video title strings and `selfCheck` items in `g1-g6-lessons.json` are **metadata only** — `SpaceAcademyPage.tsx` renders static placeholder cards when no movie, clip, or walkthrough exists, and `DoAndLearn[].WorkedSolution` is `nil` until after a student solves each drill (pre-practice worked-example fallback is open issue `#115`).
 
 | Metric | EN | ID |
 |---|---:|---:|
-| Real video/clip (`media.json`) | 0 | 0 |
+| Real story video/clip (`media.json`) | 0 | 0 |
+| Real concept video/clip (`media.json`) | 0 | 0 |
+| Both story & concept clips present | 0 | 0 |
 | Interactive story movies (`lessonMovies.ts`) | 7 | 7 |
 | Recorded movie narration MP3 sets | 1 | 1 |
 | Authored walkthroughs (`conceptWalkthroughs.ts`) | 12 | 12 |
-| Worked-example fallback only (no movie/clip/walkthrough) | 157 | 157 |
-| Missing bilingual explanation metadata | 0 | 0 |
+| Stage 1 (Story Launch) still renders placeholder | 165 | 165 |
+| Placeholder-only lessons (no movie/clip/walkthrough) | 157 | 157 |
+| Missing video-title / selfCheck metadata (or missing lesson) | 0 | 0 |
 
-### Per-Grade Teaching Mode Breakdown (EN / ID)
+### Per-Grade Teaching Asset Mode Breakdown (EN / ID)
 
-| Grade | Movie | Media Clip | Walkthrough | Worked-Example Only | Missing Explanation |
+Per-grade columns classify each skill into one mutually exclusive highest-priority mode (`movie` > `media_clip` > `walkthrough_only` > `placeholder_only` > `missing_lesson`); some lessons have both a movie and a walkthrough, and `walkthrough_only` lessons still render a static placeholder in Stage 1.
+
+| Grade | Movie | Media Clip (Full/Partial) | Walkthrough Only | Placeholder Only | Missing Metadata/Lesson |
 |---|---:|---:|---:|---:|---:|
 | G1 | 3 / 3 | 0 / 0 | 0 / 0 | 22 / 22 | 0 / 0 |
 | G2 | 2 / 2 | 0 / 0 | 1 / 1 | 27 / 27 | 0 / 0 |
@@ -110,18 +122,18 @@ Real video/clip coverage (`academy/media.json`) is reported separately from inte
 
 ### HOTS Routing Mismatches
 
-- **[ERROR] `wp-sum-difference`** (G3): skill "wp-sum-difference" is in HOTS_WHEEL but manifest & TemplateMeta heuristicCode empty, though Generate() emits "DRAW_MODELS" (excluded from HOTS wheel)
+- **[ERROR] `wp-sum-difference`** (G3): skill "wp-sum-difference" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "DRAW_MODELS" (excluded from HOTS wheel)
 - **[ERROR] `wp-sum-difference`** (G3): skill "wp-sum-difference" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()
-- **[ERROR] `pct-original-price`** (G6): skill "pct-original-price" is in HOTS_WHEEL but manifest & TemplateMeta heuristicCode empty, though Generate() emits "WORK_BACKWARDS" (excluded from HOTS wheel)
+- **[ERROR] `pct-original-price`** (G6): skill "pct-original-price" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "WORK_BACKWARDS" (excluded from HOTS wheel)
 - **[ERROR] `pct-original-price`** (G6): skill "pct-original-price" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()
 
 ## 8. Findings
 
 | Severity | Code | Scope | Grade | Subject | Message |
 |---|---|---|---:|---|---|
-| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G3 | `wp-sum-difference` | skill "wp-sum-difference" is in HOTS_WHEEL but manifest & TemplateMeta heuristicCode empty, though Generate() emits "DRAW_MODELS" (excluded from HOTS wheel) |
+| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G3 | `wp-sum-difference` | skill "wp-sum-difference" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "DRAW_MODELS" (excluded from HOTS wheel) |
 | ERROR | `HOTS_ROUTING_MISMATCH` | hots | G3 | `wp-sum-difference` | skill "wp-sum-difference" is in HOTS_WHEEL but missing from live training.GetHOTSWheel() |
-| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G6 | `pct-original-price` | skill "pct-original-price" is in HOTS_WHEEL but manifest & TemplateMeta heuristicCode empty, though Generate() emits "WORK_BACKWARDS" (excluded from HOTS wheel) |
+| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G6 | `pct-original-price` | skill "pct-original-price" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "WORK_BACKWARDS" (excluded from HOTS wheel) |
 | ERROR | `HOTS_ROUTING_MISMATCH` | hots | G6 | `pct-original-price` | skill "pct-original-price" is in HOTS_WHEEL but missing from live training.GetHOTSWheel() |
 | ERROR | `MISMATCHED_KEY` | track | — | `CAMBRIDGE_0096` | training.Service track "CAMBRIDGE_0096" count=99 differs from manifest count=104 |
 | ERROR | `MISMATCHED_KEY` | track | — | `KURIKULUM_MERDEKA` | training.Service track "KURIKULUM_MERDEKA" count=115 differs from manifest count=120 |
@@ -135,4 +147,4 @@ Real video/clip coverage (`academy/media.json`) is reported separately from inte
 | ERROR | `MISMATCHED_KEY` | training | G5 | `data-average` | training skill "data-average" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
 | ERROR | `MISMATCHED_KEY` | training | G6 | `alg-linear-eq` | training skill "alg-linear-eq" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
 | ERROR | `MISMATCHED_KEY` | training | G6 | `geo-circles` | training skill "geo-circles" is missing curriculum track "CAMBRIDGE_0096" present in curricula manifest |
-| INFO | `NO_PRIMARY_MEDIA` | teaching | — | `academy` | 157/172 Academy lessons have no interactive movie, media clip, or walkthrough (worked-example fallback only; real video clips: EN=0, ID=0) |
+| INFO | `PLACEHOLDER_ONLY_LESSONS` | teaching | — | `academy` | 157/172 Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=0/ID=0, concept EN=0/ID=0) |

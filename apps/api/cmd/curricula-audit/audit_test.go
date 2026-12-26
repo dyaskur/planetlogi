@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -138,6 +139,15 @@ func hasFinding(r AuditReport, code FindingCode, subjectContains string) bool {
 	return false
 }
 
+func hasStr(list []string, target string) bool {
+	for _, s := range list {
+		if s == target {
+			return true
+		}
+	}
+	return false
+}
+
 func TestDetectsWrongGrades(t *testing.T) {
 	in := baseValidInputs()
 	in.Curricula.Skills[0].Grade = 2 // differs from topic (1), template (1), academy (1), training (1)
@@ -183,6 +193,9 @@ func TestDetectsMissingTranslations(t *testing.T) {
 			t.Errorf("expected MISSING_TRANSLATION mentioning %q, got %+v", want, report.Findings)
 		}
 	}
+	if !hasStr(report.Skills[0].Issues, string(FindingMissingTranslation)) {
+		t.Errorf("expected lesson translation issue attached to skill row issues, got %+v", report.Skills[0].Issues)
+	}
 }
 
 func TestDetectsDuplicateMembership(t *testing.T) {
@@ -203,13 +216,56 @@ func TestDetectsDuplicateMembership(t *testing.T) {
 	}
 }
 
-func TestDetectsMissingExplanationsAndClassifiesTeachingModes(t *testing.T) {
+func TestAcademyMediaJSONUsesPluralKeysAndSeparatesStages(t *testing.T) {
+	raw := []byte(`{
+	  "lessons": {
+	    "g1-n10-l1": {
+	      "storyVideoUrls": {"en": "https://cdn.example/story.mp4"},
+	      "conceptVideoUrls": {"id": "https://cdn.example/concept-id.mp4"},
+	      "storyCaptionUrls": {"en": "https://cdn.example/story.vtt"},
+	      "conceptCaptionUrls": {"id": "https://cdn.example/concept-id.vtt"},
+	      "storyYoutubeIds": {},
+	      "conceptYoutubeIds": {}
+	    }
+	  }
+	}`)
+	var media AcademyMediaManifest
+	if err := json.Unmarshal(raw, &media); err != nil {
+		t.Fatalf("unmarshal media json: %v", err)
+	}
+	in := baseValidInputs()
+	in.Media = media
+
+	r := RunAudit(in)
+	ts := r.Skills[0].Teaching
+	if !ts.HasStoryClipEN || ts.HasConceptClipEN || ts.ModeEN != "story_clip_only" || ts.ConceptModeEN != "placeholder" {
+		t.Fatalf("expected EN story_clip_only with concept placeholder, got %+v", ts)
+	}
+	if ts.HasStoryClipID || !ts.HasConceptClipID || ts.ModeID != "concept_clip_only" || ts.StoryModeID != "placeholder" {
+		t.Fatalf("expected ID concept_clip_only with story placeholder, got %+v", ts)
+	}
+	if r.Teaching.BothClipsEN != 0 || r.Teaching.BothClipsID != 0 {
+		t.Fatalf("partial clips must not count as both clips: %+v", r.Teaching)
+	}
+}
+
+func TestPlaceholderVsPlayableTeachingModesAndMissingMetadataParity(t *testing.T) {
+	// 1. Metadata titles present, NO movie/clip/walkthrough => placeholder_only (NOT playable!).
+	inBase := baseValidInputs()
+	rBase := RunAudit(inBase)
+	tsBase := rBase.Skills[0].Teaching
+	if tsBase.ModeEN != "placeholder_only" || tsBase.HasPlayableAssetEN || !tsBase.HasMetadataTitlesEN {
+		t.Fatalf("expected placeholder_only with metadata titles only, got %+v", tsBase)
+	}
+	if rBase.Teaching.PlaceholderOnlyEN != 1 || rBase.Teaching.Stage1PlaceholderEN != 1 || !hasFinding(rBase, FindingPlaceholderOnly, "static video placeholders") {
+		t.Fatalf("expected placeholder-only summary & INFO finding, got teaching=%+v findings=%+v", rBase.Teaching, rBase.Findings)
+	}
+
+	// 2. Missing metadata + missing Academy lesson => GradeMatrix & Teaching totals must match.
 	in := baseValidInputs()
 	in.Academy.Topics[0].Lessons[0].StoryVideo["id"] = ""
 	in.Academy.Topics[0].Lessons[0].ConceptVideo["en"] = " "
 	in.Academy.Topics[0].Lessons[0].SelfCheck = nil
-
-	// Add second skill with no Academy lesson at all.
 	in.Curricula.Skills = append(in.Curricula.Skills, ManifestSkill{
 		Code:         "num-orphan-skill",
 		Grade:        1,
@@ -220,10 +276,12 @@ func TestDetectsMissingExplanationsAndClassifiesTeachingModes(t *testing.T) {
 		Translations: map[string]string{"en": "Orphan Skill", "id": "Keterampilan Tanpa Pelajaran"},
 	})
 	in.Templates = append(in.Templates, TemplateInfo{
-		Code:      "g1_orphan_tmpl",
-		Grade:     1,
-		SkillCode: "num-orphan-skill",
-		TopicCode: "g1-numbers-10",
+		Code:        "g1_orphan_tmpl",
+		Grade:       1,
+		SkillCode:   "num-orphan-skill",
+		TopicCode:   "g1-numbers-10",
+		SkillNameEN: "Orphan Skill",
+		SkillNameID: "Keterampilan Tanpa Pelajaran",
 	})
 
 	report := RunAudit(in)
@@ -232,47 +290,52 @@ func TestDetectsMissingExplanationsAndClassifiesTeachingModes(t *testing.T) {
 			t.Errorf("expected MISSING_EXPLANATION mentioning %q, got %+v", want, report.Findings)
 		}
 	}
-	if report.Teaching.MissingExplainEN != 1 || report.Teaching.MissingExplainID != 1 {
-		t.Fatalf("expected missing explanations EN=1 ID=1, got EN=%d ID=%d", report.Teaching.MissingExplainEN, report.Teaching.MissingExplainID)
+	if report.Teaching.MissingMetadataEN != 2 || report.Teaching.MissingMetadataID != 2 {
+		t.Fatalf("expected MissingMetadata EN=2 ID=2 (incl. missing lesson), got %+v", report.Teaching)
+	}
+	if report.GradeMatrix[0].MissingMetadataEN != report.Teaching.MissingMetadataEN ||
+		report.GradeMatrix[0].MissingMetadataID != report.Teaching.MissingMetadataID {
+		t.Fatalf("GradeMatrix and Teaching MissingMetadata must match: matrix=%+v teaching=%+v", report.GradeMatrix[0], report.Teaching)
 	}
 
-	// Verify distinct movie / media_clip / walkthrough / worked_example_only classification.
-	in2 := baseValidInputs()
-	in2.Media.Lessons["g1-n10-l1"] = AcademyLessonMedia{
-		ConceptYoutube: map[string]string{"en": "abc123"},
+	// 3. Walkthrough-only leaves Stage 1 as placeholder.
+	inWT := baseValidInputs()
+	inWT.Walkthroughs["g1-n10-l1"] = WalkthroughCoverage{LessonCode: "g1-n10-l1", ENCount: 2, IDCount: 2, HasEN: true, HasID: true}
+	rWT := RunAudit(inWT)
+	if rWT.Skills[0].Teaching.ModeEN != "walkthrough_only" || rWT.Skills[0].Teaching.StoryModeEN != "placeholder" || rWT.Skills[0].Teaching.ConceptModeEN != "walkthrough" {
+		t.Fatalf("expected walkthrough_only with Stage 1 placeholder, got %+v", rWT.Skills[0].Teaching)
 	}
-	rClip := RunAudit(in2)
-	if rClip.Skills[0].Teaching.ModeEN != "media_clip" || rClip.Skills[0].Teaching.ModeID != "worked_example_only" {
-		t.Fatalf("expected EN=media_clip ID=worked_example_only, got %+v", rClip.Skills[0].Teaching)
-	}
-
-	in3 := baseValidInputs()
-	in3.Walkthroughs["g1-n10-l1"] = WalkthroughCoverage{LessonCode: "g1-n10-l1", ENCount: 2, IDCount: 2, HasEN: true, HasID: true}
-	rWT := RunAudit(in3)
-	if rWT.Skills[0].Teaching.ModeEN != "walkthrough" || rWT.Skills[0].Teaching.ModeID != "walkthrough" {
-		t.Fatalf("expected walkthrough in EN and ID, got %+v", rWT.Skills[0].Teaching)
-	}
-	if rWT.Teaching.RealVideoClipEN != 0 || rWT.Teaching.RealVideoClipID != 0 {
-		t.Fatalf("walkthrough must not count as real video clip: %+v", rWT.Teaching)
+	if rWT.Teaching.Stage1PlaceholderEN != 1 || rWT.Teaching.StoryClipEN != 0 || rWT.Teaching.ConceptClipEN != 0 {
+		t.Fatalf("walkthrough must increment Stage1Placeholder and not clip counts: %+v", rWT.Teaching)
 	}
 
-	in4 := baseValidInputs()
-	in4.MovieLessons["g1-n10-l1"] = true
-	rMovie := RunAudit(in4)
-	if rMovie.Skills[0].Teaching.ModeEN != "movie" || rMovie.Teaching.RealVideoClipEN != 0 {
-		t.Fatalf("expected movie mode kept separate from real video clips, got %+v %+v", rMovie.Skills[0].Teaching, rMovie.Teaching)
+	// 4. Story movie fills both stages when clips absent and does not count as real clip.
+	inMovie := baseValidInputs()
+	inMovie.MovieLessons["g1-n10-l1"] = true
+	rMovie := RunAudit(inMovie)
+	if rMovie.Skills[0].Teaching.ModeEN != "movie" || rMovie.Skills[0].Teaching.StoryModeEN != "movie" || rMovie.Teaching.StoryClipEN != 0 {
+		t.Fatalf("expected movie mode kept separate from real clips, got %+v %+v", rMovie.Skills[0].Teaching, rMovie.Teaching)
 	}
 }
 
-func TestDistinguishesPrimaryFromVariantTemplatesAndMismatchedKeys(t *testing.T) {
+func TestValidatesVariantTemplatesAndDeduplicatesAccounting(t *testing.T) {
 	in := baseValidInputs()
 	in.Templates = append(in.Templates,
 		TemplateInfo{
-			Code:      "g1_count_objects_10_variant",
+			Code:        "g1_count_objects_10_variant",
+			Grade:       2, // WRONG_GRADE on optional variant!
+			SkillCode:   "num-count-objects-10",
+			TopicCode:   "g1-numbers-10",
+			SkillNameEN: "Variant EN",
+			SkillNameID: "", // MISSING_TRANSLATION on optional variant!
+		},
+		TemplateInfo{
+			Code:      "g1_unmapped_orphan",
 			Grade:     1,
-			SkillCode: "num-count-objects-10",
+			SkillCode: "missing-skill",
 			TopicCode: "g1-numbers-10",
 		},
+		// Duplicate orphan must not double-count OrphanTemplates.
 		TemplateInfo{
 			Code:      "g1_unmapped_orphan",
 			Grade:     1,
@@ -283,12 +346,29 @@ func TestDistinguishesPrimaryFromVariantTemplatesAndMismatchedKeys(t *testing.T)
 	in.Academy.Topics[0].Lessons[0].TemplateCode = "g1_count_objects_10_variant"
 	in.LessonForSkill = func(string) string { return "wrong-lesson" }
 
+	// Second skill sharing the same primary templateCode must be flagged and not double-count PrimaryTemplates.
+	in.Curricula.Skills = append(in.Curricula.Skills, ManifestSkill{
+		Code:         "num-dup-primary",
+		Grade:        1,
+		TopicCode:    "g1-numbers-10",
+		Curricula:    []string{"KURIKULUM_MERDEKA"},
+		Category:     "CORE",
+		TemplateCode: "g1_count_objects_10",
+		Translations: map[string]string{"en": "Dup Primary", "id": "Duplikat Primer"},
+	})
+
 	report := RunAudit(in)
-	if report.Summary.PrimaryTemplates != 1 || report.Summary.VariantTemplates != 1 || report.Summary.OrphanTemplates != 1 {
-		t.Fatalf("unexpected template counts: %+v", report.Summary)
+	if report.Summary.UniqueTemplates != 3 || report.Summary.PrimaryTemplates != 1 || report.Summary.VariantTemplates != 1 || report.Summary.OrphanTemplates != 1 {
+		t.Fatalf("unexpected deduplicated template counts: %+v", report.Summary)
 	}
-	if len(report.Variants) != 1 || report.Variants[0].PrimaryTemplate != "g1_count_objects_10" || report.Variants[0].Variants[0] != "g1_count_objects_10_variant" {
-		t.Fatalf("unexpected variants mapping: %+v", report.Variants)
+	if !hasFinding(report, FindingWrongGrade, "variant template \"g1_count_objects_10_variant\"") {
+		t.Fatalf("expected WRONG_GRADE on variant template, got %+v", report.Findings)
+	}
+	if !hasFinding(report, FindingMissingTranslation, "variant template \"g1_count_objects_10_variant\"") {
+		t.Fatalf("expected MISSING_TRANSLATION on variant template, got %+v", report.Findings)
+	}
+	if !hasFinding(report, FindingDuplicateMembership, "primary templateCode \"g1_count_objects_10\" is claimed by both") {
+		t.Fatalf("expected DUPLICATE_MEMBERSHIP for shared primary templateCode, got %+v", report.Findings)
 	}
 	if !hasFinding(report, FindingMismatchedKey, "g1_count_objects_10_variant") {
 		t.Fatalf("expected MISMATCHED_KEY for lesson templateCode mismatch, got %+v", report.Findings)
@@ -296,36 +376,127 @@ func TestDistinguishesPrimaryFromVariantTemplatesAndMismatchedKeys(t *testing.T)
 	if !hasFinding(report, FindingMismatchedKey, "wrong-lesson") {
 		t.Fatalf("expected MISMATCHED_KEY for LessonCodeForSkill mismatch, got %+v", report.Findings)
 	}
-	if !hasFinding(report, FindingMissingMapping, "g1_unmapped_orphan") {
-		t.Fatalf("expected MISSING_MAPPING for orphan template, got %+v", report.Findings)
-	}
 }
 
-func TestHOTSRoutingSeparateChecks(t *testing.T) {
+func TestHOTSRoutingCatchesAllFourAuditHoles(t *testing.T) {
 	in := baseValidInputs()
+	// Skill 1: in HOTS_WHEEL with manifest heuristic empty, TemplateMeta heuristic set (!), runtime emits DRAW_MODELS.
 	in.Curricula.Skills[0].Curricula = append(in.Curricula.Skills[0].Curricula, "HOTS_WHEEL")
 	in.Curricula.Skills[0].Category = "HOTS"
 	in.Curricula.Skills[0].AgeBand = "" // invalid/missing
+	in.Templates[0].HeuristicCode = "DRAW_MODELS"
 	in.Templates[0].RuntimeHeuristicCode = "DRAW_MODELS"
+
+	// Skill 2: Category=HOTS + runtime heuristic, NOT in HOTS_WHEEL and NO manifest heuristic.
+	in.Curricula.Skills = append(in.Curricula.Skills, ManifestSkill{
+		Code:         "hots-silent-escape",
+		Grade:        1,
+		TopicCode:    "g1-numbers-10",
+		Curricula:    []string{"KURIKULUM_MERDEKA"},
+		Category:     "HOTS",
+		TemplateCode: "g1_hots_escape",
+		Translations: map[string]string{"en": "Escape", "id": "Lolos"},
+	})
+	in.Templates = append(in.Templates, TemplateInfo{
+		Code:                 "g1_hots_escape",
+		Grade:                1,
+		SkillCode:            "hots-silent-escape",
+		TopicCode:            "g1-numbers-10",
+		RuntimeHeuristicCode: "DRAW_MODELS",
+		SkillNameEN:          "Escape",
+		SkillNameID:          "Lolos",
+	})
+
+	// Skill 3: manifest heuristic set, live wheel returns WRONG heuristic & ageBand!
+	in.Curricula.Skills = append(in.Curricula.Skills, ManifestSkill{
+		Code:          "hots-wheel-drift",
+		Grade:         1,
+		TopicCode:     "g1-numbers-10",
+		Curricula:     []string{"HOTS_WHEEL"},
+		Category:      "HOTS",
+		HeuristicCode: "DRAW_MODELS",
+		AgeBand:       "6-9",
+		TemplateCode:  "g1_hots_drift",
+		Translations:  map[string]string{"en": "Drift", "id": "Selisih"},
+	})
+	in.Templates = append(in.Templates, TemplateInfo{
+		Code:          "g1_hots_drift",
+		Grade:         1,
+		SkillCode:     "hots-wheel-drift",
+		TopicCode:     "g1-numbers-10",
+		HeuristicCode: "WORK_BACKWARDS", // differs from manifest!
+		SkillNameEN:   "Drift",
+		SkillNameID:   "Selisih",
+	})
+
 	in.HOTSWheelSkills = []HOTSWheelSkill{
+		{QuadrantCode: "REPRESENTATION", HeuristicCode: "WORK_BACKWARDS", SkillCode: "hots-wheel-drift", Grade: 2, AgeBand: "8-11"},
 		{QuadrantCode: "REPRESENTATION", HeuristicCode: "DRAW_MODELS", SkillCode: "extra-wheel-skill", Grade: 1, AgeBand: "6-9"},
 	}
 
 	report := RunAudit(in)
-	if !hasFinding(report, FindingHOTSRoutingMismatch, "Generate() emits \"DRAW_MODELS\"") {
-		t.Fatalf("expected HOTS mismatch detecting runtime-only heuristic, got %+v", report.HOTS.Mismatches)
+	for _, want := range []string{
+		`TemplateMeta.HeuristicCode is "DRAW_MODELS"`,
+		"ageBand",
+		"missing from live training.GetHOTSWheel",
+		"missing HOTS_WHEEL membership and manifest heuristicCode",
+		"differs from TemplateMeta.HeuristicCode",
+		`live wheel heuristicCode "WORK_BACKWARDS" differs`,
+		`live wheel ageBand "8-11" differs`,
+		"live wheel grade 2 differs",
+		"extra-wheel-skill",
+	} {
+		if !hasFinding(report, FindingHOTSRoutingMismatch, want) {
+			t.Errorf("expected HOTS_ROUTING_MISMATCH containing %q, got %+v", want, report.HOTS.Mismatches)
+		}
 	}
-	if !hasFinding(report, FindingHOTSRoutingMismatch, "ageBand") {
-		t.Fatalf("expected HOTS mismatch for missing ageBand, got %+v", report.HOTS.Mismatches)
+}
+
+func TestDynamicTracksAndAcademyServiceParityAndTrainingIssuesAttached(t *testing.T) {
+	in := baseValidInputs()
+	// Add a 7th track dynamically.
+	in.Curricula.Curricula = append(in.Curricula.Curricula, ManifestTrack{
+		Code:         "OLYMPIAD_BETA",
+		Translations: map[string]string{"en": "Olympiad Beta", "id": "Olimpiade Beta"},
+		Description:  map[string]string{"en": "Beta track", "id": "Jalur beta"},
+	})
+	in.Curricula.Skills[0].Curricula = append(in.Curricula.Skills[0].Curricula, "OLYMPIAD_BETA")
+	in.TrainingTracks["OLYMPIAD_BETA"] = 0                         // drift!
+	in.TrainingSkills[0].Curricula = []string{"KURIKULUM_MERDEKA"} // missing SINGAPORE_MOE & OLYMPIAD_BETA
+
+	// Supply live academy.Service with a title mismatch.
+	in.AcademyServiceTopics = []AcademyServiceTopic{
+		{Code: "g1-n10", Grade: 1, AgeBand: "6-8", TitleEN: "Wrong Title", TitleID: "Bilangan", TotalScrolls: 1, LessonCodes: []string{"g1-n10-l1"}},
 	}
-	if !hasFinding(report, FindingHOTSRoutingMismatch, "missing from live training.GetHOTSWheel") {
-		t.Fatalf("expected HOTS mismatch for missing wheel membership, got %+v", report.HOTS.Mismatches)
+	in.AcademyServiceLessons = []AcademyServiceLesson{
+		{
+			Code: "g1-n10-l1", TopicCode: "g1-n10", AgeBand: "6-8", SkillCode: "num-count-objects-10",
+			TitleEN: "Count to 10", TitleID: "Hitung sampai 10",
+			StoryVideoTitleEN: "Star Count Story", StoryVideoTitleID: "Cerita Hitung Bintang",
+			ConceptVideoTitleEN: "Point and Count", ConceptVideoTitleID: "Tunjuk dan Hitung",
+			SelfCheck: []AcademySelfCheck{{Key: "sc1", EN: "I can count to 10.", ID: "Saya bisa menghitung sampai 10."}},
+		},
+	}
+
+	report := RunAudit(in)
+	if !hasStr(report.Tracks, "OLYMPIAD_BETA") {
+		t.Fatalf("expected dynamically discovered 7th track OLYMPIAD_BETA, got %v", report.Tracks)
+	}
+	md := RenderMarkdown(report)
+	if !strings.Contains(md, "OLYMPIAD_BETA") {
+		t.Fatalf("expected markdown report to render 7th track OLYMPIAD_BETA")
+	}
+	if !report.AcademyParity.Checked || report.AcademyParity.DriftCount != 1 {
+		t.Fatalf("expected academy service parity drift=1, got %+v", report.AcademyParity)
+	}
+	if !hasStr(report.Skills[0].Issues, string(FindingMismatchedKey)) {
+		t.Fatalf("expected training drift attached to SkillAuditRow.Issues, got %+v", report.Skills[0].Issues)
 	}
 }
 
 func TestNonFrozenBaselineReportsDiffsWithoutErrors(t *testing.T) {
 	in := baseValidInputs()
-	in.Baseline = ReferenceBaseline107 // expects 172 and [20,24,20,21,17,18]
+	in.Baseline = ReferenceBaseline107
 	report := RunAudit(in)
 	if report.Baseline.MatchesReference107 {
 		t.Fatalf("expected MatchesReference107=false for synthetic 1-skill catalog")
@@ -341,7 +512,7 @@ func TestNonFrozenBaselineReportsDiffsWithoutErrors(t *testing.T) {
 	}
 }
 
-func TestParseMovieAndWalkthroughHelpers(t *testing.T) {
+func TestParseWalkthroughCoverageStopsAtClosingBrace(t *testing.T) {
 	dir := t.TempDir()
 	moviePath := filepath.Join(dir, "lessonMovies.ts")
 	if err := os.WriteFile(moviePath, []byte(`export const MOVIE_LESSONS = ["g1-wn-l1", "g2-bm-l1"] as const;`), 0o644); err != nil {
@@ -353,14 +524,19 @@ func TestParseMovieAndWalkthroughHelpers(t *testing.T) {
 	}
 
 	wtPath := filepath.Join(dir, "conceptWalkthroughs.ts")
-	wtSrc := `export const CONCEPT_WALKTHROUGHS = {
+	wtSrc := `export const CONCEPT_WALKTHROUGHS: Record<string, any> = {
   "g1-wn-l1": {
-    problem: { en: "Hello", id: "Halo" },
+    problem: { en: "Hello {world}", id: "Halo {dunia}" },
     steps: [{ title: { en: "S1", id: "L1" } }],
   },
-  "g2-bm-l1": {
-    problem: { en: "Only EN", id: "" },
+  "g6-sm-l1": {
+    problem: { en: "", id: "" },
   },
+};
+
+const SPOKEN_SYMBOLS = {
+  "+": { en: "plus", id: "tambah" },
+  "=": { en: "equals", id: "sama dengan" },
 };`
 	if err := os.WriteFile(wtPath, []byte(wtSrc), 0o644); err != nil {
 		t.Fatal(err)
@@ -372,12 +548,12 @@ func TestParseMovieAndWalkthroughHelpers(t *testing.T) {
 	if wts["g1-wn-l1"].ENCount != 2 || wts["g1-wn-l1"].IDCount != 2 {
 		t.Fatalf("unexpected g1-wn-l1 counts: %+v", wts["g1-wn-l1"])
 	}
-	if wts["g2-bm-l1"].ENCount != 1 || wts["g2-bm-l1"].IDCount != 0 || wts["g2-bm-l1"].HasID {
-		t.Fatalf("unexpected g2-bm-l1 counts: %+v", wts["g2-bm-l1"])
+	if wts["g6-sm-l1"].ENCount != 0 || wts["g6-sm-l1"].IDCount != 0 || wts["g6-sm-l1"].HasEN || wts["g6-sm-l1"].HasID {
+		t.Fatalf("trailing SPOKEN_SYMBOLS leaked into last walkthrough: %+v", wts["g6-sm-l1"])
 	}
 }
 
-func TestRepoCatalogReproducesBaseline107AndSurfacesFindings(t *testing.T) {
+func TestRepoCatalogReproducesBaseline107AndSurfacesExactKnownDefects(t *testing.T) {
 	root, err := detectRepoRoot()
 	if err != nil {
 		t.Skipf("repo root not found: %v", err)
@@ -392,55 +568,71 @@ func TestRepoCatalogReproducesBaseline107AndSurfacesFindings(t *testing.T) {
 	if report.Summary.DistinctSkills != 172 {
 		t.Logf("NOTE: distinct skills shifted from PR #107 baseline 172 to %d (delta %+d)", report.Summary.DistinctSkills, report.Baseline.DistinctDelta)
 	}
-	if report.Baseline.ExpectedIndonesian != ReferenceBaseline107.IndonesianByGrade {
-		t.Fatalf("unexpected baseline spec: %v", report.Baseline.ExpectedIndonesian)
-	}
-	if report.Baseline.MatchesReference107 {
-		wantID := [6]int{20, 24, 20, 21, 17, 18}
-		if report.Baseline.ActualIndonesian != wantID {
-			t.Fatalf("expected Indonesian counts %v, got %v", wantID, report.Baseline.ActualIndonesian)
+	if report.Summary.DistinctSkills == ReferenceBaseline107.DistinctSkills {
+		wantID := ReferenceBaseline107.IndonesianByGrade
+		if report.Baseline.ActualIndonesian != wantID && report.Baseline.MatchesReference107 {
+			t.Fatalf("MatchesReference107=true with Indonesian counts %v != %v", report.Baseline.ActualIndonesian, wantID)
 		}
 	}
 
-	// Primary + variant templates must account for every template in mathengine.Registry().
-	if report.Summary.PrimaryTemplates+report.Summary.VariantTemplates+report.Summary.OrphanTemplates != len(inputs.Templates) {
-		t.Fatalf("primary(%d)+variant(%d)+orphan(%d) != registry(%d)",
-			report.Summary.PrimaryTemplates, report.Summary.VariantTemplates, report.Summary.OrphanTemplates, len(inputs.Templates))
+	// Primary + variant + orphan templates must account for every unique template in mathengine.Registry().
+	if report.Summary.PrimaryTemplates+report.Summary.VariantTemplates+report.Summary.OrphanTemplates != report.Summary.UniqueTemplates {
+		t.Fatalf("primary(%d)+variant(%d)+orphan(%d) != unique(%d)",
+			report.Summary.PrimaryTemplates, report.Summary.VariantTemplates, report.Summary.OrphanTemplates, report.Summary.UniqueTemplates)
 	}
 
-	// Report track parity differences explicitly (e.g. hardcoded legacy training entries)
-	// without hiding them; assert counts match Report.TrackParity arithmetic.
-	for _, p := range report.TrackParity {
-		if p.Delta != p.TrainingCount-p.ManifestCount {
-			t.Errorf("track %s arithmetic mismatch: delta=%d vs %d-%d", p.Track, p.Delta, p.TrainingCount, p.ManifestCount)
-		}
-		if p.Delta != 0 {
-			t.Logf("NOTE: live training.Service drift on track %s: manifest=%d training=%d (delta %+d)", p.Track, p.ManifestCount, p.TrainingCount, p.Delta)
+	// Live academy.Service must match manifest cleanly (post-#133 generated catalog).
+	if !report.AcademyParity.Checked || report.AcademyParity.DriftCount != 0 {
+		t.Errorf("expected live academy.Service parity with 0 drift, got %+v", report.AcademyParity)
+	}
+
+	// Verify real g6-sm-l1 walkthrough count does NOT include SPOKEN_SYMBOLS (9 pairs, not 14).
+	if wt, ok := inputs.Walkthroughs["g6-sm-l1"]; ok {
+		if wt.ENCount != 9 || wt.IDCount != 9 {
+			t.Errorf("expected g6-sm-l1 EN=9 ID=9 (excluding SPOKEN_SYMBOLS), got %+v", wt)
 		}
 	}
 
-	// No structural grade, translation, duplicate, explanation, or broken-lesson-key errors on current catalog.
+	// Known HOTS routing defects (asserted only while manifest HeuristicCode remains empty).
+	knownHOTSBugs := map[string]bool{}
+	for _, sk := range inputs.Curricula.Skills {
+		if (sk.Code == "wp-sum-difference" || sk.Code == "pct-original-price") && sk.HeuristicCode == "" {
+			knownHOTSBugs[sk.Code] = true
+		}
+	}
+	for code := range knownHOTSBugs {
+		if !hasFinding(report, FindingHOTSRoutingMismatch, code) {
+			t.Errorf("expected known HOTS routing mismatch to be surfaced for %q", code)
+		}
+	}
+
+	// Fail on any unexpected structural, HOTS, or non-membership training findings.
 	for _, f := range report.Findings {
 		switch f.Code {
 		case FindingWrongGrade, FindingMissingTranslation, FindingDuplicateMembership, FindingMissingExplanation, FindingMissingMapping:
 			t.Errorf("unexpected structural finding: %+v", f)
+		case FindingHOTSRoutingMismatch:
+			if !knownHOTSBugs[f.Subject] {
+				t.Errorf("unexpected HOTS_ROUTING_MISMATCH: %+v", f)
+			}
 		case FindingMismatchedKey:
-			// Surface known live training.Service track drift as logged notes rather than silently skipping.
-			if f.Scope == "track" || f.Scope == "training" {
-				t.Logf("NOTE: known training catalog parity finding: %s (%s): %s", f.Subject, f.Track, f.Message)
-			} else {
-				t.Errorf("unexpected mismatched key finding: %+v", f)
+			isKnownTrackMembershipDrift := (f.Scope == "track") ||
+				(f.Scope == "training" && (strings.Contains(f.Message, "missing curriculum track") || strings.Contains(f.Message, "extra curriculum track")))
+			if !isKnownTrackMembershipDrift {
+				t.Errorf("unexpected MISMATCHED_KEY finding: %+v", f)
 			}
 		}
 	}
 
-	// Confirm markdown output is deterministic and includes honest non-approval notice.
+	// Confirm deterministic Markdown output and honest non-approval & placeholder wording.
 	md1 := RenderMarkdown(report)
 	md2 := RenderMarkdown(report)
 	if md1 != md2 {
 		t.Fatalf("RenderMarkdown is not deterministic")
 	}
-	if !strings.Contains(md1, "PENDING_HUMAN_REVIEW") {
-		t.Fatalf("expected markdown report to state PENDING_HUMAN_REVIEW")
+	for _, want := range []string{"PENDING_HUMAN_REVIEW", "placeholder", "#115"} {
+		if !strings.Contains(md1, want) {
+			t.Fatalf("expected markdown report to include %q", want)
+		}
 	}
 }

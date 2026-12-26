@@ -29,19 +29,27 @@ func detectRepoRoot() (string, error) {
 }
 
 func main() {
-	rootFlag := flag.String("root", "", "path to PlanetLogi repository root (auto-detected when empty)")
+	rootFlag := flag.String("root", "", "path to repo root for manifest/TS/audio files (NOTE: compiled Go packages mathengine, training, and academy are always loaded from the current module checkout)")
 	formatFlag := flag.String("format", "markdown", "output format: markdown or json")
 	outFlag := flag.String("out", "", "optional output file path (stdout when empty)")
 	strictFlag := flag.Bool("strict", false, "exit non-zero if any ERROR finding is reported")
 	flag.Parse()
 
+	detected, detectErr := detectRepoRoot()
 	root := *rootFlag
 	if root == "" {
-		var err error
-		root, err = detectRepoRoot()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "curricula-audit: %v\n", err)
+		if detectErr != nil {
+			fmt.Fprintf(os.Stderr, "curricula-audit: %v\n", detectErr)
 			os.Exit(2)
+		}
+		root = detected
+	} else {
+		absRoot, err := filepath.Abs(root)
+		if err == nil {
+			root = absRoot
+		}
+		if detectErr == nil && root != detected {
+			fmt.Fprintf(os.Stderr, "curricula-audit: WARNING: -root (%s) differs from compiled module checkout (%s); manifests/TS/audio come from -root while mathengine/training/academy come from the compiled Go module.\n", root, detected)
 		}
 	}
 

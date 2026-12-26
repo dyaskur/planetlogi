@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,7 +15,8 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 )
 
-// TrackOrder defines the canonical display order for PlanetLogi's 6 curriculum tracks.
+// TrackOrder defines the canonical display order for PlanetLogi's 6 core curriculum tracks.
+// Any additional tracks discovered in the manifest or training.Service are appended dynamically.
 var TrackOrder = []string{
 	"KURIKULUM_MERDEKA",
 	"SINGAPORE_MOE",
@@ -120,17 +122,45 @@ type AcademySelfCheck struct {
 	ID  string `json:"id"`
 }
 
-// AcademyMediaManifest mirrors apps/api/internal/modules/academy/media.json.
+// AcademyMediaManifest mirrors apps/api/internal/modules/academy/media.json
+// using the exact plural JSON keys read by academy/service.go (lessonMedia).
 type AcademyMediaManifest struct {
 	Lessons map[string]AcademyLessonMedia `json:"lessons"`
 }
 
 type AcademyLessonMedia struct {
-	StoryVideoURL   map[string]string `json:"storyVideoUrl"`
-	ConceptVideoURL map[string]string `json:"conceptVideoUrl"`
-	StoryYoutubeID  map[string]string `json:"storyYoutubeIds"`
-	ConceptYoutube  map[string]string `json:"conceptYoutubeIds"`
-	CaptionURL      map[string]string `json:"captionUrl"`
+	StoryVideoURLs     map[string]string `json:"storyVideoUrls"`
+	ConceptVideoURLs   map[string]string `json:"conceptVideoUrls"`
+	StoryCaptionURLs   map[string]string `json:"storyCaptionUrls"`
+	ConceptCaptionURLs map[string]string `json:"conceptCaptionUrls"`
+	StoryYouTubeIDs    map[string]string `json:"storyYoutubeIds"`
+	ConceptYouTubeIDs  map[string]string `json:"conceptYoutubeIds"`
+}
+
+// AcademyServiceTopic captures live academy.Service topic metadata for parity checking.
+type AcademyServiceTopic struct {
+	Code         string   `json:"code"`
+	Grade        int      `json:"grade"`
+	AgeBand      string   `json:"ageBand"`
+	TitleEN      string   `json:"titleEn"`
+	TitleID      string   `json:"titleId"`
+	TotalScrolls int      `json:"totalScrolls"`
+	LessonCodes  []string `json:"lessonCodes"`
+}
+
+// AcademyServiceLesson captures live academy.Service lesson metadata for parity checking.
+type AcademyServiceLesson struct {
+	Code                string             `json:"code"`
+	TopicCode           string             `json:"topicCode"`
+	AgeBand             string             `json:"ageBand"`
+	SkillCode           string             `json:"skillCode"`
+	TitleEN             string             `json:"titleEn"`
+	TitleID             string             `json:"titleId"`
+	StoryVideoTitleEN   string             `json:"storyVideoTitleEn"`
+	StoryVideoTitleID   string             `json:"storyVideoTitleId"`
+	ConceptVideoTitleEN string             `json:"conceptVideoTitleEn"`
+	ConceptVideoTitleID string             `json:"conceptVideoTitleId"`
+	SelfCheck           []AcademySelfCheck `json:"selfCheck"`
 }
 
 // WalkthroughCoverage captures parsed bilingual walkthrough metadata per lesson.
@@ -182,18 +212,20 @@ type HOTSWheelSkill struct {
 
 // AuditInputs bundles all read-only catalog inputs for deterministic testing.
 type AuditInputs struct {
-	Curricula       CurriculaManifest
-	Academy         AcademyManifest
-	Media           AcademyMediaManifest
-	MovieLessons    map[string]bool
-	AudioByLesson   map[string]map[string]bool // lessonCode -> locale -> has mp3 files
-	Walkthroughs    map[string]WalkthroughCoverage
-	Templates       []TemplateInfo
-	TrainingSkills  []TrainingSkillInfo
-	TrainingTracks  map[string]int // trackCode -> count from training.Service.ListCurricula
-	HOTSWheelSkills []HOTSWheelSkill
-	LessonForSkill  func(skillCode string) string // optional live academy.LessonCodeForSkill check
-	Baseline        BaselineSpec
+	Curricula             CurriculaManifest
+	Academy               AcademyManifest
+	AcademyServiceTopics  []AcademyServiceTopic
+	AcademyServiceLessons []AcademyServiceLesson
+	Media                 AcademyMediaManifest
+	MovieLessons          map[string]bool
+	AudioByLesson         map[string]map[string]bool // lessonCode -> locale -> has mp3 files
+	Walkthroughs          map[string]WalkthroughCoverage
+	Templates             []TemplateInfo
+	TrainingSkills        []TrainingSkillInfo
+	TrainingTracks        map[string]int // trackCode -> count from training.Service.ListCurricula
+	HOTSWheelSkills       []HOTSWheelSkill
+	LessonForSkill        func(skillCode string) string // optional live academy.LessonCodeForSkill check
+	Baseline              BaselineSpec
 }
 
 // Severity classifies audit findings.
@@ -216,22 +248,19 @@ const (
 	FindingMissingMapping      FindingCode = "MISSING_MAPPING"
 	FindingMismatchedKey       FindingCode = "MISMATCHED_KEY"
 	FindingHOTSRoutingMismatch FindingCode = "HOTS_ROUTING_MISMATCH"
-	FindingNoPrimaryMedia      FindingCode = "NO_PRIMARY_MEDIA"
+	FindingPlaceholderOnly     FindingCode = "PLACEHOLDER_ONLY_LESSONS"
 	FindingBaselineDiff        FindingCode = "BASELINE_DIFF"
 )
 
 type Finding struct {
-	Severity FindingCodeSeverity `json:"severity"`
-	Code     FindingCode         `json:"code"`
-	Scope    string              `json:"scope"`
-	Grade    int                 `json:"grade,omitempty"`
-	Track    string              `json:"track,omitempty"`
-	Subject  string              `json:"subject"`
-	Message  string              `json:"message"`
+	Severity Severity    `json:"severity"`
+	Code     FindingCode `json:"code"`
+	Scope    string      `json:"scope"`
+	Grade    int         `json:"grade,omitempty"`
+	Track    string      `json:"track,omitempty"`
+	Subject  string      `json:"subject"`
+	Message  string      `json:"message"`
 }
-
-// FindingCodeSeverity aliases Severity for readability in JSON output.
-type FindingCodeSeverity = Severity
 
 type BaselineComparison struct {
 	Label                string `json:"label"`
@@ -246,23 +275,24 @@ type BaselineComparison struct {
 }
 
 type GradeTrackRow struct {
-	Grade             int            `json:"grade"`
-	DistinctSkills    int            `json:"distinctSkills"`
-	TotalMemberships  int            `json:"totalMemberships"`
-	TrackCounts       map[string]int `json:"trackCounts"`
-	PrimaryTemplates  int            `json:"primaryTemplates"`
-	VariantTemplates  int            `json:"variantTemplates"`
-	AcademyLessons    int            `json:"academyLessons"`
-	WithMovieEN       int            `json:"withMovieEn"`
-	WithMovieID       int            `json:"withMovieId"`
-	WithMediaClipEN   int            `json:"withMediaClipEn"`
-	WithMediaClipID   int            `json:"withMediaClipId"`
-	WithWalkthroughEN int            `json:"withWalkthroughEn"`
-	WithWalkthroughID int            `json:"withWalkthroughId"`
-	WorkedExOnlyEN    int            `json:"workedExampleOnlyEn"`
-	WorkedExOnlyID    int            `json:"workedExampleOnlyId"`
-	MissingExplainEN  int            `json:"missingExplanationEn"`
-	MissingExplainID  int            `json:"missingExplanationId"`
+	Grade               int            `json:"grade"`
+	DistinctSkills      int            `json:"distinctSkills"`
+	TotalMemberships    int            `json:"totalMemberships"`
+	TrackCounts         map[string]int `json:"trackCounts"`
+	PrimaryTemplates    int            `json:"primaryTemplates"`
+	VariantTemplates    int            `json:"variantTemplates"`
+	AcademyLessons      int            `json:"academyLessons"`
+	WithMovieEN         int            `json:"withMovieEn"`
+	WithMovieID         int            `json:"withMovieId"`
+	WithMediaClipEN     int            `json:"withMediaClipEn"`
+	WithMediaClipID     int            `json:"withMediaClipId"`
+	WithWalkthroughEN   int            `json:"withWalkthroughEn"`
+	WithWalkthroughID   int            `json:"withWalkthroughId"`
+	PlaceholderOnlyEN   int            `json:"placeholderOnlyEn"`
+	PlaceholderOnlyID   int            `json:"placeholderOnlyId"`
+	MissingMetadataEN   int            `json:"missingMetadataEn"`
+	MissingMetadataID   int            `json:"missingMetadataId"`
+	MissingLessonSkills int            `json:"missingLessonSkills"`
 }
 
 type TrackParityRow struct {
@@ -272,16 +302,30 @@ type TrackParityRow struct {
 	Delta         int    `json:"delta"`
 }
 
+// TeachingStatus describes per-stage and overall playable teaching asset availability.
+// NOTE: video title strings and self-check items are metadata only; SpaceAcademyPage.tsx
+// renders static video placeholders when no movie, clip, or walkthrough exists, and
+// DoAndLearn[].WorkedSolution is nil until after a student solves each drill.
+// Pre-practice worked-example fallback is tracked in open issue #115.
 type TeachingStatus struct {
-	ModeEN         string `json:"modeEn"` // movie | media_clip | walkthrough | worked_example_only | missing
-	ModeID         string `json:"modeId"`
-	HasRealVideoEN bool   `json:"hasRealVideoEn"`
-	HasRealVideoID bool   `json:"hasRealVideoId"`
-	HasRecordedEN  bool   `json:"hasRecordedAudioEn"`
-	HasRecordedID  bool   `json:"hasRecordedAudioId"`
-	HasStoryMovie  bool   `json:"hasStoryMovie"`
-	HasWalkthrough bool   `json:"hasWalkthrough"`
-	HasExplanation bool   `json:"hasExplanation"`
+	ModeEN              string `json:"modeEn"` // movie | media_clip | story_clip_only | concept_clip_only | walkthrough_only | placeholder_only | missing_lesson
+	ModeID              string `json:"modeId"`
+	StoryModeEN         string `json:"storyModeEn"` // clip | movie | placeholder | missing_lesson
+	StoryModeID         string `json:"storyModeId"`
+	ConceptModeEN       string `json:"conceptModeEn"` // clip | movie | walkthrough | placeholder | missing_lesson
+	ConceptModeID       string `json:"conceptModeId"`
+	HasStoryClipEN      bool   `json:"hasStoryClipEn"`
+	HasStoryClipID      bool   `json:"hasStoryClipId"`
+	HasConceptClipEN    bool   `json:"hasConceptClipEn"`
+	HasConceptClipID    bool   `json:"hasConceptClipId"`
+	HasStoryMovie       bool   `json:"hasStoryMovie"`
+	HasWalkthrough      bool   `json:"hasWalkthrough"`
+	HasRecordedEN       bool   `json:"hasRecordedAudioEn"`
+	HasRecordedID       bool   `json:"hasRecordedAudioId"`
+	HasPlayableAssetEN  bool   `json:"hasPlayableAssetEn"`
+	HasPlayableAssetID  bool   `json:"hasPlayableAssetId"`
+	HasMetadataTitlesEN bool   `json:"hasMetadataTitlesEn"`
+	HasMetadataTitlesID bool   `json:"hasMetadataTitlesId"`
 }
 
 type SkillAuditRow struct {
@@ -312,25 +356,42 @@ type HOTSAuditSummary struct {
 }
 
 type TeachingSummary struct {
-	TotalLessons       int `json:"totalLessons"`
-	RealVideoClipEN    int `json:"realVideoClipEn"`
-	RealVideoClipID    int `json:"realVideoClipId"`
-	StoryMoviesEN      int `json:"storyMoviesEn"`
-	StoryMoviesID      int `json:"storyMoviesId"`
-	RecordedAudioEN    int `json:"recordedAudioEn"`
-	RecordedAudioID    int `json:"recordedAudioId"`
-	WalkthroughsEN     int `json:"walkthroughsEn"`
-	WalkthroughsID     int `json:"walkthroughsId"`
-	WorkedExOnlyEN     int `json:"workedExampleOnlyEn"`
-	WorkedExOnlyID     int `json:"workedExampleOnlyId"`
-	MissingExplainEN   int `json:"missingExplanationEn"`
-	MissingExplainID   int `json:"missingExplanationId"`
-	LessonsNoPrimMedia int `json:"lessonsNoPrimaryMedia"`
+	TotalLessons          int `json:"totalLessons"`
+	StoryClipEN           int `json:"storyClipEn"`
+	StoryClipID           int `json:"storyClipId"`
+	ConceptClipEN         int `json:"conceptClipEn"`
+	ConceptClipID         int `json:"conceptClipId"`
+	BothClipsEN           int `json:"bothClipsEn"`
+	BothClipsID           int `json:"bothClipsId"`
+	StoryMoviesEN         int `json:"storyMoviesEn"`
+	StoryMoviesID         int `json:"storyMoviesId"`
+	RecordedAudioEN       int `json:"recordedAudioEn"`
+	RecordedAudioID       int `json:"recordedAudioId"`
+	WalkthroughsEN        int `json:"walkthroughsEn"`
+	WalkthroughsID        int `json:"walkthroughsId"`
+	Stage1PlaceholderEN   int `json:"stage1PlaceholderEn"`
+	Stage1PlaceholderID   int `json:"stage1PlaceholderId"`
+	PlaceholderOnlyEN     int `json:"placeholderOnlyEn"`
+	PlaceholderOnlyID     int `json:"placeholderOnlyId"`
+	MissingMetadataEN     int `json:"missingMetadataEn"`
+	MissingMetadataID     int `json:"missingMetadataId"`
+	MissingLessonSkills   int `json:"missingLessonSkills"`
+	LessonsNoPlayableBoth int `json:"lessonsNoPlayableAsset"`
+}
+
+type AcademyServiceParity struct {
+	Checked         bool `json:"checked"`
+	ManifestTopics  int  `json:"manifestTopics"`
+	ServiceTopics   int  `json:"serviceTopics"`
+	ManifestLessons int  `json:"manifestLessons"`
+	ServiceLessons  int  `json:"serviceLessons"`
+	DriftCount      int  `json:"driftCount"`
 }
 
 type AuditSummary struct {
 	DistinctSkills      int    `json:"distinctSkills"`
 	TotalMemberships    int    `json:"totalMemberships"`
+	UniqueTemplates     int    `json:"uniqueTemplates"`
 	PrimaryTemplates    int    `json:"primaryTemplates"`
 	VariantTemplates    int    `json:"variantTemplates"`
 	OrphanTemplates     int    `json:"orphanTemplates"`
@@ -343,15 +404,17 @@ type AuditSummary struct {
 }
 
 type AuditReport struct {
-	Baseline    BaselineComparison `json:"baseline"`
-	Summary     AuditSummary       `json:"summary"`
-	GradeMatrix []GradeTrackRow    `json:"gradeMatrix"`
-	TrackParity []TrackParityRow   `json:"trackParity"`
-	Teaching    TeachingSummary    `json:"teaching"`
-	HOTS        HOTSAuditSummary   `json:"hots"`
-	Variants    []VariantMapping   `json:"variants"`
-	Findings    []Finding          `json:"findings"`
-	Skills      []SkillAuditRow    `json:"skills"`
+	Baseline      BaselineComparison   `json:"baseline"`
+	Summary       AuditSummary         `json:"summary"`
+	Tracks        []string             `json:"tracks"`
+	GradeMatrix   []GradeTrackRow      `json:"gradeMatrix"`
+	TrackParity   []TrackParityRow     `json:"trackParity"`
+	AcademyParity AcademyServiceParity `json:"academyServiceParity"`
+	Teaching      TeachingSummary      `json:"teaching"`
+	HOTS          HOTSAuditSummary     `json:"hots"`
+	Variants      []VariantMapping     `json:"variants"`
+	Findings      []Finding            `json:"findings"`
+	Skills        []SkillAuditRow      `json:"skills"`
 }
 
 type VariantMapping struct {
@@ -361,7 +424,9 @@ type VariantMapping struct {
 	Variants        []string `json:"variants"`
 }
 
-// LoadRepoInputs reads all manifests and live Go service registries from repoRoot without modifying any file.
+// LoadRepoInputs reads all manifests/TS/audio from repoRoot and live Go catalogs from the compiled module.
+// IMPORTANT: if repoRoot points to a different checkout than the compiled Go module, compiled services
+// (mathengine, training, academy) will NOT reflect repoRoot's Go source.
 func LoadRepoInputs(repoRoot string) (AuditInputs, error) {
 	var in AuditInputs
 	in.Baseline = ReferenceBaseline107
@@ -469,6 +534,70 @@ func LoadRepoInputs(repoRoot string) (AuditInputs, error) {
 		}
 	}
 
+	// Load live academy.Service topics and lesson details in EN and ID for manifest parity auditing.
+	ctx := context.Background()
+	acSvc := academy.NewService(nil)
+	topicsEN, err := acSvc.ListTopics(ctx, "audit", 0, "en")
+	if err != nil {
+		return in, fmt.Errorf("academy.ListTopics(en): %w", err)
+	}
+	topicsID, err := acSvc.ListTopics(ctx, "audit", 0, "id")
+	if err != nil {
+		return in, fmt.Errorf("academy.ListTopics(id): %w", err)
+	}
+	topicTitleID := make(map[string]string, len(topicsID))
+	for _, tp := range topicsID {
+		topicTitleID[tp.Code] = tp.Title
+	}
+	for _, tp := range topicsEN {
+		lessonCodes := make([]string, 0, len(tp.Lessons))
+		for _, ls := range tp.Lessons {
+			lessonCodes = append(lessonCodes, ls.Code)
+			detEN, err := acSvc.GetLesson(ctx, "audit", ls.Code, "en")
+			if err != nil {
+				return in, fmt.Errorf("academy.GetLesson(%s, en): %w", ls.Code, err)
+			}
+			detID, err := acSvc.GetLesson(ctx, "audit", ls.Code, "id")
+			if err != nil {
+				return in, fmt.Errorf("academy.GetLesson(%s, id): %w", ls.Code, err)
+			}
+			scIDByKey := make(map[string]string, len(detID.SelfCheck))
+			for _, sc := range detID.SelfCheck {
+				scIDByKey[sc.Key] = sc.Label
+			}
+			selfChecks := make([]AcademySelfCheck, 0, len(detEN.SelfCheck))
+			for _, sc := range detEN.SelfCheck {
+				selfChecks = append(selfChecks, AcademySelfCheck{
+					Key: sc.Key,
+					EN:  sc.Label,
+					ID:  scIDByKey[sc.Key],
+				})
+			}
+			in.AcademyServiceLessons = append(in.AcademyServiceLessons, AcademyServiceLesson{
+				Code:                detEN.Code,
+				TopicCode:           detEN.TopicCode,
+				AgeBand:             detEN.AgeBand,
+				SkillCode:           detEN.SkillCode,
+				TitleEN:             detEN.Title,
+				TitleID:             detID.Title,
+				StoryVideoTitleEN:   detEN.StoryVideoTitle,
+				StoryVideoTitleID:   detID.StoryVideoTitle,
+				ConceptVideoTitleEN: detEN.ConceptVideoTitle,
+				ConceptVideoTitleID: detID.ConceptVideoTitle,
+				SelfCheck:           selfChecks,
+			})
+		}
+		in.AcademyServiceTopics = append(in.AcademyServiceTopics, AcademyServiceTopic{
+			Code:         tp.Code,
+			Grade:        tp.Grade,
+			AgeBand:      tp.AgeBand,
+			TitleEN:      tp.Title,
+			TitleID:      topicTitleID[tp.Code],
+			TotalScrolls: tp.TotalScrolls,
+			LessonCodes:  lessonCodes,
+		})
+	}
+
 	in.LessonForSkill = academy.LessonCodeForSkill
 	return in, nil
 }
@@ -501,27 +630,102 @@ func ParseMovieLessons(path string) (map[string]bool, error) {
 	return out, nil
 }
 
+var wtDeclRE = regexp.MustCompile(`CONCEPT_WALKTHROUGHS\b[^=]*=\s*\{`)
 var wtKeyRE = regexp.MustCompile(`(?m)^  "([a-z0-9-]+)": \{`)
 var enFieldRE = regexp.MustCompile(`\ben:\s*"([^"]*)"`)
 var idFieldRE = regexp.MustCompile(`\bid:\s*"([^"]*)"`)
 
-// ParseWalkthroughCoverage extracts lesson walkthrough codes and non-empty EN/ID counts.
+// extractObjectLiteral slices from the opening '{' at openIdx through its matching closing '}',
+// skipping braces inside strings and line/block comments.
+func extractObjectLiteral(src string, openIdx int) (string, error) {
+	depth := 0
+	inStr := byte(0)
+	inLineComment := false
+	inBlockComment := false
+	for i := openIdx; i < len(src); i++ {
+		c := src[i]
+		if inLineComment {
+			if c == '\n' {
+				inLineComment = false
+			}
+			continue
+		}
+		if inBlockComment {
+			if c == '*' && i+1 < len(src) && src[i+1] == '/' {
+				inBlockComment = false
+				i++
+			}
+			continue
+		}
+		if inStr != 0 {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == inStr {
+				inStr = 0
+			}
+			continue
+		}
+		if c == '/' && i+1 < len(src) {
+			if src[i+1] == '/' {
+				inLineComment = true
+				i++
+				continue
+			}
+			if src[i+1] == '*' {
+				inBlockComment = true
+				i++
+				continue
+			}
+		}
+		if c == '"' || c == '\'' || c == '`' {
+			inStr = c
+			continue
+		}
+		if c == '{' {
+			depth++
+		} else if c == '}' {
+			depth--
+			if depth == 0 {
+				return src[openIdx : i+1], nil
+			}
+		}
+	}
+	return "", fmt.Errorf("unterminated object literal starting at byte %d", openIdx)
+}
+
+// ParseWalkthroughCoverage extracts lesson walkthrough codes and non-empty EN/ID counts
+// scoped strictly to the CONCEPT_WALKTHROUGHS object literal.
 func ParseWalkthroughCoverage(path string) (map[string]WalkthroughCoverage, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	text := string(raw)
-	matches := wtKeyRE.FindAllStringSubmatchIndex(text, -1)
+	loc := wtDeclRE.FindStringIndex(text)
+	if loc == nil {
+		return nil, fmt.Errorf("CONCEPT_WALKTHROUGHS object literal not found in %s", path)
+	}
+	openIdx := strings.LastIndex(text[loc[0]:loc[1]], "{")
+	if openIdx < 0 {
+		return nil, fmt.Errorf("CONCEPT_WALKTHROUGHS opening brace not found in %s", path)
+	}
+	objText, err := extractObjectLiteral(text, loc[0]+openIdx)
+	if err != nil {
+		return nil, fmt.Errorf("parse CONCEPT_WALKTHROUGHS in %s: %w", path, err)
+	}
+
+	matches := wtKeyRE.FindAllStringSubmatchIndex(objText, -1)
 	out := make(map[string]WalkthroughCoverage, len(matches))
 	for i, idx := range matches {
-		code := text[idx[2]:idx[3]]
+		code := objText[idx[2]:idx[3]]
 		start := idx[1]
-		end := len(text)
+		end := len(objText) - 1 // exclude outer closing '}'
 		if i+1 < len(matches) {
 			end = matches[i+1][0]
 		}
-		block := text[start:end]
+		block := objText[start:end]
 		enCount := 0
 		for _, sm := range enFieldRE.FindAllStringSubmatch(block, -1) {
 			if strings.TrimSpace(sm[1]) != "" {
@@ -600,12 +804,53 @@ func contains(list []string, target string) bool {
 	return false
 }
 
-// RunAudit executes all structural, mapping, HOTS, teaching-availability, and baseline checks.
+func discoverTracks(in AuditInputs) []string {
+	seen := make(map[string]bool)
+	out := make([]string, 0, len(TrackOrder))
+	for _, t := range TrackOrder {
+		seen[t] = true
+		out = append(out, t)
+	}
+	var extras []string
+	for _, tr := range in.Curricula.Curricula {
+		if tr.Code != "" && !seen[tr.Code] {
+			seen[tr.Code] = true
+			extras = append(extras, tr.Code)
+		}
+	}
+	for t := range in.TrainingTracks {
+		if t != "" && !seen[t] {
+			seen[t] = true
+			extras = append(extras, t)
+		}
+	}
+	for _, sk := range in.Curricula.Skills {
+		for _, t := range sk.Curricula {
+			if t != "" && !seen[t] {
+				seen[t] = true
+				extras = append(extras, t)
+			}
+		}
+	}
+	sort.Strings(extras)
+	return append(out, extras...)
+}
+
+func appendUniqueStr(slice []string, val string) []string {
+	for _, s := range slice {
+		if s == val {
+			return slice
+		}
+	}
+	return append(slice, val)
+}
+
+// RunAudit executes all structural, mapping, HOTS, teaching-availability, parity, and baseline checks.
 func RunAudit(in AuditInputs) AuditReport {
 	var findings []Finding
 	skillIssues := make(map[string][]string)
 
-	addFinding := func(sev Severity, code FindingCode, scope string, grade int, track, subject, msg string) {
+	recordFinding := func(sev Severity, code FindingCode, scope string, grade int, track, subject, skillKey, msg string) {
 		findings = append(findings, Finding{
 			Severity: sev,
 			Code:     code,
@@ -615,10 +860,17 @@ func RunAudit(in AuditInputs) AuditReport {
 			Subject:  subject,
 			Message:  msg,
 		})
-		if scope == "skill" || scope == "lesson" || scope == "hots" {
-			skillIssues[subject] = append(skillIssues[subject], string(code))
+		if skillKey != "" {
+			skillIssues[skillKey] = appendUniqueStr(skillIssues[skillKey], string(code))
+		} else if scope == "skill" || scope == "hots" || scope == "training" {
+			skillIssues[subject] = appendUniqueStr(skillIssues[subject], string(code))
 		}
 	}
+	addFinding := func(sev Severity, code FindingCode, scope string, grade int, track, subject, msg string) {
+		recordFinding(sev, code, scope, grade, track, subject, "", msg)
+	}
+
+	tracks := discoverTracks(in)
 
 	// 1. Validate tracks & duplicate track codes.
 	validTracks := make(map[string]bool, len(in.Curricula.Curricula))
@@ -685,6 +937,7 @@ func RunAudit(in AuditInputs) AuditReport {
 	// 4. Index mathengine templates (detect duplicate codes).
 	tmplByCode := make(map[string]TemplateInfo, len(in.Templates))
 	tmplsBySkill := make(map[string][]TemplateInfo)
+	var uniqueTemplateCodes []string
 	for _, tmpl := range in.Templates {
 		if _, dup := tmplByCode[tmpl.Code]; dup {
 			addFinding(SeverityError, FindingDuplicateMembership, "template", tmpl.Grade, "", tmpl.Code,
@@ -693,11 +946,14 @@ func RunAudit(in AuditInputs) AuditReport {
 		}
 		tmplByCode[tmpl.Code] = tmpl
 		tmplsBySkill[tmpl.SkillCode] = append(tmplsBySkill[tmpl.SkillCode], tmpl)
+		uniqueTemplateCodes = append(uniqueTemplateCodes, tmpl.Code)
 	}
+	sort.Strings(uniqueTemplateCodes)
 
-	// 5. Index curricula skills (detect duplicates, wrong grades, missing translations, track dupes).
+	// 5. Index curricula skills (detect duplicates, wrong grades, missing translations, track dupes, shared primary templates).
 	skillByCode := make(map[string]ManifestSkill, len(in.Curricula.Skills))
 	distinctSkills := make([]ManifestSkill, 0, len(in.Curricula.Skills))
+	primaryClaimedBy := make(map[string]string) // templateCode -> first skillCode
 	for _, sk := range in.Curricula.Skills {
 		if _, dup := skillByCode[sk.Code]; dup {
 			addFinding(SeverityError, FindingDuplicateMembership, "skill", sk.Grade, "", sk.Code,
@@ -741,28 +997,43 @@ func RunAudit(in AuditInputs) AuditReport {
 		if sk.TemplateCode == "" {
 			addFinding(SeverityError, FindingMissingMapping, "skill", sk.Grade, "", sk.Code,
 				fmt.Sprintf("skill %q has empty primary templateCode", sk.Code))
-		} else if tmpl, ok := tmplByCode[sk.TemplateCode]; !ok {
-			addFinding(SeverityError, FindingMissingMapping, "skill", sk.Grade, "", sk.Code,
-				fmt.Sprintf("skill %q primary templateCode %q not found in mathengine registry", sk.Code, sk.TemplateCode))
+		} else if owner, taken := primaryClaimedBy[sk.TemplateCode]; taken {
+			recordFinding(SeverityError, FindingDuplicateMembership, "skill", sk.Grade, "", sk.Code, sk.Code,
+				fmt.Sprintf("primary templateCode %q is claimed by both %q and %q", sk.TemplateCode, owner, sk.Code))
 		} else {
-			if tmpl.Grade != sk.Grade {
-				addFinding(SeverityError, FindingWrongGrade, "skill", sk.Grade, "", sk.Code,
-					fmt.Sprintf("skill %q grade %d does not match template %q grade %d", sk.Code, sk.Grade, tmpl.Code, tmpl.Grade))
-			}
-			if tmpl.SkillCode != sk.Code {
+			primaryClaimedBy[sk.TemplateCode] = sk.Code
+			if tmpl, ok := tmplByCode[sk.TemplateCode]; !ok {
+				addFinding(SeverityError, FindingMissingMapping, "skill", sk.Grade, "", sk.Code,
+					fmt.Sprintf("skill %q primary templateCode %q not found in mathengine registry", sk.Code, sk.TemplateCode))
+			} else if tmpl.SkillCode != sk.Code {
 				addFinding(SeverityError, FindingMismatchedKey, "skill", sk.Grade, "", sk.Code,
 					fmt.Sprintf("skill %q primary template %q belongs to skill %q", sk.Code, tmpl.Code, tmpl.SkillCode))
 			}
 		}
 	}
 
-	// Check orphan templates (templates whose skillCode is absent from curricula manifest).
+	// Validate ALL deduplicated templates (both primary and optional variants) for orphan skill, grade, and EN/ID names.
 	orphanTemplates := 0
-	for _, tmpl := range in.Templates {
-		if _, ok := skillByCode[tmpl.SkillCode]; !ok {
+	for _, code := range uniqueTemplateCodes {
+		tmpl := tmplByCode[code]
+		sk, ok := skillByCode[tmpl.SkillCode]
+		if !ok {
 			orphanTemplates++
 			addFinding(SeverityError, FindingMissingMapping, "template", tmpl.Grade, "", tmpl.Code,
 				fmt.Sprintf("mathengine template %q references unknown skill %q", tmpl.Code, tmpl.SkillCode))
+			continue
+		}
+		kind := "variant"
+		if sk.TemplateCode == tmpl.Code {
+			kind = "primary"
+		}
+		if !isValidGrade(tmpl.Grade) || tmpl.Grade != sk.Grade {
+			recordFinding(SeverityError, FindingWrongGrade, "template", tmpl.Grade, "", tmpl.Code, sk.Code,
+				fmt.Sprintf("%s template %q grade %d does not match skill %q grade %d", kind, tmpl.Code, tmpl.Grade, sk.Code, sk.Grade))
+		}
+		if strings.TrimSpace(tmpl.SkillNameEN) == "" || strings.TrimSpace(tmpl.SkillNameID) == "" {
+			recordFinding(SeverityError, FindingMissingTranslation, "template", tmpl.Grade, "", tmpl.Code, sk.Code,
+				fmt.Sprintf("%s template %q is missing EN or ID skillName", kind, tmpl.Code))
 		}
 	}
 
@@ -780,15 +1051,15 @@ func RunAudit(in AuditInputs) AuditReport {
 				fmt.Sprintf("training catalog contains skill %q absent from curricula manifest", tr.Code))
 		} else {
 			if tr.Grade != sk.Grade {
-				addFinding(SeverityError, FindingWrongGrade, "training", sk.Grade, "", sk.Code,
+				addFinding(SeverityError, FindingWrongGrade, "training", sk.Grade, "", tr.Code,
 					fmt.Sprintf("training skill %q grade %d differs from curricula manifest grade %d", sk.Code, tr.Grade, sk.Grade))
 			}
 			if tr.TemplateCode != sk.TemplateCode {
-				addFinding(SeverityError, FindingMismatchedKey, "training", sk.Grade, "", sk.Code,
+				addFinding(SeverityError, FindingMismatchedKey, "training", sk.Grade, "", tr.Code,
 					fmt.Sprintf("training skill %q templateCode %q differs from curricula manifest %q", sk.Code, tr.TemplateCode, sk.TemplateCode))
 			}
 			if tr.TopicCode != sk.TopicCode {
-				addFinding(SeverityError, FindingMismatchedKey, "training", sk.Grade, "", sk.Code,
+				addFinding(SeverityError, FindingMismatchedKey, "training", sk.Grade, "", tr.Code,
 					fmt.Sprintf("training skill %q topicCode %q differs from curricula manifest %q", sk.Code, tr.TopicCode, sk.TopicCode))
 			}
 			for _, c := range sk.Curricula {
@@ -814,9 +1085,10 @@ func RunAudit(in AuditInputs) AuditReport {
 		}
 	}
 
-	// 7. Validate Academy topics & lessons (duplicates, wrong grades, translations, explanations, joins).
+	// 7. Validate Academy topics & lessons (duplicates, wrong grades, translations, metadata, joins).
 	seenAcademyTopics := make(map[string]bool)
 	seenLessonCodes := make(map[string]bool)
+	lessonSkillByCode := make(map[string]string)
 	type lessonRef struct {
 		topic  AcademyTopic
 		lesson AcademyLesson
@@ -845,37 +1117,38 @@ func RunAudit(in AuditInputs) AuditReport {
 		for _, ls := range tp.Lessons {
 			totalAcademyLessons++
 			if seenLessonCodes[ls.Code] {
-				addFinding(SeverityError, FindingDuplicateMembership, "lesson", tp.Grade, "", ls.Code,
+				recordFinding(SeverityError, FindingDuplicateMembership, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
 					fmt.Sprintf("duplicate academy lesson code %q", ls.Code))
 			}
 			seenLessonCodes[ls.Code] = true
+			lessonSkillByCode[ls.Code] = ls.SkillCode
 			lessonsBySkill[ls.SkillCode] = append(lessonsBySkill[ls.SkillCode], lessonRef{topic: tp, lesson: ls})
 
 			if !nonEmpty(ls.Translations, "en") || !nonEmpty(ls.Translations, "id") {
-				addFinding(SeverityError, FindingMissingTranslation, "lesson", tp.Grade, "", ls.Code,
+				recordFinding(SeverityError, FindingMissingTranslation, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
 					fmt.Sprintf("lesson %q is missing EN or ID title translation", ls.Code))
 			}
 			if !nonEmpty(ls.StoryVideo, "en") || !nonEmpty(ls.StoryVideo, "id") {
-				addFinding(SeverityError, FindingMissingExplanation, "lesson", tp.Grade, "", ls.Code,
-					fmt.Sprintf("lesson %q is missing EN or ID storyVideo description", ls.Code))
+				recordFinding(SeverityError, FindingMissingExplanation, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
+					fmt.Sprintf("lesson %q is missing EN or ID storyVideo title metadata", ls.Code))
 			}
 			if !nonEmpty(ls.ConceptVideo, "en") || !nonEmpty(ls.ConceptVideo, "id") {
-				addFinding(SeverityError, FindingMissingExplanation, "lesson", tp.Grade, "", ls.Code,
-					fmt.Sprintf("lesson %q is missing EN or ID conceptVideo explanation", ls.Code))
+				recordFinding(SeverityError, FindingMissingExplanation, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
+					fmt.Sprintf("lesson %q is missing EN or ID conceptVideo title metadata", ls.Code))
 			}
 			if len(ls.SelfCheck) == 0 {
-				addFinding(SeverityError, FindingMissingExplanation, "lesson", tp.Grade, "", ls.Code,
+				recordFinding(SeverityError, FindingMissingExplanation, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
 					fmt.Sprintf("lesson %q has no selfCheck items", ls.Code))
 			} else {
 				seenSC := make(map[string]bool)
 				for _, sc := range ls.SelfCheck {
 					if seenSC[sc.Key] {
-						addFinding(SeverityError, FindingDuplicateMembership, "lesson", tp.Grade, "", ls.Code,
+						recordFinding(SeverityError, FindingDuplicateMembership, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
 							fmt.Sprintf("lesson %q has duplicate selfCheck key %q", ls.Code, sc.Key))
 					}
 					seenSC[sc.Key] = true
 					if strings.TrimSpace(sc.EN) == "" || strings.TrimSpace(sc.ID) == "" {
-						addFinding(SeverityError, FindingMissingTranslation, "lesson", tp.Grade, "", ls.Code,
+						recordFinding(SeverityError, FindingMissingTranslation, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
 							fmt.Sprintf("lesson %q selfCheck %q is missing EN or ID text", ls.Code, sc.Key))
 					}
 				}
@@ -883,39 +1156,142 @@ func RunAudit(in AuditInputs) AuditReport {
 
 			sk, ok := skillByCode[ls.SkillCode]
 			if !ok {
-				addFinding(SeverityError, FindingMissingMapping, "lesson", tp.Grade, "", ls.Code,
+				recordFinding(SeverityError, FindingMissingMapping, "lesson", tp.Grade, "", ls.Code, "",
 					fmt.Sprintf("lesson %q references unknown skill %q", ls.Code, ls.SkillCode))
 			} else {
 				if sk.Grade != tp.Grade {
-					addFinding(SeverityError, FindingWrongGrade, "lesson", tp.Grade, "", ls.Code,
+					recordFinding(SeverityError, FindingWrongGrade, "lesson", tp.Grade, "", ls.Code, sk.Code,
 						fmt.Sprintf("lesson %q in topic %q (grade %d) maps to skill %q (grade %d)", ls.Code, tp.Code, tp.Grade, sk.Code, sk.Grade))
 				}
 				if ls.TemplateCode != sk.TemplateCode {
-					addFinding(SeverityError, FindingMismatchedKey, "lesson", tp.Grade, "", ls.Code,
+					recordFinding(SeverityError, FindingMismatchedKey, "lesson", tp.Grade, "", ls.Code, sk.Code,
 						fmt.Sprintf("lesson %q templateCode %q differs from skill %q primary templateCode %q", ls.Code, ls.TemplateCode, sk.Code, sk.TemplateCode))
 				}
 			}
 			if _, ok := tmplByCode[ls.TemplateCode]; !ok {
-				addFinding(SeverityError, FindingMissingMapping, "lesson", tp.Grade, "", ls.Code,
+				recordFinding(SeverityError, FindingMissingMapping, "lesson", tp.Grade, "", ls.Code, ls.SkillCode,
 					fmt.Sprintf("lesson %q references unknown templateCode %q", ls.Code, ls.TemplateCode))
 			}
 		}
 	}
 
-	// Detect walkthrough translation imbalances.
+	// Cross-check live academy.Service catalog against manifest (when loaded).
+	acParity := AcademyServiceParity{
+		Checked:         len(in.AcademyServiceTopics) > 0 || len(in.AcademyServiceLessons) > 0,
+		ManifestTopics:  len(in.Academy.Topics),
+		ServiceTopics:   len(in.AcademyServiceTopics),
+		ManifestLessons: totalAcademyLessons,
+		ServiceLessons:  len(in.AcademyServiceLessons),
+	}
+	if acParity.Checked {
+		svcTopics := make(map[string]AcademyServiceTopic, len(in.AcademyServiceTopics))
+		for _, st := range in.AcademyServiceTopics {
+			svcTopics[st.Code] = st
+		}
+		manifestTopicCodes := make(map[string]bool, len(in.Academy.Topics))
+		for _, tp := range in.Academy.Topics {
+			manifestTopicCodes[tp.Code] = true
+			st, ok := svcTopics[tp.Code]
+			if !ok {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingMissingMapping, "academy-service", tp.Grade, "", tp.Code,
+					fmt.Sprintf("academy manifest topic %q missing from live academy.Service", tp.Code))
+				continue
+			}
+			if st.Grade != tp.Grade {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingWrongGrade, "academy-service", tp.Grade, "", tp.Code,
+					fmt.Sprintf("live academy.Service topic %q grade %d differs from manifest %d", tp.Code, st.Grade, tp.Grade))
+			}
+			if st.AgeBand != tp.AgeBand {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", tp.Code,
+					fmt.Sprintf("live academy.Service topic %q ageBand %q differs from manifest %q", tp.Code, st.AgeBand, tp.AgeBand))
+			}
+			if st.TitleEN != tp.Translations["en"] || st.TitleID != tp.Translations["id"] {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", tp.Code,
+					fmt.Sprintf("live academy.Service topic %q EN/ID title differs from manifest", tp.Code))
+			}
+			if st.TotalScrolls != len(tp.Lessons) || len(st.LessonCodes) != len(tp.Lessons) {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", tp.Code,
+					fmt.Sprintf("live academy.Service topic %q lesson count (%d) differs from manifest (%d)", tp.Code, len(st.LessonCodes), len(tp.Lessons)))
+			}
+		}
+		for _, st := range in.AcademyServiceTopics {
+			if !manifestTopicCodes[st.Code] {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingMissingMapping, "academy-service", st.Grade, "", st.Code,
+					fmt.Sprintf("live academy.Service topic %q absent from academy manifest", st.Code))
+			}
+		}
+		svcLessons := make(map[string]AcademyServiceLesson, len(in.AcademyServiceLessons))
+		for _, sl := range in.AcademyServiceLessons {
+			svcLessons[sl.Code] = sl
+		}
+		for _, tp := range in.Academy.Topics {
+			for _, ls := range tp.Lessons {
+				sl, ok := svcLessons[ls.Code]
+				if !ok {
+					acParity.DriftCount++
+					recordFinding(SeverityError, FindingMissingMapping, "academy-service", tp.Grade, "", ls.Code, ls.SkillCode,
+						fmt.Sprintf("academy manifest lesson %q missing from live academy.Service", ls.Code))
+					continue
+				}
+				if sl.TopicCode != tp.Code || sl.SkillCode != ls.SkillCode || sl.AgeBand != ls.AgeBand {
+					acParity.DriftCount++
+					recordFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", ls.Code, ls.SkillCode,
+						fmt.Sprintf("live academy.Service lesson %q join fields (%s/%s/%s) differ from manifest (%s/%s/%s)",
+							ls.Code, sl.TopicCode, sl.SkillCode, sl.AgeBand, tp.Code, ls.SkillCode, ls.AgeBand))
+				}
+				if sl.TitleEN != ls.Translations["en"] || sl.TitleID != ls.Translations["id"] ||
+					sl.StoryVideoTitleEN != ls.StoryVideo["en"] || sl.StoryVideoTitleID != ls.StoryVideo["id"] ||
+					sl.ConceptVideoTitleEN != ls.ConceptVideo["en"] || sl.ConceptVideoTitleID != ls.ConceptVideo["id"] {
+					acParity.DriftCount++
+					recordFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", ls.Code, ls.SkillCode,
+						fmt.Sprintf("live academy.Service lesson %q EN/ID title or video title differs from manifest", ls.Code))
+				}
+				if len(sl.SelfCheck) != len(ls.SelfCheck) {
+					acParity.DriftCount++
+					recordFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", ls.Code, ls.SkillCode,
+						fmt.Sprintf("live academy.Service lesson %q selfCheck count (%d) differs from manifest (%d)", ls.Code, len(sl.SelfCheck), len(ls.SelfCheck)))
+				} else {
+					for i := range ls.SelfCheck {
+						if sl.SelfCheck[i] != ls.SelfCheck[i] {
+							acParity.DriftCount++
+							recordFinding(SeverityError, FindingMismatchedKey, "academy-service", tp.Grade, "", ls.Code, ls.SkillCode,
+								fmt.Sprintf("live academy.Service lesson %q selfCheck[%d] (%s) differs from manifest", ls.Code, i, ls.SelfCheck[i].Key))
+							break
+						}
+					}
+				}
+			}
+		}
+		for _, sl := range in.AcademyServiceLessons {
+			if !seenLessonCodes[sl.Code] {
+				acParity.DriftCount++
+				addFinding(SeverityError, FindingMissingMapping, "academy-service", 0, "", sl.Code,
+					fmt.Sprintf("live academy.Service lesson %q absent from academy manifest", sl.Code))
+			}
+		}
+	}
+
+	// Detect walkthrough translation imbalances and orphan movie/walkthrough keys.
 	for code, wt := range in.Walkthroughs {
+		skKey := lessonSkillByCode[code]
 		if !wt.HasEN || !wt.HasID || wt.ENCount != wt.IDCount {
-			addFinding(SeverityError, FindingMissingTranslation, "lesson", 0, "", code,
+			recordFinding(SeverityError, FindingMissingTranslation, "lesson", 0, "", code, skKey,
 				fmt.Sprintf("walkthrough %q has unbalanced EN/ID strings (en=%d, id=%d)", code, wt.ENCount, wt.IDCount))
 		}
 		if !seenLessonCodes[code] {
-			addFinding(SeverityWarning, FindingMissingMapping, "lesson", 0, "", code,
+			recordFinding(SeverityWarning, FindingMissingMapping, "lesson", 0, "", code, "",
 				fmt.Sprintf("walkthrough %q does not match any academy lesson code", code))
 		}
 	}
 	for code := range in.MovieLessons {
 		if !seenLessonCodes[code] {
-			addFinding(SeverityWarning, FindingMissingMapping, "lesson", 0, "", code,
+			recordFinding(SeverityWarning, FindingMissingMapping, "lesson", 0, "", code, "",
 				fmt.Sprintf("movie entry %q does not match any academy lesson code", code))
 		}
 	}
@@ -938,7 +1314,7 @@ func RunAudit(in AuditInputs) AuditReport {
 		}
 		hotsMismatches = append(hotsMismatches, f)
 		findings = append(findings, f)
-		skillIssues[subject] = append(skillIssues[subject], string(code))
+		skillIssues[subject] = appendUniqueStr(skillIssues[subject], string(code))
 	}
 
 	hotsSummary := HOTSAuditSummary{
@@ -953,7 +1329,8 @@ func RunAudit(in AuditInputs) AuditReport {
 		hasHeur := strings.TrimSpace(sk.HeuristicCode) != ""
 		isHOTSCat := sk.Category == "HOTS"
 		tmpl := tmplByCode[sk.TemplateCode]
-		_, inWheel := wheelSet[sk.Code]
+		tmplHasHeur := strings.TrimSpace(tmpl.HeuristicCode) != ""
+		ws, inWheel := wheelSet[sk.Code]
 
 		if inTrack {
 			hotsSummary.TrackMemberSkills++
@@ -961,7 +1338,7 @@ func RunAudit(in AuditInputs) AuditReport {
 		if hasHeur {
 			hotsSummary.ManifestWithHeur++
 		}
-		if !inTrack && !hasHeur && !isHOTSCat && tmpl.RuntimeHeuristicCode == "" {
+		if !inTrack && !hasHeur && !isHOTSCat && tmpl.RuntimeHeuristicCode == "" && !tmplHasHeur && !inWheel {
 			continue
 		}
 
@@ -973,6 +1350,8 @@ func RunAudit(in AuditInputs) AuditReport {
 		if heurKey == "" {
 			if tmpl.RuntimeHeuristicCode != "" {
 				heurKey = tmpl.RuntimeHeuristicCode + " (runtime-only)"
+			} else if tmplHasHeur {
+				heurKey = tmpl.HeuristicCode + " (template-only)"
 			} else {
 				heurKey = "MISSING"
 			}
@@ -983,21 +1362,39 @@ func RunAudit(in AuditInputs) AuditReport {
 		hotsSummary.ByHeuristicAndBand[heurKey][band]++
 
 		if inTrack && !hasHeur {
-			detail := "manifest heuristicCode is empty"
+			var parts []string
+			parts = append(parts, "manifest heuristicCode is empty")
+			if !tmplHasHeur {
+				parts = append(parts, "TemplateMeta.HeuristicCode is empty")
+			} else {
+				parts = append(parts, fmt.Sprintf("TemplateMeta.HeuristicCode is %q", tmpl.HeuristicCode))
+			}
 			if tmpl.RuntimeHeuristicCode != "" {
-				detail = fmt.Sprintf("manifest & TemplateMeta heuristicCode empty, though Generate() emits %q", tmpl.RuntimeHeuristicCode)
+				parts = append(parts, fmt.Sprintf("Generate() emits %q", tmpl.RuntimeHeuristicCode))
 			}
 			addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
-				fmt.Sprintf("skill %q is in HOTS_WHEEL but %s (excluded from HOTS wheel)", sk.Code, detail))
+				fmt.Sprintf("skill %q is in HOTS_WHEEL but %s (excluded from HOTS wheel)", sk.Code, strings.Join(parts, ", ")))
+		}
+		if !inTrack && (isHOTSCat || tmpl.RuntimeHeuristicCode != "" || tmplHasHeur) && !hasHeur {
+			addHOTSFinding(SeverityWarning, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+				fmt.Sprintf("skill %q has HOTS signal (category=%q, templateHeuristic=%q, runtimeHeuristic=%q) but is missing HOTS_WHEEL membership and manifest heuristicCode",
+					sk.Code, sk.Category, tmpl.HeuristicCode, tmpl.RuntimeHeuristicCode))
+		} else if !inTrack && isHOTSCat && hasHeur {
+			addHOTSFinding(SeverityWarning, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+				fmt.Sprintf("skill %q has category HOTS and heuristicCode %q but is not a member of HOTS_WHEEL", sk.Code, sk.HeuristicCode))
 		}
 		if hasHeur {
 			if _, ok := validHeuristics[sk.HeuristicCode]; !ok {
 				addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
 					fmt.Sprintf("skill %q references unknown heuristicCode %q", sk.Code, sk.HeuristicCode))
 			}
-			if !inTrack {
+			if !inTrack && !isHOTSCat {
 				addHOTSFinding(SeverityWarning, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
 					fmt.Sprintf("skill %q has heuristicCode %q but is not a member of HOTS_WHEEL", sk.Code, sk.HeuristicCode))
+			}
+			if tmpl.Code != "" && tmpl.HeuristicCode != sk.HeuristicCode {
+				addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+					fmt.Sprintf("skill %q manifest heuristicCode %q differs from TemplateMeta.HeuristicCode %q", sk.Code, sk.HeuristicCode, tmpl.HeuristicCode))
 			}
 		}
 		if inTrack && !isValidAgeBand(sk.AgeBand) {
@@ -1008,22 +1405,49 @@ func RunAudit(in AuditInputs) AuditReport {
 			addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
 				fmt.Sprintf("skill %q is in HOTS_WHEEL but missing from live training.GetHOTSWheel()", sk.Code))
 		}
-		if len(in.HOTSWheelSkills) > 0 && !inTrack && inWheel {
-			addHOTSFinding(SeverityWarning, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
-				fmt.Sprintf("skill %q appears in live training.GetHOTSWheel() but is not in HOTS_WHEEL track", sk.Code))
+		if len(in.HOTSWheelSkills) > 0 && inWheel {
+			if !inTrack {
+				addHOTSFinding(SeverityWarning, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+					fmt.Sprintf("skill %q appears in live training.GetHOTSWheel() but is not in HOTS_WHEEL track", sk.Code))
+			}
+			if hasHeur && ws.HeuristicCode != sk.HeuristicCode {
+				addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+					fmt.Sprintf("skill %q live wheel heuristicCode %q differs from manifest %q", sk.Code, ws.HeuristicCode, sk.HeuristicCode))
+			}
+			if isValidAgeBand(sk.AgeBand) && ws.AgeBand != sk.AgeBand {
+				addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+					fmt.Sprintf("skill %q live wheel ageBand %q differs from manifest %q", sk.Code, ws.AgeBand, sk.AgeBand))
+			}
+			if isValidGrade(sk.Grade) && ws.Grade != sk.Grade {
+				addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
+					fmt.Sprintf("skill %q live wheel grade %d differs from manifest %d", sk.Code, ws.Grade, sk.Grade))
+			}
 		}
 		if tmpl.RuntimeHeuristicCode != "" && sk.HeuristicCode != "" && tmpl.RuntimeHeuristicCode != sk.HeuristicCode {
 			addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, sk.Grade, sk.Code,
 				fmt.Sprintf("skill %q manifest heuristicCode %q differs from runtime Generate() %q", sk.Code, sk.HeuristicCode, tmpl.RuntimeHeuristicCode))
 		}
 	}
+	// Detect orphan skills rendered on the live HOTS wheel that are absent from curricula manifest.
+	var wheelCodes []string
+	for code := range wheelSet {
+		wheelCodes = append(wheelCodes, code)
+	}
+	sort.Strings(wheelCodes)
+	for _, code := range wheelCodes {
+		if _, ok := skillByCode[code]; !ok {
+			ws := wheelSet[code]
+			addHOTSFinding(SeverityError, FindingHOTSRoutingMismatch, ws.Grade, code,
+				fmt.Sprintf("live training.GetHOTSWheel() renders skill %q (%s/%s) which is absent from curricula manifest", code, ws.HeuristicCode, ws.AgeBand))
+		}
+	}
 	hotsSummary.Mismatches = hotsMismatches
 
-	// 9. Build per-grade matrix, primary vs variant list, and bilingual teaching availability (#115).
+	// 9. Build per-grade matrix, deduplicated primary vs variant list, and honest teaching asset availability.
 	rowsByGrade := make(map[int]*GradeTrackRow, 6)
 	for g := 1; g <= 6; g++ {
-		tc := make(map[string]int, len(TrackOrder))
-		for _, t := range TrackOrder {
+		tc := make(map[string]int, len(tracks))
+		for _, t := range tracks {
 			tc[t] = 0
 		}
 		rowsByGrade[g] = &GradeTrackRow{Grade: g, TrackCounts: tc}
@@ -1033,9 +1457,9 @@ func RunAudit(in AuditInputs) AuditReport {
 	var skillRows []SkillAuditRow
 	var variantMappings []VariantMapping
 	totalMemberships := 0
-	totalPrimary := 0
+	seenPrimary := make(map[string]bool)
 	totalVariants := 0
-	manifestTrackCounts := make(map[string]int, len(TrackOrder))
+	manifestTrackCounts := make(map[string]int, len(tracks))
 
 	sortedSkills := append([]ManifestSkill(nil), distinctSkills...)
 	sort.Slice(sortedSkills, func(i, j int) bool {
@@ -1050,15 +1474,19 @@ func RunAudit(in AuditInputs) AuditReport {
 
 	for _, sk := range sortedSkills {
 		var variants []string
+		seenVar := make(map[string]bool)
 		for _, tmpl := range tmplsBySkill[sk.Code] {
-			if tmpl.Code != sk.TemplateCode {
+			if tmpl.Code != sk.TemplateCode && !seenVar[tmpl.Code] {
+				seenVar[tmpl.Code] = true
 				variants = append(variants, tmpl.Code)
 			}
 		}
 		sort.Strings(variants)
+		isNewPrimary := false
 		if sk.TemplateCode != "" {
-			if _, ok := tmplByCode[sk.TemplateCode]; ok {
-				totalPrimary++
+			if _, ok := tmplByCode[sk.TemplateCode]; ok && !seenPrimary[sk.TemplateCode] {
+				seenPrimary[sk.TemplateCode] = true
+				isNewPrimary = true
 			}
 		}
 		totalVariants += len(variants)
@@ -1078,8 +1506,17 @@ func RunAudit(in AuditInputs) AuditReport {
 		if len(refs) == 0 {
 			addFinding(SeverityError, FindingMissingExplanation, "skill", sk.Grade, "", sk.Code,
 				fmt.Sprintf("skill %q has no mapped Space Academy lesson", sk.Code))
-			teaching.ModeEN = "missing"
-			teaching.ModeID = "missing"
+			teaching = TeachingStatus{
+				ModeEN:        "missing_lesson",
+				ModeID:        "missing_lesson",
+				StoryModeEN:   "missing_lesson",
+				StoryModeID:   "missing_lesson",
+				ConceptModeEN: "missing_lesson",
+				ConceptModeID: "missing_lesson",
+			}
+			teachingSummary.MissingLessonSkills++
+			teachingSummary.MissingMetadataEN++
+			teachingSummary.MissingMetadataID++
 		} else {
 			if len(refs) > 1 {
 				codes := make([]string, 0, len(refs))
@@ -1095,40 +1532,66 @@ func RunAudit(in AuditInputs) AuditReport {
 			if in.LessonForSkill != nil {
 				liveCode := in.LessonForSkill(sk.Code)
 				if liveCode != lessonCode {
-					addFinding(SeverityError, FindingMismatchedKey, "lesson", sk.Grade, "", sk.Code,
+					recordFinding(SeverityError, FindingMismatchedKey, "lesson", sk.Grade, "", lessonCode, sk.Code,
 						fmt.Sprintf("academy.LessonCodeForSkill(%q)=%q differs from manifest lesson %q", sk.Code, liveCode, lessonCode))
 				}
 			}
 
 			mediaEntry := in.Media.Lessons[lessonCode]
-			hasClipEN := hasMediaClip(mediaEntry, "en")
-			hasClipID := hasMediaClip(mediaEntry, "id")
+			storyClipEN := hasStoryClip(mediaEntry, "en")
+			storyClipID := hasStoryClip(mediaEntry, "id")
+			conceptClipEN := hasConceptClip(mediaEntry, "en")
+			conceptClipID := hasConceptClip(mediaEntry, "id")
 			hasMovie := in.MovieLessons[lessonCode]
 			wt, hasWT := in.Walkthroughs[lessonCode]
 			hasWTEN := hasWT && wt.HasEN
 			hasWTID := hasWT && wt.HasID
-			hasExplainEN := nonEmpty(primaryLesson.ConceptVideo, "en") && nonEmpty(primaryLesson.StoryVideo, "en") && len(primaryLesson.SelfCheck) > 0
-			hasExplainID := nonEmpty(primaryLesson.ConceptVideo, "id") && nonEmpty(primaryLesson.StoryVideo, "id") && len(primaryLesson.SelfCheck) > 0
-
+			hasMetaEN := nonEmpty(primaryLesson.ConceptVideo, "en") && nonEmpty(primaryLesson.StoryVideo, "en") && len(primaryLesson.SelfCheck) > 0
+			hasMetaID := nonEmpty(primaryLesson.ConceptVideo, "id") && nonEmpty(primaryLesson.StoryVideo, "id") && len(primaryLesson.SelfCheck) > 0
 			audioLoc := in.AudioByLesson[lessonCode]
+
+			storyModeEN, conceptModeEN, modeEN, playableEN := classifyTeaching(hasMovie, storyClipEN, conceptClipEN, hasWTEN)
+			storyModeID, conceptModeID, modeID, playableID := classifyTeaching(hasMovie, storyClipID, conceptClipID, hasWTID)
+
 			teaching = TeachingStatus{
-				HasRealVideoEN: hasClipEN,
-				HasRealVideoID: hasClipID,
-				HasRecordedEN:  audioLoc["en"],
-				HasRecordedID:  audioLoc["id"],
-				HasStoryMovie:  hasMovie,
-				HasWalkthrough: hasWTEN && hasWTID,
-				HasExplanation: hasExplainEN && hasExplainID,
-				ModeEN:         classifyTeachingMode(hasMovie, hasClipEN, hasWTEN, hasExplainEN),
-				ModeID:         classifyTeachingMode(hasMovie, hasClipID, hasWTID, hasExplainID),
+				ModeEN:              modeEN,
+				ModeID:              modeID,
+				StoryModeEN:         storyModeEN,
+				StoryModeID:         storyModeID,
+				ConceptModeEN:       conceptModeEN,
+				ConceptModeID:       conceptModeID,
+				HasStoryClipEN:      storyClipEN,
+				HasStoryClipID:      storyClipID,
+				HasConceptClipEN:    conceptClipEN,
+				HasConceptClipID:    conceptClipID,
+				HasStoryMovie:       hasMovie,
+				HasWalkthrough:      hasWTEN && hasWTID,
+				HasRecordedEN:       audioLoc["en"],
+				HasRecordedID:       audioLoc["id"],
+				HasPlayableAssetEN:  playableEN,
+				HasPlayableAssetID:  playableID,
+				HasMetadataTitlesEN: hasMetaEN,
+				HasMetadataTitlesID: hasMetaID,
 			}
 
 			teachingSummary.TotalLessons++
-			if hasClipEN {
-				teachingSummary.RealVideoClipEN++
+			if storyClipEN {
+				teachingSummary.StoryClipEN++
 			}
-			if hasClipID {
-				teachingSummary.RealVideoClipID++
+			if storyClipID {
+				teachingSummary.StoryClipID++
+			}
+			if conceptClipEN {
+				teachingSummary.ConceptClipEN++
+			}
+			if conceptClipID {
+				teachingSummary.ConceptClipID++
+			}
+			if storyClipEN && conceptClipEN {
+				teachingSummary.BothClipsEN++
+			}
+			if storyClipID && conceptClipID {
+				teachingSummary.BothClipsID++
 			}
 			if hasMovie {
 				teachingSummary.StoryMoviesEN++
@@ -1146,34 +1609,40 @@ func RunAudit(in AuditInputs) AuditReport {
 			if hasWTID {
 				teachingSummary.WalkthroughsID++
 			}
-			if teaching.ModeEN == "worked_example_only" {
-				teachingSummary.WorkedExOnlyEN++
+			if storyModeEN == "placeholder" {
+				teachingSummary.Stage1PlaceholderEN++
 			}
-			if teaching.ModeID == "worked_example_only" {
-				teachingSummary.WorkedExOnlyID++
+			if storyModeID == "placeholder" {
+				teachingSummary.Stage1PlaceholderID++
 			}
-			if teaching.ModeEN == "missing" {
-				teachingSummary.MissingExplainEN++
+			if modeEN == "placeholder_only" {
+				teachingSummary.PlaceholderOnlyEN++
 			}
-			if teaching.ModeID == "missing" {
-				teachingSummary.MissingExplainID++
+			if modeID == "placeholder_only" {
+				teachingSummary.PlaceholderOnlyID++
 			}
-			if !hasMovie && !hasClipEN && !hasClipID && !hasWTEN && !hasWTID {
-				teachingSummary.LessonsNoPrimMedia++
+			if !hasMetaEN {
+				teachingSummary.MissingMetadataEN++
+			}
+			if !hasMetaID {
+				teachingSummary.MissingMetadataID++
+			}
+			if !playableEN && !playableID {
+				teachingSummary.LessonsNoPlayableBoth++
 			}
 		}
 
 		if isValidGrade(sk.Grade) {
 			row := rowsByGrade[sk.Grade]
 			row.DistinctSkills++
-			if sk.TemplateCode != "" {
-				if _, ok := tmplByCode[sk.TemplateCode]; ok {
-					row.PrimaryTemplates++
-				}
+			if isNewPrimary {
+				row.PrimaryTemplates++
 			}
 			row.VariantTemplates += len(variants)
 			if len(refs) > 0 {
 				row.AcademyLessons++
+			} else {
+				row.MissingLessonSkills++
 			}
 			seenTrack := make(map[string]bool)
 			for _, c := range sk.Curricula {
@@ -1186,29 +1655,31 @@ func RunAudit(in AuditInputs) AuditReport {
 				manifestTrackCounts[c]++
 				totalMemberships++
 			}
+			if len(refs) == 0 || !teaching.HasMetadataTitlesEN {
+				row.MissingMetadataEN++
+			}
+			if len(refs) == 0 || !teaching.HasMetadataTitlesID {
+				row.MissingMetadataID++
+			}
 			switch teaching.ModeEN {
 			case "movie":
 				row.WithMovieEN++
-			case "media_clip":
+			case "media_clip", "story_clip_only", "concept_clip_only":
 				row.WithMediaClipEN++
-			case "walkthrough":
+			case "walkthrough_only":
 				row.WithWalkthroughEN++
-			case "worked_example_only":
-				row.WorkedExOnlyEN++
-			default:
-				row.MissingExplainEN++
+			case "placeholder_only":
+				row.PlaceholderOnlyEN++
 			}
 			switch teaching.ModeID {
 			case "movie":
 				row.WithMovieID++
-			case "media_clip":
+			case "media_clip", "story_clip_only", "concept_clip_only":
 				row.WithMediaClipID++
-			case "walkthrough":
+			case "walkthrough_only":
 				row.WithWalkthroughID++
-			case "worked_example_only":
-				row.WorkedExOnlyID++
-			default:
-				row.MissingExplainID++
+			case "placeholder_only":
+				row.PlaceholderOnlyID++
 			}
 		}
 
@@ -1238,9 +1709,9 @@ func RunAudit(in AuditInputs) AuditReport {
 		gradeMatrix = append(gradeMatrix, row)
 	}
 
-	// Track parity vs live training.Service.
+	// Track parity vs live training.Service across all discovered tracks.
 	var trackParity []TrackParityRow
-	for _, t := range TrackOrder {
+	for _, t := range tracks {
 		mc := manifestTrackCounts[t]
 		tc := mc
 		if in.TrainingTracks != nil {
@@ -1258,7 +1729,7 @@ func RunAudit(in AuditInputs) AuditReport {
 		})
 	}
 
-	// Baseline comparison (non-frozen: records diffs as INFO without failing!).
+	// Baseline comparison (non-frozen: records diffs as INFO without failing).
 	base := in.Baseline
 	if base.Label == "" {
 		base = ReferenceBaseline107
@@ -1277,10 +1748,12 @@ func RunAudit(in AuditInputs) AuditReport {
 				base.Label, len(distinctSkills), len(distinctSkills)-base.DistinctSkills, actualID, idDeltas))
 	}
 
-	if teachingSummary.LessonsNoPrimMedia > 0 {
-		addFinding(SeverityInfo, FindingNoPrimaryMedia, "teaching", 0, "", "academy",
-			fmt.Sprintf("%d/%d Academy lessons have no interactive movie, media clip, or walkthrough (worked-example fallback only; real video clips: EN=%d, ID=%d)",
-				teachingSummary.LessonsNoPrimMedia, teachingSummary.TotalLessons, teachingSummary.RealVideoClipEN, teachingSummary.RealVideoClipID))
+	if teachingSummary.LessonsNoPlayableBoth > 0 {
+		addFinding(SeverityInfo, FindingPlaceholderOnly, "teaching", 0, "", "academy",
+			fmt.Sprintf("%d/%d Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=%d/ID=%d, concept EN=%d/ID=%d)",
+				teachingSummary.LessonsNoPlayableBoth, teachingSummary.TotalLessons,
+				teachingSummary.StoryClipEN, teachingSummary.StoryClipID,
+				teachingSummary.ConceptClipEN, teachingSummary.ConceptClipID))
 	}
 
 	sort.Slice(findings, func(i, j int) bool {
@@ -1326,7 +1799,8 @@ func RunAudit(in AuditInputs) AuditReport {
 		Summary: AuditSummary{
 			DistinctSkills:      len(distinctSkills),
 			TotalMemberships:    totalMemberships,
-			PrimaryTemplates:    totalPrimary,
+			UniqueTemplates:     len(uniqueTemplateCodes),
+			PrimaryTemplates:    len(seenPrimary),
 			VariantTemplates:    totalVariants,
 			OrphanTemplates:     orphanTemplates,
 			AcademyTopics:       len(in.Academy.Topics),
@@ -1336,13 +1810,15 @@ func RunAudit(in AuditInputs) AuditReport {
 			InfoCount:           infoCount,
 			HumanApprovalStatus: "PENDING_HUMAN_REVIEW — automated structural audit only; zero human QA approvals claimed.",
 		},
-		GradeMatrix: gradeMatrix,
-		TrackParity: trackParity,
-		Teaching:    teachingSummary,
-		HOTS:        hotsSummary,
-		Variants:    variantMappings,
-		Findings:    findings,
-		Skills:      skillRows,
+		Tracks:        tracks,
+		GradeMatrix:   gradeMatrix,
+		TrackParity:   trackParity,
+		AcademyParity: acParity,
+		Teaching:      teachingSummary,
+		HOTS:          hotsSummary,
+		Variants:      variantMappings,
+		Findings:      findings,
+		Skills:        skillRows,
 	}
 }
 
@@ -1357,31 +1833,64 @@ func severityRank(s Severity) int {
 	}
 }
 
-func hasMediaClip(m AcademyLessonMedia, locale string) bool {
-	return nonEmpty(m.StoryVideoURL, locale) ||
-		nonEmpty(m.ConceptVideoURL, locale) ||
-		nonEmpty(m.StoryYoutubeID, locale) ||
-		nonEmpty(m.ConceptYoutube, locale)
+func hasStoryClip(m AcademyLessonMedia, locale string) bool {
+	return nonEmpty(m.StoryVideoURLs, locale) || nonEmpty(m.StoryYouTubeIDs, locale)
 }
 
-func classifyTeachingMode(hasMovie, hasClip, hasWalkthrough, hasExplain bool) string {
-	if !hasExplain {
-		return "missing"
+func hasConceptClip(m AcademyLessonMedia, locale string) bool {
+	return nonEmpty(m.ConceptVideoURLs, locale) || nonEmpty(m.ConceptYouTubeIDs, locale)
+}
+
+// classifyTeaching mirrors SpaceAcademyPage.tsx stage-by-stage rendering honestly.
+func classifyTeaching(hasMovie, storyClip, conceptClip, hasWalkthrough bool) (storyMode, conceptMode, overallMode string, hasPlayable bool) {
+	hasBothClips := storyClip && conceptClip
+	effectiveMovie := hasMovie && !hasBothClips
+
+	switch {
+	case storyClip:
+		storyMode = "clip"
+	case effectiveMovie:
+		storyMode = "movie"
+	default:
+		storyMode = "placeholder"
 	}
-	if hasMovie {
-		return "movie"
+
+	switch {
+	case conceptClip:
+		conceptMode = "clip"
+	case effectiveMovie:
+		conceptMode = "movie"
+	case hasWalkthrough:
+		conceptMode = "walkthrough"
+	default:
+		conceptMode = "placeholder"
 	}
-	if hasClip {
-		return "media_clip"
+
+	hasPlayable = storyClip || conceptClip || hasMovie || hasWalkthrough
+	switch {
+	case hasBothClips:
+		overallMode = "media_clip"
+	case effectiveMovie:
+		overallMode = "movie"
+	case storyClip:
+		overallMode = "story_clip_only"
+	case conceptClip:
+		overallMode = "concept_clip_only"
+	case hasWalkthrough:
+		overallMode = "walkthrough_only"
+	default:
+		overallMode = "placeholder_only"
 	}
-	if hasWalkthrough {
-		return "walkthrough"
-	}
-	return "worked_example_only"
+	return storyMode, conceptMode, overallMode, hasPlayable
 }
 
 // RenderMarkdown formats an AuditReport as a deterministic, readable Markdown document.
 func RenderMarkdown(r AuditReport) string {
+	tracks := r.Tracks
+	if len(tracks) == 0 {
+		tracks = TrackOrder
+	}
+
 	var b strings.Builder
 	b.WriteString("# PlanetLogi Curriculum & Teaching Coverage Audit\n\n")
 	fmt.Fprintf(&b, "> **Review Status:** %s\n\n", r.Summary.HumanApprovalStatus)
@@ -1390,7 +1899,8 @@ func RenderMarkdown(r AuditReport) string {
 	b.WriteString("| Metric | Value |\n|---|---:|\n")
 	fmt.Fprintf(&b, "| Distinct canonical skills | %d |\n", r.Summary.DistinctSkills)
 	fmt.Fprintf(&b, "| Total track memberships (skills can span multiple tracks) | %d |\n", r.Summary.TotalMemberships)
-	fmt.Fprintf(&b, "| Primary template mappings | %d |\n", r.Summary.PrimaryTemplates)
+	fmt.Fprintf(&b, "| Unique registered templates | %d |\n", r.Summary.UniqueTemplates)
+	fmt.Fprintf(&b, "| Primary template mappings (unique) | %d |\n", r.Summary.PrimaryTemplates)
 	fmt.Fprintf(&b, "| Optional variant templates | %d |\n", r.Summary.VariantTemplates)
 	fmt.Fprintf(&b, "| Orphan templates | %d |\n", r.Summary.OrphanTemplates)
 	fmt.Fprintf(&b, "| Academy topics / lessons | %d / %d |\n", r.Summary.AcademyTopics, r.Summary.AcademyLessons)
@@ -1411,44 +1921,64 @@ func RenderMarkdown(r AuditReport) string {
 	fmt.Fprintf(&b, "- **Policy:** %s\n\n", r.Baseline.NonFrozenPolicyNotes)
 
 	b.WriteString("## 3. Coverage Matrix by Grade × Track\n\n")
-	b.WriteString("| Grade | Distinct Skills | Memberships | ID (`KM`) | SG (`MOE`) | Cambridge | Challenging | HOTS | Explorer | Primary Tmpl | Variant Tmpl | Lessons |\n")
-	b.WriteString("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+	b.WriteString("| Grade | Distinct Skills | Memberships |")
+	for _, t := range tracks {
+		fmt.Fprintf(&b, " %s |", shortTrackLabel(t))
+	}
+	b.WriteString(" Primary Tmpl | Variant Tmpl | Lessons |\n|---|---:|---:|")
+	for range tracks {
+		b.WriteString("---:|")
+	}
+	b.WriteString("---:|---:|---:|\n")
 	for _, row := range r.GradeMatrix {
-		fmt.Fprintf(&b, "| G%d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n",
-			row.Grade, row.DistinctSkills, row.TotalMemberships,
-			row.TrackCounts["KURIKULUM_MERDEKA"], row.TrackCounts["SINGAPORE_MOE"], row.TrackCounts["CAMBRIDGE_0096"],
-			row.TrackCounts["CHALLENGING_MATHS"], row.TrackCounts["HOTS_WHEEL"], row.TrackCounts["EXPLORER_SERIES"],
-			row.PrimaryTemplates, row.VariantTemplates, row.AcademyLessons)
+		fmt.Fprintf(&b, "| G%d | %d | %d |", row.Grade, row.DistinctSkills, row.TotalMemberships)
+		for _, t := range tracks {
+			fmt.Fprintf(&b, " %d |", row.TrackCounts[t])
+		}
+		fmt.Fprintf(&b, " %d | %d | %d |\n", row.PrimaryTemplates, row.VariantTemplates, row.AcademyLessons)
 	}
 	b.WriteString("\n")
 
-	b.WriteString("## 4. Manifest vs Live `training.Service` Track Parity\n\n")
+	b.WriteString("## 4. Manifest vs Live Service Parity\n\n")
+	b.WriteString("### 4.1 `training.Service` Track Parity\n\n")
 	b.WriteString("| Track | Manifest Count | `training.Service` Count | Delta |\n|---|---:|---:|---:|\n")
 	for _, p := range r.TrackParity {
 		fmt.Fprintf(&b, "| `%s` | %d | %d | %+d |\n", p.Track, p.ManifestCount, p.TrainingCount, p.Delta)
 	}
-	b.WriteString("\n")
+	b.WriteString("\n### 4.2 `academy.Service` Catalog Parity\n\n")
+	if r.AcademyParity.Checked {
+		fmt.Fprintf(&b, "- Manifest vs live `academy.Service`: topics `%d` vs `%d`, lessons `%d` vs `%d`, drift findings `%d`.\n\n",
+			r.AcademyParity.ManifestTopics, r.AcademyParity.ServiceTopics,
+			r.AcademyParity.ManifestLessons, r.AcademyParity.ServiceLessons,
+			r.AcademyParity.DriftCount)
+	} else {
+		b.WriteString("- Live `academy.Service` cross-check was not supplied for this run.\n\n")
+	}
 
 	b.WriteString("## 5. Bilingual Teaching Availability (#115)\n\n")
-	b.WriteString("Real video/clip coverage (`academy/media.json`) is reported separately from interactive story movies (`lessonMovies.ts`), authored walkthroughs (`conceptWalkthroughs.ts`), and worked-example fallback. Note: per-grade mode counts pick the highest-priority available mode (`movie` > `media_clip` > `walkthrough` > `worked_example_only` > `missing`), while totals above count every lesson having each asset type (some lessons have both a movie and a walkthrough).\n\n")
+	b.WriteString("Real video/clip entries (`academy/media.json`, plural keys `storyVideoUrls`/`conceptVideoUrls`/`storyYoutubeIds`/`conceptYoutubeIds`) are reported separately from interactive story movies (`lessonMovies.ts`), authored walkthroughs (`conceptWalkthroughs.ts`), and **static video placeholders**. Video title strings and `selfCheck` items in `g1-g6-lessons.json` are **metadata only** — `SpaceAcademyPage.tsx` renders static placeholder cards when no movie, clip, or walkthrough exists, and `DoAndLearn[].WorkedSolution` is `nil` until after a student solves each drill (pre-practice worked-example fallback is open issue `#115`).\n\n")
 	b.WriteString("| Metric | EN | ID |\n|---|---:|---:|\n")
-	fmt.Fprintf(&b, "| Real video/clip (`media.json`) | %d | %d |\n", r.Teaching.RealVideoClipEN, r.Teaching.RealVideoClipID)
+	fmt.Fprintf(&b, "| Real story video/clip (`media.json`) | %d | %d |\n", r.Teaching.StoryClipEN, r.Teaching.StoryClipID)
+	fmt.Fprintf(&b, "| Real concept video/clip (`media.json`) | %d | %d |\n", r.Teaching.ConceptClipEN, r.Teaching.ConceptClipID)
+	fmt.Fprintf(&b, "| Both story & concept clips present | %d | %d |\n", r.Teaching.BothClipsEN, r.Teaching.BothClipsID)
 	fmt.Fprintf(&b, "| Interactive story movies (`lessonMovies.ts`) | %d | %d |\n", r.Teaching.StoryMoviesEN, r.Teaching.StoryMoviesID)
 	fmt.Fprintf(&b, "| Recorded movie narration MP3 sets | %d | %d |\n", r.Teaching.RecordedAudioEN, r.Teaching.RecordedAudioID)
 	fmt.Fprintf(&b, "| Authored walkthroughs (`conceptWalkthroughs.ts`) | %d | %d |\n", r.Teaching.WalkthroughsEN, r.Teaching.WalkthroughsID)
-	fmt.Fprintf(&b, "| Worked-example fallback only (no movie/clip/walkthrough) | %d | %d |\n", r.Teaching.WorkedExOnlyEN, r.Teaching.WorkedExOnlyID)
-	fmt.Fprintf(&b, "| Missing bilingual explanation metadata | %d | %d |\n\n", r.Teaching.MissingExplainEN, r.Teaching.MissingExplainID)
+	fmt.Fprintf(&b, "| Stage 1 (Story Launch) still renders placeholder | %d | %d |\n", r.Teaching.Stage1PlaceholderEN, r.Teaching.Stage1PlaceholderID)
+	fmt.Fprintf(&b, "| Placeholder-only lessons (no movie/clip/walkthrough) | %d | %d |\n", r.Teaching.PlaceholderOnlyEN, r.Teaching.PlaceholderOnlyID)
+	fmt.Fprintf(&b, "| Missing video-title / selfCheck metadata (or missing lesson) | %d | %d |\n\n", r.Teaching.MissingMetadataEN, r.Teaching.MissingMetadataID)
 
-	b.WriteString("### Per-Grade Teaching Mode Breakdown (EN / ID)\n\n")
-	b.WriteString("| Grade | Movie | Media Clip | Walkthrough | Worked-Example Only | Missing Explanation |\n|---|---:|---:|---:|---:|---:|\n")
+	b.WriteString("### Per-Grade Teaching Asset Mode Breakdown (EN / ID)\n\n")
+	b.WriteString("Per-grade columns classify each skill into one mutually exclusive highest-priority mode (`movie` > `media_clip` > `walkthrough_only` > `placeholder_only` > `missing_lesson`); some lessons have both a movie and a walkthrough, and `walkthrough_only` lessons still render a static placeholder in Stage 1.\n\n")
+	b.WriteString("| Grade | Movie | Media Clip (Full/Partial) | Walkthrough Only | Placeholder Only | Missing Metadata/Lesson |\n|---|---:|---:|---:|---:|---:|\n")
 	for _, row := range r.GradeMatrix {
 		fmt.Fprintf(&b, "| G%d | %d / %d | %d / %d | %d / %d | %d / %d | %d / %d |\n",
 			row.Grade,
 			row.WithMovieEN, row.WithMovieID,
 			row.WithMediaClipEN, row.WithMediaClipID,
 			row.WithWalkthroughEN, row.WithWalkthroughID,
-			row.WorkedExOnlyEN, row.WorkedExOnlyID,
-			row.MissingExplainEN, row.MissingExplainID)
+			row.PlaceholderOnlyEN, row.PlaceholderOnlyID,
+			row.MissingMetadataEN, row.MissingMetadataID)
 	}
 	b.WriteString("\n")
 
@@ -1505,6 +2035,25 @@ func RenderMarkdown(r AuditReport) string {
 		}
 	}
 	return b.String()
+}
+
+func shortTrackLabel(code string) string {
+	switch code {
+	case "KURIKULUM_MERDEKA":
+		return "ID (`KM`)"
+	case "SINGAPORE_MOE":
+		return "SG (`MOE`)"
+	case "CAMBRIDGE_0096":
+		return "Cambridge"
+	case "CHALLENGING_MATHS":
+		return "Challenging"
+	case "HOTS_WHEEL":
+		return "HOTS"
+	case "EXPLORER_SERIES":
+		return "Explorer"
+	default:
+		return "`" + code + "`"
+	}
 }
 
 func joinBackticks(items []string) string {
