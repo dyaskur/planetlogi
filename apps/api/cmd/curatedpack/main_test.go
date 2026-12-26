@@ -5,10 +5,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
 func copyFile(t *testing.T, src, dst string) {
@@ -369,5 +373,270 @@ func TestCommittedPackNumberLineEndMasked(t *testing.T) {
 	}
 	if seen == 0 {
 		t.Error("no number_line diagrams in committed pack; guard is not exercising anything")
+	}
+}
+
+// TestCommittedPackG3 checks the reviewed rows that the seed command consumes.
+func TestCommittedPackG3(t *testing.T) {
+	root, err := resolveRoot("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack, err := readPack(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, _, _, err := loadCurriculum(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	skills := make(map[string]curriculumSkill, len(doc.Skills))
+	for _, skill := range doc.Skills {
+		skills[skill.Code] = skill
+	}
+	// Includes stem uniqueness in both locales and cross-grade code uniqueness.
+	if err := validatePack(pack, skills, false); err != nil {
+		t.Fatal(err)
+	}
+	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff {
+		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal)
+	}
+
+	count, challenges := 0, 0
+	letters := map[string]int{}
+	levels := map[string][6]bool{}
+	diagramBySkill := map[string][]string{
+		"data-bar-chart-read": {"bar_chart", "pictograph"},
+		"geo-angle-types":     {"angle_figure"},
+	}
+	for _, q := range pack.Questions {
+		if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+			t.Errorf("%s must await human QA", q.Code)
+		}
+		if q.Grade != 3 {
+			continue
+		}
+		count++
+		if q.Code != fmt.Sprintf("PL-CUR-G3-%03d", count) {
+			t.Errorf("unexpected Grade 3 code at row %d: %s", count, q.Code)
+		}
+		seen := levels[q.SkillCode]
+		seen[q.Difficulty] = true
+		levels[q.SkillCode] = seen
+		if strings.HasPrefix(q.QaNotes, "Tantangan HOTS — ") {
+			challenges++
+			if q.Difficulty < 4 {
+				t.Errorf("%s challenge has difficulty %d", q.Code, q.Difficulty)
+			}
+		}
+
+		for _, pair := range []mathengine.LocaleText{q.Stem, q.Hint, q.SolutionText} {
+			checkG3Numbers(t, q.Code, pair)
+		}
+		if q.InputType == "mcq" {
+			letters[q.Answer]++
+			if len(q.Options) != 4 {
+				t.Errorf("%s must have four choices", q.Code)
+			}
+			seenEN, seenID := map[string]bool{}, map[string]bool{}
+			for i, option := range q.Options {
+				checkG3Numbers(t, q.Code, option.Label)
+				en, id := normalizeStem(option.Label.EN), normalizeStem(option.Label.ID)
+				if i >= 4 || option.ID != string(rune('A'+i)) || seenEN[en] || seenID[id] {
+					t.Errorf("%s has invalid or duplicate choice %v", q.Code, option)
+				}
+				seenEN[en], seenID[id] = true, true
+				if option.ID == q.Answer && (q.AnswerDisplay == nil || *q.AnswerDisplay != option.Label) {
+					t.Errorf("%s has an incorrect choice display", q.Code)
+				}
+			}
+		}
+		if q.InputType == "fraction" {
+			a, b, _ := strings.Cut(q.Answer, "/")
+			n, _ := strconv.Atoi(a)
+			d, _ := strconv.Atoi(b)
+			if n <= 0 || n >= d || gcdInt(n, d) != 1 ||
+				!strings.HasSuffix(q.SolutionText.EN, "= "+q.Answer+".") ||
+				!strings.HasSuffix(q.SolutionText.ID, "= "+q.Answer+".") {
+				t.Errorf("%s must finish with a reduced proper fraction, got %s", q.Code, q.Answer)
+			}
+		}
+		if types := diagramBySkill[q.SkillCode]; len(types) != 0 &&
+			(q.Diagram == nil || !slices.Contains(types, q.Diagram.Type)) {
+			t.Errorf("%s needs a supported diagram for %s", q.Code, q.SkillCode)
+		}
+		if q.Diagram != nil {
+			checkG3Diagram(t, q)
+		}
+	}
+	if count != TargetPerGrade || len(levels) != 28 {
+		t.Errorf("Grade 3 has %d items in %d skills, want %d in 28", count, len(levels), TargetPerGrade)
+	}
+	for skill, seen := range levels {
+		for level := 1; level <= 5; level++ {
+			if !seen[level] {
+				t.Errorf("%s has no difficulty %d question", skill, level)
+			}
+		}
+	}
+	if challenges < 28 || challenges > 34 {
+		t.Errorf("expected about 30 Grade 3 challenges, got %d", challenges)
+	}
+	letterCounts := []int{letters["A"], letters["B"], letters["C"], letters["D"]}
+	if slices.Min(letterCounts) == 0 || slices.Max(letterCounts)-slices.Min(letterCounts) > 1 {
+		t.Errorf("unbalanced Grade 3 answer keys: %v", letters)
+	}
+}
+
+var (
+	g3ENTime      = regexp.MustCompile(`\b\d+:\d+\b`)
+	g3IDTime      = regexp.MustCompile(`(?i)\bpukul\s+(\d+(?:[.:]\d+)?)\b`)
+	g3StrictClock = regexp.MustCompile(`^(?:[01]\d|2[0-3]):[0-5]\d$`)
+	g3Number      = regexp.MustCompile(`\d+(?:[.,:]\d+)*`)
+	g3ENGrouping  = regexp.MustCompile(`^\d{1,3}(?:,\d{3})+(?:\.\d+)?$`)
+	g3IDGrouping  = regexp.MustCompile(`^\d{1,3}(?:\.\d{3})+(?:,\d+)?$`)
+)
+
+func checkG3Numbers(t *testing.T, code string, pair mathengine.LocaleText) {
+	t.Helper()
+	enTimes := g3ENTime.FindAllString(pair.EN, -1)
+	for _, clock := range enTimes {
+		if !g3StrictClock.MatchString(clock) {
+			t.Errorf("%s: invalid English time %q", code, clock)
+		}
+	}
+	var idTimes []string
+	id := g3IDTime.ReplaceAllStringFunc(pair.ID, func(match string) string {
+		clock := g3IDTime.FindStringSubmatch(match)[1]
+		normalized := strings.ReplaceAll(clock, ".", ":")
+		if !strings.Contains(clock, ".") || !g3StrictClock.MatchString(normalized) {
+			t.Errorf("%s: invalid Indonesian time %q", code, match)
+		}
+		idTimes = append(idTimes, normalized)
+		return normalized
+	})
+	slices.Sort(enTimes)
+	slices.Sort(idTimes)
+	if !slices.Equal(enTimes, idTimes) || g3ENTime.MatchString(pair.ID) {
+		t.Errorf("%s: mismatched clock times: %q / %q", code, pair.EN, pair.ID)
+	}
+	enNumbers := g3Number.FindAllString(pair.EN, -1)
+	for i, token := range enNumbers {
+		if g3ENGrouping.MatchString(token) {
+			enNumbers[i] = strings.ReplaceAll(token, ",", "")
+		} else if strings.Contains(token, ",") {
+			t.Errorf("%s: invalid English number %q", code, token)
+		}
+	}
+	idNumbers := g3Number.FindAllString(id, -1)
+	for i, token := range idNumbers {
+		if g3IDGrouping.MatchString(token) {
+			token = strings.ReplaceAll(token, ".", "")
+		} else if strings.Contains(token, ".") {
+			t.Errorf("%s: invalid Indonesian number %q", code, token)
+		}
+		idNumbers[i] = strings.ReplaceAll(token, ",", ".")
+	}
+	slices.Sort(enNumbers)
+	slices.Sort(idNumbers)
+	if !slices.Equal(enNumbers, idNumbers) {
+		t.Errorf("%s: numbers disagree EN/ID: %v / %v", code, enNumbers, idNumbers)
+	}
+}
+
+// The pack decoder represents numeric diagram parameters as float64.
+func checkG3Diagram(t *testing.T, q CuratedQuestion) {
+	t.Helper()
+	d := q.Diagram
+	p := d.Params
+	number := func(params map[string]any, key string, min, max int) int {
+		n, ok := params[key].(float64)
+		if !ok || n != float64(int(n)) || n < float64(min) || n > float64(max) {
+			t.Errorf("%s: %s has invalid %s: %v", q.Code, d.Type, key, params[key])
+		}
+		return int(n)
+	}
+	text := func(params map[string]any, key string) string {
+		s, _ := params[key].(string)
+		if strings.TrimSpace(s) == "" {
+			t.Errorf("%s: %s needs a nonempty %s", q.Code, d.Type, key)
+		}
+		return s
+	}
+	switch d.Type {
+	case "number_line":
+		number(p, "start", 0, 10000)
+		number(p, "jump", 1, 10000)
+		// The committed-pack masking test also checks the endpoint for all grades.
+	case "fraction_bar":
+		den := number(p, "denominator", 2, 12)
+		num := number(p, "numerator", 1, den-1)
+		if q.InputType == "fraction" {
+			if a, b, ok := strings.Cut(q.Answer, "/"); ok {
+				n, _ := strconv.Atoi(a)
+				d, _ := strconv.Atoi(b)
+				// Simplification diagrams may show the unreduced input.
+				if num*d == den*n && (q.SkillCode != "frac-simplify" || den <= d) {
+					t.Errorf("%s: fraction bar gives the answer", q.Code)
+				}
+			}
+		}
+	case "rectangle_grid":
+		number(p, "length", 1, 100)
+		number(p, "width", 1, 100)
+		if u := text(p, "unit"); u != "cm" && u != "dm" && u != "m" {
+			t.Errorf("%s: unsupported rectangle unit %q", q.Code, u)
+		}
+	case "shape_figure":
+		if s := text(p, "shape"); s != "square" && s != "rectangle" {
+			t.Errorf("%s: unsupported shape %q", q.Code, s)
+		}
+	case "clock":
+		number(p, "hour", 0, 23)
+		number(p, "minute", 0, 59)
+	case "angle_figure":
+		angles, _ := p["angles"].([]any)
+		if p["kind"] != "classify" || len(angles) != 1 {
+			t.Errorf("%s: expected one labelled angle for classification", q.Code)
+			return
+		}
+		label, _ := angles[0].(string)
+		degrees, err := strconv.Atoi(strings.TrimSuffix(label, "°"))
+		if err != nil || degrees < 10 || degrees > 170 || !strings.HasSuffix(label, "°") {
+			t.Errorf("%s: angle %q outside the classification renderer's supported range", q.Code, label)
+		}
+	case "bar_chart", "bar_model", "pictograph":
+		key := "bars"
+		if d.Type == "pictograph" {
+			key = "rows"
+			number(p, "scale", 1, 20)
+			text(p, "unit")
+		}
+		rows, _ := p[key].([]any)
+		if len(rows) < 2 || len(rows) > 4 {
+			t.Errorf("%s: %s needs two to four labelled rows", q.Code, d.Type)
+		}
+		labels := map[string]bool{}
+		for _, raw := range rows {
+			row, _ := raw.(map[string]any)
+			label := text(row, "label")
+			if labels[label] {
+				t.Errorf("%s: duplicate diagram label %q", q.Code, label)
+			}
+			labels[label] = true
+			switch d.Type {
+			case "bar_chart":
+				number(row, "value", 0, 10000)
+			case "bar_model":
+				number(row, "units", 1, 10000)
+				if text(row, "value") == q.Answer {
+					t.Errorf("%s: bar model gives the answer", q.Code)
+				}
+			case "pictograph":
+				number(row, "count", 0, 12)
+			}
+		}
+	default:
+		t.Errorf("%s: unsupported diagram type %q", q.Code, d.Type)
 	}
 }
