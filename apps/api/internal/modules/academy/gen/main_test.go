@@ -73,7 +73,7 @@ func TestGeneratedCatalogIsFreshAndDeterministic(t *testing.T) {
 		t.Fatalf("read %s: %v", repoGeneratedPath, err)
 	}
 	if !bytes.Equal(first, committed) {
-		t.Fatalf("%s is stale; run `go generate ./internal/modules/academy` (or `make academy-generate`) from apps/api", repoGeneratedPath)
+		t.Fatalf("%s is stale; run `go generate ./internal/modules/academy` from apps/api (or `make academy-generate` from repo root)", repoGeneratedPath)
 	}
 }
 
@@ -84,9 +84,9 @@ func TestSeventhValidTopicFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Add a valid 7th topic to Grade 1 using an existing valid G1 skill/template.
+	// Add a valid 7th topic to Grade 1 using a registered secondary template for an existing G1 skill.
 	doc.Topics = append(doc.Topics, manifestTopic{
-		Code:         "g1-bonus-review",
+		Code:         "g1-fixture-extra-topic",
 		Grade:        1,
 		AgeBand:      "6-8",
 		TotalScrolls: intPtr(1),
@@ -96,27 +96,27 @@ func TestSeventhValidTopicFixture(t *testing.T) {
 		},
 		Lessons: []manifestLesson{
 			{
-				Code:         "g1-br-l1",
+				Code:         "g1-fx-l1",
 				AgeBand:      "6-8",
-				TemplateCode: "g1_add_within_20",
+				TemplateCode: "g1_number_bonds_10",
 				SkillCode:    "num-add-within-20",
 				Translations: map[string]string{
-					"en": "Extra Addition Practice",
-					"id": "Latihan Penjumlahan Tambahan",
+					"en": "Extra Number Bonds Practice",
+					"id": "Latihan Pasangan Bilangan Tambahan",
 				},
 				StoryVideo: map[string]string{
 					"en": "Bonus Stars Story",
 					"id": "Cerita Bintang Bonus",
 				},
 				ConceptVideo: map[string]string{
-					"en": "Counting On Recap",
-					"id": "Rangkuman Hitung Maju",
+					"en": "Number Bonds Recap",
+					"id": "Rangkuman Pasangan Bilangan",
 				},
 				SelfCheck: []manifestSelfCheck{
 					{
-						Key: "g1_bonus_add",
-						EN:  "I can review addition within 20.",
-						ID:  "Saya bisa mengulang penjumlahan sampai 20.",
+						Key: "g1_fixture_bonds",
+						EN:  "I can review number bonds to 10.",
+						ID:  "Saya bisa mengulang pasangan bilangan 10.",
 					},
 				},
 			},
@@ -133,7 +133,7 @@ func TestSeventhValidTopicFixture(t *testing.T) {
 	}
 
 	src := string(out)
-	for _, needle := range []string{`"g1-bonus-review"`, `"g1-br-l1"`, `"g1_bonus_add"`} {
+	for _, needle := range []string{`"g1-fixture-extra-topic"`, `"g1-fx-l1"`, `"g1_number_bonds_10"`, `"g1_fixture_bonds"`} {
 		if !strings.Contains(src, needle) {
 			t.Errorf("generated source missing %s", needle)
 		}
@@ -203,8 +203,99 @@ func validMinimalManifest() manifestDoc {
 	}
 }
 
+func minimalCurriculaJSON() []byte {
+	return []byte(`{
+		"skills": [
+			{"code": "num-add-within-20", "grade": 1, "templateCode": "g1_add_within_20"},
+			{"code": "num-sub-within-20", "grade": 1, "templateCode": "g1_sub_within_20"}
+		]
+	}`)
+}
+
+func TestSecondaryTemplateAcceptedWhenPrimaryIsValid(t *testing.T) {
+	doc := validMinimalManifest()
+	doc.Topics[0].Lessons[0].TemplateCode = "g1_number_bonds_10"
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Generate(raw, minimalCurriculaJSON(), mathengine.Registry())
+	if err != nil {
+		t.Fatalf("expected valid secondary template g1_number_bonds_10 for num-add-within-20 to succeed, got: %v", err)
+	}
+	if !strings.Contains(string(out), `"g1_number_bonds_10"`) {
+		t.Fatalf("generated source missing secondary template code")
+	}
+
+	// Independent primary validation: corrupting the curriculum skill's primary template
+	// must fail even when the lesson itself uses a valid secondary template.
+	badCurricula := []byte(`{
+		"skills": [
+			{"code": "num-add-within-20", "grade": 1, "templateCode": "g1_sub_within_20"}
+		]
+	}`)
+	_, err = Generate(raw, badCurricula, mathengine.Registry())
+	if err == nil {
+		t.Fatal("expected invalid curriculum primary template to fail")
+	}
+	for _, sub := range []string{"curricula manifest", "num-add-within-20", "g1_sub_within_20"} {
+		if !strings.Contains(err.Error(), sub) {
+			t.Errorf("error %q missing %q", err.Error(), sub)
+		}
+	}
+
+	// A secondary template whose grade does not match topic/skill must still fail.
+	wrongGradeTemplates := append([]mathengine.TemplateMeta(nil), mathengine.Registry()...)
+	for i := range wrongGradeTemplates {
+		if wrongGradeTemplates[i].Code == "g1_number_bonds_10" {
+			wrongGradeTemplates[i].Grade = 2
+		}
+	}
+	_, err = Generate(raw, minimalCurriculaJSON(), wrongGradeTemplates)
+	if err == nil {
+		t.Fatal("expected secondary template grade mismatch to fail")
+	}
+	for _, sub := range []string{"g1-sample-l1", "grade mismatch", "g1_number_bonds_10"} {
+		if !strings.Contains(err.Error(), sub) {
+			t.Errorf("error %q missing %q", err.Error(), sub)
+		}
+	}
+}
+
+func TestUnexpectedLocaleErrorsAreDeterministic(t *testing.T) {
+	doc := validMinimalManifest()
+	doc.Topics[0].Lessons[0].ConceptVideo["zz"] = "Z"
+	doc.Topics[0].Lessons[0].ConceptVideo["de"] = "D"
+	doc.Topics[0].Lessons[0].ConceptVideo["fr"] = "F"
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	curriculaRaw := minimalCurriculaJSON()
+	templates := mathengine.Registry()
+
+	var baseline string
+	for i := 0; i < 20; i++ {
+		_, err := Generate(raw, curriculaRaw, templates)
+		if err == nil {
+			t.Fatal("expected unexpected locale error")
+		}
+		if i == 0 {
+			baseline = err.Error()
+			deIdx := strings.Index(baseline, `"de"`)
+			frIdx := strings.Index(baseline, `"fr"`)
+			zzIdx := strings.Index(baseline, `"zz"`)
+			if !(deIdx >= 0 && deIdx < frIdx && frIdx < zzIdx) {
+				t.Fatalf("expected unexpected locales sorted de < fr < zz, got: %s", baseline)
+			}
+		} else if err.Error() != baseline {
+			t.Fatalf("non-deterministic error order:\nfirst: %s\nrun %d: %s", baseline, i, err.Error())
+		}
+	}
+}
+
 func TestInvalidFixturesFailWithOffendingID(t *testing.T) {
-	_, curriculaRaw := loadRepoInputs(t)
+	curriculaRaw := minimalCurriculaJSON()
 	templates := mathengine.Registry()
 
 	cases := []struct {
@@ -297,6 +388,20 @@ func TestInvalidFixturesFailWithOffendingID(t *testing.T) {
 			wantSubs: []string{"g1-sample-l1", "sc_1", `"id"`},
 		},
 		{
+			name: "empty self-check slice",
+			mutate: func(d *manifestDoc) {
+				d.Topics[0].Lessons[0].SelfCheck = []manifestSelfCheck{}
+			},
+			wantSubs: []string{"g1-sample-l1", "selfCheck must not be empty"},
+		},
+		{
+			name: "omitted self-check field",
+			mutate: func(d *manifestDoc) {
+				d.Topics[0].Lessons[0].SelfCheck = nil
+			},
+			wantSubs: []string{"g1-sample-l1", "selfCheck must not be empty"},
+		},
+		{
 			name: "unexpected locale key",
 			mutate: func(d *manifestDoc) {
 				d.Topics[0].Lessons[0].ConceptVideo["es"] = "Concepto"
@@ -365,15 +470,19 @@ func TestInvalidFixturesFailWithOffendingID(t *testing.T) {
 	t.Run("failed run leaves existing output intact", func(t *testing.T) {
 		dir := t.TempDir()
 		badManifest := filepath.Join(dir, "bad.json")
+		localCurricula := filepath.Join(dir, "curricula.json")
 		outFile := filepath.Join(dir, "catalog_gen.go")
 		const sentinel = "// original content\n"
 		if err := os.WriteFile(badManifest, []byte(`{"version":"2.0.0","topics":[]}`), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.WriteFile(localCurricula, curriculaRaw, 0o644); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(outFile, []byte(sentinel), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := run(badManifest, repoCurriculaPath, outFile); err == nil {
+		if err := run(badManifest, localCurricula, outFile); err == nil {
 			t.Fatal("expected run() to fail on empty topics")
 		}
 		got, err := os.ReadFile(outFile)

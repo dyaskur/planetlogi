@@ -18,6 +18,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -88,10 +89,15 @@ func checkLocaleMap(errs *[]error, owner, field string, m map[string]string) {
 			*errs = append(*errs, fmt.Errorf("%s: missing %s locale %q", owner, field, loc))
 		}
 	}
+	var unexpected []string
 	for loc := range m {
 		if loc != "en" && loc != "id" {
-			*errs = append(*errs, fmt.Errorf("%s: unexpected %s locale %q", owner, field, loc))
+			unexpected = append(unexpected, loc)
 		}
+	}
+	sort.Strings(unexpected)
+	for _, loc := range unexpected {
+		*errs = append(*errs, fmt.Errorf("%s: unexpected %s locale %q", owner, field, loc))
 	}
 }
 
@@ -114,19 +120,6 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 		errs = append(errs, errors.New("academy manifest: topics must not be empty"))
 	}
 
-	skillByCode := make(map[string]curriculumSkill, len(curr.Skills))
-	for _, sk := range curr.Skills {
-		if !isValidCode(sk.Code) {
-			errs = append(errs, fmt.Errorf("curricula manifest: invalid skill code %q", sk.Code))
-			continue
-		}
-		if _, dup := skillByCode[sk.Code]; dup {
-			errs = append(errs, fmt.Errorf("curricula manifest: duplicate skill code %q", sk.Code))
-			continue
-		}
-		skillByCode[sk.Code] = sk
-	}
-
 	tmplByCode := make(map[string]mathengine.TemplateMeta, len(templates))
 	for _, tm := range templates {
 		if !isValidCode(tm.Code) {
@@ -138,6 +131,33 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 			continue
 		}
 		tmplByCode[tm.Code] = tm
+	}
+
+	// Validate curricula skills and their primary mathengine template joins independently
+	// so lessons may reference any registered secondary template matching the same grade and skill.
+	skillByCode := make(map[string]curriculumSkill, len(curr.Skills))
+	for _, sk := range curr.Skills {
+		if !isValidCode(sk.Code) {
+			errs = append(errs, fmt.Errorf("curricula manifest: invalid skill code %q", sk.Code))
+			continue
+		}
+		if _, dup := skillByCode[sk.Code]; dup {
+			errs = append(errs, fmt.Errorf("curricula manifest: duplicate skill code %q", sk.Code))
+			continue
+		}
+		if !isValidCode(sk.TemplateCode) {
+			errs = append(errs, fmt.Errorf("curricula manifest: skill %q has invalid or empty primary templateCode %q", sk.Code, sk.TemplateCode))
+		} else if ptm, ok := tmplByCode[sk.TemplateCode]; !ok {
+			errs = append(errs, fmt.Errorf("curricula manifest: skill %q primary templateCode %q not found in mathengine registry", sk.Code, sk.TemplateCode))
+		} else {
+			if ptm.Grade != sk.Grade {
+				errs = append(errs, fmt.Errorf("curricula manifest: grade mismatch between skill %q (grade %d) and primary template %q (grade %d)", sk.Code, sk.Grade, sk.TemplateCode, ptm.Grade))
+			}
+			if ptm.SkillCode != sk.Code {
+				errs = append(errs, fmt.Errorf("curricula manifest: skill mismatch between skill %q and primary template %q skill %q", sk.Code, sk.TemplateCode, ptm.SkillCode))
+			}
+		}
+		skillByCode[sk.Code] = sk
 	}
 
 	seenTopics := make(map[string]bool, len(doc.Topics))
@@ -200,17 +220,14 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 			checkLocaleMap(&errs, lessonLabel, "conceptVideo", ls.ConceptVideo)
 
 			// Validate grade / skill / template joins against both curricula manifest and mathengine registry.
+			// Curriculum primary templates are validated independently above, so lessons may use any
+			// registered secondary template whose grade and skillCode match.
 			if isValidCode(ls.SkillCode) {
 				sk, ok := skillByCode[ls.SkillCode]
 				if !ok {
 					errs = append(errs, fmt.Errorf("%s: skillCode %q not found in curricula manifest", lessonLabel, ls.SkillCode))
-				} else {
-					if tp.Grade >= 1 && tp.Grade <= 6 && sk.Grade != tp.Grade {
-						errs = append(errs, fmt.Errorf("%s: grade mismatch between topic %q (grade %d) and skill %q (grade %d)", lessonLabel, tp.Code, tp.Grade, ls.SkillCode, sk.Grade))
-					}
-					if isValidCode(ls.TemplateCode) && sk.TemplateCode != ls.TemplateCode {
-						errs = append(errs, fmt.Errorf("%s: template mismatch between lesson template %q and skill %q template %q", lessonLabel, ls.TemplateCode, ls.SkillCode, sk.TemplateCode))
-					}
+				} else if tp.Grade >= 1 && tp.Grade <= 6 && sk.Grade != tp.Grade {
+					errs = append(errs, fmt.Errorf("%s: grade mismatch between topic %q (grade %d) and skill %q (grade %d)", lessonLabel, tp.Code, tp.Grade, ls.SkillCode, sk.Grade))
 				}
 			}
 
@@ -226,6 +243,10 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 						errs = append(errs, fmt.Errorf("%s: skill mismatch between lesson skill %q and template %q skill %q", lessonLabel, ls.SkillCode, ls.TemplateCode, tm.SkillCode))
 					}
 				}
+			}
+
+			if len(ls.SelfCheck) == 0 {
+				errs = append(errs, fmt.Errorf("%s: selfCheck must not be empty", lessonLabel))
 			}
 
 			seenChecks := make(map[string]bool, len(ls.SelfCheck))
