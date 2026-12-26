@@ -574,14 +574,48 @@ func TestAllGradesAcademyCoversAllSkills(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	manifestRaw, err := os.ReadFile("../../../../../content/academy/g1-g6-lessons.json")
+	if errors.Is(err, os.ErrNotExist) {
+		t.Skip("academy manifest not present in this checkout")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Topics []struct {
+			Grade   int `json:"grade"`
+			Lessons []struct {
+				Code string `json:"code"`
+			} `json:"lessons"`
+		} `json:"topics"`
+	}
+	if err := json.Unmarshal(manifestRaw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	manifestByGrade := make(map[int]int)
+	manifestLessons := 0
+	for _, tp := range manifest.Topics {
+		manifestByGrade[tp.Grade]++
+		manifestLessons += len(tp.Lessons)
+	}
+
 	topics, lessons := buildCatalog()
+	if len(topics) != len(manifest.Topics) {
+		t.Errorf("expected %d Space Academy topics matching manifest, got %d", len(manifest.Topics), len(topics))
+	}
+	if len(lessons) != manifestLessons {
+		t.Errorf("expected %d Space Academy lessons matching manifest, got %d", manifestLessons, len(lessons))
+	}
 	topicsByGrade := make(map[int]int)
 	for _, tp := range topics {
 		topicsByGrade[tp.grade]++
 	}
 	for g := 1; g <= 6; g++ {
-		if topicsByGrade[g] != 6 {
-			t.Errorf("expected 6 Space Academy topics for Grade %d, got %d", g, topicsByGrade[g])
+		if topicsByGrade[g] == 0 {
+			t.Errorf("expected at least 1 Space Academy topic for Grade %d, got 0", g)
+		}
+		if topicsByGrade[g] != manifestByGrade[g] {
+			t.Errorf("expected %d Space Academy topics for Grade %d (matching manifest), got %d", manifestByGrade[g], g, topicsByGrade[g])
 		}
 	}
 

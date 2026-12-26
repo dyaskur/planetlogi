@@ -174,6 +174,7 @@ Structured video-and-guided-practice curriculum designed for first-time concept 
      - A movie plays in focus mode: it fills the screen, so the picture, subtitle and every button are in view without scrolling. The close button, Escape and the phone's back button return to the lesson and keep the progress.
   3. **Do & Learn**: Interactive 4–6 question guided drill using the Space Academy Question Player (`Save`, `Check Answer` → `Try Again` on wrong answer to encourage mastery) awarding **Star Scrolls**.
   4. **Mission Self-Check**: Interactive learning-objective checklist (e.g., *"Count on to 10"*, *"Write numbers 0–10 in numerals and words"*) with a direct button to jump into **Galaxy Training** for extra practice.
+- **Catalog Generation**: The Go lesson catalog (`apps/api/internal/modules/academy/catalog_gen.go`) is generated deterministically from `content/academy/g1-g6-lessons.json` (validated against `content/curricula/g1-g6-curricula.json` and `mathengine.Registry()`); run `make academy-generate` (or `cd apps/api && go generate ./internal/modules/academy`) after editing the manifest. Per-lesson media URLs/IDs remain separate in `apps/api/internal/modules/academy/media.json`.
 
 ---
 
