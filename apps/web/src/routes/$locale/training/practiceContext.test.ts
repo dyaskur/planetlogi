@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CurriculumSummary, SkillView } from "@planetlogi/api-client";
 import {
+  collectHotsWheelSkillCodes,
+  isSkillOnHotsWheel,
   parseAcademySearch,
   parseTrainingSearch,
   parseValidGrade,
@@ -54,6 +56,29 @@ const SKILLS: SkillView[] = [
     bestSessionScore: 0,
     bestStars: 0,
   },
+  {
+    code: "wp-sum-difference",
+    name: "Sum & Difference Model",
+    grade: 3,
+    topicCode: "word-problems",
+    topicName: "Word Problems",
+    curricula: ["HOTS_WHEEL", "CHALLENGING_MATHS", "SINGAPORE_MOE"],
+    category: "HOTS",
+    difficulty: 4,
+    templateCode: "g3_hots_sum_diff",
+    nationalAvgPct: 55,
+    attemptsCount: 0,
+    correctCount: 0,
+    proficiencyPct: 0,
+    proficiencyTier: "INCOMPLETE",
+    bestSessionScore: 0,
+    bestStars: 0,
+  },
+];
+
+const CURRICULA_WITH_CHALLENGING: CurriculumSummary[] = [
+  ...CURRICULA,
+  { code: "CHALLENGING_MATHS", name: "Challenging Maths", description: "", skillCount: 1 },
 ];
 
 describe("practiceContext helpers", () => {
@@ -198,6 +223,66 @@ describe("practiceContext helpers", () => {
       reason: "curriculumMismatch",
       focusedSkillCode: null,
       recoveryTarget: { curriculum: "KURIKULUM_MERDEKA", grade: 3, skill: "num-div-remainder" },
+    });
+  });
+
+  it("preserves JSON-parsed invalid query values for recovery instead of dropping them", () => {
+    expect(parseTrainingSearch({ curriculum: false, grade: true, skill: null })).toEqual({
+      curriculum: "false",
+      grade: "true",
+      skill: "null",
+    });
+    expect(parseTrainingSearch({ grade: Infinity })).toEqual({ grade: "Infinity" });
+    expect(parseTrainingSearch({ grade: [] })).toEqual({ grade: "[]" });
+    expect(parseTrainingSearch({ curriculum: {} })).toEqual({ curriculum: "{}" });
+    expect(parseAcademySearch({ grade: true, curriculum: false, skill: null, lesson: false })).toEqual({
+      grade: "true",
+      curriculum: "false",
+      skill: "null",
+      lesson: "false",
+    });
+  });
+
+  it("requires actual HOTS wheel membership or heuristicCode for HOTS_WHEEL", () => {
+    const sumDiff = SKILLS[2]!;
+    const hotsOnly = SKILLS[1]!;
+
+    // No heuristicCode -> excluded from HOTS_WHEEL even when listed in curricula
+    expect(isSkillOnHotsWheel(sumDiff)).toBe(false);
+    expect(
+      pickSupportedCurriculum(sumDiff, CURRICULA_WITH_CHALLENGING, "HOTS_WHEEL")
+    ).toBe("CHALLENGING_MATHS");
+    expect(
+      resolveTrainingContext({
+        search: { curriculum: "HOTS_WHEEL", grade: 3, skill: "wp-sum-difference" },
+        defaultGrade: 1,
+        curricula: CURRICULA_WITH_CHALLENGING,
+        allSkills: SKILLS,
+      })
+    ).toMatchObject({
+      mode: "recovery",
+      reason: "curriculumMismatch",
+      requestedCurriculum: "HOTS_WHEEL",
+      recoveryTarget: { curriculum: "CHALLENGING_MATHS", grade: 3, skill: "wp-sum-difference" },
+    });
+
+    // Live wheel membership overrides heuristicCode
+    const emptyWheel = collectHotsWheelSkillCodes([]);
+    expect(isSkillOnHotsWheel(hotsOnly, emptyWheel)).toBe(false);
+    expect(pickSupportedCurriculum(hotsOnly, CURRICULA, "HOTS_WHEEL", emptyWheel)).toBeNull();
+    expect(
+      resolveTrainingContext({
+        search: { skill: "hots-only-skill" },
+        defaultGrade: 1,
+        curricula: CURRICULA,
+        allSkills: SKILLS,
+        hotsWheelSkillCodes: emptyWheel,
+      })
+    ).toMatchObject({
+      mode: "recovery",
+      reason: "noSupportedCurriculum",
+      requestedSkill: "hots-only-skill",
+      recoveryTarget: null,
     });
   });
 });

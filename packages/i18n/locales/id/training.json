@@ -29,6 +29,8 @@
     "missingSkill": "Materi \"{{skill}}\" tidak ditemukan. Mungkin sudah dihapus atau dipindahkan.",
     "gradeMismatch": "Materi ini ada di Kelas {{actualGrade}}, bukan Kelas {{requestedGrade}}.",
     "curriculumMismatch": "Materi ini tidak ada di jalur {{curriculum}}. Kamu bisa membukanya di jalur yang mendukung.",
+    "noSupportedCurriculum": "Belum ada jalur kurikulum yang mendukung untuk materi \"{{skill}}\" saat ini.",
+    "missingSkillInTrack": "Materi \"{{skill}}\" sedang tidak tersedia di jalur {{curriculum}}. Pilih jalur lain untuk melanjutkan.",
     "openActualSkill": "Buka {{skill}} (Kelas {{grade}})",
     "openActualSkillInCurriculum": "Buka {{skill}} (Kelas {{grade}} • {{curriculum}})",
     "browseDefault": "Lihat Jalur Utama"

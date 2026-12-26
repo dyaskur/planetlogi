@@ -9,8 +9,10 @@ import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@plan
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
 import {
+  HOTS_CURRICULUM_CODE,
   buildAcademySearch,
   buildTrainingSearch,
+  collectHotsWheelSkillCodes,
   parseAcademySearch,
   parseValidGrade,
   pickSupportedCurriculum,
@@ -104,8 +106,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   // reloads, and locale switches stay in sync. Auth hydration can also finish after
   // first render, so fall back to user?.grade ?? 1 only when no valid grade is chosen.
   const urlGrade = parseValidGrade(search.grade);
-  const [selectedGrade, setSelectedGrade] = useState<number | null>(null);
-  const grade = urlGrade ?? selectedGrade ?? user?.grade ?? 1;
+  const grade = urlGrade ?? user?.grade ?? 1;
   const activeLessonCode = search.lesson ?? null;
   const [qState, setQState] = useState<{ lessonCode: string | null; index: number }>({
     lessonCode: activeLessonCode,
@@ -150,6 +151,21 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     queryKey: ["training-skills", "ALL", 0, locale],
     queryFn: () => apiClient.getSkills("ALL", 0, locale),
     enabled: Boolean(activeLessonCode && lessonQuery.data),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const lessonMatchedSkill = lessonQuery.data?.skillCode
+    ? trainingSkillsQuery.data?.skills.find((sk) => sk.code === lessonQuery.data.skillCode)
+    : undefined;
+  const needsHotsWheel = Boolean(
+    activeLessonCode &&
+      lessonQuery.data &&
+      lessonMatchedSkill?.curricula.includes(HOTS_CURRICULUM_CODE)
+  );
+  const hotsWheelQuery = useQuery({
+    queryKey: ["training-hots", "ALL", locale],
+    queryFn: () => apiClient.getHotsWheel("ALL", locale),
+    enabled: needsHotsWheel,
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
@@ -211,7 +227,6 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   });
 
   function navigateBackToTopics(targetGrade: number) {
-    setSelectedGrade(targetGrade);
     void navigate({
       to: "/$locale/academy",
       params: { locale },
@@ -269,16 +284,19 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   if (activeLessonCode && lessonQuery.data) {
     const lesson = lessonQuery.data;
     const activeQ = lesson.doAndLearn[qIdx - 1] ?? lesson.doAndLearn[0]!;
-    // Resolve Extra Practice strictly from the actual loaded lesson skill & Training catalog.
-    const matchedSkill = lesson.skillCode
-      ? trainingSkillsQuery.data?.skills.find((sk) => sk.code === lesson.skillCode)
+    // Resolve Extra Practice strictly from the actual loaded lesson skill,
+    // Training catalog, and live HOTS wheel membership when applicable.
+    const matchedSkill = lessonMatchedSkill;
+    const hotsWheelSkillCodes = hotsWheelQuery.data
+      ? collectHotsWheelSkillCodes(hotsWheelQuery.data.quadrants)
       : undefined;
     const targetCurriculum =
-      matchedSkill && trainingCurriculaQuery.data
+      matchedSkill && trainingCurriculaQuery.data && (!needsHotsWheel || hotsWheelQuery.data)
         ? pickSupportedCurriculum(
             matchedSkill,
             trainingCurriculaQuery.data.curricula,
-            search.curriculum
+            search.curriculum,
+            hotsWheelSkillCodes
           )
         : null;
     const questionGrade = lesson.doAndLearn[0]?.question?.grade;
@@ -298,13 +316,17 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     const contextCorrected = Boolean(
       extraPracticeSearch &&
         ((search.skill && search.skill !== matchedSkill!.code) ||
-          (search.grade && parseValidGrade(search.grade) !== matchedSkill!.grade) ||
+          (search.grade !== undefined && parseValidGrade(search.grade) !== matchedSkill!.grade) ||
           (search.curriculum && search.curriculum !== targetCurriculum))
     );
     const catalogsPending =
-      trainingCurriculaQuery.isPending || trainingSkillsQuery.isPending;
+      trainingCurriculaQuery.isPending ||
+      trainingSkillsQuery.isPending ||
+      (needsHotsWheel && hotsWheelQuery.isPending);
     const catalogsError =
-      trainingCurriculaQuery.isError || trainingSkillsQuery.isError;
+      trainingCurriculaQuery.isError ||
+      trainingSkillsQuery.isError ||
+      (needsHotsWheel && hotsWheelQuery.isError);
     // The movie tells the story and teaches the concept. It steps in while either real video is missing.
     const hasStory = Boolean(lesson.storyYoutubeId || lesson.storyVideoUrl);
     const hasConcept = Boolean(lesson.conceptYoutubeId || lesson.conceptVideoUrl);
@@ -497,6 +519,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                   onClick={() => {
                     void trainingCurriculaQuery.refetch();
                     void trainingSkillsQuery.refetch();
+                    if (needsHotsWheel) void hotsWheelQuery.refetch();
                   }}
                   className="inline-flex min-h-11 items-center rounded-xl border border-amber-400/40 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/15 cursor-pointer"
                 >
@@ -586,7 +609,6 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
               key={g}
               type="button"
               onClick={() => {
-                setSelectedGrade(g);
                 void navigate({
                   to: "/$locale/academy",
                   params: { locale },

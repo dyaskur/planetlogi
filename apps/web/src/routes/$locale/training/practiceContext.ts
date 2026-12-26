@@ -1,7 +1,23 @@
-import type { CurriculumSummary, SkillView } from "@planetlogi/api-client";
+import type { CurriculumSummary, HOTSQuadrant, SkillView } from "@planetlogi/api-client";
 
 export const DEFAULT_CURRICULUM_CODE = "SINGAPORE_MOE";
 export const HOTS_CURRICULUM_CODE = "HOTS_WHEEL";
+
+/**
+ * The 9 heuristic codes emitted by GET /api/v1/training/hots.
+ * Keep aligned with apps/api/internal/modules/training/service.go.
+ */
+export const HOTS_HEURISTIC_CODES = new Set([
+  "DRAW_DIAGRAMS",
+  "DRAW_MODELS",
+  "MAKE_A_LIST",
+  "ACT_IT_OUT",
+  "WORK_BACKWARDS",
+  "GUESS_AND_CHECK",
+  "LOOK_FOR_PATTERNS",
+  "MAKE_SUPPOSITION",
+  "SIMPLIFY_PROBLEM",
+]);
 
 export interface TrainingSearch {
   curriculum?: string;
@@ -16,20 +32,33 @@ export interface AcademySearch {
   skill?: string;
 }
 
+/**
+ * TanStack Router's default parseSearch runs JSON.parse on query values, so inputs
+ * like grade=true, curriculum=false, skill=null, grade=[], or grade=1e500 arrive
+ * as booleans, null, objects/arrays, or Infinity. Preserve all defined values as
+ * raw strings so validation can surface localized recovery instead of silently
+ * dropping invalid parameters.
+ */
 function readStringParam(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
   if (typeof value === "string") {
     const trimmed = value.trim();
     return trimmed.length > 0 ? trimmed : undefined;
   }
-  if (typeof value === "number" && Number.isFinite(value)) {
+  if (typeof value === "number" || typeof value === "boolean" || value === null) {
     return String(value);
   }
-  return undefined;
+  try {
+    const serialized = JSON.stringify(value);
+    return serialized && serialized.length > 0 ? serialized : undefined;
+  } catch {
+    return String(value);
+  }
 }
 
 function readGradeParam(value: unknown): number | string | undefined {
   const raw = readStringParam(value);
-  if (!raw) return undefined;
+  if (raw === undefined) return undefined;
   const parsed = parseValidGrade(raw);
   return parsed !== null ? parsed : raw;
 }
@@ -39,9 +68,9 @@ export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearc
   const curriculum = readStringParam(raw.curriculum);
   const grade = readGradeParam(raw.grade);
   const skill = readStringParam(raw.skill);
-  if (curriculum) out.curriculum = curriculum;
+  if (curriculum !== undefined) out.curriculum = curriculum;
   if (grade !== undefined) out.grade = grade;
-  if (skill) out.skill = skill;
+  if (skill !== undefined) out.skill = skill;
   return out;
 }
 
@@ -51,10 +80,10 @@ export function parseAcademySearch(raw: Record<string, unknown>): AcademySearch 
   const grade = readGradeParam(raw.grade);
   const lesson = readStringParam(raw.lesson);
   const skill = readStringParam(raw.skill);
-  if (curriculum) out.curriculum = curriculum;
+  if (curriculum !== undefined) out.curriculum = curriculum;
   if (grade !== undefined) out.grade = grade;
-  if (lesson) out.lesson = lesson;
-  if (skill) out.skill = skill;
+  if (lesson !== undefined) out.lesson = lesson;
+  if (skill !== undefined) out.skill = skill;
   return out;
 }
 
@@ -97,21 +126,67 @@ export function buildAcademySearch(params: {
 }
 
 /**
+ * Collects the actual skill codes emitted by GET /api/v1/training/hots?ageBand=ALL.
+ */
+export function collectHotsWheelSkillCodes(
+  quadrants: readonly HOTSQuadrant[] | undefined
+): Set<string> {
+  const set = new Set<string>();
+  for (const q of quadrants ?? []) {
+    for (const h of q.heuristics ?? []) {
+      for (const sk of h.skills ?? []) {
+        set.add(sk.code);
+      }
+    }
+  }
+  return set;
+}
+
+/**
+ * Checks whether a skill is actually selectable on the HOTS Constellation Wheel.
+ * When live wheel membership is provided, trusts it exclusively; otherwise falls
+ * back to verifying that heuristicCode is one of the 9 emitted wheel heuristics.
+ */
+export function isSkillOnHotsWheel(
+  skill: Pick<SkillView, "curricula" | "heuristicCode"> & { code?: string },
+  hotsWheelSkillCodes?: ReadonlySet<string>
+): boolean {
+  if (hotsWheelSkillCodes) {
+    return Boolean(skill.code && hotsWheelSkillCodes.has(skill.code));
+  }
+  return Boolean(skill.heuristicCode && HOTS_HEURISTIC_CODES.has(skill.heuristicCode));
+}
+
+function isSkillAvailableInCurriculum(
+  skill: Pick<SkillView, "curricula" | "heuristicCode"> & { code?: string },
+  curriculumCode: string,
+  hotsWheelSkillCodes?: ReadonlySet<string>
+): boolean {
+  if (!skill.curricula.includes(curriculumCode)) return false;
+  if (curriculumCode === HOTS_CURRICULUM_CODE) {
+    return isSkillOnHotsWheel(skill, hotsWheelSkillCodes);
+  }
+  return true;
+}
+
+/**
  * Selects a supported curriculum code containing the given skill.
  * Preserves preferredCurriculum only when both the loaded curriculum catalog
- * and the skill itself support it. Prefers standard list tracks over HOTS_WHEEL
- * when choosing a default track for direct Academy visits.
+ * and the skill itself support it (and, for HOTS_WHEEL, the skill is actually
+ * present on the wheel). Prefers standard list tracks over HOTS_WHEEL when
+ * choosing a default track for direct Academy visits.
  */
 export function pickSupportedCurriculum(
-  skill: Pick<SkillView, "curricula">,
+  skill: Pick<SkillView, "curricula" | "heuristicCode"> & { code?: string },
   curricula: readonly CurriculumSummary[],
-  preferredCurriculum?: string
+  preferredCurriculum?: string,
+  hotsWheelSkillCodes?: ReadonlySet<string>
 ): string | null {
   const supportedCodes = new Set(curricula.map((c) => c.code));
   if (
     preferredCurriculum &&
     supportedCodes.has(preferredCurriculum) &&
-    skill.curricula.includes(preferredCurriculum)
+    isSkillAvailableInCurriculum(skill, preferredCurriculum, hotsWheelSkillCodes)
   ) {
     return preferredCurriculum;
   }
@@ -120,8 +195,8 @@ export function pickSupportedCurriculum(
   );
   if (standardMatch) return standardMatch;
   if (
-    skill.curricula.includes(HOTS_CURRICULUM_CODE) &&
-    supportedCodes.has(HOTS_CURRICULUM_CODE)
+    supportedCodes.has(HOTS_CURRICULUM_CODE) &&
+    isSkillAvailableInCurriculum(skill, HOTS_CURRICULUM_CODE, hotsWheelSkillCodes)
   ) {
     return HOTS_CURRICULUM_CODE;
   }
@@ -141,7 +216,8 @@ export type TrainingContextReason =
   | "invalidGrade"
   | "missingSkill"
   | "gradeMismatch"
-  | "curriculumMismatch";
+  | "curriculumMismatch"
+  | "noSupportedCurriculum";
 
 export type TrainingContextResolution =
   | {
@@ -174,8 +250,9 @@ export function resolveTrainingContext(input: {
   defaultGrade: number;
   curricula: readonly CurriculumSummary[];
   allSkills?: readonly SkillView[];
+  hotsWheelSkillCodes?: ReadonlySet<string>;
 }): TrainingContextResolution {
-  const { search, curricula, allSkills } = input;
+  const { search, curricula, allSkills, hotsWheelSkillCodes } = input;
   const safeDefaultGrade =
     Number.isInteger(input.defaultGrade) && input.defaultGrade >= 1 && input.defaultGrade <= 6
       ? input.defaultGrade
@@ -204,7 +281,12 @@ export function resolveTrainingContext(input: {
 
   const makeRecoveryTarget = (skill: SkillView | undefined): RecoveryTarget | null => {
     if (!skill) return null;
-    const supportedCode = pickSupportedCurriculum(skill, curricula, search.curriculum);
+    const supportedCode = pickSupportedCurriculum(
+      skill,
+      curricula,
+      search.curriculum,
+      hotsWheelSkillCodes
+    );
     if (!supportedCode) return null;
     const supportedCur = curriculumMap.get(supportedCode);
     return {
@@ -267,7 +349,10 @@ export function resolveTrainingContext(input: {
     };
   }
 
-  if (hasCurriculum && !matchedSkill.curricula.includes(search.curriculum!)) {
+  if (
+    hasCurriculum &&
+    !isSkillAvailableInCurriculum(matchedSkill, search.curriculum!, hotsWheelSkillCodes)
+  ) {
     const requestedCur = curriculumMap.get(search.curriculum!);
     return {
       mode: "recovery",
@@ -299,12 +384,12 @@ export function resolveTrainingContext(input: {
 
   const resolvedCurriculum = hasCurriculum
     ? search.curriculum!
-    : pickSupportedCurriculum(matchedSkill, curricula);
+    : pickSupportedCurriculum(matchedSkill, curricula, undefined, hotsWheelSkillCodes);
 
   if (!resolvedCurriculum) {
     return {
       mode: "recovery",
-      reason: "curriculumMismatch",
+      reason: "noSupportedCurriculum",
       curriculum: defaultCurriculum,
       grade: matchedSkill.grade,
       focusedSkillCode: null,

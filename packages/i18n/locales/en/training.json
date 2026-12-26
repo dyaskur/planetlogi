@@ -29,6 +29,8 @@
     "missingSkill": "The skill \"{{skill}}\" wasn't found. It may have been removed or moved.",
     "gradeMismatch": "This skill belongs to Grade {{actualGrade}}, not Grade {{requestedGrade}}.",
     "curriculumMismatch": "This skill isn't listed under {{curriculum}}. You can open it in a supported track instead.",
+    "noSupportedCurriculum": "No supported curriculum track is available for \"{{skill}}\" right now.",
+    "missingSkillInTrack": "The skill \"{{skill}}\" isn't available in {{curriculum}} right now. Pick another track to continue.",
     "openActualSkill": "Open {{skill}} (Grade {{grade}})",
     "openActualSkillInCurriculum": "Open {{skill}} (Grade {{grade}} • {{curriculum}})",
     "browseDefault": "Browse Default Track"

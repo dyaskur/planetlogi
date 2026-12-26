@@ -47,7 +47,7 @@ const mocks = vi.hoisted(() => ({
     getBonusGift: vi.fn(),
     claimBonusGift: vi.fn(),
   },
-  setAppLocale: vi.fn(async () => {}),
+  setAppLocale: vi.fn<(next: Locale) => Promise<void>>(async () => {}),
   authState: {
     user: {
       id: "stu-1",
@@ -88,6 +88,7 @@ const CURRICULA: CurriculumSummary[] = [
   { code: "KURIKULUM_MERDEKA", name: "Kurikulum Merdeka", description: "National", skillCount: 2 },
   { code: "SINGAPORE_MOE", name: "Singapore Math MOE", description: "MOE", skillCount: 2 },
   { code: "CAMBRIDGE_0096", name: "Cambridge Primary 0096", description: "Cambridge", skillCount: 1 },
+  { code: "CHALLENGING_MATHS", name: "Challenging Maths", description: "Challenging", skillCount: 1 },
   { code: "HOTS_WHEEL", name: "HOTS Constellation", description: "Heuristics", skillCount: 1 },
 ];
 
@@ -159,6 +160,42 @@ const SKILLS: SkillView[] = [
     ageBand: "8-11",
     templateCode: "g4_work_backwards_hots",
     nationalAvgPct: 58,
+    attemptsCount: 0,
+    correctCount: 0,
+    proficiencyPct: 0,
+    proficiencyTier: "INCOMPLETE",
+    bestSessionScore: 0,
+    bestStars: 0,
+  },
+  {
+    code: "wp-sum-difference",
+    name: "Sum & Difference Model",
+    grade: 3,
+    topicCode: "word-problems",
+    topicName: "Word Problems",
+    curricula: ["HOTS_WHEEL", "CHALLENGING_MATHS", "SINGAPORE_MOE"],
+    category: "HOTS",
+    difficulty: 4,
+    templateCode: "g3_hots_sum_diff",
+    nationalAvgPct: 55,
+    attemptsCount: 0,
+    correctCount: 0,
+    proficiencyPct: 0,
+    proficiencyTier: "INCOMPLETE",
+    bestSessionScore: 0,
+    bestStars: 0,
+  },
+  {
+    code: "orphan-skill",
+    name: "Orphan Skill",
+    grade: 3,
+    topicCode: "misc",
+    topicName: "Misc",
+    curricula: ["RETIRED_TRACK"],
+    category: "CORE",
+    difficulty: 2,
+    templateCode: "g3_orphan",
+    nationalAvgPct: 50,
     attemptsCount: 0,
     correctCount: 0,
     proficiencyPct: 0,
@@ -370,12 +407,16 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       if (code === "g4-hots-l1") {
         return makeLesson("g4-hots-l1", "hots-work-backwards", 4, "Working Backwards");
       }
+      if (code === "g3-n10k-l6") {
+        return makeLesson("g3-n10k-l6", "wp-sum-difference", 3, "Sum & Difference");
+      }
       if (code === "g3-removed-l1") {
         return makeLesson("g3-removed-l1", "deleted-skill-999", 3, "Removed Skill Lesson");
       }
       throw new ApiError(404, "lesson not found");
     });
     mocks.apiClient.startPracticeSession.mockReset();
+    mocks.apiClient.submitPracticeAnswer.mockReset();
     mocks.setAppLocale.mockClear();
   });
 
@@ -395,6 +436,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       fallbackLng: "en",
       ns: ["training", "academy", "common", "social", "auth"],
       defaultNS: "training",
+      interpolation: { escapeValue: false },
     });
     const { router, history } = makeTestRouter(initialEntry);
     await act(async () => {
@@ -659,6 +701,260 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await flush();
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       resources.en.training.startError
+    );
+  });
+
+  it("handles HOTS_WHEEL non-wheel skills on Academy & Training and shows recovery CTA", async () => {
+    await mountAt("/en/academy?curriculum=HOTS_WHEEL&grade=3&lesson=g3-n10k-l6");
+
+    const notice = container.querySelector('[role="status"]');
+    expect(notice?.textContent).toBe(resources.en.academy.contextCorrectedNotice);
+
+    const extraLink = Array.from(container.querySelectorAll("a")).find((a) =>
+      a.textContent?.includes(resources.en.academy.extraPractice)
+    );
+    expect(extraLink?.getAttribute("href")).toContain("curriculum=CHALLENGING_MATHS");
+    expect(extraLink?.getAttribute("href")).toContain("grade=3");
+    expect(extraLink?.getAttribute("href")).toContain("skill=wp-sum-difference");
+
+    // Direct Training visit on HOTS_WHEEL recovers to CHALLENGING_MATHS instead of vanishing
+    queryClient.clear();
+    await mountAt("/en/training?curriculum=HOTS_WHEEL&grade=3&skill=wp-sum-difference");
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.curriculumMismatch.replace(
+        "{{curriculum}}",
+        "HOTS Constellation"
+      )
+    );
+    const recoverBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Open Sum & Difference Model")
+    );
+    expect(recoverBtn).toBeDefined();
+    await act(async () => {
+      recoverBtn!.click();
+    });
+    await flush();
+
+    expect(container.querySelector('[data-focused-skill="true"]')?.getAttribute("data-skill-row")).toBe(
+      "wp-sum-difference"
+    );
+  });
+
+  it("shows post-fetch recovery card when a ready skill is missing from the loaded track list", async () => {
+    mocks.apiClient.getSkills.mockImplementation(async (curriculum: string, grade: number) => ({
+      skills:
+        curriculum === "ALL" && grade === 0
+          ? SKILLS
+          : SKILLS.filter(
+              (sk) =>
+                sk.code !== "num-div-remainder" &&
+                sk.curricula.includes(curriculum) &&
+                sk.grade === grade
+            ),
+    }));
+
+    await mountAt("/en/training?curriculum=KURIKULUM_MERDEKA&grade=3&skill=num-div-remainder");
+
+    expect(container.querySelector('[data-focused-skill="true"]')).toBeNull();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.missingSkillInTrack
+        .replace("{{skill}}", "Division with Remainders")
+        .replace("{{curriculum}}", "Kurikulum Merdeka")
+    );
+    const fallbackBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Singapore Math MOE")
+    );
+    expect(fallbackBtn).toBeDefined();
+  });
+
+  it("surfaces localized recovery for JSON-parsed invalid query params (true, false, null, 1e500)", async () => {
+    await mountAt("/en/training?curriculum=KURIKULUM_MERDEKA&grade=true&skill=num-div-remainder");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.invalidGrade.replace("{{grade}}", "true")
+    );
+
+    queryClient.clear();
+    await mountAt("/en/training?curriculum=KURIKULUM_MERDEKA&grade=1e500&skill=num-div-remainder");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.invalidGrade.replace("{{grade}}", "Infinity")
+    );
+
+    queryClient.clear();
+    await mountAt("/en/training?curriculum=false&grade=3&skill=num-div-remainder");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.invalidCurriculum.replace("{{curriculum}}", "false")
+    );
+
+    queryClient.clear();
+    await mountAt("/en/training?curriculum=KURIKULUM_MERDEKA&grade=3&skill=null");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.missingSkill.replace("{{skill}}", "null")
+    );
+  });
+
+  it("ignores stale in-flight start and answer responses and clears open session on context change", async () => {
+    const startDef = makeDeferred<{
+      sessionId: string;
+      skillCode: string;
+      skillName: string;
+      questions: AcademyLessonDetail["doAndLearn"][number]["question"][];
+      answered: number;
+      correct: number;
+      starsEarned: number;
+    }>();
+    const submitDef = makeDeferred<{
+      result: { isCorrect: boolean; workedSolution: null };
+      session: {
+        sessionId: string;
+        skillCode: string;
+        answered: number;
+        correct: number;
+        starsEarned: number;
+      };
+    }>();
+    const sampleQ = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!
+      .question;
+    mocks.apiClient.startPracticeSession.mockReturnValueOnce(startDef.promise);
+    mocks.apiClient.submitPracticeAnswer.mockReturnValueOnce(submitDef.promise);
+
+    const { router, i18n } = await mountAt(
+      "/en/training?curriculum=KURIKULUM_MERDEKA&grade=3&skill=num-div-remainder"
+    );
+    mocks.setAppLocale.mockImplementationOnce(async (next: Locale) => {
+      await i18n.changeLanguage(next);
+    });
+
+    const practiceBtn = Array.from(
+      container.querySelector('[data-focused-skill="true"]')!.querySelectorAll("button")
+    ).find((b) => b.textContent?.includes(resources.en.training.practiceBtn))!;
+
+    await act(async () => {
+      practiceBtn.click();
+    });
+
+    // Switch locale before start resolves -> stale start must be ignored
+    const switchBtn = container.querySelector('button[aria-label*="Bahasa Indonesia"]') as HTMLButtonElement;
+    await act(async () => {
+      switchBtn.click();
+    });
+    await flush();
+
+    await act(async () => {
+      startDef.resolve({
+        sessionId: "stale-sess-1",
+        skillCode: "num-div-remainder",
+        skillName: "Division with Remainders",
+        questions: [sampleQ],
+        answered: 0,
+        correct: 0,
+        starsEarned: 0,
+      });
+    });
+    await flush();
+
+    expect(container.textContent).not.toContain("Question 1 of 1");
+    expect(container.querySelector('[data-focused-skill="true"]')).not.toBeNull();
+
+    // Now start a live session and navigate away while submit is in flight
+    mocks.apiClient.startPracticeSession.mockResolvedValueOnce({
+      sessionId: "live-sess-2",
+      skillCode: "num-div-remainder",
+      skillName: "Division with Remainders",
+      questions: [sampleQ],
+      answered: 0,
+      correct: 0,
+      starsEarned: 0,
+    });
+    const idPracticeBtn = Array.from(
+      container.querySelector('[data-focused-skill="true"]')!.querySelectorAll("button")
+    ).find((b) => b.textContent?.includes(resources.id.training.practiceBtn))!;
+    await act(async () => {
+      idPracticeBtn.click();
+    });
+    await flush();
+
+    expect(container.textContent).toContain("Soal 1 dari 1");
+    const input = container.querySelector('input[type="text"], input[inputmode="decimal"], input') as HTMLInputElement;
+    if (input) {
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+        setter?.call(input, "2");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    const submitBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      /Periksa|Check|Submit/i.test(b.textContent ?? "")
+    );
+    if (submitBtn) {
+      await act(async () => {
+        submitBtn.click();
+      });
+    }
+
+    // Navigate to bare /en/training -> clears activeSession and discards stale answer
+    await act(async () => {
+      await router.navigate({ to: "/$locale/training", params: { locale: "en" } });
+    });
+    await flush();
+    await act(async () => {
+      submitDef.resolve({
+        result: { isCorrect: true, workedSolution: null },
+        session: {
+          sessionId: "live-sess-2",
+          skillCode: "num-div-remainder",
+          answered: 1,
+          correct: 1,
+          starsEarned: 3,
+        },
+      });
+    });
+    await flush();
+
+    expect(container.textContent).not.toContain("Soal 1 dari 1");
+    expect(container.textContent).not.toContain("Question 1 of 1");
+  });
+
+  it("uses URL as single source of truth when returning to bare /training and avoids extra queries on error", async () => {
+    const { router } = await mountAt("/en/training");
+
+    const g3Btn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Grade 3"
+    )!;
+    await act(async () => {
+      g3Btn.click();
+    });
+    await flush();
+    expect(router.state.location.href).toBe("/en/training?curriculum=SINGAPORE_MOE&grade=3");
+
+    await act(async () => {
+      await router.navigate({ to: "/$locale/training", params: { locale: "en" } });
+    });
+    await flush();
+    // Back on bare /en/training -> default user grade 1, NOT sticky Grade 3
+    expect(mocks.apiClient.getSkills).toHaveBeenLastCalledWith("SINGAPORE_MOE", 1, "en");
+
+    // Invalid curriculum without skill must NOT fetch allSkills
+    mocks.apiClient.getSkills.mockClear();
+    await mountAt("/en/training?curriculum=BAD_TRACK");
+    expect(mocks.apiClient.getSkills).not.toHaveBeenCalled();
+
+    // Curricula load error must NOT fire skillsQuery
+    queryClient.clear();
+    mocks.apiClient.getCurricula.mockRejectedValueOnce(new ApiError(503, "down"));
+    mocks.apiClient.getSkills.mockClear();
+    await mountAt("/en/training");
+    expect(mocks.apiClient.getSkills).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.loadError
+    );
+
+    // Skill with no supported curriculum uses dedicated copy instead of blank curriculum name
+    queryClient.clear();
+    mocks.apiClient.getCurricula.mockImplementation(async () => ({ curricula: CURRICULA }));
+    await mountAt("/en/training?skill=orphan-skill");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en.training.recovery.noSupportedCurriculum.replace("{{skill}}", "orphan-skill")
     );
   });
 });

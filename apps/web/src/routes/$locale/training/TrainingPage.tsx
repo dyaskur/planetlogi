@@ -19,7 +19,9 @@ import {
   HOTS_CURRICULUM_CODE,
   buildAcademySearch,
   buildTrainingSearch,
+  collectHotsWheelSkillCodes,
   parseTrainingSearch,
+  pickSupportedCurriculum,
   resolveTrainingContext,
 } from "./practiceContext";
 
@@ -41,25 +43,56 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   const search = parseTrainingSearch(rawSearch);
   const user = useAuthStore((s) => s.user);
   const defaultGrade = user?.grade ?? 1;
-  const hasContextParams = Boolean(search.curriculum || search.grade || search.skill);
+  const hasContextParams = Boolean(
+    search.curriculum || search.grade !== undefined || search.skill
+  );
+  const routeContextKey = `${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}`;
 
-  const [selectedCurriculum, setSelectedCurriculum] = useState(DEFAULT_CURRICULUM_CODE);
-  const [selectedGrade, setSelectedGrade] = useState<number | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
   const [ageBand, setAgeBand] = useState("ALL");
   const [startError, setStartError] = useState<string | null>(null);
   const [lastTargetKey, setLastTargetKey] = useState<string | null>(null);
+  const [lastRouteContextKey, setLastRouteContextKey] = useState<string>(routeContextKey);
+  const [contextGen, setContextGen] = useState(0);
 
   // Active 10-question practice session state
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
   const [qIdx, setQIdx] = useState(0);
   const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
 
-  // Guard against double-clicking Practice before React re-renders isPending
+  // Guard against double-clicking Practice and stale async start/answer responses
   const startingSkillRef = useRef(false);
+  const contextGenRef = useRef(0);
+  const mountedRef = useRef(true);
+  const activeSessionIdRef = useRef<string | null>(null);
+  const activeQuestionIdxRef = useRef<number>(1);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const focusedTargetKeyRef = useRef<string | null>(null);
+
+  // Clear open session & transient errors when route context or locale changes
+  if (routeContextKey !== lastRouteContextKey) {
+    setLastRouteContextKey(routeContextKey);
+    setContextGen((g) => g + 1);
+    setActiveSession(null);
+    setQIdx(0);
+    setLastGrade(null);
+    setStartError(null);
+  }
+
+  useEffect(() => {
+    mountedRef.current = true;
+    contextGenRef.current = Math.max(contextGenRef.current, contextGen);
+    startingSkillRef.current = false;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [contextGen]);
+
+  useEffect(() => {
+    activeSessionIdRef.current = activeSession?.sessionId ?? null;
+    activeQuestionIdxRef.current = qIdx + 1;
+  }, [activeSession, qIdx]);
 
   const curriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
@@ -67,10 +100,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   });
 
   const curricula = curriculaQuery.data?.curricula;
-  const curriculumKnownInvalid = Boolean(
-    search.curriculum && curricula && !curricula.some((c) => c.code === search.curriculum)
-  );
-  const needsAllSkills = Boolean(search.skill) || curriculumKnownInvalid;
+  const needsAllSkills = Boolean(search.skill);
 
   const allSkillsQuery = useQuery({
     queryKey: ["training-skills", "ALL", 0, locale],
@@ -78,16 +108,42 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     enabled: needsAllSkills,
   });
 
+  const matchedSearchSkill = search.skill
+    ? allSkillsQuery.data?.skills.find((s) => s.code === search.skill)
+    : undefined;
+  const needsHotsWheel = Boolean(
+    search.skill &&
+      (search.curriculum === HOTS_CURRICULUM_CODE ||
+        matchedSearchSkill?.curricula.includes(HOTS_CURRICULUM_CODE))
+  );
+
+  const hotsAllQuery = useQuery({
+    queryKey: ["training-hots", "ALL", locale],
+    queryFn: () => apiClient.getHotsWheel("ALL", locale),
+    enabled: needsHotsWheel && !curriculaQuery.isError && !allSkillsQuery.isError,
+  });
+
+  const hotsWheelSkillCodes = useMemo(
+    () =>
+      hotsAllQuery.data ? collectHotsWheelSkillCodes(hotsAllQuery.data.quadrants) : undefined,
+    [hotsAllQuery.data]
+  );
+
   const isResolvingContext =
     hasContextParams &&
-    (curriculaQuery.isPending || (needsAllSkills && allSkillsQuery.isPending));
+    (curriculaQuery.isPending ||
+      (needsAllSkills && allSkillsQuery.isPending) ||
+      (needsHotsWheel &&
+        !curriculaQuery.isError &&
+        !allSkillsQuery.isError &&
+        hotsAllQuery.isPending));
 
   const resolution = useMemo(() => {
     if (!hasContextParams) {
       return {
         mode: "ordinary" as const,
-        curriculum: selectedCurriculum,
-        grade: selectedGrade ?? defaultGrade,
+        curriculum: DEFAULT_CURRICULUM_CODE,
+        grade: defaultGrade,
         focusedSkillCode: null,
       };
     }
@@ -96,21 +152,24 @@ export function TrainingPage({ locale }: { locale: Locale }) {
       defaultGrade,
       curricula: curricula ?? [],
       allSkills: allSkillsQuery.data?.skills,
+      hotsWheelSkillCodes,
     });
-  }, [hasContextParams, selectedCurriculum, selectedGrade, defaultGrade, search, curricula, allSkillsQuery.data?.skills]);
+  }, [hasContextParams, defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes]);
 
   const activeCurriculum = hasContextParams
     ? resolution.curriculum
-    : selectedCurriculum;
-  const grade = hasContextParams
-    ? resolution.grade
-    : (selectedGrade ?? defaultGrade);
+    : DEFAULT_CURRICULUM_CODE;
+  const grade = hasContextParams ? resolution.grade : defaultGrade;
   const focusedSkillCode =
     !isResolvingContext && resolution.mode === "ready"
       ? resolution.focusedSkillCode
       : null;
   const showSkillCatalog =
     !isResolvingContext &&
+    !curriculaQuery.isPending &&
+    !curriculaQuery.isError &&
+    !(needsAllSkills && allSkillsQuery.isError) &&
+    !(needsHotsWheel && hotsAllQuery.isError) &&
     !(
       resolution.mode === "recovery" &&
       (resolution.reason === "invalidCurriculum" || resolution.reason === "invalidGrade")
@@ -138,6 +197,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   const isCatalogError =
     curriculaQuery.isError ||
     (needsAllSkills && allSkillsQuery.isError) ||
+    (needsHotsWheel && hotsAllQuery.isError) ||
     (showSkillCatalog && activeCurriculum !== HOTS_CURRICULUM_CODE && skillsQuery.isError) ||
     (showSkillCatalog && activeCurriculum === HOTS_CURRICULUM_CODE && hotsQuery.isError);
 
@@ -196,6 +256,51 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     return visibleGroups.some((g) => g.skills.some((sk) => sk.code === focusedSkillCode));
   }, [focusedSkillCode, isTargetListReady, activeCurriculum, hotsQuery.data, visibleGroups]);
 
+  const isUnfiltered =
+    activeCurriculum === HOTS_CURRICULUM_CODE
+      ? ageBand === "ALL"
+      : selectedTopic === "ALL";
+  const targetMissingAfterLoad =
+    !isCatalogError &&
+    !isResolvingContext &&
+    showSkillCatalog &&
+    resolution.mode === "ready" &&
+    Boolean(focusedSkillCode) &&
+    isTargetListReady &&
+    isUnfiltered &&
+    !targetRowVisible;
+  const missingInTrackRecoveryTarget = useMemo(() => {
+    if (!targetMissingAfterLoad || !focusedSkillCode || !curricula || !matchedSearchSkill) {
+      return null;
+    }
+    const excludeCodes = new Set([activeCurriculum]);
+    const filteredCurricula = curricula.filter((c) => !excludeCodes.has(c.code));
+    const fallbackCode = pickSupportedCurriculum(
+      matchedSearchSkill,
+      filteredCurricula,
+      undefined,
+      hotsWheelSkillCodes
+    );
+    if (!fallbackCode) return null;
+    const fallbackCur = curricula.find((c) => c.code === fallbackCode);
+    return {
+      curriculum: fallbackCode,
+      curriculumName: fallbackCur?.name ?? fallbackCode,
+      grade: matchedSearchSkill.grade,
+      skill: matchedSearchSkill.code,
+      skillName: matchedSearchSkill.name,
+    };
+  }, [
+    targetMissingAfterLoad,
+    focusedSkillCode,
+    curricula,
+    matchedSearchSkill,
+    activeCurriculum,
+    hotsWheelSkillCodes,
+  ]);
+  const activeCurriculumName =
+    curricula?.find((c) => c.code === activeCurriculum)?.name ?? activeCurriculum;
+
   // Reset topic / age-band filters when navigating to a new focused skill target.
   if (targetKey !== lastTargetKey) {
     setLastTargetKey(targetKey);
@@ -223,18 +328,25 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
 
   const startMutation = useMutation({
-    mutationFn: (skillCode: string) => apiClient.startPracticeSession(skillCode, locale),
-    onSuccess: (sess) => {
+    mutationFn: (vars: { skillCode: string; locale: Locale; generation: number }) =>
+      apiClient.startPracticeSession(vars.skillCode, vars.locale),
+    onSuccess: (sess, vars) => {
+      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
+      activeSessionIdRef.current = sess.sessionId;
+      activeQuestionIdxRef.current = 1;
       setStartError(null);
       setActiveSession(sess);
       setQIdx(0);
       setLastGrade(null);
     },
-    onError: () => {
+    onError: (_err, vars) => {
+      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
       setStartError(t("training:startError"));
     },
-    onSettled: () => {
-      startingSkillRef.current = false;
+    onSettled: (_data, _err, vars) => {
+      if (mountedRef.current && vars.generation === contextGenRef.current) {
+        startingSkillRef.current = false;
+      }
     },
   });
 
@@ -245,10 +357,21 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     };
   }
 
-  function handleSelectCurriculum(curCode: string) {
+  function invalidateSessionContext() {
+    const nextGen = contextGenRef.current + 1;
+    contextGenRef.current = nextGen;
+    setContextGen((g) => Math.max(g + 1, nextGen));
+    startingSkillRef.current = false;
+    activeSessionIdRef.current = null;
     focusedTargetKeyRef.current = null;
+    setActiveSession(null);
+    setQIdx(0);
+    setLastGrade(null);
     setStartError(null);
-    setSelectedCurriculum(curCode);
+  }
+
+  function handleSelectCurriculum(curCode: string) {
+    invalidateSessionContext();
     setSelectedTopic("ALL");
     setAgeBand("ALL");
     void navigate({
@@ -263,9 +386,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   }
 
   function handleSelectGrade(nextGrade: number) {
-    focusedTargetKeyRef.current = null;
-    setStartError(null);
-    setSelectedGrade(nextGrade);
+    invalidateSessionContext();
     setSelectedTopic("ALL");
     void navigate({
       to: "/$locale/training",
@@ -279,14 +400,31 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   }
 
   const submitMutation = useMutation({
-    mutationFn: (vars: { sessionId: string; questionIndex: number; answers: Record<string, string> }) =>
-      apiClient.submitPracticeAnswer(vars.sessionId, vars.questionIndex, vars.answers, locale),
+    mutationFn: (vars: {
+      sessionId: string;
+      questionIndex: number;
+      answers: Record<string, string>;
+      locale: Locale;
+      generation: number;
+    }) =>
+      apiClient.submitPracticeAnswer(
+        vars.sessionId,
+        vars.questionIndex,
+        vars.answers,
+        vars.locale
+      ),
     onSuccess: (data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
+      void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
+      void queryClient.invalidateQueries({ queryKey: ["reports"] });
+      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
+      if (activeSessionIdRef.current !== vars.sessionId) return;
+      if (activeQuestionIdxRef.current !== vars.questionIndex) return;
+      setLastGrade(data.result);
       setActiveSession((prev) => {
         if (!prev || prev.sessionId !== vars.sessionId) {
           return prev;
         }
-        setLastGrade(data.result);
         return {
           ...prev,
           answered: data.session.answered,
@@ -294,9 +432,11 @@ export function TrainingPage({ locale }: { locale: Locale }) {
           starsEarned: data.session.starsEarned,
         };
       });
-      void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
-      void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports"] });
+    },
+    onError: (_err, vars) => {
+      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
+      if (activeSessionIdRef.current !== vars.sessionId) return;
+      setStartError(t("training:startError"));
     },
   });
 
@@ -320,14 +460,21 @@ export function TrainingPage({ locale }: { locale: Locale }) {
             <GalaxyButton
               variant="secondary"
               onClick={() => {
-                setActiveSession(null);
-                setLastGrade(null);
+                invalidateSessionContext();
               }}
             >
               {t("training:backToSkills")}
             </GalaxyButton>
           </div>
         </GalaxyCard>
+
+        {startError ? (
+          <GalaxyCard>
+            <p role="alert" className="text-sm font-bold text-red-300">
+              {startError}
+            </p>
+          </GalaxyCard>
+        ) : null}
 
         <QuestionPlayer
           mode="GALAXY_TRAINING"
@@ -342,15 +489,17 @@ export function TrainingPage({ locale }: { locale: Locale }) {
               sessionId: activeSession.sessionId,
               questionIndex: qIdx + 1,
               answers,
+              locale,
+              generation: contextGen,
             });
           }}
           onNext={() => {
             if (qIdx + 1 < activeSession.questions.length) {
+              activeQuestionIdxRef.current = qIdx + 2;
               setQIdx(qIdx + 1);
               setLastGrade(null);
             } else {
-              setActiveSession(null);
-              setLastGrade(null);
+              invalidateSessionContext();
             }
           }}
         />
@@ -417,6 +566,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
             onClick={() => {
               void curriculaQuery.refetch();
               if (needsAllSkills) void allSkillsQuery.refetch();
+              if (needsHotsWheel) void hotsAllQuery.refetch();
               if (showSkillCatalog && activeCurriculum !== HOTS_CURRICULUM_CODE) {
                 void skillsQuery.refetch();
               }
@@ -449,17 +599,21 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                   ? t("training:recovery.missingSkill", {
                       skill: resolution.requestedSkill ?? "",
                     })
-                  : resolution.reason === "gradeMismatch"
-                    ? t("training:recovery.gradeMismatch", {
-                        actualGrade: resolution.recoveryTarget?.grade ?? "",
-                        requestedGrade: resolution.requestedGrade ?? "",
+                  : resolution.reason === "noSupportedCurriculum"
+                    ? t("training:recovery.noSupportedCurriculum", {
+                        skill: resolution.requestedSkill ?? "",
                       })
-                    : t("training:recovery.curriculumMismatch", {
-                        curriculum:
-                          resolution.requestedCurriculumName ??
-                          resolution.requestedCurriculum ??
-                          "",
-                      })}
+                    : resolution.reason === "gradeMismatch"
+                      ? t("training:recovery.gradeMismatch", {
+                          actualGrade: resolution.recoveryTarget?.grade ?? "",
+                          requestedGrade: resolution.requestedGrade ?? "",
+                        })
+                      : t("training:recovery.curriculumMismatch", {
+                          curriculum:
+                            resolution.requestedCurriculumName ??
+                            resolution.requestedCurriculum ??
+                            "",
+                        })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {resolution.recoveryTarget ? (
@@ -467,9 +621,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                 className="min-h-11"
                 onClick={() => {
                   const target = resolution.recoveryTarget!;
-                  focusedTargetKeyRef.current = null;
-                  setSelectedCurriculum(target.curriculum);
-                  setSelectedGrade(target.grade);
+                  invalidateSessionContext();
                   setSelectedTopic("ALL");
                   setAgeBand("ALL");
                   void navigate({
@@ -500,9 +652,62 @@ export function TrainingPage({ locale }: { locale: Locale }) {
               variant="secondary"
               className="min-h-11"
               onClick={() => {
-                focusedTargetKeyRef.current = null;
-                setSelectedCurriculum(DEFAULT_CURRICULUM_CODE);
-                setSelectedGrade(null);
+                invalidateSessionContext();
+                setSelectedTopic("ALL");
+                setAgeBand("ALL");
+                void navigate({
+                  to: "/$locale/training",
+                  params: { locale },
+                  search: {},
+                  replace: true,
+                });
+              }}
+            >
+              {t("training:recovery.browseDefault")}
+            </GalaxyButton>
+          </div>
+        </GalaxyCard>
+      ) : targetMissingAfterLoad ? (
+        <GalaxyCard className="space-y-3 border border-amber-400/40 bg-amber-500/10">
+          <p role="alert" className="text-sm font-bold text-amber-100">
+            {t("training:recovery.missingSkillInTrack", {
+              skill: matchedSearchSkill?.name ?? focusedSkillCode ?? "",
+              curriculum: activeCurriculumName,
+            })}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {missingInTrackRecoveryTarget ? (
+              <GalaxyButton
+                className="min-h-11"
+                onClick={() => {
+                  const target = missingInTrackRecoveryTarget;
+                  invalidateSessionContext();
+                  setSelectedTopic("ALL");
+                  setAgeBand("ALL");
+                  void navigate({
+                    to: "/$locale/training",
+                    params: { locale },
+                    search: buildTrainingSearch({
+                      curriculum: target.curriculum,
+                      grade: target.grade,
+                      skill: target.skill,
+                    }),
+                    replace: true,
+                  });
+                }}
+              >
+                {t("training:recovery.openActualSkillInCurriculum", {
+                  skill: missingInTrackRecoveryTarget.skillName,
+                  grade: missingInTrackRecoveryTarget.grade,
+                  curriculum: missingInTrackRecoveryTarget.curriculumName,
+                })}
+              </GalaxyButton>
+            ) : null}
+            <GalaxyButton
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => {
+                invalidateSessionContext();
                 setSelectedTopic("ALL");
                 setAgeBand("ALL");
                 void navigate({
@@ -629,7 +834,11 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                                           if (startingSkillRef.current || startMutation.isPending) return;
                                           startingSkillRef.current = true;
                                           setStartError(null);
-                                          startMutation.mutate(sk.code);
+                                          startMutation.mutate({
+                                            skillCode: sk.code,
+                                            locale,
+                                            generation: contextGen,
+                                          });
                                         }}
                                         disabled={startMutation.isPending}
                                         className="min-h-11 shrink-0 rounded-lg bg-[#6366F1] px-3 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer disabled:opacity-60"
@@ -840,7 +1049,11 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                                   if (startingSkillRef.current || startMutation.isPending) return;
                                   startingSkillRef.current = true;
                                   setStartError(null);
-                                  startMutation.mutate(sk.code);
+                                  startMutation.mutate({
+                                    skillCode: sk.code,
+                                    locale,
+                                    generation: contextGen,
+                                  });
                                 }}
                                 disabled={startMutation.isPending}
                                 className="min-h-11"

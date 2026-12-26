@@ -4,6 +4,7 @@ const CURRICULA = [
   { code: "KURIKULUM_MERDEKA", name: "Kurikulum Merdeka", description: "National", skillCount: 1 },
   { code: "SINGAPORE_MOE", name: "Singapore Math MOE", description: "MOE", skillCount: 1 },
   { code: "CAMBRIDGE_0096", name: "Cambridge Primary 0096", description: "Cambridge", skillCount: 1 },
+  { code: "CHALLENGING_MATHS", name: "Challenging Maths", description: "Challenging", skillCount: 1 },
   { code: "HOTS_WHEEL", name: "HOTS Constellation", description: "Heuristics", skillCount: 1 },
 ];
 
@@ -46,6 +47,24 @@ const SKILLS = [
     bestSessionScore: 0,
     bestStars: 0,
   },
+  {
+    code: "wp-sum-difference",
+    name: "Sum & Difference Model",
+    grade: 3,
+    topicCode: "word-problems",
+    topicName: "Word Problems",
+    curricula: ["HOTS_WHEEL", "CHALLENGING_MATHS", "SINGAPORE_MOE"],
+    category: "HOTS",
+    difficulty: 4,
+    templateCode: "g3_hots_sum_diff",
+    nationalAvgPct: 55,
+    attemptsCount: 0,
+    correctCount: 0,
+    proficiencyPct: 0,
+    proficiencyTier: "INCOMPLETE",
+    bestSessionScore: 0,
+    bestStars: 0,
+  },
 ];
 
 const TOPICS = [
@@ -67,7 +86,62 @@ const TOPICS = [
       },
     ],
   },
+  {
+    code: "g4-hots",
+    grade: 4,
+    title: "HOTS Backwards",
+    ageBand: "8-11",
+    scrollsEarned: 0,
+    totalScrolls: 1,
+    lessons: [
+      {
+        code: "g4-hots-l1",
+        title: "Working Backwards",
+        ageBand: "8-11",
+        completionPct: 0,
+        scrollEarned: false,
+        skillCode: "hots-work-backwards",
+      },
+    ],
+  },
 ];
+
+function makeLesson(code: string, skillCode: string, grade: number, title: string) {
+  return {
+    code,
+    topicCode: code.startsWith("g4") ? "g4-hots" : "g3-mul-div",
+    title,
+    ageBand: grade >= 4 ? "8-11" : "8-10",
+    skillCode,
+    storyVideoTitle: "Story",
+    conceptVideoTitle: "Concept",
+    completionPct: 25,
+    scrollEarned: false,
+    doAndLearn: [
+      {
+        index: 1,
+        question: {
+          id: "q-1",
+          templateCode: "g3_div_with_remainder",
+          seed: 1,
+          skillCode,
+          skillName: title,
+          curriculumCode: "SINGAPORE_MOE",
+          grade,
+          difficulty: 3,
+          inputType: "single_numeric",
+          locale: "en",
+          stem: "7 ÷ 2 = ?",
+          ttsText: "7 divided by 2",
+          hints: [],
+        },
+        solved: false,
+        lastWrong: false,
+      },
+    ],
+    selfCheck: [{ key: "c1", label: "I can solve it", checked: false }],
+  };
+}
 
 async function mockApi(page: Page, locale: "en" | "id") {
   let practiceStarts = 0;
@@ -95,6 +169,26 @@ async function mockApi(page: Page, locale: "en" | "id") {
   await page.route("**/api/v1/training/curricula**", (route) =>
     route.fulfill({ json: { curricula: CURRICULA } })
   );
+  await page.route("**/api/v1/training/hots**", (route) =>
+    route.fulfill({
+      json: {
+        quadrants: [
+          {
+            code: "PROCESS",
+            name: "Walking Through the Process",
+            heuristics: [
+              {
+                code: "WORK_BACKWARDS",
+                name: "Work Backwards",
+                skillCount: 1,
+                skills: [SKILLS[1]],
+              },
+            ],
+          },
+        ],
+      },
+    })
+  );
   await page.route("**/api/v1/training/skills**", (route) => {
     const url = new URL(route.request().url());
     const curriculum = url.searchParams.get("curriculum") ?? "SINGAPORE_MOE";
@@ -106,7 +200,8 @@ async function mockApi(page: Page, locale: "en" | "id") {
     );
     return route.fulfill({ json: { skills: filtered } });
   });
-  await page.route("**/api/v1/training/sessions", (route) => {
+  // Include trailing ** because apiClient appends ?locale=...
+  await page.route("**/api/v1/training/sessions**", (route) => {
     practiceStarts += 1;
     return route.fulfill({ status: 503, json: { message: "unavailable" } });
   });
@@ -117,40 +212,13 @@ async function mockApi(page: Page, locale: "en" | "id") {
     });
   });
   await page.route("**/api/v1/academy/lessons/g3-md-l1**", (route) =>
-    route.fulfill({
-      json: {
-        code: "g3-md-l1",
-        topicCode: "g3-mul-div",
-        title: "Remainders",
-        ageBand: "8-10",
-        skillCode: "num-div-remainder",
-        storyVideoTitle: "Story",
-        conceptVideoTitle: "Concept",
-        completionPct: 25,
-        scrollEarned: false,
-        doAndLearn: [
-          {
-            index: 1,
-            question: {
-              id: "q-1",
-              code: "q-1",
-              templateCode: "g3_div_with_remainder",
-              seed: 1,
-              skillCode: "num-div-remainder",
-              skillName: "Division with Remainders",
-              grade: 3,
-              difficulty: 3,
-              type: "NUMERIC_SINGLE",
-              stem: "7 ÷ 2 = ?",
-              inputs: [{ key: "answer", label: "Answer", kind: "NUMBER" }],
-            },
-            solved: false,
-            lastWrong: false,
-          },
-        ],
-        selfCheck: [{ key: "c1", label: "I can divide with remainders", checked: false }],
-      },
-    })
+    route.fulfill({ json: makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders") })
+  );
+  await page.route("**/api/v1/academy/lessons/g4-hots-l1**", (route) =>
+    route.fulfill({ json: makeLesson("g4-hots-l1", "hots-work-backwards", 4, "Working Backwards") })
+  );
+  await page.route("**/api/v1/academy/lessons/g3-n10k-l6**", (route) =>
+    route.fulfill({ json: makeLesson("g3-n10k-l6", "wp-sum-difference", 3, "Sum & Difference") })
   );
 
   return { getPracticeStarts: () => practiceStarts };
@@ -199,6 +267,19 @@ for (const locale of ["en", "id"] as const) {
       await expect(focusedRow).toBeFocused();
       expect(tracker.getPracticeStarts()).toBe(0);
 
+      // Browser Back returns to Academy lesson, Back again restores original Training view
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/${locale}/academy\\?.*lesson=g3-md-l1`));
+      await page.goBack();
+      await expect(page).toHaveURL(
+        new RegExp(`/${locale}/training\\?.*curriculum=KURIKULUM_MERDEKA.*grade=3`)
+      );
+      expect(tracker.getPracticeStarts()).toBe(0);
+
+      await page.goForward();
+      await page.goForward();
+      await expect(focusedRow).toBeFocused();
+
       const practiceBtn = focusedRow.getByRole("button", {
         name: locale === "id" ? /Latihan/ : /Practice/,
       });
@@ -208,10 +289,54 @@ for (const locale of ["en", "id"] as const) {
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
       ).toBe(true);
 
-      // Invalid params show localized recovery without starting a session
-      await page.goto(`/${locale}/training?curriculum=BAD_TRACK&grade=9&skill=num-div-remainder`);
-      await expect(page.locator('[role="alert"]')).toBeVisible();
-      expect(tracker.getPracticeStarts()).toBe(0);
+      // Deliberate double click must trigger at most one intercepted POST /training/sessions?locale=
+      await practiceBtn.dblclick();
+      await expect.poll(() => tracker.getPracticeStarts()).toBe(1);
     });
   }
 }
+
+test("direct lesson, HOTS round-trip, non-wheel fallback, locale switch, and JSON-parsed invalid params", async ({
+  page,
+}) => {
+  const tracker = await mockApi(page, "en");
+
+  // Direct HOTS lesson URL + reload -> Extra Practice focuses HOTS wheel row
+  await page.goto("/en/academy?lesson=g4-hots-l1");
+  await page.reload();
+  const hotsExtra = page.getByRole("link", { name: /Practice More in Galaxy Training/ });
+  await expect(hotsExtra).toBeVisible();
+  await hotsExtra.click();
+  await expect(page).toHaveURL(/\/en\/training\?.*curriculum=HOTS_WHEEL.*skill=hots-work-backwards/);
+  await expect(page.locator('[data-focused-skill="true"]')).toHaveAttribute(
+    "data-skill-row",
+    "hots-work-backwards"
+  );
+
+  // Locale switch preserves query context with zero practice sessions
+  await page.getByRole("button", { name: /Bahasa Indonesia/ }).click();
+  await expect(page).toHaveURL(/\/id\/training\?.*curriculum=HOTS_WHEEL.*skill=hots-work-backwards/);
+  await expect(page.locator('[data-focused-skill="true"]')).toHaveAttribute(
+    "data-skill-row",
+    "hots-work-backwards"
+  );
+
+  // Non-wheel skill claiming HOTS_WHEEL falls back cleanly on Academy & recovers on Training
+  await page.goto("/en/academy?curriculum=HOTS_WHEEL&grade=3&lesson=g3-n10k-l6");
+  const fallbackExtra = page.getByRole("link", { name: /Practice More in Galaxy Training/ });
+  await expect(fallbackExtra).toHaveAttribute("href", /curriculum=CHALLENGING_MATHS/);
+
+  await page.goto("/en/training?curriculum=HOTS_WHEEL&grade=3&skill=wp-sum-difference");
+  await expect(page.locator('[role="alert"]')).toBeVisible();
+  await page.getByRole("button", { name: /Open Sum & Difference Model/ }).click();
+  await expect(page.locator('[data-focused-skill="true"]')).toHaveAttribute(
+    "data-skill-row",
+    "wp-sum-difference"
+  );
+
+  // JSON-parsed invalid query values surface localized recovery
+  await page.goto("/en/training?curriculum=KURIKULUM_MERDEKA&grade=true&skill=num-div-remainder");
+  await expect(page.locator('[role="alert"]')).toContainText("true");
+
+  expect(tracker.getPracticeStarts()).toBe(0);
+});
