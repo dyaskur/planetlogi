@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"golang.org/x/crypto/bcrypt"
@@ -388,7 +389,7 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 		skillIDs[sk.Code] = skillID
 	}
 
-	// Import 300 curated static questions
+	// Import curated static questions
 	qPath, ok := resolveContentFile(filepath.Join("content", "questions", "g1-g6-curated-pack.json"))
 	if ok {
 		qBytes, err := os.ReadFile(qPath)
@@ -401,37 +402,112 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 				Grade        int               `json:"grade"`
 				SkillCode    string            `json:"skillCode"`
 				Difficulty   int               `json:"difficulty"`
+				InputType    string            `json:"inputType"`
 				Stem         map[string]string `json:"stem"`
+				Hint         map[string]string `json:"hint"`
+				Options      []map[string]any  `json:"options"`
+				Diagram      map[string]any    `json:"diagram"`
 				Answer       string            `json:"answer"`
 				SolutionText map[string]string `json:"solutionText"`
+				QaStatus     string            `json:"qaStatus"`
 			} `json:"questions"`
 		}
 		if err := json.Unmarshal(qBytes, &qDoc); err != nil {
 			return fmt.Errorf("parse curated questions: %w", err)
 		}
+
+		const batchSize = 200
+		batch := &pgx.Batch{}
+		queued := 0
+		flush := func() error {
+			if queued == 0 {
+				return nil
+			}
+			br := pool.SendBatch(ctx, batch)
+			for i := 0; i < queued; i++ {
+				if _, execErr := br.Exec(); execErr != nil {
+					_ = br.Close()
+					return fmt.Errorf("upsert curated question batch item %d: %w", i, execErr)
+				}
+			}
+			if closeErr := br.Close(); closeErr != nil {
+				return fmt.Errorf("close curated question batch: %w", closeErr)
+			}
+			batch = &pgx.Batch{}
+			queued = 0
+			return nil
+		}
+
+		imported := 0
 		for _, q := range qDoc.Questions {
 			skID := skillIDs[q.SkillCode]
 			if skID == "" {
 				continue
 			}
-			trRaw, _ := json.Marshal(map[string]any{"stem": q.Stem, "solutionText": q.SolutionText})
-			ruleRaw, _ := json.Marshal(map[string]any{"strategy": "exact_numeric", "answer": q.Answer})
-			if _, err := pool.Exec(ctx, `
-				INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, grading_rule, status)
-				VALUES ($1, $2::uuid, $3::uuid, 'STATIC', $4, $5, 'single_numeric', $6::jsonb, $7::jsonb, 'PUBLISHED')
+			inputType := q.InputType
+			if inputType == "" {
+				inputType = "single_numeric"
+			}
+			strategy := "exact_numeric"
+			switch inputType {
+			case "mcq":
+				strategy = "exact_mcq"
+			case "fraction":
+				strategy = "fraction_equiv"
+			case "multi_numeric":
+				strategy = "multi_numeric"
+			}
+			dbStatus := "IN_REVIEW"
+			switch q.QaStatus {
+			case "APPROVED":
+				dbStatus = "PUBLISHED"
+			case "NEEDS_EDIT":
+				dbStatus = "DRAFT"
+			case "REJECTED":
+				dbStatus = "ARCHIVED"
+			case "PENDING_HUMAN_QA", "":
+				dbStatus = "IN_REVIEW"
+			}
+			trPayload := map[string]any{"stem": q.Stem, "solutionText": q.SolutionText}
+			if len(q.Hint) > 0 {
+				trPayload["hint"] = q.Hint
+			}
+			if len(q.Options) > 0 {
+				trPayload["options"] = q.Options
+			}
+			trRaw, _ := json.Marshal(trPayload)
+			mediaPayload := map[string]any{}
+			if len(q.Diagram) > 0 {
+				mediaPayload["diagram"] = q.Diagram
+			}
+			mediaRaw, _ := json.Marshal(mediaPayload)
+			ruleRaw, _ := json.Marshal(map[string]any{"strategy": strategy, "answer": q.Answer})
+			batch.Queue(`
+				INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, media, grading_rule, status)
+				VALUES ($1, $2::uuid, $3::uuid, 'STATIC', $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10)
 				ON CONFLICT (code) DO UPDATE SET
+					input_type = EXCLUDED.input_type,
 					translations = EXCLUDED.translations,
+					media = EXCLUDED.media,
 					grading_rule = EXCLUDED.grading_rule,
-					status = 'PUBLISHED',
+					status = EXCLUDED.status,
 					updated_at = NOW()
-			`, q.Code, mathSubjectID, skID, q.Grade, q.Difficulty, trRaw, ruleRaw); err != nil {
-				return fmt.Errorf("upsert curated question %s: %w", q.Code, err)
+			`, q.Code, mathSubjectID, skID, q.Grade, q.Difficulty, inputType, trRaw, mediaRaw, ruleRaw, dbStatus)
+			queued++
+			imported++
+			if queued >= batchSize {
+				if err := flush(); err != nil {
+					return err
+				}
 			}
 		}
-		logger.Info("imported curated questions", "count", len(qDoc.Questions))
+		if err := flush(); err != nil {
+			return err
+		}
+		logger.Info("imported curated questions", "count", imported)
 	}
 
-	// Import 60 procedural template descriptors
+	// Import procedural template descriptors
 	for _, tmpl := range templates {
 		skID := skillIDs[tmpl.SkillCode]
 		if skID == "" {

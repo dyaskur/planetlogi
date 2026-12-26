@@ -1,4 +1,4 @@
-.PHONY: dev-up dev-down api-run api-worker api-test api-vet api-build api-migrate-up api-migrate-down api-sqlc api-seed api-seed-e2e api-openapi web-dev web-build check
+.PHONY: dev-up dev-down api-run api-worker api-test api-vet api-build api-migrate-up api-migrate-down api-sqlc api-seed api-seed-e2e api-openapi curated-generate curated-sync curated-status web-dev web-build check
 
 DB_URL ?= $(or $(DATABASE_URL),postgres://planetlogi:planetlogi_dev@localhost:5432/planetlogi?sslmode=disable)
 
@@ -42,6 +42,15 @@ api-seed-e2e:
 
 api-openapi:
 	cd apps/api && go run ./cmd/openapi > ../../packages/api-client/openapi.json && cd ../.. && pnpm api:gen
+
+curated-generate:
+	cd apps/api && go run ./cmd/curatedpack generate
+
+curated-sync:
+	cd apps/api && go run ./cmd/curatedpack sync-csv
+
+curated-status:
+	cd apps/api && go run ./cmd/curatedpack status
 
 web-dev:
 	pnpm --filter @planetlogi/web dev
