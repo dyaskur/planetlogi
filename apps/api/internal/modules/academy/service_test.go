@@ -552,3 +552,56 @@ func TestGrade6AcademyCoversAllGrade6Skills(t *testing.T) {
 		}
 	}
 }
+
+func TestAllGradesAcademyCoversAllSkills(t *testing.T) {
+	raw, err := os.ReadFile("../../../../../content/curricula/g1-g6-curricula.json")
+	if errors.Is(err, os.ErrNotExist) {
+		t.Skip("curriculum manifest not present in this checkout")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Skills []struct {
+			Code  string `json:"code"`
+			Grade int    `json:"grade"`
+		} `json:"skills"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+
+	topics, lessons := buildCatalog()
+	topicsByGrade := make(map[int]int)
+	for _, tp := range topics {
+		topicsByGrade[tp.grade]++
+	}
+	for g := 1; g <= 6; g++ {
+		if topicsByGrade[g] != 6 {
+			t.Errorf("expected 6 Space Academy topics for Grade %d, got %d", g, topicsByGrade[g])
+		}
+	}
+
+	for _, sk := range doc.Skills {
+		if lc := LessonCodeForSkill(sk.Code); lc == "" {
+			t.Errorf("Grade %d skill %q has no Space Academy lesson", sk.Grade, sk.Code)
+		}
+	}
+
+	seenCodes := make(map[string]bool, len(lessons))
+	for _, l := range lessons {
+		if seenCodes[l.code] {
+			t.Errorf("duplicate lesson code %q", l.code)
+		}
+		seenCodes[l.code] = true
+		for _, locale := range []string{"en", "id"} {
+			prob, ok := mathengine.GenerateByCode(l.templateCode, 1001, locale)
+			if !ok {
+				t.Errorf("lesson %s template %s (%s) not found or failed", l.code, l.templateCode, locale)
+			}
+			if prob.Question.Stem == "" {
+				t.Errorf("lesson %s template %s (%s) produced empty stem", l.code, l.templateCode, locale)
+			}
+		}
+	}
+}
