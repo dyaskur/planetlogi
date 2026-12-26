@@ -11,6 +11,100 @@ const ICON_GLYPHS: Record<string, string> = {
 
 const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
 
+type ChartBar = { label: string; value: number };
+
+function ScaledBarChart({
+  bars,
+  horizontal,
+  tickStep,
+  tickCount,
+}: {
+  bars: ChartBar[];
+  horizontal: boolean;
+  tickStep: number;
+  tickCount: number;
+}) {
+  const { t } = useTranslation("player");
+  const left = 38;
+  const top = 15;
+  const right = 290;
+  const bottom = 164;
+  const valueExtent = horizontal ? right - left : bottom - top;
+  const categoryExtent = horizontal ? bottom - top : right - left;
+  const slot = categoryExtent / bars.length;
+  const thickness = Math.min(slot * 0.62, 34);
+  const scale = valueExtent / (tickStep * tickCount);
+  const ticks = Array.from({ length: tickCount + 1 }, (_, i) => i * tickStep);
+  const summary = bars.map(({ label, value }) => `${label}: ${value}`).join(", ");
+  const label = horizontal
+    ? t("diagram.barChartScaledHorizontal", {
+        step: tickStep,
+        bars: summary,
+        defaultValue: `Horizontal bar chart, axis in steps of ${tickStep}. ${summary}`,
+      })
+    : t("diagram.barChartScaledVertical", {
+        step: tickStep,
+        bars: summary,
+        defaultValue: `Vertical bar chart, axis in steps of ${tickStep}. ${summary}`,
+      });
+
+  return (
+    <svg
+      viewBox="0 0 312 191"
+      className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
+      role="img"
+      aria-label={label}
+    >
+      {ticks.map((value) => {
+        const x = left + value * scale;
+        const y = bottom - value * scale;
+        return horizontal ? (
+          <g key={value}>
+            <line x1={x} x2={x} y1={top} y2={bottom} stroke="#CBD5E1" />
+            <text x={x} y={bottom + 18} textAnchor="middle" fontSize="14" fill="#334155">
+              {value}
+            </text>
+          </g>
+        ) : (
+          <g key={value}>
+            <line x1={left} x2={right} y1={y} y2={y} stroke="#CBD5E1" />
+            <text x={left - 7} y={y + 5} textAnchor="end" fontSize="14" fill="#334155">
+              {value}
+            </text>
+          </g>
+        );
+      })}
+      {bars.map(({ label, value }, i) => {
+        const center = (horizontal ? top : left) + (i + 0.5) * slot;
+        const length = value * scale;
+        return (
+          <g key={label}>
+            <rect
+              x={horizontal ? left : center - thickness / 2}
+              y={horizontal ? center - thickness / 2 : bottom - length}
+              width={horizontal ? length : thickness}
+              height={horizontal ? thickness : length}
+              rx="3"
+              fill={SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]}
+            />
+            <text
+              x={horizontal ? left - 7 : center}
+              y={horizontal ? center + 5 : bottom + 18}
+              textAnchor={horizontal ? "end" : "middle"}
+              fontSize="14"
+              fontWeight="700"
+              fill="#0F172A"
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <path d={`M ${left} ${top} V ${bottom} H ${right}`} fill="none" stroke="#334155" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   const { t } = useTranslation("player");
   if (!diagram) return null;
@@ -61,8 +155,27 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   if (diagram.type === "bar_model") {
     const bars = (diagram.params.bars as Array<{ label: string; units: number; value: string }>) ?? [];
     const maxUnits = Math.max(1, ...bars.map((b) => b.units));
+    // Screen-reader label carries the same data as the picture: each bar's
+    // label, printed value ("?" stays "?") and length in units.
+    const barSummary = bars
+      .map((bar) =>
+        t("diagram.barModelBar", {
+          label: bar.label,
+          value: bar.value,
+          units: bar.units,
+          defaultValue: `${bar.label}: ${bar.value}, ${bar.units} units long`,
+        })
+      )
+      .join(", ");
     return (
-      <div className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div
+        className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+        role="img"
+        aria-label={t("diagram.barModel", {
+          bars: barSummary,
+          defaultValue: `Bar model: ${barSummary}`,
+        })}
+      >
         {bars.map((bar, i) => (
           <div key={i} className="flex items-center gap-2">
             <span className="w-16 shrink-0 text-xs font-bold text-slate-700">{bar.label}</span>
@@ -90,8 +203,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         className="flex w-full max-w-xs gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
         aria-label={t("diagram.fractionBar", {
+          num: Math.min(num, den),
           den,
-          defaultValue: `Fraction bar divided into ${den} equal parts`,
+          defaultValue: `Fraction bar: ${Math.min(num, den)} of ${den} equal parts are shaded`,
         })}
       >
         {Array.from({ length: den }).map((_, i) => (
@@ -145,7 +259,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
           role="img"
           aria-label={t("diagram.objectGroups", {
-            defaultValue: "Equal groups of objects to count",
+            groups,
+            perGroup,
+            defaultValue: `${groups} equal groups with ${perGroup} objects in each group`,
           })}
         >
           {Array.from({ length: groups }).map((_, g) => (
@@ -168,7 +284,8 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
         role="img"
         aria-label={t("diagram.objectCount", {
-          defaultValue: "Objects to count",
+          count,
+          defaultValue: `${count} objects to count`,
         })}
       >
         {Array.from({ length: count }).map((_, i) => (
@@ -185,12 +302,53 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const minute = ((Number(diagram.params.minute ?? 0) % 60) + 60) % 60;
     const minAngle = minute * 6;
     const hrAngle = (hour + minute / 60) * 30;
+    // Describe where the hands point, not the time itself: reading the
+    // clock stays the student's job, as it is from the picture.
+    const displayHour = hour === 0 ? 12 : hour;
+    const nextHour = hour === 11 ? 12 : hour + 1;
+    const shortHand =
+      minute === 0
+        ? t("diagram.clockShortExact", {
+            hour: displayHour,
+            defaultValue: `short hand points exactly at ${displayHour}`,
+          })
+        : minute <= 20
+          ? t("diagram.clockShortJustPast", {
+              hour: displayHour,
+              defaultValue: `short hand is just past ${displayHour}`,
+            })
+          : minute <= 40
+            ? t("diagram.clockShortHalfway", {
+                hour: displayHour,
+                nextHour,
+                defaultValue: `short hand is about halfway between ${displayHour} and ${nextHour}`,
+              })
+            : t("diagram.clockShortCloseTo", {
+                nextHour,
+                defaultValue: `short hand is close to ${nextHour}`,
+              });
+    const longNumber = Math.floor(minute / 5);
+    const longHand =
+      minute % 5 === 0
+        ? t("diagram.clockLongOn", {
+            number: longNumber === 0 ? 12 : longNumber,
+            defaultValue: `long hand points at ${longNumber === 0 ? 12 : longNumber}`,
+          })
+        : t("diagram.clockLongBetween", {
+            number: longNumber === 0 ? 12 : longNumber,
+            nextNumber: longNumber + 1,
+            defaultValue: `long hand is between ${longNumber === 0 ? 12 : longNumber} and ${longNumber + 1}`,
+          });
     return (
       <svg
         viewBox="0 0 180 180"
         className="h-44 w-44 rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={t("diagram.clock", { defaultValue: "Analog clock face" })}
+        aria-label={t("diagram.clock", {
+          shortHand,
+          longHand,
+          defaultValue: `Analog clock face: ${shortHand}; ${longHand}`,
+        })}
       >
         <circle cx="90" cy="90" r="76" fill="#FFFFFF" stroke="#334155" strokeWidth="4" />
         {Array.from({ length: 12 }).map((_, i) => {
@@ -327,9 +485,22 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "bar_chart") {
-    const bars = (diagram.params.bars as Array<{ label: string; value: number }>) ?? [];
+    const bars = (diagram.params.bars as ChartBar[]) ?? [];
     const yLabel = String(diagram.params.yLabel ?? "");
     const maxVal = Math.max(1, ...bars.map((b) => Number(b.value ?? 0)));
+    const tickStep = Number(diagram.params.tickStep);
+    const tickCount = Math.ceil(maxVal / tickStep);
+    if (bars.length > 0 && Number.isInteger(tickStep) && tickStep > 0 && tickCount <= 8) {
+      return (
+        <ScaledBarChart
+          bars={bars}
+          horizontal={diagram.params.orientation === "horizontal"}
+          tickStep={tickStep}
+          tickCount={tickCount}
+        />
+      );
+    }
+
     const slotW = bars.length > 0 ? 220 / bars.length : 60;
     const barSummary = bars.map((b) => `${b.label}: ${Math.max(0, Number(b.value ?? 0))}`).join(", ");
     return (
