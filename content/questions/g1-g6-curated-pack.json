@@ -24106,17 +24106,17 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Aquaris Archive has 4,201 star photos. Rani uploads 1,038 more. How many photos are now in the archive?",
-        "id": "Arsip Aquaris menyimpan 4.201 foto bintang. Rani mengunggah 1.038 foto lagi. Berapa jumlah foto sekarang?"
+        "en": "There are 4,201 photos in the Aquaris Archive. Two classes send 36 and 47 new photos. How many photos are in the archive now?",
+        "id": "Arsip Aquaris menyimpan 4.201 foto. Dua kelas mengirim 36 dan 47 foto baru. Berapa jumlah foto di arsip sekarang?"
       },
-      "answer": "5239",
+      "answer": "4284",
       "hint": {
-        "en": "Align ones with ones and tens with tens.",
-        "id": "Sejajarkan angka satuan dengan satuan dan puluhan dengan puluhan."
+        "en": "Try moving enough photos from one new group to round the other group to the next ten. Does their total change?",
+        "id": "Coba pindahkan beberapa foto dari satu kiriman agar jumlah pada kiriman lain menjadi kelipatan sepuluh. Apakah jumlah keduanya berubah?"
       },
       "solutionText": {
-        "en": "Find the amounts you are combining, then add by place value. 4,201 + 1,038 = 5,239.",
-        "id": "Tentukan jumlah yang akan digabung, lalu jumlahkan menurut nilai tempat. 4.201 + 1.038 = 5.239."
+        "en": "Move four from the second group to the first. The total stays the same. 40 + 43 = 83. Then add the new photos to the archive. 4,201 + 83 = 4,284.",
+        "id": "Pindahkan empat foto dari kiriman kedua ke kiriman pertama. Jumlahnya tetap. 40 + 43 = 83. Lalu tambahkan foto baru ke arsip. 4.201 + 83 = 4.284."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -24792,17 +24792,17 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A counter reaches 10 thousands. What number was it showing 10 counts earlier?",
-        "id": "Penghitung mencapai 10 ribuan. Bilangan apa yang tampil 10 hitungan sebelumnya?"
+        "en": "Order the three entries from smallest to largest: 9,990, 9,099 and nine thousand nine hundred nine. Which numeral belongs in the middle?",
+        "id": "Urutkan ketiga bilangan dari yang terkecil: 9.990, 9.099, dan sembilan ribu sembilan ratus sembilan. Tulis angka bilangan yang ada di tengah."
       },
-      "answer": "9990",
+      "answer": "9909",
       "hint": {
-        "en": "Fix the positions named in the question first. What choices remain?",
-        "id": "Tetapkan dulu posisi yang disebutkan. Pilihan mana yang tersisa?"
+        "en": "Write the number in words as digits. Start comparing from the thousands place, and move right when digits tie.",
+        "id": "Ubah bilangan yang ditulis dengan kata menjadi angka. Mulai bandingkan dari ribuan, lalu geser ke kanan jika angkanya sama."
       },
       "solutionText": {
-        "en": "Use the value of each place. 10 × 1,000 = 10,000. 10,000 − 10 = 9,990.",
-        "id": "Perhatikan nilai tiap tempat. 10 × 1.000 = 10.000. 10.000 − 10 = 9.990."
+        "en": "The written number is 9,000 + 900 + 9 = 9,909. All three have nine thousands. The hundreds make 9,099 smallest, and the tens make 9,990 largest. The middle number is 9,909.",
+        "id": "Bilangan dalam kata itu adalah 9.000 + 900 + 9 = 9.909. Ketiganya punya sembilan ribuan. Dilihat dari ratusan, 9.099 paling kecil. Setelah puluhannya dibandingkan, 9.990 paling besar. Bilangan di tengah adalah 9.909."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_place_value_10000",
@@ -25505,17 +25505,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "After a storm the tank reads 5,629 L, down from 8,241 L. How many liters did it lose?",
-        "id": "Setelah badai, tangki berisi 5.629 L, turun dari 8.241 L. Berapa liter air yang berkurang?"
+        "en": "A tank held 8,241 L. Workers drained 5,629 L and then removed another 96 L. They returned 22 L. How many liters are in the tank now?",
+        "id": "Tangki berisi 8.241 L. Petugas menguras 5.629 L, lalu mengambil 96 L lagi. Mereka mengembalikan 22 L. Berapa liter yang kini tersisa dalam tangki?"
       },
-      "answer": "2612",
+      "answer": "2538",
       "hint": {
-        "en": "Check for a column that is too small. Can you exchange one unit from farther left?",
-        "id": "Cari kolom yang nilainya terlalu kecil. Bisakah kamu menukar satu kelompok dari sebelah kiri?"
+        "en": "Find the net effect of taking 96 L and returning 22 L. Try counting up from 22 to 96.",
+        "id": "Cari perubahan bersih saat 96 L diambil lalu 22 L dikembalikan. Coba hitung maju dari 22 ke 96."
       },
       "solutionText": {
-        "en": "Track the starting amount and the changes. 8,241 − 5,629 = 2,612.",
-        "id": "Lacak jumlah awal dan perubahannya. 8.241 − 5.629 = 2.612."
+        "en": "The first drain left 8,241 − 5,629 = 2,612 L. The next two changes remove 96 − 22 = 74 L altogether. The tank now holds 2,612 − 74 = 2,538 L.",
+        "id": "Setelah pengurasan pertama, tersisa 8.241 − 5.629 = 2.612 L. Gabungan dua perubahan berikutnya mengurangi 96 − 22 = 74 L. Kini isi tangki 2.612 − 74 = 2.538 L."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -29850,20 +29850,28 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "A recipe uses 6/9 of a carton of milk. Rewrite that share as a fraction in lowest terms.",
-        "id": "Resep memakai 6/9 isi kotak susu. Tulis kembali bagian itu sebagai pecahan paling sederhana."
+        "en": "A garden plan shades 3/5 of a bed. On a new copy the same bed is divided into 10 equal spaces. How many spaces should be shaded to show the same share?",
+        "id": "Denah kebun mengarsir 3/5 dari satu bedeng. Pada salinan baru, bedeng yang sama dibagi menjadi 10 petak sama besar. Berapa petak yang harus diarsir agar bagiannya tetap sama?"
       },
-      "answer": "2/3",
+      "answer": "6",
       "hint": {
-        "en": "Can the shaded or counted parts be bundled in groups of the same size as all the parts?",
-        "id": "Bisakah bagian yang dihitung dan keseluruhan bagian dikelompokkan dengan ukuran kelompok yang sama?"
+        "en": "Imagine splitting each of the original fifths into equally sized smaller pieces. How many new pieces come from one old piece?",
+        "id": "Bayangkan tiap bagian lama dibagi menjadi potongan lebih kecil yang sama besar. Berapa potongan baru yang berasal dari satu bagian lama?"
       },
       "solutionText": {
-        "en": "Divide the numerator and denominator by 3. 6/3 = 2 and 9/3 = 3, so 6/9 = 2/3.",
-        "id": "Bagi pembilang dan penyebut dengan 3. 6/3 = 2 dan 9/3 = 3, jadi 6/9 = 2/3."
+        "en": "Each original piece becomes 10 ÷ 5 = 2 new pieces. The shaded part becomes 3 × 2 = 6 pieces, so 3/5 = 6/10.",
+        "id": "Tiap bagian lama menjadi 10 ÷ 5 = 2 potongan baru. Bagian yang diarsir menjadi 3 × 2 = 6 potongan, sehingga 3/5 = 6/10."
       },
+      "diagram": {
+        "type": "fraction_bar",
+        "params": {
+          "denominator": 5,
+          "numerator": 3
+        }
+      },
+      "diagramNote": "fraction_bar",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -29890,19 +29898,19 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Rani writes 8/12 for the part of a sheet she has finished. Rewrite it so the top and bottom share no factor greater than one.",
-        "id": "Rani telah mengerjakan 8/12 lembar latihan. Tulis ulang pecahan itu agar pembilang dan penyebut tidak punya faktor persekutuan selain satu."
+        "en": "The crew wrote 8/12 for the part of a mural they painted. They want to write the same fraction with a numerator of 2. What denominator should they use?",
+        "id": "Regu menulis 8/12 untuk bagian dinding yang sudah mereka lukis. Mereka ingin menulis pecahan senilai dengan pembilang 2. Berapa penyebut yang tepat?"
       },
-      "answer": "2/3",
+      "answer": "3",
       "hint": {
-        "en": "Can the shaded or counted parts be bundled in groups of the same size as all the parts?",
-        "id": "Bisakah bagian yang dihitung dan keseluruhan bagian dikelompokkan dengan ukuran kelompok yang sama?"
+        "en": "How many of the eight painted pieces go into each of the two new groups? Use the same group size for the whole mural.",
+        "id": "Berapa bagian lama yang masuk ke tiap kelompok baru jika delapan bagian yang dicat menjadi dua kelompok? Pakai ukuran kelompok yang sama untuk seluruh dinding."
       },
       "solutionText": {
-        "en": "Divide the numerator and denominator by 4. 8/4 = 2 and 12/4 = 3, so 8/12 = 2/3.",
-        "id": "Bagi pembilang dan penyebut dengan 4. 8/4 = 2 dan 12/4 = 3, jadi 8/12 = 2/3."
+        "en": "Each new group contains 8 ÷ 2 = 4 old pieces. The whole mural contains 12 ÷ 4 = 3 new groups. This gives 8/12 = 2/3.",
+        "id": "Tiap kelompok baru berisi 8 ÷ 2 = 4 bagian lama. Seluruh dinding memuat 12 ÷ 4 = 3 kelompok baru. Jadi, 8/12 = 2/3."
       },
       "diagram": {
         "type": "fraction_bar",
@@ -34323,17 +34331,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The bars show visits to three library corners. How many visits are shown altogether?",
-        "id": "Diagram menunjukkan kunjungan ke tiga sudut perpustakaan. Berapa jumlah semua kunjungan?"
+        "en": "A, B and C count visits to three corners of the library. How many visits did the three corners get altogether?",
+        "id": "A, B, dan C mencatat kunjungan ke tiga sudut perpustakaan. Berapa jumlah kunjungan ke ketiganya?"
       },
-      "answer": "41",
+      "answer": "32",
       "hint": {
-        "en": "Use one value from each corner.",
-        "id": "Gunakan satu nilai dari tiap sudut."
+        "en": "Read the numbers next to the vertical axis. Check how many visits each step represents, then read the top of each bar.",
+        "id": "Baca angka pada sumbu tegak. Periksa banyak kunjungan untuk tiap langkah pada sumbu, lalu baca puncak masing-masing batang."
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 13 + 11 + 17 = 41.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 13 + 11 + 17 = 41."
+        "en": "The vertical scale goes up by 2 each step. The tops show 8, 10, and 14 visits. 8 + 10 + 14 = 32 visits.",
+        "id": "Skala tegak naik 2 setiap langkah. Puncak batang menunjukkan 8, 10, dan 14 kunjungan. 8 + 10 + 14 = 32 kunjungan."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34341,17 +34349,19 @@
           "bars": [
             {
               "label": "A",
-              "value": 13
+              "value": 8
             },
             {
               "label": "B",
-              "value": 11
+              "value": 10
             },
             {
               "label": "C",
-              "value": 17
+              "value": 14
             }
-          ]
+          ],
+          "orientation": "vertical",
+          "tickStep": 2
         }
       },
       "diagramNote": "bar_chart",
@@ -34383,17 +34393,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "These bars show flowers from three garden beds. Bed C is smaller than bed B. How many flowers must be added to C to match B?",
-        "id": "Diagram menunjukkan jumlah bunga dari tiga bedeng. Bedeng C menghasilkan lebih sedikit daripada B. Berapa bunga harus ditambahkan ke C agar jumlahnya sama dengan B?"
+        "en": "The horizontal bars show flowers collected from garden beds A, B and C. How many more flowers would bed C need to match bed B?",
+        "id": "Batang mendatar menunjukkan bunga yang dipetik dari bedeng A, B, dan C. Berapa bunga tambahan yang diperlukan dari C agar jumlahnya sama dengan B?"
       },
       "answer": "8",
       "hint": {
-        "en": "Find the gap in height between C and B.",
-        "id": "Cari selisih tinggi batang C dan B."
+        "en": "Find the right ends of bars B and C. Count the spaces between their end marks, then check what each space is worth.",
+        "id": "Temukan ujung kanan batang B dan C. Hitung selang antara kedua ujungnya, lalu periksa nilai tiap selang."
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 14 − 6 = 8.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 14 − 6 = 8."
+        "en": "The ends of B and C line up with 14 and 6. Each space is worth 2 flowers. 14 − 6 = 8 flowers.",
+        "id": "Ujung B dan C sejajar dengan 14 dan 6. Tiap selang mewakili 2 bunga. 14 − 6 = 8 bunga."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34411,7 +34421,9 @@
               "label": "C",
               "value": 6
             }
-          ]
+          ],
+          "orientation": "horizontal",
+          "tickStep": 2
         }
       },
       "diagramNote": "bar_chart",
@@ -34443,17 +34455,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The groups recorded three loads of bottles for recycling. How many more bottles did the largest load contain than the smallest?",
-        "id": "Tiga kelompok mencatat muatan botol untuk didaur ulang. Berapa selisih isi muatan terbanyak dan tersedikit?"
+        "en": "Look at the bars for three loads of bottles. What is the difference between the largest and smallest loads?",
+        "id": "Amati batang untuk tiga muatan botol. Berapa selisih antara muatan terbanyak dan tersedikit?"
       },
-      "answer": "10",
+      "answer": "15",
       "hint": {
-        "en": "Identify the highest and the lowest bars before comparing.",
-        "id": "Temukan batang tertinggi dan terendah sebelum membandingkan."
+        "en": "The longest and shortest bars mark the two loads you need. Read both against the same horizontal scale.",
+        "id": "Batang terpanjang dan terpendek menunjukkan dua muatan yang dibutuhkan. Baca keduanya pada skala mendatar yang sama."
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 18 − 8 = 10.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 18 − 8 = 10."
+        "en": "The scale increases in steps of 5. The longest bar reaches 25 and the shortest reaches 10. 25 − 10 = 15 bottles.",
+        "id": "Skala bertambah 5 setiap langkah. Batang terpanjang mencapai 25 dan batang terpendek mencapai 10. 25 − 10 = 15 botol."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34461,17 +34473,19 @@
           "bars": [
             {
               "label": "A",
-              "value": 15
+              "value": 20
             },
             {
               "label": "B",
-              "value": 8
+              "value": 10
             },
             {
               "label": "C",
-              "value": 18
+              "value": 25
             }
-          ]
+          ],
+          "orientation": "horizontal",
+          "tickStep": 5
         }
       },
       "diagramNote": "bar_chart",
@@ -34503,17 +34517,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Teams A, B and C make badges as shown. If A gives away 3 of its badges, how many badges do A and B still have together?",
-        "id": "Regu A, B, dan C membuat lencana sesuai diagram. Jika A memberikan 3 lencananya, berapa lencana yang masih dimiliki A dan B bersama?"
+        "en": "The bars show how many badges teams A, B and C made. Draw a tally for team A and a separate tally for team B. Group every five marks together. How many complete groups of five are in the two tallies altogether?",
+        "id": "Batang menunjukkan banyak lencana yang dibuat regu A, B, dan C. Buat turus untuk regu A dan turus terpisah untuk regu B. Kelompokkan setiap lima turus. Berapa jumlah kelompok lengkap pada kedua catatan?"
       },
-      "answer": "25",
+      "answer": "5",
       "hint": {
-        "en": "Update A before combining the bars that matter.",
-        "id": "Perbarui jumlah A sebelum menggabungkan batang yang sesuai."
+        "en": "Read the two bars, then make bundles of five in each row. Keep any loose marks in that team’s row.",
+        "id": "Baca kedua batang, lalu buat kelompok lima pada tiap baris. Biarkan turus yang tersisa pada baris regunya."
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 16 − 3 = 13. 13 + 12 = 25.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 16 − 3 = 13. 13 + 12 = 25."
+        "en": "A has 16 badges: 3 × 5 + 1 = 16. B has 12: 2 × 5 + 2 = 12. There are 3 + 2 = 5 complete groups.",
+        "id": "A membuat 16 lencana: 3 × 5 + 1 = 16. B membuat 12 lencana: 2 × 5 + 2 = 12. Ada 3 + 2 = 5 kelompok lengkap."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34563,17 +34577,17 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The bars show the number of beanbags in bins A, B and C. Move 4 beanbags from B to A. What is the difference between A and C after the move?",
-        "id": "Batang menunjukkan banyak kantong biji di kotak A, B, dan C. Pindahkan 4 kantong dari B ke A. Berapa selisih isi A dan C setelah dipindah?"
+        "en": "The bars show beanbags in bins A, B and C. Move 3 beanbags from B to A. How many more beanbags does A have than C now?",
+        "id": "Diagram menunjukkan banyak kantong biji di kotak A, B, dan C. Pindahkan 3 kantong dari B ke A. Berapa kelebihan isi A dibandingkan C sekarang?"
       },
-      "answer": "2",
+      "answer": "8",
       "hint": {
-        "en": "Mark which bins change and which stay fixed.",
-        "id": "Tandai kotak yang isinya berubah dan yang tetap."
+        "en": "Read the height of A on the scale and update it first. Does the move affect C?",
+        "id": "Baca tinggi batang A pada skala, lalu perbarui isinya. Apakah pemindahan itu mengubah isi C?"
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 12 + 4 = 16. 16 − 14 = 2.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 12 + 4 = 16. 16 − 14 = 2."
+        "en": "The vertical scale increases by 5 at each step. A starts at 15 and C stays at 10. After the move A has 15 + 3 = 18. The difference is 18 − 10 = 8.",
+        "id": "Skala tegak bertambah 5 setiap langkah. Isi awal A adalah 15 dan isi C tetap 10. Setelah dipindah, isi A menjadi 15 + 3 = 18. Selisihnya 18 − 10 = 8."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34581,17 +34595,19 @@
           "bars": [
             {
               "label": "A",
-              "value": 12
+              "value": 15
             },
             {
               "label": "B",
-              "value": 18
+              "value": 25
             },
             {
               "label": "C",
-              "value": 14
+              "value": 10
             }
-          ]
+          ],
+          "orientation": "vertical",
+          "tickStep": 5
         }
       },
       "diagramNote": "bar_chart",
@@ -35971,51 +35987,51 @@
       "difficulty": 5,
       "inputType": "mcq",
       "stem": {
-        "en": "Two lines cross at a right angle. You rotate the whole drawing together by half a turn. How are the lines in the turned drawing related?",
-        "id": "Dua garis berpotongan pada sudut siku-siku. Kamu memutar seluruh gambar setengah putaran. Bagaimana hubungan kedua garis pada gambar yang sudah diputar?"
+        "en": "Sketch two lines that meet at a right angle. Turn the whole page halfway around. A friend says the lines must now meet at a different angle. Which explanation shows what really happens?",
+        "id": "Gambar dua garis yang bertemu pada sudut siku-siku. Putar kertas setengah putaran. Seorang teman berkata sudut perpotongannya pasti berubah. Penjelasan mana yang sesuai dengan hasilnya?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Parallel",
-            "id": "Sejajar"
+            "en": "They become parallel because both lines move.",
+            "id": "Kedua garis menjadi sejajar karena keduanya bergerak."
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "Intersecting without a right angle",
-            "id": "Berpotongan tanpa sudut siku-siku"
+            "en": "They make a smaller angle because the page turns.",
+            "id": "Sudutnya mengecil karena kertas berputar."
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "Perpendicular",
-            "id": "Tegak lurus"
+            "en": "They stay perpendicular because the opening stays the same.",
+            "id": "Kedua garis tetap tegak lurus karena besar bukaannya tetap."
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "Coincident lines",
-            "id": "Garis berimpit"
+            "en": "They make a larger angle because the page turns.",
+            "id": "Sudutnya membesar karena kertas berputar."
           }
         }
       ],
       "answer": "C",
       "answerDisplay": {
-        "en": "Perpendicular",
-        "id": "Tegak lurus"
+        "en": "They stay perpendicular because the opening stays the same.",
+        "id": "Kedua garis tetap tegak lurus karena besar bukaannya tetap."
       },
       "hint": {
-        "en": "Imagine extending both lines. If they meet, test the corner they form.",
-        "id": "Bayangkan kedua garis diperpanjang. Jika bertemu, periksa sudut yang terbentuk."
+        "en": "Put the corner of another sheet where the lines meet before and after turning the sketch. Does it still fit?",
+        "id": "Tempelkan sudut kertas lain pada titik perpotongan sebelum dan sesudah sketsa diputar. Apakah sudut kertas itu masih pas?"
       },
       "solutionText": {
-        "en": "Turning both lines together keeps the angle where they meet.",
-        "id": "Memutar kedua garis sekaligus tidak mengubah sudut perpotongannya."
+        "en": "Both lines turn together. The paper corner fits before and after the turn, so the angle stays a right angle and the lines remain perpendicular.",
+        "id": "Kedua garis berputar bersama. Sudut kertas tetap pas sebelum dan sesudah sketsa diputar. Jadi, sudut perpotongannya tetap siku-siku dan kedua garis tetap tegak lurus."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",

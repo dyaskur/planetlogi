@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G3-COVERAGE** `[CONTENT/ENGINE]` Deepen Grade 3 practice and verify diagrams on three viewport widths *(Owner: agent-g3-review | Done: 2026-12-26T06:42Z)*
+  - **Handoff**: Updated 11 G3 rows to cover number ordering, mental strategies, missing fraction terms, bar charts and tally marks, and reasoning about lines. The shared renderer supports horizontal and vertical axes with labelled scale intervals when requested by the diagram data. All 1,560 rows still await human QA.
+  - **Verification**: Rendered all 88 G3 diagrams in the Question Player at widths 375, 768, and 1440 px in both locales. No missing accessible labels, SVG label overlap or clipping, or diagram overflow. Passed web i18n, typecheck, lint, tests and build, Go vet, build, race tests and scoped lint. Rechecked 260 keys, 984 bilingual equation instances, and idempotent sync. Non-G3 rows are byte-identical.
+
 - [x] **DIAGRAM-ARIA-LABELS** `[ENGINE/SHARED]` Give diagram screen-reader labels the visual data in en & id *(Owner: agent-diagram-aria | Done: 2026-12-26T06:15Z)*
   - **Scope**: `apps/web/src/components/question-player/DiagramRenderer.tsx` + its test, `packages/i18n/locales/{en,id}/player.json` (`diagram.*`), number-line end guard in `apps/api/cmd/curatedpack/main_test.go`, `TASKS.md`. Same branch as `CURATED-G2-REVISION` (PR #89).
   - **Handoff**: Labels were already localized (en + id); the gap was withheld data. `clock` now describes hand positions (not the time), `object_count` states count or groups × per-group, `fraction_bar` states shaded of total, and `bar_model` gained `role="img"` with each bar's label, value and units. New test asserts a non-empty localized label for every diagram type in en and id; Go guard asserts committed-pack `number_line` items keep `end: "?"`. No content, API or env changes.

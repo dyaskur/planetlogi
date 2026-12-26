@@ -616,6 +616,14 @@ func checkG3Diagram(t *testing.T, q CuratedQuestion) {
 		if len(rows) < 2 || len(rows) > 4 {
 			t.Errorf("%s: %s needs two to four labelled rows", q.Code, d.Type)
 		}
+		step := 0
+		if d.Type == "bar_chart" && (p["tickStep"] != nil || p["orientation"] != nil) {
+			step = number(p, "tickStep", 1, 10000)
+			orientation := text(p, "orientation")
+			if orientation != "horizontal" && orientation != "vertical" {
+				t.Errorf("%s: unsupported bar chart orientation %q", q.Code, orientation)
+			}
+		}
 		labels := map[string]bool{}
 		for _, raw := range rows {
 			row, _ := raw.(map[string]any)
@@ -626,7 +634,10 @@ func checkG3Diagram(t *testing.T, q CuratedQuestion) {
 			labels[label] = true
 			switch d.Type {
 			case "bar_chart":
-				number(row, "value", 0, 10000)
+				value := number(row, "value", 0, 10000)
+				if step > 0 && value > 8*step {
+					t.Errorf("%s: bar %q exceeds the supported eight scale intervals", q.Code, label)
+				}
 			case "bar_model":
 				number(row, "units", 1, 10000)
 				if text(row, "value") == q.Answer {
