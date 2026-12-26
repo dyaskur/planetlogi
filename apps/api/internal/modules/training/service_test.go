@@ -222,6 +222,7 @@ type manifestDoc struct {
 		Code          string   `json:"code"`
 		Grade         int      `json:"grade"`
 		Curricula     []string `json:"curricula"`
+		Category      string   `json:"category"`
 		HeuristicCode string   `json:"heuristicCode"`
 		AgeBand       string   `json:"ageBand"`
 		TemplateCode  string   `json:"templateCode"`
@@ -285,6 +286,9 @@ func TestTrainingCatalogMatchesManifestTracks(t *testing.T) {
 			}
 			if live.Grade != sk.Grade {
 				t.Errorf("locale %s: skill %q grade=%d, manifest grade=%d", locale, sk.Code, live.Grade, sk.Grade)
+			}
+			if live.Category != sk.Category {
+				t.Errorf("locale %s: skill %q category=%q, manifest category=%q", locale, sk.Code, live.Category, sk.Category)
 			}
 			if live.Name == "" {
 				t.Errorf("locale %s: skill %q has empty localized name", locale, sk.Code)
@@ -401,7 +405,8 @@ func TestHOTSWheelRoutesSumDiffAndOriginalPrice(t *testing.T) {
 			}
 		}
 
-		// Every manifest HOTS_WHEEL skill must appear exactly once in its declared heuristic.
+		// Exact HOTS wheel set: every manifest HOTS_WHEEL skill appears once in its declared heuristic, with no extras.
+		expectedWheel := make(map[string]string)
 		for _, sk := range manifest.Skills {
 			if !containsStr(sk.Curricula, "HOTS_WHEEL") {
 				continue
@@ -410,9 +415,15 @@ func TestHOTSWheelRoutesSumDiffAndOriginalPrice(t *testing.T) {
 				t.Errorf("manifest HOTS_WHEEL skill %q has empty heuristicCode", sk.Code)
 				continue
 			}
+			expectedWheel[sk.Code] = sk.HeuristicCode
 			locs := occurrences[sk.Code]
 			if len(locs) != 1 || locs[0] != sk.HeuristicCode {
 				t.Errorf("locale %s: HOTS_WHEEL skill %q wheel locations=%v, want [%s]", locale, sk.Code, locs, sk.HeuristicCode)
+			}
+		}
+		for code, locs := range occurrences {
+			if _, ok := expectedWheel[code]; !ok {
+				t.Errorf("locale %s: unexpected extra skill %q in live HOTS wheel at %v", locale, code, locs)
 			}
 		}
 
@@ -464,8 +475,8 @@ func TestHOTSWheelRoutesSumDiffAndOriginalPrice(t *testing.T) {
 				}
 			}
 
-			// Standard practice tracks and grade filter remain intact.
-			for _, track := range []string{"SINGAPORE_MOE", "CHALLENGING_MATHS"} {
+			// Standard practice tracks and grade filter remain intact; excluded from unrelated grades.
+			for _, track := range []string{"SINGAPORE_MOE", "CHALLENGING_MATHS", "HOTS_WHEEL"} {
 				inGrade, err := svc.ListSkills("stu-1", track, tc.grade, locale)
 				if err != nil {
 					t.Fatalf("ListSkills(%s, G%d, %s): %v", track, tc.grade, locale, err)
@@ -478,7 +489,22 @@ func TestHOTSWheelRoutesSumDiffAndOriginalPrice(t *testing.T) {
 					}
 				}
 				if !found {
-					t.Errorf("locale %s: %q missing from standard track %s G%d", locale, tc.code, track, tc.grade)
+					t.Errorf("locale %s: %q missing from track %s G%d", locale, tc.code, track, tc.grade)
+				}
+
+				for g := 1; g <= 6; g++ {
+					if g == tc.grade {
+						continue
+					}
+					otherGrade, err := svc.ListSkills("stu-1", track, g, locale)
+					if err != nil {
+						t.Fatalf("ListSkills(%s, G%d, %s): %v", track, g, locale, err)
+					}
+					for _, sk := range otherGrade {
+						if sk.Code == tc.code {
+							t.Errorf("locale %s: %q leaked into unrelated grade G%d on track %s", locale, tc.code, g, track)
+						}
+					}
 				}
 			}
 

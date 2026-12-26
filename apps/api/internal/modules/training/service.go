@@ -608,7 +608,7 @@ func buildDefaultCatalog() []skillCatalogEntry {
 		{code: "alg-linear-eq", grade: 6, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 4, nationalAvgPct: 64, templateCode: "g6_algebra_linear", name: mathengine.LocaleText{EN: "Simple Linear Algebra", ID: "Aljabar Linear Dasar"}},
 		{code: "rate-speed-dst", grade: 6, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 4, nationalAvgPct: 60, templateCode: "g6_speed_distance_time", name: mathengine.LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"}},
 		{code: "geo-circles", grade: 6, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 4, nationalAvgPct: 63, templateCode: "g6_circle_circumference", name: mathengine.LocaleText{EN: "Circumference of Circles", ID: "Keliling Lingkaran"}},
-		{code: "hots-make-supposition", grade: 6, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "CHALLENGING", difficulty: 5, heuristicCode: "MAKE_SUPPOSITION", ageBand: "10-13", nationalAvgPct: 52, templateCode: "g6_supposition_hots", name: mathengine.LocaleText{EN: "Supposition Method", ID: "Metode Pengandaian"}},
+		{code: "hots-make-supposition", grade: 6, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "HOTS", difficulty: 5, heuristicCode: "MAKE_SUPPOSITION", ageBand: "10-13", nationalAvgPct: 52, templateCode: "g6_supposition_hots", name: mathengine.LocaleText{EN: "Supposition Method", ID: "Metode Pengandaian"}},
 	}
 	templates := mathengine.Registry()
 	tmplByCode := make(map[string]mathengine.TemplateMeta, len(templates))

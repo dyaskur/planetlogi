@@ -467,22 +467,55 @@ func TestHOTSTemplateMetaMatchesGeneratedQuestions(t *testing.T) {
 		}
 	}
 
-	// Ensure no template emits a non-empty heuristicCode in Generate() that disagrees with TemplateMeta.
-	// Note: pre-existing unrelated drift on g6_composite_circle (Generate omits HeuristicCode while
-	// TemplateMeta and manifest set SIMPLIFY_PROBLEM) is tracked separately from issue #136.
+	// Ensure every template's Generate() matches TemplateMeta.HeuristicCode and localized HeuristicName exactly.
 	for _, tm := range Registry() {
 		for _, locale := range []string{"en", "id"} {
 			prob, ok := GenerateByCode(tm.Code, 1, locale)
 			if !ok {
 				t.Fatalf("GenerateByCode(%s, 1, %s) failed", tm.Code, locale)
 			}
-			if prob.Question.HeuristicCode != "" && prob.Question.HeuristicCode != tm.HeuristicCode {
+			if prob.Question.HeuristicCode != tm.HeuristicCode {
 				t.Errorf("template %s (%s): TemplateMeta.HeuristicCode=%q but Generate() emitted %q",
 					tm.Code, locale, tm.HeuristicCode, prob.Question.HeuristicCode)
 			}
-			if prob.Question.HeuristicCode != "" && (tm.HeuristicName.For(locale) == "" || prob.Question.HeuristicName != tm.HeuristicName.For(locale)) {
-				t.Errorf("template %s (%s): HeuristicName meta=%q vs generated=%q",
-					tm.Code, locale, tm.HeuristicName.For(locale), prob.Question.HeuristicName)
+			if tm.HeuristicCode != "" {
+				if tm.HeuristicName.For(locale) == "" || prob.Question.HeuristicName != tm.HeuristicName.For(locale) {
+					t.Errorf("template %s (%s): HeuristicName meta=%q vs generated=%q",
+						tm.Code, locale, tm.HeuristicName.For(locale), prob.Question.HeuristicName)
+				}
+			} else if prob.Question.HeuristicName != "" {
+				t.Errorf("template %s (%s): unexpected HeuristicName=%q when HeuristicCode is empty",
+					tm.Code, locale, prob.Question.HeuristicName)
+			}
+		}
+	}
+
+	// Ensure both g6_composite_circle branches emit SIMPLIFY_PROBLEM and localized HeuristicName in EN and ID.
+	ccMeta := byCode["g6_composite_circle"]
+	for _, locale := range []string{"en", "id"} {
+		seenVariants := make(map[string]bool)
+		for seed := int64(1); seed <= 50 && len(seenVariants) < 2; seed++ {
+			prob, ok := GenerateByCode("g6_composite_circle", seed, locale)
+			if !ok {
+				t.Fatalf("GenerateByCode(g6_composite_circle, %d, %s) failed", seed, locale)
+			}
+			if prob.Question.Diagram == nil {
+				t.Fatalf("g6_composite_circle seed %d (%s): missing diagram", seed, locale)
+			}
+			variant, _ := prob.Question.Diagram.Params["variant"].(string)
+			seenVariants[variant] = true
+			if prob.Question.HeuristicCode != "SIMPLIFY_PROBLEM" {
+				t.Errorf("g6_composite_circle variant=%q seed=%d (%s): HeuristicCode=%q, want SIMPLIFY_PROBLEM",
+					variant, seed, locale, prob.Question.HeuristicCode)
+			}
+			if prob.Question.HeuristicName != ccMeta.HeuristicName.For(locale) || prob.Question.HeuristicName == "" {
+				t.Errorf("g6_composite_circle variant=%q seed=%d (%s): HeuristicName=%q, want %q",
+					variant, seed, locale, prob.Question.HeuristicName, ccMeta.HeuristicName.For(locale))
+			}
+		}
+		for _, v := range []string{"square_minus_quadrant", "rugby_ball"} {
+			if !seenVariants[v] {
+				t.Fatalf("g6_composite_circle (%s): variant %q was not exercised across seeds 1..50", locale, v)
 			}
 		}
 	}
