@@ -29,5 +29,25 @@
     "totalSp": "Total SP",
     "astroCoins": "Koin Astro",
     "cryoShields": "Perisai Krio"
+  },
+  "onboarding": {
+    "openBtn": "Tur Panduan",
+    "stepCounter": "{{current}} / {{total}}",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "skip": "Lewati",
+    "finish": "Mulai Belajar",
+    "steps": {
+      "pillarsTitle": "Selamat Datang di PlanetLogi!",
+      "pillarsDesc": "Jelajahi empat pilar belajar dari dasbormu: Tantangan Bintang, Latihan Galaksi, Akademi Antariksa, dan Dunia Kosmik.",
+      "streakTitle": "Orbit Harian & Streak Nova Pet",
+      "streakDesc": "Jawab benar 5 soal Orbit Harian (06.00–22.00) untuk menumbuhkan Nova Pet dan memperpanjang streak harianmu.",
+      "cryoTitle": "Perisai Krio Menjaga Streak",
+      "cryoDesc": "Kamu bisa menyimpan hingga 3 Perisai Krio. Jika terlewat satu hari, perisai dipakai otomatis saat tengah malam agar streak tetap aman.",
+      "trainingTitle": "Latihan Galaksi & 4 Alat Matematika",
+      "trainingDesc": "Latih materi per topik di 6 kurikulum lengkap dengan Papan Sketsa, Papan Persamaan, Model Batang, dan Grid Operasi Bersusun.",
+      "funTitle": "Akademi Antariksa, AstroQuiz & Dunia Kosmik",
+      "funDesc": "Belajar lewat panduan interaktif Akademi Antariksa, cetak lembar AstroQuiz A4, baca Cerita Planet, dan main Galaksi Otak (batas sehat 25 mnt/hari)."
+    }
   }
 }

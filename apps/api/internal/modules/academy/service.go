@@ -825,6 +825,23 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{code: "g5-ratio-volume", grade: 5, ageBand: "10-12", title: mathengine.LocaleText{EN: "Ratio & Cuboid Volume", ID: "Rasio & Volume Balok"}},
 		{code: "g6-algebra-speed", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Algebra & Speed", ID: "Aljabar & Kecepatan"}},
 		{code: "g6-circles-hots", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Circles & Supposition HOTS", ID: "Lingkaran & HOTS Pengandaian"}},
+		{code: "g1-numbers-10", grade: 1, ageBand: "6-8", title: mathengine.LocaleText{EN: "Counting Objects & Zero", ID: "Menghitung Benda & Bilangan Nol"}},
+		{code: "g1-shapes-patterns", grade: 1, ageBand: "6-8", title: mathengine.LocaleText{EN: "2D Shapes & Sides", ID: "Bangun Datar & Sisi"}},
+		{code: "g1-time-graphs", grade: 1, ageBand: "6-8", title: mathengine.LocaleText{EN: "Clocks & Picture Graphs", ID: "Jam & Grafik Gambar"}},
+		{code: "g2-fractions", grade: 2, ageBand: "7-9", title: mathengine.LocaleText{EN: "Introduction to Fractions", ID: "Pengenalan Pecahan"}},
+		{code: "g2-money-graphs", grade: 2, ageBand: "7-9", title: mathengine.LocaleText{EN: "Coins & Scaled Graphs", ID: "Koin & Grafik Berskala"}},
+		{code: "g3-numbers-10000", grade: 3, ageBand: "8-10", title: mathengine.LocaleText{EN: "Numbers to 10,000 & Rounding", ID: "Bilangan sampai 10.000 & Pembulatan"}},
+		{code: "g3-fractions", grade: 3, ageBand: "8-10", title: mathengine.LocaleText{EN: "Equivalent & Related Fractions", ID: "Pecahan Senilai & Terkait"}},
+		{code: "g3-angles-graphs", grade: 3, ageBand: "8-10", title: mathengine.LocaleText{EN: "Angles & Bar Graphs", ID: "Sudut & Diagram Batang"}},
+		{code: "g4-whole-ops", grade: 4, ageBand: "9-11", title: mathengine.LocaleText{EN: "Multi-Digit Operations & Order", ID: "Operasi Bilangan Besar & Urutan Hitung"}},
+		{code: "g4-fractions", grade: 4, ageBand: "9-11", title: mathengine.LocaleText{EN: "Mixed Numbers & Fractions of a Set", ID: "Bilangan Campuran & Pecahan Himpunan"}},
+		{code: "g4-geometry-angles", grade: 4, ageBand: "9-11", title: mathengine.LocaleText{EN: "Straight-Line Angles & Symmetry", ID: "Sudut Berpelurus & Simetri Lipat"}},
+		{code: "g5-whole-ops", grade: 5, ageBand: "10-12", title: mathengine.LocaleText{EN: "Millions & Bracket Expressions", ID: "Jutaan & Operasi Bertanda Kurung"}},
+		{code: "g5-fractions-ops", grade: 5, ageBand: "10-12", title: mathengine.LocaleText{EN: "Fraction Multiplication", ID: "Perkalian Pecahan"}},
+		{code: "g5-angles-average", grade: 5, ageBand: "10-12", title: mathengine.LocaleText{EN: "Angles at a Point & Average", ID: "Sudut di Satu Titik & Rata-rata"}},
+		{code: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Fractions Division & % Change", ID: "Pembagian Pecahan & Persen Perubahan"}},
+		{code: "g6-speed-motion", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"}},
+		{code: "g6-data-pie", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Pie Charts & Composite Angles", ID: "Diagram Lingkaran & Sudut Gabungan"}},
 	}
 
 	lessons := []lessonDef{
@@ -1010,6 +1027,292 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 				text mathengine.LocaleText
 			}{
 				{key: "circle_c", text: mathengine.LocaleText{EN: "I can compute circumference from radius or diameter.", ID: "Saya bisa menghitung keliling dari jari-jari atau diameter."}},
+			},
+		},
+		{
+			code: "g1-n10-l1", topicCode: "g1-numbers-10", grade: 1, ageBand: "6-8",
+			templateCode: "g1_count_objects_10", skillCode: "num-count-objects-10",
+			title:        mathengine.LocaleText{EN: "Counting Cosmic Objects to 10", ID: "Menghitung Benda Kosmik sampai 10"},
+			storyVideo:   mathengine.LocaleText{EN: "Stars on Terra Pebble's Launchpad", ID: "Bintang di Landasan Planet Kerikil"},
+			conceptVideo: mathengine.LocaleText{EN: "One-to-One Counting up to 10", ID: "Menghitung Satu per Satu sampai 10"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "count_obj_10", text: mathengine.LocaleText{EN: "I can count up to 10 objects without skipping any.", ID: "Saya bisa menghitung sampai 10 benda tanpa terlewat."}},
+			},
+		},
+		{
+			code: "g1-sh-l1", topicCode: "g1-shapes-patterns", grade: 1, ageBand: "6-8",
+			templateCode: "g1_shapes_sides_corners", skillCode: "geo-2d-sides-corners",
+			title:        mathengine.LocaleText{EN: "Exploring Sides of 2D Shapes", ID: "Mengenal Sisi Bangun Datar"},
+			storyVideo:   mathengine.LocaleText{EN: "Building a Rover Hatch with Shapes", ID: "Membuat Pintu Rover dari Bangun Datar"},
+			conceptVideo: mathengine.LocaleText{EN: "Counting Straight Sides on Polygons", ID: "Menghitung Sisi Lurus pada Bangun Datar"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "sides_2d", text: mathengine.LocaleText{EN: "I can count straight sides of triangles, squares, and hexagons.", ID: "Saya bisa menghitung sisi segitiga, persegi, dan segi enam."}},
+			},
+		},
+		{
+			code: "g1-tg-l1", topicCode: "g1-time-graphs", grade: 1, ageBand: "6-8",
+			templateCode: "g1_pictograph_read", skillCode: "data-pictograph-read",
+			title:        mathengine.LocaleText{EN: "Reading Star Picture Graphs", ID: "Membaca Grafik Gambar Bintang"},
+			storyVideo:   mathengine.LocaleText{EN: "Sticker Chart at Cadet Camp", ID: "Tabel Stiker di Kemah Kadet"},
+			conceptVideo: mathengine.LocaleText{EN: "Adding Rows in a Picture Graph", ID: "Menjumlahkan Baris pada Grafik Gambar"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "picto_g1", text: mathengine.LocaleText{EN: "I can read and total data from a picture graph.", ID: "Saya bisa membaca dan menjumlah data grafik gambar."}},
+			},
+		},
+		{
+			code: "g2-fr-l1", topicCode: "g2-fractions", grade: 2, ageBand: "7-9",
+			templateCode: "g2_fraction_shaded", skillCode: "frac-read-shaded",
+			title:        mathengine.LocaleText{EN: "Reading Shaded Fraction Bars", ID: "Membaca Batang Pecahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Sharing Energy Bars on Tropica", ID: "Berbagi Batang Energi di Planet Tropika"},
+			conceptVideo: mathengine.LocaleText{EN: "Numerator & Denominator Basics", ID: "Dasar Pembilang & Penyebut"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "read_frac", text: mathengine.LocaleText{EN: "I can write the fraction for a shaded bar.", ID: "Saya bisa menuliskan pecahan dari bagian yang diarsir."}},
+			},
+		},
+		{
+			code: "g2-fr-l2", topicCode: "g2-fractions", grade: 2, ageBand: "7-9",
+			templateCode: "g2_add_like_fractions", skillCode: "frac-add-like-g2",
+			title:        mathengine.LocaleText{EN: "Adding Like Fractions", ID: "Menjumlahkan Pecahan Sama Penyebut"},
+			storyVideo:   mathengine.LocaleText{EN: "Combining Rain Gauge Slices", ID: "Menggabungkan Bagian Penakar Hujan"},
+			conceptVideo: mathengine.LocaleText{EN: "Adding Numerators with Equal Parts", ID: "Menjumlahkan Pembilang pada Penyebut Sama"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "add_like_g2", text: mathengine.LocaleText{EN: "I can add two fractions with the same denominator.", ID: "Saya bisa menjumlahkan dua pecahan berpenyebut sama."}},
+			},
+		},
+		{
+			code: "g2-mg-l1", topicCode: "g2-money-graphs", grade: 2, ageBand: "7-9",
+			templateCode: "g2_scaled_pictograph", skillCode: "data-pictograph-scaled",
+			title:        mathengine.LocaleText{EN: "Multiplying in Scaled Picture Graphs", ID: "Perkalian pada Grafik Gambar Berskala"},
+			storyVideo:   mathengine.LocaleText{EN: "Tallying Firefly Stars on Tropica", ID: "Menghitung Bintang Kunang-kunang"},
+			conceptVideo: mathengine.LocaleText{EN: "Reading Graph Keys (Scale of 2 or 5)", ID: "Membaca Skala Simbol 2 atau 5"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "scaled_picto", text: mathengine.LocaleText{EN: "I can use the symbol key to find total values.", ID: "Saya bisa memakai kunci skala untuk menghitung total."}},
+			},
+		},
+		{
+			code: "g3-n10k-l1", topicCode: "g3-numbers-10000", grade: 3, ageBand: "8-10",
+			templateCode: "g3_round_nearest_100", skillCode: "num-round-100",
+			title:        mathengine.LocaleText{EN: "Rounding to the Nearest 100", ID: "Membulatkan ke Ratusan Terdekat"},
+			storyVideo:   mathengine.LocaleText{EN: "Estimating Coral Depth on Aquaris", ID: "Memperkirakan Kedalaman Karang Akuaris"},
+			conceptVideo: mathengine.LocaleText{EN: "Checking the Tens Digit to Round", ID: "Mengecek Angka Puluhan saat Membulatkan"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "round_100", text: mathengine.LocaleText{EN: "I can round 4-digit numbers to the nearest hundred.", ID: "Saya bisa membulatkan bilangan ke ratusan terdekat."}},
+			},
+		},
+		{
+			code: "g3-fr-l1", topicCode: "g3-fractions", grade: 3, ageBand: "8-10",
+			templateCode: "g3_simplify_fraction", skillCode: "frac-simplify",
+			title:        mathengine.LocaleText{EN: "Simplifying Fractions", ID: "Menyederhanakan Pecahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Cutting Reef Pie into Fewer Slices", ID: "Memotong Pai Karang Lebih Sederhana"},
+			conceptVideo: mathengine.LocaleText{EN: "Dividing Top and Bottom Equally", ID: "Membagi Pembilang dan Penyebut Sama Besar"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "simp_frac", text: mathengine.LocaleText{EN: "I can reduce fractions to simplest form.", ID: "Saya bisa menyederhanakan pecahan ke bentuk terkecil."}},
+			},
+		},
+		{
+			code: "g3-fr-l2", topicCode: "g3-fractions", grade: 3, ageBand: "8-10",
+			templateCode: "g3_sub_related_fractions", skillCode: "frac-sub-related",
+			title:        mathengine.LocaleText{EN: "Subtracting Related Fractions", ID: "Mengurangkan Pecahan Terkait"},
+			storyVideo:   mathengine.LocaleText{EN: "Sharing Oxygen Cells Underwater", ID: "Berbagi Sel Oksigen di Bawah Laut"},
+			conceptVideo: mathengine.LocaleText{EN: "Finding a Common Denominator", ID: "Menyamakan Penyebut Pecahan"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "sub_rel_frac", text: mathengine.LocaleText{EN: "I can subtract fractions with related denominators.", ID: "Saya bisa mengurangkan pecahan dengan penyebut terkait."}},
+			},
+		},
+		{
+			code: "g3-ag-l1", topicCode: "g3-angles-graphs", grade: 3, ageBand: "8-10",
+			templateCode: "g3_angle_types_mcq", skillCode: "geo-angle-types",
+			title:        mathengine.LocaleText{EN: "Acute, Right & Obtuse Angles", ID: "Sudut Lancip, Siku-siku & Tumpul"},
+			storyVideo:   mathengine.LocaleText{EN: "Submarine Periscope Turns", ID: "Putaran Periskop Kapal Selam"},
+			conceptVideo: mathengine.LocaleText{EN: "Comparing Angles to 90°", ID: "Membandingkan Sudut terhadap 90°"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "angle_type", text: mathengine.LocaleText{EN: "I can classify acute, right, and obtuse angles.", ID: "Saya bisa membedakan sudut lancip, siku-siku, dan tumpul."}},
+			},
+		},
+		{
+			code: "g4-wo-l1", topicCode: "g4-whole-ops", grade: 4, ageBand: "9-11",
+			templateCode: "g4_order_ops_basic", skillCode: "num-order-ops-g4",
+			title:        mathengine.LocaleText{EN: "Multiply Before Add & Subtract", ID: "Perkalian Sebelum Penjumlahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Sorting Prism Energy Crates", ID: "Menyortir Peti Energi Prisma"},
+			conceptVideo: mathengine.LocaleText{EN: "Why Order of Operations Matters", ID: "Mengapa Urutan Operasi Penting"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "ops_order_g4", text: mathengine.LocaleText{EN: "I always multiply before adding or subtracting.", ID: "Saya selalu mengerjakan perkalian sebelum penjumlahan."}},
+			},
+		},
+		{
+			code: "g4-fr-l1", topicCode: "g4-fractions", grade: 4, ageBand: "9-11",
+			templateCode: "g4_improper_to_mixed", skillCode: "frac-improper-to-mixed",
+			title:        mathengine.LocaleText{EN: "Converting Improper to Mixed Numbers", ID: "Mengubah Pecahan Biasa ke Campuran"},
+			storyVideo:   mathengine.LocaleText{EN: "Crystal Juice Jars of Crystalia", ID: "Stoples Jus Kristal Planet Kristalia"},
+			conceptVideo: mathengine.LocaleText{EN: "Using Remainder to Build Mixed Numbers", ID: "Memakai Sisa Pembagian untuk Pecahan Campuran"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "imp_mix", text: mathengine.LocaleText{EN: "I can convert improper fractions into mixed numbers.", ID: "Saya bisa mengubah pecahan biasa ke bilangan campuran."}},
+			},
+		},
+		{
+			code: "g4-ga-l1", topicCode: "g4-geometry-angles", grade: 4, ageBand: "9-11",
+			templateCode: "g4_straight_line_angle", skillCode: "geo-straight-line-angle",
+			title:        mathengine.LocaleText{EN: "Finding Angles on a Straight Line", ID: "Mencari Sudut pada Garis Lurus"},
+			storyVideo:   mathengine.LocaleText{EN: "Laser Mirrors in Amethyst Caves", ID: "Cermin Laser di Gua Ametis"},
+			conceptVideo: mathengine.LocaleText{EN: "Subtracting from 180°", ID: "Mengurangkan dari 180°"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "line_180", text: mathengine.LocaleText{EN: "I can find unknown angles on a straight line.", ID: "Saya bisa mencari sudut yang hilang pada garis lurus."}},
+			},
+		},
+		{
+			code: "g4-ga-l2", topicCode: "g4-geometry-angles", grade: 4, ageBand: "9-11",
+			templateCode: "g4_symmetry_lines_mcq", skillCode: "geo-line-symmetry",
+			title:        mathengine.LocaleText{EN: "Counting Lines of Symmetry", ID: "Menghitung Sumbu Simetri"},
+			storyVideo:   mathengine.LocaleText{EN: "Balancing Prism Bridges", ID: "Menyeimbangkan Jembatan Prisma"},
+			conceptVideo: mathengine.LocaleText{EN: "Folding Shapes to Check Symmetry", ID: "Melipat Bangun untuk Cek Simetri"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "sym_lines", text: mathengine.LocaleText{EN: "I can count lines of symmetry on common shapes.", ID: "Saya bisa menghitung sumbu simetri bangun datar."}},
+			},
+		},
+		{
+			code: "g5-wo-l1", topicCode: "g5-whole-ops", grade: 5, ageBand: "10-12",
+			templateCode: "g5_order_ops_brackets", skillCode: "num-order-ops-brackets",
+			title:        mathengine.LocaleText{EN: "BODMAS / Brackets First", ID: "Urutan Operasi dengan Kurung"},
+			storyVideo:   mathengine.LocaleText{EN: "Lumina Rail Control Equations", ID: "Rumus Kendali Kereta Orbit Lumina"},
+			conceptVideo: mathengine.LocaleText{EN: "Step-by-Step Bracket Evaluation", ID: "Langkah Evaluasi Tanda Kurung"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "bodmas_g5", text: mathengine.LocaleText{EN: "I solve brackets before multiplying, adding, or subtracting.", ID: "Saya mengerjakan tanda kurung lebih dulu."}},
+			},
+		},
+		{
+			code: "g5-fo-l1", topicCode: "g5-fractions-ops", grade: 5, ageBand: "10-12",
+			templateCode: "g5_mul_two_fractions", skillCode: "frac-mul-fractions",
+			title:        mathengine.LocaleText{EN: "Multiplying Two Fractions", ID: "Mengalikan Dua Pecahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Half of a Neon Solar Garden", ID: "Setengah dari Taman Surya Neon"},
+			conceptVideo: mathengine.LocaleText{EN: "Multiply Across & Simplify", ID: "Kalikan Lurus lalu Sederhanakan"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "mul_frac_g5", text: mathengine.LocaleText{EN: "I can multiply two fractions and simplify.", ID: "Saya bisa mengalikan dua pecahan dan menyederhanakannya."}},
+			},
+		},
+		{
+			code: "g5-aa-l1", topicCode: "g5-angles-average", grade: 5, ageBand: "10-12",
+			templateCode: "g5_angles_at_point", skillCode: "geo-angles-at-point",
+			title:        mathengine.LocaleText{EN: "360° Around a Point", ID: "Sudut 360° di Satu Titik"},
+			storyVideo:   mathengine.LocaleText{EN: "Star Junction Compass Hub", ID: "Kompas Persimpangan Bintang"},
+			conceptVideo: mathengine.LocaleText{EN: "Subtracting Known Angles from 360°", ID: "Mengurangkan Sudut Diketahui dari 360°"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "point_360", text: mathengine.LocaleText{EN: "I can find a missing angle around a point.", ID: "Saya bisa mencari sudut yang hilang di satu titik."}},
+			},
+		},
+		{
+			code: "g5-aa-l2", topicCode: "g5-angles-average", grade: 5, ageBand: "10-12",
+			templateCode: "g5_average_mean", skillCode: "data-average",
+			title:        mathengine.LocaleText{EN: "Finding the Average (Mean)", ID: "Menghitung Rata-rata (Mean)"},
+			storyVideo:   mathengine.LocaleText{EN: "Daily Power Scores in Lumina", ID: "Skor Energi Harian di Lumina"},
+			conceptVideo: mathengine.LocaleText{EN: "Total Sum Divided by Count", ID: "Jumlah Total Dibagi Banyak Data"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "avg_mean", text: mathengine.LocaleText{EN: "I can compute the mean of a list of numbers.", ID: "Saya bisa menghitung rata-rata dari sekumpulan data."}},
+			},
+		},
+		{
+			code: "g6-fpr-l1", topicCode: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13",
+			templateCode: "g6_fraction_divide", skillCode: "frac-divide",
+			title:        mathengine.LocaleText{EN: "Dividing Fractions by Fractions", ID: "Membagi Pecahan dengan Pecahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Solaris Energy Partitioning", ID: "Membagi Paket Energi Solaris"},
+			conceptVideo: mathengine.LocaleText{EN: "Keep, Flip & Multiply", ID: "Tetap, Balik, dan Kalikan"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "div_frac_g6", text: mathengine.LocaleText{EN: "I can divide one fraction by another accurately.", ID: "Saya bisa membagi pecahan dengan pecahan dengan tepat."}},
+			},
+		},
+		{
+			code: "g6-sm-l1", topicCode: "g6-speed-motion", grade: 6, ageBand: "11-13",
+			templateCode: "g6_speed_find_distance", skillCode: "rate-speed-distance",
+			title:        mathengine.LocaleText{EN: "The Distance-Speed-Time Triangle", ID: "Segitiga Jarak-Kecepatan-Waktu"},
+			storyVideo:   mathengine.LocaleText{EN: "Solar Shuttle Flight Plans", ID: "Rencana Terbang Pesawat Solaris"},
+			conceptVideo: mathengine.LocaleText{EN: "Distance = Speed × Time", ID: "Jarak = Kecepatan × Waktu"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "dst_dist", text: mathengine.LocaleText{EN: "I can find distance when speed and time are given.", ID: "Saya bisa menghitung jarak dari kecepatan dan waktu."}},
+			},
+		},
+		{
+			code: "g6-sm-l2", topicCode: "g6-speed-motion", grade: 6, ageBand: "11-13",
+			templateCode: "g6_speed_meeting_time", skillCode: "rate-speed-meeting",
+			title:        mathengine.LocaleText{EN: "Combined Speed & Meeting Time", ID: "Kecepatan Gabungan & Berpapasan"},
+			storyVideo:   mathengine.LocaleText{EN: "Two Rovers Meet at Dawn", ID: "Dua Rover Bertemu di Fajar"},
+			conceptVideo: mathengine.LocaleText{EN: "Adding Speeds Toward Each Other", ID: "Menjumlahkan Kecepatan Saling Mendekat"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "dst_meet", text: mathengine.LocaleText{EN: "I can solve meeting-time problems using combined speed.", ID: "Saya bisa menghitung waktu berpapasan dua benda."}},
+			},
+		},
+		{
+			code: "g6-dp-l1", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_pie_chart_read", skillCode: "data-pie-chart",
+			title:        mathengine.LocaleText{EN: "Interpreting Percentage Pie Charts", ID: "Membaca Diagram Lingkaran Persen"},
+			storyVideo:   mathengine.LocaleText{EN: "Solaris Citizen Poll Results", ID: "Hasil Survei Warga Solaris"},
+			conceptVideo: mathengine.LocaleText{EN: "Converting Slice Percentages to Counts", ID: "Mengubah Persen Juring ke Jumlah"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "pie_read", text: mathengine.LocaleText{EN: "I can find exact counts from pie chart percentages.", ID: "Saya bisa mencari jumlah data dari persen diagram lingkaran."}},
 			},
 		},
 	}

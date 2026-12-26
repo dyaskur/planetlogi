@@ -32,6 +32,26 @@ func Grade(problem GeneratedProblem, submitted map[string]string) GradeResult {
 		}
 	}
 
+	if problem.GradingStrategy == "reduced_fraction" {
+		want, okWant := fractionFields(expected)
+		got, okGot := fractionFields(submitted)
+		isReduced := false
+		if okGot {
+			num, okNum := new(big.Int).SetString(strings.TrimSpace(submitted["numerator"]), 10)
+			den, okDen := new(big.Int).SetString(strings.TrimSpace(submitted["denominator"]), 10)
+			if okNum && okDen && den.Sign() > 0 {
+				absNum := new(big.Int).Abs(num)
+				g := new(big.Int).GCD(nil, nil, absNum, den)
+				isReduced = g.Cmp(big.NewInt(1)) == 0
+			}
+		}
+		return GradeResult{
+			IsCorrect:      okWant && okGot && want.Cmp(got) == 0 && isReduced,
+			CorrectAnswers: expected,
+			WorkedSolution: problem.Solution,
+		}
+	}
+
 	if problem.OrderIndep && len(expected) > 1 {
 		expVals := make([]string, 0, len(expected))
 		subVals := make([]string, 0, len(expected))

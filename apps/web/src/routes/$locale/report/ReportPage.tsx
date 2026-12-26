@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
+import type { SkillView } from "@planetlogi/api-client";
 import { GalaxyCard, ProficiencyPill, StarRating } from "@planetlogi/ui";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
@@ -25,6 +26,23 @@ export function ReportPage({ locale }: { locale: Locale }) {
 
   const prof = profQuery.data;
   const hs = hsQuery.data;
+  const profSkills = prof?.skills;
+
+  const groupedProf = useMemo(() => {
+    const map = new Map<string, { code: string; name: string; mastered: number; skills: SkillView[] }>();
+    for (const sk of profSkills ?? []) {
+      const code = sk.topicCode || "general";
+      const name = sk.topicName || t("training:generalTopic");
+      let entry = map.get(code);
+      if (!entry) {
+        entry = { code, name, mastered: 0, skills: [] };
+        map.set(code, entry);
+      }
+      entry.skills.push(sk);
+      if (sk.proficiencyTier === "MASTERY") entry.mastered += 1;
+    }
+    return Array.from(map.values());
+  }, [profSkills, t]);
 
   return (
     <div className="space-y-6">
@@ -113,28 +131,43 @@ export function ReportPage({ locale }: { locale: Locale }) {
             </GalaxyCard>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {prof.skills.map((sk) => (
-              <GalaxyCard key={sk.code} className="flex items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-white">{sk.name}</p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                    <ProficiencyPill
-                      tier={sk.proficiencyTier}
-                      label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
-                      pct={sk.proficiencyPct}
-                    />
-                    <span>{t("common:common.grade", { grade: sk.grade })}</span>
-                  </div>
+          <div className="space-y-5">
+            {groupedProf.map((group) => (
+              <div key={group.code} className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-400/20 pb-1.5">
+                  <h2 className="text-base font-extrabold text-cyan-300">{group.name}</h2>
+                  <span className="text-xs font-bold text-slate-300 planetlogi-tabular">
+                    {t("training:reports.topicMastered", {
+                      mastered: group.mastered,
+                      total: group.skills.length,
+                    })}
+                  </span>
                 </div>
-                <Link
-                  to="/$locale/training"
-                  params={{ locale }}
-                  className="rounded-xl bg-[#6366F1] px-3 py-2 text-xs font-bold text-white hover:bg-[#5558E6]"
-                >
-                  {t("training:reports.practiceNow")}
-                </Link>
-              </GalaxyCard>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {group.skills.map((sk) => (
+                    <GalaxyCard key={sk.code} className="flex items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-white">{sk.name}</p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                          <ProficiencyPill
+                            tier={sk.proficiencyTier}
+                            label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
+                            pct={sk.proficiencyPct}
+                          />
+                          <span>{t("common:common.grade", { grade: sk.grade })}</span>
+                        </div>
+                      </div>
+                      <Link
+                        to="/$locale/training"
+                        params={{ locale }}
+                        className="min-h-10 shrink-0 rounded-xl bg-[#6366F1] px-3 py-2 text-xs font-bold text-white hover:bg-[#5558E6]"
+                      >
+                        {t("training:reports.practiceNow")}
+                      </Link>
+                    </GalaxyCard>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </>

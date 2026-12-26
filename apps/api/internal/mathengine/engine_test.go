@@ -13,52 +13,76 @@ import (
 
 func TestAllProceduralTemplatesDeterministicBilingual(t *testing.T) {
 	reg := Registry()
-	if len(reg) < 60 {
-		t.Fatalf("expected at least 60 procedural templates across G1-G6, got %d", len(reg))
+	if len(reg) < 180 {
+		t.Fatalf("expected at least 180 procedural templates across G1-G6, got %d", len(reg))
 	}
 
 	gradeCounts := map[int]int{}
+	seenCodes := map[string]bool{}
 	for _, meta := range reg {
+		if seenCodes[meta.Code] {
+			t.Fatalf("duplicate template code %s", meta.Code)
+		}
+		seenCodes[meta.Code] = true
+		if meta.TopicCode == "" || meta.TopicName.EN == "" || meta.TopicName.ID == "" {
+			t.Fatalf("template %s missing topic metadata", meta.Code)
+		}
+		if len(meta.Curricula) == 0 {
+			t.Fatalf("template %s missing curricula metadata", meta.Code)
+		}
 		gradeCounts[meta.Grade]++
 		for _, locale := range []string{"en", "id"} {
-			p1, ok1 := GenerateByCode(meta.Code, 42, locale)
-			p2, ok2 := GenerateByCode(meta.Code, 42, locale)
-			if !ok1 || !ok2 {
-				t.Fatalf("failed to generate template %s", meta.Code)
-			}
-			if p1.Question.SkillCode != meta.SkillCode || p1.Question.SkillName == "" {
-				t.Fatalf("template %s (%s) has inconsistent skill metadata", meta.Code, locale)
-			}
-			if p1.Question.Stem == "" || p1.Question.TTSText == "" {
-				t.Fatalf("empty stem or ttsText for %s (%s)", meta.Code, locale)
-			}
-			if p1.Question.Stem != p2.Question.Stem {
-				t.Fatalf("non-deterministic stem for %s", meta.Code)
-			}
-			if len(p1.Solution.CorrectAnswers) == 0 || len(p1.Solution.Steps) == 0 {
-				t.Fatalf("missing answer or worked solution for %s", meta.Code)
-			}
+			for seed := int64(1); seed <= 15; seed++ {
+				p1, ok1 := GenerateByCode(meta.Code, seed, locale)
+				p2, ok2 := GenerateByCode(meta.Code, seed, locale)
+				if !ok1 || !ok2 {
+					t.Fatalf("failed to generate template %s", meta.Code)
+				}
+				if p1.Question.SkillCode != meta.SkillCode || p1.Question.SkillName == "" {
+					t.Fatalf("template %s (%s) has inconsistent skill metadata", meta.Code, locale)
+				}
+				if p1.Question.Stem == "" || p1.Question.TTSText == "" {
+					t.Fatalf("empty stem or ttsText for %s (%s)", meta.Code, locale)
+				}
+				if p1.Question.Stem != p2.Question.Stem {
+					t.Fatalf("non-deterministic stem for %s", meta.Code)
+				}
+				if len(p1.Solution.CorrectAnswers) == 0 || len(p1.Solution.Steps) == 0 {
+					t.Fatalf("missing answer or worked solution for %s", meta.Code)
+				}
+				if len(p1.Question.Options) > 0 {
+					seenLabels := make(map[string]bool, len(p1.Question.Options))
+					for _, opt := range p1.Question.Options {
+						if seenLabels[opt.Label] {
+							t.Fatalf("template %s (%s seed=%d) has duplicate MCQ label %q", meta.Code, locale, seed, opt.Label)
+						}
+						seenLabels[opt.Label] = true
+					}
+				}
 
-			// Verify serialized RenderedQuestion NEVER leaks CorrectAnswers
-			rawJSON, err := json.Marshal(p1.Question)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(string(rawJSON), "correctAnswers") {
-				t.Fatalf("RenderedQuestion leaked correctAnswers JSON field!")
-			}
+				// Verify serialized RenderedQuestion NEVER leaks CorrectAnswers
+				if seed == 1 {
+					rawJSON, err := json.Marshal(p1.Question)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if strings.Contains(string(rawJSON), "correctAnswers") {
+						t.Fatalf("RenderedQuestion leaked correctAnswers JSON field!")
+					}
+				}
 
-			// Submitting exact expected answers MUST grade correct
-			res := Grade(p1, p1.Solution.CorrectAnswers)
-			if !res.IsCorrect {
-				t.Fatalf("expected correct grading for %s (%s) with %v", meta.Code, locale, p1.Solution.CorrectAnswers)
+				// Submitting exact expected answers MUST grade correct
+				res := Grade(p1, p1.Solution.CorrectAnswers)
+				if !res.IsCorrect {
+					t.Fatalf("expected correct grading for %s (%s seed=%d) with %v", meta.Code, locale, seed, p1.Solution.CorrectAnswers)
+				}
 			}
 		}
 	}
 
 	for g := 1; g <= 6; g++ {
-		if gradeCounts[g] < 10 {
-			t.Fatalf("expected at least 10 templates for Grade %d, got %d", g, gradeCounts[g])
+		if gradeCounts[g] < 30 {
+			t.Fatalf("expected at least 30 templates for Grade %d, got %d", g, gradeCounts[g])
 		}
 	}
 }
@@ -218,6 +242,28 @@ func TestContentPacksBilingualSchemaValidation(t *testing.T) {
 		if q.Stem.EN == "" || q.Stem.ID == "" || q.SolutionText.EN == "" || q.SolutionText.ID == "" || q.Answer == "" {
 			t.Fatalf("curated question %s incomplete bilingual fields", q.Code)
 		}
+	}
+}
+
+func TestSimplifyFractionRequiresReducedAnswer(t *testing.T) {
+	prob, ok := GenerateByCode("g3_simplify_fraction", 1, "en")
+	if !ok {
+		t.Fatal("missing g3_simplify_fraction template")
+	}
+	num, err1 := strconv.Atoi(prob.Solution.CorrectAnswers["numerator"])
+	den, err2 := strconv.Atoi(prob.Solution.CorrectAnswers["denominator"])
+	if err1 != nil || err2 != nil {
+		t.Fatalf("unexpected fraction answer: %+v", prob.Solution.CorrectAnswers)
+	}
+	unreduced := map[string]string{
+		"numerator":   strconv.Itoa(num * 2),
+		"denominator": strconv.Itoa(den * 2),
+	}
+	if Grade(prob, unreduced).IsCorrect {
+		t.Fatalf("expected unreduced fraction %v to be rejected for %s", unreduced, prob.Question.Stem)
+	}
+	if !Grade(prob, prob.Solution.CorrectAnswers).IsCorrect {
+		t.Fatalf("expected reduced fraction %v to be accepted for %s", prob.Solution.CorrectAnswers, prob.Question.Stem)
 	}
 }
 

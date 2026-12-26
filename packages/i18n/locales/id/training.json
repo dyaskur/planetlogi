@@ -14,6 +14,12 @@
   "ageBand": "Usia {{band}}",
   "sessionProgress": "Soal {{current}} dari {{total}} — Selesaikan 10 soal untuk membuka hadiah!",
   "backToSkills": "Kembali ke Daftar Materi",
+  "allTopics": "Semua Topik",
+  "totalSkills": "Total {{count}} materi",
+  "topicMastery": "{{mastered}}/{{total}} dikuasai",
+  "topicStars": "{{earned}}/{{total}} bintang",
+  "generalTopic": "Materi Matematika Inti",
+  "emptySkills": "Belum ada materi untuk filter ini.",
   "reports": {
     "title": "Laporan Kemajuan",
     "tabProficiency": "Laporan Kemahiran",
@@ -25,7 +31,8 @@
     "tier4To5": "1 Bintang (4–5 / 10)",
     "tier1To3": "Perlu Latihan (1–3 / 10)",
     "unplayed": "Belum Dikerjakan",
-    "practiceNow": "Latih Sekarang"
+    "practiceNow": "Latih Sekarang",
+    "topicMastered": "{{mastered}} / {{total}} materi dikuasai"
   },
   "expLevel": {
     "title": "XP Pilot & Pangkat Kosmik",

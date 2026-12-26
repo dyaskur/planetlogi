@@ -153,6 +153,8 @@ export interface SkillView {
   code: string;
   name: string;
   grade: number;
+  topicCode?: string;
+  topicName?: string;
   curricula: string[];
   category: string;
   difficulty: number;

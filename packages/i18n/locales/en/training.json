@@ -14,6 +14,12 @@
   "ageBand": "Ages {{band}}",
   "sessionProgress": "Question {{current}} of {{total}} — Complete 10 questions to unlock rewards!",
   "backToSkills": "Back to Skill List",
+  "allTopics": "All Topics",
+  "totalSkills": "Total {{count}} skills",
+  "topicMastery": "{{mastered}}/{{total}} mastered",
+  "topicStars": "{{earned}}/{{total}} stars",
+  "generalTopic": "Core Math Skills",
+  "emptySkills": "No skills match this filter yet.",
   "reports": {
     "title": "Progress Reports",
     "tabProficiency": "Proficiency Report",
@@ -25,7 +31,8 @@
     "tier4To5": "1 Star (4–5 / 10)",
     "tier1To3": "Needs Practice (1–3 / 10)",
     "unplayed": "Not Practiced Yet",
-    "practiceNow": "Practice Now"
+    "practiceNow": "Practice Now",
+    "topicMastered": "{{mastered}} / {{total}} skills mastered"
   },
   "expLevel": {
     "title": "Pilot XP & Cosmic Ranks",

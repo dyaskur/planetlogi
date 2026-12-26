@@ -1,101 +1,3499 @@
 {
-  "version": "1.0.0",
   "curricula": [
     {
       "code": "KURIKULUM_MERDEKA",
-      "translations": { "en": "Kurikulum Merdeka (Indonesia)", "id": "Kurikulum Merdeka (SD)" },
-      "description": { "en": "Aligned with Indonesian national elementary math Fase A, B, and C.", "id": "Selaras dengan standar matematika SD nasional Fase A, B, dan C." }
+      "description": {
+        "en": "Aligned with Indonesian national elementary math Fase A, B, and C.",
+        "id": "Selaras dengan standar matematika SD nasional Fase A, B, dan C."
+      },
+      "translations": {
+        "en": "Kurikulum Merdeka (Indonesia)",
+        "id": "Kurikulum Merdeka (SD)"
+      }
     },
     {
       "code": "SINGAPORE_MOE",
-      "translations": { "en": "Singapore Math MOE", "id": "Matematika Singapura (MOE)" },
-      "description": { "en": "Mastery-focused Concrete-Pictorial-Abstract & Bar Model syllabus.", "id": "Silabus penguasaan CPA & Model Batang untuk Kelas 1–6." }
+      "description": {
+        "en": "Mastery-focused Concrete-Pictorial-Abstract \u0026 Bar Model syllabus.",
+        "id": "Silabus penguasaan CPA \u0026 Model Batang untuk Kelas 1–6."
+      },
+      "translations": {
+        "en": "Singapore Math MOE",
+        "id": "Matematika Singapura (MOE)"
+      }
     },
     {
       "code": "CAMBRIDGE_0096",
-      "translations": { "en": "Cambridge Primary 0096", "id": "Cambridge Primary 0096" },
-      "description": { "en": "International Cambridge Primary Mathematics Stages 1–6.", "id": "Matematika internasional Cambridge Primary Stage 1–6." }
+      "description": {
+        "en": "International Cambridge Primary Mathematics Stages 1–6.",
+        "id": "Matematika internasional Cambridge Primary Stage 1–6."
+      },
+      "translations": {
+        "en": "Cambridge Primary 0096",
+        "id": "Cambridge Primary 0096"
+      }
     },
     {
       "code": "CHALLENGING_MATHS",
-      "translations": { "en": "Challenging Maths", "id": "Matematika Tantangan" },
-      "description": { "en": "Non-routine enrichment and Olympiad-foundation problems.", "id": "Soal pengayaan non-rutin dan dasar olimpiade." }
+      "description": {
+        "en": "Non-routine enrichment and Olympiad-foundation problems.",
+        "id": "Soal pengayaan non-rutin dan dasar olimpiade."
+      },
+      "translations": {
+        "en": "Challenging Maths",
+        "id": "Matematika Tantangan"
+      }
     },
     {
       "code": "HOTS_WHEEL",
-      "translations": { "en": "HOTS Constellation", "id": "HOTS (Strategi Pemecahan Masalah)" },
-      "description": { "en": "4-Quadrant / 9-Heuristic problem-solving wheel across 3 age bands.", "id": "Roda 4 Kuadran / 9 Strategi Heuristik untuk 3 rentang usia." }
+      "description": {
+        "en": "4-Quadrant / 9-Heuristic problem-solving wheel across 3 age bands.",
+        "id": "Roda 4 Kuadran / 9 Strategi Heuristik untuk 3 rentang usia."
+      },
+      "translations": {
+        "en": "HOTS Constellation",
+        "id": "HOTS (Strategi Pemecahan Masalah)"
+      }
     },
     {
       "code": "EXPLORER_SERIES",
-      "translations": { "en": "Real-World Explorer Series", "id": "Seri Eksplorasi Dunia Nyata" },
-      "description": { "en": "Authentic competition-style real-world math missions (Junior & Senior).", "id": "Misi matematika dunia nyata bergaya kompetisi (Junior & Senior)." }
+      "description": {
+        "en": "Authentic competition-style real-world math missions (Junior \u0026 Senior).",
+        "id": "Misi matematika dunia nyata bergaya kompetisi (Junior \u0026 Senior)."
+      },
+      "translations": {
+        "en": "Real-World Explorer Series",
+        "id": "Seri Eksplorasi Dunia Nyata"
+      }
     }
   ],
   "hotsQuadrants": [
     {
       "code": "REPRESENTATION",
-      "translations": { "en": "Using a Representation", "id": "Menggunakan Representasi" },
       "heuristics": [
-        { "code": "DRAW_DIAGRAMS", "translations": { "en": "Draw Diagrams", "id": "Menggambar Diagram" } },
-        { "code": "DRAW_MODELS", "translations": { "en": "Draw Models", "id": "Menggambar Model Batang" } },
-        { "code": "MAKE_A_LIST", "translations": { "en": "Make a List", "id": "Membuat Daftar Teratur" } }
-      ]
+        {
+          "code": "DRAW_DIAGRAMS",
+          "translations": {
+            "en": "Draw Diagrams",
+            "id": "Menggambar Diagram"
+          }
+        },
+        {
+          "code": "DRAW_MODELS",
+          "translations": {
+            "en": "Draw Models",
+            "id": "Menggambar Model Batang"
+          }
+        },
+        {
+          "code": "MAKE_A_LIST",
+          "translations": {
+            "en": "Make a List",
+            "id": "Membuat Daftar Teratur"
+          }
+        }
+      ],
+      "translations": {
+        "en": "Using a Representation",
+        "id": "Menggunakan Representasi"
+      }
     },
     {
       "code": "PROCESS",
-      "translations": { "en": "Walking Through the Process", "id": "Menelusuri Proses" },
       "heuristics": [
-        { "code": "ACT_IT_OUT", "translations": { "en": "Act It Out", "id": "Memperagakan Langkah" } },
-        { "code": "WORK_BACKWARDS", "translations": { "en": "Work Backwards", "id": "Bekerja Mundur" } }
-      ]
+        {
+          "code": "ACT_IT_OUT",
+          "translations": {
+            "en": "Act It Out",
+            "id": "Memperagakan Langkah"
+          }
+        },
+        {
+          "code": "WORK_BACKWARDS",
+          "translations": {
+            "en": "Work Backwards",
+            "id": "Bekerja Mundur"
+          }
+        }
+      ],
+      "translations": {
+        "en": "Walking Through the Process",
+        "id": "Menelusuri Proses"
+      }
     },
     {
       "code": "GUESSING",
-      "translations": { "en": "Making a Guess", "id": "Membuat Perkiraan" },
       "heuristics": [
-        { "code": "GUESS_AND_CHECK", "translations": { "en": "Guess & Check", "id": "Tebak & Periksa" } },
-        { "code": "LOOK_FOR_PATTERNS", "translations": { "en": "Look for Patterns", "id": "Mencari Pola" } }
-      ]
+        {
+          "code": "GUESS_AND_CHECK",
+          "translations": {
+            "en": "Guess \u0026 Check",
+            "id": "Tebak \u0026 Periksa"
+          }
+        },
+        {
+          "code": "LOOK_FOR_PATTERNS",
+          "translations": {
+            "en": "Look for Patterns",
+            "id": "Mencari Pola"
+          }
+        }
+      ],
+      "translations": {
+        "en": "Making a Guess",
+        "id": "Membuat Perkiraan"
+      }
     },
     {
       "code": "CHANGING_PROBLEM",
-      "translations": { "en": "Changing the Problem", "id": "Mengubah Masalah" },
       "heuristics": [
-        { "code": "MAKE_SUPPOSITION", "translations": { "en": "Make Supposition", "id": "Membuat Pengandaian" } },
-        { "code": "SIMPLIFY_PROBLEM", "translations": { "en": "Simplify the Problem", "id": "Menyederhanakan Masalah" } }
-      ]
+        {
+          "code": "MAKE_SUPPOSITION",
+          "translations": {
+            "en": "Make Supposition",
+            "id": "Membuat Pengandaian"
+          }
+        },
+        {
+          "code": "SIMPLIFY_PROBLEM",
+          "translations": {
+            "en": "Simplify the Problem",
+            "id": "Menyederhanakan Masalah"
+          }
+        }
+      ],
+      "translations": {
+        "en": "Changing the Problem",
+        "id": "Mengubah Masalah"
+      }
     }
   ],
   "skills": [
-    { "code": "num-add-within-20", "grade": 1, "curricula": ["SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"], "category": "CORE", "difficulty": 1, "nationalAvgPct": 82, "templateCode": "g1_add_within_20", "translations": { "en": "Addition within 20", "id": "Penjumlahan sampai 20" } },
-    { "code": "num-sub-within-20", "grade": 1, "curricula": ["KURIKULUM_MERDEKA", "SINGAPORE_MOE"], "category": "CORE", "difficulty": 1, "nationalAvgPct": 78, "templateCode": "g1_sub_within_20", "translations": { "en": "Subtraction within 20", "id": "Pengurangan sampai 20" } },
-    { "code": "num-place-value-100", "grade": 1, "curricula": ["SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"], "category": "CORE", "difficulty": 2, "nationalAvgPct": 74, "templateCode": "g1_place_value_tens_ones", "translations": { "en": "Place Value (Tens & Ones)", "id": "Nilai Tempat (Puluhan & Satuan)" } },
-    { "code": "hots-look-for-patterns-g1", "grade": 1, "curricula": ["HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"], "category": "HOTS", "heuristicCode": "LOOK_FOR_PATTERNS", "ageBand": "6-9", "difficulty": 2, "nationalAvgPct": 68, "templateCode": "g1_pattern_hots", "translations": { "en": "Star Number Patterns", "id": "Pola Bilangan Bintang" } },
-
-    { "code": "num-add-1000", "grade": 2, "curricula": ["KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"], "category": "CORE", "difficulty": 2, "nationalAvgPct": 76, "templateCode": "g2_add_within_1000", "translations": { "en": "Addition within 1,000", "id": "Penjumlahan sampai 1.000" } },
-    { "code": "num-mul-2-3-4-5-10", "grade": 2, "curricula": ["SINGAPORE_MOE", "KURIKULUM_MERDEKA"], "category": "CORE", "difficulty": 2, "nationalAvgPct": 79, "templateCode": "g2_mul_tables_2_5_10", "translations": { "en": "Multiplication Tables (2–5, 10)", "id": "Perkalian 2–5 & 10" } },
-    { "code": "wp-bar-model-compare", "grade": 2, "curricula": ["HOTS_WHEEL", "SINGAPORE_MOE", "EXPLORER_SERIES"], "category": "WORD_PROBLEM", "heuristicCode": "DRAW_MODELS", "ageBand": "6-9", "difficulty": 3, "nationalAvgPct": 66, "templateCode": "g2_bar_model_compare", "translations": { "en": "Comparison Bar Models", "id": "Model Batang Perbandingan" } },
-    { "code": "frac-intro-compare", "grade": 2, "curricula": ["CAMBRIDGE_0096", "SINGAPORE_MOE"], "category": "CORE", "difficulty": 2, "nationalAvgPct": 71, "templateCode": "g2_unit_fraction_mcq", "translations": { "en": "Comparing Unit Fractions", "id": "Membandingkan Pecahan Satuan" } },
-
-    { "code": "num-mul-6-7-8-9", "grade": 3, "curricula": ["SINGAPORE_MOE", "KURIKULUM_MERDEKA"], "category": "CORE", "difficulty": 2, "nationalAvgPct": 75, "templateCode": "g3_mul_6_to_9", "translations": { "en": "Multiplication Tables (6–9)", "id": "Perkalian 6–9" } },
-    { "code": "num-div-remainder", "grade": 3, "curricula": ["KURIKULUM_MERDEKA", "SINGAPORE_MOE", "EXPLORER_SERIES"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 64, "templateCode": "g3_div_with_remainder", "translations": { "en": "Division with Remainders", "id": "Pembagian dengan Sisa" } },
-    { "code": "geo-area-perimeter-rect", "grade": 3, "curricula": ["SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 69, "templateCode": "g3_area_perimeter_rect", "translations": { "en": "Area & Perimeter of Rectangles", "id": "Luas & Keliling Persegi Panjang" } },
-    { "code": "frac-add-like", "grade": 3, "curricula": ["CAMBRIDGE_0096", "SINGAPORE_MOE"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 72, "templateCode": "g3_equiv_fraction", "translations": { "en": "Adding Related Fractions", "id": "Penjumlahan Pecahan" } },
-
-    { "code": "num-factors-multiples", "grade": 4, "curricula": ["KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 67, "templateCode": "g4_lcm_gcf", "translations": { "en": "Factors & Multiples (LCM/GCF)", "id": "Faktor & Kelipatan (KPK/FPB)" } },
-    { "code": "dec-add-sub", "grade": 4, "curricula": ["SINGAPORE_MOE", "KURIKULUM_MERDEKA"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 74, "templateCode": "g4_decimal_add_sub", "translations": { "en": "Adding Decimals", "id": "Penjumlahan Desimal" } },
-    { "code": "frac-of-set", "grade": 4, "curricula": ["SINGAPORE_MOE", "EXPLORER_SERIES"], "category": "WORD_PROBLEM", "difficulty": 3, "nationalAvgPct": 65, "templateCode": "g4_fraction_of_set", "translations": { "en": "Fraction of a Set", "id": "Pecahan dari Sekumpulan Benda" } },
-    { "code": "hots-work-backwards", "grade": 4, "curricula": ["HOTS_WHEEL", "CHALLENGING_MATHS"], "category": "HOTS", "heuristicCode": "WORK_BACKWARDS", "ageBand": "8-11", "difficulty": 4, "nationalAvgPct": 58, "templateCode": "g4_work_backwards_hots", "translations": { "en": "Working Backwards Strategy", "id": "Strategi Bekerja Mundur" } },
-
-    { "code": "pct-discount", "grade": 5, "curricula": ["SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"], "category": "WORD_PROBLEM", "difficulty": 3, "nationalAvgPct": 69, "templateCode": "g5_percentage_discount", "translations": { "en": "Percentage & Discounts", "id": "Persentase & Diskon" } },
-    { "code": "ratio-two-quantities", "grade": 5, "curricula": ["SINGAPORE_MOE", "HOTS_WHEEL", "CHALLENGING_MATHS"], "category": "WORD_PROBLEM", "heuristicCode": "DRAW_MODELS", "ageBand": "8-11", "difficulty": 4, "nationalAvgPct": 61, "templateCode": "g5_ratio_word_problem", "translations": { "en": "Ratio Bar-Model Problems", "id": "Soal Rasio Model Batang" } },
-    { "code": "geo-volume-cuboid", "grade": 5, "curricula": ["KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 73, "templateCode": "g5_volume_cuboid", "translations": { "en": "Volume of Cuboids", "id": "Volume Balok" } },
-    { "code": "data-average", "grade": 5, "curricula": ["CAMBRIDGE_0096", "SINGAPORE_MOE"], "category": "CORE", "difficulty": 3, "nationalAvgPct": 76, "templateCode": "g5_average_mean", "translations": { "en": "Average (Mean)", "id": "Rata-rata (Mean)" } },
-
-    { "code": "alg-linear-eq", "grade": 6, "curricula": ["SINGAPORE_MOE", "CAMBRIDGE_0096"], "category": "CORE", "difficulty": 4, "nationalAvgPct": 64, "templateCode": "g6_algebra_linear", "translations": { "en": "Simple Linear Algebra", "id": "Aljabar Linear Dasar" } },
-    { "code": "rate-speed-dst", "grade": 6, "curricula": ["SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"], "category": "WORD_PROBLEM", "difficulty": 4, "nationalAvgPct": 60, "templateCode": "g6_speed_distance_time", "translations": { "en": "Speed, Distance & Time", "id": "Kecepatan, Jarak & Waktu" } },
-    { "code": "geo-circles", "grade": 6, "curricula": ["KURIKULUM_MERDEKA", "SINGAPORE_MOE"], "category": "CORE", "difficulty": 4, "nationalAvgPct": 63, "templateCode": "g6_circle_circumference", "translations": { "en": "Circumference of Circles", "id": "Keliling Lingkaran" } },
-    { "code": "hots-make-supposition", "grade": 6, "curricula": ["HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"], "category": "CHALLENGING", "heuristicCode": "MAKE_SUPPOSITION", "ageBand": "10-13", "difficulty": 5, "nationalAvgPct": 52, "templateCode": "g6_supposition_hots", "translations": { "en": "Supposition Method", "id": "Metode Pengandaian" } }
-  ]
+    {
+      "code": "num-concept-zero",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_count_to_zero",
+      "translations": {
+        "en": "Understand Zero",
+        "id": "Mengenal Bilangan Nol"
+      }
+    },
+    {
+      "code": "num-count-objects-10",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_count_objects_10",
+      "translations": {
+        "en": "Count Objects up to 10",
+        "id": "Menghitung Benda sampai 10"
+      }
+    },
+    {
+      "code": "num-one-more-less",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_one_more_less",
+      "translations": {
+        "en": "1 More and 1 Less",
+        "id": "1 Lebihnya dan 1 Kurangnya"
+      }
+    },
+    {
+      "code": "num-ordinal-position",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_ordinal_position",
+      "translations": {
+        "en": "Counting Positions",
+        "id": "Urutan Posisi"
+      }
+    },
+    {
+      "code": "num-words-10",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_number_words_10",
+      "translations": {
+        "en": "Numbers to 10 in Words",
+        "id": "Bilangan sampai 10 dalam Huruf"
+      }
+    },
+    {
+      "code": "num-before-after-20",
+      "grade": 1,
+      "topicCode": "g1-numbers-20-100",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_before_after_20",
+      "translations": {
+        "en": "Number Just Before \u0026 After",
+        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
+      }
+    },
+    {
+      "code": "num-order-within-20",
+      "grade": 1,
+      "topicCode": "g1-numbers-20-100",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_order_numbers_20",
+      "translations": {
+        "en": "Greatest \u0026 Smallest within 20",
+        "id": "Bilangan Terbesar \u0026 Terkecil sampai 20"
+      }
+    },
+    {
+      "code": "num-place-value-100",
+      "grade": 1,
+      "topicCode": "g1-numbers-20-100",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_place_value_tens_ones",
+      "translations": {
+        "en": "Place Value (Tens \u0026 Ones)",
+        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+      }
+    },
+    {
+      "code": "num-add-three-1digit",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_add_three_numbers",
+      "translations": {
+        "en": "Adding 3 Numbers",
+        "id": "Menjumlahkan 3 Bilangan"
+      }
+    },
+    {
+      "code": "num-add-within-100",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_add_within_100_no_regroup",
+      "translations": {
+        "en": "Addition within 100",
+        "id": "Penjumlahan sampai 100"
+      }
+    },
+    {
+      "code": "num-add-within-20",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_add_within_20",
+      "translations": {
+        "en": "Addition within 20",
+        "id": "Penjumlahan sampai 20"
+      }
+    },
+    {
+      "code": "num-make-10-strategy",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_make_10_add",
+      "translations": {
+        "en": "Making 10 to Add",
+        "id": "Strategi Membuat 10"
+      }
+    },
+    {
+      "code": "num-sub-within-100",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_sub_within_100_no_regroup",
+      "translations": {
+        "en": "Subtraction within 100",
+        "id": "Pengurangan sampai 100"
+      }
+    },
+    {
+      "code": "num-sub-within-20",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_sub_within_20",
+      "translations": {
+        "en": "Subtraction within 20",
+        "id": "Pengurangan sampai 20"
+      }
+    },
+    {
+      "code": "wp-missing-addend-20",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g1_missing_addend_20",
+      "translations": {
+        "en": "Missing Addend within 20",
+        "id": "Bilangan yang Hilang (Penjumlahan)"
+      }
+    },
+    {
+      "code": "geo-2d-shapes-identify",
+      "grade": 1,
+      "topicCode": "g1-shapes-patterns",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g1_shapes_identify",
+      "translations": {
+        "en": "Identify 2D Shapes",
+        "id": "Mengenal Bangun Datar"
+      }
+    },
+    {
+      "code": "geo-2d-sides-corners",
+      "grade": 1,
+      "topicCode": "g1-shapes-patterns",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_shapes_sides_corners",
+      "translations": {
+        "en": "Sides of 2D Shapes",
+        "id": "Jumlah Sisi Bangun Datar"
+      }
+    },
+    {
+      "code": "hots-draw-diagram-g1",
+      "grade": 1,
+      "topicCode": "g1-shapes-patterns",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "DRAW_DIAGRAMS",
+      "ageBand": "6-9",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g1_hots_draw_diagram",
+      "translations": {
+        "en": "Line Queue Position (Draw Diagram)",
+        "id": "Posisi Antrean (Menggambar Diagram)"
+      }
+    },
+    {
+      "code": "hots-look-for-patterns-g1",
+      "grade": 1,
+      "topicCode": "g1-shapes-patterns",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS",
+        "EXPLORER_SERIES"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "LOOK_FOR_PATTERNS",
+      "ageBand": "6-9",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_pattern_hots",
+      "translations": {
+        "en": "Number Patterns",
+        "id": "Pola Bilangan"
+      }
+    },
+    {
+      "code": "measure-clock-oclock-half",
+      "grade": 1,
+      "topicCode": "g1-measurement-time-money",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_clock_oclock_half",
+      "translations": {
+        "en": "Telling Time (O'Clock \u0026 Half Past)",
+        "id": "Membaca Jam (Tepat \u0026 Setengah)"
+      }
+    },
+    {
+      "code": "measure-length-compare",
+      "grade": 1,
+      "topicCode": "g1-measurement-time-money",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_length_units",
+      "translations": {
+        "en": "Measure Length in Units",
+        "id": "Mengukur Panjang dengan Satuan"
+      }
+    },
+    {
+      "code": "measure-money-coins",
+      "grade": 1,
+      "topicCode": "g1-measurement-time-money",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_money_coins_total",
+      "translations": {
+        "en": "Counting Coins Total",
+        "id": "Menghitung Total Koin"
+      }
+    },
+    {
+      "code": "data-pictograph-read",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_pictograph_read",
+      "translations": {
+        "en": "Read Picture Graphs",
+        "id": "Membaca Grafik Gambar"
+      }
+    },
+    {
+      "code": "hots-act-it-out-g1",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "HOTS_WHEEL",
+        "EXPLORER_SERIES"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "ACT_IT_OUT",
+      "ageBand": "6-9",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g1_hots_act_it_out",
+      "translations": {
+        "en": "Trading Tokens (Act It Out)",
+        "id": "Menukar Token (Memperagakan Langkah)"
+      }
+    },
+    {
+      "code": "num-equal-groups",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g1_equal_groups_mul",
+      "translations": {
+        "en": "Equal Groups \u0026 Repeated Addition",
+        "id": "Kelompok Sama \u0026 Penjumlahan Berulang"
+      }
+    },
+    {
+      "code": "num-compare-1000",
+      "grade": 2,
+      "topicCode": "g2-numbers-1000",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_compare_order_1000",
+      "translations": {
+        "en": "Comparing Numbers up to 1,000",
+        "id": "Membandingkan Bilangan sampai 1.000"
+      }
+    },
+    {
+      "code": "num-odd-even",
+      "grade": 2,
+      "topicCode": "g2-numbers-1000",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "nationalAvgPct": 82,
+      "templateCode": "g2_odd_even_mcq",
+      "translations": {
+        "en": "Odd and Even Numbers",
+        "id": "Bilangan Ganjil \u0026 Genap"
+      }
+    },
+    {
+      "code": "num-place-value-1000",
+      "grade": 2,
+      "topicCode": "g2-numbers-1000",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_place_value_1000",
+      "translations": {
+        "en": "Place Value (Hundreds, Tens \u0026 Ones)",
+        "id": "Nilai Tempat (Ratusan, Puluhan \u0026 Satuan)"
+      }
+    },
+    {
+      "code": "num-round-10",
+      "grade": 2,
+      "topicCode": "g2-numbers-1000",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_round_nearest_10",
+      "translations": {
+        "en": "Round to Nearest 10",
+        "id": "Membulatkan ke Puluhan Terdekat"
+      }
+    },
+    {
+      "code": "num-add-1000",
+      "grade": 2,
+      "topicCode": "g2-add-sub-1000",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_add_within_1000",
+      "translations": {
+        "en": "Addition within 1,000",
+        "id": "Penjumlahan sampai 1.000"
+      }
+    },
+    {
+      "code": "num-mental-add-tens",
+      "grade": 2,
+      "topicCode": "g2-add-sub-1000",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_mental_add_tens",
+      "translations": {
+        "en": "Mental Addition of Tens",
+        "id": "Penjumlahan Puluhan Cepat"
+      }
+    },
+    {
+      "code": "num-sub-1000",
+      "grade": 2,
+      "topicCode": "g2-add-sub-1000",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_sub_within_1000",
+      "translations": {
+        "en": "Subtraction within 1,000",
+        "id": "Pengurangan sampai 1.000"
+      }
+    },
+    {
+      "code": "wp-bar-model-compare",
+      "grade": 2,
+      "topicCode": "g2-add-sub-1000",
+      "curricula": [
+        "HOTS_WHEEL",
+        "SINGAPORE_MOE",
+        "EXPLORER_SERIES"
+      ],
+      "category": "WORD_PROBLEM",
+      "heuristicCode": "DRAW_MODELS",
+      "ageBand": "6-9",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g2_bar_model_compare",
+      "translations": {
+        "en": "Comparison Word Problems",
+        "id": "Soal Cerita Perbandingan"
+      }
+    },
+    {
+      "code": "wp-bar-model-part-whole",
+      "grade": 2,
+      "topicCode": "g2-add-sub-1000",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "HOTS_WHEEL",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "WORD_PROBLEM",
+      "heuristicCode": "DRAW_MODELS",
+      "ageBand": "6-9",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_bar_model_part_whole",
+      "translations": {
+        "en": "Part-Whole Bar Model",
+        "id": "Model Batang Bagian-Keseluruhan"
+      }
+    },
+    {
+      "code": "num-div-2-5-10",
+      "grade": 2,
+      "topicCode": "g2-mul-div",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_div_by_2_5_10",
+      "translations": {
+        "en": "Division Facts (2, 5, 10)",
+        "id": "Pembagian 2, 5, dan 10"
+      }
+    },
+    {
+      "code": "num-div-equal-sharing",
+      "grade": 2,
+      "topicCode": "g2-mul-div",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_equal_sharing_div",
+      "translations": {
+        "en": "Equal Sharing Division",
+        "id": "Pembagian Sama Rata"
+      }
+    },
+    {
+      "code": "num-missing-factor-g2",
+      "grade": 2,
+      "topicCode": "g2-mul-div",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g2_missing_factor",
+      "translations": {
+        "en": "Missing Factor in Multiplication",
+        "id": "Mencari Faktor Perkalian"
+      }
+    },
+    {
+      "code": "num-mul-2-3-4-5-10",
+      "grade": 2,
+      "topicCode": "g2-mul-div",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_mul_tables_2_5_10",
+      "translations": {
+        "en": "Multiplication Tables (2–5, 10)",
+        "id": "Perkalian 2–5 \u0026 10"
+      }
+    },
+    {
+      "code": "num-mul-3-4",
+      "grade": 2,
+      "topicCode": "g2-mul-div",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_mul_table_3_4",
+      "translations": {
+        "en": "Multiplication Tables of 3 and 4",
+        "id": "Perkalian 3 dan 4"
+      }
+    },
+    {
+      "code": "wp-mul-groups-g2",
+      "grade": 2,
+      "topicCode": "g2-mul-div",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_mul_word_problem",
+      "translations": {
+        "en": "Multiplication Word Problems",
+        "id": "Soal Cerita Perkalian"
+      }
+    },
+    {
+      "code": "frac-add-like-g2",
+      "grade": 2,
+      "topicCode": "g2-fractions",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_add_like_fractions",
+      "translations": {
+        "en": "Add Like Fractions",
+        "id": "Penjumlahan Pecahan Berpenyebut Sama"
+      }
+    },
+    {
+      "code": "frac-intro-compare",
+      "grade": 2,
+      "topicCode": "g2-fractions",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_unit_fraction_mcq",
+      "translations": {
+        "en": "Comparing Unit Fractions",
+        "id": "Membandingkan Pecahan Satuan"
+      }
+    },
+    {
+      "code": "frac-read-shaded",
+      "grade": 2,
+      "topicCode": "g2-fractions",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_fraction_shaded",
+      "translations": {
+        "en": "Read Shaded Fraction Bars",
+        "id": "Membaca Pecahan pada Gambar"
+      }
+    },
+    {
+      "code": "frac-sub-like-g2",
+      "grade": 2,
+      "topicCode": "g2-fractions",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_sub_like_fractions",
+      "translations": {
+        "en": "Subtract Like Fractions",
+        "id": "Pengurangan Pecahan Berpenyebut Sama"
+      }
+    },
+    {
+      "code": "frac-write",
+      "grade": 2,
+      "topicCode": "g2-fractions",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_fraction_build",
+      "translations": {
+        "en": "Writing Fractions",
+        "id": "Menulis Pecahan"
+      }
+    },
+    {
+      "code": "measure-clock-5min",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_clock_five_min",
+      "translations": {
+        "en": "Read Clocks to 5 Minutes",
+        "id": "Membaca Jam per 5 Menit"
+      }
+    },
+    {
+      "code": "measure-elapsed-minutes",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g2_clock_minutes",
+      "translations": {
+        "en": "Elapsed Minutes",
+        "id": "Selisih Waktu Menit"
+      }
+    },
+    {
+      "code": "measure-length-m-cm",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_length_meters_cm",
+      "translations": {
+        "en": "Meters \u0026 Centimeters",
+        "id": "Meter \u0026 Sentimeter"
+      }
+    },
+    {
+      "code": "measure-mass-kg-g2",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_mass_compare_kg",
+      "translations": {
+        "en": "Mass in Kilograms",
+        "id": "Massa dalam Kilogram"
+      }
+    },
+    {
+      "code": "measure-money-change",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g2_money_change",
+      "translations": {
+        "en": "Making Change with Money",
+        "id": "Menghitung Uang Kembalian"
+      }
+    },
+    {
+      "code": "measure-volume-litres",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_volume_litres",
+      "translations": {
+        "en": "Volume in Litres",
+        "id": "Volume dalam Liter"
+      }
+    },
+    {
+      "code": "wp-add-sub-two-step",
+      "grade": 2,
+      "topicCode": "g2-measurement-time-money",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "EXPLORER_SERIES"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g2_two_step_coins",
+      "translations": {
+        "en": "Two-Step Word Problem",
+        "id": "Soal Cerita Dua Langkah"
+      }
+    },
+    {
+      "code": "data-pictograph-scaled",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g2_scaled_pictograph",
+      "translations": {
+        "en": "Scaled Picture Graphs",
+        "id": "Grafik Gambar Berskala"
+      }
+    },
+    {
+      "code": "geo-3d-shapes-faces",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g2_3d_shapes_faces",
+      "translations": {
+        "en": "3D Shapes \u0026 Flat Faces",
+        "id": "Bangun Ruang \u0026 Sisi Datar"
+      }
+    },
+    {
+      "code": "hots-make-list-g2",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "MAKE_A_LIST",
+      "ageBand": "6-9",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g2_hots_make_list",
+      "translations": {
+        "en": "Count Combinations (Make a List)",
+        "id": "Menghitung Kombinasi (Membuat Daftar)"
+      }
+    },
+    {
+      "code": "hots-simplify-sum-g3",
+      "grade": 3,
+      "topicCode": "g3-numbers-10000",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g3_hots_simplify",
+      "translations": {
+        "en": "Sum Pairing (Simplify the Problem)",
+        "id": "Pasangan Bilangan (Menyederhanakan Masalah)"
+      }
+    },
+    {
+      "code": "num-add-4digit",
+      "grade": 3,
+      "topicCode": "g3-numbers-10000",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_add_sub_4digit",
+      "translations": {
+        "en": "4-Digit Addition",
+        "id": "Penjumlahan 4 Angka"
+      }
+    },
+    {
+      "code": "num-place-value-10000",
+      "grade": 3,
+      "topicCode": "g3-numbers-10000",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_place_value_10000",
+      "translations": {
+        "en": "Place Value up to 10,000",
+        "id": "Nilai Tempat sampai 10.000"
+      }
+    },
+    {
+      "code": "num-round-100",
+      "grade": 3,
+      "topicCode": "g3-numbers-10000",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_round_nearest_100",
+      "translations": {
+        "en": "Round to Nearest 100",
+        "id": "Membulatkan ke Ratusan Terdekat"
+      }
+    },
+    {
+      "code": "num-sub-4digit",
+      "grade": 3,
+      "topicCode": "g3-numbers-10000",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_sub_4digit",
+      "translations": {
+        "en": "4-Digit Subtraction",
+        "id": "Pengurangan 4 Angka"
+      }
+    },
+    {
+      "code": "wp-sum-difference",
+      "grade": 3,
+      "topicCode": "g3-numbers-10000",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE"
+      ],
+      "category": "HOTS",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g3_hots_sum_diff",
+      "translations": {
+        "en": "Sum \u0026 Difference Model",
+        "id": "Model Jumlah \u0026 Selisih"
+      }
+    },
+    {
+      "code": "num-div-3x1",
+      "grade": 3,
+      "topicCode": "g3-mul-div",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_div_exact_3x1",
+      "translations": {
+        "en": "Divide 3-Digit by 1-Digit",
+        "id": "Pembagian 3 Angka dengan 1 Angka"
+      }
+    },
+    {
+      "code": "num-div-remainder",
+      "grade": 3,
+      "topicCode": "g3-mul-div",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "EXPLORER_SERIES"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_div_with_remainder",
+      "translations": {
+        "en": "Division with Remainders",
+        "id": "Pembagian dengan Sisa"
+      }
+    },
+    {
+      "code": "num-identify-multiples",
+      "grade": 3,
+      "topicCode": "g3-mul-div",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_multiple_mcq",
+      "translations": {
+        "en": "Multiples Check",
+        "id": "Mengenal Kelipatan"
+      }
+    },
+    {
+      "code": "num-mul-3x1",
+      "grade": 3,
+      "topicCode": "g3-mul-div",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_mul_3x1",
+      "translations": {
+        "en": "Multiply 3-Digit by 1-Digit",
+        "id": "Perkalian 3 Angka dengan 1 Angka"
+      }
+    },
+    {
+      "code": "num-mul-6-7-8-9",
+      "grade": 3,
+      "topicCode": "g3-mul-div",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_mul_6_to_9",
+      "translations": {
+        "en": "Multiplication Tables (6–9)",
+        "id": "Perkalian 6–9"
+      }
+    },
+    {
+      "code": "wp-two-step-mul-div",
+      "grade": 3,
+      "topicCode": "g3-mul-div",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_two_step_mul_div",
+      "translations": {
+        "en": "2-Step Multiply \u0026 Share",
+        "id": "Soal Cerita 2 Langkah Kali \u0026 Bagi"
+      }
+    },
+    {
+      "code": "frac-add-like",
+      "grade": 3,
+      "topicCode": "g3-fractions",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_equiv_fraction",
+      "translations": {
+        "en": "Adding Related Fractions",
+        "id": "Penjumlahan Pecahan"
+      }
+    },
+    {
+      "code": "frac-compare-unlike",
+      "grade": 3,
+      "topicCode": "g3-fractions",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_compare_unlike_frac_mcq",
+      "translations": {
+        "en": "Compare Fractions",
+        "id": "Membandingkan Pecahan Berbeda"
+      }
+    },
+    {
+      "code": "frac-simplify",
+      "grade": 3,
+      "topicCode": "g3-fractions",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_simplify_fraction",
+      "translations": {
+        "en": "Simplify Fractions",
+        "id": "Menyederhanakan Pecahan"
+      }
+    },
+    {
+      "code": "frac-sub-related",
+      "grade": 3,
+      "topicCode": "g3-fractions",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_sub_related_fractions",
+      "translations": {
+        "en": "Subtract Related Fractions",
+        "id": "Pengurangan Pecahan Senilai"
+      }
+    },
+    {
+      "code": "measure-elapsed-hours",
+      "grade": 3,
+      "topicCode": "g3-measurement-time",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_elapsed_hours_mins",
+      "translations": {
+        "en": "Duration in Hours \u0026 Minutes",
+        "id": "Durasi Jam \u0026 Menit"
+      }
+    },
+    {
+      "code": "measure-km-m",
+      "grade": 3,
+      "topicCode": "g3-measurement-time",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_km_to_m",
+      "translations": {
+        "en": "Convert km \u0026 m to Meters",
+        "id": "Konversi km \u0026 m ke Meter"
+      }
+    },
+    {
+      "code": "measure-l-ml",
+      "grade": 3,
+      "topicCode": "g3-measurement-time",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_litres_ml_convert",
+      "translations": {
+        "en": "Convert Litres \u0026 Millilitres",
+        "id": "Konversi Liter \u0026 Mililiter"
+      }
+    },
+    {
+      "code": "measure-mass-kg-g",
+      "grade": 3,
+      "topicCode": "g3-measurement-time",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_mass_kg_g",
+      "translations": {
+        "en": "Mass in kg \u0026 g",
+        "id": "Massa dalam kg \u0026 g"
+      }
+    },
+    {
+      "code": "measure-money-total-g3",
+      "grade": 3,
+      "topicCode": "g3-measurement-time",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_money_add_sub",
+      "translations": {
+        "en": "Adding Prices",
+        "id": "Menjumlahkan Harga"
+      }
+    },
+    {
+      "code": "geo-area-perimeter-rect",
+      "grade": 3,
+      "topicCode": "g3-area-perimeter",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g3_area_perimeter_rect",
+      "translations": {
+        "en": "Area \u0026 Perimeter of Rectangles",
+        "id": "Luas \u0026 Keliling Persegi Panjang"
+      }
+    },
+    {
+      "code": "geo-area-square",
+      "grade": 3,
+      "topicCode": "g3-area-perimeter",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_area_square",
+      "translations": {
+        "en": "Area of a Square",
+        "id": "Luas Persegi"
+      }
+    },
+    {
+      "code": "geo-perimeter-from-area",
+      "grade": 3,
+      "topicCode": "g3-area-perimeter",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g3_perimeter_from_area",
+      "translations": {
+        "en": "Perimeter from Area \u0026 Length",
+        "id": "Keliling dari Luas \u0026 Panjang"
+      }
+    },
+    {
+      "code": "hots-fence-posts-g3",
+      "grade": 3,
+      "topicCode": "g3-area-perimeter",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "DRAW_DIAGRAMS",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g3_hots_draw_diagram",
+      "translations": {
+        "en": "Lamp Posts \u0026 Intervals (Draw Diagram)",
+        "id": "Tiang \u0026 Jarak (Menggambar Diagram)"
+      }
+    },
+    {
+      "code": "data-bar-chart-read",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_bar_chart_read",
+      "translations": {
+        "en": "Read Bar Graphs",
+        "id": "Membaca Diagram Batang"
+      }
+    },
+    {
+      "code": "geo-angle-types",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_angle_types_mcq",
+      "translations": {
+        "en": "Acute, Right \u0026 Obtuse Angles",
+        "id": "Sudut Lancip, Siku-siku \u0026 Tumpul"
+      }
+    },
+    {
+      "code": "geo-parallel-perp",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g3_parallel_perp_mcq",
+      "translations": {
+        "en": "Parallel \u0026 Perpendicular Lines",
+        "id": "Garis Sejajar \u0026 Tegak Lurus"
+      }
+    },
+    {
+      "code": "num-count-factors",
+      "grade": 4,
+      "topicCode": "g4-numbers-factors",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_common_factors_count",
+      "translations": {
+        "en": "Counting Factors of a Number",
+        "id": "Menghitung Banyak Faktor Bilangan"
+      }
+    },
+    {
+      "code": "num-factors-multiples",
+      "grade": 4,
+      "topicCode": "g4-numbers-factors",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_lcm_gcf",
+      "translations": {
+        "en": "Factors \u0026 Multiples (GCF/LCM)",
+        "id": "Faktor \u0026 Kelipatan (FPB/KPK)"
+      }
+    },
+    {
+      "code": "num-place-value-100k",
+      "grade": 4,
+      "topicCode": "g4-numbers-factors",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g4_place_value_100k",
+      "translations": {
+        "en": "Place Value up to 100,000",
+        "id": "Nilai Tempat sampai 100.000"
+      }
+    },
+    {
+      "code": "num-prime-numbers",
+      "grade": 4,
+      "topicCode": "g4-numbers-factors",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_prime_composite_mcq",
+      "translations": {
+        "en": "Identify Prime Numbers",
+        "id": "Mengenal Bilangan Prima"
+      }
+    },
+    {
+      "code": "num-round-1000",
+      "grade": 4,
+      "topicCode": "g4-numbers-factors",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g4_round_nearest_1000",
+      "translations": {
+        "en": "Round to Nearest 1,000",
+        "id": "Membulatkan ke Ribuan Terdekat"
+      }
+    },
+    {
+      "code": "num-div-quotient-remainder",
+      "grade": 4,
+      "topicCode": "g4-whole-ops",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g4_challenging_remainder",
+      "translations": {
+        "en": "Quotient \u0026 Remainder",
+        "id": "Hasil Bagi \u0026 Sisa"
+      }
+    },
+    {
+      "code": "num-mul-2digit",
+      "grade": 4,
+      "topicCode": "g4-whole-ops",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_mul_2digit",
+      "translations": {
+        "en": "2-Digit Multiplication",
+        "id": "Perkalian 2 Angka"
+      }
+    },
+    {
+      "code": "num-mul-4x1",
+      "grade": 4,
+      "topicCode": "g4-whole-ops",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_mul_4x1",
+      "translations": {
+        "en": "Multiply 4-Digit by 1-Digit",
+        "id": "Perkalian 4 Angka dengan 1 Angka"
+      }
+    },
+    {
+      "code": "num-order-ops-g4",
+      "grade": 4,
+      "topicCode": "g4-whole-ops",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_order_ops_basic",
+      "translations": {
+        "en": "Order of Operations (× before +/−)",
+        "id": "Urutan Operasi Hitung"
+      }
+    },
+    {
+      "code": "frac-add-mixed",
+      "grade": 4,
+      "topicCode": "g4-fractions",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_add_mixed_numbers",
+      "translations": {
+        "en": "Add Mixed Numbers (Like Denom)",
+        "id": "Penjumlahan Pecahan Campuran"
+      }
+    },
+    {
+      "code": "frac-improper-to-mixed",
+      "grade": 4,
+      "topicCode": "g4-fractions",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_improper_to_mixed",
+      "translations": {
+        "en": "Improper Fraction to Mixed Number",
+        "id": "Pecahan Biasa ke Campuran"
+      }
+    },
+    {
+      "code": "frac-mixed-to-improper",
+      "grade": 4,
+      "topicCode": "g4-fractions",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_mixed_to_improper",
+      "translations": {
+        "en": "Mixed to Improper Fraction",
+        "id": "Pecahan Campuran ke Biasa"
+      }
+    },
+    {
+      "code": "frac-of-set",
+      "grade": 4,
+      "topicCode": "g4-fractions",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "EXPLORER_SERIES",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_fraction_of_set",
+      "translations": {
+        "en": "Fraction of a Set",
+        "id": "Pecahan dari Sekumpulan Benda"
+      }
+    },
+    {
+      "code": "dec-add-sub",
+      "grade": 4,
+      "topicCode": "g4-decimals",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_decimal_add_sub",
+      "translations": {
+        "en": "Adding Decimals",
+        "id": "Penjumlahan Desimal"
+      }
+    },
+    {
+      "code": "dec-div-whole",
+      "grade": 4,
+      "topicCode": "g4-decimals",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g4_decimal_div_whole",
+      "translations": {
+        "en": "Divide Decimals by Whole Number",
+        "id": "Pembagian Desimal dengan Bilangan Bulat"
+      }
+    },
+    {
+      "code": "dec-mul-whole",
+      "grade": 4,
+      "topicCode": "g4-decimals",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g4_decimal_mul_10",
+      "translations": {
+        "en": "Multiplying Decimals",
+        "id": "Perkalian Desimal"
+      }
+    },
+    {
+      "code": "dec-place-value",
+      "grade": 4,
+      "topicCode": "g4-decimals",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g4_decimal_place_value",
+      "translations": {
+        "en": "Decimal Place Value (Tenths/Hundredths)",
+        "id": "Nilai Tempat Desimal"
+      }
+    },
+    {
+      "code": "dec-round-tenth",
+      "grade": 4,
+      "topicCode": "g4-decimals",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_decimal_round_tenth",
+      "translations": {
+        "en": "Round Decimals to 1 d.p.",
+        "id": "Membulatkan Desimal ke 1 Tempat"
+      }
+    },
+    {
+      "code": "dec-sub-g4",
+      "grade": 4,
+      "topicCode": "g4-decimals",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_decimal_sub",
+      "translations": {
+        "en": "Subtracting Decimals",
+        "id": "Pengurangan Desimal"
+      }
+    },
+    {
+      "code": "geo-composite-area",
+      "grade": 4,
+      "topicCode": "g4-geometry-time",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_composite_rect_area",
+      "translations": {
+        "en": "Area of Two Joined Rectangles",
+        "id": "Luas Bangun Gabungan Persegi Panjang"
+      }
+    },
+    {
+      "code": "geo-line-symmetry",
+      "grade": 4,
+      "topicCode": "g4-geometry-time",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_symmetry_lines_mcq",
+      "translations": {
+        "en": "Lines of Symmetry",
+        "id": "Simetri Lipat"
+      }
+    },
+    {
+      "code": "geo-right-angle-split",
+      "grade": 4,
+      "topicCode": "g4-geometry-time",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_right_angle_missing",
+      "translations": {
+        "en": "Angles Inside a Right Angle",
+        "id": "Sudut Berpenyiku (90°)"
+      }
+    },
+    {
+      "code": "geo-straight-line-angle",
+      "grade": 4,
+      "topicCode": "g4-geometry-time",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_straight_line_angle",
+      "translations": {
+        "en": "Angles on a Straight Line",
+        "id": "Sudut Berpelurus (180°)"
+      }
+    },
+    {
+      "code": "geo-triangle-angles",
+      "grade": 4,
+      "topicCode": "g4-geometry-time",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_angles_triangle_mcq",
+      "translations": {
+        "en": "Angles in a Triangle",
+        "id": "Sudut pada Segitiga"
+      }
+    },
+    {
+      "code": "measure-24h-clock",
+      "grade": 4,
+      "topicCode": "g4-geometry-time",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g4_24hour_clock",
+      "translations": {
+        "en": "24-Hour Clock Conversion",
+        "id": "Konversi Waktu 24 Jam"
+      }
+    },
+    {
+      "code": "data-bar-chart-diff",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "EXPLORER_SERIES"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g4_bar_chart_diff",
+      "translations": {
+        "en": "Compare Bar Graph Data",
+        "id": "Selisih Data Diagram Batang"
+      }
+    },
+    {
+      "code": "hots-guess-check-g4",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "GUESS_AND_CHECK",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g4_hots_guess_check",
+      "translations": {
+        "en": "Quiz Scoring (Guess \u0026 Check)",
+        "id": "Skor Kuis (Tebak \u0026 Periksa)"
+      }
+    },
+    {
+      "code": "hots-make-list-g4",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "MAKE_A_LIST",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g4_hots_make_list",
+      "translations": {
+        "en": "2-Digit Codes (Make a List)",
+        "id": "Kode 2 Angka (Membuat Daftar)"
+      }
+    },
+    {
+      "code": "hots-work-backwards",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "WORK_BACKWARDS",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g4_work_backwards_hots",
+      "translations": {
+        "en": "Working Backwards",
+        "id": "Bekerja Mundur"
+      }
+    },
+    {
+      "code": "num-millions-pv",
+      "grade": 5,
+      "topicCode": "g5-whole-ops",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g5_millions_place_value",
+      "translations": {
+        "en": "Numbers up to 10 Million",
+        "id": "Bilangan sampai 10 Juta"
+      }
+    },
+    {
+      "code": "num-order-ops-brackets",
+      "grade": 5,
+      "topicCode": "g5-whole-ops",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_order_ops_brackets",
+      "translations": {
+        "en": "Order of Operations with Brackets",
+        "id": "Urutan Operasi dengan Tanda Kurung"
+      }
+    },
+    {
+      "code": "dec-div-pow10",
+      "grade": 5,
+      "topicCode": "g5-fractions-decimals",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_dec_div_pow10",
+      "translations": {
+        "en": "Divide Decimals by 10 or 100",
+        "id": "Pembagian Desimal dengan 10 atau 100"
+      }
+    },
+    {
+      "code": "dec-mul-pow10",
+      "grade": 5,
+      "topicCode": "g5-fractions-decimals",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g5_dec_mul_pow10",
+      "translations": {
+        "en": "Multiply Decimals by 10/100/1000",
+        "id": "Perkalian Desimal dengan 10/100/1000"
+      }
+    },
+    {
+      "code": "frac-add-unlike",
+      "grade": 5,
+      "topicCode": "g5-fractions-decimals",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_fraction_add_unlike",
+      "translations": {
+        "en": "Unlike Fraction Addition",
+        "id": "Penjumlahan Pecahan Beda Penyebut"
+      }
+    },
+    {
+      "code": "frac-mul-fractions",
+      "grade": 5,
+      "topicCode": "g5-fractions-decimals",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_mul_two_fractions",
+      "translations": {
+        "en": "Multiply Two Fractions",
+        "id": "Perkalian Dua Pecahan"
+      }
+    },
+    {
+      "code": "frac-mul-whole",
+      "grade": 5,
+      "topicCode": "g5-fractions-decimals",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_mul_fraction_whole",
+      "translations": {
+        "en": "Multiply Fraction by Whole Number",
+        "id": "Perkalian Pecahan dengan Bilangan Bulat"
+      }
+    },
+    {
+      "code": "frac-sub-unlike",
+      "grade": 5,
+      "topicCode": "g5-fractions-decimals",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_sub_unlike_fractions",
+      "translations": {
+        "en": "Subtract Unlike Fractions",
+        "id": "Pengurangan Pecahan Beda Penyebut"
+      }
+    },
+    {
+      "code": "pct-discount",
+      "grade": 5,
+      "topicCode": "g5-percentage",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "EXPLORER_SERIES"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_percentage_discount",
+      "translations": {
+        "en": "Percentage \u0026 Discounts",
+        "id": "Persentase \u0026 Diskon"
+      }
+    },
+    {
+      "code": "pct-from-fraction",
+      "grade": 5,
+      "topicCode": "g5-percentage",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_frac_to_percent",
+      "translations": {
+        "en": "Convert Fraction to Percentage",
+        "id": "Ubah Pecahan ke Persentase"
+      }
+    },
+    {
+      "code": "pct-of-quantity",
+      "grade": 5,
+      "topicCode": "g5-percentage",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_percent_of_quantity",
+      "translations": {
+        "en": "Percentage of a Quantity",
+        "id": "Persentase dari Suatu Nilai"
+      }
+    },
+    {
+      "code": "pct-tax-total",
+      "grade": 5,
+      "topicCode": "g5-percentage",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g5_percent_tax_total",
+      "translations": {
+        "en": "Price Including Tax",
+        "id": "Harga Termasuk Pajak"
+      }
+    },
+    {
+      "code": "rate-unit-cost",
+      "grade": 5,
+      "topicCode": "g5-ratio-rate",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_unit_rate_cost",
+      "translations": {
+        "en": "Finding Unit Rate",
+        "id": "Menghitung Laju Satuan"
+      }
+    },
+    {
+      "code": "rate-volume-time",
+      "grade": 5,
+      "topicCode": "g5-ratio-rate",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g5_unit_conversion_rate",
+      "translations": {
+        "en": "Water Tank Rate",
+        "id": "Debit Pengisian Tangki"
+      }
+    },
+    {
+      "code": "ratio-equivalent-missing",
+      "grade": 5,
+      "topicCode": "g5-ratio-rate",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_equiv_ratio_missing",
+      "translations": {
+        "en": "Equivalent Ratios (Find Missing)",
+        "id": "Rasio Senilai"
+      }
+    },
+    {
+      "code": "ratio-three-quantities",
+      "grade": 5,
+      "topicCode": "g5-ratio-rate",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "HOTS_WHEEL"
+      ],
+      "category": "WORD_PROBLEM",
+      "heuristicCode": "DRAW_MODELS",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g5_three_part_ratio",
+      "translations": {
+        "en": "Three-Quantity Ratio Sharing",
+        "id": "Rasio Tiga Kuantitas"
+      }
+    },
+    {
+      "code": "ratio-two-quantities",
+      "grade": 5,
+      "topicCode": "g5-ratio-rate",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "WORD_PROBLEM",
+      "heuristicCode": "DRAW_MODELS",
+      "ageBand": "8-11",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g5_ratio_word_problem",
+      "translations": {
+        "en": "Ratio Word Problems",
+        "id": "Soal Cerita Perbandingan Rasio"
+      }
+    },
+    {
+      "code": "geo-angles-at-point",
+      "grade": 5,
+      "topicCode": "g5-geometry-volume",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_angles_at_point",
+      "translations": {
+        "en": "Angles at a Point (360°)",
+        "id": "Sudut di Satu Titik (360°)"
+      }
+    },
+    {
+      "code": "geo-cube-volume",
+      "grade": 5,
+      "topicCode": "g5-geometry-volume",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_cube_volume",
+      "translations": {
+        "en": "Volume of a Cube",
+        "id": "Volume Kubus"
+      }
+    },
+    {
+      "code": "geo-quadrilaterals",
+      "grade": 5,
+      "topicCode": "g5-geometry-volume",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_quad_properties_mcq",
+      "translations": {
+        "en": "Properties of Quadrilaterals",
+        "id": "Sifat Segi Empat"
+      }
+    },
+    {
+      "code": "geo-triangle-area",
+      "grade": 5,
+      "topicCode": "g5-geometry-volume",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_triangle_area",
+      "translations": {
+        "en": "Area of a Triangle",
+        "id": "Luas Segitiga"
+      }
+    },
+    {
+      "code": "geo-vert-opp-angles",
+      "grade": 5,
+      "topicCode": "g5-geometry-volume",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_vertically_opp_angle",
+      "translations": {
+        "en": "Vertically Opposite Angles",
+        "id": "Sudut Bertolak Belakang"
+      }
+    },
+    {
+      "code": "geo-volume-cuboid",
+      "grade": 5,
+      "topicCode": "g5-geometry-volume",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_volume_cuboid",
+      "translations": {
+        "en": "Volume of Cuboids",
+        "id": "Volume Balok"
+      }
+    },
+    {
+      "code": "data-average",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g5_average_mean",
+      "translations": {
+        "en": "Average (Mean)",
+        "id": "Rata-rata (Mean)"
+      }
+    },
+    {
+      "code": "data-average-missing",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g5_average_find_missing",
+      "translations": {
+        "en": "Find Missing Value from Average",
+        "id": "Mencari Nilai dari Rata-rata"
+      }
+    },
+    {
+      "code": "hots-act-it-out-g5",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "ACT_IT_OUT",
+      "ageBand": "10-13",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g5_hots_act_it_out",
+      "translations": {
+        "en": "Sequential Transfers (Act It Out)",
+        "id": "Perpindahan Berurutan (Memperagakan)"
+      }
+    },
+    {
+      "code": "hots-simplify-handshakes-g5",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS",
+        "EXPLORER_SERIES"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
+      "ageBand": "10-13",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g5_hots_simplify",
+      "translations": {
+        "en": "Handshake Count (Simplify)",
+        "id": "Banyak Jabat Tangan (Sederhanakan)"
+      }
+    },
+    {
+      "code": "alg-evaluate-expr",
+      "grade": 6,
+      "topicCode": "g6-algebra",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_algebra_evaluate",
+      "translations": {
+        "en": "Evaluate Algebraic Expressions",
+        "id": "Menghitung Nilai Ekspresi Aljabar"
+      }
+    },
+    {
+      "code": "alg-linear-eq",
+      "grade": 6,
+      "topicCode": "g6-algebra",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_algebra_linear",
+      "translations": {
+        "en": "Solving Simple Algebra",
+        "id": "Menyelesaikan Aljabar Dasar"
+      }
+    },
+    {
+      "code": "alg-simplify-expr",
+      "grade": 6,
+      "topicCode": "g6-algebra",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_algebra_simplify_mcq",
+      "translations": {
+        "en": "Simplify Algebraic Expressions",
+        "id": "Menyederhanakan Ekspresi Aljabar"
+      }
+    },
+    {
+      "code": "alg-word-problem",
+      "grade": 6,
+      "topicCode": "g6-algebra",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_algebra_word_problem",
+      "translations": {
+        "en": "Algebra Word Problems",
+        "id": "Soal Cerita Aljabar"
+      }
+    },
+    {
+      "code": "frac-div-whole",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_div_whole_by_frac",
+      "translations": {
+        "en": "Divide Whole Number by Fraction",
+        "id": "Membagi Bilangan Bulat dengan Pecahan"
+      }
+    },
+    {
+      "code": "frac-divide",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_fraction_divide",
+      "translations": {
+        "en": "Dividing Fractions",
+        "id": "Pembagian Pecahan"
+      }
+    },
+    {
+      "code": "pct-change-rate",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "curricula": [
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "EXPLORER",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_percent_change",
+      "translations": {
+        "en": "Find Percentage Change",
+        "id": "Mencari Persen Perubahan"
+      }
+    },
+    {
+      "code": "pct-increase-g6",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_percent_increase",
+      "translations": {
+        "en": "Percentage Increase",
+        "id": "Persentase Kenaikan"
+      }
+    },
+    {
+      "code": "pct-original-price",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "curricula": [
+        "HOTS_WHEEL",
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "ageBand": "10-13",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_percent_discount_orig",
+      "translations": {
+        "en": "Finding Original Price",
+        "id": "Mencari Harga Awal"
+      }
+    },
+    {
+      "code": "ratio-before-after",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "HOTS_WHEEL"
+      ],
+      "category": "CHALLENGING",
+      "heuristicCode": "DRAW_MODELS",
+      "ageBand": "10-13",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_ratio_before_after",
+      "translations": {
+        "en": "Before-After Ratio Problems",
+        "id": "Soal Rasio Sebelum-Sesudah"
+      }
+    },
+    {
+      "code": "rate-avg-speed",
+      "grade": 6,
+      "topicCode": "g6-speed-rate",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_speed_average_trip",
+      "translations": {
+        "en": "Average Speed of a Journey",
+        "id": "Kecepatan Rata-rata Perjalanan"
+      }
+    },
+    {
+      "code": "rate-speed-distance",
+      "grade": 6,
+      "topicCode": "g6-speed-rate",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_speed_find_distance",
+      "translations": {
+        "en": "Find Distance from Speed \u0026 Time",
+        "id": "Mencari Jarak dari Kecepatan \u0026 Waktu"
+      }
+    },
+    {
+      "code": "rate-speed-dst",
+      "grade": 6,
+      "topicCode": "g6-speed-rate",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "EXPLORER_SERIES"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_speed_distance_time",
+      "translations": {
+        "en": "Speed, Distance \u0026 Time",
+        "id": "Kecepatan, Jarak \u0026 Waktu"
+      }
+    },
+    {
+      "code": "rate-speed-meeting",
+      "grade": 6,
+      "topicCode": "g6-speed-rate",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "EXPLORER_SERIES",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_speed_meeting_time",
+      "translations": {
+        "en": "Two Objects Moving Toward Each Other",
+        "id": "Waktu Berpapasan"
+      }
+    },
+    {
+      "code": "geo-circle-area",
+      "grade": 6,
+      "topicCode": "g6-circles",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_circle_area",
+      "translations": {
+        "en": "Area of a Circle",
+        "id": "Luas Lingkaran"
+      }
+    },
+    {
+      "code": "geo-circle-radius-diameter",
+      "grade": 6,
+      "topicCode": "g6-circles",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "nationalAvgPct": 76,
+      "templateCode": "g6_circle_diameter_radius",
+      "translations": {
+        "en": "Radius \u0026 Diameter of a Circle",
+        "id": "Jari-jari \u0026 Diameter Lingkaran"
+      }
+    },
+    {
+      "code": "geo-circles",
+      "grade": 6,
+      "topicCode": "g6-circles",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_circle_circumference",
+      "translations": {
+        "en": "Circumference of a Circle",
+        "id": "Keliling Lingkaran"
+      }
+    },
+    {
+      "code": "geo-quarter-circle-area",
+      "grade": 6,
+      "topicCode": "g6-circles",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_quarter_circle_area",
+      "translations": {
+        "en": "Area of a Quarter Circle",
+        "id": "Luas Seperempat Lingkaran"
+      }
+    },
+    {
+      "code": "geo-semicircle-perimeter",
+      "grade": 6,
+      "topicCode": "g6-circles",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_semicircle_perimeter",
+      "translations": {
+        "en": "Perimeter of a Semicircle",
+        "id": "Keliling Setengah Lingkaran"
+      }
+    },
+    {
+      "code": "geo-3d-nets",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_3d_nets_mcq",
+      "translations": {
+        "en": "Nets of 3D Solids",
+        "id": "Jaring-jaring Bangun Ruang"
+      }
+    },
+    {
+      "code": "geo-isosceles-angle",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_composite_angles",
+      "translations": {
+        "en": "Angles in an Isosceles Triangle",
+        "id": "Sudut Segitiga Sama Kaki"
+      }
+    },
+    {
+      "code": "geo-water-level",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_water_tank_height",
+      "translations": {
+        "en": "Water Height in Rectangular Tank",
+        "id": "Tinggi Air dalam Tangki Balok"
+      }
+    },
+    {
+      "code": "data-pie-chart",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_pie_chart_read",
+      "translations": {
+        "en": "Read Pie Charts",
+        "id": "Membaca Diagram Lingkaran"
+      }
+    },
+    {
+      "code": "hots-draw-models-g6",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "DRAW_MODELS",
+      "ageBand": "10-13",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_hots_draw_models",
+      "translations": {
+        "en": "Remaining Fraction Model (Draw Models)",
+        "id": "Model Sisa Pecahan (Model Batang)"
+      }
+    },
+    {
+      "code": "hots-look-patterns-g6",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS",
+        "EXPLORER_SERIES"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "LOOK_FOR_PATTERNS",
+      "ageBand": "10-13",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_hots_look_patterns",
+      "translations": {
+        "en": "Growing Patterns (Look for Patterns)",
+        "id": "Pola Barisan (Mencari Pola)"
+      }
+    },
+    {
+      "code": "hots-make-supposition",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS",
+        "EXPLORER_SERIES"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "MAKE_SUPPOSITION",
+      "ageBand": "10-13",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_supposition_hots",
+      "translations": {
+        "en": "Make Supposition (Chickens \u0026 Rabbits)",
+        "id": "Membuat Pengandaian"
+      }
+    },
+    {
+      "code": "hots-work-backwards-g6",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "HOTS_WHEEL",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "HOTS",
+      "heuristicCode": "WORK_BACKWARDS",
+      "ageBand": "10-13",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_hots_work_backwards",
+      "translations": {
+        "en": "Reverse Operations (Work Backwards)",
+        "id": "Operasi Terbalik (Bekerja Mundur)"
+      }
+    },
+    {
+      "code": "wp-constant-age-diff",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "EXPLORER_SERIES"
+      ],
+      "category": "CHALLENGING",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_ratio_age_diff",
+      "translations": {
+        "en": "Constant Age Difference",
+        "id": "Selisih Umur Tetap"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "code": "g1-numbers-10",
+      "grade": 1,
+      "order": 1,
+      "translations": {
+        "en": "Numbers to 10",
+        "id": "Bilangan sampai 10"
+      }
+    },
+    {
+      "code": "g1-numbers-20-100",
+      "grade": 1,
+      "order": 2,
+      "translations": {
+        "en": "Numbers to 20 \u0026 100",
+        "id": "Bilangan sampai 20 \u0026 100"
+      }
+    },
+    {
+      "code": "g1-add-sub",
+      "grade": 1,
+      "order": 3,
+      "translations": {
+        "en": "Addition \u0026 Subtraction",
+        "id": "Penjumlahan \u0026 Pengurangan"
+      }
+    },
+    {
+      "code": "g1-shapes-patterns",
+      "grade": 1,
+      "order": 4,
+      "translations": {
+        "en": "Shapes \u0026 Patterns",
+        "id": "Bangun Datar \u0026 Pola"
+      }
+    },
+    {
+      "code": "g1-measurement-time-money",
+      "grade": 1,
+      "order": 5,
+      "translations": {
+        "en": "Length, Time \u0026 Money",
+        "id": "Panjang, Waktu \u0026 Uang"
+      }
+    },
+    {
+      "code": "g1-mul-div-graphs",
+      "grade": 1,
+      "order": 6,
+      "translations": {
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
+      }
+    },
+    {
+      "code": "g2-numbers-1000",
+      "grade": 2,
+      "order": 1,
+      "translations": {
+        "en": "Numbers to 1,000",
+        "id": "Bilangan sampai 1.000"
+      }
+    },
+    {
+      "code": "g2-add-sub-1000",
+      "grade": 2,
+      "order": 2,
+      "translations": {
+        "en": "Addition \u0026 Subtraction within 1,000",
+        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+      }
+    },
+    {
+      "code": "g2-mul-div",
+      "grade": 2,
+      "order": 3,
+      "translations": {
+        "en": "Multiplication \u0026 Division",
+        "id": "Perkalian \u0026 Pembagian"
+      }
+    },
+    {
+      "code": "g2-fractions",
+      "grade": 2,
+      "order": 4,
+      "translations": {
+        "en": "Introduction to Fractions",
+        "id": "Pengenalan Pecahan"
+      }
+    },
+    {
+      "code": "g2-measurement-time-money",
+      "grade": 2,
+      "order": 5,
+      "translations": {
+        "en": "Measurement, Time \u0026 Money",
+        "id": "Pengukuran, Waktu \u0026 Uang"
+      }
+    },
+    {
+      "code": "g2-shapes-graphs",
+      "grade": 2,
+      "order": 6,
+      "translations": {
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
+      }
+    },
+    {
+      "code": "g3-numbers-10000",
+      "grade": 3,
+      "order": 1,
+      "translations": {
+        "en": "Numbers to 10,000",
+        "id": "Bilangan sampai 10.000"
+      }
+    },
+    {
+      "code": "g3-mul-div",
+      "grade": 3,
+      "order": 2,
+      "translations": {
+        "en": "Multiplication \u0026 Division",
+        "id": "Perkalian \u0026 Pembagian"
+      }
+    },
+    {
+      "code": "g3-fractions",
+      "grade": 3,
+      "order": 3,
+      "translations": {
+        "en": "Fractions",
+        "id": "Pecahan"
+      }
+    },
+    {
+      "code": "g3-measurement-time",
+      "grade": 3,
+      "order": 4,
+      "translations": {
+        "en": "Length, Mass, Volume \u0026 Time",
+        "id": "Panjang, Massa, Volume \u0026 Waktu"
+      }
+    },
+    {
+      "code": "g3-area-perimeter",
+      "grade": 3,
+      "order": 5,
+      "translations": {
+        "en": "Area \u0026 Perimeter",
+        "id": "Luas \u0026 Keliling"
+      }
+    },
+    {
+      "code": "g3-angles-graphs",
+      "grade": 3,
+      "order": 6,
+      "translations": {
+        "en": "Angles, Lines \u0026 Bar Graphs",
+        "id": "Sudut, Garis \u0026 Diagram Batang"
+      }
+    },
+    {
+      "code": "g4-numbers-factors",
+      "grade": 4,
+      "order": 1,
+      "translations": {
+        "en": "Numbers, Factors \u0026 Multiples",
+        "id": "Bilangan, KPK \u0026 FPB"
+      }
+    },
+    {
+      "code": "g4-whole-ops",
+      "grade": 4,
+      "order": 2,
+      "translations": {
+        "en": "Multi-Digit Operations",
+        "id": "Operasi Bilangan Cacah"
+      }
+    },
+    {
+      "code": "g4-fractions",
+      "grade": 4,
+      "order": 3,
+      "translations": {
+        "en": "Mixed Numbers \u0026 Fractions",
+        "id": "Pecahan \u0026 Bilangan Campuran"
+      }
+    },
+    {
+      "code": "g4-decimals",
+      "grade": 4,
+      "order": 4,
+      "translations": {
+        "en": "Decimals",
+        "id": "Desimal"
+      }
+    },
+    {
+      "code": "g4-geometry-time",
+      "grade": 4,
+      "order": 5,
+      "translations": {
+        "en": "Angles, Area, Symmetry \u0026 24h Time",
+        "id": "Sudut, Luas, Simetri \u0026 Waktu 24 Jam"
+      }
+    },
+    {
+      "code": "g4-data-hots",
+      "grade": 4,
+      "order": 6,
+      "translations": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      }
+    },
+    {
+      "code": "g5-whole-ops",
+      "grade": 5,
+      "order": 1,
+      "translations": {
+        "en": "Millions \u0026 Order of Operations",
+        "id": "Jutaan \u0026 Urutan Operasi"
+      }
+    },
+    {
+      "code": "g5-fractions-decimals",
+      "grade": 5,
+      "order": 2,
+      "translations": {
+        "en": "Fractions \u0026 Decimals",
+        "id": "Pecahan \u0026 Desimal"
+      }
+    },
+    {
+      "code": "g5-percentage",
+      "grade": 5,
+      "order": 3,
+      "translations": {
+        "en": "Percentage",
+        "id": "Persentase"
+      }
+    },
+    {
+      "code": "g5-ratio-rate",
+      "grade": 5,
+      "order": 4,
+      "translations": {
+        "en": "Ratio \u0026 Rate",
+        "id": "Rasio \u0026 Laju"
+      }
+    },
+    {
+      "code": "g5-geometry-volume",
+      "grade": 5,
+      "order": 5,
+      "translations": {
+        "en": "Triangles, Angles \u0026 Volume",
+        "id": "Segitiga, Sudut \u0026 Volume"
+      }
+    },
+    {
+      "code": "g5-average-hots",
+      "grade": 5,
+      "order": 6,
+      "translations": {
+        "en": "Average \u0026 HOTS",
+        "id": "Rata-rata \u0026 HOTS"
+      }
+    },
+    {
+      "code": "g6-algebra",
+      "grade": 6,
+      "order": 1,
+      "translations": {
+        "en": "Algebra",
+        "id": "Aljabar"
+      }
+    },
+    {
+      "code": "g6-fractions-ratio-pct",
+      "grade": 6,
+      "order": 2,
+      "translations": {
+        "en": "Fractions, Ratio \u0026 Percentage",
+        "id": "Pecahan, Rasio \u0026 Persentase"
+      }
+    },
+    {
+      "code": "g6-speed-rate",
+      "grade": 6,
+      "order": 3,
+      "translations": {
+        "en": "Speed, Distance \u0026 Time",
+        "id": "Kecepatan, Jarak \u0026 Waktu"
+      }
+    },
+    {
+      "code": "g6-circles",
+      "grade": 6,
+      "order": 4,
+      "translations": {
+        "en": "Circles",
+        "id": "Lingkaran"
+      }
+    },
+    {
+      "code": "g6-geometry-volume",
+      "grade": 6,
+      "order": 5,
+      "translations": {
+        "en": "Angles, Nets \u0026 Water Volume",
+        "id": "Sudut, Jaring-Jaring \u0026 Volume Air"
+      }
+    },
+    {
+      "code": "g6-pie-hots",
+      "grade": 6,
+      "order": 6,
+      "translations": {
+        "en": "Pie Charts \u0026 HOTS",
+        "id": "Diagram Lingkaran \u0026 HOTS"
+      }
+    }
+  ],
+  "version": "2.0.0"
 }

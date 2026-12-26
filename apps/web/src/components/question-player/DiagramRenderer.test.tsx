@@ -2,10 +2,26 @@
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { resources } from "@planetlogi/i18n";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DiagramRenderer } from "./DiagramRenderer";
 
-describe("DiagramRenderer number_line", () => {
+async function makePlayerI18n(locale: "en" | "id") {
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    resources,
+    lng: locale,
+    fallbackLng: "en",
+    ns: ["player"],
+    defaultNS: "player",
+    interpolation: { escapeValue: false },
+  });
+  return i18n;
+}
+
+describe("DiagramRenderer", () => {
   let container: HTMLDivElement;
 
   beforeEach(() => {
@@ -17,7 +33,7 @@ describe("DiagramRenderer number_line", () => {
     container.remove();
   });
 
-  function render(end?: string | number) {
+  function renderNumberLine(end?: string | number) {
     const root = createRoot(container);
     const params: Record<string, unknown> = { start: 7, jump: 8 };
     if (end !== undefined) {
@@ -30,7 +46,7 @@ describe("DiagramRenderer number_line", () => {
   }
 
   it("renders '?' and does not leak sum when end is '?'", () => {
-    const { root, svg } = render("?");
+    const { root, svg } = renderNumberLine("?");
     expect(svg?.getAttribute("aria-label")).toBe("Number line from 7 jumping 8 to ?");
     expect(svg?.textContent).toContain("?");
     expect(svg?.textContent).not.toContain("15");
@@ -38,7 +54,7 @@ describe("DiagramRenderer number_line", () => {
   });
 
   it("renders '?' and does not compute start+jump when end is omitted", () => {
-    const { root, svg } = render();
+    const { root, svg } = renderNumberLine();
     expect(svg?.getAttribute("aria-label")).toBe("Number line from 7 jumping 8 to ?");
     expect(svg?.textContent).toContain("?");
     expect(svg?.textContent).not.toContain("15");
@@ -46,9 +62,116 @@ describe("DiagramRenderer number_line", () => {
   });
 
   it("renders the resolved endpoint when explicitly provided for worked solutions", () => {
-    const { root, svg } = render(15);
+    const { root, svg } = renderNumberLine(15);
     expect(svg?.getAttribute("aria-label")).toBe("Number line from 7 jumping 8 to 15");
     expect(svg?.textContent).toContain("15");
+    act(() => root.unmount());
+  });
+
+  it("renders all new elementary SVG diagrams with accessible labels and no leaked unknowns", () => {
+    const cases: Array<{ type: string; params: Record<string, unknown>; expectedText: string; forbidden?: string }> = [
+      { type: "object_count", params: { icon: "star", count: 5 }, expectedText: "★" },
+      { type: "object_count", params: { icon: "star", count: 6, groups: 2, perGroup: 3 }, expectedText: "★" },
+      { type: "clock", params: { hour: 3, minute: 30 }, expectedText: "12" },
+      { type: "shape_figure", params: { shape: "hexagon", label: "6 sides" }, expectedText: "6 sides" },
+      { type: "pictograph", params: { rows: [{ label: "Blue", count: 3 }], scale: 2, unit: "★" }, expectedText: "★ = 2" },
+      { type: "bar_chart", params: { bars: [{ label: "A", value: 20 }, { label: "B", value: 35 }], yLabel: "SP" }, expectedText: "35" },
+      { type: "angle_figure", params: { kind: "straight_line", angles: ["65°", "?"] }, expectedText: "?", forbidden: "115" },
+      { type: "circle_figure", params: { mode: "semicircle", diameterLabel: "14 cm" }, expectedText: "14 cm" },
+      { type: "pie_chart", params: { slices: [{ label: "Math", pct: 40 }, { label: "Art", pct: 60 }] }, expectedText: "Math: 40%" },
+    ];
+
+    for (const tc of cases) {
+      const root = createRoot(container);
+      act(() => {
+        root.render(<DiagramRenderer diagram={{ type: tc.type, params: tc.params }} />);
+      });
+      expect(container.querySelector('[role="img"]')).not.toBeNull();
+      expect(container.textContent).toContain(tc.expectedText);
+      if (tc.forbidden) {
+        expect(container.textContent).not.toContain(tc.forbidden);
+      }
+      act(() => root.unmount());
+    }
+  });
+
+  it("does not leak answers in aria-labels and includes chart data", () => {
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "object_count", params: { icon: "star", count: 7 } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("7");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "clock", params: { hour: 4, minute: 30 } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("4:30");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "hexagon" } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")?.toLowerCase()).not.toContain("hexagon");
+    const polyPoints = container.querySelector("polygon")?.getAttribute("points") ?? "";
+    expect(polyPoints).toBe("164,75 137,121.8 83,121.8 56,75 83,28.2 137,28.2");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "fraction_bar", params: { numerator: 3, denominator: 5 } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("3");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("5");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{ type: "pictograph", params: { rows: [{ label: "Blue", count: 3 }, { label: "Red", count: 5 }], scale: 2, unit: "★" } }}
+        />
+      );
+    });
+    const picLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(picLabel).toContain("Blue: 3 ★");
+    expect(picLabel).toContain("Red: 5 ★");
+    expect(picLabel).toContain("2");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{ type: "bar_chart", params: { bars: [{ label: "A", value: 20 }, { label: "B", value: 35 }], yLabel: "SP" } }}
+        />
+      );
+    });
+    const barLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(barLabel).toContain("A: 20");
+    expect(barLabel).toContain("B: 35");
+    expect(barLabel).not.toContain("55");
+
+    act(() => root.unmount());
+  });
+
+  it("positions angle classify ray accurately and localizes Indonesian labels", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "angle_figure", params: { kind: "classify", angles: ["120°"] } }} />
+        </I18nextProvider>
+      );
+    });
+    const lines = container.querySelectorAll("line");
+    const x2 = Number(lines[1]?.getAttribute("x2"));
+    expect(x2).toBeLessThan(140);
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Diagram sudut");
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "clock", params: { hour: 3, minute: 0 } }} />
+        </I18nextProvider>
+      );
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tampilan jam analog");
     act(() => root.unmount());
   });
 });

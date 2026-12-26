@@ -3521,6 +3521,8 @@ export interface components {
             proficiencyPct: number;
             proficiencyTier: string;
             templateCode: string;
+            topicCode: string;
+            topicName: string;
         };
         SlotView: {
             /** Format: int64 */

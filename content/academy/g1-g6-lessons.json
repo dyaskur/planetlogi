@@ -1,208 +1,1272 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "topics": [
     {
-      "code": "g1-whole-numbers-1", "grade": 1, "ageBand": "6-8", "totalScrolls": 2,
-      "translations": { "en": "Whole Numbers & Place Value", "id": "Bilangan Cacah & Nilai Tempat" },
+      "code": "g1-whole-numbers-1",
+      "grade": 1,
+      "ageBand": "6-8",
+      "totalScrolls": 2,
+      "translations": {
+        "en": "Whole Numbers & Place Value",
+        "id": "Bilangan Cacah & Nilai Tempat"
+      },
       "lessons": [
         {
-          "code": "g1-wn-l1", "ageBand": "6-8", "templateCode": "g1_add_within_20", "skillCode": "num-add-within-20",
-          "translations": { "en": "Counting On & Adding within 20", "id": "Hitung Maju & Penjumlahan sampai 20" },
-          "storyVideo": { "en": "Counting Blue & Gold Stars on Terra Pebble", "id": "Menghitung Bintang Biru & Emas di Planet Kerikil" },
-          "conceptVideo": { "en": "Using a Number Line to Add", "id": "Menggunakan Garis Bilangan untuk Penjumlahan" },
+          "code": "g1-wn-l1",
+          "ageBand": "6-8",
+          "templateCode": "g1_add_within_20",
+          "skillCode": "num-add-within-20",
+          "translations": {
+            "en": "Counting On & Adding within 20",
+            "id": "Hitung Maju & Penjumlahan sampai 20"
+          },
+          "storyVideo": {
+            "en": "Counting Blue & Gold Stars on Terra Pebble",
+            "id": "Menghitung Bintang Biru & Emas di Planet Kerikil"
+          },
+          "conceptVideo": {
+            "en": "Using a Number Line to Add",
+            "id": "Menggunakan Garis Bilangan untuk Penjumlahan"
+          },
           "selfCheck": [
-            { "key": "count_20", "en": "I can count on from the larger number within 20.", "id": "Saya bisa menghitung maju dari bilangan lebih besar sampai 20." },
-            { "key": "numline_add", "en": "I can add two numbers using a number line.", "id": "Saya bisa menjumlahkan dua bilangan memakai garis bilangan." }
+            {
+              "key": "count_20",
+              "en": "I can count on from the larger number within 20.",
+              "id": "Saya bisa menghitung maju dari bilangan lebih besar sampai 20."
+            },
+            {
+              "key": "numline_add",
+              "en": "I can add two numbers using a number line.",
+              "id": "Saya bisa menjumlahkan dua bilangan memakai garis bilangan."
+            }
           ]
         },
         {
-          "code": "g1-wn-l2", "ageBand": "6-8", "templateCode": "g1_place_value_tens_ones", "skillCode": "num-place-value-100",
-          "translations": { "en": "Tens and Ones up to 100", "id": "Puluhan dan Satuan sampai 100" },
-          "storyVideo": { "en": "Packing Star Rocks in Bundles of 10", "id": "Mengemas Batu Bintang per 10" },
-          "conceptVideo": { "en": "Breaking Numbers into Tens and Ones", "id": "Menguraikan Bilangan Menjadi Puluhan & Satuan" },
+          "code": "g1-wn-l2",
+          "ageBand": "6-8",
+          "templateCode": "g1_place_value_tens_ones",
+          "skillCode": "num-place-value-100",
+          "translations": {
+            "en": "Tens and Ones up to 100",
+            "id": "Puluhan dan Satuan sampai 100"
+          },
+          "storyVideo": {
+            "en": "Packing Star Rocks in Bundles of 10",
+            "id": "Mengemas Batu Bintang per 10"
+          },
+          "conceptVideo": {
+            "en": "Breaking Numbers into Tens and Ones",
+            "id": "Menguraikan Bilangan Menjadi Puluhan & Satuan"
+          },
           "selfCheck": [
-            { "key": "tens_ones", "en": "I can split any 2-digit number into tens and ones.", "id": "Saya bisa menguraikan bilangan 2 angka menjadi puluhan dan satuan." }
+            {
+              "key": "tens_ones",
+              "en": "I can split any 2-digit number into tens and ones.",
+              "id": "Saya bisa menguraikan bilangan 2 angka menjadi puluhan dan satuan."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g1-sub-patterns", "grade": 1, "ageBand": "6-8", "totalScrolls": 1,
-      "translations": { "en": "Subtraction & Star Patterns", "id": "Pengurangan & Pola Bintang" },
+      "code": "g1-sub-patterns",
+      "grade": 1,
+      "ageBand": "6-8",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Subtraction & Star Patterns",
+        "id": "Pengurangan & Pola Bintang"
+      },
       "lessons": [
         {
-          "code": "g1-sp-l1", "ageBand": "6-8", "templateCode": "g1_sub_within_20", "skillCode": "num-sub-within-20",
-          "translations": { "en": "Taking Away within 20", "id": "Pengurangan sampai 20" },
-          "storyVideo": { "en": "Sharing Space Stickers", "id": "Berbagi Stiker Antariksa" },
-          "conceptVideo": { "en": "Counting Backwards to Subtract", "id": "Menghitung Mundur untuk Pengurangan" },
+          "code": "g1-sp-l1",
+          "ageBand": "6-8",
+          "templateCode": "g1_sub_within_20",
+          "skillCode": "num-sub-within-20",
+          "translations": {
+            "en": "Taking Away within 20",
+            "id": "Pengurangan sampai 20"
+          },
+          "storyVideo": {
+            "en": "Sharing Space Stickers",
+            "id": "Berbagi Stiker Antariksa"
+          },
+          "conceptVideo": {
+            "en": "Counting Backwards to Subtract",
+            "id": "Menghitung Mundur untuk Pengurangan"
+          },
           "selfCheck": [
-            { "key": "sub_20", "en": "I can subtract numbers within 20 accurately.", "id": "Saya bisa mengurangkan bilangan sampai 20 dengan tepat." }
+            {
+              "key": "sub_20",
+              "en": "I can subtract numbers within 20 accurately.",
+              "id": "Saya bisa mengurangkan bilangan sampai 20 dengan tepat."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g2-add-1000", "grade": 2, "ageBand": "7-9", "totalScrolls": 1,
-      "translations": { "en": "Addition within 1,000", "id": "Penjumlahan sampai 1.000" },
+      "code": "g2-add-1000",
+      "grade": 2,
+      "ageBand": "7-9",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Addition within 1,000",
+        "id": "Penjumlahan sampai 1.000"
+      },
       "lessons": [
         {
-          "code": "g2-a1k-l1", "ageBand": "7-9", "templateCode": "g2_add_within_1000", "skillCode": "num-add-1000",
-          "translations": { "en": "Vertical Addition with Regrouping", "id": "Penjumlahan Bersusun dengan Menyimpan" },
-          "storyVideo": { "en": "Moon Rock Delivery on Planet Tropica", "id": "Pengiriman Batu Bulan di Planet Tropika" },
-          "conceptVideo": { "en": "Adding Ones, Tens, and Hundreds", "id": "Menjumlahkan Satuan, Puluhan, dan Ratusan" },
+          "code": "g2-a1k-l1",
+          "ageBand": "7-9",
+          "templateCode": "g2_add_within_1000",
+          "skillCode": "num-add-1000",
+          "translations": {
+            "en": "Vertical Addition with Regrouping",
+            "id": "Penjumlahan Bersusun dengan Menyimpan"
+          },
+          "storyVideo": {
+            "en": "Moon Rock Delivery on Planet Tropica",
+            "id": "Pengiriman Batu Bulan di Planet Tropika"
+          },
+          "conceptVideo": {
+            "en": "Adding Ones, Tens, and Hundreds",
+            "id": "Menjumlahkan Satuan, Puluhan, dan Ratusan"
+          },
           "selfCheck": [
-            { "key": "add_1000", "en": "I can regroup ones and tens when adding 3-digit numbers.", "id": "Saya bisa menyimpan satuan & puluhan saat menjumlahkan 3 angka." }
+            {
+              "key": "add_1000",
+              "en": "I can regroup ones and tens when adding 3-digit numbers.",
+              "id": "Saya bisa menyimpan satuan & puluhan saat menjumlahkan 3 angka."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g2-bar-models", "grade": 2, "ageBand": "7-9", "totalScrolls": 1,
-      "translations": { "en": "Multiplication & Comparison Models", "id": "Perkalian & Model Perbandingan" },
+      "code": "g2-bar-models",
+      "grade": 2,
+      "ageBand": "7-9",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Multiplication & Comparison Models",
+        "id": "Perkalian & Model Perbandingan"
+      },
       "lessons": [
         {
-          "code": "g2-bm-l1", "ageBand": "7-9", "templateCode": "g2_bar_model_compare", "skillCode": "wp-bar-model-compare",
-          "translations": { "en": "Solving 'More Than' with Bar Models", "id": "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang" },
-          "storyVideo": { "en": "Comparing Cosmic Card Collections", "id": "Membandingkan Koleksi Kartu Kosmik" },
-          "conceptVideo": { "en": "Drawing Two Bars to Compare Quantities", "id": "Menggambar Dua Batang untuk Membandingkan" },
+          "code": "g2-bm-l1",
+          "ageBand": "7-9",
+          "templateCode": "g2_bar_model_compare",
+          "skillCode": "wp-bar-model-compare",
+          "translations": {
+            "en": "Solving 'More Than' with Bar Models",
+            "id": "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang"
+          },
+          "storyVideo": {
+            "en": "Comparing Cosmic Card Collections",
+            "id": "Membandingkan Koleksi Kartu Kosmik"
+          },
+          "conceptVideo": {
+            "en": "Drawing Two Bars to Compare Quantities",
+            "id": "Menggambar Dua Batang untuk Membandingkan"
+          },
           "selfCheck": [
-            { "key": "draw_bar", "en": "I can draw a comparison bar model for word problems.", "id": "Saya bisa menggambar model batang perbandingan untuk soal cerita." }
+            {
+              "key": "draw_bar",
+              "en": "I can draw a comparison bar model for word problems.",
+              "id": "Saya bisa menggambar model batang perbandingan untuk soal cerita."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g2-time", "grade": 2, "ageBand": "7-9", "totalScrolls": 1,
-      "translations": { "en": "Telling Time", "id": "Membaca Jam" },
+      "code": "g2-time",
+      "grade": 2,
+      "ageBand": "7-9",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Telling Time",
+        "id": "Membaca Jam"
+      },
       "lessons": [
         {
-          "code": "g2-tm-l1", "ageBand": "7-9", "templateCode": "g2_clock_minutes", "skillCode": "measure-elapsed-minutes",
-          "translations": { "en": "Reading a Clock & Counting Minutes", "id": "Membaca Jam & Menghitung Selisih Menit" },
-          "storyVideo": { "en": "Countdown at the Tropica Launch Pad", "id": "Hitung Mundur di Landasan Tropika" },
-          "conceptVideo": { "en": "Turn the Hands, Count the Minutes", "id": "Putar Jarum, Hitung Menitnya" },
+          "code": "g2-tm-l1",
+          "ageBand": "7-9",
+          "templateCode": "g2_clock_minutes",
+          "skillCode": "measure-elapsed-minutes",
+          "translations": {
+            "en": "Reading a Clock & Counting Minutes",
+            "id": "Membaca Jam & Menghitung Selisih Menit"
+          },
+          "storyVideo": {
+            "en": "Countdown at the Tropica Launch Pad",
+            "id": "Hitung Mundur di Landasan Tropika"
+          },
+          "conceptVideo": {
+            "en": "Turn the Hands, Count the Minutes",
+            "id": "Putar Jarum, Hitung Menitnya"
+          },
           "selfCheck": [
-            { "key": "read_clock", "en": "I can show a time by turning the minute hand.", "id": "Saya bisa menunjukkan waktu dengan memutar jarum menit." },
-            { "key": "elapsed_minutes", "en": "I can count how many minutes pass between two times.", "id": "Saya bisa menghitung selisih menit antara dua waktu." }
+            {
+              "key": "read_clock",
+              "en": "I can show a time by turning the minute hand.",
+              "id": "Saya bisa menunjukkan waktu dengan memutar jarum menit."
+            },
+            {
+              "key": "elapsed_minutes",
+              "en": "I can count how many minutes pass between two times.",
+              "id": "Saya bisa menghitung selisih menit antara dua waktu."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g3-mul-div", "grade": 3, "ageBand": "8-10", "totalScrolls": 1,
-      "translations": { "en": "Multiplication & Division with Remainders", "id": "Perkalian & Pembagian Bersisa" },
+      "code": "g3-mul-div",
+      "grade": 3,
+      "ageBand": "8-10",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Multiplication & Division with Remainders",
+        "id": "Perkalian & Pembagian Bersisa"
+      },
       "lessons": [
         {
-          "code": "g3-md-l1", "ageBand": "8-10", "templateCode": "g3_div_with_remainder", "skillCode": "num-div-remainder",
-          "translations": { "en": "Packing Star Crystals with Remainders", "id": "Mengemas Kristal Bintang dengan Sisa" },
-          "storyVideo": { "en": "Aquaris Cargo Boxes", "id": "Kotak Kargo Planet Akuaris" },
-          "conceptVideo": { "en": "Quotient and Remainder Explained", "id": "Penjelasan Hasil Bagi dan Sisa" },
+          "code": "g3-md-l1",
+          "ageBand": "8-10",
+          "templateCode": "g3_div_with_remainder",
+          "skillCode": "num-div-remainder",
+          "translations": {
+            "en": "Packing Star Crystals with Remainders",
+            "id": "Mengemas Kristal Bintang dengan Sisa"
+          },
+          "storyVideo": {
+            "en": "Aquaris Cargo Boxes",
+            "id": "Kotak Kargo Planet Akuaris"
+          },
+          "conceptVideo": {
+            "en": "Quotient and Remainder Explained",
+            "id": "Penjelasan Hasil Bagi dan Sisa"
+          },
           "selfCheck": [
-            { "key": "div_rem", "en": "I can find both quotient and remainder in division.", "id": "Saya bisa mencari hasil bagi dan sisa pembagian." }
+            {
+              "key": "div_rem",
+              "en": "I can find both quotient and remainder in division.",
+              "id": "Saya bisa mencari hasil bagi dan sisa pembagian."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g3-area-perim", "grade": 3, "ageBand": "8-10", "totalScrolls": 1,
-      "translations": { "en": "Area & Perimeter", "id": "Luas & Keliling" },
+      "code": "g3-area-perim",
+      "grade": 3,
+      "ageBand": "8-10",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Area & Perimeter",
+        "id": "Luas & Keliling"
+      },
       "lessons": [
         {
-          "code": "g3-ap-l1", "ageBand": "8-10", "templateCode": "g3_area_perimeter_rect", "skillCode": "geo-area-perimeter-rect",
-          "translations": { "en": "Solar Panel Area vs Perimeter", "id": "Luas vs Keliling Panel Surya" },
-          "storyVideo": { "en": "Building Solar Wings on Aquaris", "id": "Membangun Sayap Surya di Akuaris" },
-          "conceptVideo": { "en": "Length × Width vs Walking Around the Edge", "id": "Panjang × Lebar vs Mengelilingi Sisi" },
+          "code": "g3-ap-l1",
+          "ageBand": "8-10",
+          "templateCode": "g3_area_perimeter_rect",
+          "skillCode": "geo-area-perimeter-rect",
+          "translations": {
+            "en": "Solar Panel Area vs Perimeter",
+            "id": "Luas vs Keliling Panel Surya"
+          },
+          "storyVideo": {
+            "en": "Building Solar Wings on Aquaris",
+            "id": "Membangun Sayap Surya di Akuaris"
+          },
+          "conceptVideo": {
+            "en": "Length × Width vs Walking Around the Edge",
+            "id": "Panjang × Lebar vs Mengelilingi Sisi"
+          },
           "selfCheck": [
-            { "key": "area_perim", "en": "I can tell the difference between area (cm²) and perimeter (cm).", "id": "Saya bisa membedakan luas (cm²) dan keliling (cm)." }
+            {
+              "key": "area_perim",
+              "en": "I can tell the difference between area (cm²) and perimeter (cm).",
+              "id": "Saya bisa membedakan luas (cm²) dan keliling (cm)."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g4-factors-multiples", "grade": 4, "ageBand": "9-11", "totalScrolls": 1,
-      "translations": { "en": "Factors & Multiples (LCM/GCF)", "id": "Faktor & Kelipatan (KPK/FPB)" },
+      "code": "g4-factors-multiples",
+      "grade": 4,
+      "ageBand": "9-11",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Factors & Multiples (LCM/GCF)",
+        "id": "Faktor & Kelipatan (KPK/FPB)"
+      },
       "lessons": [
         {
-          "code": "g4-fm-l1", "ageBand": "9-11", "templateCode": "g4_lcm_gcf", "skillCode": "num-factors-multiples",
-          "translations": { "en": "Syncing Space Beacons with LCM", "id": "Menyelaraskan Mercusuar Antariksa dengan KPK" },
-          "storyVideo": { "en": "Flashing Crystals of Crystalia", "id": "Kristal Berkedip di Planet Kristalia" },
-          "conceptVideo": { "en": "Finding the Lowest Common Multiple", "id": "Menentukan Kelipatan Persekutuan Terkecil" },
+          "code": "g4-fm-l1",
+          "ageBand": "9-11",
+          "templateCode": "g4_lcm_gcf",
+          "skillCode": "num-factors-multiples",
+          "translations": {
+            "en": "Syncing Space Beacons with LCM",
+            "id": "Menyelaraskan Mercusuar Antariksa dengan KPK"
+          },
+          "storyVideo": {
+            "en": "Flashing Crystals of Crystalia",
+            "id": "Kristal Berkedip di Planet Kristalia"
+          },
+          "conceptVideo": {
+            "en": "Finding the Lowest Common Multiple",
+            "id": "Menentukan Kelipatan Persekutuan Terkecil"
+          },
           "selfCheck": [
-            { "key": "lcm", "en": "I can find the LCM of two whole numbers.", "id": "Saya bisa menentukan KPK dari dua bilangan." }
+            {
+              "key": "lcm",
+              "en": "I can find the LCM of two whole numbers.",
+              "id": "Saya bisa menentukan KPK dari dua bilangan."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g4-decimals", "grade": 4, "ageBand": "9-11", "totalScrolls": 1,
-      "translations": { "en": "Decimals & Fractions of a Set", "id": "Desimal & Pecahan Himpunan" },
+      "code": "g4-decimals",
+      "grade": 4,
+      "ageBand": "9-11",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Decimals & Fractions of a Set",
+        "id": "Desimal & Pecahan Himpunan"
+      },
       "lessons": [
         {
-          "code": "g4-dec-l1", "ageBand": "9-11", "templateCode": "g4_decimal_add_sub", "skillCode": "dec-add-sub",
-          "translations": { "en": "Adding Tenths & Hundredths", "id": "Menjumlahkan Persepuluhan & Perseratusan" },
-          "storyVideo": { "en": "Rover Distance Log", "id": "Catatan Jarak Rover" },
-          "conceptVideo": { "en": "Aligning Decimal Points Correctly", "id": "Menyejajarkan Tanda Desimal dengan Benar" },
+          "code": "g4-dec-l1",
+          "ageBand": "9-11",
+          "templateCode": "g4_decimal_add_sub",
+          "skillCode": "dec-add-sub",
+          "translations": {
+            "en": "Adding Tenths & Hundredths",
+            "id": "Menjumlahkan Persepuluhan & Perseratusan"
+          },
+          "storyVideo": {
+            "en": "Rover Distance Log",
+            "id": "Catatan Jarak Rover"
+          },
+          "conceptVideo": {
+            "en": "Aligning Decimal Points Correctly",
+            "id": "Menyejajarkan Tanda Desimal dengan Benar"
+          },
           "selfCheck": [
-            { "key": "dec_add", "en": "I can add decimals accurately.", "id": "Saya bisa menjumlahkan bilangan desimal dengan tepat." }
+            {
+              "key": "dec_add",
+              "en": "I can add decimals accurately.",
+              "id": "Saya bisa menjumlahkan bilangan desimal dengan tepat."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g5-percentage", "grade": 5, "ageBand": "10-12", "totalScrolls": 1,
-      "translations": { "en": "Percentage & Discounts", "id": "Persentase & Diskon" },
+      "code": "g5-percentage",
+      "grade": 5,
+      "ageBand": "10-12",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Percentage & Discounts",
+        "id": "Persentase & Diskon"
+      },
       "lessons": [
         {
-          "code": "g5-pct-l1", "ageBand": "10-12", "templateCode": "g5_percentage_discount", "skillCode": "pct-discount",
-          "translations": { "en": "Calculating Galaxy Week Discounts", "id": "Menghitung Diskon Pekan Galaksi" },
-          "storyVideo": { "en": "Shopping in Lumina Star Market", "id": "Belanja di Pasar Bintang Lumina" },
-          "conceptVideo": { "en": "Finding Part of 100%", "id": "Menghitung Bagian dari 100%" },
+          "code": "g5-pct-l1",
+          "ageBand": "10-12",
+          "templateCode": "g5_percentage_discount",
+          "skillCode": "pct-discount",
+          "translations": {
+            "en": "Calculating Galaxy Week Discounts",
+            "id": "Menghitung Diskon Pekan Galaksi"
+          },
+          "storyVideo": {
+            "en": "Shopping in Lumina Star Market",
+            "id": "Belanja di Pasar Bintang Lumina"
+          },
+          "conceptVideo": {
+            "en": "Finding Part of 100%",
+            "id": "Menghitung Bagian dari 100%"
+          },
           "selfCheck": [
-            { "key": "pct_disc", "en": "I can compute sale prices after a percentage discount.", "id": "Saya bisa menghitung harga akhir setelah diskon persen." }
+            {
+              "key": "pct_disc",
+              "en": "I can compute sale prices after a percentage discount.",
+              "id": "Saya bisa menghitung harga akhir setelah diskon persen."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g5-ratio-volume", "grade": 5, "ageBand": "10-12", "totalScrolls": 1,
-      "translations": { "en": "Ratio & Cuboid Volume", "id": "Rasio & Volume Balok" },
+      "code": "g5-ratio-volume",
+      "grade": 5,
+      "ageBand": "10-12",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Ratio & Cuboid Volume",
+        "id": "Rasio & Volume Balok"
+      },
       "lessons": [
         {
-          "code": "g5-rv-l1", "ageBand": "10-12", "templateCode": "g5_ratio_word_problem", "skillCode": "ratio-two-quantities",
-          "translations": { "en": "Solving Ratio Word Problems with Units", "id": "Menyelesaikan Soal Rasio dengan Unit" },
-          "storyVideo": { "en": "Sorting Lumina Gems", "id": "Menyortir Permata Lumina" },
-          "conceptVideo": { "en": "Unit Method for Two-Quantity Ratios", "id": "Metode Unit untuk Rasio Dua Kuantitas" },
+          "code": "g5-rv-l1",
+          "ageBand": "10-12",
+          "templateCode": "g5_ratio_word_problem",
+          "skillCode": "ratio-two-quantities",
+          "translations": {
+            "en": "Solving Ratio Word Problems with Units",
+            "id": "Menyelesaikan Soal Rasio dengan Unit"
+          },
+          "storyVideo": {
+            "en": "Sorting Lumina Gems",
+            "id": "Menyortir Permata Lumina"
+          },
+          "conceptVideo": {
+            "en": "Unit Method for Two-Quantity Ratios",
+            "id": "Metode Unit untuk Rasio Dua Kuantitas"
+          },
           "selfCheck": [
-            { "key": "ratio_unit", "en": "I can find 1 unit from a ratio and total.", "id": "Saya bisa mencari nilai 1 unit dari rasio dan total." }
+            {
+              "key": "ratio_unit",
+              "en": "I can find 1 unit from a ratio and total.",
+              "id": "Saya bisa mencari nilai 1 unit dari rasio dan total."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g6-algebra-speed", "grade": 6, "ageBand": "11-13", "totalScrolls": 1,
-      "translations": { "en": "Algebra & Speed", "id": "Aljabar & Kecepatan" },
+      "code": "g6-algebra-speed",
+      "grade": 6,
+      "ageBand": "11-13",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Algebra & Speed",
+        "id": "Aljabar & Kecepatan"
+      },
       "lessons": [
         {
-          "code": "g6-as-l1", "ageBand": "11-13", "templateCode": "g6_algebra_linear", "skillCode": "alg-linear-eq",
-          "translations": { "en": "Balancing Simple Equations", "id": "Menyeimbangkan Persamaan Sederhana" },
-          "storyVideo": { "en": "The Balance Vault of Solaris", "id": "Brankas Keseimbangan Planet Solaris" },
-          "conceptVideo": { "en": "Isolating the Unknown Variable x", "id": "Mencari Nilai Variabel x" },
+          "code": "g6-as-l1",
+          "ageBand": "11-13",
+          "templateCode": "g6_algebra_linear",
+          "skillCode": "alg-linear-eq",
+          "translations": {
+            "en": "Balancing Simple Equations",
+            "id": "Menyeimbangkan Persamaan Sederhana"
+          },
+          "storyVideo": {
+            "en": "The Balance Vault of Solaris",
+            "id": "Brankas Keseimbangan Planet Solaris"
+          },
+          "conceptVideo": {
+            "en": "Isolating the Unknown Variable x",
+            "id": "Mencari Nilai Variabel x"
+          },
           "selfCheck": [
-            { "key": "alg_x", "en": "I can solve simple linear equations for x.", "id": "Saya bisa menyelesaikan persamaan linear sederhana untuk x." }
+            {
+              "key": "alg_x",
+              "en": "I can solve simple linear equations for x.",
+              "id": "Saya bisa menyelesaikan persamaan linear sederhana untuk x."
+            }
           ]
         }
       ]
     },
     {
-      "code": "g6-circles-hots", "grade": 6, "ageBand": "11-13", "totalScrolls": 1,
-      "translations": { "en": "Circles & Supposition HOTS", "id": "Lingkaran & HOTS Pengandaian" },
+      "code": "g6-circles-hots",
+      "grade": 6,
+      "ageBand": "11-13",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Circles & Supposition HOTS",
+        "id": "Lingkaran & HOTS Pengandaian"
+      },
       "lessons": [
         {
-          "code": "g6-ch-l1", "ageBand": "11-13", "templateCode": "g6_circle_circumference", "skillCode": "geo-circles",
-          "translations": { "en": "Measuring Orbit Ring Circumference", "id": "Mengukur Keliling Cincin Orbit" },
-          "storyVideo": { "en": "Solaris Ring Architects", "id": "Arsitek Cincin Solaris" },
-          "conceptVideo": { "en": "Using π = 22/7 to Find Circumference", "id": "Menggunakan π = 22/7 untuk Keliling Lingkaran" },
+          "code": "g6-ch-l1",
+          "ageBand": "11-13",
+          "templateCode": "g6_circle_circumference",
+          "skillCode": "geo-circles",
+          "translations": {
+            "en": "Measuring Orbit Ring Circumference",
+            "id": "Mengukur Keliling Cincin Orbit"
+          },
+          "storyVideo": {
+            "en": "Solaris Ring Architects",
+            "id": "Arsitek Cincin Solaris"
+          },
+          "conceptVideo": {
+            "en": "Using π = 22/7 to Find Circumference",
+            "id": "Menggunakan π = 22/7 untuk Keliling Lingkaran"
+          },
           "selfCheck": [
-            { "key": "circle_c", "en": "I can compute circumference from radius or diameter.", "id": "Saya bisa menghitung keliling dari jari-jari atau diameter." }
+            {
+              "key": "circle_c",
+              "en": "I can compute circumference from radius or diameter.",
+              "id": "Saya bisa menghitung keliling dari jari-jari atau diameter."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g1-numbers-10",
+      "grade": 1,
+      "ageBand": "6-8",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Counting Objects & Zero",
+        "id": "Menghitung Benda & Bilangan Nol"
+      },
+      "lessons": [
+        {
+          "code": "g1-n10-l1",
+          "ageBand": "6-8",
+          "templateCode": "g1_count_objects_10",
+          "skillCode": "num-count-objects-10",
+          "translations": {
+            "en": "Counting Cosmic Objects to 10",
+            "id": "Menghitung Benda Kosmik sampai 10"
+          },
+          "storyVideo": {
+            "en": "Stars on Terra Pebble's Launchpad",
+            "id": "Bintang di Landasan Planet Kerikil"
+          },
+          "conceptVideo": {
+            "en": "One-to-One Counting up to 10",
+            "id": "Menghitung Satu per Satu sampai 10"
+          },
+          "selfCheck": [
+            {
+              "key": "count_obj_10",
+              "en": "I can count up to 10 objects without skipping any.",
+              "id": "Saya bisa menghitung sampai 10 benda tanpa terlewat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g1-shapes-patterns",
+      "grade": 1,
+      "ageBand": "6-8",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "2D Shapes & Sides",
+        "id": "Bangun Datar & Sisi"
+      },
+      "lessons": [
+        {
+          "code": "g1-sh-l1",
+          "ageBand": "6-8",
+          "templateCode": "g1_shapes_sides_corners",
+          "skillCode": "geo-2d-sides-corners",
+          "translations": {
+            "en": "Exploring Sides of 2D Shapes",
+            "id": "Mengenal Sisi Bangun Datar"
+          },
+          "storyVideo": {
+            "en": "Building a Rover Hatch with Shapes",
+            "id": "Membuat Pintu Rover dari Bangun Datar"
+          },
+          "conceptVideo": {
+            "en": "Counting Straight Sides on Polygons",
+            "id": "Menghitung Sisi Lurus pada Bangun Datar"
+          },
+          "selfCheck": [
+            {
+              "key": "sides_2d",
+              "en": "I can count straight sides of triangles, squares, and hexagons.",
+              "id": "Saya bisa menghitung sisi segitiga, persegi, dan segi enam."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g1-time-graphs",
+      "grade": 1,
+      "ageBand": "6-8",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Clocks & Picture Graphs",
+        "id": "Jam & Grafik Gambar"
+      },
+      "lessons": [
+        {
+          "code": "g1-tg-l1",
+          "ageBand": "6-8",
+          "templateCode": "g1_pictograph_read",
+          "skillCode": "data-pictograph-read",
+          "translations": {
+            "en": "Reading Star Picture Graphs",
+            "id": "Membaca Grafik Gambar Bintang"
+          },
+          "storyVideo": {
+            "en": "Sticker Chart at Cadet Camp",
+            "id": "Tabel Stiker di Kemah Kadet"
+          },
+          "conceptVideo": {
+            "en": "Adding Rows in a Picture Graph",
+            "id": "Menjumlahkan Baris pada Grafik Gambar"
+          },
+          "selfCheck": [
+            {
+              "key": "picto_g1",
+              "en": "I can read and total data from a picture graph.",
+              "id": "Saya bisa membaca dan menjumlah data grafik gambar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g2-fractions",
+      "grade": 2,
+      "ageBand": "7-9",
+      "totalScrolls": 2,
+      "translations": {
+        "en": "Introduction to Fractions",
+        "id": "Pengenalan Pecahan"
+      },
+      "lessons": [
+        {
+          "code": "g2-fr-l1",
+          "ageBand": "7-9",
+          "templateCode": "g2_fraction_shaded",
+          "skillCode": "frac-read-shaded",
+          "translations": {
+            "en": "Reading Shaded Fraction Bars",
+            "id": "Membaca Batang Pecahan"
+          },
+          "storyVideo": {
+            "en": "Sharing Energy Bars on Tropica",
+            "id": "Berbagi Batang Energi di Planet Tropika"
+          },
+          "conceptVideo": {
+            "en": "Numerator & Denominator Basics",
+            "id": "Dasar Pembilang & Penyebut"
+          },
+          "selfCheck": [
+            {
+              "key": "read_frac",
+              "en": "I can write the fraction for a shaded bar.",
+              "id": "Saya bisa menuliskan pecahan dari bagian yang diarsir."
+            }
+          ]
+        },
+        {
+          "code": "g2-fr-l2",
+          "ageBand": "7-9",
+          "templateCode": "g2_add_like_fractions",
+          "skillCode": "frac-add-like-g2",
+          "translations": {
+            "en": "Adding Like Fractions",
+            "id": "Menjumlahkan Pecahan Sama Penyebut"
+          },
+          "storyVideo": {
+            "en": "Combining Rain Gauge Slices",
+            "id": "Menggabungkan Bagian Penakar Hujan"
+          },
+          "conceptVideo": {
+            "en": "Adding Numerators with Equal Parts",
+            "id": "Menjumlahkan Pembilang pada Penyebut Sama"
+          },
+          "selfCheck": [
+            {
+              "key": "add_like_g2",
+              "en": "I can add two fractions with the same denominator.",
+              "id": "Saya bisa menjumlahkan dua pecahan berpenyebut sama."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g2-money-graphs",
+      "grade": 2,
+      "ageBand": "7-9",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Coins & Scaled Graphs",
+        "id": "Koin & Grafik Berskala"
+      },
+      "lessons": [
+        {
+          "code": "g2-mg-l1",
+          "ageBand": "7-9",
+          "templateCode": "g2_scaled_pictograph",
+          "skillCode": "data-pictograph-scaled",
+          "translations": {
+            "en": "Multiplying in Scaled Picture Graphs",
+            "id": "Perkalian pada Grafik Gambar Berskala"
+          },
+          "storyVideo": {
+            "en": "Tallying Firefly Stars on Tropica",
+            "id": "Menghitung Bintang Kunang-kunang"
+          },
+          "conceptVideo": {
+            "en": "Reading Graph Keys (Scale of 2 or 5)",
+            "id": "Membaca Skala Simbol 2 atau 5"
+          },
+          "selfCheck": [
+            {
+              "key": "scaled_picto",
+              "en": "I can use the symbol key to find total values.",
+              "id": "Saya bisa memakai kunci skala untuk menghitung total."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g3-numbers-10000",
+      "grade": 3,
+      "ageBand": "8-10",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Numbers to 10,000 & Rounding",
+        "id": "Bilangan sampai 10.000 & Pembulatan"
+      },
+      "lessons": [
+        {
+          "code": "g3-n10k-l1",
+          "ageBand": "8-10",
+          "templateCode": "g3_round_nearest_100",
+          "skillCode": "num-round-100",
+          "translations": {
+            "en": "Rounding to the Nearest 100",
+            "id": "Membulatkan ke Ratusan Terdekat"
+          },
+          "storyVideo": {
+            "en": "Estimating Coral Depth on Aquaris",
+            "id": "Memperkirakan Kedalaman Karang Akuaris"
+          },
+          "conceptVideo": {
+            "en": "Checking the Tens Digit to Round",
+            "id": "Mengecek Angka Puluhan saat Membulatkan"
+          },
+          "selfCheck": [
+            {
+              "key": "round_100",
+              "en": "I can round 4-digit numbers to the nearest hundred.",
+              "id": "Saya bisa membulatkan bilangan ke ratusan terdekat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g3-fractions",
+      "grade": 3,
+      "ageBand": "8-10",
+      "totalScrolls": 2,
+      "translations": {
+        "en": "Equivalent & Related Fractions",
+        "id": "Pecahan Senilai & Terkait"
+      },
+      "lessons": [
+        {
+          "code": "g3-fr-l1",
+          "ageBand": "8-10",
+          "templateCode": "g3_simplify_fraction",
+          "skillCode": "frac-simplify",
+          "translations": {
+            "en": "Simplifying Fractions",
+            "id": "Menyederhanakan Pecahan"
+          },
+          "storyVideo": {
+            "en": "Cutting Reef Pie into Fewer Slices",
+            "id": "Memotong Pai Karang Lebih Sederhana"
+          },
+          "conceptVideo": {
+            "en": "Dividing Top and Bottom Equally",
+            "id": "Membagi Pembilang dan Penyebut Sama Besar"
+          },
+          "selfCheck": [
+            {
+              "key": "simp_frac",
+              "en": "I can reduce fractions to simplest form.",
+              "id": "Saya bisa menyederhanakan pecahan ke bentuk terkecil."
+            }
+          ]
+        },
+        {
+          "code": "g3-fr-l2",
+          "ageBand": "8-10",
+          "templateCode": "g3_sub_related_fractions",
+          "skillCode": "frac-sub-related",
+          "translations": {
+            "en": "Subtracting Related Fractions",
+            "id": "Mengurangkan Pecahan Terkait"
+          },
+          "storyVideo": {
+            "en": "Sharing Oxygen Cells Underwater",
+            "id": "Berbagi Sel Oksigen di Bawah Laut"
+          },
+          "conceptVideo": {
+            "en": "Finding a Common Denominator",
+            "id": "Menyamakan Penyebut Pecahan"
+          },
+          "selfCheck": [
+            {
+              "key": "sub_rel_frac",
+              "en": "I can subtract fractions with related denominators.",
+              "id": "Saya bisa mengurangkan pecahan dengan penyebut terkait."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g3-angles-graphs",
+      "grade": 3,
+      "ageBand": "8-10",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Angles & Bar Graphs",
+        "id": "Sudut & Diagram Batang"
+      },
+      "lessons": [
+        {
+          "code": "g3-ag-l1",
+          "ageBand": "8-10",
+          "templateCode": "g3_angle_types_mcq",
+          "skillCode": "geo-angle-types",
+          "translations": {
+            "en": "Acute, Right & Obtuse Angles",
+            "id": "Sudut Lancip, Siku-siku & Tumpul"
+          },
+          "storyVideo": {
+            "en": "Submarine Periscope Turns",
+            "id": "Putaran Periskop Kapal Selam"
+          },
+          "conceptVideo": {
+            "en": "Comparing Angles to 90°",
+            "id": "Membandingkan Sudut terhadap 90°"
+          },
+          "selfCheck": [
+            {
+              "key": "angle_type",
+              "en": "I can classify acute, right, and obtuse angles.",
+              "id": "Saya bisa membedakan sudut lancip, siku-siku, dan tumpul."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g4-whole-ops",
+      "grade": 4,
+      "ageBand": "9-11",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Multi-Digit Operations & Order",
+        "id": "Operasi Bilangan Besar & Urutan Hitung"
+      },
+      "lessons": [
+        {
+          "code": "g4-wo-l1",
+          "ageBand": "9-11",
+          "templateCode": "g4_order_ops_basic",
+          "skillCode": "num-order-ops-g4",
+          "translations": {
+            "en": "Multiply Before Add & Subtract",
+            "id": "Perkalian Sebelum Penjumlahan"
+          },
+          "storyVideo": {
+            "en": "Sorting Prism Energy Crates",
+            "id": "Menyortir Peti Energi Prisma"
+          },
+          "conceptVideo": {
+            "en": "Why Order of Operations Matters",
+            "id": "Mengapa Urutan Operasi Penting"
+          },
+          "selfCheck": [
+            {
+              "key": "ops_order_g4",
+              "en": "I always multiply before adding or subtracting.",
+              "id": "Saya selalu mengerjakan perkalian sebelum penjumlahan."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g4-fractions",
+      "grade": 4,
+      "ageBand": "9-11",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Mixed Numbers & Fractions of a Set",
+        "id": "Bilangan Campuran & Pecahan Himpunan"
+      },
+      "lessons": [
+        {
+          "code": "g4-fr-l1",
+          "ageBand": "9-11",
+          "templateCode": "g4_improper_to_mixed",
+          "skillCode": "frac-improper-to-mixed",
+          "translations": {
+            "en": "Converting Improper to Mixed Numbers",
+            "id": "Mengubah Pecahan Biasa ke Campuran"
+          },
+          "storyVideo": {
+            "en": "Crystal Juice Jars of Crystalia",
+            "id": "Stoples Jus Kristal Planet Kristalia"
+          },
+          "conceptVideo": {
+            "en": "Using Remainder to Build Mixed Numbers",
+            "id": "Memakai Sisa Pembagian untuk Pecahan Campuran"
+          },
+          "selfCheck": [
+            {
+              "key": "imp_mix",
+              "en": "I can convert improper fractions into mixed numbers.",
+              "id": "Saya bisa mengubah pecahan biasa ke bilangan campuran."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g4-geometry-angles",
+      "grade": 4,
+      "ageBand": "9-11",
+      "totalScrolls": 2,
+      "translations": {
+        "en": "Straight-Line Angles & Symmetry",
+        "id": "Sudut Berpelurus & Simetri Lipat"
+      },
+      "lessons": [
+        {
+          "code": "g4-ga-l1",
+          "ageBand": "9-11",
+          "templateCode": "g4_straight_line_angle",
+          "skillCode": "geo-straight-line-angle",
+          "translations": {
+            "en": "Finding Angles on a Straight Line",
+            "id": "Mencari Sudut pada Garis Lurus"
+          },
+          "storyVideo": {
+            "en": "Laser Mirrors in Amethyst Caves",
+            "id": "Cermin Laser di Gua Ametis"
+          },
+          "conceptVideo": {
+            "en": "Subtracting from 180°",
+            "id": "Mengurangkan dari 180°"
+          },
+          "selfCheck": [
+            {
+              "key": "line_180",
+              "en": "I can find unknown angles on a straight line.",
+              "id": "Saya bisa mencari sudut yang hilang pada garis lurus."
+            }
+          ]
+        },
+        {
+          "code": "g4-ga-l2",
+          "ageBand": "9-11",
+          "templateCode": "g4_symmetry_lines_mcq",
+          "skillCode": "geo-line-symmetry",
+          "translations": {
+            "en": "Counting Lines of Symmetry",
+            "id": "Menghitung Sumbu Simetri"
+          },
+          "storyVideo": {
+            "en": "Balancing Prism Bridges",
+            "id": "Menyeimbangkan Jembatan Prisma"
+          },
+          "conceptVideo": {
+            "en": "Folding Shapes to Check Symmetry",
+            "id": "Melipat Bangun untuk Cek Simetri"
+          },
+          "selfCheck": [
+            {
+              "key": "sym_lines",
+              "en": "I can count lines of symmetry on common shapes.",
+              "id": "Saya bisa menghitung sumbu simetri bangun datar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g5-whole-ops",
+      "grade": 5,
+      "ageBand": "10-12",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Millions & Bracket Expressions",
+        "id": "Jutaan & Operasi Bertanda Kurung"
+      },
+      "lessons": [
+        {
+          "code": "g5-wo-l1",
+          "ageBand": "10-12",
+          "templateCode": "g5_order_ops_brackets",
+          "skillCode": "num-order-ops-brackets",
+          "translations": {
+            "en": "BODMAS / Brackets First",
+            "id": "Urutan Operasi dengan Kurung"
+          },
+          "storyVideo": {
+            "en": "Lumina Rail Control Equations",
+            "id": "Rumus Kendali Kereta Orbit Lumina"
+          },
+          "conceptVideo": {
+            "en": "Step-by-Step Bracket Evaluation",
+            "id": "Langkah Evaluasi Tanda Kurung"
+          },
+          "selfCheck": [
+            {
+              "key": "bodmas_g5",
+              "en": "I solve brackets before multiplying, adding, or subtracting.",
+              "id": "Saya mengerjakan tanda kurung lebih dulu."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g5-fractions-ops",
+      "grade": 5,
+      "ageBand": "10-12",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Fraction Multiplication",
+        "id": "Perkalian Pecahan"
+      },
+      "lessons": [
+        {
+          "code": "g5-fo-l1",
+          "ageBand": "10-12",
+          "templateCode": "g5_mul_two_fractions",
+          "skillCode": "frac-mul-fractions",
+          "translations": {
+            "en": "Multiplying Two Fractions",
+            "id": "Mengalikan Dua Pecahan"
+          },
+          "storyVideo": {
+            "en": "Half of a Neon Solar Garden",
+            "id": "Setengah dari Taman Surya Neon"
+          },
+          "conceptVideo": {
+            "en": "Multiply Across & Simplify",
+            "id": "Kalikan Lurus lalu Sederhanakan"
+          },
+          "selfCheck": [
+            {
+              "key": "mul_frac_g5",
+              "en": "I can multiply two fractions and simplify.",
+              "id": "Saya bisa mengalikan dua pecahan dan menyederhanakannya."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g5-angles-average",
+      "grade": 5,
+      "ageBand": "10-12",
+      "totalScrolls": 2,
+      "translations": {
+        "en": "Angles at a Point & Average",
+        "id": "Sudut di Satu Titik & Rata-rata"
+      },
+      "lessons": [
+        {
+          "code": "g5-aa-l1",
+          "ageBand": "10-12",
+          "templateCode": "g5_angles_at_point",
+          "skillCode": "geo-angles-at-point",
+          "translations": {
+            "en": "360° Around a Point",
+            "id": "Sudut 360° di Satu Titik"
+          },
+          "storyVideo": {
+            "en": "Star Junction Compass Hub",
+            "id": "Kompas Persimpangan Bintang"
+          },
+          "conceptVideo": {
+            "en": "Subtracting Known Angles from 360°",
+            "id": "Mengurangkan Sudut Diketahui dari 360°"
+          },
+          "selfCheck": [
+            {
+              "key": "point_360",
+              "en": "I can find a missing angle around a point.",
+              "id": "Saya bisa mencari sudut yang hilang di satu titik."
+            }
+          ]
+        },
+        {
+          "code": "g5-aa-l2",
+          "ageBand": "10-12",
+          "templateCode": "g5_average_mean",
+          "skillCode": "data-average",
+          "translations": {
+            "en": "Finding the Average (Mean)",
+            "id": "Menghitung Rata-rata (Mean)"
+          },
+          "storyVideo": {
+            "en": "Daily Power Scores in Lumina",
+            "id": "Skor Energi Harian di Lumina"
+          },
+          "conceptVideo": {
+            "en": "Total Sum Divided by Count",
+            "id": "Jumlah Total Dibagi Banyak Data"
+          },
+          "selfCheck": [
+            {
+              "key": "avg_mean",
+              "en": "I can compute the mean of a list of numbers.",
+              "id": "Saya bisa menghitung rata-rata dari sekumpulan data."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g6-frac-pct-ratio",
+      "grade": 6,
+      "ageBand": "11-13",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Fractions Division & % Change",
+        "id": "Pembagian Pecahan & Persen Perubahan"
+      },
+      "lessons": [
+        {
+          "code": "g6-fpr-l1",
+          "ageBand": "11-13",
+          "templateCode": "g6_fraction_divide",
+          "skillCode": "frac-divide",
+          "translations": {
+            "en": "Dividing Fractions by Fractions",
+            "id": "Membagi Pecahan dengan Pecahan"
+          },
+          "storyVideo": {
+            "en": "Solaris Energy Partitioning",
+            "id": "Membagi Paket Energi Solaris"
+          },
+          "conceptVideo": {
+            "en": "Keep, Flip & Multiply",
+            "id": "Tetap, Balik, dan Kalikan"
+          },
+          "selfCheck": [
+            {
+              "key": "div_frac_g6",
+              "en": "I can divide one fraction by another accurately.",
+              "id": "Saya bisa membagi pecahan dengan pecahan dengan tepat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g6-speed-motion",
+      "grade": 6,
+      "ageBand": "11-13",
+      "totalScrolls": 2,
+      "translations": {
+        "en": "Speed, Distance & Time",
+        "id": "Kecepatan, Jarak & Waktu"
+      },
+      "lessons": [
+        {
+          "code": "g6-sm-l1",
+          "ageBand": "11-13",
+          "templateCode": "g6_speed_find_distance",
+          "skillCode": "rate-speed-distance",
+          "translations": {
+            "en": "The Distance-Speed-Time Triangle",
+            "id": "Segitiga Jarak-Kecepatan-Waktu"
+          },
+          "storyVideo": {
+            "en": "Solar Shuttle Flight Plans",
+            "id": "Rencana Terbang Pesawat Solaris"
+          },
+          "conceptVideo": {
+            "en": "Distance = Speed × Time",
+            "id": "Jarak = Kecepatan × Waktu"
+          },
+          "selfCheck": [
+            {
+              "key": "dst_dist",
+              "en": "I can find distance when speed and time are given.",
+              "id": "Saya bisa menghitung jarak dari kecepatan dan waktu."
+            }
+          ]
+        },
+        {
+          "code": "g6-sm-l2",
+          "ageBand": "11-13",
+          "templateCode": "g6_speed_meeting_time",
+          "skillCode": "rate-speed-meeting",
+          "translations": {
+            "en": "Combined Speed & Meeting Time",
+            "id": "Kecepatan Gabungan & Berpapasan"
+          },
+          "storyVideo": {
+            "en": "Two Rovers Meet at Dawn",
+            "id": "Dua Rover Bertemu di Fajar"
+          },
+          "conceptVideo": {
+            "en": "Adding Speeds Toward Each Other",
+            "id": "Menjumlahkan Kecepatan Saling Mendekat"
+          },
+          "selfCheck": [
+            {
+              "key": "dst_meet",
+              "en": "I can solve meeting-time problems using combined speed.",
+              "id": "Saya bisa menghitung waktu berpapasan dua benda."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g6-data-pie",
+      "grade": 6,
+      "ageBand": "11-13",
+      "totalScrolls": 1,
+      "translations": {
+        "en": "Pie Charts & Composite Angles",
+        "id": "Diagram Lingkaran & Sudut Gabungan"
+      },
+      "lessons": [
+        {
+          "code": "g6-dp-l1",
+          "ageBand": "11-13",
+          "templateCode": "g6_pie_chart_read",
+          "skillCode": "data-pie-chart",
+          "translations": {
+            "en": "Interpreting Percentage Pie Charts",
+            "id": "Membaca Diagram Lingkaran Persen"
+          },
+          "storyVideo": {
+            "en": "Solaris Citizen Poll Results",
+            "id": "Hasil Survei Warga Solaris"
+          },
+          "conceptVideo": {
+            "en": "Converting Slice Percentages to Counts",
+            "id": "Mengubah Persen Juring ke Jumlah"
+          },
+          "selfCheck": [
+            {
+              "key": "pie_read",
+              "en": "I can find exact counts from pie chart percentages.",
+              "id": "Saya bisa mencari jumlah data dari persen diagram lingkaran."
+            }
           ]
         }
       ]

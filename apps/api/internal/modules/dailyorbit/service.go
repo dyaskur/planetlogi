@@ -282,6 +282,14 @@ func filterTemplatesByTierAndCurricula(pool []mathengine.TemplateMeta, tier Tier
 	for _, t := range pool {
 		inTier := t.Difficulty >= minDiff && t.Difficulty <= maxDiff
 		inCurr := len(currSet) == 0 || t.CurriculumCode == "" || currSet[t.CurriculumCode]
+		if !inCurr {
+			for _, c := range t.Curricula {
+				if currSet[c] {
+					inCurr = true
+					break
+				}
+			}
+		}
 		if inTier && inCurr {
 			byTierAndCurr = append(byTierAndCurr, t)
 		}

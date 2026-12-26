@@ -65,8 +65,17 @@ func TestSpaceAcademySaveTryAgainAndStarScroll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(topics) < 12 {
-		t.Fatalf("expected >=12 topics across G1-G6, got %d", len(topics))
+	if len(topics) < 30 {
+		t.Fatalf("expected >=30 topics across G1-G6, got %d", len(topics))
+	}
+	byGrade := map[int]int{}
+	for _, topic := range topics {
+		byGrade[topic.Grade]++
+	}
+	for g := 1; g <= 6; g++ {
+		if byGrade[g] < 5 {
+			t.Fatalf("expected >=5 Space Academy topics for Grade %d, got %d", g, byGrade[g])
+		}
 	}
 
 	// Save draft persists across reloads
