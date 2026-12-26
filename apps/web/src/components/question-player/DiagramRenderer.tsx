@@ -11,6 +11,100 @@ const ICON_GLYPHS: Record<string, string> = {
 
 const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
 
+type ChartBar = { label: string; value: number };
+
+function ScaledBarChart({
+  bars,
+  horizontal,
+  tickStep,
+  tickCount,
+}: {
+  bars: ChartBar[];
+  horizontal: boolean;
+  tickStep: number;
+  tickCount: number;
+}) {
+  const { t } = useTranslation("player");
+  const left = 38;
+  const top = 15;
+  const right = 290;
+  const bottom = 164;
+  const valueExtent = horizontal ? right - left : bottom - top;
+  const categoryExtent = horizontal ? bottom - top : right - left;
+  const slot = categoryExtent / bars.length;
+  const thickness = Math.min(slot * 0.62, 34);
+  const scale = valueExtent / (tickStep * tickCount);
+  const ticks = Array.from({ length: tickCount + 1 }, (_, i) => i * tickStep);
+  const summary = bars.map(({ label, value }) => `${label}: ${value}`).join(", ");
+  const label = horizontal
+    ? t("diagram.barChartScaledHorizontal", {
+        step: tickStep,
+        bars: summary,
+        defaultValue: `Horizontal bar chart, axis in steps of ${tickStep}. ${summary}`,
+      })
+    : t("diagram.barChartScaledVertical", {
+        step: tickStep,
+        bars: summary,
+        defaultValue: `Vertical bar chart, axis in steps of ${tickStep}. ${summary}`,
+      });
+
+  return (
+    <svg
+      viewBox="0 0 312 191"
+      className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
+      role="img"
+      aria-label={label}
+    >
+      {ticks.map((value) => {
+        const x = left + value * scale;
+        const y = bottom - value * scale;
+        return horizontal ? (
+          <g key={value}>
+            <line x1={x} x2={x} y1={top} y2={bottom} stroke="#CBD5E1" />
+            <text x={x} y={bottom + 18} textAnchor="middle" fontSize="14" fill="#334155">
+              {value}
+            </text>
+          </g>
+        ) : (
+          <g key={value}>
+            <line x1={left} x2={right} y1={y} y2={y} stroke="#CBD5E1" />
+            <text x={left - 7} y={y + 5} textAnchor="end" fontSize="14" fill="#334155">
+              {value}
+            </text>
+          </g>
+        );
+      })}
+      {bars.map(({ label, value }, i) => {
+        const center = (horizontal ? top : left) + (i + 0.5) * slot;
+        const length = value * scale;
+        return (
+          <g key={label}>
+            <rect
+              x={horizontal ? left : center - thickness / 2}
+              y={horizontal ? center - thickness / 2 : bottom - length}
+              width={horizontal ? length : thickness}
+              height={horizontal ? thickness : length}
+              rx="3"
+              fill={SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]}
+            />
+            <text
+              x={horizontal ? left - 7 : center}
+              y={horizontal ? center + 5 : bottom + 18}
+              textAnchor={horizontal ? "end" : "middle"}
+              fontSize="14"
+              fontWeight="700"
+              fill="#0F172A"
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <path d={`M ${left} ${top} V ${bottom} H ${right}`} fill="none" stroke="#334155" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   const { t } = useTranslation("player");
   if (!diagram) return null;
@@ -391,9 +485,22 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "bar_chart") {
-    const bars = (diagram.params.bars as Array<{ label: string; value: number }>) ?? [];
+    const bars = (diagram.params.bars as ChartBar[]) ?? [];
     const yLabel = String(diagram.params.yLabel ?? "");
     const maxVal = Math.max(1, ...bars.map((b) => Number(b.value ?? 0)));
+    const tickStep = Number(diagram.params.tickStep);
+    const tickCount = Math.ceil(maxVal / tickStep);
+    if (bars.length > 0 && Number.isInteger(tickStep) && tickStep > 0 && tickCount <= 8) {
+      return (
+        <ScaledBarChart
+          bars={bars}
+          horizontal={diagram.params.orientation === "horizontal"}
+          tickStep={tickStep}
+          tickCount={tickCount}
+        />
+      );
+    }
+
     const slotW = bars.length > 0 ? 220 / bars.length : 60;
     const barSummary = bars.map((b) => `${b.label}: ${Math.max(0, Number(b.value ?? 0))}`).join(", ");
     return (

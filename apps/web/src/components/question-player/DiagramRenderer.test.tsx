@@ -204,6 +204,36 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it.each([
+    { orientation: "horizontal", locale: "id", dimension: "width", axisLabel: "horizontal, skala sumbu 5" },
+    { orientation: "vertical", locale: "en", dimension: "height", axisLabel: "vertical bar chart, axis in steps of 5" },
+  ] as const)("draws a $orientation scaled axis with accessible data", async ({ orientation, locale, dimension, axisLabel }) => {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "bar_chart",
+              params: { orientation, tickStep: 5, bars: [{ label: "A", value: 15 }, { label: "B", value: 10 }, { label: "C", value: 7 }] },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    const svg = container.querySelector("svg");
+    expect(Array.from(svg?.querySelectorAll("text") ?? [], (node) => node.textContent))
+      .toEqual(["0", "5", "10", "15", "A", "B", "C"]);
+    const bars = Array.from(svg?.querySelectorAll("rect") ?? [], (bar) => Number(bar.getAttribute(dimension)));
+    expect(bars[1]! / bars[0]!).toBeCloseTo(2 / 3);
+    const label = svg?.getAttribute("aria-label")?.toLowerCase();
+    expect(label).toContain(axisLabel);
+    expect(label).toContain("c: 7");
+    expect(label).not.toContain("32");
+    act(() => root.unmount());
+  });
+
   it("positions angle classify ray accurately and localizes Indonesian labels", async () => {
     const i18n = await makePlayerI18n("id");
     const root = createRoot(container);

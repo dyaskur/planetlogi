@@ -429,9 +429,29 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G3-CHALLENGES** `[CONTENT]` Give every Grade 3 skill a multi-step challenge and record strategy codes *(Owner: agent-g3-review | Done: 2026-12-26T08:05Z)*
+  - **Handoff**: Rewrote `PL-CUR-G3-096`, `105`, `106`, `144`, `252` and `259`, and corrected the solution opener on `087`, `088`, `090` and `092`. All 28 skills now have a challenge (37 in total), and each challenge carries a `heuristicCode`. Grade 3 has 91 diagrams. The seed CLI does not store `heuristicCode` for curated questions yet. All statuses still await human QA.
+  - **Verification**: Two byte-identical syncs, non-G3 rows unchanged, equation recheck, Go vet and race tests for curatedpack and mathengine. Rendered the five changed diagram questions at 375, 768 and 1440 px in both locales.
+
+- [x] **CURATED-G3-POLISH** `[CONTENT]` Polish Grade 3 solution notation, number separators and money explanations *(Owner: agent-g3-review | Done: 2026-12-26T07:37Z)*
+  - **Handoff**: Polished 61 G3 rows: division now written with the division sign, thousands separators fixed in rupiah prices, and money solutions open with steps that match each problem. Statuses still await human QA.
+  - **Verification**: Rechecked 260 keys and 1,004 equation instances, two byte-identical syncs, non-G3 rows unchanged, Go vet and race tests for curatedpack and mathengine.
+
+- [x] **CURATED-G3-SUBSKILLS** `[CONTENT]` Add progressive practice for thin Grade 3 subskills *(Owner: agent-g3-review | Done: 2026-12-26T06:52Z)*
+  - **Handoff**: Revised 19 G3 questions in eight existing skills. Added practice on number forms and ordering, mental calculation, missing equivalent-fraction terms, tally and picture-graph conversion, line construction, start times and seconds, and liters to milliliters. Subskills are noted in the review CSV. All statuses still await human QA.
+  - **Verification**: Rechecked 260 keys and 1,004 bilingual equation instances. Passed Go vet, build, and race tests for curatedpack and mathengine. Two sync runs were byte-identical, as were all non-G3 rows against the base.
+
+- [x] **CURATED-G3-COVERAGE** `[CONTENT/ENGINE]` Deepen Grade 3 practice and verify diagrams on three viewport widths *(Owner: agent-g3-review | Done: 2026-12-26T06:42Z)*
+  - **Handoff**: Updated 11 G3 rows to cover number ordering, mental strategies, missing fraction terms, bar charts and tally marks, and reasoning about lines. The shared renderer supports horizontal and vertical axes with labelled scale intervals when requested by the diagram data. All 1,560 rows still await human QA.
+  - **Verification**: Rendered all 88 G3 diagrams in the Question Player at widths 375, 768, and 1440 px in both locales. No missing accessible labels, SVG label overlap or clipping, or diagram overflow. Passed web i18n, typecheck, lint, tests and build, Go vet, build, race tests and scoped lint. Rechecked 260 keys, 984 bilingual equation instances, and idempotent sync. Non-G3 rows are byte-identical.
+
 - [x] **DIAGRAM-ARIA-LABELS** `[ENGINE/SHARED]` Give diagram screen-reader labels the visual data in en & id *(Owner: agent-diagram-aria | Done: 2026-12-26T06:15Z)*
   - **Scope**: `apps/web/src/components/question-player/DiagramRenderer.tsx` + its test, `packages/i18n/locales/{en,id}/player.json` (`diagram.*`), number-line end guard in `apps/api/cmd/curatedpack/main_test.go`, `TASKS.md`. Same branch as `CURATED-G2-REVISION` (PR #89).
   - **Handoff**: Labels were already localized (en + id); the gap was withheld data. `clock` now describes hand positions (not the time), `object_count` states count or groups × per-group, `fraction_bar` states shaded of total, and `bar_model` gained `role="img"` with each bar's label, value and units. New test asserts a non-empty localized label for every diagram type in en and id; Go guard asserts committed-pack `number_line` items keep `end: "?"`. No content, API or env changes.
+
+- [x] **CURATED-G3-REVISION** `[CONTENT]` Rewrite and verify the Grade 3 curated questions *(Owner: agent-g3-review | Done: 2026-12-26T06:27Z)*
+  - **Handoff**: Rewrote the 260 G3 rows in `content/questions/g1-g6-curated-pack.json` and the G3/all review CSVs. All 28 skills have levels 1–5, with 87 diagrams, 32 multi-step challenges, and 8 correct choices per MCQ letter. All 1,560 questions still await human bilingual QA under `P4-CNT-01`.
+  - **Verification**: `TestCommittedPackG3`, arithmetic audit (260 keys and 978 bilingual equation instances), `gofmt`, `go vet`, `go build`, race tests for `curatedpack` and `mathengine`, scoped Go lint, brand hygiene, and two identical `make curated-sync` runs. Non-G3 rows are byte-identical.
 
 - [x] **CURATED-G2-REVISION** `[CONTENT/BE]` Rewrite the Grade 2 curated questions and give the picture skills real diagrams *(Owner: agent-g2-review | Done: 2026-12-26T03:55Z)*
   - **Scope**: Grade 2 rows of `content/questions/g1-g6-curated-pack.json`, G2/all review CSVs, `content/questions/review/README.md`, `apps/api/cmd/curatedpack/{main.go,main_test.go}`, `simplifiedText` in `apps/api/internal/mathengine/`, `bar_model` in `apps/web/src/components/question-player/DiagramRenderer.tsx`, `TASKS.md`. Follows `CURATED-G2-BLOCKER-FIXES` on the same branch.
