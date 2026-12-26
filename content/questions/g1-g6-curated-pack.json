@@ -49279,8 +49279,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The listed price of a sketchpad is Rp11000. A 65% discount applies. Delivery costs another Rp1500. What is the sale price in rupiah?",
-        "id": "Harga buku gambar yang tertera adalah Rp11000. Potongan harga sebesar 65% berlaku. Ongkos kirimnya Rp1500. Berapa harga setelah potongan dalam rupiah?"
+        "en": "The listed price of a sketchpad is Rp11000. A 65% discount applies. Delivery costs another Rp1500. How many rupiah does the buyer pay, including delivery?",
+        "id": "Harga buku gambar yang tertera adalah Rp11000. Potongan harga sebesar 65% berlaku. Ongkos kirimnya Rp1500. Berapa rupiah yang dibayar pembeli, termasuk ongkos kirim?"
       },
       "answer": "5350",
       "hint": {
@@ -49320,8 +49320,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The listed price of a packet of clay is Rp12000. A 75% discount applies. Delivery costs another Rp1500. What is the sale price in rupiah?",
-        "id": "Harga sebungkus tanah liat yang tertera adalah Rp12000. Potongan harga sebesar 75% berlaku. Ongkos kirimnya Rp1500. Berapa harga setelah potongan dalam rupiah?"
+        "en": "The listed price of a packet of clay is Rp12000. A 75% discount applies. Delivery costs another Rp1500. How many rupiah does the buyer pay, including delivery?",
+        "id": "Harga sebungkus tanah liat yang tertera adalah Rp12000. Potongan harga sebesar 75% berlaku. Ongkos kirimnya Rp1500. Berapa rupiah yang dibayar pembeli, termasuk ongkos kirim?"
       },
       "answer": "4500",
       "hint": {
@@ -51411,7 +51411,7 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 1 cups of oats for every 4 cups of flour. A larger batch uses 3 cups of oats. How many cups of flour keep the same ratio?",
+        "en": "A small batch uses 1 cup of oats for every 4 cups of flour. A larger batch uses 3 cups of oats. How many cups of flour keep the same ratio?",
         "id": "Satu adonan kecil memakai 1 cangkir havermut untuk tiap 4 cangkir tepung. Adonan besar memakai 3 cangkir havermut. Berapa cangkir tepung agar perbandingannya tetap?"
       },
       "answer": "12",
@@ -51531,7 +51531,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 1 cups of oats for every 7 cups of flour. A larger batch uses 6 cups of oats. How many cups of flour keep the same ratio?",
+        "en": "A small batch uses 1 cup of oats for every 7 cups of flour. A larger batch uses 6 cups of oats. How many cups of flour keep the same ratio?",
         "id": "Satu adonan kecil memakai 1 cangkir havermut untuk tiap 7 cangkir tepung. Adonan besar memakai 6 cangkir havermut. Berapa cangkir tepung agar perbandingannya tetap?"
       },
       "answer": "42",
@@ -51651,7 +51651,7 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 1 cups of oats for every 6 cups of flour. A larger batch uses 9 cups of oats. How many cups of flour keep the same ratio?",
+        "en": "A small batch uses 1 cup of oats for every 6 cups of flour. A larger batch uses 9 cups of oats. How many cups of flour keep the same ratio?",
         "id": "Satu adonan kecil memakai 1 cangkir havermut untuk tiap 6 cangkir tepung. Adonan besar memakai 9 cangkir havermut. Berapa cangkir tepung agar perbandingannya tetap?"
       },
       "answer": "54",
@@ -51733,8 +51733,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 3 cups of oats for every 4 cups of flour. A larger batch uses 33 cups of oats One extra small batch is made too. How many cups of flour are needed in all?",
-        "id": "Satu adonan kecil memakai 3 cangkir havermut untuk tiap 4 cangkir tepung. Adonan besar memakai 33 cangkir havermut Dibuat juga satu adonan kecil lagi. Berapa cangkir tepung yang dibutuhkan semuanya?"
+        "en": "A small batch uses 3 cups of oats for every 4 cups of flour. A larger batch uses 33 cups of oats. One extra small batch is made too. How many cups of flour are needed in all?",
+        "id": "Satu adonan kecil memakai 3 cangkir havermut untuk tiap 4 cangkir tepung. Adonan besar memakai 33 cangkir havermut. Dibuat juga satu adonan kecil lagi. Berapa cangkir tepung yang dibutuhkan semuanya?"
       },
       "answer": "48",
       "hint": {
@@ -51774,8 +51774,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 1 cups of oats for every 5 cups of flour. A larger batch uses 12 cups of oats One extra small batch is made too. How many cups of flour are needed in all?",
-        "id": "Satu adonan kecil memakai 1 cangkir havermut untuk tiap 5 cangkir tepung. Adonan besar memakai 12 cangkir havermut Dibuat juga satu adonan kecil lagi. Berapa cangkir tepung yang dibutuhkan semuanya?"
+        "en": "A small batch uses 1 cup of oats for every 5 cups of flour. A larger batch uses 12 cups of oats. One extra small batch is made too. How many cups of flour are needed in all?",
+        "id": "Satu adonan kecil memakai 1 cangkir havermut untuk tiap 5 cangkir tepung. Adonan besar memakai 12 cangkir havermut. Dibuat juga satu adonan kecil lagi. Berapa cangkir tepung yang dibutuhkan semuanya?"
       },
       "answer": "65",
       "hint": {
@@ -52278,8 +52278,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "187 seedlings are shared among beds A, B and C in the ratio 3 : 4 : 10 How many more seedlings does B receive than A?",
-        "id": "187 bibit dibagi ke petak A, B, dan C dengan perbandingan 3 : 4 : 10 Berapa lebihnya bibit di petak B dibandingkan petak A?"
+        "en": "187 seedlings are shared among beds A, B and C in the ratio 3 : 4 : 10. How many more seedlings does B receive than A?",
+        "id": "187 bibit dibagi ke petak A, B, dan C dengan perbandingan 3 : 4 : 10. Berapa selisih jumlah bibit antara petak B dan petak A?"
       },
       "answer": "11",
       "hint": {
@@ -52320,8 +52320,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "168 seedlings are shared among beds A, B and C in the ratio 1 : 5 : 8 How many more seedlings does B receive than A?",
-        "id": "168 bibit dibagi ke petak A, B, dan C dengan perbandingan 1 : 5 : 8 Berapa lebihnya bibit di petak B dibandingkan petak A?"
+        "en": "168 seedlings are shared among beds A, B and C in the ratio 1 : 5 : 8. How many more seedlings does B receive than A?",
+        "id": "168 bibit dibagi ke petak A, B, dan C dengan perbandingan 1 : 5 : 8. Berapa selisih jumlah bibit antara petak B dan petak A?"
       },
       "answer": "48",
       "hint": {
@@ -52794,8 +52794,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "77 seedlings are shared among beds A and B in the ratio 3 : 4 How many more seedlings does B receive than A?",
-        "id": "77 bibit dibagi ke petak A dan B dengan perbandingan 3 : 4 Berapa lebihnya bibit di petak B dibandingkan petak A?"
+        "en": "77 seedlings are shared among beds A and B in the ratio 3 : 4. How many more seedlings does B receive than A?",
+        "id": "77 bibit dibagi ke petak A dan B dengan perbandingan 3 : 4. Berapa selisih jumlah bibit antara petak B dan petak A?"
       },
       "answer": "11",
       "hint": {
@@ -52836,8 +52836,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "72 seedlings are shared among beds A and B in the ratio 1 : 5 How many more seedlings does B receive than A?",
-        "id": "72 bibit dibagi ke petak A dan B dengan perbandingan 1 : 5 Berapa lebihnya bibit di petak B dibandingkan petak A?"
+        "en": "72 seedlings are shared among beds A and B in the ratio 1 : 5. How many more seedlings does B receive than A?",
+        "id": "72 bibit dibagi ke petak A dan B dengan perbandingan 1 : 5. Berapa selisih jumlah bibit antara petak B dan petak A?"
       },
       "answer": "48",
       "hint": {
