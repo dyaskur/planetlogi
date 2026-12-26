@@ -57824,46 +57824,23 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Bagas collected three times as many bottle caps as Putra. Together they collected 84 caps. How many bottle caps did Bagas collect?",
-        "id": "Bagas mengumpulkan tutup botol tiga kali lebih banyak dari Putra. Bersama-sama mereka mengumpulkan 84 tutup botol. Berapa tutup botol yang dikumpulkan Bagas?"
+        "en": "A map uses the scale 1 cm : 5 km. On the map, Village P to Q is x cm and Q to R is (x + 2) cm. If the actual total journey P → Q → R is 70 km, find the value of x.",
+        "id": "Sebuah peta berskala 1 cm : 5 km. Pada peta, jarak Desa P ke Q adalah x cm dan Q ke R adalah (x + 2) cm. Jika jarak sebenarnya P → Q → R adalah 70 km, tentukan nilai x."
       },
-      "answer": "63",
+      "answer": "6",
       "hint": {
-        "en": "Count the total equal parts first, then be careful to find Bagas's share (3 parts), not Putra's.",
-        "id": "Hitung dulu jumlah seluruh bagian yang sama, lalu ingat yang ditanya adalah milik Bagas (3 bagian)."
+        "en": "Convert the actual 70 km back into total map centimetres (÷ 5) first, then solve the equation for x!",
+        "id": "Ubah jarak sebenarnya 70 km menjadi total cm pada peta (÷ 5) terlebih dahulu, lalu selesaikan persamaan untuk x!"
       },
       "solutionText": {
-        "en": "Let Putra = u, Bagas = 3u. Total = 4u = 84 → u = 21. Bagas = 3 × 21 = 63. So Bagas collected 63 bottle caps.",
-        "id": "Misal Putra = u, Bagas = 3u. Total = 4u = 84 → u = 21. Bagas = 3 × 21 = 63. Jadi, Bagas mengumpulkan 63 tutup botol."
+        "en": "Total map distance = 70 ÷ 5 = 14 cm. So x + (x + 2) = 14 → 2x = 12 → x = 6.",
+        "id": "Total jarak peta = 70 ÷ 5 = 14 cm. Jadi x + (x + 2) = 14 → 2x = 12 → x = 6."
       },
-      "diagram": {
-        "type": "bar_model",
-        "params": {
-          "bars": [
-            {
-              "label": "Putra",
-              "units": 21,
-              "value": "u"
-            },
-            {
-              "label": "Bagas",
-              "units": 63,
-              "value": "?"
-            },
-            {
-              "label": "Total",
-              "units": 84,
-              "value": "84"
-            }
-          ]
-        }
-      },
-      "diagramNote": "bar_model (bars=[{'label': 'Putra', 'units': 21, 'value': 'u'}, {'label': 'Bagas', 'units': 63, 'value': '?'}, {'label': 'Total', 'units': 84, 'value': '84'}])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru. Gambar baru."
+      "qaNotes": "Soal tantangan: membuat persamaan."
     },
     {
       "code": "PL-CUR-G6-028",
@@ -59858,47 +59835,6 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Alya and Bima shared beads in the ratio 3 : 2. Alya gave 12 beads to Bima, and now the ratio is 1 : 4. How many beads do they have altogether?",
-        "id": "Alya dan Bima berbagi manik-manik dengan rasio 3 : 2. Alya memberikan 12 manik kepada Bima sehingga rasionya menjadi 1 : 4. Berapa jumlah seluruh manik-manik mereka?"
-      },
-      "answer": "30",
-      "hint": {
-        "en": "Internal transfer keeps the total unchanged! Both 3 + 2 and 1 + 4 equal 5 parts.",
-        "id": "Transfer antarteman membuat total tidak berubah! Baik 3 + 2 maupun 1 + 4 sama dengan 5 bagian."
-      },
-      "solutionText": {
-        "en": "Alya went from 3 to 1 part (−2 parts = 12) → 1 part = 6. Total = 5 × 6 = 30. So they have 30 beads altogether.",
-        "id": "Alya turun dari 3 ke 1 bagian (−2 bagian = 12) → 1 bagian = 6. Total = 5 × 6 = 30. Jadi, totalnya 30 manik-manik."
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
-    },
-    {
-      "code": "PL-CUR-G6-075",
-      "grade": 6,
-      "topicCode": "g6-fractions-ratio-pct",
-      "topicName": {
-        "en": "Fractions, Ratio \u0026 Percentage",
-        "id": "Pecahan, Rasio \u0026 Persentase"
-      },
-      "skillCode": "ratio-before-after",
-      "skillName": {
-        "en": "Before-After Ratio Problems",
-        "id": "Soal Rasio Sebelum-Sesudah"
-      },
-      "curricula": [
-        "CHALLENGING_MATHS",
-        "SINGAPORE_MOE",
-        "HOTS_WHEEL"
-      ],
-      "category": "CHALLENGING",
-      "heuristicCode": "DRAW_MODELS",
-      "difficulty": 4,
-      "inputType": "single_numeric",
-      "stem": {
         "en": "Before a sale, apples to pears were 3 : 4. After 20 more pears arrived, the ratio became 1 : 2. How many apples were in the crate?",
         "id": "Sebelum bazar, rasio apel dan pir adalah 3 : 4. Setelah datang 20 pir lagi, rasionya menjadi 1 : 2. Berapa banyak apel di dalam peti?"
       },
@@ -59918,7 +59854,7 @@
       "qaNotes": "Soal baru."
     },
     {
-      "code": "PL-CUR-G6-076",
+      "code": "PL-CUR-G6-075",
       "grade": 6,
       "topicCode": "g6-fractions-ratio-pct",
       "topicName": {
@@ -59957,6 +59893,47 @@
       "qaReviewer": "",
       "qaReviewedAt": "",
       "qaNotes": "Soal tantangan: sebelum dan sesudah."
+    },
+    {
+      "code": "PL-CUR-G6-076",
+      "grade": 6,
+      "topicCode": "g6-fractions-ratio-pct",
+      "topicName": {
+        "en": "Fractions, Ratio \u0026 Percentage",
+        "id": "Pecahan, Rasio \u0026 Persentase"
+      },
+      "skillCode": "ratio-before-after",
+      "skillName": {
+        "en": "Before-After Ratio Problems",
+        "id": "Soal Rasio Sebelum-Sesudah"
+      },
+      "curricula": [
+        "CHALLENGING_MATHS",
+        "SINGAPORE_MOE",
+        "HOTS_WHEEL"
+      ],
+      "category": "CHALLENGING",
+      "heuristicCode": "DRAW_MODELS",
+      "difficulty": 4,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "The ratio of Celsius to Reamur temperature readings is 5 : 4. When a kettle of warm water measures 60°C, what is its reading in °R?",
+        "id": "Perbandingan skala suhu Celcius dan Reamur adalah 5 : 4. Jika segelas air hangat bersuhu 60°C, berapakah suhunya dalam skala °R?"
+      },
+      "answer": "48",
+      "hint": {
+        "en": "Match 5 parts to 60°C to find 1 part, then multiply by 4 parts for Reamur.",
+        "id": "Samakan 5 bagian dengan 60°C untuk mencari 1 bagian, lalu kalikan 4 bagian untuk suhu Reamur."
+      },
+      "solutionText": {
+        "en": "5 parts = 60 → 1 part = 12. Reamur (4 parts) = 4 × 12 = 48°R.",
+        "id": "5 bagian = 60 → 1 bagian = 12. Reamur (4 bagian) = 4 × 12 = 48°R."
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G6-077",
@@ -64846,34 +64823,35 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Look at the straight line diagram. A base angle of an isosceles triangle forms a straight line with an exterior angle of 118°. Find the top vertex angle of that isosceles triangle in degrees.",
-        "id": "Perhatikan gambar garis lurus berikut. Satu sudut alas segitiga sama kaki berpelurus dengan sudut luar 118°. Tentukan sudut puncak segitiga sama kaki tersebut dalam derajat."
+        "en": "A straight paper ribbon is folded over at a crease so two equal overlapping angles sit next to a 36° gap on a straight line, as shown. Find the size of each folded angle ? (in degrees).",
+        "id": "Sehelai pita kertas lurus dilipat hingga membentuk dua sudut sama besar yang saling menutupi di samping sudut 36° pada garis lurus seperti gambar. Tentukan besar tiap sudut lipatan ? (dalam derajat)."
       },
-      "answer": "56",
+      "answer": "72",
       "hint": {
-        "en": "First find the interior base angle on the straight line (180° − 118°), then use symmetry of the isosceles triangle.",
-        "id": "Cari dulu sudut alas di dalam segitiga pada garis lurus (180° − 118°), lalu gunakan sifat segitiga sama kaki."
+        "en": "Angles along a straight line sum to 180°, and folding produces two identical angles!",
+        "id": "Sudut pada garis lurus berjumlah 180°, dan hasil lipatan menghasilkan dua sudut yang sama besar!"
       },
       "solutionText": {
-        "en": "Base angle = 180° − 118° = 62°. Both base angles = 124°. Top vertex angle = 180° − 124° = 56°.",
-        "id": "Sudut alas = 180° − 118° = 62°. Dua sudut alas = 124°. Sudut puncak = 180° − 124° = 56°."
+        "en": "Remaining angle = 180° − 36° = 144°. Each folded angle = 144° ÷ 2 = 72°.",
+        "id": "Sisa sudut = 180° − 36° = 144°. Tiap sudut lipatan = 144° ÷ 2 = 72°."
       },
       "diagram": {
         "type": "angle_figure",
         "params": {
           "angles": [
-            "118°",
+            "36°",
+            "?",
             "?"
           ],
           "kind": "straight_line"
         }
       },
-      "diagramNote": "angle_figure (angles=['118°', '?'], kind=straight_line)",
+      "diagramNote": "angle_figure (angles=['36°', '?', '?'], kind=straight_line)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru. Gambar baru."
+      "qaNotes": "Soal tantangan: menggambar diagram. Gambar baru."
     },
     {
       "code": "PL-CUR-G6-180",
@@ -65565,45 +65543,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 3,
-      "inputType": "single_numeric",
-      "stem": {
-        "en": "A rectangular fish tank measures 25 cm long, 16 cm wide, and 20 cm tall. If it is 3/4 filled with water, what is the water height in cm?",
-        "id": "Akuarium balok berukuran panjang 25 cm, lebar 16 cm, dan tinggi 20 cm. Jika terisi air 3/4 bagian dari tingginya, berapa tinggi air dalam cm?"
-      },
-      "answer": "15",
-      "hint": {
-        "en": "Shortcut: 3/4 full means the water height is simply 3/4 of the tank's total height!",
-        "id": "Cara cepat: terisi 3/4 penuh berarti tinggi air cukup 3/4 dari tinggi tangki!"
-      },
-      "solutionText": {
-        "en": "Height = 3/4 × 20 = 15 cm. (Volume check: 3/4 × 8000 = 6000 cm³; 6000 ÷ 400 = 15 cm.)",
-        "id": "Tinggi = 3/4 × 20 = 15 cm. (Cek volume: 3/4 × 8000 = 6000 cm³; 6000 ÷ 400 = 15 cm.)"
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
-    },
-    {
-      "code": "PL-CUR-G6-194",
-      "grade": 6,
-      "topicCode": "g6-geometry-volume",
-      "topicName": {
-        "en": "Angles, Nets, Coordinates \u0026 Volume",
-        "id": "Sudut, Jaring-Jaring, Koordinat \u0026 Volume"
-      },
-      "skillCode": "geo-water-level",
-      "skillName": {
-        "en": "Water Height in Rectangular Tank",
-        "id": "Tinggi Air dalam Tangki Balok"
-      },
-      "curricula": [
-        "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA"
-      ],
-      "category": "WORD_PROBLEM",
-      "difficulty": 3,
       "inputType": "multi_numeric",
       "stem": {
         "en": "A solid wooden cube has a volume of 125 cm³. Find the length of one edge (cm) and the area of one square face (cm²).",
@@ -65632,7 +65571,7 @@
       "qaNotes": "Soal baru. Gambar baru."
     },
     {
-      "code": "PL-CUR-G6-195",
+      "code": "PL-CUR-G6-194",
       "grade": 6,
       "topicCode": "g6-geometry-volume",
       "topicName": {
@@ -65676,6 +65615,52 @@
       "qaReviewer": "",
       "qaReviewedAt": "",
       "qaNotes": "Soal tantangan: menyederhanakan masalah. Gambar baru."
+    },
+    {
+      "code": "PL-CUR-G6-195",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "topicName": {
+        "en": "Angles, Nets, Coordinates \u0026 Volume",
+        "id": "Sudut, Jaring-Jaring, Koordinat \u0026 Volume"
+      },
+      "skillCode": "geo-water-level",
+      "skillName": {
+        "en": "Water Height in Rectangular Tank",
+        "id": "Tinggi Air dalam Tangki Balok"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 4,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "A glass tank with base 20 cm × 12 cm contains water 8 cm deep. A solid metal block measuring 12 cm × 10 cm × 6 cm is fully submerged inside it. What is the new water height in cm?",
+        "id": "Tangki kaca beralas 20 cm × 12 cm berisi air setinggi 8 cm. Sebuah balok logam pejal berukuran 12 cm × 10 cm × 6 cm dicelupkan seluruhnya ke dalam air. Berapa tinggi air yang baru dalam cm?"
+      },
+      "answer": "11",
+      "hint": {
+        "en": "The displaced water equals the block's volume! Divide the block's volume by the tank's base area to find the rise in height.",
+        "id": "Volume air yang naik sama dengan volume balok! Bagi volume balok dengan luas alas tangki untuk mencari kenaikan tinggi air."
+      },
+      "solutionText": {
+        "en": "Block volume = 12 × 10 × 6 = 720 cm³. Base area = 20 × 12 = 240 cm². Rise = 720 ÷ 240 = 3 cm. New height = 8 + 3 = 11 cm.",
+        "id": "Volume balok = 12 × 10 × 6 = 720 cm³. Luas alas = 20 × 12 = 240 cm². Kenaikan = 720 ÷ 240 = 3 cm. Tinggi baru = 8 + 3 = 11 cm."
+      },
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "cuboid"
+        }
+      },
+      "diagramNote": "shape_figure (shape=cuboid)",
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Soal tantangan: sebelum dan sesudah. Gambar baru."
     },
     {
       "code": "PL-CUR-G6-196",
@@ -65746,45 +65731,6 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A rectangular tank with base 20 cm × 16 cm contains water to a depth of 9 cm. Two solid metal cubes, each with edge 4 cm, are dropped in and sink completely under the water. What is the new water height in cm?",
-        "id": "Tangki balok beralas 20 cm × 16 cm berisi air sedalam 9 cm. Dua kubus logam padat berusuk 4 cm dimasukkan dan tenggelam seluruhnya. Berapa tinggi air yang baru dalam cm?"
-      },
-      "answer": "9.4",
-      "hint": {
-        "en": "Find the total volume of both cubes, divide by the tank's base area to find the rise, then add to 9 cm.",
-        "id": "Cari volume total kedua kubus, bagi dengan luas alas tangki untuk menghitung kenaikan, lalu tambahkan ke 9 cm."
-      },
-      "solutionText": {
-        "en": "Volume of 2 cubes = 2 × (4 × 4 × 4) = 128 cm³. Base = 20 × 16 = 320 cm². Rise = 128 ÷ 320 = 0.4 cm. New height = 9 + 0.4 = 9.4 cm.",
-        "id": "Volume 2 kubus = 2 × (4 × 4 × 4) = 128 cm³. Alas = 20 × 16 = 320 cm². Kenaikan = 128 ÷ 320 = 0,4 cm. Tinggi baru = 9 + 0,4 = 9,4 cm."
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": "Soal tantangan: menyederhanakan masalah."
-    },
-    {
-      "code": "PL-CUR-G6-198",
-      "grade": 6,
-      "topicCode": "g6-geometry-volume",
-      "topicName": {
-        "en": "Angles, Nets, Coordinates \u0026 Volume",
-        "id": "Sudut, Jaring-Jaring, Koordinat \u0026 Volume"
-      },
-      "skillCode": "geo-water-level",
-      "skillName": {
-        "en": "Water Height in Rectangular Tank",
-        "id": "Tinggi Air dalam Tangki Balok"
-      },
-      "curricula": [
-        "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA"
-      ],
-      "category": "WORD_PROBLEM",
-      "difficulty": 5,
-      "inputType": "single_numeric",
-      "stem": {
         "en": "A tall tank with base 20 cm × 10 cm holds 1600 cm³ of water, and 800 cm³ of lighter oil floats on top without mixing. What is the TOTAL liquid height (water + oil) in cm?",
         "id": "Tangki tinggi beralas 20 cm × 10 cm berisi 1600 cm³ air dan 800 cm³ minyak yang mengapung di atasnya tanpa bercampur. Berapa TOTAL tinggi cairan (air + minyak) dalam cm?"
       },
@@ -65811,6 +65757,45 @@
       "qaReviewer": "",
       "qaReviewedAt": "",
       "qaNotes": "Soal baru. Gambar baru."
+    },
+    {
+      "code": "PL-CUR-G6-198",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "topicName": {
+        "en": "Angles, Nets, Coordinates \u0026 Volume",
+        "id": "Sudut, Jaring-Jaring, Koordinat \u0026 Volume"
+      },
+      "skillCode": "geo-water-level",
+      "skillName": {
+        "en": "Water Height in Rectangular Tank",
+        "id": "Tinggi Air dalam Tangki Balok"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 5,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "An empty tank with base 40 cm × 30 cm has an inlet tap pouring 1.8 litres per minute and a drain tap letting out 0.6 litres per minute. Both taps stay open together. What is the water height after 9 minutes (in cm)?",
+        "id": "Tangki kosong beralas 40 cm × 30 cm memiliki kran masuk 1,8 liter per menit dan kran pembuangan 0,6 liter per menit. Kedua kran dibuka bersamaan. Berapa cm tinggi air setelah 9 menit?"
+      },
+      "answer": "9",
+      "hint": {
+        "en": "Find the net flow rate per minute (inlet minus drain), convert litres to cm³ (× 1000), then divide by the base area.",
+        "id": "Cari debit bersih per menit (masuk dikurangi buang), ubah liter ke cm³ (× 1000), lalu bagi dengan luas alas tangki."
+      },
+      "solutionText": {
+        "en": "Net rate = 1.8 − 0.6 = 1.2 L/min = 1200 cm³/min. After 9 min: 9 × 1200 = 10800 cm³. Base = 40 × 30 = 1200 cm². Height = 10800 ÷ 1200 = 9 cm.",
+        "id": "Debit bersih = 1,8 − 0,6 = 1,2 L/menit = 1200 cm³/menit. Setelah 9 menit: 9 × 1200 = 10800 cm³. Alas = 40 × 30 = 1200 cm². Tinggi = 10800 ÷ 1200 = 9 cm."
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Soal tantangan: menyederhanakan masalah."
     },
     {
       "code": "PL-CUR-G6-199",
@@ -66358,46 +66343,41 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The chart shows the share of books lent across four months. If 72 books were lent in Feb, how many books were lent in all four months together?",
-        "id": "Diagram menunjukkan proporsi peminjaman buku selama empat bulan. Jika pada Feb dipinjam 72 buku, berapa total buku yang dipinjam selama keempat bulan itu?"
+        "en": "The pie chart shows the favourite sports of 120 Grade 6 pupils using central angles around 360°. How many pupils chose Swimming (150°)?",
+        "id": "Diagram lingkaran menunjukkan olahraga favorit 120 siswa Kelas 6 dalam sudut pusat dari 360°. Berapa siswa yang memilih Renang (150°)?"
       },
-      "answer": "360",
+      "answer": "50",
       "hint": {
-        "en": "Match Feb's percentage to 72 books, then scale up to 100%.",
-        "id": "Cocokkan persentase Feb dengan 72 buku, lalu cari nilai 100%."
+        "en": "Write 150° as a fraction of the full 360° circle first, then multiply by 120 pupils.",
+        "id": "Ubah 150° menjadi pecahan dari lingkaran penuh 360°, lalu kalikan dengan 120 siswa."
       },
       "solutionText": {
-        "en": "Feb = 20% = 72 books → 10% = 36 → 100% = 360 books.",
-        "id": "Feb = 20% = 72 buku → 10% = 36 → 100% = 360 buku."
+        "en": "Fraction = 150/360 = 5/12. Pupils = 5/12 × 120 = 50 pupils.",
+        "id": "Pecahan = 150/360 = 5/12. Jumlah siswa = 5/12 × 120 = 50 siswa."
       },
       "diagram": {
         "type": "pie_chart",
         "params": {
           "slices": [
             {
-              "color": "#6366F1",
-              "label": "Jan",
-              "pct": 30
+              "label": "Futsal",
+              "pct": 25,
+              "valueLabel": "90°"
             },
             {
-              "color": "#22D3EE",
-              "label": "Feb",
-              "pct": 20
+              "label": "Badminton",
+              "pct": 33,
+              "valueLabel": "120°"
             },
             {
-              "color": "#FBBF24",
-              "label": "Mar",
-              "pct": 25
-            },
-            {
-              "color": "#10B981",
-              "label": "Apr",
-              "pct": 25
+              "label": "Renang",
+              "pct": 42,
+              "valueLabel": "150°"
             }
           ]
         }
       },
-      "diagramNote": "pie_chart (slices=[{'label': 'Jan', 'pct': 30, 'color': '#6366F1'}, {'label': 'Feb', 'pct': 20, 'color': '#22D3EE'}, {'label': 'Mar', 'pct': 25, 'color': '#FBBF24'}, {'label': '...",
+      "diagramNote": "pie_chart (slices=[{'label': 'Futsal', 'pct': 25, 'valueLabel': '90°'}, {'label': 'Badminton', 'pct': 33, 'valueLabel': '120°'}, {'label': 'Renang', 'pct': 42, 'valueLabel': '15...",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -66426,51 +66406,51 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A charity booth tracks earnings by booth section P, Q, R, and S. If total earnings were 500 thousand rupiah, how many thousand rupiah did section R and section S collect together?",
-        "id": "Bazar amal mencatat pendapatan dari stan P, Q, R, dan S. Jika total pendapatan 500 ribu rupiah, berapa ribu rupiah yang dikumpulkan stan R dan S bersama-sama?"
+        "en": "A survey of 160 library visitors is displayed in the pie chart using fractions. Find the number of visitors in the mystery sector marked ?.",
+        "id": "Survei terhadap 160 pengunjung perpustakaan disajikan dalam bentuk pecahan pada diagram lingkaran. Hitung banyak pengunjung pada juring bertanda ?."
       },
-      "answer": "185",
+      "answer": "40",
       "hint": {
-        "en": "Combine the percentages for R and S before multiplying by 500.",
-        "id": "Gabungkan persentase R dan S terlebih dahulu sebelum mengalikannya dengan 500."
+        "en": "Add the three known fractions (1/4 + 3/8 + 1/8) and subtract from 1 whole to find the fraction for ?.",
+        "id": "Jumlahkan tiga pecahan yang diketahui (1/4 + 3/8 + 1/8) lalu kurangi dari 1 utuh untuk menemukan bagian ?."
       },
       "solutionText": {
-        "en": "R + S = 22% + 15% = 37%. 37% of 500 = 37 × 5 = 185 thousand rupiah.",
-        "id": "R + S = 22% + 15% = 37%. 37% dari 500 = 37 × 5 = 185 ribu rupiah."
+        "en": "Known = 2/8 + 3/8 + 1/8 = 6/8 = 3/4. Missing = 1 − 3/4 = 1/4. Visitors = 1/4 × 160 = 40.",
+        "id": "Diketahui = 2/8 + 3/8 + 1/8 = 6/8 = 3/4. Sisa = 1 − 3/4 = 1/4. Pengunjung = 1/4 × 160 = 40."
       },
       "diagram": {
         "type": "pie_chart",
         "params": {
           "slices": [
             {
-              "color": "#6366F1",
-              "label": "P",
-              "pct": 38
+              "label": "Fiksi",
+              "pct": 25,
+              "valueLabel": "1/4"
             },
             {
-              "color": "#22D3EE",
-              "label": "Q",
-              "pct": 25
+              "label": "Sains",
+              "pct": 37.5,
+              "valueLabel": "3/8"
             },
             {
-              "color": "#FBBF24",
-              "label": "R",
-              "pct": 22
+              "label": "Komik",
+              "pct": 12.5,
+              "valueLabel": "1/8"
             },
             {
-              "color": "#10B981",
-              "label": "S",
-              "pct": 15
+              "label": "Sejarah",
+              "pct": 25,
+              "valueLabel": "?"
             }
           ]
         }
       },
-      "diagramNote": "pie_chart (slices=[{'label': 'P', 'pct': 38, 'color': '#6366F1'}, {'label': 'Q', 'pct': 25, 'color': '#22D3EE'}, {'label': 'R', 'pct': 22, 'color': '#FBBF24'}, {'label': 'S', 'p...",
+      "diagramNote": "pie_chart (slices=[{'label': 'Fiksi', 'pct': 25, 'valueLabel': '1/4'}, {'label': 'Sains', 'pct': 37.5, 'valueLabel': '3/8'}, {'label': 'Komik', 'pct': 12.5, 'valueLabel': '1/8'}...",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru. Gambar baru."
+      "qaNotes": "Soal tantangan: menyederhanakan masalah. Gambar baru."
     },
     {
       "code": "PL-CUR-G6-212",
@@ -67710,23 +67690,23 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "In a stadium seat pattern, Row 1 holds 18 seats, Row 2 holds 24 seats, Row 3 holds 30 seats, and so on. Which row number has exactly 78 seats?",
-        "id": "Pada pola kursi stadion, Baris 1 memuat 18 kursi, Baris 2 memuat 24 kursi, Baris 3 memuat 30 kursi, dan seterusnya. Baris ke berapakah yang memiliki tepat 78 kursi?"
+        "en": "A scout troop lines up in rows of 3, 4, or 5 and EVERY time 2 scouts are left over. What is the smallest possible number of scouts greater than 2?",
+        "id": "Satu regu pramuka berbaris dalam kelompok berisi 3, 4, atau 5 anak dan SETIAP kali selalu tersisa 2 anak. Berapa jumlah paling sedikit anggota pramuka yang lebih dari 2?"
       },
-      "answer": "11",
+      "answer": "62",
       "hint": {
-        "en": "Find how many extra seats are above Row 1, divide by 6 jumps, then add 1 for the starting row.",
-        "id": "Cari selisih dari Baris 1, bagi dengan 6 untuk menghitung jumlah loncatan, lalu tambah 1."
+        "en": "Find the least common multiple (LCM) of 3, 4, and 5 first, then add the leftover 2 scouts!",
+        "id": "Cari kelipatan persekutuan terkecil (KPK) dari 3, 4, dan 5 dulu, lalu tambahkan sisa 2 anak!"
       },
       "solutionText": {
-        "en": "Increase = 78 − 18 = 60. Jumps = 60 ÷ 6 = 10. Row number = 1 + 10 = 11.",
-        "id": "Selisih = 78 − 18 = 60. Loncatan = 60 ÷ 6 = 10. Nomor baris = 1 + 10 = 11."
+        "en": "LCM(3, 4, 5) = 60. Adding the constant remainder 2 gives 60 + 2 = 62 scouts.",
+        "id": "KPK(3, 4, 5) = 60. Tambahkan sisa tetap 2 sehingga diperoleh 60 + 2 = 62 anak."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G6-236",
@@ -67751,48 +67731,23 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The chart tracks matchsticks used to build connected squares side by side (S1 = 1 square uses 4 sticks, S2 = 2 squares use 7 sticks, etc.). How many sticks are needed for 15 connected squares?",
-        "id": "Diagram batang menunjukkan banyak batang korek api untuk menyusun persegi berdampingan (S1 = 1 persegi butuh 4 batang, S2 = 7 batang, dst.). Berapa batang yang dibutuhkan untuk 15 persegi berdampingan?"
+        "en": "In a stadium seat pattern, Row 1 holds 18 seats, Row 2 holds 24 seats, Row 3 holds 30 seats, and so on. Which row number has exactly 78 seats?",
+        "id": "Pada pola kursi stadion, Baris 1 memuat 18 kursi, Baris 2 memuat 24 kursi, Baris 3 memuat 30 kursi, dan seterusnya. Baris ke berapakah yang memiliki tepat 78 kursi?"
       },
-      "answer": "46",
+      "answer": "11",
       "hint": {
-        "en": "The first square uses 4 sticks; every additional square shares one wall, so it adds only 3 sticks!",
-        "id": "Persegi pertama memakai 4 batang; setiap persegi berikutnya berbagi satu sisi, jadi hanya menambah 3 batang!"
+        "en": "Find how many extra seats are above Row 1, divide by 6 jumps, then add 1 for the starting row.",
+        "id": "Cari selisih dari Baris 1, bagi dengan 6 untuk menghitung jumlah loncatan, lalu tambah 1."
       },
       "solutionText": {
-        "en": "Rule: 4 + 3 × (n − 1) = 3n + 1. For n = 15: 3(15) + 1 = 46 sticks.",
-        "id": "Aturan: 4 + 3 × (n − 1) = 3n + 1. Untuk n = 15: 3(15) + 1 = 46 batang."
+        "en": "Increase = 78 − 18 = 60. Jumps = 60 ÷ 6 = 10. Row number = 1 + 10 = 11.",
+        "id": "Selisih = 78 − 18 = 60. Loncatan = 60 ÷ 6 = 10. Nomor baris = 1 + 10 = 11."
       },
-      "diagram": {
-        "type": "bar_chart",
-        "params": {
-          "bars": [
-            {
-              "label": "S1",
-              "value": 4
-            },
-            {
-              "label": "S2",
-              "value": 7
-            },
-            {
-              "label": "S3",
-              "value": 10
-            },
-            {
-              "label": "S4",
-              "value": 13
-            }
-          ],
-          "yLabel": "n"
-        }
-      },
-      "diagramNote": "bar_chart (bars=[{'label': 'S1', 'value': 4}, {'label': 'S2', 'value': 7}, {'label': 'S3', 'value': 10}, {'label': 'S4', 'value': 13}], yLabel=n)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru. Gambar baru."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G6-237",

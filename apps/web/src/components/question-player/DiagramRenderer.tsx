@@ -574,17 +574,18 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "pie_chart") {
-    const slices = (diagram.params.slices as Array<{ label: string; pct: number; color?: string }>) ?? [];
+    const slices = (diagram.params.slices as Array<{ label: string; pct: number; valueLabel?: string; color?: string }>) ?? [];
     const totalPct = Math.max(1, slices.reduce((sum, s) => sum + Math.max(0, Number(s.pct ?? 0)), 0));
     const cx = 78;
     const cy = 78;
     const r = 60;
     const { paths } = slices.reduce<{
       deg: number;
-      paths: Array<{ d: string; color: string; label: string; pct: number }>;
+      paths: Array<{ d: string; color: string; label: string; displayValue: string }>;
     }>(
       (acc, s, i) => {
         const pct = Math.max(0, Number(s.pct ?? 0));
+        const displayValue = s.valueLabel ? String(s.valueLabel) : `${pct}%`;
         const sweepDeg = (pct / totalPct) * 360;
         const endDeg = acc.deg + sweepDeg;
         const sRad = (acc.deg * Math.PI) / 180;
@@ -603,7 +604,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
               d,
               color: s.color || SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]!,
               label: s.label,
-              pct,
+              displayValue,
             },
           ],
         };
@@ -611,7 +612,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       { deg: -90, paths: [] }
     );
 
-    const sliceSummary = slices.map((s) => `${s.label} ${s.pct}%`).join(", ");
+    const sliceSummary = slices
+      .map((s) => `${s.label} ${s.valueLabel ? String(s.valueLabel) : `${s.pct}%`}`)
+      .join(", ");
     return (
       <div
         className="flex w-full max-w-md flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3"
@@ -631,7 +634,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
             <li key={i} className="flex items-center gap-2">
               <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: p.color }} />
               <span>
-                {p.label}: {p.pct}%
+                {p.label}: {p.displayValue}
               </span>
             </li>
           ))}

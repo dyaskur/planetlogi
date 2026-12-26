@@ -316,4 +316,34 @@ describe("DiagramRenderer", () => {
       }
     }
   });
+
+  it("renders pie_chart valueLabel entries in degrees and fractions without appending %", async () => {
+    const i18n = await makePlayerI18n("en");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "pie_chart",
+              params: {
+                slices: [
+                  { label: "Bus", pct: 25, valueLabel: "90°" },
+                  { label: "Walk", pct: 25, valueLabel: "1/4" },
+                  { label: "Bike", pct: 50, valueLabel: "?" },
+                ],
+              },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    expect(container.textContent).toContain("Bus: 90°");
+    expect(container.textContent).toContain("Walk: 1/4");
+    expect(container.textContent).toContain("Bike: ?");
+    expect(container.textContent).not.toContain("%");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Bus 90°");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("%");
+    act(() => root.unmount());
+  });
 });

@@ -3,7 +3,7 @@
   "brand": "PlanetLogi",
   "scope": "Grades 1-6 Elementary Mathematics (Bilingual EN & ID)",
   "status": "Unverified planning targets; counts and locale coverage are not evidence of delivered content or QA sign-off.",
-  "totalProceduralTemplates": 162,
+  "totalProceduralTemplates": 185,
   "totalCuratedProblems": 1560,
   "spaceAcademyTopics": 36,
   "astroQuizPapers": 42,
@@ -73,12 +73,12 @@
     {
       "grade": 6,
       "planetName": { "en": "Planet Zenith", "id": "Planet Zenit" },
-      "proceduralTemplates": 27,
+      "proceduralTemplates": 35,
       "curatedProblems": 260,
       "academyTopics": 6,
       "astroQuizPapers": 7,
       "storyChapters": 3,
-      "skillCount": 32,
+      "skillCount": 33,
       "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     }

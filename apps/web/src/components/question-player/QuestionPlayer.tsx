@@ -133,14 +133,14 @@ function QuestionPlayerInner({
                 <span>{t("hint")}</span>
               </button>
             ) : null}
-            {question.videoTutorialId ? (
-              <button
-                type="button"
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-cyan-50 cursor-pointer"
+            {question.videoTutorialId && mode !== "SPACE_ACADEMY" ? (
+              <a
+                href={`/${locale}/academy?grade=${question.grade}&lesson=${encodeURIComponent(question.videoTutorialId)}`}
+                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-cyan-50"
               >
                 <PlayCircle className="h-4 w-4 text-cyan-600" aria-hidden="true" />
                 <span>{t("videoTutorial")}</span>
-              </button>
+              </a>
             ) : null}
             {extraHeaderActions}
             <button

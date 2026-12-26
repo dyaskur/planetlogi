@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
@@ -349,7 +350,11 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 		seed := s.nextSeq*100 + int64(i+1)
 		seeds[i] = seed
 		prob, _ := mathengine.GenerateByCode(target.templateCode, seed, locale)
-		questions[i] = prob.Question
+		q := prob.Question
+		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
+			q.VideoTutorialID = lc
+		}
+		questions[i] = q
 	}
 
 	sess := &activePractice{

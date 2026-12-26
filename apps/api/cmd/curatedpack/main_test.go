@@ -418,6 +418,7 @@ func TestCommittedPackG6(t *testing.T) {
 	totalMultiNumeric := 0
 	totalDiagrams := 0
 	cubeNetCount := 0
+	pieValueLabelCount := 0
 	challengeCount := 0
 	seenSkills := map[string]bool{}
 	letters := map[string]int{}
@@ -537,6 +538,12 @@ func TestCommittedPackG6(t *testing.T) {
 					if m, ok := rs.(map[string]any); ok {
 						if p, ok := m["pct"].(float64); ok {
 							sumPct += p
+						}
+						if vl, ok := m["valueLabel"].(string); ok && strings.TrimSpace(vl) != "" {
+							pieValueLabelCount++
+							if vl == q.Answer || vl == q.Answer+"°" {
+								t.Errorf("%s pie_chart valueLabel leaks answer %q", q.Code, vl)
+							}
 						}
 					}
 				}
@@ -671,6 +678,9 @@ func TestCommittedPackG6(t *testing.T) {
 	}
 	if cubeNetCount < 4 {
 		t.Errorf("Grade 6 expected >=4 cube_net diagrams in geo-3d-nets, got %d", cubeNetCount)
+	}
+	if pieValueLabelCount < 1 {
+		t.Errorf("Grade 6 expected >=1 pie_chart slice using valueLabel (angles/fractions), got %d", pieValueLabelCount)
 	}
 	if totalMCQ == 0 {
 		t.Fatal("expected Grade 6 MCQ questions")

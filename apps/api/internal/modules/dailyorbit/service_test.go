@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/profile"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
@@ -54,6 +55,9 @@ func TestDailyOrbitScoringLimitsAndLocks(t *testing.T) {
 	for _, sl := range refreshed.Slots {
 		if sl.Question.Seed <= 0 || sl.Question.Seed > 9007199254740991 {
 			t.Fatalf("slot %d seed %d outside JS Number.MAX_SAFE_INTEGER", sl.Index, sl.Question.Seed)
+		}
+		if wantLesson := academy.LessonCodeForSkill(sl.Question.SkillCode); wantLesson != "" && sl.Question.VideoTutorialID != wantLesson {
+			t.Errorf("slot %d skill %s: VideoTutorialID=%q, want %q", sl.Index, sl.Question.SkillCode, sl.Question.VideoTutorialID, wantLesson)
 		}
 		prob, _ := mathengine.GenerateByCode(sl.Question.TemplateCode, sl.Question.Seed, "en")
 		resSlot, _, err := svc.SubmitAnswer(ctx, "stu-1", 1, "Asia/Jakarta", "en", sl.Index, prob.Solution.CorrectAnswers, sl.Question.TemplateCode, sl.Question.Seed)
