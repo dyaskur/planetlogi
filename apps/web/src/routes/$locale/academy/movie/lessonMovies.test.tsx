@@ -122,6 +122,239 @@ describe.each([
   });
 });
 
+describe.each([
+  { locale: "id" as const, give: "Berikan 1", putBack: "Kembalikan", check: "Periksa", back: "Mundur", forward: "Maju", none: "Belum ada stiker di kotak kado", few: "Baru 2 stiker", tooMany: "Itu 5 stiker", added: "tiga belas tambah lima", counted: "Jangan hitung tiga belas", notMoved: "masih di lima belas", wentFwd: "itu maju", startHop: "Jangan hitung lima belas", fewHops: "baru 2 lompatan mundur", manyHops: "mundur 7 langkah", hint: "Petunjuk: dari 15", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, give: "Give 1", putBack: "Put back", check: "Check", back: "Hop back", forward: "Forward", none: "No stickers are in the gift box", few: "You gave 2 stickers", tooMany: "That is 5 stickers", added: "thirteen plus five", counted: "Don't count thirteen", notMoved: "still on fifteen", wentFwd: "hopped forward", startHop: "Don't count fifteen", fewHops: "only 2 hops back", manyHops: "hopped back 7 steps", hint: "Hint: from 15", practice: "Go to practice" },
+])("sticker movie ($locale)", (copy) => {
+  it("guides subtraction with sticker peeling, quiz, and backward hops", async () => {
+    movie = await startMovie("g1-sp-l1", copy.locale);
+
+    // Challenge 1: give 4 stickers from 14, testing every hint.
+    await movie.run(120);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.none);
+    await movie.press(copy.give);
+    await movie.press(copy.give);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.few);
+    await movie.press(copy.give);
+    await movie.press(copy.give);
+    await movie.press(copy.give);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.tooMany);
+    await movie.press(copy.putBack);
+    await movie.press(copy.check);
+
+    // Challenge 2: 13 - 5 = 8, catching add-instead and off-by-one.
+    await movie.run(60);
+    await movie.press("18");
+    expect(movie.subtitle()).toContain(copy.added);
+    await movie.press("9");
+    expect(movie.subtitle()).toContain(copy.counted);
+    await movie.press("8");
+
+    // Challenge 3: hop back 6 from 15 = 9, testing every mistake hint.
+    await movie.run(60);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.notMoved);
+    await movie.press(copy.forward);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.wentFwd);
+    // 3rd miss shows strategy hint.
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.hint);
+
+    // Verify specific hints on a fresh replay? No, verify right landing solves.
+    for (let i = 0; i < 6; i++) await movie.press(copy.back);
+    await movie.press(copy.check);
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("gives distinct hints for too few, too many, and off-by-one hops", async () => {
+    movie = await startMovie("g1-sp-l1", copy.locale);
+    await movie.run(120);
+    for (let i = 0; i < 4; i++) await movie.press(copy.give);
+    await movie.press(copy.check);
+    await movie.run(60);
+    await movie.press("8");
+    await movie.run(60);
+
+    // 2 hops back -> too few.
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.fewHops);
+
+    // 5 hops back -> off-by-one (counted starting stone).
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.startHop);
+
+    // 7 hops back -> too many.
+    await movie.press(copy.back);
+    await movie.press(copy.back);
+    await movie.press(copy.check);
+    expect(movie.subtitle()).toContain(copy.hint);
+  });
+
+  it("supports keyboard track control and clicking stones directly", async () => {
+    movie = await startMovie("g1-sp-l1", copy.locale);
+    await movie.run(120);
+    for (let i = 0; i < 4; i++) await movie.press(copy.give);
+    await movie.press(copy.check);
+    await movie.run(60);
+    await movie.press("8");
+    await movie.run(60);
+
+    // 7 hops via slider arrow keys -> too many on 1st miss.
+    const track = movie.container.querySelector("[data-testid=sticker-track]")!.getAttribute("aria-label")!;
+    await movie.keys(track, ...Array<string>(7).fill("ArrowLeft"), "Enter");
+    expect(movie.subtitle()).toContain(copy.manyHops);
+    await movie.keys(track, "ArrowRight", "Enter");
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
+describe.each([
+  { locale: "id" as const, notOnly: "BUKAN cuma 2", why: "membungkus 12", shorter: "Lebih pendek", longer: "Lebih panjang", wrongShort: "artinya lebih sedikit", opAdd: "14 tambah 6", opSub: "14 kurang 6", wrongSub: "jadi 8—malah lebih sedikit", subFinal: "25 kurang 8", onlyRina: "bagian yang sama dengan Rina", mental: "jadi 30, tambah 3", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, notOnly: "NOT mean Budi only has 2", why: "wraps all 12", shorter: "Shorter", longer: "Longer", wrongShort: "means fewer cards", opAdd: "14 plus 6", opSub: "14 minus 6", wrongSub: "is 8—even fewer than Rina", subFinal: "25 minus 8", onlyRina: "part that matches Rina", mental: "is 30, plus 3 more", practice: "Go to practice" },
+])("bar model movie ($locale)", (copy) => {
+  it("uses 1-tap choices with concrete Grade 2 mistake hints across all three challenges", async () => {
+    movie = await startMovie("g2-bm-l1", copy.locale);
+
+    // Challenge 1: 1-tap Shorter (wrong + disabled) then Longer (solves immediately).
+    await movie.run(140);
+    await movie.press(copy.shorter);
+    expect(movie.find(copy.shorter)!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.wrongShort);
+    await movie.press(copy.longer);
+
+    // Challenge 2: 1-tap Add (14 + 6) vs Subtract (14 − 6).
+    await movie.run(80);
+    await movie.press(copy.opSub);
+    expect(movie.find(copy.opSub)!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.wrongSub);
+    await movie.press(copy.opAdd);
+
+    // Challenge 3: guided setup + 1-tap total quiz (25 + 8 = 33).
+    await movie.run(80);
+    await movie.press("17");
+    expect(movie.find("17")!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.subFinal);
+    await movie.press("25");
+    expect(movie.find("25")!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.onlyRina);
+    await movie.press("33");
+
+    await movie.run(1);
+    expect(movie.subtitle()).toContain(copy.mental);
+    await movie.run(80);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("busts the '2 more = only 2' misconception and explains why bars wrap cards", async () => {
+    movie = await startMovie("g2-bm-l1", copy.locale);
+    await movie.run(16);
+    expect(movie.subtitle()).toContain(copy.notOnly);
+    await movie.run(8);
+    expect(movie.subtitle()).toContain(copy.why);
+    await movie.run(120);
+    await movie.press(copy.longer);
+    await movie.run(80);
+    await movie.press(copy.opAdd);
+    await movie.run(80);
+    await movie.press("33");
+    await movie.run(80);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
+describe.each([
+  { locale: "id" as const, pack: "Kemas 1 kotak (+5)", unpack: "Buka (−5)", done: "Selesai", moreBoxes: "Tambah kotak penuh", moreLeft: "Tambah kristal sisa", lessLeft: "Kurangi kristal sisa", ship: "Kirim!", none: "Belum ada kotak yang dikemas", canMore: "cukup untuk 1 kotak isi 5 lagi", notEnough: "Tinggal 2 kristal", remBig: "lebih besar dari empat", isBoxes: "banyak kotak penuhnya", remNotSmall: "masih cukup untuk kotak isi 6", swapped: "tertukar", tooFew: "baru 6", tooMany: "jadi 24", hint: "Petunjuk: 3 kotak isi 6", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, pack: "Pack 1 box (+5)", unpack: "Unpack (−5)", done: "Done", moreBoxes: "Add full box", moreLeft: "Add leftover crystal", lessLeft: "Remove leftover crystal", ship: "Ship!", none: "No boxes are packed yet", canMore: "fills another box of 5", notEnough: "Only 2 crystals left", remBig: "bigger than four", isBoxes: "number of full boxes", remNotSmall: "can fill another box of 6", swapped: "swapped", tooFew: "is only 6", tooMany: "is 24, too many", hint: "Hint: 3 boxes of 6", practice: "Go to practice" },
+])("crystal cargo movie ($locale)", (copy) => {
+  it("packs boxes with remainders, quizzes remainder, and validates shipping form", async () => {
+    movie = await startMovie("g3-md-l1", copy.locale);
+
+    // Challenge 1: pack 17 into boxes of 5, testing every hint.
+    await movie.run(120);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.none);
+    await movie.press(copy.pack);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.canMore);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    expect(movie.subtitle()).toContain(copy.notEnough);
+    await movie.press(copy.done);
+
+    // Challenge 2: remainder of 22 ÷ 4.
+    await movie.run(60);
+    await movie.press("6");
+    expect(movie.subtitle()).toContain(copy.remBig);
+    await movie.press("5");
+    expect(movie.subtitle()).toContain(copy.isBoxes);
+    await movie.press("2");
+
+    // Challenge 3: 19 ÷ 6 = 3 R 1 — test swapped, too few, and hint.
+    await movie.run(60);
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.swapped);
+    await movie.press(copy.lessLeft);
+    await movie.press(copy.lessLeft);
+    await movie.press(copy.lessLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.tooFew);
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.hint);
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.ship);
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("catches unreduced remainders and excess totals before shipping", async () => {
+    movie = await startMovie("g3-md-l1", copy.locale);
+    await movie.run(120);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    await movie.press(copy.done);
+    await movie.run(60);
+    await movie.press("2");
+    await movie.run(60);
+
+    // 2 boxes and 7 left = 19, but remainder >= 6.
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreBoxes);
+    for (let i = 0; i < 7; i++) await movie.press(copy.moreLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.remNotSmall);
+
+    // 4 boxes and 0 left = 24, too many.
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreBoxes);
+    for (let i = 0; i < 7; i++) await movie.press(copy.lessLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.tooMany);
+  });
+});
+
 describe("solar panel buttons", () => {
   it("solve the challenge without dragging or a keyboard", async () => {
     movie = await startMovie("g3-ap-l1", "id");
@@ -136,6 +369,154 @@ describe("solar panel buttons", () => {
     await movie.run(1);
     expect(movie.subtitle()).toContain("Pas, dua puluh empat kotak!");
     expect(movie.find("Tambah panjang")).toBeUndefined();
+  });
+});
+
+describe.each([
+  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", why: "baterai roketku habis", take: "Tekan Buka untuk mengambil baterainya", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", which: "Mulai dari lantai mana", slow: "Dari 5, naiknya 13 lantai", quick: "Dari 13, cukup naik 5 lantai", next: "Sekarang naik, lalu tekan Buka", change: "tekan Ganti, lalu mulai dari 13", again: "Ganti lantai mulai", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", why: "batteries are empty", take: "Press Open to get the battery", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", which: "Which start gets us there quicker", slow: "From 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", next: "Now go up, then press Open", change: "tap Change and start from 13", again: "Change the start floor", practice: "Go to practice" },
+])("rocket lift movie ($locale)", (copy) => {
+  const press = async (button: string, times: number) => {
+    for (let i = 0; i < times; i++) await movie.press(button);
+  };
+  const floor = () => movie.container.querySelector("[role=status]")!.textContent;
+  const resting = (button: string) => movie.find(button)!.getAttribute("aria-disabled");
+
+  it("teaches going up a number line, then starting from the bigger number", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+    // The buttons are there from the start, but they rest until it is the learner's turn.
+    expect(resting(copy.up)).toBe("true");
+    await press(copy.up, 1);
+    // The story first says why Miko needs the lift.
+    await movie.run(7);
+    expect(movie.subtitle()).toContain(copy.why);
+
+    // Challenge 1: 4 + 3. The lift stops by itself, and the learner opens the door.
+    await movie.run(120);
+    expect(floor()).toBe(`${copy.floor} 4`);
+    expect(resting(copy.up)).toBe("false");
+    expect(resting(copy.open)).toBe("true");
+    await press(copy.up, 5);
+    await movie.run(1);
+    expect(floor()).toBe(`${copy.floor} 7`);
+    expect(movie.subtitle()).toContain(copy.take);
+    expect(resting(copy.up)).toBe("true");
+    await movie.press(copy.open);
+
+    // Challenge 2: 7 + 5. Each kind of mistake gets its own hint.
+    await movie.run(60);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.still);
+    await press(copy.up, 1);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toBe(copy.few);
+    await press(copy.up, 3);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.start);
+    await press(copy.up, 3);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.far);
+    await press(copy.down, 5);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.count);
+    await press(copy.up, 3);
+    await movie.run(1);
+    expect(floor()).toBe(`${copy.floor} 12`);
+    await movie.press(copy.open);
+
+    // Challenge 3: 5 + 13. Starting from 5 is allowed, but 13 is quicker.
+    await movie.run(60);
+    // Until a start is chosen there is nothing else to press.
+    expect(movie.subtitle()).toContain(copy.which);
+    expect(movie.find(copy.up)).toBeUndefined();
+    expect(movie.find(copy.open)).toBeUndefined();
+    await movie.press(`${copy.from} 5`);
+    expect(movie.subtitle()).toContain(copy.slow);
+    // The choice stays in view while the lift travels, and a second tap changes nothing.
+    await movie.press(`${copy.from} 13`);
+    await movie.run(2);
+    expect(floor()).toBe(`${copy.floor} 5`);
+    expect(movie.find(`${copy.from} 5`)).toBeUndefined();
+    await movie.run(8);
+    expect(movie.subtitle()).toContain(copy.next);
+    await press(copy.up, 2);
+    await press(copy.open, 3);
+    expect(movie.subtitle()).toContain(copy.change);
+    await movie.press(copy.again);
+    expect(movie.subtitle()).toContain(copy.which);
+    expect(movie.find(copy.up)).toBeUndefined();
+    await movie.press(`${copy.from} 13`);
+    expect(movie.subtitle()).toContain(copy.quick);
+    await movie.run(2);
+    expect(floor()).toBe(`${copy.floor} 13`);
+    await press(copy.up, 5);
+    await movie.press(copy.open);
+
+    // The last press launches the rocket.
+    await movie.run(60);
+    await movie.press(copy.launch);
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("accepts the long way, and says how far to go back down", async () => {
+    movie = await startMovie("g1-wn-l1", copy.locale);
+    await movie.run(120);
+    await press(copy.up, 3);
+    await movie.press(copy.open);
+    await movie.run(60);
+    await press(copy.up, 7);
+    await movie.press(copy.open);
+    expect(movie.subtitle()).toContain(copy.far);
+    await press(copy.down, 2);
+    await movie.press(copy.open);
+
+    await movie.run(60);
+    await movie.press(`${copy.from} 5`);
+    await movie.run(2);
+    await press(copy.up, 13);
+    await movie.run(1);
+    expect(floor()).toBe(`${copy.floor} 18`);
+    await movie.press(copy.open);
+    await movie.run(60);
+    expect(movie.find(copy.launch)).toBeDefined();
+  });
+});
+
+describe("the lift shaft", () => {
+  it("goes up when the learner taps above the lift", async () => {
+    movie = await startMovie("g1-wn-l1", "id");
+    await movie.run(120);
+    const shaft = movie.container.querySelector("[data-testid=lift-shaft]")!;
+    await act(async () => void shaft.dispatchEvent(new MouseEvent("click", { bubbles: true, clientY: 0 })));
+    await movie.run(1);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("Lantai 5");
+  });
+});
+
+describe("choosing where the lift starts", () => {
+  it("moves the keyboard on to the lift, and takes a tap on the floor itself", async () => {
+    movie = await startMovie("g1-wn-l1", "id");
+    await movie.run(120);
+    for (let i = 0; i < 3; i++) await movie.press("Naik");
+    // The door itself works like the Open button.
+    const door = movie.container.querySelector("[data-testid=lift-door]")!;
+    await act(async () => void door.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await movie.run(60);
+    for (let i = 0; i < 5; i++) await movie.press("Naik");
+    await movie.press("Buka!");
+    await movie.run(60);
+    // jsdom hides an open dialog, and hidden buttons take no focus.
+    movie.container.querySelector("dialog")!.style.display = "block";
+    await movie.press("Mulai dari lantai 13");
+    await movie.run(2);
+    expect(document.activeElement).toBe(movie.find("Naik"));
+
+    await movie.press("Ganti lantai mulai");
+    const floor5 = movie.container.querySelector("[data-testid=start-5]")!;
+    await act(async () => void floor5.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await movie.run(2);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("Lantai 5");
   });
 });
 

@@ -2,8 +2,24 @@
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { resources } from "@planetlogi/i18n";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DiagramRenderer } from "./DiagramRenderer";
+
+async function makePlayerI18n(locale: "en" | "id") {
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    resources,
+    lng: locale,
+    fallbackLng: "en",
+    ns: ["player"],
+    defaultNS: "player",
+    interpolation: { escapeValue: false },
+  });
+  return i18n;
+}
 
 describe("DiagramRenderer", () => {
   let container: HTMLDivElement;
@@ -77,5 +93,85 @@ describe("DiagramRenderer", () => {
       }
       act(() => root.unmount());
     }
+  });
+
+  it("does not leak answers in aria-labels and includes chart data", () => {
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "object_count", params: { icon: "star", count: 7 } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("7");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "clock", params: { hour: 4, minute: 30 } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("4:30");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "hexagon" } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")?.toLowerCase()).not.toContain("hexagon");
+    const polyPoints = container.querySelector("polygon")?.getAttribute("points") ?? "";
+    expect(polyPoints).toBe("164,75 137,121.8 83,121.8 56,75 83,28.2 137,28.2");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "fraction_bar", params: { numerator: 3, denominator: 5 } }} />);
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("3");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("5");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{ type: "pictograph", params: { rows: [{ label: "Blue", count: 3 }, { label: "Red", count: 5 }], scale: 2, unit: "★" } }}
+        />
+      );
+    });
+    const picLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(picLabel).toContain("Blue: 3 ★");
+    expect(picLabel).toContain("Red: 5 ★");
+    expect(picLabel).toContain("2");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{ type: "bar_chart", params: { bars: [{ label: "A", value: 20 }, { label: "B", value: 35 }], yLabel: "SP" } }}
+        />
+      );
+    });
+    const barLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(barLabel).toContain("A: 20");
+    expect(barLabel).toContain("B: 35");
+    expect(barLabel).not.toContain("55");
+
+    act(() => root.unmount());
+  });
+
+  it("positions angle classify ray accurately and localizes Indonesian labels", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "angle_figure", params: { kind: "classify", angles: ["120°"] } }} />
+        </I18nextProvider>
+      );
+    });
+    const lines = container.querySelectorAll("line");
+    const x2 = Number(lines[1]?.getAttribute("x2"));
+    expect(x2).toBeLessThan(140);
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Diagram sudut");
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "clock", params: { hour: 3, minute: 0 } }} />
+        </I18nextProvider>
+      );
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tampilan jam analog");
+    act(() => root.unmount());
   });
 });

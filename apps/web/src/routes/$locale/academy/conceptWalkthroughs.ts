@@ -14,11 +14,13 @@ export type NumberLineStepVisual = {
   equation: string;
 };
 
+export type WalkthroughLabel = string | LocalizedText;
+
 export type BarModelStepVisual = {
   kind: "bar_model";
-  firstLabel: string;
+  firstLabel: WalkthroughLabel;
   firstValue: number;
-  secondLabel: string;
+  secondLabel: WalkthroughLabel;
   extraValue: number;
   showSecondBar: boolean;
   showDifference: boolean;
@@ -28,9 +30,9 @@ export type BarModelStepVisual = {
 
 export type RatioUnitsStepVisual = {
   kind: "ratio_units";
-  leftLabel: string;
+  leftLabel: WalkthroughLabel;
   leftUnits: number;
-  rightLabel: string;
+  rightLabel: WalkthroughLabel;
   rightUnits: number;
   totalValue: number;
   showTotalBrace: boolean;
@@ -194,9 +196,9 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
         },
         visual: {
           kind: "ratio_units",
-          leftLabel: "Blue",
+          leftLabel: { en: "Blue", id: "Biru" },
           leftUnits: 2,
-          rightLabel: "Gold",
+          rightLabel: { en: "Gold", id: "Emas" },
           rightUnits: 3,
           totalValue: 25,
           showTotalBrace: true,
@@ -213,9 +215,9 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
         },
         visual: {
           kind: "ratio_units",
-          leftLabel: "Blue",
+          leftLabel: { en: "Blue", id: "Biru" },
           leftUnits: 2,
-          rightLabel: "Gold",
+          rightLabel: { en: "Gold", id: "Emas" },
           rightUnits: 3,
           totalValue: 25,
           showTotalBrace: true,
@@ -232,9 +234,9 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
         },
         visual: {
           kind: "ratio_units",
-          leftLabel: "Blue",
+          leftLabel: { en: "Blue", id: "Biru" },
           leftUnits: 2,
-          rightLabel: "Gold",
+          rightLabel: { en: "Gold", id: "Emas" },
           rightUnits: 3,
           totalValue: 25,
           showTotalBrace: false,
@@ -288,17 +290,17 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "1. Show morning delivery", id: "1. Gambar pengiriman pagi" },
         caption: { en: "Draw a bar for 140 moon rocks.", id: "Gambar batang untuk 140 batu bulan." },
-        visual: { kind: "bar_model", firstLabel: "AM", firstValue: 140, secondLabel: "PM", extraValue: 60, showSecondBar: false, showDifference: false, revealTotal: false, equation: "140 + 60 = ?" },
+        visual: { kind: "bar_model", firstLabel: { en: "Morning", id: "Pagi" }, firstValue: 140, secondLabel: { en: "Total", id: "Total" }, extraValue: 60, showSecondBar: false, showDifference: false, revealTotal: false, equation: "140 + 60 = ?" },
       },
       {
         title: { en: "2. Add afternoon rocks", id: "2. Tambahkan pengiriman sore" },
         caption: { en: "Add 60 more rocks next to the morning amount.", id: "Tambahkan 60 batu untuk pengiriman sore hari." },
-        visual: { kind: "bar_model", firstLabel: "AM", firstValue: 140, secondLabel: "PM", extraValue: 60, showSecondBar: true, showDifference: false, revealTotal: false, equation: "140 + 60 = ?" },
+        visual: { kind: "bar_model", firstLabel: { en: "Morning", id: "Pagi" }, firstValue: 140, secondLabel: { en: "Total", id: "Total" }, extraValue: 60, showSecondBar: true, showDifference: true, revealTotal: false, equation: "140 + 60 = ?" },
       },
       {
         title: { en: "3. Combine both parts", id: "3. Gabungkan kedua bagian" },
         caption: { en: "140 + 60 makes 200 moon rocks!", id: "140 + 60 menjadi 200 batu bulan!" },
-        visual: { kind: "bar_model", firstLabel: "AM", firstValue: 140, secondLabel: "PM", extraValue: 60, showSecondBar: true, showDifference: false, revealTotal: true, equation: "140 + 60 = 200" },
+        visual: { kind: "bar_model", firstLabel: { en: "Morning", id: "Pagi" }, firstValue: 140, secondLabel: { en: "Total", id: "Total" }, extraValue: 60, showSecondBar: true, showDifference: true, revealTotal: true, equation: "140 + 60 = 200" },
       },
     ],
   },
@@ -331,12 +333,12 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "1. Group numerator and denominator", id: "1. Bagi pembilang dan penyebut" },
         caption: { en: "Both 6 and 8 divide evenly by 2.", id: "Baik 6 maupun 8 habis dibagi 2." },
-        visual: { kind: "ratio_units", leftLabel: "Top", leftUnits: 3, rightLabel: "Bottom", rightUnits: 4, totalValue: 14, showTotalBrace: true, showUnitValue: true, highlightRight: false, equation: "6 ÷ 2 = 3 ; 8 ÷ 2 = 4" },
+        visual: { kind: "ratio_units", leftLabel: { en: "Top", id: "Pembilang" }, leftUnits: 3, rightLabel: { en: "Bottom", id: "Penyebut" }, rightUnits: 4, totalValue: 14, showTotalBrace: true, showUnitValue: true, highlightRight: false, equation: "6 ÷ 2 = 3 ; 8 ÷ 2 = 4" },
       },
       {
         title: { en: "2. Simplest form", id: "2. Bentuk paling sederhana" },
         caption: { en: "6/8 simplifies to 3/4!", id: "6/8 disederhanakan menjadi 3/4!" },
-        visual: { kind: "ratio_units", leftLabel: "Top", leftUnits: 3, rightLabel: "Bottom", rightUnits: 4, totalValue: 14, showTotalBrace: false, showUnitValue: true, highlightRight: true, equation: "6/8 = 3/4" },
+        visual: { kind: "ratio_units", leftLabel: { en: "Top", id: "Pembilang" }, leftUnits: 3, rightLabel: { en: "Bottom", id: "Penyebut" }, rightUnits: 4, totalValue: 14, showTotalBrace: false, showUnitValue: true, highlightRight: true, equation: "6/8 = 3/4" },
       },
     ],
   },
@@ -388,12 +390,12 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "1. Split 100% into 5 parts", id: "1. Bagi 100% menjadi 5 bagian" },
         caption: { en: "20% is 1 out of 5 equal parts of 200 coins.", id: "20% adalah 1 dari 5 bagian sama besar dari 200 koin." },
-        visual: { kind: "ratio_units", leftLabel: "Off", leftUnits: 1, rightLabel: "Pay", rightUnits: 4, totalValue: 200, showTotalBrace: true, showUnitValue: true, highlightRight: false, equation: "20% = 200 ÷ 5 = 40" },
+        visual: { kind: "ratio_units", leftLabel: { en: "Off", id: "Diskon" }, leftUnits: 1, rightLabel: { en: "Pay", id: "Bayar" }, rightUnits: 4, totalValue: 200, showTotalBrace: true, showUnitValue: true, highlightRight: false, equation: "20% = 200 ÷ 5 = 40" },
       },
       {
         title: { en: "2. Compute the sale price", id: "2. Hitung harga akhir" },
         caption: { en: "Pay the remaining 4 parts: 4 × 40 = 160 Astro Coins!", id: "Bayar 4 bagian tersisa: 4 × 40 = 160 Koin Astro!" },
-        visual: { kind: "ratio_units", leftLabel: "Off", leftUnits: 1, rightLabel: "Pay", rightUnits: 4, totalValue: 200, showTotalBrace: false, showUnitValue: true, highlightRight: true, equation: "200 − 40 = 160" },
+        visual: { kind: "ratio_units", leftLabel: { en: "Off", id: "Diskon" }, leftUnits: 1, rightLabel: { en: "Pay", id: "Bayar" }, rightUnits: 4, totalValue: 200, showTotalBrace: false, showUnitValue: true, highlightRight: true, equation: "200 − 40 = 160" },
       },
     ],
   },
@@ -407,7 +409,7 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "1. Remove 4 from both sides", id: "1. Kurangi 4 dari kedua ruas" },
         caption: { en: "Subtracting 4 leaves 2x = 10.", id: "Mengurangi 4 menyisakan 2x = 10." },
-        visual: { kind: "bar_model", firstLabel: "2x", firstValue: 10, secondLabel: "+4", extraValue: 4, showSecondBar: true, showDifference: false, revealTotal: true, equation: "2x = 14 − 4 = 10" },
+        visual: { kind: "bar_model", firstLabel: "2x", firstValue: 10, secondLabel: "2x + 4", extraValue: 4, showSecondBar: true, showDifference: true, revealTotal: true, equation: "2x = 14 − 4 = 10" },
       },
       {
         title: { en: "2. Divide by 2", id: "2. Bagi dengan 2" },
@@ -426,12 +428,12 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "1. Draw 3 equal hours", id: "1. Gambar 3 jam sama besar" },
         caption: { en: "Each hour covers 60 km.", id: "Setiap 1 jam menempuh 60 km." },
-        visual: { kind: "ratio_units", leftLabel: "1 h", leftUnits: 1, rightLabel: "2 h", rightUnits: 2, totalValue: 180, showTotalBrace: false, showUnitValue: true, highlightRight: false, equation: "1 h = 60 km" },
+        visual: { kind: "ratio_units", leftLabel: { en: "1 h", id: "1 jam" }, leftUnits: 1, rightLabel: { en: "2 h", id: "2 jam" }, rightUnits: 2, totalValue: 180, showTotalBrace: false, showUnitValue: true, highlightRight: false, equation: "1 h = 60 km" },
       },
       {
         title: { en: "2. Multiply speed × time", id: "2. Kalikan kecepatan × waktu" },
         caption: { en: "3 × 60 km = 180 km total distance!", id: "3 × 60 km = 180 km jarak total!" },
-        visual: { kind: "ratio_units", leftLabel: "1 h", leftUnits: 1, rightLabel: "2 h", rightUnits: 2, totalValue: 180, showTotalBrace: true, showUnitValue: true, highlightRight: true, equation: "60 × 3 = 180 km" },
+        visual: { kind: "ratio_units", leftLabel: { en: "1 h", id: "1 jam" }, leftUnits: 1, rightLabel: { en: "2 h", id: "2 jam" }, rightUnits: 2, totalValue: 180, showTotalBrace: true, showUnitValue: true, highlightRight: false, equation: "60 × 3 = 180 km" },
       },
     ],
   },

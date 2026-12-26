@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
 
 let chromiumModule = null;
 async function loadChromium() {
@@ -20,6 +21,7 @@ export const VIEWPORTS = {
   desktop: { name: "desktop", width: 1440, height: 900 },
   tablet: { name: "tablet", width: 768, height: 1024 },
   mobile: { name: "mobile", width: 375, height: 812 },
+  ...MOVIE_VIEWPORTS,
 };
 
 export const SHOT_MATRIX = [
@@ -111,6 +113,7 @@ export const SHOT_MATRIX = [
     authenticated: true,
     readyText: "Orbit Pairs",
   },
+  ...MOVIE_SHOTS,
 ];
 
 const MIME_TYPES = {
@@ -460,6 +463,8 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   if (pathname === "/api/v1/brain-galaxy/hub") {
     return { status: 200, body: makeBrainGalaxyHub() };
   }
+  const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);
+  if (academy) return { status: 200, body: academy };
   return {
     status: 404,
     body: { error: "visual-preview fixture not found", method, path: pathname },
@@ -498,8 +503,11 @@ async function captureShot(browser, serverUrl, shot, screenshotPath) {
     reducedMotion: "reduce",
     colorScheme: "dark",
     serviceWorkers: "block",
+    hasTouch: Boolean(viewport.touch),
+    isMobile: Boolean(viewport.touch),
   });
   try {
+    if (shot.init) await context.addInitScript(shot.init);
     await installContextRoutes(context, shot, serverUrl);
     const page = await context.newPage();
     await page.goto(`${serverUrl}${shot.route}`, {
@@ -517,6 +525,7 @@ async function captureShot(browser, serverUrl, shot, screenshotPath) {
         timeout: 15_000,
       });
     }
+    if (shot.steps) await shot.steps(page, shot, viewport);
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     });
@@ -754,6 +763,7 @@ export async function captureAndCompareShots(options = {}) {
       } catch (err) {
         entry.status = "error";
         entry.error = `head capture failed: ${err.message}`;
+        console.error(`${shot.id}: ${entry.error}`);
         entry.headImage = null;
         shots.push(entry);
         continue;

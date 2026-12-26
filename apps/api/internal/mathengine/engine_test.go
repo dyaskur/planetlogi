@@ -328,6 +328,28 @@ func TestContentPacksBilingualSchemaValidation(t *testing.T) {
 	}
 }
 
+func TestSimplifyFractionRequiresReducedAnswer(t *testing.T) {
+	prob, ok := GenerateByCode("g3_simplify_fraction", 1, "en")
+	if !ok {
+		t.Fatal("missing g3_simplify_fraction template")
+	}
+	num, err1 := strconv.Atoi(prob.Solution.CorrectAnswers["numerator"])
+	den, err2 := strconv.Atoi(prob.Solution.CorrectAnswers["denominator"])
+	if err1 != nil || err2 != nil {
+		t.Fatalf("unexpected fraction answer: %+v", prob.Solution.CorrectAnswers)
+	}
+	unreduced := map[string]string{
+		"numerator":   strconv.Itoa(num * 2),
+		"denominator": strconv.Itoa(den * 2),
+	}
+	if Grade(prob, unreduced).IsCorrect {
+		t.Fatalf("expected unreduced fraction %v to be rejected for %s", unreduced, prob.Question.Stem)
+	}
+	if !Grade(prob, prob.Solution.CorrectAnswers).IsCorrect {
+		t.Fatalf("expected reduced fraction %v to be accepted for %s", prob.Solution.CorrectAnswers, prob.Question.Stem)
+	}
+}
+
 func TestQuestionDiagramsDoNotLeakAnswers(t *testing.T) {
 	for _, locale := range []string{"en", "id"} {
 		for seed := int64(1); seed <= 20; seed++ {
