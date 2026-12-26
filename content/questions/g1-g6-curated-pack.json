@@ -35472,51 +35472,51 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Which number below is a common multiple of both 4 and 9?",
-        "id": "Bilangan manakah di bawah ini yang merupakan kelipatan persekutuan dari 4 dan 9?"
+        "en": "Without doing full long division, which 4-digit number below is divisible by 4?",
+        "id": "Tanpa melakukan pembagian panjang, bilangan 4 angka manakah di bawah ini yang habis dibagi 4?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "24",
-            "id": "24"
+            "en": "3,418",
+            "id": "3.418"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "36",
-            "id": "36"
+            "en": "5,736",
+            "id": "5.736"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "45",
-            "id": "45"
+            "en": "6,214",
+            "id": "6.214"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "56",
-            "id": "56"
+            "en": "8,122",
+            "id": "8.122"
           }
         }
       ],
       "answer": "B",
       "answerDisplay": {
-        "en": "36",
-        "id": "36"
+        "en": "5,736",
+        "id": "5.736"
       },
       "hint": {
-        "en": "Test each choice to see which one divides cleanly by 4 AND by 9.",
-        "id": "Uji setiap pilihan untuk mencari bilangan yang habis dibagi 4 DAN habis dibagi 9."
+        "en": "Use the divisibility rule for 4: only check whether the last two digits form a multiple of 4.",
+        "id": "Gunakan aturan keterbagian 4: cukup periksa apakah dua angka terakhirnya merupakan kelipatan 4."
       },
       "solutionText": {
-        "en": "36 ÷ 4 = 9 and 36 ÷ 9 = 4. None of 24, 45, or 56 divides evenly by both 4 and 9.",
-        "id": "36 ÷ 4 = 9 dan 36 ÷ 9 = 4. Sementara 24, 45, dan 56 tidak habis dibagi keduanya."
+        "en": "Check the last two digits: 36 ÷ 4 = 9 (remainder 0), so 5,736 is divisible by 4. Meanwhile 18, 14, and 22 leave remainder 2.",
+        "id": "Cek dua angka terakhir: 36 ÷ 4 = 9 (sisa 0), sehingga 5.736 habis dibagi 4. Sementara 18, 14, dan 22 bersisa 2."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -36217,23 +36217,23 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "In a city count, 90,600 spectators sat inside a stadium and 400 waited in the plaza. Altogether, how many thousands of spectators were there? Write the full number.",
-        "id": "Sebanyak 90.600 penonton duduk di dalam stadion dan 400 penonton menunggu di halaman. Berapa total penonton seluruhnya?"
+        "en": "Look at the number pattern: 48,250, 50,750, 53,250, ___, 58,250. What number fills the blank?",
+        "id": "Amati pola bilangan berikut: 48.250, 50.750, 53.250, ___, 58.250. Bilangan berapakah yang mengisi bagian kosong tersebut?"
       },
-      "answer": "91000",
+      "answer": "55750",
       "hint": {
-        "en": "Line up the hundreds digits: 600 + 400 creates one full thousand.",
-        "id": "Sejajarkan angka ratusan: 600 + 400 membentuk satu ribuan penuh."
+        "en": "Find the constant jump between the first two numbers, then check if it matches 50,750 to 53,250.",
+        "id": "Cari selisih tetap antara dua bilangan pertama, lalu pastikan sama dengan selisih ke 53.250."
       },
       "solutionText": {
-        "en": "90,600 + 400 = 91,000 spectators.",
-        "id": "90.600 + 400 = 91.000 penonton."
+        "en": "Each term increases by 50,750 − 48,250 = 2,500. Missing term: 53,250 + 2,500 = 55,750 (check: 55,750 + 2,500 = 58,250).",
+        "id": "Setiap suku bertambah 50.750 − 48.250 = 2.500. Bilangan yang hilang: 53.250 + 2.500 = 55.750 (cek: 55.750 + 2.500 = 58.250)."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G4-030",
@@ -38038,17 +38038,17 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The bar model compares 26 boxes of red beads (each 35) with 18 boxes of blue beads (each 41). What is the combined count marked '?'?",
-        "id": "Model batang ini membandingkan 26 kotak manik merah (tiap kotak 35) dengan 18 kotak manik biru (tiap kotak 41). Berapa jumlah seluruhnya pada tanda '?'?"
+        "en": "A stationery shop sells large boxes (A) of 24 crayons and small packs (B) of 12 crayons. It sold twice as many small packs as large boxes. If 15 large boxes were sold, how many crayons were sold altogether?",
+        "id": "Toko alat tulis menjual kotak besar (A) berisi 24 krayon dan pak kecil (B) berisi 12 krayon. Jumlah pak kecil yang terjual dua kali jumlah kotak besar. Jika 15 kotak besar terjual, berapa total krayon yang terjual?"
       },
-      "answer": "1648",
+      "answer": "720",
       "hint": {
-        "en": "Compute the red total and the blue total separately, then add them.",
-        "id": "Hitung total manik merah dan total manik biru secara terpisah, lalu jumlahkan."
+        "en": "Find the number of small packs first, then multiply each pack type by its own crayon count before adding.",
+        "id": "Cari dulu banyak pak kecil yang terjual, lalu kalikan tiap jenis kemasan dengan isi krayonnya sebelum menjumlahkan."
       },
       "solutionText": {
-        "en": "Red: 26 × 35 = 910. Blue: 18 × 41 = 738. Combined: 910 + 738 = 1,648.",
-        "id": "Merah: 26 × 35 = 910. Biru: 18 × 41 = 738. Gabungan: 910 + 738 = 1.648."
+        "en": "Large boxes: 15 × 24 = 360 crayons. Small packs: 2 × 15 = 30 packs; 30 × 12 = 360 crayons. Total: 360 + 360 = 720 crayons.",
+        "id": "Kotak besar: 15 × 24 = 360 krayon. Pak kecil: 2 × 15 = 30 pak; 30 × 12 = 360 krayon. Total: 360 + 360 = 720 krayon."
       },
       "diagram": {
         "type": "bar_model",
@@ -38056,23 +38056,23 @@
           "bars": [
             {
               "label": "A",
-              "units": 910,
-              "value": "26×35"
+              "units": 15,
+              "value": "15×24"
             },
             {
               "label": "B",
-              "units": 738,
-              "value": "18×41"
+              "units": 30,
+              "value": "30×12"
             },
             {
               "label": "Total",
-              "units": 1648,
+              "units": 45,
               "value": "?"
             }
           ]
         }
       },
-      "diagramNote": "bar_model (bars=[map[label:A units:910 value:26×35] map[label:B units:738 value:18×41] map[label:Total units:1648 value:?]])",
+      "diagramNote": "bar_model (bars=[map[label:A units:15 value:15×24] map[label:B units:30 value:30×12] map[label:Total units:45 value:?]])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -38470,23 +38470,51 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A bakery uses 1,472 grams of flour per batch. After baking 8 batches from a 20,000-gram sack, how many grams of flour remain?",
-        "id": "Toko roti memakai 1.472 gram tepung per adonan. Setelah membuat 8 adonan dari karung berisi 20.000 gram, berapa gram tepung yang tersisa?"
+        "en": "In a school book drive, Class 4B collected 2 times as many rupiah as Class 4A, and Class 4C collected 3 times as many as Class 4B. If Class 4A collected Rp4,250, how many rupiah did ALL THREE classes collect together?",
+        "id": "Dalam penggalangan dana buku sekolah, Kelas 4B mengumpulkan 2 kali uang Kelas 4A, dan Kelas 4C mengumpulkan 3 kali uang Kelas 4B. Jika Kelas 4A mengumpulkan Rp4.250, berapa rupiah total uang KETIGA kelas itu?"
       },
-      "answer": "8224",
+      "answer": "38250",
       "hint": {
-        "en": "Multiply first to find total flour used, then subtract from 20,000.",
-        "id": "Kalikan dulu untuk menghitung tepung terpakai, lalu kurangkan dari 20.000."
+        "en": "Turn every class into units of Class 4A first: 4A = 1 unit, 4B = 2 units, and how many units is 3 × 2?",
+        "id": "Ubah semua kelas menjadi bagian Kelas 4A dulu: 4A = 1 bagian, 4B = 2 bagian, lalu berapa bagian untuk 3 × 2?"
       },
       "solutionText": {
-        "en": "Used: 1,472 × 8 = 11,776 g. Remaining: 20,000 − 11,776 = 8,224 g.",
-        "id": "Terpakai: 1.472 × 8 = 11.776 g. Tersisa: 20.000 − 11.776 = 8.224 g."
+        "en": "Units: 4A = 1, 4B = 2, 4C = 3 × 2 = 6. Total = 1 + 2 + 6 = 9 units. Amount: 9 × 4,250 = 38,250 rupiah.",
+        "id": "Bagian: 4A = 1, 4B = 2, 4C = 3 × 2 = 6. Total = 1 + 2 + 6 = 9 bagian. Jumlah: 9 × 4.250 = 38.250 rupiah."
       },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "4A",
+              "units": 1,
+              "value": "4250"
+            },
+            {
+              "label": "4B",
+              "units": 2,
+              "value": "2×"
+            },
+            {
+              "label": "4C",
+              "units": 6,
+              "value": "3×4B"
+            },
+            {
+              "label": "Total",
+              "units": 9,
+              "value": "?"
+            }
+          ]
+        }
+      },
+      "diagramNote": "bar_model (bars=[map[label:4A units:1 value:4250] map[label:4B units:2 value:2×] map[label:4C units:6 value:3×4B] map[label:Total units:9 value:?]])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G4-078",
@@ -40925,17 +40953,17 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "At first, 3/5 of 40 club members were girls. Later, 8 more boys joined the club (no girls left). Now how many MORE girls than boys are in the club?",
-        "id": "Mula-mula, 3/5 dari 40 anggota klub adalah perempuan. Kemudian 8 anak laki-laki baru bergabung (tidak ada yang keluar). Sekarang, berapa selisih jumlah perempuan dan laki-laki?"
+        "en": "A fruit stall has 56 fruits: 3/7 are apples and the rest are pears. Later, more apples arrive while the number of pears stays unchanged, until apples and pears become equal in number. How many apples arrived?",
+        "id": "Sebuah kios memiliki 56 buah: 3/7 adalah apel dan sisanya pir. Kemudian apel tambahan datang sementara jumlah pir tetap tidak berubah, hingga banyak apel dan pir menjadi sama. Berapa apel yang baru datang?"
       },
-      "answer": "0",
+      "answer": "8",
       "hint": {
-        "en": "Find the starting counts of girls and boys before adding the 8 new boys.",
-        "id": "Cari jumlah awal perempuan dan laki-laki sebelum menambahkan 8 anak laki-laki baru."
+        "en": "Find the starting counts of apples and pears — because pears stay unchanged, the apples must grow to match the pears!",
+        "id": "Hitung jumlah awal apel dan pir — karena jumlah pir tidak berubah, apel harus bertambah hingga menyamai jumlah pir!"
       },
       "solutionText": {
-        "en": "At first: girls = 3/5 × 40 = 24, boys = 40 − 24 = 16. After 8 boys join: boys = 24. Difference: 24 − 24 = 0!",
-        "id": "Awalnya: perempuan = 3/5 × 40 = 24, laki-laki = 40 − 24 = 16. Setelah 8 laki-laki bergabung: laki-laki = 24. Selisih: 24 − 24 = 0!"
+        "en": "Apples at first = 3/7 × 56 = 24. Pears = 56 − 24 = 32 (unchanged). Apples needed to match pears: 32 − 24 = 8.",
+        "id": "Apel mula-mula = 3/7 × 56 = 24. Pir = 56 − 24 = 32 (tetap). Apel yang baru datang agar sama: 32 − 24 = 8."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -41045,17 +41073,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A baker pours 2.8 L of warm water and 3.2 L of milk into a giant mixing bowl. How many litres of liquid are in the bowl?",
-        "id": "Seorang pembuat roti menuang 2,8 L air hangat dan 3,2 L susu ke dalam mangkuk besar. Berapa liter cairan di dalam mangkuk?"
+        "en": "Find the missing decimal in this number pattern: 2.45, 2.7, 2.95, ___, 3.45.",
+        "id": "Temukan desimal yang hilang pada pola bilangan ini: 2,45, 2,7, 2,95, ___, 3,45."
       },
-      "answer": "6",
+      "answer": "3.2",
       "hint": {
-        "en": "Notice that 0.8 + 0.2 completes a whole litre.",
-        "id": "Perhatikan bahwa 0,8 + 0,2 membentuk satu liter penuh."
+        "en": "Write 2.7 as 2.70 to see how much is added at each step!",
+        "id": "Tulis 2,7 menjadi 2,70 agar mudah melihat penambahan di tiap langkah!"
       },
       "solutionText": {
-        "en": "2.8 + 3.2 = 6.0 = 6 L.",
-        "id": "2,8 + 3,2 = 6,0 = 6 L."
+        "en": "Step = 2.70 − 2.45 = 0.25. Missing term: 2.95 + 0.25 = 3.20 = 3.2 (check: 3.20 + 0.25 = 3.45).",
+        "id": "Selisih = 2,70 − 2,45 = 0,25. Bilangan kosong: 2,95 + 0,25 = 3,20 = 3,2 (cek: 3,20 + 0,25 = 3,45)."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -42324,51 +42352,51 @@
       "difficulty": 3,
       "inputType": "mcq",
       "stem": {
-        "en": "In 9.265, which place value does the digit 5 occupy?",
-        "id": "Pada bilangan 9,265, angka 5 menempati nilai tempat apa?"
+        "en": "Which of these four decimals is the GREATEST?",
+        "id": "Manakah di antara keempat bilangan desimal ini yang PALING BESAR?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Hundredths",
-            "id": "Perseratusan"
+            "en": "4.095",
+            "id": "4,095"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "Thousandths",
-            "id": "Perseribuan"
+            "en": "4.21",
+            "id": "4,21"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "Tenths",
-            "id": "Persepuluhan"
+            "en": "4.199",
+            "id": "4,199"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "Hundreds",
-            "id": "Ratusan"
+            "en": "4.089",
+            "id": "4,089"
           }
         }
       ],
       "answer": "B",
       "answerDisplay": {
-        "en": "Thousandths",
-        "id": "Perseribuan"
+        "en": "4.21",
+        "id": "4,21"
       },
       "hint": {
-        "en": "Count the places to the right of the decimal mark: tenths, hundredths, then ...",
-        "id": "Hitung urutan di kanan tanda koma: persepuluhan, perseratusan, lalu ..."
+        "en": "Don't pick the one with the most digits! Compare the tenths digit first, lining them up as 3-decimal-place numbers.",
+        "id": "Jangan pilih yang angkanya paling banyak! Bandingkan angka persepuluhan lebih dulu dengan menyamakan 3 tempat desimal."
       },
       "solutionText": {
-        "en": "The 3rd digit after the decimal mark is the thousandths place (5/1000 = 0.005).",
-        "id": "Angka ke-3 di belakang koma adalah tempat perseribuan (5/1.000 = 0,005)."
+        "en": "4.210 \u003e 4.199 \u003e 4.095 \u003e 4.089, so 4.21 is the greatest.",
+        "id": "4,210 \u003e 4,199 \u003e 4,095 \u003e 4,089, sehingga 4,21 paling besar."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -42705,17 +42733,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A thermometer reads 3.551 °C above freezing. Round that reading to 1 decimal place.",
-        "id": "Termometer menunjukkan 3,551 °C di atas titik beku. Bulatkan angka tersebut ke 1 tempat desimal."
+        "en": "One craft ribbon measures 3.46 m. Round its length to the nearest tenth first, then estimate the total length of 4 such ribbons in metres.",
+        "id": "Satu pita kerajinan panjangnya 3,46 m. Bulatkan panjangnya ke persepuluhan terdekat dulu, lalu taksir total panjang 4 pita tersebut dalam meter."
       },
-      "answer": "3.6",
+      "answer": "14",
       "hint": {
-        "en": "Check the hundredths digit (5) right after the tenths place.",
-        "id": "Periksa angka perseratusan (5) tepat di kanan tempat persepuluhan."
+        "en": "Look at the hundredths digit (6) to round 3.46 to 1 decimal place before multiplying by 4.",
+        "id": "Periksa angka perseratusan (6) untuk membulatkan 3,46 ke 1 tempat desimal sebelum mengalikan dengan 4."
       },
       "solutionText": {
-        "en": "Hundredths digit is 5 (≥ 5), so 3.551 rounds up to 3.6.",
-        "id": "Angka perseratusan adalah 5 (≥ 5), sehingga 3,551 dibulatkan ke atas menjadi 3,6."
+        "en": "3.46 → 3.5 m. Estimated total: 3.5 × 4 = 14 m.",
+        "id": "3,46 → 3,5 m. Taksiran total: 3,5 × 4 = 14 m."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -43173,23 +43201,35 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "An L-shaped patio is built from two non-overlapping rectangles: 6 m × 4 m and 5 m × 2 m. What is the total area in m²?",
-        "id": "Teras berbentuk huruf L tersusun dari dua persegi panjang tanpa tumpang tindih: 6 m × 4 m dan 5 m × 2 m. Berapa m² luas seluruhnya?"
+        "en": "Use the Split and Add method on this L-shaped patio. What is its total area in m²?",
+        "id": "Gunakan cara bagi lalu jumlahkan pada teras berbentuk huruf L ini. Berapa m² luas seluruhnya?"
       },
-      "answer": "34",
+      "answer": "44",
       "hint": {
-        "en": "Find the area of each rectangle first, then add both areas together.",
-        "id": "Hitung luas masing-masing persegi panjang dulu, lalu jumlahkan keduanya."
+        "en": "Split the figure straight down at the step into a tall left rectangle and a shorter right rectangle.",
+        "id": "Bagi bangun ini tegak lurus di bagian tangga menjadi persegi panjang tinggi di kiri dan persegi panjang pendek di kanan."
       },
       "solutionText": {
-        "en": "6 × 4 = 24 m² and 5 × 2 = 10 m². Total: 24 + 10 = 34 m².",
-        "id": "6 × 4 = 24 m² dan 5 × 2 = 10 m². Total: 24 + 10 = 34 m²."
+        "en": "Left rectangle = 3 × 8 = 24 m². Right rectangle = 5 × 4 = 20 m². Total: 24 + 20 = 44 m².",
+        "id": "Persegi panjang kiri = 3 × 8 = 24 m². Kanan = 5 × 4 = 20 m². Total: 24 + 20 = 44 m²."
       },
+      "diagram": {
+        "type": "composite_rect",
+        "params": {
+          "leftH": 8,
+          "rightH": 4,
+          "shape": "l_shape",
+          "stepW": 5,
+          "topW": 3,
+          "unit": "m"
+        }
+      },
+      "diagramNote": "composite_rect (leftH=8, rightH=4, shape=l_shape, stepW=5, topW=3, unit=m)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Gambar baru."
     },
     {
       "code": "PL-CUR-G4-181",
@@ -43260,27 +43300,30 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Look at the 11 m by 8 m courtyard shown. A 4 m by 4 m square sandbox is built inside it. What is the area of the tiled part OUTSIDE the sandbox, in m²?",
-        "id": "Lihat halaman berukuran 11 m × 8 m ini. Di dalamnya dibuat bak pasir persegi berukuran 4 m × 4 m. Berapa m² luas bagian berubin di LUAR bak pasir?"
+        "en": "Look at the L-shaped courtyard diagram. One horizontal step length is NOT labeled — find it first, then calculate the total area in m².",
+        "id": "Amati diagram halaman berbentuk L ini. Satu panjang sisi mendatar sengaja tidak tertulis — cari dulu panjangnya, lalu hitung luas seluruhnya dalam m²."
       },
-      "answer": "72",
+      "answer": "75",
       "hint": {
-        "en": "Find the outer rectangle's area, then subtract the square sandbox inside.",
-        "id": "Hitung luas halaman luar, lalu kurangkan luas bak pasir di dalamnya."
+        "en": "Subtract the top width (4 m) from the bottom width (11 m) to find the hidden step width.",
+        "id": "Kurangkan lebar atas (4 m) dari lebar bawah (11 m) untuk mengetahui panjang tangga yang tersembunyi."
       },
       "solutionText": {
-        "en": "Outer = 11 × 8 = 88 m². Sandbox = 4 × 4 = 16 m². Tiled area: 88 − 16 = 72 m².",
-        "id": "Luar = 11 × 8 = 88 m². Bak pasir = 4 × 4 = 16 m². Area ubin: 88 − 16 = 72 m²."
+        "en": "Hidden step = 11 − 4 = 7 m. Split and add: (4 × 10) + (7 × 5) = 40 + 35 = 75 m².",
+        "id": "Lebar tersembunyi = 11 − 4 = 7 m. Bagi dan jumlahkan: (4 × 10) + (7 × 5) = 40 + 35 = 75 m²."
       },
       "diagram": {
-        "type": "rectangle_grid",
+        "type": "composite_rect",
         "params": {
-          "length": 11,
-          "unit": "m",
-          "width": 8
+          "bottomW": 11,
+          "leftH": 10,
+          "rightH": 5,
+          "shape": "l_shape",
+          "topW": 4,
+          "unit": "m"
         }
       },
-      "diagramNote": "rectangle_grid (length=11, unit=m, width=8)",
+      "diagramNote": "composite_rect (bottomW=11, leftH=10, rightH=5, shape=l_shape, topW=4, unit=m)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -43308,23 +43351,36 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A cardboard T-shape combines a top bar of 14 cm × 4 cm and a vertical stem of 8 cm × 6 cm (no overlap). Find the area in cm².",
-        "id": "Bentuk huruf T dari karton menggabungkan palang atas 14 cm × 4 cm dan tiang tegak 8 cm × 6 cm (tanpa tumpang tindih). Hitung luasnya dalam cm²."
+        "en": "Find the total area (in m²) of this stepped stage by inferring the missing bottom width first.",
+        "id": "Tentukan luas total (dalam m²) panggung bertingkat ini dengan menurunkan lebar alas bawahnya terlebih dahulu."
       },
-      "answer": "104",
+      "answer": "128",
       "hint": {
-        "en": "Compute the top bar and the stem separately before summing them.",
-        "id": "Hitung luas palang atas dan tiang tegak secara terpisah sebelum menjumlahkannya."
+        "en": "Add the three horizontal segments across the top (left shoulder + top block + right shoulder) to get the full base width.",
+        "id": "Jumlahkan ketiga potongan mendatar di bagian atas (bahu kiri + puncak + bahu kanan) untuk memperoleh lebar alas penuh."
       },
       "solutionText": {
-        "en": "14 × 4 = 56 cm² and 8 × 6 = 48 cm². Total: 56 + 48 = 104 cm².",
-        "id": "14 × 4 = 56 cm² dan 8 × 6 = 48 cm². Total: 56 + 48 = 104 cm²."
+        "en": "Base width = 5 + 4 + 5 = 14 m. Top block = 4 × 4 = 16 m². Base = 14 × 8 = 112 m². Total: 16 + 112 = 128 m².",
+        "id": "Lebar alas = 5 + 4 + 5 = 14 m. Bagian atas = 4 × 4 = 16 m². Alas = 14 × 8 = 112 m². Total: 16 + 112 = 128 m²."
       },
+      "diagram": {
+        "type": "composite_rect",
+        "params": {
+          "baseH": 8,
+          "leftStep": 5,
+          "rightStep": 5,
+          "shape": "t_step",
+          "topH": 4,
+          "topW": 4,
+          "unit": "m"
+        }
+      },
+      "diagramNote": "composite_rect (baseH=8, leftStep=5, rightStep=5, shape=t_step, topH=4, topW=4, unit=m)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G4-184",
@@ -43429,23 +43485,35 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A wooden deck consists of two joined rectangles with a total area of 74 m². The bigger part is 9 m × 6 m, and the smaller part has width 4 m. What is the smaller part's length in metres?",
-        "id": "Sebuah dek kayu tersusun dari dua persegi panjang dengan total luas 74 m². Bagian besar berukuran 9 m × 6 m, dan bagian kecil berlebar 4 m. Berapa meter panjang bagian kecil itu?"
+        "en": "Use the Take Away method on this L-shaped card. Imagine completing the full 15 cm × 12 cm rectangle, then subtract the empty corner cutout. What is the shaded area in cm²?",
+        "id": "Gunakan cara lengkapi lalu kurangkan pada kartu berbentuk L ini. Bayangkan persegi panjang penuh 15 cm × 12 cm, lalu kurangkan sudut kosongnya. Berapa luas kartu dalam cm²?"
       },
-      "answer": "5",
+      "answer": "117",
       "hint": {
-        "en": "Subtract the bigger rectangle's area from 74 m² to find the smaller rectangle's area first.",
-        "id": "Kurangkan luas persegi panjang besar dari 74 m² untuk mengetahui luas bagian kecil terlebih dahulu."
+        "en": "Find both missing sides of the empty top-right corner: 15 − 6 and 12 − 5.",
+        "id": "Cari kedua sisi bagian kosong di kanan atas: 15 − 6 dan 12 − 5."
       },
       "solutionText": {
-        "en": "Big = 9 × 6 = 54 m². Small = 74 − 54 = 20 m². Length = 20 ÷ 4 = 5 m.",
-        "id": "Besar = 9 × 6 = 54 m². Kecil = 74 − 54 = 20 m². Panjang = 20 ÷ 4 = 5 m."
+        "en": "Full rectangle = 15 × 12 = 180 cm². Cutout = (15 − 6) × (12 − 5) = 9 × 7 = 63 cm². Area: 180 − 63 = 117 cm².",
+        "id": "Persegi panjang penuh = 15 × 12 = 180 cm². Bagian kosong = (15 − 6) × (12 − 5) = 9 × 7 = 63 cm². Luas: 180 − 63 = 117 cm²."
       },
+      "diagram": {
+        "type": "composite_rect",
+        "params": {
+          "bottomW": 15,
+          "leftH": 12,
+          "rightH": 5,
+          "shape": "l_shape",
+          "topW": 6,
+          "unit": "cm"
+        }
+      },
+      "diagramNote": "composite_rect (bottomW=15, leftH=12, rightH=5, shape=l_shape, topW=6, unit=cm)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G4-186",
@@ -46304,26 +46372,54 @@
       ],
       "category": "HOTS",
       "heuristicCode": "GUESS_AND_CHECK",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A baker packs 76 cupcakes into 11 boxes: large boxes hold 8 cupcakes and small boxes hold 6 cupcakes. How many LARGE boxes were packed?",
-        "id": "Pembuat roti mengemas 76 kue mangkuk ke 11 kotak: kotak besar isi 8 dan kotak kecil isi 6. Berapa banyak KOTAK BESAR yang terpakai?"
+        "en": "Alya (A), Bima (B), and Citra (C) folded 165 origami stars altogether. Bima folded 2 times as many as Alya, and Citra folded 4 times as many as Bima. Use the bar model to find how many stars Bima folded.",
+        "id": "Alya (A), Bima (B), dan Citra (C) melipat 165 bintang origami bersama. Bima melipat 2 kali lipat milik Alya, dan Citra melipat 4 kali lipat milik Bima. Gunakan model batang untuk mencari banyak bintang milik Bima."
       },
-      "answer": "5",
+      "answer": "30",
       "hint": {
-        "en": "Pretend all 11 boxes are small (66 cupcakes). How many cupcakes still need extra room?",
-        "id": "Anggap ke-11 kotak adalah kotak kecil (66 kue). Berapa kue yang masih butuh tambahan tempat?"
+        "en": "Set Alya as 1 unit, Bima as 2 units, and Citra as 4 × 2 = 8 units. Divide 165 by the total number of units first.",
+        "id": "Anggap Alya 1 bagian, Bima 2 bagian, dan Citra 4 × 2 = 8 bagian. Bagi 165 dengan jumlah seluruh bagian lebih dulu."
       },
       "solutionText": {
-        "en": "Extra = 76 − 66 = 10. Each swap from small to large adds 2: 10 ÷ 2 = 5 large boxes (5×8 + 6×6 = 76).",
-        "id": "Lebih = 76 − 66 = 10. Tiap tukar kecil ke besar menambah 2: 10 ÷ 2 = 5 kotak besar (5×8 + 6×6 = 76)."
+        "en": "Total units = 1 + 2 + 8 = 11 units = 165. So 1 unit = 165 ÷ 11 = 15. Bima = 2 × 15 = 30 stars.",
+        "id": "Total bagian = 1 + 2 + 8 = 11 bagian = 165. Jadi 1 bagian = 165 ÷ 11 = 15. Bima = 2 × 15 = 30 bintang."
       },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 1,
+              "value": "1u"
+            },
+            {
+              "label": "B",
+              "units": 2,
+              "value": "?"
+            },
+            {
+              "label": "C",
+              "units": 8,
+              "value": "4×B"
+            },
+            {
+              "label": "Total",
+              "units": 11,
+              "value": "165"
+            }
+          ]
+        }
+      },
+      "diagramNote": "bar_model (bars=[map[label:A units:1 value:1u] map[label:B units:2 value:?] map[label:C units:8 value:4×B] map[label:Total units:11 value:165]])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal tantangan: tebak dan periksa."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G4-239",
@@ -47115,26 +47211,44 @@
       ],
       "category": "HOTS",
       "heuristicCode": "WORK_BACKWARDS",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Andi gave half of his stickers plus 3 more to his sister. Now he has 14 stickers left. How many stickers did Andi have at the start?",
-        "id": "Andi memberikan setengah stikernya ditambah 3 lembar lagi kepada adiknya. Kini ia punya 14 stiker. Berapa stiker Andi mula-mula?"
+        "en": "Rina and Tono had the SAME number of trading cards at first. Then Rina bought 18 more cards and Tono gave away 12 cards. The bar model shows their cards AFTER the change, when Rina has 3 times as many as Tono. How many cards did each child have at first?",
+        "id": "Mula-mula Rina dan Tono memiliki jumlah kartu yang SAMA. Lalu Rina membeli 18 kartu lagi dan Tono memberikan 12 kartu. Model batang menunjukkan kartu mereka SETELAH perubahan, saat kartu Rina 3 kali milik Tono. Berapa kartu tiap anak mula-mula?"
       },
-      "answer": "34",
+      "answer": "27",
       "hint": {
-        "en": "Undo the extra 3 stickers before doubling!",
-        "id": "Kembalikan dulu 3 stiker tambahan sebelum menggandakan!"
+        "en": "How far apart are Rina and Tono AFTER one goes up by 18 and the other goes down by 12? Match that gap to 3 − 1 = 2 units.",
+        "id": "Berapa selisih kartu mereka SETELAH satu bertambah 18 dan satu lagi berkurang 12? Samakan selisih itu dengan 3 − 1 = 2 bagian."
       },
       "solutionText": {
-        "en": "Before extra 3: 14 + 3 = 17 (that is half). Start: 17 × 2 = 34 stickers.",
-        "id": "Sebelum tambahan 3: 14 + 3 = 17 (setengah awal). Mula-mula: 17 × 2 = 34 stiker."
+        "en": "Difference after = 18 + 12 = 30 cards = 2 units. So 1 unit (Tono now) = 30 ÷ 2 = 15. At first: 15 + 12 = 27 cards.",
+        "id": "Selisih akhir = 18 + 12 = 30 kartu = 2 bagian. Jadi 1 bagian (Tono kini) = 30 ÷ 2 = 15. Mula-mula: 15 + 12 = 27 kartu."
       },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Tono",
+              "units": 1,
+              "value": "?"
+            },
+            {
+              "label": "Rina",
+              "units": 3,
+              "value": "+30"
+            }
+          ]
+        }
+      },
+      "diagramNote": "bar_model (bars=[map[label:Tono units:1 value:?] map[label:Rina units:3 value:+30]])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal tantangan: kerja mundur."
+      "qaNotes": "Soal tantangan: sebelum dan sesudah. Gambar baru."
     },
     {
       "code": "PL-CUR-G4-257",

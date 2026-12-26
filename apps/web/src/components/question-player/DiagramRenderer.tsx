@@ -576,5 +576,161 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     );
   }
 
+  if (diagram.type === "composite_rect") {
+    const p = diagram.params;
+    const unit = String(p.unit ?? "m");
+    const shape = String(p.shape ?? "l_shape");
+    const hasVal = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
+    const fmtEdge = (v: unknown) => (hasVal(v) ? `${String(v).trim()} ${unit}` : "");
+    const safePos = (v: unknown, fallback: number) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? n : fallback;
+    };
+
+    if (shape === "t_step") {
+      const leftStep = safePos(p.leftStep, 4);
+      const topW = safePos(p.topW, 4);
+      const rightStep = safePos(p.rightStep, 4);
+      const topH = safePos(p.topH, 4);
+      const baseH = safePos(p.baseH, 8);
+      const fullW = leftStep + topW + rightStep;
+      const fullH = topH + baseH;
+      const scale = Math.min(172 / Math.max(1, fullW), 112 / Math.max(1, fullH));
+      const ox = 140 - (fullW * scale) / 2;
+      const oy = 144;
+      const x1 = ox + leftStep * scale;
+      const x2 = ox + (leftStep + topW) * scale;
+      const x3 = ox + fullW * scale;
+      const yBase = oy - baseH * scale;
+      const yTop = oy - fullH * scale;
+      const points = `${ox},${yBase} ${x1},${yBase} ${x1},${yTop} ${x2},${yTop} ${x2},${yBase} ${x3},${yBase} ${x3},${oy} ${ox},${oy}`;
+
+      const sides = [
+        hasVal(p.topW) ? `top ${fmtEdge(p.topW)}` : "",
+        hasVal(p.topH) ? `top side ${fmtEdge(p.topH)}` : "",
+        hasVal(p.leftStep) ? `left step ${fmtEdge(p.leftStep)}` : "",
+        hasVal(p.rightStep) ? `right step ${fmtEdge(p.rightStep)}` : "",
+        hasVal(p.baseH) ? `base height ${fmtEdge(p.baseH)}` : "",
+        hasVal(p.bottomW) ? `bottom ${fmtEdge(p.bottomW)}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      return (
+        <svg
+          viewBox="0 0 280 180"
+          className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+          role="img"
+          aria-label={t("diagram.compositeRect", {
+            unit,
+            sides,
+            defaultValue: `Composite figure (${unit}): ${sides}`,
+          })}
+        >
+          <polygon points={points} fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" strokeLinejoin="round" />
+          {hasVal(p.topW) ? (
+            <text x={(x1 + x2) / 2} y={yTop - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.topW)}
+            </text>
+          ) : null}
+          {hasVal(p.topH) ? (
+            <text x={x1 - 7} y={(yTop + yBase) / 2 + 4} textAnchor="end" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.topH)}
+            </text>
+          ) : null}
+          {hasVal(p.leftStep) ? (
+            <text x={(ox + x1) / 2} y={yBase - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.leftStep)}
+            </text>
+          ) : null}
+          {hasVal(p.rightStep) ? (
+            <text x={(x2 + x3) / 2} y={yBase - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.rightStep)}
+            </text>
+          ) : null}
+          {hasVal(p.baseH) ? (
+            <text x={x3 + 7} y={(yBase + oy) / 2 + 4} textAnchor="start" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.baseH)}
+            </text>
+          ) : null}
+          {hasVal(p.bottomW) ? (
+            <text x={(ox + x3) / 2} y={oy + 19} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.bottomW)}
+            </text>
+          ) : null}
+        </svg>
+      );
+    }
+
+    const leftH = safePos(p.leftH, 10);
+    const rightH = Math.min(leftH - 0.5, safePos(p.rightH, 4));
+    const topW = safePos(p.topW, 4);
+    const bottomW = Math.max(topW + 1, safePos(p.bottomW, topW + safePos(p.stepW, 6)));
+    const scale = Math.min(168 / Math.max(1, bottomW), 114 / Math.max(1, leftH));
+    const ox = 140 - (bottomW * scale) / 2;
+    const oy = 144;
+    const xMid = ox + topW * scale;
+    const xRight = ox + bottomW * scale;
+    const yTop = oy - leftH * scale;
+    const yStep = oy - rightH * scale;
+    const points = `${ox},${yTop} ${xMid},${yTop} ${xMid},${yStep} ${xRight},${yStep} ${xRight},${oy} ${ox},${oy}`;
+
+    const sides = [
+      hasVal(p.leftH) ? `left ${fmtEdge(p.leftH)}` : "",
+      hasVal(p.topW) ? `top ${fmtEdge(p.topW)}` : "",
+      hasVal(p.innerH) ? `inner ${fmtEdge(p.innerH)}` : "",
+      hasVal(p.stepW) ? `step ${fmtEdge(p.stepW)}` : "",
+      hasVal(p.rightH) ? `right ${fmtEdge(p.rightH)}` : "",
+      hasVal(p.bottomW) ? `bottom ${fmtEdge(p.bottomW)}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    return (
+      <svg
+        viewBox="0 0 280 180"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={t("diagram.compositeRect", {
+          unit,
+          sides,
+          defaultValue: `Composite figure (${unit}): ${sides}`,
+        })}
+      >
+        <polygon points={points} fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" strokeLinejoin="round" />
+        {hasVal(p.leftH) ? (
+          <text x={ox - 7} y={(yTop + oy) / 2 + 4} textAnchor="end" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.leftH)}
+          </text>
+        ) : null}
+        {hasVal(p.topW) ? (
+          <text x={(ox + xMid) / 2} y={yTop - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.topW)}
+          </text>
+        ) : null}
+        {hasVal(p.innerH) ? (
+          <text x={xMid + 7} y={(yTop + yStep) / 2 + 4} textAnchor="start" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.innerH)}
+          </text>
+        ) : null}
+        {hasVal(p.stepW) ? (
+          <text x={(xMid + xRight) / 2} y={yStep - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.stepW)}
+          </text>
+        ) : null}
+        {hasVal(p.rightH) ? (
+          <text x={xRight + 7} y={(yStep + oy) / 2 + 4} textAnchor="start" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.rightH)}
+          </text>
+        ) : null}
+        {hasVal(p.bottomW) ? (
+          <text x={(ox + xRight) / 2} y={oy + 19} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.bottomW)}
+          </text>
+        ) : null}
+      </svg>
+    );
+  }
+
   return null;
 }

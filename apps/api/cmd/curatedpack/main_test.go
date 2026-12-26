@@ -383,6 +383,7 @@ func TestCommittedPackG4(t *testing.T) {
 		"shape_figure":   true,
 		"clock":          true,
 		"number_line":    true,
+		"composite_rect": true,
 	}
 	stripClockID := regexp.MustCompile(`(?i)\b(?:pukul|sampai|jam)\s+\d{1,2}\.\d{2}\b`)
 	stripClock24ID := regexp.MustCompile(`\b(?:[01]\d|2[0-3])\.\d{2}\b`)
@@ -558,6 +559,19 @@ func TestCommittedPackG4(t *testing.T) {
 				if !hasUnknown {
 					t.Errorf("%s angle_figure has no '?' or 'x' unknown", q.Code)
 				}
+			case "composite_rect":
+				shape := fmt.Sprintf("%v", q.Diagram.Params["shape"])
+				if shape != "l_shape" && shape != "t_step" {
+					t.Errorf("%s composite_rect has invalid shape %q", q.Code, shape)
+				}
+				for k, v := range q.Diagram.Params {
+					if k == "shape" || k == "unit" {
+						continue
+					}
+					if q.InputType == "single_numeric" && fmt.Sprintf("%v", v) == q.Answer {
+						t.Errorf("%s composite_rect leaks answer %q in %s", q.Code, q.Answer, k)
+					}
+				}
 			}
 		} else if q.SkillCode == "data-bar-chart-diff" {
 			t.Errorf("%s (data-bar-chart-diff) must carry a bar_chart diagram", q.Code)
@@ -601,6 +615,7 @@ func TestCommittedPackG4(t *testing.T) {
 		{"geo-triangle-angles angle_figure", diagBySkillType["geo-triangle-angles"]["angle_figure"], 5},
 		{"measure-24h-clock clock", diagBySkillType["measure-24h-clock"]["clock"], 3},
 		{"geo-composite-area rectangle_grid", diagBySkillType["geo-composite-area"]["rectangle_grid"], 3},
+		{"geo-composite-area composite_rect", diagBySkillType["geo-composite-area"]["composite_rect"], 3},
 		{"frac-* fraction_bar", fracBarCount, 6},
 		{"bar_model total", diagByType["bar_model"], 6},
 		{"data-bar-chart-diff bar_chart", diagBySkillType["data-bar-chart-diff"]["bar_chart"], 7},

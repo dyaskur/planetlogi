@@ -197,4 +197,53 @@ describe("DiagramRenderer", () => {
     expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tampilan jam analog");
     act(() => root.unmount());
   });
+
+  it("renders composite_rect l_shape and t_step polygons without leaking hidden edges or area", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{
+            type: "composite_rect",
+            params: { shape: "l_shape", leftH: 10, topW: 4, stepW: 7, rightH: 5, unit: "m" },
+          }}
+        />
+      );
+    });
+    const lSvg = container.querySelector("svg");
+    expect(lSvg?.querySelector("polygon")).not.toBeNull();
+    expect(lSvg?.textContent).toContain("10 m");
+    expect(lSvg?.textContent).toContain("4 m");
+    expect(lSvg?.textContent).toContain("7 m");
+    expect(lSvg?.textContent).toContain("5 m");
+    expect(lSvg?.textContent).not.toContain("11 m");
+    expect(lSvg?.textContent).not.toContain("75");
+    expect(lSvg?.getAttribute("aria-label")).not.toContain("75");
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "composite_rect",
+              params: { shape: "t_step", leftStep: 5, topW: 4, rightStep: 5, topH: 4, baseH: 8, unit: "m" },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    const tSvg = container.querySelector("svg");
+    expect(tSvg?.querySelector("polygon")).not.toBeNull();
+    expect(tSvg?.textContent).toContain("5 m");
+    expect(tSvg?.textContent).toContain("4 m");
+    expect(tSvg?.textContent).toContain("8 m");
+    expect(tSvg?.textContent).not.toContain("14 m");
+    expect(tSvg?.textContent).not.toContain("128");
+    expect(tSvg?.getAttribute("aria-label")).toContain("Bangun gabungan");
+    expect(tSvg?.getAttribute("aria-label")).not.toContain("128");
+
+    act(() => root.unmount());
+  });
 });
