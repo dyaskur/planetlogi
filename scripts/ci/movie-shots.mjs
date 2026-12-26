@@ -17,6 +17,7 @@ const LESSONS = {
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
+  "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
 };
 
 const shot = (lesson, viewport) => ({
@@ -276,6 +277,14 @@ async function dragClockHand(page, touch) {
   const minute = await dial.getAttribute("aria-valuenow");
   await release();
   check(minute === "15", `the clock hand was dragged to minute 15 and shows ${minute}`);
+}
+
+async function packCrystalBox(page) {
+  const status = page.locator('dialog [role="status"]').first();
+  const before = await status.textContent({ timeout: 3_000 });
+  check(before === "Kotak: 0 • Sisa: 17", `expected starting crystal status, got ${before}`);
+  await page.locator("dialog button", { hasText: "Kemas 1 kotak (+5)" }).tap();
+  await page.waitForFunction((el) => el.textContent === "Kotak: 1 • Sisa: 12", await status.elementHandle(), { timeout: 3_000 });
 }
 
 async function dragPanelCorner(page, touch) {

@@ -222,6 +222,85 @@ describe.each([
   });
 });
 
+describe.each([
+  { locale: "id" as const, pack: "Kemas 1 kotak (+5)", unpack: "Buka (−5)", done: "Selesai", moreBoxes: "Tambah kotak penuh", moreLeft: "Tambah kristal sisa", lessLeft: "Kurangi kristal sisa", ship: "Kirim!", none: "Belum ada kotak yang dikemas", canMore: "cukup untuk 1 kotak isi 5 lagi", notEnough: "Tinggal 2 kristal", remBig: "lebih besar dari empat", isBoxes: "banyak kotak penuhnya", remNotSmall: "masih cukup untuk kotak isi 6", swapped: "tertukar", tooFew: "baru 6", tooMany: "jadi 24", hint: "Petunjuk: 3 kotak isi 6", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, pack: "Pack 1 box (+5)", unpack: "Unpack (−5)", done: "Done", moreBoxes: "Add full box", moreLeft: "Add leftover crystal", lessLeft: "Remove leftover crystal", ship: "Ship!", none: "No boxes are packed yet", canMore: "fills another box of 5", notEnough: "Only 2 crystals left", remBig: "bigger than four", isBoxes: "number of full boxes", remNotSmall: "can fill another box of 6", swapped: "swapped", tooFew: "is only 6", tooMany: "is 24, too many", hint: "Hint: 3 boxes of 6", practice: "Go to practice" },
+])("crystal cargo movie ($locale)", (copy) => {
+  it("packs boxes with remainders, quizzes remainder, and validates shipping form", async () => {
+    movie = await startMovie("g3-md-l1", copy.locale);
+
+    // Challenge 1: pack 17 into boxes of 5, testing every hint.
+    await movie.run(120);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.none);
+    await movie.press(copy.pack);
+    await movie.press(copy.done);
+    expect(movie.subtitle()).toContain(copy.canMore);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    expect(movie.subtitle()).toContain(copy.notEnough);
+    await movie.press(copy.done);
+
+    // Challenge 2: remainder of 22 ÷ 4.
+    await movie.run(60);
+    await movie.press("6");
+    expect(movie.subtitle()).toContain(copy.remBig);
+    await movie.press("5");
+    expect(movie.subtitle()).toContain(copy.isBoxes);
+    await movie.press("2");
+
+    // Challenge 3: 19 ÷ 6 = 3 R 1 — test swapped, too few, and hint.
+    await movie.run(60);
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.swapped);
+    await movie.press(copy.lessLeft);
+    await movie.press(copy.lessLeft);
+    await movie.press(copy.lessLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.tooFew);
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.hint);
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreLeft);
+    await movie.press(copy.ship);
+
+    await movie.run(60);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("catches unreduced remainders and excess totals before shipping", async () => {
+    movie = await startMovie("g3-md-l1", copy.locale);
+    await movie.run(120);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    await movie.press(copy.pack);
+    await movie.press(copy.done);
+    await movie.run(60);
+    await movie.press("2");
+    await movie.run(60);
+
+    // 2 boxes and 7 left = 19, but remainder >= 6.
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreBoxes);
+    for (let i = 0; i < 7; i++) await movie.press(copy.moreLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.remNotSmall);
+
+    // 4 boxes and 0 left = 24, too many.
+    await movie.press(copy.moreBoxes);
+    await movie.press(copy.moreBoxes);
+    for (let i = 0; i < 7; i++) await movie.press(copy.lessLeft);
+    await movie.press(copy.ship);
+    expect(movie.subtitle()).toContain(copy.tooMany);
+  });
+});
+
 describe("solar panel buttons", () => {
   it("solve the challenge without dragging or a keyboard", async () => {
     movie = await startMovie("g3-ap-l1", "id");
