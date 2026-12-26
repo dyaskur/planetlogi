@@ -96,6 +96,14 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   await start.scrollIntoViewIfNeeded();
   const press = (target) => (viewport.touch ? target.tap() : target.click());
 
+  // Older builds keep the lesson in memory. Newer builds include it in the URL.
+  const lessonUrl = page.url();
+  const { pathname, searchParams } = new URL(lessonUrl);
+  check(pathname === shotInfo.route, `unexpected Academy path: ${pathname}`);
+  if (searchParams.has("lesson")) {
+    check(searchParams.get("lesson") === shotInfo.lesson, `wrong lesson: ${lessonUrl}`);
+  }
+
   await press(start);
   await waitOpen(page, true, "Play");
   await page.getByText("Giliranmu!").first().waitFor({ state: "visible", timeout: 60_000 });
@@ -111,7 +119,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   const next = page.getByRole("button", { name: /Lanjutkan/ });
   await next.waitFor({ state: "visible", timeout: 4_000 });
   check(await next.evaluate((el) => el === document.activeElement), "the keyboard focus did not return to the movie");
-  check(page.url().endsWith(shotInfo.route), `left the lesson page for ${page.url()}`);
+  check(page.url() === lessonUrl, `left the lesson page for ${page.url()}`);
   check((await scrollY(page)) === before, `the page jumped from ${before} to ${await scrollY(page)}`);
 
   if (viewport.touch) {
