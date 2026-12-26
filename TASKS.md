@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 40 | 35 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **100** | **87** | **0** | **13** | **0** | **87/100 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 41 | 36 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **101** | **88** | **0** | **13** | **0** | **88/101 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G2-REVISION** `[CONTENT/BE]` Rewrite the Grade 2 curated questions and give the picture skills real diagrams *(Owner: agent-g2-review | Done: 2026-12-26T03:55Z)*
+  - **Scope**: Grade 2 rows of `content/questions/g1-g6-curated-pack.json`, G2/all review CSVs, `content/questions/review/README.md`, `apps/api/cmd/curatedpack/{main.go,main_test.go}`, `simplifiedText` in `apps/api/internal/mathengine/`, `TASKS.md`. Follows `CURATED-G2-BLOCKER-FIXES` on the same branch.
+  - **Handoff**: 7 Grade 2 rows unchanged, 30 improved, 223 replaced; 48 rows carry a diagram and difficulty now runs from 1 to 5. G1 and G3–G6 rows are untouched, and every row stays `PENDING_HUMAN_QA` with no reviewer. The invalid-time check now also reads the Indonesian form (`pukul 16.60`), new `TestCommittedPackG2` checks the committed pack instead of generator output, and fraction solutions no longer end in `5/6 = 5/6`. Do not re-run `make curated-generate`: it overwrites the Grade 1 and Grade 2 revisions. Verified: `go vet`, `go test ./cmd/curatedpack/... ./internal/...`, `sync-csv` twice with identical output. Follow-ups: `cmd/seed` does not update `difficulty` on conflict; `bar_model` bars do not share a left edge because the label shrinks; diagram screen reader labels are English and give the answer.
+
 - [x] **CURATED-G2-BLOCKER-FIXES** `[CONTENT/BE]` Fix Grade 2 curated-pack QA blockers (invalid clock times, fixed MCQ answer position, verbal-only clock items, fraction simplest-form consistency, pattern-exploitable sets, language slips) in the generator and pack *(Owner: agent-content-g2 | Done: 2026-12-26T03:19Z)*
   - **Scope**: `apps/api/cmd/curatedpack/`, `apps/api/internal/mathengine/templates_g2.go`, updated `content/questions/g1-g6-curated-pack.json` + G2/all review CSVs, `TASKS.md`. Stacked on `content/curated-pack-1560`.
   - **Handoff**: Elapsed-minutes items now carry into the next hour (no more 4:60/4:70) and `validatePack` rejects invalid HH:MM text pack-wide; G2 MCQ correct letters rotated deterministically (final A10/B10/C2/D2 of 24); clock items carry real `clock` diagrams with varied times incl. :00/:30/:45; fraction answers/solutions consistently simplest-form (story + G2 templates; grader already accepts equivalent fractions); compare-numbers varies greater side with smaller-ask variants, odd/even values shuffled, place value includes zero digits (305/450); language slips fixed (pluralisation, stray set prefix, centimetres). Rebased onto the G1 revision on `content/curated-pack-1560`: only G2 rows changed in the pack (70/260); G1 rows identical to that base (pack JSON, G1 CSV, all-grades CSV) and G3–G6 unchanged. Do not re-run `make curated-generate` (would overwrite the G1 revision). Verified: `go vet`/`go build` curatedpack, `go test ./cmd/curatedpack/... ./internal/mathengine/...` incl. new `TestG2BlockerGuards`, script checks on G2 CSV (260 rows, 0 duplicate stems, no invalid times, EN/ID parity apart from 12h→24h localisation), brand-hygiene grep clean. Follow-ups (out of scope): coverage depth, difficulty ladder, hint quality, pictograph/shape visuals.

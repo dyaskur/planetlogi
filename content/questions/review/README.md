@@ -49,7 +49,7 @@ Jalankan dari root repo:
   ```bash
   make curated-sync
   ```
-- Regenerasi awal (hanya bila diperlukan; akan mereset status ke `PENDING_HUMAN_QA`). **Jangan dijalankan lagi setelah revisi Kelas 1**: perintah ini menimpa 246 soal Kelas 1 yang sudah ditulis ulang beserta gambarnya dengan soal dari generator:
+- Regenerasi awal (hanya bila diperlukan; akan mereset status ke `PENDING_HUMAN_QA`). **Jangan dijalankan lagi setelah revisi Kelas 1 dan Kelas 2**: perintah ini menimpa 246 soal Kelas 1 dan 253 soal Kelas 2 yang sudah ditulis ulang beserta gambarnya dengan soal dari generator:
   ```bash
   make curated-generate
   ```

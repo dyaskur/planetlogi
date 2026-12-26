@@ -256,3 +256,90 @@ func TestG2BlockerGuards(t *testing.T) {
 	}
 	fmt.Printf("G2 MCQ answer distribution: %v\n", mcqLetters)
 }
+
+func TestInvalidClockTime(t *testing.T) {
+	cases := map[string]bool{
+		"The show ends at 4:60 PM.":        true,
+		"Film selesai pukul 16.60.":        true,
+		"Istirahat dari pukul 09.70.":      true,
+		"Dari pukul 16.10 sampai 16.75.":   true,
+		"Film selesai pukul 16.40.":        false,
+		"The show ends at 5:00 PM.":        false,
+		"85 ÷ 100 = 0.85":                  false,
+		"Harga buku 1.600 rupiah.":         false,
+		"Bilangan dari 1 sampai 1.000.":    false,
+		"Lift naik sampai 12.750 kali ya.": false,
+	}
+	for txt, want := range cases {
+		if got := invalidClockTime.MatchString(txt); got != want {
+			t.Errorf("invalidClockTime(%q) = %v, want %v", txt, got, want)
+		}
+	}
+}
+
+// TestCommittedPackG2 checks the Grade 2 rows of the pack file that is really
+// seeded. TestG2BlockerGuards only sees freshly generated questions, and the
+// committed Grade 2 rows are hand-revised.
+func TestCommittedPackG2(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := readPack(repoRoot)
+	if err != nil {
+		t.Fatalf("readPack: %v", err)
+	}
+	doc, _, _, err := loadCurriculum(repoRoot)
+	if err != nil {
+		t.Fatalf("loadCurriculum: %v", err)
+	}
+	skillMap := make(map[string]curriculumSkill, len(doc.Skills))
+	for _, s := range doc.Skills {
+		skillMap[s.Code] = s
+	}
+	if err := validatePack(pack, skillMap, false); err != nil {
+		t.Fatalf("committed pack is invalid: %v", err)
+	}
+
+	// Skills that are about reading a picture need one on every question.
+	needsDiagram := map[string]string{
+		"frac-read-shaded":       "fraction_bar",
+		"data-pictograph-scaled": "pictograph",
+	}
+	count, totalMCQ := 0, 0
+	letters := map[string]int{}
+	for _, q := range pack.Questions {
+		if q.Grade != 2 {
+			continue
+		}
+		count++
+		if want, ok := needsDiagram[q.SkillCode]; ok && (q.Diagram == nil || q.Diagram.Type != want) {
+			t.Errorf("%s (%s) has no %s diagram", q.Code, q.SkillCode, want)
+		}
+		switch q.InputType {
+		case "mcq":
+			totalMCQ++
+			letters[q.Answer]++
+		case "fraction":
+			parts := strings.Split(q.Answer, "/")
+			if len(parts) != 2 {
+				t.Errorf("%s has fraction answer %q, want a/b", q.Code, q.Answer)
+				continue
+			}
+			num, _ := strconv.Atoi(parts[0])
+			den, _ := strconv.Atoi(parts[1])
+			if den == 0 || gcdInt(num, den) != 1 {
+				t.Errorf("%s fraction answer %s is not in simplest form", q.Code, q.Answer)
+			}
+		}
+	}
+	if count != TargetPerGrade {
+		t.Errorf("expected %d Grade 2 questions, got %d", TargetPerGrade, count)
+	}
+	for _, letter := range []string{"A", "B", "C", "D"} {
+		if n := letters[letter]; n*10 < totalMCQ || n*10 > totalMCQ*4 {
+			t.Errorf("Grade 2 MCQ answer letters are unbalanced: %v of %d", letters, totalMCQ)
+			break
+		}
+	}
+}

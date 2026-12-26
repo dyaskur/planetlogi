@@ -273,7 +273,7 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Read Shaded Fraction Bars", ID: "Membaca Pecahan pada Gambar"}, "SINGAPORE_MOE", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Top = shaded parts; Bottom = total equal parts.", ID: "Pembilang = bagian diarsir; Penyebut = total bagian sama besar."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d = %d/%d", num, den, sNum, sDen)}})
+					[]SolutionStep{{Text: simplifiedText(num, den)}})
 			},
 		},
 		{
@@ -299,7 +299,7 @@ func grade2ExpandedTemplates() []TemplateMeta {
 				return buildFraction("g2_add_like_fractions", seed, 2, "frac-add-like-g2",
 					LocaleText{EN: "Add Like Fractions", ID: "Penjumlahan Pecahan Berpenyebut Sama"}, "SINGAPORE_MOE", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Keep the denominator and add the numerators, then simplify.", ID: "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %d/%d = %d/%d", a, b, den, ans, den, sNum, sDen)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %s", a, b, den, simplifiedText(ans, den))}})
 			},
 		},
 		{
@@ -322,7 +322,7 @@ func grade2ExpandedTemplates() []TemplateMeta {
 				return buildFraction("g2_sub_like_fractions", seed, 2, "frac-sub-like-g2",
 					LocaleText{EN: "Subtract Like Fractions", ID: "Pengurangan Pecahan Berpenyebut Sama"}, "CAMBRIDGE_0096", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Keep the denominator and subtract the numerators, then simplify.", ID: "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %d/%d = %d/%d", a, b, den, ans, den, sNum, sDen)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %s", a, b, den, simplifiedText(ans, den))}})
 			},
 		},
 		{

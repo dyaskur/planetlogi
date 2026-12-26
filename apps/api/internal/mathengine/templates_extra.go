@@ -327,7 +327,7 @@ func extraTemplates() []TemplateMeta {
 				return buildFraction("g2_fraction_build", seed, 2, "frac-write",
 					LocaleText{EN: "Writing Fractions", ID: "Menulis Pecahan"}, "CAMBRIDGE_0096", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Numerator is the eaten slices; denominator is the total slices.", ID: "Pembilang adalah bagian yang dimakan; penyebut adalah total bagian."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d = %d/%d", num, den, sNum, sDen)}})
+					[]SolutionStep{{Text: simplifiedText(num, den)}})
 			},
 		},
 		{

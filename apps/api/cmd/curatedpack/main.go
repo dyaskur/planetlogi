@@ -20,8 +20,17 @@ import (
 
 var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 
-// invalidClockTime matches HH:MM text whose minute part is 60 or more.
-var invalidClockTime = regexp.MustCompile(`\b\d{1,2}:[6-9]\d\b`)
+// invalidClockTime matches clock text whose minute part is 60 or more: HH:MM
+// anywhere, and the Indonesian HH.MM form after "pukul" or "sampai" (the dot is
+// only read as a time there, so a decimal such as 0.85 is left alone).
+var invalidClockTime = regexp.MustCompile(`(?i)\b\d{1,2}:[6-9]\d\b|\b(?:pukul|sampai)\s+\d{1,2}\.[6-9]\d\b`)
+
+// clockLabelEN and invalidClockLabelID cover option labels, where the
+// Indonesian time stands alone (07.35) next to an English time (7:35).
+var (
+	clockLabelEN        = regexp.MustCompile(`^\d{1,2}:\d{2}( [AP]M)?$`)
+	invalidClockLabelID = regexp.MustCompile(`^\d{1,2}[.:][6-9]\d$`)
+)
 
 func main() {
 	if len(os.Args) < 2 {
@@ -632,14 +641,15 @@ func validatePack(pack CuratedPack, skillMap map[string]curriculumSkill, require
 		}
 
 		// Clock-time sanity: no generated text may contain an invalid
-		// HH:MM time such as 4:60 (minutes must carry into the hour).
+		// time such as 4:60 or 16.60 (minutes must carry into the hour).
 		for _, txt := range []string{q.Stem.EN, q.Stem.ID, q.Hint.EN, q.Hint.ID, q.SolutionText.EN, q.SolutionText.ID} {
 			if invalidClockTime.MatchString(txt) {
 				return fmt.Errorf("question %s contains an invalid clock time in %q", q.Code, txt)
 			}
 		}
 		for _, o := range q.Options {
-			if invalidClockTime.MatchString(o.Label.EN) || invalidClockTime.MatchString(o.Label.ID) {
+			if invalidClockTime.MatchString(o.Label.EN) || invalidClockTime.MatchString(o.Label.ID) ||
+				(clockLabelEN.MatchString(o.Label.EN) && invalidClockLabelID.MatchString(o.Label.ID)) {
 				return fmt.Errorf("question %s contains an invalid clock time in an option label", q.Code)
 			}
 		}
