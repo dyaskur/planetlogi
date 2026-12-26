@@ -1,0 +1,819 @@
+{
+  "version": "1.0.0",
+  "locale": "id",
+  "grade": 2,
+  "examples": {
+    "g2-a1k-l1": {
+      "lessonCode": "g2-a1k-l1",
+      "grade": 2,
+      "skillCode": "num-add-1000",
+      "title": "Penjumlahan Bersusun dengan Menyimpan",
+      "conceptTitle": "Menjumlahkan Satuan, Puluhan, dan Ratusan",
+      "source": "mathengine",
+      "seed": 855380,
+      "stem": "Sebuah stasiun antariksa menerima 497 batu bulan pada hari Senin dan 235 batu bulan pada hari Selasa. Berapa total batu bulan yang diterima?",
+      "conceptSummary": "Gunakan alat Kalkulator Susun untuk menjumlahkan satuan, puluhan, lalu ratusan.",
+      "hints": [
+        "Gunakan alat Kalkulator Susun untuk menjumlahkan satuan, puluhan, lalu ratusan."
+      ],
+      "steps": [
+        {
+          "text": "497 + 235 = 732"
+        }
+      ],
+      "answer": "732 batu",
+      "recap": "Sekarang coba soal serupa untuk Penjumlahan Bersusun dengan Menyimpan di Latihan Terbimbing."
+    },
+    "g2-a1k-l2": {
+      "lessonCode": "g2-a1k-l2",
+      "grade": 2,
+      "skillCode": "num-compare-1000",
+      "title": "Membandingkan Bilangan sampai 1.000",
+      "conceptTitle": "Bandingkan Ratusan, Puluhan, lalu Satuan",
+      "source": "mathengine",
+      "seed": 855381,
+      "stem": "Bilangan manakah yang paling besar: 626, 581, 671, atau 599?",
+      "conceptSummary": "Bandingkan ratusan dulu, lalu puluhan, lalu satuan.",
+      "hints": [
+        "Bandingkan ratusan dulu, lalu puluhan, lalu satuan."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "581"
+        },
+        {
+          "key": "B",
+          "label": "599"
+        },
+        {
+          "key": "C",
+          "label": "626"
+        },
+        {
+          "key": "D",
+          "label": "671"
+        }
+      ],
+      "steps": [
+        {
+          "text": "671 \u003e 626 \u003e 599 \u003e 581"
+        }
+      ],
+      "answer": "D. 671",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Bilangan sampai 1.000 di Latihan Terbimbing."
+    },
+    "g2-a1k-l3": {
+      "lessonCode": "g2-a1k-l3",
+      "grade": 2,
+      "skillCode": "num-odd-even",
+      "title": "Bilangan Ganjil \u0026 Genap",
+      "conceptTitle": "Bilangan Genap Selalu Habis Berpasangan",
+      "source": "mathengine",
+      "seed": 855382,
+      "stem": "Manakah di antara bilangan berikut yang merupakan bilangan GENAP?",
+      "conceptSummary": "Bilangan genap berakhiran 0, 2, 4, 6, atau 8.",
+      "hints": [
+        "Bilangan genap berakhiran 0, 2, 4, 6, atau 8."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "99"
+        },
+        {
+          "key": "B",
+          "label": "98"
+        },
+        {
+          "key": "C",
+          "label": "101"
+        },
+        {
+          "key": "D",
+          "label": "103"
+        }
+      ],
+      "steps": [
+        {
+          "text": "98 ÷ 2 = 49"
+        }
+      ],
+      "answer": "B. 98",
+      "recap": "Sekarang coba soal serupa untuk Bilangan Ganjil \u0026 Genap di Latihan Terbimbing."
+    },
+    "g2-a1k-l4": {
+      "lessonCode": "g2-a1k-l4",
+      "grade": 2,
+      "skillCode": "num-place-value-1000",
+      "title": "Nilai Tempat (Ratusan, Puluhan, Satuan)",
+      "conceptTitle": "Membaca Nilai Setiap Angka",
+      "source": "mathengine",
+      "seed": 855383,
+      "stem": "Uraikan 214 menjadi ratusan, puluhan, dan satuan.",
+      "conceptSummary": "Baca setiap angka dari kiri ke kanan.",
+      "hints": [
+        "Baca setiap angka dari kiri ke kanan."
+      ],
+      "steps": [
+        {
+          "text": "214 = 200 + 10 + 4"
+        }
+      ],
+      "answer": "Ratusan: 2 • Puluhan: 1 • Satuan: 4",
+      "recap": "Sekarang coba soal serupa untuk Nilai Tempat (Ratusan, Puluhan, Satuan) di Latihan Terbimbing."
+    },
+    "g2-a1k-l5": {
+      "lessonCode": "g2-a1k-l5",
+      "grade": 2,
+      "skillCode": "num-round-10",
+      "title": "Membulatkan ke Puluhan Terdekat",
+      "conceptTitle": "Periksa Angka Satuan (5 ke Atas Dibulatkan Naik)",
+      "source": "mathengine",
+      "seed": 855384,
+      "stem": "Bulatkan 21 ke puluhan terdekat.",
+      "conceptSummary": "Jika satuan 5 atau lebih, bulatkan ke atas.",
+      "hints": [
+        "Jika satuan 5 atau lebih, bulatkan ke atas."
+      ],
+      "steps": [
+        {
+          "text": "21 → 20"
+        }
+      ],
+      "answer": "20",
+      "recap": "Sekarang coba soal serupa untuk Membulatkan ke Puluhan Terdekat di Latihan Terbimbing."
+    },
+    "g2-a1k-l6": {
+      "lessonCode": "g2-a1k-l6",
+      "grade": 2,
+      "skillCode": "num-mental-add-tens",
+      "title": "Penjumlahan Puluhan Cepat",
+      "conceptTitle": "Menghitung Maju per Puluhan di Kepala",
+      "source": "mathengine",
+      "seed": 855385,
+      "stem": "Hitung cepat: 460 + 60 = ?",
+      "conceptSummary": "Cukup tambahkan angka puluhannya; satuannya tetap.",
+      "hints": [
+        "Cukup tambahkan angka puluhannya; satuannya tetap."
+      ],
+      "steps": [
+        {
+          "text": "460 + 60 = 520"
+        }
+      ],
+      "answer": "520",
+      "recap": "Sekarang coba soal serupa untuk Penjumlahan Puluhan Cepat di Latihan Terbimbing."
+    },
+    "g2-a1k-l7": {
+      "lessonCode": "g2-a1k-l7",
+      "grade": 2,
+      "skillCode": "num-sub-1000",
+      "title": "Pengurangan sampai 1.000",
+      "conceptTitle": "Pengurangan Bersusun dengan Meminjam",
+      "source": "mathengine",
+      "seed": 855386,
+      "stem": "Stasiun luar angkasa menyimpan 469 tabung oksigen dan memakai 140 tabung. Berapa tabung yang tersisa?",
+      "conceptSummary": "Kurangi satuan, puluhan, lalu ratusan.",
+      "hints": [
+        "Kurangi satuan, puluhan, lalu ratusan."
+      ],
+      "steps": [
+        {
+          "text": "469 − 140 = 329"
+        }
+      ],
+      "answer": "329 tabung",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan sampai 1.000 di Latihan Terbimbing."
+    },
+    "g2-bm-l1": {
+      "lessonCode": "g2-bm-l1",
+      "grade": 2,
+      "skillCode": "wp-bar-model-compare",
+      "title": "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang",
+      "conceptTitle": "Menggambar Dua Batang untuk Membandingkan",
+      "source": "mathengine",
+      "seed": 846504,
+      "stem": "Rina memiliki 20 kartu kosmik. Budi memiliki 18 kartu kosmik lebih banyak dari Rina. Berapa kartu kosmik yang dimiliki Budi?",
+      "conceptSummary": "Buka Pembuat Model Batang untuk membandingkan batang Rina dan Budi.",
+      "hints": [
+        "Buka Pembuat Model Batang untuk membandingkan batang Rina dan Budi."
+      ],
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Rina",
+              "units": 4,
+              "value": "20"
+            },
+            {
+              "label": "Budi",
+              "units": 6,
+              "value": "?"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "20 + 18 = 38",
+          "diagram": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "Rina",
+                  "units": 4,
+                  "value": "20"
+                },
+                {
+                  "label": "Budi",
+                  "units": 6,
+                  "value": "20 + 18 = 38"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "38 kartu",
+      "recap": "Sekarang coba soal serupa untuk Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang di Latihan Terbimbing."
+    },
+    "g2-bm-l2": {
+      "lessonCode": "g2-bm-l2",
+      "grade": 2,
+      "skillCode": "wp-bar-model-part-whole",
+      "title": "Model Batang Bagian-Keseluruhan",
+      "conceptTitle": "Menggabung Bagian atau Mencari Bagian yang Hilang",
+      "source": "mathengine",
+      "seed": 846505,
+      "stem": "Sebuah kapsul membawa 161 kristal merah dan 187 kristal hijau. Gunakan model batang untuk mencari totalnya.",
+      "conceptSummary": "Jumlahkan kedua bagian untuk mendapat keseluruhan.",
+      "hints": [
+        "Jumlahkan kedua bagian untuk mendapat keseluruhan."
+      ],
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Bagian A",
+              "units": 161,
+              "value": "161"
+            },
+            {
+              "label": "Bagian B",
+              "units": 187,
+              "value": "187"
+            },
+            {
+              "label": "Total",
+              "units": 348,
+              "value": "?"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "161 + 187 = 348"
+        }
+      ],
+      "answer": "348 kristal",
+      "recap": "Sekarang coba soal serupa untuk Model Batang Bagian-Keseluruhan di Latihan Terbimbing."
+    },
+    "g2-bm-l3": {
+      "lessonCode": "g2-bm-l3",
+      "grade": 2,
+      "skillCode": "num-div-2-5-10",
+      "title": "Pembagian 2, 5, dan 10",
+      "conceptTitle": "Memakai Perkalian Balik untuk Membagi",
+      "source": "mathengine",
+      "seed": 846506,
+      "stem": "Hitung 60 ÷ 10 = ?",
+      "conceptSummary": "Pikirkan: 10 × ? = 60.",
+      "hints": [
+        "Pikirkan: 10 × ? = 60."
+      ],
+      "steps": [
+        {
+          "text": "60 ÷ 10 = 6"
+        }
+      ],
+      "answer": "6",
+      "recap": "Sekarang coba soal serupa untuk Pembagian 2, 5, dan 10 di Latihan Terbimbing."
+    },
+    "g2-bm-l4": {
+      "lessonCode": "g2-bm-l4",
+      "grade": 2,
+      "skillCode": "num-div-equal-sharing",
+      "title": "Pembagian Sama Rata",
+      "conceptTitle": "Membagi Satu per Satu Secara Sama Rata",
+      "source": "mathengine",
+      "seed": 846507,
+      "stem": "18 kristal bintang dibagi rata ke dalam 2 kotak. Berapa kristal di setiap kotak?",
+      "conceptSummary": "Bagi total kristal dengan jumlah kotak.",
+      "hints": [
+        "Bagi total kristal dengan jumlah kotak."
+      ],
+      "steps": [
+        {
+          "text": "18 ÷ 2 = 9"
+        }
+      ],
+      "answer": "9 kristal",
+      "recap": "Sekarang coba soal serupa untuk Pembagian Sama Rata di Latihan Terbimbing."
+    },
+    "g2-bm-l5": {
+      "lessonCode": "g2-bm-l5",
+      "grade": 2,
+      "skillCode": "num-missing-factor-g2",
+      "title": "Mencari Faktor Perkalian",
+      "conceptTitle": "Mencari Banyak Kelompok agar Sesuai Hasil Kali",
+      "source": "mathengine",
+      "seed": 846508,
+      "stem": "Temukan bilangan yang hilang: 10 × ? = 70",
+      "conceptSummary": "Gunakan pembagian untuk mencari angka yang hilang.",
+      "hints": [
+        "Gunakan pembagian untuk mencari angka yang hilang."
+      ],
+      "steps": [
+        {
+          "text": "70 ÷ 10 = 7"
+        }
+      ],
+      "answer": "7",
+      "recap": "Sekarang coba soal serupa untuk Mencari Faktor Perkalian di Latihan Terbimbing."
+    },
+    "g2-bm-l6": {
+      "lessonCode": "g2-bm-l6",
+      "grade": 2,
+      "skillCode": "num-mul-2-3-4-5-10",
+      "title": "Perkalian 2–5 dan 10",
+      "conceptTitle": "Hitung Loncat untuk Menguasai Tabel Perkalian",
+      "source": "mathengine",
+      "seed": 846509,
+      "stem": "Ada 8 kapsul roket. Setiap kapsul membawa 2 astronot. Berapa jumlah seluruh astronot?",
+      "conceptSummary": "Kalikan jumlah kapsul dengan astronot tiap kapsul.",
+      "hints": [
+        "Kalikan jumlah kapsul dengan astronot tiap kapsul."
+      ],
+      "steps": [
+        {
+          "text": "8 × 2 = 16"
+        }
+      ],
+      "answer": "16 astronot",
+      "recap": "Sekarang coba soal serupa untuk Perkalian 2–5 dan 10 di Latihan Terbimbing."
+    },
+    "g2-bm-l7": {
+      "lessonCode": "g2-bm-l7",
+      "grade": 2,
+      "skillCode": "num-mul-3-4",
+      "title": "Perkalian 3 dan 4",
+      "conceptTitle": "Hitung Loncat 3 dan 4",
+      "source": "mathengine",
+      "seed": 846510,
+      "stem": "Hitung 4 × 9 = ?",
+      "conceptSummary": "Hitung lompat 4 sebanyak 9 kali.",
+      "hints": [
+        "Hitung lompat 4 sebanyak 9 kali."
+      ],
+      "steps": [
+        {
+          "text": "4 × 9 = 36"
+        }
+      ],
+      "answer": "36",
+      "recap": "Sekarang coba soal serupa untuk Perkalian 3 dan 4 di Latihan Terbimbing."
+    },
+    "g2-bm-l8": {
+      "lessonCode": "g2-bm-l8",
+      "grade": 2,
+      "skillCode": "wp-mul-groups-g2",
+      "title": "Soal Cerita Perkalian",
+      "conceptTitle": "Mengubah Cerita Kelompok Sama Jadi Perkalian",
+      "source": "mathengine",
+      "seed": 846511,
+      "stem": "Raka membeli 7 bungkus stiker bintang. Setiap bungkus berisi 5 stiker. Berapa stiker yang dimiliki Raka seluruhnya?",
+      "conceptSummary": "Kalikan banyak bungkus dengan isi tiap bungkus.",
+      "hints": [
+        "Kalikan banyak bungkus dengan isi tiap bungkus."
+      ],
+      "steps": [
+        {
+          "text": "7 × 5 = 35"
+        }
+      ],
+      "answer": "35 stiker",
+      "recap": "Sekarang coba soal serupa untuk Soal Cerita Perkalian di Latihan Terbimbing."
+    },
+    "g2-fr-l1": {
+      "lessonCode": "g2-fr-l1",
+      "grade": 2,
+      "skillCode": "frac-read-shaded",
+      "title": "Membaca Batang Pecahan",
+      "conceptTitle": "Dasar Pembilang \u0026 Penyebut",
+      "source": "mathengine",
+      "seed": 789543,
+      "stem": "Berapa pecahan bagian yang diarsir pada batang berikut? (paling sederhana)",
+      "conceptSummary": "Pembilang = bagian diarsir; Penyebut = total bagian sama besar.",
+      "hints": [
+        "Pembilang = bagian diarsir; Penyebut = total bagian sama besar."
+      ],
+      "diagram": {
+        "type": "fraction_bar",
+        "params": {
+          "denominator": 5,
+          "numerator": 4
+        }
+      },
+      "steps": [
+        {
+          "text": "4/5"
+        }
+      ],
+      "answer": "Pembilang: 4 • Penyebut: 5",
+      "recap": "Sekarang coba soal serupa untuk Membaca Batang Pecahan di Latihan Terbimbing."
+    },
+    "g2-fr-l2": {
+      "lessonCode": "g2-fr-l2",
+      "grade": 2,
+      "skillCode": "frac-add-like-g2",
+      "title": "Menjumlahkan Pecahan Sama Penyebut",
+      "conceptTitle": "Menjumlahkan Pembilang pada Penyebut Sama",
+      "source": "mathengine",
+      "seed": 789544,
+      "stem": "Jumlahkan pecahan: 4/9 + 3/9 = ? (paling sederhana)",
+      "conceptSummary": "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan.",
+      "hints": [
+        "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."
+      ],
+      "steps": [
+        {
+          "text": "(4 + 3) / 9 = 7/9"
+        }
+      ],
+      "answer": "Pembilang: 7 • Penyebut: 9",
+      "recap": "Sekarang coba soal serupa untuk Menjumlahkan Pecahan Sama Penyebut di Latihan Terbimbing."
+    },
+    "g2-fr-l3": {
+      "lessonCode": "g2-fr-l3",
+      "grade": 2,
+      "skillCode": "frac-intro-compare",
+      "title": "Membandingkan Pecahan Satuan",
+      "conceptTitle": "Makin Banyak Bagian Sama, Makin Kecil Potongannya",
+      "source": "mathengine",
+      "seed": 790321,
+      "stem": "Pecahan manakah yang PALING BESAR: 1/4, 1/2, atau 1/6?",
+      "conceptSummary": "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar.",
+      "hints": [
+        "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1/4"
+        },
+        {
+          "key": "B",
+          "label": "1/2"
+        },
+        {
+          "key": "C",
+          "label": "1/6"
+        }
+      ],
+      "steps": [
+        {
+          "text": "1/2 paling besar karena 1 bagian utuh dibagi menjadi potongan paling sedikit.",
+          "diagram": {
+            "type": "fraction_bar",
+            "params": {
+              "denominator": 2,
+              "numerator": 1
+            }
+          }
+        }
+      ],
+      "answer": "B. 1/2",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Pecahan Satuan di Latihan Terbimbing."
+    },
+    "g2-fr-l4": {
+      "lessonCode": "g2-fr-l4",
+      "grade": 2,
+      "skillCode": "frac-sub-like-g2",
+      "title": "Pengurangan Pecahan Berpenyebut Sama",
+      "conceptTitle": "Kurangi Pembilang Saat Penyebut Sama",
+      "source": "mathengine",
+      "seed": 789546,
+      "stem": "Kurangkan pecahan: 4/7 − 3/7 = ? (paling sederhana)",
+      "conceptSummary": "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan.",
+      "hints": [
+        "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."
+      ],
+      "steps": [
+        {
+          "text": "(4 − 3) / 7 = 1/7"
+        }
+      ],
+      "answer": "Pembilang: 1 • Penyebut: 7",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan Pecahan Berpenyebut Sama di Latihan Terbimbing."
+    },
+    "g2-fr-l5": {
+      "lessonCode": "g2-fr-l5",
+      "grade": 2,
+      "skillCode": "frac-write",
+      "title": "Menulis Pecahan dari Gambar",
+      "conceptTitle": "Pembilang di Atas, Total Bagian di Bawah",
+      "source": "mathengine",
+      "seed": 789644,
+      "stem": "Sebuah pai kosmik dipotong menjadi 5 bagian sama besar. 3 bagian dimakan. Berapa pecahan pai yang dimakan?",
+      "conceptSummary": "Pembilang adalah bagian yang dimakan; penyebut adalah total bagian.",
+      "hints": [
+        "Pembilang adalah bagian yang dimakan; penyebut adalah total bagian."
+      ],
+      "steps": [
+        {
+          "text": "3/5"
+        }
+      ],
+      "answer": "Pembilang: 3 • Penyebut: 5",
+      "recap": "Sekarang coba soal serupa untuk Menulis Pecahan dari Gambar di Latihan Terbimbing."
+    },
+    "g2-mg-l1": {
+      "lessonCode": "g2-mg-l1",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled",
+      "title": "Perkalian pada Grafik Gambar Berskala",
+      "conceptTitle": "Membaca Skala Simbol 2 atau 5",
+      "source": "mathengine",
+      "seed": 826489,
+      "stem": "Setiap ★ mewakili 2 bintang. Berapa jumlah bintang yang terkumpul pada Senin dan Selasa?",
+      "conceptSummary": "Hitung total simbol dulu, lalu kalikan 2.",
+      "hints": [
+        "Hitung total simbol dulu, lalu kalikan 2."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "Sen"
+            },
+            {
+              "count": 3,
+              "label": "Sel"
+            }
+          ],
+          "scale": 2,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "(3 + 3) × 2 = 12"
+        }
+      ],
+      "answer": "12 bintang",
+      "recap": "Sekarang coba soal serupa untuk Perkalian pada Grafik Gambar Berskala di Latihan Terbimbing."
+    },
+    "g2-mg-l2": {
+      "lessonCode": "g2-mg-l2",
+      "grade": 2,
+      "skillCode": "measure-money-change",
+      "title": "Menghitung Uang Kembalian",
+      "conceptTitle": "Mengurangi Harga dari Uang yang Dibayar",
+      "source": "mathengine",
+      "seed": 826490,
+      "stem": "Buku catatan galaksi berharga 37 Koin Astro. Maya membayar 50 Koin Astro. Berapa koin kembaliannya?",
+      "conceptSummary": "Kurangi uang yang dibayar dengan harga barang.",
+      "hints": [
+        "Kurangi uang yang dibayar dengan harga barang."
+      ],
+      "steps": [
+        {
+          "text": "50 − 37 = 13"
+        }
+      ],
+      "answer": "13 koin",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Uang Kembalian di Latihan Terbimbing."
+    },
+    "g2-mg-l3": {
+      "lessonCode": "g2-mg-l3",
+      "grade": 2,
+      "skillCode": "wp-add-sub-two-step",
+      "title": "Soal Cerita Uang Dua Langkah",
+      "conceptTitle": "Selesaikan Langkah 1 Lalu Langkah 2",
+      "source": "mathengine",
+      "seed": 826491,
+      "stem": "Raka memiliki 49 Koin Astro, mendapat 27 koin lagi, lalu membelanjakan 24 koin untuk lencana. Berapa sisa koin Raka?",
+      "conceptSummary": "Jumlahkan dulu, lalu kurangi dengan yang dibelanjakan.",
+      "hints": [
+        "Jumlahkan dulu, lalu kurangi dengan yang dibelanjakan."
+      ],
+      "steps": [
+        {
+          "text": "49 + 27 − 24 = 52"
+        }
+      ],
+      "answer": "52 koin",
+      "recap": "Sekarang coba soal serupa untuk Soal Cerita Uang Dua Langkah di Latihan Terbimbing."
+    },
+    "g2-mg-l4": {
+      "lessonCode": "g2-mg-l4",
+      "grade": 2,
+      "skillCode": "hots-make-list-g2",
+      "title": "Menghitung Kombinasi (Buat Daftar)",
+      "conceptTitle": "Mendaftar Semua Pasangan Tanpa Terlewat",
+      "source": "mathengine",
+      "seed": 826492,
+      "stem": "Seorang pilot memiliki 3 helm dan 3 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
+      "conceptSummary": "Pasangkan setiap helm dengan semua baju secara teratur.",
+      "hints": [
+        "Pasangkan setiap helm dengan semua baju secara teratur."
+      ],
+      "steps": [
+        {
+          "text": "3 × 3 = 9"
+        }
+      ],
+      "answer": "9 kombinasi",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Kombinasi (Buat Daftar) di Latihan Terbimbing."
+    },
+    "g2-ms-l1": {
+      "lessonCode": "g2-ms-l1",
+      "grade": 2,
+      "skillCode": "measure-length-m-cm",
+      "title": "Meter \u0026 Sentimeter",
+      "conceptTitle": "Mengingat 1 m = 100 cm",
+      "source": "mathengine",
+      "seed": 783981,
+      "stem": "Panjang kabel surya adalah 558 cm. Nyatakan panjangnya dalam meter dan sentimeter.",
+      "conceptSummary": "1 meter = 100 sentimeter.",
+      "hints": [
+        "1 meter = 100 sentimeter."
+      ],
+      "steps": [
+        {
+          "text": "558 cm = 5 m 58 cm"
+        }
+      ],
+      "answer": "m: 5 • cm: 58",
+      "recap": "Sekarang coba soal serupa untuk Meter \u0026 Sentimeter di Latihan Terbimbing."
+    },
+    "g2-ms-l2": {
+      "lessonCode": "g2-ms-l2",
+      "grade": 2,
+      "skillCode": "measure-mass-kg-g2",
+      "title": "Massa dalam Kilogram",
+      "conceptTitle": "Membaca Timbangan dalam kg",
+      "source": "mathengine",
+      "seed": 783982,
+      "stem": "Peti bulan A bermassa 19 kg. Peti bulan B 11 kg lebih berat dari peti A. Berapa massa peti B?",
+      "conceptSummary": "Tambahkan selisih berat ke massa peti A.",
+      "hints": [
+        "Tambahkan selisih berat ke massa peti A."
+      ],
+      "steps": [
+        {
+          "text": "19 + 11 = 30 kg"
+        }
+      ],
+      "answer": "30 kg",
+      "recap": "Sekarang coba soal serupa untuk Massa dalam Kilogram di Latihan Terbimbing."
+    },
+    "g2-ms-l3": {
+      "lessonCode": "g2-ms-l3",
+      "grade": 2,
+      "skillCode": "measure-volume-litres",
+      "title": "Volume dalam Liter",
+      "conceptTitle": "Membaca Skala Liter dengan Tepat",
+      "source": "mathengine",
+      "seed": 783983,
+      "stem": "Tangki air rover berisi 30 liter air. Setelah perjalanan, 18 liter digunakan. Berapa liter yang tersisa?",
+      "conceptSummary": "Kurangi volume awal dengan air yang terpakai.",
+      "hints": [
+        "Kurangi volume awal dengan air yang terpakai."
+      ],
+      "steps": [
+        {
+          "text": "30 − 18 = 12 L"
+        }
+      ],
+      "answer": "12 L",
+      "recap": "Sekarang coba soal serupa untuk Volume dalam Liter di Latihan Terbimbing."
+    },
+    "g2-ms-l4": {
+      "lessonCode": "g2-ms-l4",
+      "grade": 2,
+      "skillCode": "geo-3d-shapes-faces",
+      "title": "Bangun Ruang \u0026 Sisi Datar",
+      "conceptTitle": "Menghitung Sisi Datar, Rusuk \u0026 Titik Sudut",
+      "source": "reviewed",
+      "stem": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?",
+      "conceptSummary": "Tabung memiliki dua sisi datar berbentuk lingkaran (alas dan tutup) serta satu sisi lengkung di sekelilingnya.",
+      "hints": [
+        "Bayangkan kaleng susu atau baterai: hitung lingkaran datar di bagian atas dan bawahnya."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1"
+        },
+        {
+          "key": "B",
+          "label": "2"
+        },
+        {
+          "key": "C",
+          "label": "3"
+        },
+        {
+          "key": "D",
+          "label": "6"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Perhatikan bagian atas dan bawah tabung: masing-masing berupa lingkaran datar (total 2 sisi datar)."
+        },
+        {
+          "text": "Bagian samping yang menghubungkannya melengkung, bukan datar, jadi tidak dihitung sebagai sisi datar."
+        }
+      ],
+      "answer": "B. 2",
+      "recap": "Sisi datar menempel rata di atas meja. Tabung punya 2 sisi datar berbentuk lingkaran."
+    },
+    "g2-tm-l1": {
+      "lessonCode": "g2-tm-l1",
+      "grade": 2,
+      "skillCode": "measure-elapsed-minutes",
+      "title": "Membaca Jam \u0026 Menghitung Selisih Menit",
+      "conceptTitle": "Putar Jarum, Hitung Menitnya",
+      "source": "mathengine",
+      "seed": 869882,
+      "stem": "Hitung mundur peluncuran roket dimulai pukul 09:18 dan selesai pukul 09:57. Berapa menit waktu yang dibutuhkan?",
+      "conceptSummary": "Hitung menit dari waktu mulai hingga waktu selesai.",
+      "hints": [
+        "Hitung menit dari waktu mulai hingga waktu selesai."
+      ],
+      "steps": [
+        {
+          "text": "09:57 − 09:18 = 39 menit"
+        }
+      ],
+      "answer": "39 menit",
+      "recap": "Sekarang coba soal serupa untuk Membaca Jam \u0026 Menghitung Selisih Menit di Latihan Terbimbing."
+    },
+    "g2-tm-l2": {
+      "lessonCode": "g2-tm-l2",
+      "grade": 2,
+      "skillCode": "measure-clock-5min",
+      "title": "Membaca Jam per 5 Menit",
+      "conceptTitle": "Menghitung Keliling Jam per 5 Menit",
+      "source": "mathengine",
+      "seed": 869883,
+      "stem": "Pukul berapakah yang ditunjukkan jam berikut?",
+      "conceptSummary": "Kalikan angka yang ditunjuk jarum menit dengan 5.",
+      "hints": [
+        "Kalikan angka yang ditunjuk jarum menit dengan 5."
+      ],
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 1,
+          "minute": 55
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "1:05"
+        },
+        {
+          "key": "B",
+          "label": "1:55"
+        },
+        {
+          "key": "C",
+          "label": "1:20"
+        },
+        {
+          "key": "D",
+          "label": "1:35"
+        }
+      ],
+      "steps": [
+        {
+          "text": "1:55"
+        }
+      ],
+      "answer": "B. 1:55",
+      "recap": "Sekarang coba soal serupa untuk Membaca Jam per 5 Menit di Latihan Terbimbing."
+    }
+  }
+}

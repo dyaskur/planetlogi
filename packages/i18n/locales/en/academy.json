@@ -28,6 +28,33 @@
   "actionError": "Your answer wasn't saved. Please try again.",
   "retryScroll": "Retry Star Scroll",
   "scrollRetryHint": "All four questions are solved, but the Star Scroll credit did not complete.",
+  "media": {
+    "realVideoBadge": "Lesson Video",
+    "loadFailed": "This video couldn't play right now. Check your connection or try again.",
+    "loadFailedWithFallback": "This video couldn't play right now, so you can learn with the guide below instead.",
+    "retryVideo": "Try Video Again"
+  },
+  "workedExample": {
+    "badge": "Worked Example",
+    "reviewedBadge": "Reviewed Example",
+    "stepProgress": "Step {{current}} of {{total}}",
+    "stepUnderstand": "Understand the Problem",
+    "stepSolve": "Step {{num}}",
+    "stepAnswer": "Check the Answer",
+    "answerReady": "Compare this answer with the steps above, then try the guided practice below.",
+    "problemLabel": "Example Problem",
+    "optionsLabel": "Answer choices",
+    "stepsLabel": "Worked example steps",
+    "answerLabel": "Answer",
+    "readOnlyNote": "Read-only example — it does not affect your answers, progress, or Star Scrolls.",
+    "prev": "Back",
+    "next": "Next",
+    "replay": "Start Over",
+    "goToPractice": "Go to Guided Practice",
+    "loading": "Loading worked example...",
+    "loadError": "Couldn't load this worked example. You can retry or jump straight to guided practice.",
+    "unavailable": "No worked example is available for this lesson yet. Try the guided practice below."
+  },
   "walkthrough": {
     "badge": "Interactive Guide",
     "stepProgress": "Step {{current}} of {{total}}",

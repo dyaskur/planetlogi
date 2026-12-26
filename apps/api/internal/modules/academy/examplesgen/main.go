@@ -1,0 +1,651 @@
+// Command examplesgen generates deterministic, separate EN and ID read-only
+// worked example bundles for every Space Academy lesson from mathengine (with
+// reviewed bilingual fallbacks for tiny template pools where the 4 live drill
+// questions exhaust the pool).
+//
+// Usage (from apps/api):
+//
+//	go run ./internal/modules/academy/examplesgen
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+)
+
+type manifestDoc struct {
+	Version string          `json:"version"`
+	Topics  []manifestTopic `json:"topics"`
+}
+
+type manifestTopic struct {
+	Code    string           `json:"code"`
+	Grade   int              `json:"grade"`
+	AgeBand string           `json:"ageBand"`
+	Lessons []manifestLesson `json:"lessons"`
+}
+
+type manifestLesson struct {
+	Code         string            `json:"code"`
+	AgeBand      string            `json:"ageBand"`
+	TemplateCode string            `json:"templateCode"`
+	SkillCode    string            `json:"skillCode"`
+	Translations map[string]string `json:"translations"`
+	StoryVideo   map[string]string `json:"storyVideo"`
+	ConceptVideo map[string]string `json:"conceptVideo"`
+}
+
+type localizedText struct {
+	EN string `json:"en"`
+	ID string `json:"id"`
+}
+
+func (l localizedText) forLocale(locale string) string {
+	if locale == "id" {
+		return l.ID
+	}
+	return l.EN
+}
+
+type reviewedFile struct {
+	Version  string                     `json:"version"`
+	Examples map[string]reviewedExample `json:"examples"`
+}
+
+type reviewedOption struct {
+	Key string `json:"key"`
+	EN  string `json:"en"`
+	ID  string `json:"id"`
+}
+
+type reviewedStep struct {
+	Text    localizedText           `json:"text"`
+	Diagram *mathengine.DiagramSpec `json:"diagram,omitempty"`
+}
+
+type reviewedExample struct {
+	ReviewNote     string        `json:"reviewNote"`
+	Stem           localizedText `json:"stem"`
+	ConceptSummary localizedText `json:"conceptSummary"`
+	Hints          struct {
+		EN []string `json:"en"`
+		ID []string `json:"id"`
+	} `json:"hints"`
+	Diagram *mathengine.DiagramSpec `json:"diagram,omitempty"`
+	Options []reviewedOption        `json:"options,omitempty"`
+	Steps   []reviewedStep          `json:"steps"`
+	Answer  localizedText           `json:"answer"`
+	Recap   localizedText           `json:"recap"`
+}
+
+// WorkedExampleOption is a read-only MCQ choice rendered inside a worked example.
+type WorkedExampleOption struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+}
+
+// WorkedExampleStep is one step in the read-only explanation sequence.
+type WorkedExampleStep struct {
+	Text    string                  `json:"text"`
+	Diagram *mathengine.DiagramSpec `json:"diagram,omitempty"`
+}
+
+// WorkedExampleDTO is the per-locale, read-only worked example JSON payload.
+// It is strictly separated from live drill questions and contains zero progress state.
+type WorkedExampleDTO struct {
+	LessonCode     string                  `json:"lessonCode"`
+	Grade          int                     `json:"grade"`
+	SkillCode      string                  `json:"skillCode"`
+	Title          string                  `json:"title"`
+	ConceptTitle   string                  `json:"conceptTitle"`
+	Source         string                  `json:"source"` // "mathengine" | "reviewed"
+	Seed           int64                   `json:"seed,omitempty"`
+	Stem           string                  `json:"stem"`
+	ConceptSummary string                  `json:"conceptSummary"`
+	Hints          []string                `json:"hints,omitempty"`
+	Diagram        *mathengine.DiagramSpec `json:"diagram,omitempty"`
+	Options        []WorkedExampleOption   `json:"options,omitempty"`
+	Steps          []WorkedExampleStep     `json:"steps"`
+	Answer         string                  `json:"answer"`
+	Recap          string                  `json:"recap,omitempty"`
+}
+
+// GradeBundle holds all worked examples for a single (locale, grade) chunk.
+type GradeBundle struct {
+	Version  string                      `json:"version"`
+	Locale   string                      `json:"locale"`
+	Grade    int                         `json:"grade"`
+	Examples map[string]WorkedExampleDTO `json:"examples"`
+}
+
+// ManifestEntry summarizes one lesson's worked example for lazy loading and coverage checks.
+type ManifestEntry struct {
+	LessonCode    string   `json:"lessonCode"`
+	TopicCode     string   `json:"topicCode"`
+	Grade         int      `json:"grade"`
+	SkillCode     string   `json:"skillCode"`
+	TemplateCode  string   `json:"templateCode"`
+	Source        string   `json:"source"` // "mathengine" | "reviewed"
+	Seed          int64    `json:"seed,omitempty"`
+	HasDiagramEN  bool     `json:"hasDiagramEn"`
+	HasDiagramID  bool     `json:"hasDiagramId"`
+	StepCountEN   int      `json:"stepCountEn"`
+	StepCountID   int      `json:"stepCountId"`
+	HasHintsEN    bool     `json:"hasHintsEn"`
+	HasHintsID    bool     `json:"hasHintsId"`
+	ExampleKeyEN  string   `json:"exampleKeyEn"`
+	ExampleKeyID  string   `json:"exampleKeyId"`
+	LiveKeyHashes []string `json:"liveKeyHashes"`
+}
+
+// ManifestFile lists every lesson's worked-example metadata without bundling all lesson prose.
+type ManifestFile struct {
+	Version string          `json:"version"`
+	Total   int             `json:"total"`
+	ByGrade map[string]int  `json:"byGrade"`
+	BySrc   map[string]int  `json:"bySource"`
+	Lessons []ManifestEntry `json:"lessons"`
+}
+
+// seedForLessonQuestion MUST match apps/api/internal/modules/academy/service.go.
+// A parity test in package academy guards against drift.
+func seedForLessonQuestion(lessonCode string, idx int) int64 {
+	var h int64 = 500
+	for _, ch := range lessonCode {
+		h = h*31 + int64(ch)
+	}
+	if h < 0 {
+		h = -h
+	}
+	return h%100000 + int64(idx*17)
+}
+
+var (
+	nonAlphaNumRe = regexp.MustCompile(`[^\p{L}\p{N}]+`)
+	spaceRe       = regexp.MustCompile(`\s+`)
+)
+
+func normalizeStem(s string) string {
+	cleaned := nonAlphaNumRe.ReplaceAllString(strings.ToLower(s), " ")
+	return strings.TrimSpace(spaceRe.ReplaceAllString(cleaned, " "))
+}
+
+func sha256Short(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return fmt.Sprintf("%x", sum[:8])
+}
+
+func problemFingerprint(stem string, diagram *mathengine.DiagramSpec, options []string, parts []mathengine.InputPart) string {
+	sortedOpts := append([]string(nil), options...)
+	sort.Strings(sortedOpts)
+	b, _ := json.Marshal(struct {
+		Stem    string                  `json:"stem"`
+		Diagram *mathengine.DiagramSpec `json:"diagram,omitempty"`
+		Options []string                `json:"options,omitempty"`
+		Parts   []mathengine.InputPart  `json:"parts,omitempty"`
+	}{
+		Stem:    normalizeStem(stem),
+		Diagram: diagram,
+		Options: sortedOpts,
+		Parts:   parts,
+	})
+	return sha256Short(b)
+}
+
+func generatedOptionLabels(opts []mathengine.MCQOption) []string {
+	out := make([]string, len(opts))
+	for i, o := range opts {
+		out[i] = strings.TrimSpace(o.Label)
+	}
+	return out
+}
+
+func formatAnswer(p mathengine.GeneratedProblem) string {
+	if p.Question.InputType == mathengine.InputMCQ {
+		key := strings.TrimSpace(p.Solution.CorrectAnswers["choice"])
+		if key == "" {
+			key = strings.TrimSpace(p.Solution.CorrectAnswers["answer"])
+		}
+		for _, opt := range p.Question.Options {
+			if opt.Key == key {
+				return fmt.Sprintf("%s. %s", opt.Key, opt.Label)
+			}
+		}
+		return key
+	}
+	if len(p.Question.Parts) > 1 {
+		segments := make([]string, 0, len(p.Question.Parts))
+		for _, part := range p.Question.Parts {
+			val := strings.TrimSpace(p.Solution.CorrectAnswers[part.Key])
+			if val == "" {
+				continue
+			}
+			formatted := strings.TrimSpace(fmt.Sprintf("%s%s %s", part.Prefix, val, part.Suffix))
+			if strings.TrimSpace(part.Label) != "" {
+				segments = append(segments, fmt.Sprintf("%s: %s", strings.TrimSpace(part.Label), formatted))
+			} else {
+				segments = append(segments, formatted)
+			}
+		}
+		if len(segments) > 0 {
+			return strings.Join(segments, " • ")
+		}
+	}
+	if val, ok := p.Solution.CorrectAnswers["answer"]; ok && strings.TrimSpace(val) != "" {
+		prefix := ""
+		suffix := ""
+		if len(p.Question.Parts) == 1 {
+			prefix = p.Question.Parts[0].Prefix
+			suffix = p.Question.Parts[0].Suffix
+		}
+		return strings.TrimSpace(fmt.Sprintf("%s%s %s", prefix, strings.TrimSpace(val), suffix))
+	}
+	keys := make([]string, 0, len(p.Solution.CorrectAnswers))
+	for k := range p.Solution.CorrectAnswers {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s: %s", k, strings.TrimSpace(p.Solution.CorrectAnswers[k])))
+	}
+	return strings.Join(parts, " • ")
+}
+
+func buildFromMathengine(ls manifestLesson, grade int, locale string, prob mathengine.GeneratedProblem, seed int64) WorkedExampleDTO {
+	hints := make([]string, 0, len(prob.Question.Hints))
+	for _, h := range prob.Question.Hints {
+		if trimmed := strings.TrimSpace(h); trimmed != "" {
+			hints = append(hints, trimmed)
+		}
+	}
+	steps := make([]WorkedExampleStep, 0, len(prob.Solution.Steps))
+	for _, st := range prob.Solution.Steps {
+		if strings.TrimSpace(st.Text) == "" {
+			continue
+		}
+		steps = append(steps, WorkedExampleStep{
+			Text:    strings.TrimSpace(st.Text),
+			Diagram: st.Diagram,
+		})
+	}
+	var opts []WorkedExampleOption
+	if len(prob.Question.Options) > 0 {
+		opts = make([]WorkedExampleOption, len(prob.Question.Options))
+		for i, o := range prob.Question.Options {
+			opts[i] = WorkedExampleOption{Key: o.Key, Label: o.Label}
+		}
+	}
+	summary := strings.TrimSpace(ls.ConceptVideo[locale])
+	if len(hints) > 0 {
+		summary = hints[0]
+	}
+	recap := ""
+	if locale == "id" {
+		recap = fmt.Sprintf("Sekarang coba soal serupa untuk %s di Latihan Terbimbing.", strings.TrimSpace(ls.Translations["id"]))
+	} else {
+		recap = fmt.Sprintf("Now try similar problems for %s in Guided Practice.", strings.TrimSpace(ls.Translations["en"]))
+	}
+	return WorkedExampleDTO{
+		LessonCode:     ls.Code,
+		Grade:          grade,
+		SkillCode:      ls.SkillCode,
+		Title:          strings.TrimSpace(ls.Translations[locale]),
+		ConceptTitle:   strings.TrimSpace(ls.ConceptVideo[locale]),
+		Source:         "mathengine",
+		Seed:           seed,
+		Stem:           strings.TrimSpace(prob.Question.Stem),
+		ConceptSummary: summary,
+		Hints:          hints,
+		Diagram:        prob.Question.Diagram,
+		Options:        opts,
+		Steps:          steps,
+		Answer:         formatAnswer(prob),
+		Recap:          recap,
+	}
+}
+
+func buildFromReviewed(ls manifestLesson, grade int, locale string, rev reviewedExample) WorkedExampleDTO {
+	hints := rev.Hints.EN
+	if locale == "id" {
+		hints = rev.Hints.ID
+	}
+	steps := make([]WorkedExampleStep, 0, len(rev.Steps))
+	for _, st := range rev.Steps {
+		steps = append(steps, WorkedExampleStep{
+			Text:    strings.TrimSpace(st.Text.forLocale(locale)),
+			Diagram: st.Diagram,
+		})
+	}
+	var opts []WorkedExampleOption
+	if len(rev.Options) > 0 {
+		opts = make([]WorkedExampleOption, len(rev.Options))
+		for i, o := range rev.Options {
+			label := o.EN
+			if locale == "id" {
+				label = o.ID
+			}
+			opts[i] = WorkedExampleOption{Key: o.Key, Label: label}
+		}
+	}
+	return WorkedExampleDTO{
+		LessonCode:     ls.Code,
+		Grade:          grade,
+		SkillCode:      ls.SkillCode,
+		Title:          strings.TrimSpace(ls.Translations[locale]),
+		ConceptTitle:   strings.TrimSpace(ls.ConceptVideo[locale]),
+		Source:         "reviewed",
+		Stem:           strings.TrimSpace(rev.Stem.forLocale(locale)),
+		ConceptSummary: strings.TrimSpace(rev.ConceptSummary.forLocale(locale)),
+		Hints:          hints,
+		Diagram:        rev.Diagram,
+		Options:        opts,
+		Steps:          steps,
+		Answer:         strings.TrimSpace(rev.Answer.forLocale(locale)),
+		Recap:          strings.TrimSpace(rev.Recap.forLocale(locale)),
+	}
+}
+
+func decodeStrict(raw []byte, dest any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dest); err != nil {
+		return err
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		return errors.New("unexpected trailing JSON content")
+	}
+	return nil
+}
+
+type generatedOutputs struct {
+	Bundles  map[string]map[int]GradeBundle // locale -> grade -> bundle
+	Manifest ManifestFile
+}
+
+func generate(manifestRaw, reviewedRaw []byte) (generatedOutputs, error) {
+	var doc manifestDoc
+	if err := json.Unmarshal(manifestRaw, &doc); err != nil {
+		return generatedOutputs{}, fmt.Errorf("decode academy manifest: %w", err)
+	}
+	var revDoc reviewedFile
+	if err := decodeStrict(reviewedRaw, &revDoc); err != nil {
+		return generatedOutputs{}, fmt.Errorf("decode reviewed examples: %w", err)
+	}
+
+	knownLessons := map[string]bool{}
+	bundles := map[string]map[int]GradeBundle{
+		"en": {},
+		"id": {},
+	}
+	for _, loc := range []string{"en", "id"} {
+		for g := 1; g <= 6; g++ {
+			bundles[loc][g] = GradeBundle{
+				Version:  "1.0.0",
+				Locale:   loc,
+				Grade:    g,
+				Examples: map[string]WorkedExampleDTO{},
+			}
+		}
+	}
+
+	byGrade := map[string]int{}
+	bySrc := map[string]int{"mathengine": 0, "reviewed": 0}
+	entries := make([]ManifestEntry, 0)
+	var errs []error
+
+	for _, tp := range doc.Topics {
+		for _, ls := range tp.Lessons {
+			knownLessons[ls.Code] = true
+
+			liveSeeds := map[int64]bool{}
+			liveENKeys := map[string]bool{}
+			liveIDKeys := map[string]bool{}
+			liveENStems := map[string]bool{}
+			liveIDStems := map[string]bool{}
+			liveHashes := make([]string, 0, 8)
+
+			for idx := 1; idx <= 4; idx++ {
+				s := seedForLessonQuestion(ls.Code, idx)
+				liveSeeds[s] = true
+				pe, okE := mathengine.GenerateByCode(ls.TemplateCode, s, "en")
+				pi, okI := mathengine.GenerateByCode(ls.TemplateCode, s, "id")
+				if !okE || !okI {
+					errs = append(errs, fmt.Errorf("lesson %s: mathengine.GenerateByCode(%q, %d) failed", ls.Code, ls.TemplateCode, s))
+					continue
+				}
+				ke := problemFingerprint(pe.Question.Stem, pe.Question.Diagram, generatedOptionLabels(pe.Question.Options), pe.Question.Parts)
+				ki := problemFingerprint(pi.Question.Stem, pi.Question.Diagram, generatedOptionLabels(pi.Question.Options), pi.Question.Parts)
+				liveENKeys[ke] = true
+				liveIDKeys[ki] = true
+				liveENStems[normalizeStem(pe.Question.Stem)] = true
+				liveIDStems[normalizeStem(pi.Question.Stem)] = true
+				liveHashes = append(liveHashes, ke, ki)
+			}
+
+			var enDTO, idDTO WorkedExampleDTO
+			found := false
+			baseSeed := seedForLessonQuestion(ls.Code, 1) + 777777
+			for attempt := 0; attempt < 500; attempt++ {
+				cand := baseSeed + int64(attempt*97+13)
+				if liveSeeds[cand] {
+					continue
+				}
+				pe, okE := mathengine.GenerateByCode(ls.TemplateCode, cand, "en")
+				pi, okI := mathengine.GenerateByCode(ls.TemplateCode, cand, "id")
+				if !okE || !okI {
+					continue
+				}
+				stemEN := normalizeStem(pe.Question.Stem)
+				stemID := normalizeStem(pi.Question.Stem)
+				if stemEN == "" || stemID == "" || stemEN == stemID {
+					continue
+				}
+				ke := problemFingerprint(pe.Question.Stem, pe.Question.Diagram, generatedOptionLabels(pe.Question.Options), pe.Question.Parts)
+				ki := problemFingerprint(pi.Question.Stem, pi.Question.Diagram, generatedOptionLabels(pi.Question.Options), pi.Question.Parts)
+				if liveENKeys[ke] || liveIDKeys[ki] {
+					continue
+				}
+				// For text-only open-response questions (no diagram, no MCQ options),
+				// require the normalized stem itself to differ from every live drill.
+				if pe.Question.Diagram == nil && len(pe.Question.Options) == 0 && (liveENStems[stemEN] || liveIDStems[stemID]) {
+					continue
+				}
+				candidateEN := buildFromMathengine(ls, tp.Grade, "en", pe, cand)
+				candidateID := buildFromMathengine(ls, tp.Grade, "id", pi, cand)
+				if len(candidateEN.Steps) == 0 || len(candidateID.Steps) == 0 {
+					continue
+				}
+				if candidateEN.Answer == "" || candidateID.Answer == "" {
+					continue
+				}
+				enDTO = candidateEN
+				idDTO = candidateID
+				found = true
+				break
+			}
+
+			if !found {
+				rev, ok := revDoc.Examples[ls.Code]
+				if !ok {
+					errs = append(errs, fmt.Errorf("lesson %s (%s): tiny pool exhausted live drills and no reviewed example provided", ls.Code, ls.TemplateCode))
+					continue
+				}
+				enDTO = buildFromReviewed(ls, tp.Grade, "en", rev)
+				idDTO = buildFromReviewed(ls, tp.Grade, "id", rev)
+				stemEN := normalizeStem(enDTO.Stem)
+				stemID := normalizeStem(idDTO.Stem)
+				if stemEN == "" || stemID == "" || stemEN == stemID {
+					errs = append(errs, fmt.Errorf("lesson %s: reviewed example must have non-empty distinct EN/ID stems", ls.Code))
+					continue
+				}
+				if len(enDTO.Steps) == 0 || len(idDTO.Steps) == 0 {
+					errs = append(errs, fmt.Errorf("lesson %s: reviewed example must have non-empty EN/ID explanation steps", ls.Code))
+					continue
+				}
+				if enDTO.Answer == "" || idDTO.Answer == "" {
+					errs = append(errs, fmt.Errorf("lesson %s: reviewed example must have non-empty EN/ID answers", ls.Code))
+					continue
+				}
+				if strings.TrimSpace(enDTO.ConceptSummary) == "" || strings.TrimSpace(idDTO.ConceptSummary) == "" {
+					errs = append(errs, fmt.Errorf("lesson %s: reviewed example must have non-empty EN/ID concept summaries", ls.Code))
+					continue
+				}
+				optEN := make([]string, len(enDTO.Options))
+				for i, o := range enDTO.Options {
+					optEN[i] = o.Label
+				}
+				optID := make([]string, len(idDTO.Options))
+				for i, o := range idDTO.Options {
+					optID[i] = o.Label
+				}
+				ke := problemFingerprint(enDTO.Stem, enDTO.Diagram, optEN, nil)
+				ki := problemFingerprint(idDTO.Stem, idDTO.Diagram, optID, nil)
+				if liveENKeys[ke] || liveIDKeys[ki] {
+					errs = append(errs, fmt.Errorf("lesson %s: reviewed example collides with a live drill problem", ls.Code))
+					continue
+				}
+				if enDTO.Diagram == nil && len(enDTO.Options) == 0 && (liveENStems[stemEN] || liveIDStems[stemID]) {
+					errs = append(errs, fmt.Errorf("lesson %s: reviewed example stem collides with a live drill problem", ls.Code))
+					continue
+				}
+			}
+
+			optEN := make([]string, len(enDTO.Options))
+			for i, o := range enDTO.Options {
+				optEN[i] = o.Label
+			}
+			optID := make([]string, len(idDTO.Options))
+			for i, o := range idDTO.Options {
+				optID[i] = o.Label
+			}
+			exKeyEN := problemFingerprint(enDTO.Stem, enDTO.Diagram, optEN, nil)
+			exKeyID := problemFingerprint(idDTO.Stem, idDTO.Diagram, optID, nil)
+
+			bundles["en"][tp.Grade].Examples[ls.Code] = enDTO
+			bundles["id"][tp.Grade].Examples[ls.Code] = idDTO
+			byGrade[fmt.Sprintf("%d", tp.Grade)]++
+			bySrc[enDTO.Source]++
+
+			entries = append(entries, ManifestEntry{
+				LessonCode:    ls.Code,
+				TopicCode:     tp.Code,
+				Grade:         tp.Grade,
+				SkillCode:     ls.SkillCode,
+				TemplateCode:  ls.TemplateCode,
+				Source:        enDTO.Source,
+				Seed:          enDTO.Seed,
+				HasDiagramEN:  enDTO.Diagram != nil,
+				HasDiagramID:  idDTO.Diagram != nil,
+				StepCountEN:   len(enDTO.Steps),
+				StepCountID:   len(idDTO.Steps),
+				HasHintsEN:    len(enDTO.Hints) > 0,
+				HasHintsID:    len(idDTO.Hints) > 0,
+				ExampleKeyEN:  exKeyEN,
+				ExampleKeyID:  exKeyID,
+				LiveKeyHashes: liveHashes,
+			})
+		}
+	}
+
+	// Ensure reviewed_examples.json has no stale/orphan keys.
+	var orphanKeys []string
+	for code := range revDoc.Examples {
+		if !knownLessons[code] {
+			orphanKeys = append(orphanKeys, code)
+		}
+	}
+	sort.Strings(orphanKeys)
+	for _, code := range orphanKeys {
+		errs = append(errs, fmt.Errorf("reviewed example %q does not match any lesson in manifest", code))
+	}
+
+	if len(errs) > 0 {
+		return generatedOutputs{}, errors.Join(errs...)
+	}
+
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].Grade != entries[j].Grade {
+			return entries[i].Grade < entries[j].Grade
+		}
+		return entries[i].LessonCode < entries[j].LessonCode
+	})
+
+	return generatedOutputs{
+		Bundles: bundles,
+		Manifest: ManifestFile{
+			Version: "1.0.0",
+			Total:   len(entries),
+			ByGrade: byGrade,
+			BySrc:   bySrc,
+			Lessons: entries,
+		},
+	}, nil
+}
+
+func writeJSON(path string, v any) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+func main() {
+	manifestPath := flag.String("manifest", "../../content/academy/g1-g6-lessons.json", "path to content/academy/g1-g6-lessons.json")
+	reviewedPath := flag.String("reviewed", "internal/modules/academy/examplesgen/reviewed_examples.json", "path to reviewed_examples.json")
+	outDir := flag.String("out", "../../apps/web/src/routes/$locale/academy/examples/data", "output directory for generated EN/ID worked example JSON chunks")
+	flag.Parse()
+
+	manifestRaw, err := os.ReadFile(*manifestPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "examplesgen: read manifest: %v\n", err)
+		os.Exit(1)
+	}
+	reviewedRaw, err := os.ReadFile(*reviewedPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "examplesgen: read reviewed examples: %v\n", err)
+		os.Exit(1)
+	}
+	out, err := generate(manifestRaw, reviewedRaw)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "examplesgen: generation failed:\n%v\n", err)
+		os.Exit(1)
+	}
+	for _, loc := range []string{"en", "id"} {
+		for g := 1; g <= 6; g++ {
+			target := filepath.Join(*outDir, loc, fmt.Sprintf("g%d.json", g))
+			if err := writeJSON(target, out.Bundles[loc][g]); err != nil {
+				fmt.Fprintf(os.Stderr, "examplesgen: write %s: %v\n", target, err)
+				os.Exit(1)
+			}
+		}
+	}
+	manifestOut := filepath.Join(*outDir, "manifest.json")
+	if err := writeJSON(manifestOut, out.Manifest); err != nil {
+		fmt.Fprintf(os.Stderr, "examplesgen: write %s: %v\n", manifestOut, err)
+		os.Exit(1)
+	}
+	fmt.Printf("examplesgen: wrote %d worked examples (mathengine=%d, reviewed=%d) to %s\n",
+		out.Manifest.Total, out.Manifest.BySrc["mathengine"], out.Manifest.BySrc["reviewed"], *outDir)
+}

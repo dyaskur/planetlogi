@@ -1,0 +1,819 @@
+{
+  "version": "1.0.0",
+  "locale": "en",
+  "grade": 2,
+  "examples": {
+    "g2-a1k-l1": {
+      "lessonCode": "g2-a1k-l1",
+      "grade": 2,
+      "skillCode": "num-add-1000",
+      "title": "Vertical Addition with Regrouping",
+      "conceptTitle": "Adding Ones, Tens, and Hundreds",
+      "source": "mathengine",
+      "seed": 855380,
+      "stem": "A space station received 497 moon rocks on Monday and 235 moon rocks on Tuesday. How many moon rocks did it receive in total?",
+      "conceptSummary": "Use the Column 4-Operations tool to add ones, tens, then hundreds.",
+      "hints": [
+        "Use the Column 4-Operations tool to add ones, tens, then hundreds."
+      ],
+      "steps": [
+        {
+          "text": "497 + 235 = 732"
+        }
+      ],
+      "answer": "732 rocks",
+      "recap": "Now try similar problems for Vertical Addition with Regrouping in Guided Practice."
+    },
+    "g2-a1k-l2": {
+      "lessonCode": "g2-a1k-l2",
+      "grade": 2,
+      "skillCode": "num-compare-1000",
+      "title": "Comparing Numbers up to 1,000",
+      "conceptTitle": "Check Hundreds, Then Tens, Then Ones",
+      "source": "mathengine",
+      "seed": 855381,
+      "stem": "Which number is the greatest: 626, 581, 671, or 599?",
+      "conceptSummary": "Compare the hundreds digit first, then tens, then ones.",
+      "hints": [
+        "Compare the hundreds digit first, then tens, then ones."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "581"
+        },
+        {
+          "key": "B",
+          "label": "599"
+        },
+        {
+          "key": "C",
+          "label": "626"
+        },
+        {
+          "key": "D",
+          "label": "671"
+        }
+      ],
+      "steps": [
+        {
+          "text": "671 \u003e 626 \u003e 599 \u003e 581"
+        }
+      ],
+      "answer": "D. 671",
+      "recap": "Now try similar problems for Comparing Numbers up to 1,000 in Guided Practice."
+    },
+    "g2-a1k-l3": {
+      "lessonCode": "g2-a1k-l3",
+      "grade": 2,
+      "skillCode": "num-odd-even",
+      "title": "Odd and Even Numbers",
+      "conceptTitle": "Even Numbers Pair Up with None Left Over",
+      "source": "mathengine",
+      "seed": 855382,
+      "stem": "Which of the following numbers is EVEN?",
+      "conceptSummary": "Even numbers end in 0, 2, 4, 6, or 8.",
+      "hints": [
+        "Even numbers end in 0, 2, 4, 6, or 8."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "99"
+        },
+        {
+          "key": "B",
+          "label": "98"
+        },
+        {
+          "key": "C",
+          "label": "101"
+        },
+        {
+          "key": "D",
+          "label": "103"
+        }
+      ],
+      "steps": [
+        {
+          "text": "98 ÷ 2 = 49"
+        }
+      ],
+      "answer": "B. 98",
+      "recap": "Now try similar problems for Odd and Even Numbers in Guided Practice."
+    },
+    "g2-a1k-l4": {
+      "lessonCode": "g2-a1k-l4",
+      "grade": 2,
+      "skillCode": "num-place-value-1000",
+      "title": "Place Value (Hundreds, Tens, Ones)",
+      "conceptTitle": "Reading the Value of Each Digit",
+      "source": "mathengine",
+      "seed": 855383,
+      "stem": "Break down 214 into hundreds, tens, and ones.",
+      "conceptSummary": "Read each digit from left to right.",
+      "hints": [
+        "Read each digit from left to right."
+      ],
+      "steps": [
+        {
+          "text": "214 = 200 + 10 + 4"
+        }
+      ],
+      "answer": "Hundreds: 2 • Tens: 1 • Ones: 4",
+      "recap": "Now try similar problems for Place Value (Hundreds, Tens, Ones) in Guided Practice."
+    },
+    "g2-a1k-l5": {
+      "lessonCode": "g2-a1k-l5",
+      "grade": 2,
+      "skillCode": "num-round-10",
+      "title": "Rounding to the Nearest 10",
+      "conceptTitle": "Checking the Ones Digit (5 Rounds Up)",
+      "source": "mathengine",
+      "seed": 855384,
+      "stem": "Round 21 to the nearest ten.",
+      "conceptSummary": "If the ones digit is 5 or more, round up.",
+      "hints": [
+        "If the ones digit is 5 or more, round up."
+      ],
+      "steps": [
+        {
+          "text": "21 → 20"
+        }
+      ],
+      "answer": "20",
+      "recap": "Now try similar problems for Rounding to the Nearest 10 in Guided Practice."
+    },
+    "g2-a1k-l6": {
+      "lessonCode": "g2-a1k-l6",
+      "grade": 2,
+      "skillCode": "num-mental-add-tens",
+      "title": "Mental Addition of Tens",
+      "conceptTitle": "Counting On by Tens in Your Head",
+      "source": "mathengine",
+      "seed": 855385,
+      "stem": "Calculate mentally: 460 + 60 = ?",
+      "conceptSummary": "Only add the tens digit; the ones digit stays the same.",
+      "hints": [
+        "Only add the tens digit; the ones digit stays the same."
+      ],
+      "steps": [
+        {
+          "text": "460 + 60 = 520"
+        }
+      ],
+      "answer": "520",
+      "recap": "Now try similar problems for Mental Addition of Tens in Guided Practice."
+    },
+    "g2-a1k-l7": {
+      "lessonCode": "g2-a1k-l7",
+      "grade": 2,
+      "skillCode": "num-sub-1000",
+      "title": "Subtraction within 1,000",
+      "conceptTitle": "Column Subtraction with Regrouping",
+      "source": "mathengine",
+      "seed": 855386,
+      "stem": "A space station stored 469 oxygen tanks and used 140 of them. How many tanks remain?",
+      "conceptSummary": "Subtract ones, tens, then hundreds.",
+      "hints": [
+        "Subtract ones, tens, then hundreds."
+      ],
+      "steps": [
+        {
+          "text": "469 − 140 = 329"
+        }
+      ],
+      "answer": "329 tanks",
+      "recap": "Now try similar problems for Subtraction within 1,000 in Guided Practice."
+    },
+    "g2-bm-l1": {
+      "lessonCode": "g2-bm-l1",
+      "grade": 2,
+      "skillCode": "wp-bar-model-compare",
+      "title": "Solving 'More Than' with Bar Models",
+      "conceptTitle": "Drawing Two Bars to Compare Quantities",
+      "source": "mathengine",
+      "seed": 846504,
+      "stem": "Rina has 20 cosmic cards. Budi has 18 more cosmic cards than Rina. How many cosmic cards does Budi have?",
+      "conceptSummary": "Open the Bar Model Builder to compare Rina's and Budi's bars.",
+      "hints": [
+        "Open the Bar Model Builder to compare Rina's and Budi's bars."
+      ],
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Rina",
+              "units": 4,
+              "value": "20"
+            },
+            {
+              "label": "Budi",
+              "units": 6,
+              "value": "?"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "20 + 18 = 38",
+          "diagram": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "Rina",
+                  "units": 4,
+                  "value": "20"
+                },
+                {
+                  "label": "Budi",
+                  "units": 6,
+                  "value": "20 + 18 = 38"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "38 cards",
+      "recap": "Now try similar problems for Solving 'More Than' with Bar Models in Guided Practice."
+    },
+    "g2-bm-l2": {
+      "lessonCode": "g2-bm-l2",
+      "grade": 2,
+      "skillCode": "wp-bar-model-part-whole",
+      "title": "Part-Whole Bar Model",
+      "conceptTitle": "Joining Parts or Finding a Missing Part",
+      "source": "mathengine",
+      "seed": 846505,
+      "stem": "A cargo pod carries 161 red crystals and 187 green crystals. Use the bar model to find the total.",
+      "conceptSummary": "Add both parts together to find the whole.",
+      "hints": [
+        "Add both parts together to find the whole."
+      ],
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Part A",
+              "units": 161,
+              "value": "161"
+            },
+            {
+              "label": "Part B",
+              "units": 187,
+              "value": "187"
+            },
+            {
+              "label": "Total",
+              "units": 348,
+              "value": "?"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "161 + 187 = 348"
+        }
+      ],
+      "answer": "348 crystals",
+      "recap": "Now try similar problems for Part-Whole Bar Model in Guided Practice."
+    },
+    "g2-bm-l3": {
+      "lessonCode": "g2-bm-l3",
+      "grade": 2,
+      "skillCode": "num-div-2-5-10",
+      "title": "Division Facts (2, 5, 10)",
+      "conceptTitle": "Using Multiplication Facts Backward to Divide",
+      "source": "mathengine",
+      "seed": 846506,
+      "stem": "Calculate 60 ÷ 10 = ?",
+      "conceptSummary": "Ask yourself: 10 × ? = 60.",
+      "hints": [
+        "Ask yourself: 10 × ? = 60."
+      ],
+      "steps": [
+        {
+          "text": "60 ÷ 10 = 6"
+        }
+      ],
+      "answer": "6",
+      "recap": "Now try similar problems for Division Facts (2, 5, 10) in Guided Practice."
+    },
+    "g2-bm-l4": {
+      "lessonCode": "g2-bm-l4",
+      "grade": 2,
+      "skillCode": "num-div-equal-sharing",
+      "title": "Equal Sharing Division",
+      "conceptTitle": "Dealing Out One by One Equally",
+      "source": "mathengine",
+      "seed": 846507,
+      "stem": "18 star crystals are shared equally into 2 boxes. How many crystals are in each box?",
+      "conceptSummary": "Divide the total by the number of boxes.",
+      "hints": [
+        "Divide the total by the number of boxes."
+      ],
+      "steps": [
+        {
+          "text": "18 ÷ 2 = 9"
+        }
+      ],
+      "answer": "9 crystals",
+      "recap": "Now try similar problems for Equal Sharing Division in Guided Practice."
+    },
+    "g2-bm-l5": {
+      "lessonCode": "g2-bm-l5",
+      "grade": 2,
+      "skillCode": "num-missing-factor-g2",
+      "title": "Missing Factor in Multiplication",
+      "conceptTitle": "Thinking How Many Groups Make the Product",
+      "source": "mathengine",
+      "seed": 846508,
+      "stem": "Find the missing number: 10 × ? = 70",
+      "conceptSummary": "Use division to find the missing factor.",
+      "hints": [
+        "Use division to find the missing factor."
+      ],
+      "steps": [
+        {
+          "text": "70 ÷ 10 = 7"
+        }
+      ],
+      "answer": "7",
+      "recap": "Now try similar problems for Missing Factor in Multiplication in Guided Practice."
+    },
+    "g2-bm-l6": {
+      "lessonCode": "g2-bm-l6",
+      "grade": 2,
+      "skillCode": "num-mul-2-3-4-5-10",
+      "title": "Multiplication Tables (2–5, 10)",
+      "conceptTitle": "Skip Counting to Master Times Tables",
+      "source": "mathengine",
+      "seed": 846509,
+      "stem": "There are 8 rocket pods. Each pod carries 2 astronauts. How many astronauts are there altogether?",
+      "conceptSummary": "Multiply the number of pods by astronauts per pod.",
+      "hints": [
+        "Multiply the number of pods by astronauts per pod."
+      ],
+      "steps": [
+        {
+          "text": "8 × 2 = 16"
+        }
+      ],
+      "answer": "16 astronauts",
+      "recap": "Now try similar problems for Multiplication Tables (2–5, 10) in Guided Practice."
+    },
+    "g2-bm-l7": {
+      "lessonCode": "g2-bm-l7",
+      "grade": 2,
+      "skillCode": "num-mul-3-4",
+      "title": "Multiplication Tables of 3 and 4",
+      "conceptTitle": "Skip Counting by 3s and 4s",
+      "source": "mathengine",
+      "seed": 846510,
+      "stem": "Calculate 4 × 9 = ?",
+      "conceptSummary": "Skip-count by 4, 9 times.",
+      "hints": [
+        "Skip-count by 4, 9 times."
+      ],
+      "steps": [
+        {
+          "text": "4 × 9 = 36"
+        }
+      ],
+      "answer": "36",
+      "recap": "Now try similar problems for Multiplication Tables of 3 and 4 in Guided Practice."
+    },
+    "g2-bm-l8": {
+      "lessonCode": "g2-bm-l8",
+      "grade": 2,
+      "skillCode": "wp-mul-groups-g2",
+      "title": "Multiplication Word Problems",
+      "conceptTitle": "Turning Equal Groups Stories into Multiplication",
+      "source": "mathengine",
+      "seed": 846511,
+      "stem": "Raka buys 7 packs of star stickers. Each pack has 5 stickers. How many stickers does Raka have in all?",
+      "conceptSummary": "Multiply the number of packs by stickers per pack.",
+      "hints": [
+        "Multiply the number of packs by stickers per pack."
+      ],
+      "steps": [
+        {
+          "text": "7 × 5 = 35"
+        }
+      ],
+      "answer": "35 stickers",
+      "recap": "Now try similar problems for Multiplication Word Problems in Guided Practice."
+    },
+    "g2-fr-l1": {
+      "lessonCode": "g2-fr-l1",
+      "grade": 2,
+      "skillCode": "frac-read-shaded",
+      "title": "Reading Shaded Fraction Bars",
+      "conceptTitle": "Numerator \u0026 Denominator Basics",
+      "source": "mathengine",
+      "seed": 789543,
+      "stem": "What fraction of the bar is shaded? (simplest form)",
+      "conceptSummary": "Top = shaded parts; Bottom = total equal parts.",
+      "hints": [
+        "Top = shaded parts; Bottom = total equal parts."
+      ],
+      "diagram": {
+        "type": "fraction_bar",
+        "params": {
+          "denominator": 5,
+          "numerator": 4
+        }
+      },
+      "steps": [
+        {
+          "text": "4/5"
+        }
+      ],
+      "answer": "Numerator: 4 • Denominator: 5",
+      "recap": "Now try similar problems for Reading Shaded Fraction Bars in Guided Practice."
+    },
+    "g2-fr-l2": {
+      "lessonCode": "g2-fr-l2",
+      "grade": 2,
+      "skillCode": "frac-add-like-g2",
+      "title": "Adding Like Fractions",
+      "conceptTitle": "Adding Numerators with Equal Parts",
+      "source": "mathengine",
+      "seed": 789544,
+      "stem": "Add the fractions: 4/9 + 3/9 = ? (simplest form)",
+      "conceptSummary": "Keep the denominator and add the numerators, then simplify.",
+      "hints": [
+        "Keep the denominator and add the numerators, then simplify."
+      ],
+      "steps": [
+        {
+          "text": "(4 + 3) / 9 = 7/9"
+        }
+      ],
+      "answer": "Numerator: 7 • Denominator: 9",
+      "recap": "Now try similar problems for Adding Like Fractions in Guided Practice."
+    },
+    "g2-fr-l3": {
+      "lessonCode": "g2-fr-l3",
+      "grade": 2,
+      "skillCode": "frac-intro-compare",
+      "title": "Comparing Unit Fractions",
+      "conceptTitle": "More Equal Parts Means Smaller Slices",
+      "source": "mathengine",
+      "seed": 790321,
+      "stem": "Which fraction is the GREATEST: 1/4, 1/2, or 1/6?",
+      "conceptSummary": "When numerators are 1, the smaller denominator gives a larger piece.",
+      "hints": [
+        "When numerators are 1, the smaller denominator gives a larger piece."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1/4"
+        },
+        {
+          "key": "B",
+          "label": "1/2"
+        },
+        {
+          "key": "C",
+          "label": "1/6"
+        }
+      ],
+      "steps": [
+        {
+          "text": "1/2 is greatest because the whole is shared into the fewest equal parts.",
+          "diagram": {
+            "type": "fraction_bar",
+            "params": {
+              "denominator": 2,
+              "numerator": 1
+            }
+          }
+        }
+      ],
+      "answer": "B. 1/2",
+      "recap": "Now try similar problems for Comparing Unit Fractions in Guided Practice."
+    },
+    "g2-fr-l4": {
+      "lessonCode": "g2-fr-l4",
+      "grade": 2,
+      "skillCode": "frac-sub-like-g2",
+      "title": "Subtracting Like Fractions",
+      "conceptTitle": "Subtract Numerators When Denominators Match",
+      "source": "mathengine",
+      "seed": 789546,
+      "stem": "Subtract the fractions: 4/7 − 3/7 = ? (simplest form)",
+      "conceptSummary": "Keep the denominator and subtract the numerators, then simplify.",
+      "hints": [
+        "Keep the denominator and subtract the numerators, then simplify."
+      ],
+      "steps": [
+        {
+          "text": "(4 − 3) / 7 = 1/7"
+        }
+      ],
+      "answer": "Numerator: 1 • Denominator: 7",
+      "recap": "Now try similar problems for Subtracting Like Fractions in Guided Practice."
+    },
+    "g2-fr-l5": {
+      "lessonCode": "g2-fr-l5",
+      "grade": 2,
+      "skillCode": "frac-write",
+      "title": "Writing Fractions from Models",
+      "conceptTitle": "Numerator on Top, Total Equal Parts Below",
+      "source": "mathengine",
+      "seed": 789644,
+      "stem": "A cosmic pie is cut into 5 equal slices. 3 slices are eaten. What fraction of the pie is eaten?",
+      "conceptSummary": "Numerator is the eaten slices; denominator is the total slices.",
+      "hints": [
+        "Numerator is the eaten slices; denominator is the total slices."
+      ],
+      "steps": [
+        {
+          "text": "3/5"
+        }
+      ],
+      "answer": "Numerator: 3 • Denominator: 5",
+      "recap": "Now try similar problems for Writing Fractions from Models in Guided Practice."
+    },
+    "g2-mg-l1": {
+      "lessonCode": "g2-mg-l1",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled",
+      "title": "Multiplying in Scaled Picture Graphs",
+      "conceptTitle": "Reading Graph Keys (Scale of 2 or 5)",
+      "source": "mathengine",
+      "seed": 826489,
+      "stem": "Each ★ represents 2 stars collected. How many stars were collected on Monday and Tuesday combined?",
+      "conceptSummary": "Count total symbols first, then multiply by 2.",
+      "hints": [
+        "Count total symbols first, then multiply by 2."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "Mon"
+            },
+            {
+              "count": 3,
+              "label": "Tue"
+            }
+          ],
+          "scale": 2,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "(3 + 3) × 2 = 12"
+        }
+      ],
+      "answer": "12 stars",
+      "recap": "Now try similar problems for Multiplying in Scaled Picture Graphs in Guided Practice."
+    },
+    "g2-mg-l2": {
+      "lessonCode": "g2-mg-l2",
+      "grade": 2,
+      "skillCode": "measure-money-change",
+      "title": "Making Change with Money",
+      "conceptTitle": "Subtracting Price from Amount Paid",
+      "source": "mathengine",
+      "seed": 826490,
+      "stem": "A galaxy notebook costs 37 Astro Coins. Maya pays with 50 Astro Coins. How much change should she receive?",
+      "conceptSummary": "Subtract the item cost from the amount paid.",
+      "hints": [
+        "Subtract the item cost from the amount paid."
+      ],
+      "steps": [
+        {
+          "text": "50 − 37 = 13"
+        }
+      ],
+      "answer": "13 coins",
+      "recap": "Now try similar problems for Making Change with Money in Guided Practice."
+    },
+    "g2-mg-l3": {
+      "lessonCode": "g2-mg-l3",
+      "grade": 2,
+      "skillCode": "wp-add-sub-two-step",
+      "title": "Two-Step Money Word Problems",
+      "conceptTitle": "Solving Step 1 First, Then Step 2",
+      "source": "mathengine",
+      "seed": 826491,
+      "stem": "Raka had 49 Astro Coins, earned 27 more, then spent 24 coins on a badge. How many coins does Raka have left?",
+      "conceptSummary": "Add first, then subtract what was spent.",
+      "hints": [
+        "Add first, then subtract what was spent."
+      ],
+      "steps": [
+        {
+          "text": "49 + 27 − 24 = 52"
+        }
+      ],
+      "answer": "52 coins",
+      "recap": "Now try similar problems for Two-Step Money Word Problems in Guided Practice."
+    },
+    "g2-mg-l4": {
+      "lessonCode": "g2-mg-l4",
+      "grade": 2,
+      "skillCode": "hots-make-list-g2",
+      "title": "Counting Combinations (Make a List)",
+      "conceptTitle": "Listing Every Pair Without Skipping or Repeating",
+      "source": "mathengine",
+      "seed": 826492,
+      "stem": "A pilot has 3 helmets and 3 space suits. How many different helmet-and-suit outfits can be made?",
+      "conceptSummary": "Pair each helmet with every suit systematically.",
+      "hints": [
+        "Pair each helmet with every suit systematically."
+      ],
+      "steps": [
+        {
+          "text": "3 × 3 = 9"
+        }
+      ],
+      "answer": "9 outfits",
+      "recap": "Now try similar problems for Counting Combinations (Make a List) in Guided Practice."
+    },
+    "g2-ms-l1": {
+      "lessonCode": "g2-ms-l1",
+      "grade": 2,
+      "skillCode": "measure-length-m-cm",
+      "title": "Meters \u0026 Centimeters",
+      "conceptTitle": "Remembering 1 m = 100 cm",
+      "source": "mathengine",
+      "seed": 783981,
+      "stem": "A solar cable is 558 cm long. Express its length in metres and centimetres.",
+      "conceptSummary": "1 metre = 100 centimetres.",
+      "hints": [
+        "1 metre = 100 centimetres."
+      ],
+      "steps": [
+        {
+          "text": "558 cm = 5 m 58 cm"
+        }
+      ],
+      "answer": "m: 5 • cm: 58",
+      "recap": "Now try similar problems for Meters \u0026 Centimeters in Guided Practice."
+    },
+    "g2-ms-l2": {
+      "lessonCode": "g2-ms-l2",
+      "grade": 2,
+      "skillCode": "measure-mass-kg-g2",
+      "title": "Mass in Kilograms",
+      "conceptTitle": "Reading Balance Scales in kg",
+      "source": "mathengine",
+      "seed": 783982,
+      "stem": "Moon crate A has mass 19 kg. Moon crate B is 11 kg heavier than crate A. What is the mass of crate B?",
+      "conceptSummary": "Add the extra mass to crate A.",
+      "hints": [
+        "Add the extra mass to crate A."
+      ],
+      "steps": [
+        {
+          "text": "19 + 11 = 30 kg"
+        }
+      ],
+      "answer": "30 kg",
+      "recap": "Now try similar problems for Mass in Kilograms in Guided Practice."
+    },
+    "g2-ms-l3": {
+      "lessonCode": "g2-ms-l3",
+      "grade": 2,
+      "skillCode": "measure-volume-litres",
+      "title": "Volume in Litres",
+      "conceptTitle": "Reading Litre Scales Accurately",
+      "source": "mathengine",
+      "seed": 783983,
+      "stem": "A rover water tank holds 30 litres of water. After a trip, 18 litres are used. How many litres remain?",
+      "conceptSummary": "Subtract the litres used from the starting volume.",
+      "hints": [
+        "Subtract the litres used from the starting volume."
+      ],
+      "steps": [
+        {
+          "text": "30 − 18 = 12 L"
+        }
+      ],
+      "answer": "12 L",
+      "recap": "Now try similar problems for Volume in Litres in Guided Practice."
+    },
+    "g2-ms-l4": {
+      "lessonCode": "g2-ms-l4",
+      "grade": 2,
+      "skillCode": "geo-3d-shapes-faces",
+      "title": "3D Shapes \u0026 Flat Faces",
+      "conceptTitle": "Counting Flat Faces, Edges \u0026 Corners",
+      "source": "reviewed",
+      "stem": "How many flat circular faces does a cylinder have?",
+      "conceptSummary": "A cylinder has two flat circular faces (top and bottom) and one curved surface wrapping around its side.",
+      "hints": [
+        "Think of a soup can or a battery: count the flat circles on the top and bottom."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1"
+        },
+        {
+          "key": "B",
+          "label": "2"
+        },
+        {
+          "key": "C",
+          "label": "3"
+        },
+        {
+          "key": "D",
+          "label": "6"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Look at the top and bottom of the cylinder: each one is a flat circle (2 flat faces total)."
+        },
+        {
+          "text": "The round side connecting them is curved, not flat, so we do not count it as a flat face."
+        }
+      ],
+      "answer": "B. 2",
+      "recap": "Flat faces stay completely level on a table. A cylinder has 2 flat circular faces."
+    },
+    "g2-tm-l1": {
+      "lessonCode": "g2-tm-l1",
+      "grade": 2,
+      "skillCode": "measure-elapsed-minutes",
+      "title": "Reading a Clock \u0026 Counting Minutes",
+      "conceptTitle": "Turn the Hands, Count the Minutes",
+      "source": "mathengine",
+      "seed": 869882,
+      "stem": "A rocket launch countdown starts at 09:18 and finishes at 09:57. How many minutes did it take?",
+      "conceptSummary": "Count the minutes from the starting time to the ending time.",
+      "hints": [
+        "Count the minutes from the starting time to the ending time."
+      ],
+      "steps": [
+        {
+          "text": "09:57 − 09:18 = 39 minutes"
+        }
+      ],
+      "answer": "39 minutes",
+      "recap": "Now try similar problems for Reading a Clock \u0026 Counting Minutes in Guided Practice."
+    },
+    "g2-tm-l2": {
+      "lessonCode": "g2-tm-l2",
+      "grade": 2,
+      "skillCode": "measure-clock-5min",
+      "title": "Reading Clocks to 5 Minutes",
+      "conceptTitle": "Counting Around the Clock by 5s",
+      "source": "mathengine",
+      "seed": 869883,
+      "stem": "What exact time does this clock show?",
+      "conceptSummary": "Multiply the number pointed by the minute hand by 5.",
+      "hints": [
+        "Multiply the number pointed by the minute hand by 5."
+      ],
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 1,
+          "minute": 55
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "1:05"
+        },
+        {
+          "key": "B",
+          "label": "1:55"
+        },
+        {
+          "key": "C",
+          "label": "1:20"
+        },
+        {
+          "key": "D",
+          "label": "1:35"
+        }
+      ],
+      "steps": [
+        {
+          "text": "1:55"
+        }
+      ],
+      "answer": "B. 1:55",
+      "recap": "Now try similar problems for Reading Clocks to 5 Minutes in Guided Practice."
+    }
+  }
+}

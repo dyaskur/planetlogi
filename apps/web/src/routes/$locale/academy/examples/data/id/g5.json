@@ -1,0 +1,618 @@
+{
+  "version": "1.0.0",
+  "locale": "id",
+  "grade": 5,
+  "examples": {
+    "g5-aa-l1": {
+      "lessonCode": "g5-aa-l1",
+      "grade": 5,
+      "skillCode": "geo-angles-at-point",
+      "title": "Sudut 360° di Satu Titik",
+      "conceptTitle": "Mengurangkan Sudut Diketahui dari 360°",
+      "source": "mathengine",
+      "seed": 876534,
+      "stem": "Tiga sudut bertemu di satu titik. Dua sudutnya 139° dan 84°. Berapa besar sudut ketiga?",
+      "conceptSummary": "Jumlah sudut mengelilingi satu titik adalah 360°.",
+      "hints": [
+        "Jumlah sudut mengelilingi satu titik adalah 360°."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "139°",
+            "84°",
+            "?"
+          ],
+          "kind": "point_360"
+        }
+      },
+      "steps": [
+        {
+          "text": "360° − 139° − 84° = 137°"
+        }
+      ],
+      "answer": "137 °",
+      "recap": "Sekarang coba soal serupa untuk Sudut 360° di Satu Titik di Latihan Terbimbing."
+    },
+    "g5-aa-l2": {
+      "lessonCode": "g5-aa-l2",
+      "grade": 5,
+      "skillCode": "data-average",
+      "title": "Menghitung Rata-rata (Mean)",
+      "conceptTitle": "Jumlah Total Dibagi Banyak Data",
+      "source": "mathengine",
+      "seed": 876535,
+      "stem": "Hitung rata-rata dari 4 skor misi berikut: 15, 25, 17, dan 23.",
+      "conceptSummary": "Jumlahkan keempat skor lalu bagi dengan 4.",
+      "hints": [
+        "Jumlahkan keempat skor lalu bagi dengan 4."
+      ],
+      "steps": [
+        {
+          "text": "(15 + 25 + 17 + 23) ÷ 4 = 80 ÷ 4 = 20"
+        }
+      ],
+      "answer": "20",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Rata-rata (Mean) di Latihan Terbimbing."
+    },
+    "g5-aa-l3": {
+      "lessonCode": "g5-aa-l3",
+      "grade": 5,
+      "skillCode": "geo-quadrilaterals",
+      "title": "Sifat Segi Empat",
+      "conceptTitle": "Membandingkan Sisi, Sejajar \u0026 Sudut Segi Empat",
+      "source": "reviewed",
+      "stem": "Bangun segi empat manakah yang memiliki 4 sisi sama panjang, sisi berhadapan sejajar, dan sudut berhadapan sama besar (tidak harus 90°)?",
+      "conceptSummary": "Bandingkan panjang sisi dan pasangan sisi sejajar untuk membedakan bangun segi empat.",
+      "hints": [
+        "Bayangkan bangun seperti wajik yang keempat sisinya sama panjang."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "Trapesium"
+        },
+        {
+          "key": "B",
+          "label": "Belah ketupat"
+        },
+        {
+          "key": "C",
+          "label": "Segitiga"
+        },
+        {
+          "key": "D",
+          "label": "Segi lima"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Segitiga punya 3 sisi dan segi lima punya 5 sisi, jadi keduanya bukan segi empat."
+        },
+        {
+          "text": "Trapesium hanya punya 1 pasang sisi sejajar. Belah ketupat punya 2 pasang sisi sejajar dan 4 sisi sama panjang."
+        }
+      ],
+      "answer": "B. Belah ketupat",
+      "recap": "Belah ketupat: 4 sisi sama panjang, sisi berhadapan sejajar, sudut berhadapan sama besar."
+    },
+    "g5-aa-l4": {
+      "lessonCode": "g5-aa-l4",
+      "grade": 5,
+      "skillCode": "geo-triangle-area",
+      "title": "Luas Segitiga",
+      "conceptTitle": "Setengah × Alas × Tinggi Tegak Lurus",
+      "source": "mathengine",
+      "seed": 876537,
+      "stem": "Layar surya berbentuk segitiga memiliki alas 12 cm dan tinggi 9 cm. Berapa luasnya dalam cm²?",
+      "conceptSummary": "Luas = ½ × alas × tinggi.",
+      "hints": [
+        "Luas = ½ × alas × tinggi."
+      ],
+      "steps": [
+        {
+          "text": "½ × 12 × 9 = 54 cm²"
+        }
+      ],
+      "answer": "54 cm²",
+      "recap": "Sekarang coba soal serupa untuk Luas Segitiga di Latihan Terbimbing."
+    },
+    "g5-aa-l5": {
+      "lessonCode": "g5-aa-l5",
+      "grade": 5,
+      "skillCode": "geo-vert-opp-angles",
+      "title": "Sudut Bertolak Belakang",
+      "conceptTitle": "Sudut yang Bertolak Belakang Sama Besar",
+      "source": "mathengine",
+      "seed": 876538,
+      "stem": "Dua garis lurus saling berpotongan. Jika salah satu sudutnya 124°, berapa besar sudut yang bertolak belakang dengannya?",
+      "conceptSummary": "Sudut yang saling bertolak belakang selalu sama besar.",
+      "hints": [
+        "Sudut yang saling bertolak belakang selalu sama besar."
+      ],
+      "steps": [
+        {
+          "text": "124°"
+        }
+      ],
+      "answer": "124 °",
+      "recap": "Sekarang coba soal serupa untuk Sudut Bertolak Belakang di Latihan Terbimbing."
+    },
+    "g5-aa-l6": {
+      "lessonCode": "g5-aa-l6",
+      "grade": 5,
+      "skillCode": "data-average-missing",
+      "title": "Mencari Nilai dari Rata-rata",
+      "conceptTitle": "Total = Rata-rata × Banyak Data lalu Kurangkan",
+      "source": "mathengine",
+      "seed": 876539,
+      "stem": "Rata-rata 4 bilangan adalah 18. Tiga bilangan pertama adalah 15, 20, dan 17. Tentukan bilangan keempat.",
+      "conceptSummary": "Jumlah total = Rata-rata × 4.",
+      "hints": [
+        "Jumlah total = Rata-rata × 4."
+      ],
+      "steps": [
+        {
+          "text": "(18 × 4) − (15 + 20 + 17) = 72 − 52 = 20"
+        }
+      ],
+      "answer": "20",
+      "recap": "Sekarang coba soal serupa untuk Mencari Nilai dari Rata-rata di Latihan Terbimbing."
+    },
+    "g5-fo-l1": {
+      "lessonCode": "g5-fo-l1",
+      "grade": 5,
+      "skillCode": "frac-mul-fractions",
+      "title": "Mengalikan Dua Pecahan",
+      "conceptTitle": "Kalikan Lurus lalu Sederhanakan",
+      "source": "mathengine",
+      "seed": 811213,
+      "stem": "Kalikan: (1/6) × (3/5) = ?",
+      "conceptSummary": "Kalikan pembilang dengan pembilang dan penyebut dengan penyebut.",
+      "hints": [
+        "Kalikan pembilang dengan pembilang dan penyebut dengan penyebut."
+      ],
+      "steps": [
+        {
+          "text": "3/30 = 1/10"
+        }
+      ],
+      "answer": "Pembilang: 1 • Penyebut: 10",
+      "recap": "Sekarang coba soal serupa untuk Mengalikan Dua Pecahan di Latihan Terbimbing."
+    },
+    "g5-fo-l2": {
+      "lessonCode": "g5-fo-l2",
+      "grade": 5,
+      "skillCode": "dec-div-pow10",
+      "title": "Membagi Bilangan Bulat dengan 10 atau 100",
+      "conceptTitle": "Geser Tanda Desimal ke Kiri untuk Hasil Desimal",
+      "source": "mathengine",
+      "seed": 811214,
+      "stem": "Hitung 93 ÷ 100 = ?",
+      "conceptSummary": "Geser tanda desimal ke kiri sesuai banyak nol.",
+      "hints": [
+        "Geser tanda desimal ke kiri sesuai banyak nol."
+      ],
+      "steps": [
+        {
+          "text": "93 ÷ 100 = 0.93"
+        }
+      ],
+      "answer": "0.93",
+      "recap": "Sekarang coba soal serupa untuk Membagi Bilangan Bulat dengan 10 atau 100 di Latihan Terbimbing."
+    },
+    "g5-fo-l3": {
+      "lessonCode": "g5-fo-l3",
+      "grade": 5,
+      "skillCode": "dec-mul-pow10",
+      "title": "Perkalian Desimal dengan 10/100/1000",
+      "conceptTitle": "Menggeser Tanda Desimal ke Kanan",
+      "source": "mathengine",
+      "seed": 811215,
+      "stem": "Hitung 2,84 × 100 = ?",
+      "conceptSummary": "Geser tanda desimal ke kanan sesuai banyak nol.",
+      "hints": [
+        "Geser tanda desimal ke kanan sesuai banyak nol."
+      ],
+      "steps": [
+        {
+          "text": "2,84 × 100 = 284"
+        }
+      ],
+      "answer": "284",
+      "recap": "Sekarang coba soal serupa untuk Perkalian Desimal dengan 10/100/1000 di Latihan Terbimbing."
+    },
+    "g5-fo-l4": {
+      "lessonCode": "g5-fo-l4",
+      "grade": 5,
+      "skillCode": "frac-add-unlike",
+      "title": "Penjumlahan Pecahan Beda Penyebut",
+      "conceptTitle": "Mencari Penyebut Persekutuan Terkecil",
+      "source": "mathengine",
+      "seed": 811410,
+      "stem": "Tuliskan hasil 1/3 + 1/4 dalam bentuk pecahan.",
+      "conceptSummary": "Samakan penyebut menjadi 12.",
+      "hints": [
+        "Samakan penyebut menjadi 12."
+      ],
+      "steps": [
+        {
+          "text": "4/12 + 3/12 = 7/12"
+        }
+      ],
+      "answer": "Pembilang: 7 • Penyebut: 12",
+      "recap": "Sekarang coba soal serupa untuk Penjumlahan Pecahan Beda Penyebut di Latihan Terbimbing."
+    },
+    "g5-fo-l5": {
+      "lessonCode": "g5-fo-l5",
+      "grade": 5,
+      "skillCode": "frac-mul-whole",
+      "title": "Perkalian Pecahan dengan Bilangan Bulat",
+      "conceptTitle": "Sederhanakan Dulu lalu Kalikan Pembilang",
+      "source": "mathengine",
+      "seed": 811217,
+      "stem": "Hitung 4/6 × 36 = ?",
+      "conceptSummary": "Bagi 36 dengan 6 dulu, lalu kalikan 4.",
+      "hints": [
+        "Bagi 36 dengan 6 dulu, lalu kalikan 4."
+      ],
+      "steps": [
+        {
+          "text": "4 × (36 ÷ 6) = 4 × 6 = 24"
+        }
+      ],
+      "answer": "24",
+      "recap": "Sekarang coba soal serupa untuk Perkalian Pecahan dengan Bilangan Bulat di Latihan Terbimbing."
+    },
+    "g5-fo-l6": {
+      "lessonCode": "g5-fo-l6",
+      "grade": 5,
+      "skillCode": "frac-sub-unlike",
+      "title": "Pengurangan Pecahan Beda Penyebut",
+      "conceptTitle": "Samakan Kedua Penyebut Sebelum Mengurangi",
+      "source": "mathengine",
+      "seed": 811218,
+      "stem": "Kurangkan: 4/5 − 1/2 = ?",
+      "conceptSummary": "Samakan penyebut dengan KPK sebelum mengurangkan.",
+      "hints": [
+        "Samakan penyebut dengan KPK sebelum mengurangkan."
+      ],
+      "steps": [
+        {
+          "text": "8/10 − 5/10 = 3/10"
+        }
+      ],
+      "answer": "Pembilang: 3 • Penyebut: 10",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan Pecahan Beda Penyebut di Latihan Terbimbing."
+    },
+    "g5-pct-l1": {
+      "lessonCode": "g5-pct-l1",
+      "grade": 5,
+      "skillCode": "pct-discount",
+      "title": "Menghitung Diskon Pekan Galaksi",
+      "conceptTitle": "Menghitung Bagian dari 100%",
+      "source": "mathengine",
+      "seed": 779147,
+      "stem": "Sebuah teleskop antariksa berharga 140 koin. Saat Pekan Galaksi ada diskon 10%. Berapa harga setelah diskon?",
+      "conceptSummary": "Hitung besar diskon terlebih dahulu, lalu kurangkan dari harga awal.",
+      "hints": [
+        "Hitung besar diskon terlebih dahulu, lalu kurangkan dari harga awal."
+      ],
+      "steps": [
+        {
+          "text": "10% × 140 = 14"
+        },
+        {
+          "text": "140 − 14 = 126"
+        }
+      ],
+      "answer": "126",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Diskon Pekan Galaksi di Latihan Terbimbing."
+    },
+    "g5-pct-l2": {
+      "lessonCode": "g5-pct-l2",
+      "grade": 5,
+      "skillCode": "pct-from-fraction",
+      "title": "Ubah Pecahan ke Persentase",
+      "conceptTitle": "Ubah Penyebut ke 100 atau Kalikan 100%",
+      "source": "mathengine",
+      "seed": 779148,
+      "stem": "Ubah pecahan 22/25 menjadi bentuk persen.",
+      "conceptSummary": "Kalikan pecahan dengan 100%.",
+      "hints": [
+        "Kalikan pecahan dengan 100%."
+      ],
+      "steps": [
+        {
+          "text": "(22/25) × 100% = 88%"
+        }
+      ],
+      "answer": "88 %",
+      "recap": "Sekarang coba soal serupa untuk Ubah Pecahan ke Persentase di Latihan Terbimbing."
+    },
+    "g5-pct-l3": {
+      "lessonCode": "g5-pct-l3",
+      "grade": 5,
+      "skillCode": "pct-of-quantity",
+      "title": "Persentase dari Suatu Nilai",
+      "conceptTitle": "Cari 1% atau 10% Dulu agar Mudah",
+      "source": "mathengine",
+      "seed": 779149,
+      "stem": "Hitung 40% dari 240.",
+      "conceptSummary": "Hitung (40/100) × 240.",
+      "hints": [
+        "Hitung (40/100) × 240."
+      ],
+      "steps": [
+        {
+          "text": "(40 × 240) ÷ 100 = 96"
+        }
+      ],
+      "answer": "96",
+      "recap": "Sekarang coba soal serupa untuk Persentase dari Suatu Nilai di Latihan Terbimbing."
+    },
+    "g5-pct-l4": {
+      "lessonCode": "g5-pct-l4",
+      "grade": 5,
+      "skillCode": "pct-tax-total",
+      "title": "Harga Termasuk Pajak",
+      "conceptTitle": "Menambahkan Persen Pajak ke Harga Awal",
+      "source": "mathengine",
+      "seed": 779441,
+      "stem": "Drone bintang berharga 450 Koin Astro sebelum pajak 10%. Berapa harga total termasuk pajak?",
+      "conceptSummary": "Cari pajak 10% lalu tambahkan ke harga awal.",
+      "hints": [
+        "Cari pajak 10% lalu tambahkan ke harga awal."
+      ],
+      "steps": [
+        {
+          "text": "Pajak = 45 → Total = 450 + 45 = 495"
+        }
+      ],
+      "answer": "495 koin",
+      "recap": "Sekarang coba soal serupa untuk Harga Termasuk Pajak di Latihan Terbimbing."
+    },
+    "g5-rh-l1": {
+      "lessonCode": "g5-rh-l1",
+      "grade": 5,
+      "skillCode": "rate-unit-cost",
+      "title": "Menghitung Laju Satuan",
+      "conceptTitle": "Bagi Total Harga dengan Jumlah untuk 1 Unit",
+      "source": "mathengine",
+      "seed": 784928,
+      "stem": "4 baterai surya berharga 112 Koin Astro. Dengan harga satuan sama, berapa harga 6 baterai surya?",
+      "conceptSummary": "Cari harga 1 baterai dulu: 112 ÷ 4.",
+      "hints": [
+        "Cari harga 1 baterai dulu: 112 ÷ 4."
+      ],
+      "steps": [
+        {
+          "text": "1 baterai = 28 → 6 baterai = 168"
+        }
+      ],
+      "answer": "168 koin",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Laju Satuan di Latihan Terbimbing."
+    },
+    "g5-rh-l2": {
+      "lessonCode": "g5-rh-l2",
+      "grade": 5,
+      "skillCode": "rate-volume-time",
+      "title": "Debit Pengisian Tangki",
+      "conceptTitle": "Volume ÷ Waktu Menghasilkan Debit",
+      "source": "mathengine",
+      "seed": 784929,
+      "stem": "Air mengalir ke tangki habitat dengan debit 23 liter per menit. Berapa liter air yang masuk dalam 11 menit?",
+      "conceptSummary": "Kalikan debit dengan waktu.",
+      "hints": [
+        "Kalikan debit dengan waktu."
+      ],
+      "steps": [
+        {
+          "text": "23 × 11 = 253 liters"
+        }
+      ],
+      "answer": "253 liter",
+      "recap": "Sekarang coba soal serupa untuk Debit Pengisian Tangki di Latihan Terbimbing."
+    },
+    "g5-rh-l3": {
+      "lessonCode": "g5-rh-l3",
+      "grade": 5,
+      "skillCode": "hots-act-it-out-g5",
+      "title": "Perpindahan Berurutan (Peragakan)",
+      "conceptTitle": "Mencatat Isi Setiap Wadah di Tiap Langkah",
+      "source": "mathengine",
+      "seed": 784930,
+      "stem": "Kapsul A berisi 43 permata dan Kapsul B berisi 24 permata. Pertama, 6 permata dipindah dari A ke B. Lalu, 3 permata dipindah dari B ke A. Berapa permata di Kapsul A sekarang?",
+      "conceptSummary": "Catat isi Kapsul A pada setiap perpindahan.",
+      "hints": [
+        "Catat isi Kapsul A pada setiap perpindahan."
+      ],
+      "steps": [
+        {
+          "text": "43 − 6 + 3 = 40"
+        }
+      ],
+      "answer": "40 permata",
+      "recap": "Sekarang coba soal serupa untuk Perpindahan Berurutan (Peragakan) di Latihan Terbimbing."
+    },
+    "g5-rh-l4": {
+      "lessonCode": "g5-rh-l4",
+      "grade": 5,
+      "skillCode": "hots-simplify-handshakes-g5",
+      "title": "Banyak Jabat Tangan (Sederhanakan)",
+      "conceptTitle": "Coba Kelompok Kecil untuk Menemukan Pola",
+      "source": "mathengine",
+      "seed": 784931,
+      "stem": "Dalam pertemuan antariksa, 5 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+      "conceptSummary": "Gunakan pola n × (n − 1) ÷ 2.",
+      "hints": [
+        "Gunakan pola n × (n − 1) ÷ 2."
+      ],
+      "steps": [
+        {
+          "text": "5 × 4 ÷ 2 = 10"
+        }
+      ],
+      "answer": "10 jabat tangan",
+      "recap": "Sekarang coba soal serupa untuk Banyak Jabat Tangan (Sederhanakan) di Latihan Terbimbing."
+    },
+    "g5-rv-l1": {
+      "lessonCode": "g5-rv-l1",
+      "grade": 5,
+      "skillCode": "ratio-two-quantities",
+      "title": "Menyelesaikan Soal Rasio dengan Unit",
+      "conceptTitle": "Metode Unit untuk Rasio Dua Kuantitas",
+      "source": "mathengine",
+      "seed": 802002,
+      "stem": "Perbandingan permata merah dan permata biru adalah 3 : 4. Jumlah seluruh permata adalah 28. Berapa banyak permata biru?",
+      "conceptSummary": "Cari nilai 1 unit dengan membagi total dengan jumlah bagian rasio.",
+      "hints": [
+        "Cari nilai 1 unit dengan membagi total dengan jumlah bagian rasio."
+      ],
+      "steps": [
+        {
+          "text": "3 + 4 = 7 units → 1 unit = 28 ÷ 7 = 4"
+        },
+        {
+          "text": "4 × 4 = 16"
+        }
+      ],
+      "answer": "16 permata",
+      "recap": "Sekarang coba soal serupa untuk Menyelesaikan Soal Rasio dengan Unit di Latihan Terbimbing."
+    },
+    "g5-rv-l2": {
+      "lessonCode": "g5-rv-l2",
+      "grade": 5,
+      "skillCode": "ratio-equivalent-missing",
+      "title": "Rasio Senilai",
+      "conceptTitle": "Kalikan atau Bagi Kedua Sisi dengan Angka Sama",
+      "source": "mathengine",
+      "seed": 802003,
+      "stem": "Jika 5 : 6 = 35 : ?, tentukan bilangan yang hilang.",
+      "conceptSummary": "Kedua suku dikalikan 7.",
+      "hints": [
+        "Kedua suku dikalikan 7."
+      ],
+      "steps": [
+        {
+          "text": "6 × 7 = 42"
+        }
+      ],
+      "answer": "42",
+      "recap": "Sekarang coba soal serupa untuk Rasio Senilai di Latihan Terbimbing."
+    },
+    "g5-rv-l3": {
+      "lessonCode": "g5-rv-l3",
+      "grade": 5,
+      "skillCode": "ratio-three-quantities",
+      "title": "Rasio Tiga Kuantitas",
+      "conceptTitle": "Jumlahkan Seluruh Unit Rasio Lebih Dulu",
+      "source": "mathengine",
+      "seed": 802004,
+      "stem": "80 bintang dibagi ke tiga tim dengan rasio 2 : 3 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
+      "conceptSummary": "Total unit = 2 + 3 + 5 = 10 unit.",
+      "hints": [
+        "Total unit = 2 + 3 + 5 = 10 unit."
+      ],
+      "steps": [
+        {
+          "text": "1 unit = 80 ÷ 10 = 8 → 5 unit = 40"
+        }
+      ],
+      "answer": "40 bintang",
+      "recap": "Sekarang coba soal serupa untuk Rasio Tiga Kuantitas di Latihan Terbimbing."
+    },
+    "g5-rv-l4": {
+      "lessonCode": "g5-rv-l4",
+      "grade": 5,
+      "skillCode": "geo-cube-volume",
+      "title": "Volume Kubus",
+      "conceptTitle": "Rusuk × Rusuk × Rusuk",
+      "source": "mathengine",
+      "seed": 802005,
+      "stem": "Hitung volume kubus dengan panjang rusuk 8 cm.",
+      "conceptSummary": "Volume kubus = rusuk × rusuk × rusuk.",
+      "hints": [
+        "Volume kubus = rusuk × rusuk × rusuk."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "label": "8 cm",
+          "shape": "cube"
+        }
+      },
+      "steps": [
+        {
+          "text": "8 × 8 × 8 = 512 cm³"
+        }
+      ],
+      "answer": "512 cm³",
+      "recap": "Sekarang coba soal serupa untuk Volume Kubus di Latihan Terbimbing."
+    },
+    "g5-rv-l5": {
+      "lessonCode": "g5-rv-l5",
+      "grade": 5,
+      "skillCode": "geo-volume-cuboid",
+      "title": "Volume Balok",
+      "conceptTitle": "Panjang × Lebar × Tinggi",
+      "source": "mathengine",
+      "seed": 802006,
+      "stem": "Sebuah peti kargo berbentuk balok dengan panjang 10 cm, lebar 7 cm, dan tinggi 5 cm. Hitung volumenya.",
+      "conceptSummary": "Volume = panjang × lebar × tinggi.",
+      "hints": [
+        "Volume = panjang × lebar × tinggi."
+      ],
+      "steps": [
+        {
+          "text": "10 × 7 × 5 = 350 cm³"
+        }
+      ],
+      "answer": "350 cm³",
+      "recap": "Sekarang coba soal serupa untuk Volume Balok di Latihan Terbimbing."
+    },
+    "g5-wo-l1": {
+      "lessonCode": "g5-wo-l1",
+      "grade": 5,
+      "skillCode": "num-order-ops-brackets",
+      "title": "Urutan Operasi dengan Kurung",
+      "conceptTitle": "Langkah Evaluasi Tanda Kurung",
+      "source": "mathengine",
+      "seed": 811070,
+      "stem": "Hitung: (13 + 10) × 5 − 4 = ?",
+      "conceptSummary": "Kerjakan tanda kurung dulu, lalu perkalian, lalu pengurangan.",
+      "hints": [
+        "Kerjakan tanda kurung dulu, lalu perkalian, lalu pengurangan."
+      ],
+      "steps": [
+        {
+          "text": "23 × 5 − 4 = 115 − 4 = 111"
+        }
+      ],
+      "answer": "111",
+      "recap": "Sekarang coba soal serupa untuk Urutan Operasi dengan Kurung di Latihan Terbimbing."
+    },
+    "g5-wo-l2": {
+      "lessonCode": "g5-wo-l2",
+      "grade": 5,
+      "skillCode": "num-millions-pv",
+      "title": "Bilangan sampai 10 Juta",
+      "conceptTitle": "Membaca Kelompok Jutaan, Ribuan dan Satuan",
+      "source": "mathengine",
+      "seed": 811071,
+      "stem": "Berapa nilai angka 7 pada bilangan 7391888?",
+      "conceptSummary": "Nilai tempat jutaan diikuti 6 angka di belakangnya.",
+      "hints": [
+        "Nilai tempat jutaan diikuti 6 angka di belakangnya."
+      ],
+      "steps": [
+        {
+          "text": "7 × 1000000 = 7000000"
+        }
+      ],
+      "answer": "7000000",
+      "recap": "Sekarang coba soal serupa untuk Bilangan sampai 10 Juta di Latihan Terbimbing."
+    }
+  }
+}

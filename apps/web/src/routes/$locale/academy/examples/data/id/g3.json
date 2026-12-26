@@ -1,0 +1,734 @@
+{
+  "version": "1.0.0",
+  "locale": "id",
+  "grade": 3,
+  "examples": {
+    "g3-ag-l1": {
+      "lessonCode": "g3-ag-l1",
+      "grade": 3,
+      "skillCode": "geo-angle-types",
+      "title": "Sudut Lancip, Siku-siku \u0026 Tumpul",
+      "conceptTitle": "Membandingkan Sudut terhadap 90°",
+      "source": "mathengine",
+      "seed": 847918,
+      "stem": "Termasuk jenis sudut apakah sudut sebesar 141°?",
+      "conceptSummary": "Kurang dari 90° lancip; 90° siku-siku; antara 90° dan 180° tumpul.",
+      "hints": [
+        "Kurang dari 90° lancip; 90° siku-siku; antara 90° dan 180° tumpul."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "141°"
+          ],
+          "kind": "classify"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Sudut lancip"
+        },
+        {
+          "key": "B",
+          "label": "Sudut siku-siku"
+        },
+        {
+          "key": "C",
+          "label": "Sudut tumpul"
+        },
+        {
+          "key": "D",
+          "label": "Sudut lurus"
+        }
+      ],
+      "steps": [
+        {
+          "text": "141°"
+        }
+      ],
+      "answer": "C. Sudut tumpul",
+      "recap": "Sekarang coba soal serupa untuk Sudut Lancip, Siku-siku \u0026 Tumpul di Latihan Terbimbing."
+    },
+    "g3-ag-l2": {
+      "lessonCode": "g3-ag-l2",
+      "grade": 3,
+      "skillCode": "data-bar-chart-read",
+      "title": "Membaca Diagram Batang",
+      "conceptTitle": "Membaca Tinggi Batang Sesuai Skala",
+      "source": "mathengine",
+      "seed": 847919,
+      "stem": "Berapa jumlah buku seluruhnya pada diagram batang berikut?",
+      "conceptSummary": "Baca nilai setiap batang lalu jumlahkan.",
+      "hints": [
+        "Baca nilai setiap batang lalu jumlahkan."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "Merah",
+              "value": 25
+            },
+            {
+              "label": "Biru",
+              "value": 25
+            },
+            {
+              "label": "Emas",
+              "value": 15
+            }
+          ],
+          "yLabel": "Buku"
+        }
+      },
+      "steps": [
+        {
+          "text": "25 + 25 + 15 = 65"
+        }
+      ],
+      "answer": "65 buku",
+      "recap": "Sekarang coba soal serupa untuk Membaca Diagram Batang di Latihan Terbimbing."
+    },
+    "g3-ag-l3": {
+      "lessonCode": "g3-ag-l3",
+      "grade": 3,
+      "skillCode": "geo-parallel-perp",
+      "title": "Garis Sejajar \u0026 Tegak Lurus",
+      "conceptTitle": "Tak Pernah Bertemu vs Berpotongan Siku-Siku",
+      "source": "reviewed",
+      "stem": "Tepi atas dan tepi samping sebuah buku persegi panjang bertemu membentuk sudut kotak 90°. Disebut garis apakah kedua tepi tersebut?",
+      "conceptSummary": "Garis yang berpotongan membentuk sudut siku-siku (90°) disebut garis tegak lurus.",
+      "hints": [
+        "Lihat tanda kotak kecil di sudutnya: itu menandakan sudut siku-siku 90°."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "90°"
+          ],
+          "kind": "classify"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Garis sejajar"
+        },
+        {
+          "key": "B",
+          "label": "Garis tegak lurus"
+        },
+        {
+          "key": "C",
+          "label": "Garis lengkung"
+        },
+        {
+          "key": "D",
+          "label": "Garis melengkung miring"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Kedua tepi bertemu di satu sudut, jadi BUKAN garis sejajar (garis sejajar tidak pernah bertemu)."
+        },
+        {
+          "text": "Karena besar sudut pertemuannya tepat 90° (sudut siku-siku), kedua tepi itu adalah garis tegak lurus."
+        }
+      ],
+      "answer": "B. Garis tegak lurus",
+      "recap": "Sejajar = tidak pernah bertemu. Tegak lurus = bertemu di sudut 90°."
+    },
+    "g3-ap-l1": {
+      "lessonCode": "g3-ap-l1",
+      "grade": 3,
+      "skillCode": "geo-area-perimeter-rect",
+      "title": "Luas vs Keliling Panel Surya",
+      "conceptTitle": "Panjang × Lebar vs Mengelilingi Sisi",
+      "source": "mathengine",
+      "seed": 816037,
+      "stem": "Sebuah panel surya berbentuk persegi panjang berukuran 8 cm × 4 cm. Hitung luas dan kelilingnya.",
+      "conceptSummary": "Luas = panjang × lebar; Keliling = 2 × (panjang + lebar).",
+      "hints": [
+        "Luas = panjang × lebar; Keliling = 2 × (panjang + lebar)."
+      ],
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 8,
+          "unit": "cm",
+          "width": 4
+        }
+      },
+      "steps": [
+        {
+          "text": "Area = 8 × 4 = 32 cm²",
+          "diagram": {
+            "type": "rectangle_grid",
+            "params": {
+              "length": 8,
+              "unit": "cm",
+              "width": 4
+            }
+          }
+        },
+        {
+          "text": "Perimeter = 2 × (8 + 4) = 24 cm"
+        }
+      ],
+      "answer": "Luas: 32 cm² • Keliling: 24 cm",
+      "recap": "Sekarang coba soal serupa untuk Luas vs Keliling Panel Surya di Latihan Terbimbing."
+    },
+    "g3-ap-l2": {
+      "lessonCode": "g3-ap-l2",
+      "grade": 3,
+      "skillCode": "geo-area-square",
+      "title": "Luas Persegi",
+      "conceptTitle": "Sisi × Sisi Sama dengan Luas",
+      "source": "mathengine",
+      "seed": 816135,
+      "stem": "Hitung luas ubin persegi dengan panjang sisi 11 cm.",
+      "conceptSummary": "Luas persegi = sisi × sisi.",
+      "hints": [
+        "Luas persegi = sisi × sisi."
+      ],
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 11,
+          "unit": "cm",
+          "width": 11
+        }
+      },
+      "steps": [
+        {
+          "text": "11 × 11 = 121 cm²"
+        }
+      ],
+      "answer": "121 cm²",
+      "recap": "Sekarang coba soal serupa untuk Luas Persegi di Latihan Terbimbing."
+    },
+    "g3-ap-l3": {
+      "lessonCode": "g3-ap-l3",
+      "grade": 3,
+      "skillCode": "geo-perimeter-from-area",
+      "title": "Keliling dari Luas \u0026 Panjang",
+      "conceptTitle": "Cari Lebar Dulu lalu Hitung Keliling",
+      "source": "mathengine",
+      "seed": 816039,
+      "stem": "Dek surya persegi panjang memiliki luas 48 m² dan panjang 12 m. Berapa kelilingnya?",
+      "conceptSummary": "Cari lebar = Luas ÷ Panjang terlebih dahulu.",
+      "hints": [
+        "Cari lebar = Luas ÷ Panjang terlebih dahulu."
+      ],
+      "steps": [
+        {
+          "text": "w = 48 ÷ 12 = 4 m → P = 2 × (12 + 4) = 32 m"
+        }
+      ],
+      "answer": "32 m",
+      "recap": "Sekarang coba soal serupa untuk Keliling dari Luas \u0026 Panjang di Latihan Terbimbing."
+    },
+    "g3-ap-l4": {
+      "lessonCode": "g3-ap-l4",
+      "grade": 3,
+      "skillCode": "hots-fence-posts-g3",
+      "title": "Tiang \u0026 Jarak (Gambar Diagram)",
+      "conceptTitle": "Menghitung Jarak = Banyak Tiang − 1",
+      "source": "mathengine",
+      "seed": 816137,
+      "stem": "7 suar antariksa dipasang berjajar lurus dengan jarak 7 m antar suar. Berapa jarak dari suar pertama ke suar terakhir?",
+      "conceptSummary": "Banyak jarak selalu 1 lebih sedikit dari banyak suar.",
+      "hints": [
+        "Banyak jarak selalu 1 lebih sedikit dari banyak suar."
+      ],
+      "steps": [
+        {
+          "text": "(7 − 1) × 7 = 6 × 7 = 42 m"
+        }
+      ],
+      "answer": "42 m",
+      "recap": "Sekarang coba soal serupa untuk Tiang \u0026 Jarak (Gambar Diagram) di Latihan Terbimbing."
+    },
+    "g3-fr-l1": {
+      "lessonCode": "g3-fr-l1",
+      "grade": 3,
+      "skillCode": "frac-simplify",
+      "title": "Menyederhanakan Pecahan",
+      "conceptTitle": "Membagi Pembilang dan Penyebut Sama Besar",
+      "source": "mathengine",
+      "seed": 793224,
+      "stem": "Tuliskan 8/16 dalam bentuk paling sederhana.",
+      "conceptSummary": "Bagi pembilang dan penyebut dengan 8.",
+      "hints": [
+        "Bagi pembilang dan penyebut dengan 8."
+      ],
+      "steps": [
+        {
+          "text": "8/16 ÷ 8/8 = 1/2"
+        }
+      ],
+      "answer": "Pembilang: 1 • Penyebut: 2",
+      "recap": "Sekarang coba soal serupa untuk Menyederhanakan Pecahan di Latihan Terbimbing."
+    },
+    "g3-fr-l2": {
+      "lessonCode": "g3-fr-l2",
+      "grade": 3,
+      "skillCode": "frac-sub-related",
+      "title": "Mengurangkan Pecahan Terkait",
+      "conceptTitle": "Menyamakan Penyebut Pecahan",
+      "source": "mathengine",
+      "seed": 793225,
+      "stem": "Kurangkan: 1/2 − 1/4 = ?",
+      "conceptSummary": "Samakan penyebut menjadi 4 terlebih dahulu.",
+      "hints": [
+        "Samakan penyebut menjadi 4 terlebih dahulu."
+      ],
+      "steps": [
+        {
+          "text": "2/4 − 1/4 = 1/4"
+        }
+      ],
+      "answer": "Pembilang: 1 • Penyebut: 4",
+      "recap": "Sekarang coba soal serupa untuk Mengurangkan Pecahan Terkait di Latihan Terbimbing."
+    },
+    "g3-fr-l3": {
+      "lessonCode": "g3-fr-l3",
+      "grade": 3,
+      "skillCode": "frac-add-like",
+      "title": "Menjumlahkan \u0026 Menyederhanakan Pecahan Berpenyebut Sama",
+      "conceptTitle": "Jumlahkan Pembilang, Tetapkan Penyebut \u0026 Sederhanakan",
+      "source": "mathengine",
+      "seed": 793226,
+      "stem": "Jumlahkan pecahan berikut: 1/7 + 5/7 (tulis seperti 3/4).",
+      "conceptSummary": "Jumlahkan pembilang dan pertahankan penyebut yang sama.",
+      "hints": [
+        "Jumlahkan pembilang dan pertahankan penyebut yang sama."
+      ],
+      "steps": [
+        {
+          "text": "1/7 + 5/7 = 6/7 = 6/7"
+        }
+      ],
+      "answer": "6/7",
+      "recap": "Sekarang coba soal serupa untuk Menjumlahkan \u0026 Menyederhanakan Pecahan Berpenyebut Sama di Latihan Terbimbing."
+    },
+    "g3-fr-l4": {
+      "lessonCode": "g3-fr-l4",
+      "grade": 3,
+      "skillCode": "frac-compare-unlike",
+      "title": "Membandingkan Pecahan Berbeda",
+      "conceptTitle": "Bandingkan lewat Pembilang Sama atau Penyebut Sama",
+      "source": "mathengine",
+      "seed": 793227,
+      "stem": "Pecahan manakah yang nilainya paling besar?",
+      "conceptSummary": "Bandingkan setiap pecahan dengan 1/2.",
+      "hints": [
+        "Bandingkan setiap pecahan dengan 1/2."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1/5"
+        },
+        {
+          "key": "B",
+          "label": "1/4"
+        },
+        {
+          "key": "C",
+          "label": "1/3"
+        },
+        {
+          "key": "D",
+          "label": "3/4"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Hanya 3/4 yang lebih besar dari 1/2."
+        }
+      ],
+      "answer": "D. 3/4",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Pecahan Berbeda di Latihan Terbimbing."
+    },
+    "g3-md-l1": {
+      "lessonCode": "g3-md-l1",
+      "grade": 3,
+      "skillCode": "num-div-remainder",
+      "title": "Mengemas Kristal Bintang dengan Sisa",
+      "conceptTitle": "Penjelasan Hasil Bagi dan Sisa",
+      "source": "mathengine",
+      "seed": 840797,
+      "stem": "51 kristal bintang dikemas sama banyak ke dalam kotak berisi 4. Tentukan jumlah kotak penuh dan sisa kristalnya.",
+      "conceptSummary": "Bagi bilangan lalu catat sisanya.",
+      "hints": [
+        "Bagi bilangan lalu catat sisanya."
+      ],
+      "steps": [
+        {
+          "text": "51 ÷ 4 = 12 R 3 (4 × 12 + 3 = 51)"
+        }
+      ],
+      "answer": "Kotak penuh: 12 • Sisa: 3",
+      "recap": "Sekarang coba soal serupa untuk Mengemas Kristal Bintang dengan Sisa di Latihan Terbimbing."
+    },
+    "g3-md-l2": {
+      "lessonCode": "g3-md-l2",
+      "grade": 3,
+      "skillCode": "num-div-3x1",
+      "title": "Pembagian 3 Angka dengan 1 Angka",
+      "conceptTitle": "Pembagian Bersusun Langkah demi Langkah",
+      "source": "mathengine",
+      "seed": 840798,
+      "stem": "Hitung 392 ÷ 7 = ?",
+      "conceptSummary": "Bagi dari nilai tempat paling kiri secara bertahap.",
+      "hints": [
+        "Bagi dari nilai tempat paling kiri secara bertahap."
+      ],
+      "steps": [
+        {
+          "text": "392 ÷ 7 = 56"
+        }
+      ],
+      "answer": "56",
+      "recap": "Sekarang coba soal serupa untuk Pembagian 3 Angka dengan 1 Angka di Latihan Terbimbing."
+    },
+    "g3-md-l3": {
+      "lessonCode": "g3-md-l3",
+      "grade": 3,
+      "skillCode": "num-identify-multiples",
+      "title": "Mengenal Kelipatan",
+      "conceptTitle": "Mengenali Kelipatan Suatu Bilangan",
+      "source": "mathengine",
+      "seed": 840896,
+      "stem": "Bilangan manakah yang merupakan kelipatan 9?",
+      "conceptSummary": "Bagi setiap pilihan dengan 9.",
+      "hints": [
+        "Bagi setiap pilihan dengan 9."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "44"
+        },
+        {
+          "key": "B",
+          "label": "47"
+        },
+        {
+          "key": "C",
+          "label": "45"
+        },
+        {
+          "key": "D",
+          "label": "46"
+        }
+      ],
+      "steps": [
+        {
+          "text": "45 ÷ 9 = 5 (no remainder)"
+        }
+      ],
+      "answer": "C. 45",
+      "recap": "Sekarang coba soal serupa untuk Mengenal Kelipatan di Latihan Terbimbing."
+    },
+    "g3-md-l4": {
+      "lessonCode": "g3-md-l4",
+      "grade": 3,
+      "skillCode": "num-mul-3x1",
+      "title": "Perkalian 3 Angka dengan 1 Angka",
+      "conceptTitle": "Kalikan Satuan, Puluhan, lalu Ratusan",
+      "source": "mathengine",
+      "seed": 840800,
+      "stem": "Hitung 211 × 5 = ?",
+      "conceptSummary": "Kalikan satuan, puluhan, lalu ratusan dengan menyimpan.",
+      "hints": [
+        "Kalikan satuan, puluhan, lalu ratusan dengan menyimpan."
+      ],
+      "steps": [
+        {
+          "text": "211 × 5 = 1055"
+        }
+      ],
+      "answer": "1055",
+      "recap": "Sekarang coba soal serupa untuk Perkalian 3 Angka dengan 1 Angka di Latihan Terbimbing."
+    },
+    "g3-md-l5": {
+      "lessonCode": "g3-md-l5",
+      "grade": 3,
+      "skillCode": "num-mul-6-7-8-9",
+      "title": "Perkalian 6–9",
+      "conceptTitle": "Trik Cerdas Tabel Perkalian 6 sampai 9",
+      "source": "mathengine",
+      "seed": 840801,
+      "stem": "Hitung hasil dari 6 × 6.",
+      "conceptSummary": "Pecah perkalian menjadi bilangan yang mudah dihitung.",
+      "hints": [
+        "Pecah perkalian menjadi bilangan yang mudah dihitung."
+      ],
+      "steps": [
+        {
+          "text": "6 × 6 = 36"
+        }
+      ],
+      "answer": "36",
+      "recap": "Sekarang coba soal serupa untuk Perkalian 6–9 di Latihan Terbimbing."
+    },
+    "g3-md-l6": {
+      "lessonCode": "g3-md-l6",
+      "grade": 3,
+      "skillCode": "wp-two-step-mul-div",
+      "title": "Soal Cerita 2 Langkah Kali \u0026 Bagi",
+      "conceptTitle": "Cari Jumlah Total Dulu lalu Bagi Sama Rata",
+      "source": "mathengine",
+      "seed": 840802,
+      "stem": "Ada 6 peti berisi masing-masing 12 apel. Jika semua apel dibagi rata kepada 3 tim, berapa apel yang diterima tiap tim?",
+      "conceptSummary": "Cari total apel dulu, lalu bagi dengan banyak tim.",
+      "hints": [
+        "Cari total apel dulu, lalu bagi dengan banyak tim."
+      ],
+      "steps": [
+        {
+          "text": "6 × 12 = 72 → 72 ÷ 3 = 24"
+        }
+      ],
+      "answer": "24 apel",
+      "recap": "Sekarang coba soal serupa untuk Soal Cerita 2 Langkah Kali \u0026 Bagi di Latihan Terbimbing."
+    },
+    "g3-mt-l1": {
+      "lessonCode": "g3-mt-l1",
+      "grade": 3,
+      "skillCode": "measure-elapsed-hours",
+      "title": "Durasi Jam \u0026 Menit",
+      "conceptTitle": "Hitung Jam Penuh Dulu lalu Sisa Menit",
+      "source": "mathengine",
+      "seed": 817453,
+      "stem": "Misi sains dimulai pukul 11:00 dan selesai pukul 13:15. Berapa lama durasinya?",
+      "conceptSummary": "Kurangi waktu selesai dengan waktu mulai.",
+      "hints": [
+        "Kurangi waktu selesai dengan waktu mulai."
+      ],
+      "steps": [
+        {
+          "text": "13:15 − 11:00 = 2h 15m"
+        }
+      ],
+      "answer": "Jam: 2 • Menit: 15",
+      "recap": "Sekarang coba soal serupa untuk Durasi Jam \u0026 Menit di Latihan Terbimbing."
+    },
+    "g3-mt-l2": {
+      "lessonCode": "g3-mt-l2",
+      "grade": 3,
+      "skillCode": "measure-km-m",
+      "title": "Konversi km \u0026 m ke Meter",
+      "conceptTitle": "Menggunakan 1 km = 1.000 m",
+      "source": "mathengine",
+      "seed": 817454,
+      "stem": "Ubah 6 km 200 m menjadi meter.",
+      "conceptSummary": "1 km = 1.000 m.",
+      "hints": [
+        "1 km = 1.000 m."
+      ],
+      "steps": [
+        {
+          "text": "6 × 1000 + 200 = 6200 m"
+        }
+      ],
+      "answer": "6200 m",
+      "recap": "Sekarang coba soal serupa untuk Konversi km \u0026 m ke Meter di Latihan Terbimbing."
+    },
+    "g3-mt-l3": {
+      "lessonCode": "g3-mt-l3",
+      "grade": 3,
+      "skillCode": "measure-l-ml",
+      "title": "Konversi Liter \u0026 Mililiter",
+      "conceptTitle": "Menggunakan 1 L = 1.000 mL",
+      "source": "mathengine",
+      "seed": 817455,
+      "stem": "Tangki bahan bakar berisi 6 L 300 mL. Berapa mL seluruhnya?",
+      "conceptSummary": "1 L = 1.000 mL.",
+      "hints": [
+        "1 L = 1.000 mL."
+      ],
+      "steps": [
+        {
+          "text": "6 × 1000 + 300 = 6300 mL"
+        }
+      ],
+      "answer": "6300 mL",
+      "recap": "Sekarang coba soal serupa untuk Konversi Liter \u0026 Mililiter di Latihan Terbimbing."
+    },
+    "g3-mt-l4": {
+      "lessonCode": "g3-mt-l4",
+      "grade": 3,
+      "skillCode": "measure-mass-kg-g",
+      "title": "Massa dalam kg \u0026 g",
+      "conceptTitle": "Menggunakan 1 kg = 1.000 g",
+      "source": "mathengine",
+      "seed": 817456,
+      "stem": "Sebuah batu bulan memiliki massa 2889 g. Ubah massanya menjadi kilogram dan gram.",
+      "conceptSummary": "1 kg = 1.000 g.",
+      "hints": [
+        "1 kg = 1.000 g."
+      ],
+      "steps": [
+        {
+          "text": "2889 g = 2 kg 889 g"
+        }
+      ],
+      "answer": "kg: 2 • g: 889",
+      "recap": "Sekarang coba soal serupa untuk Massa dalam kg \u0026 g di Latihan Terbimbing."
+    },
+    "g3-mt-l5": {
+      "lessonCode": "g3-mt-l5",
+      "grade": 3,
+      "skillCode": "measure-money-total-g3",
+      "title": "Menjumlahkan Harga",
+      "conceptTitle": "Sejajarkan Nilai Tempat Saat Menjumlah Harga",
+      "source": "mathengine",
+      "seed": 817457,
+      "stem": "Kit teleskop berharga 320 Koin Astro dan peta bintang berharga 140 Koin Astro. Berapa total harganya?",
+      "conceptSummary": "Jumlahkan kedua harga.",
+      "hints": [
+        "Jumlahkan kedua harga."
+      ],
+      "steps": [
+        {
+          "text": "320 + 140 = 460"
+        }
+      ],
+      "answer": "460 koin",
+      "recap": "Sekarang coba soal serupa untuk Menjumlahkan Harga di Latihan Terbimbing."
+    },
+    "g3-n10k-l1": {
+      "lessonCode": "g3-n10k-l1",
+      "grade": 3,
+      "skillCode": "num-round-100",
+      "title": "Membulatkan ke Ratusan Terdekat",
+      "conceptTitle": "Mengecek Angka Puluhan saat Membulatkan",
+      "source": "mathengine",
+      "seed": 868502,
+      "stem": "Bulatkan 1550 ke ratusan terdekat.",
+      "conceptSummary": "Lihat angka puluhan: 5 atau lebih dibulatkan ke atas.",
+      "hints": [
+        "Lihat angka puluhan: 5 atau lebih dibulatkan ke atas."
+      ],
+      "steps": [
+        {
+          "text": "1550 → 1600"
+        }
+      ],
+      "answer": "1600",
+      "recap": "Sekarang coba soal serupa untuk Membulatkan ke Ratusan Terdekat di Latihan Terbimbing."
+    },
+    "g3-n10k-l2": {
+      "lessonCode": "g3-n10k-l2",
+      "grade": 3,
+      "skillCode": "hots-simplify-sum-g3",
+      "title": "Pasangan Bilangan (Sederhanakan)",
+      "conceptTitle": "Memasangkan Angka yang Berjumlah Bulat",
+      "source": "mathengine",
+      "seed": 868600,
+      "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 16.",
+      "conceptSummary": "Pasangkan 1 + 16, 2 + 15, dan seterusnya.",
+      "hints": [
+        "Pasangkan 1 + 16, 2 + 15, dan seterusnya."
+      ],
+      "steps": [
+        {
+          "text": "(16 ÷ 2) × (1 + 16) = 8 × 17 = 136"
+        }
+      ],
+      "answer": "136",
+      "recap": "Sekarang coba soal serupa untuk Pasangan Bilangan (Sederhanakan) di Latihan Terbimbing."
+    },
+    "g3-n10k-l3": {
+      "lessonCode": "g3-n10k-l3",
+      "grade": 3,
+      "skillCode": "num-add-4digit",
+      "title": "Penjumlahan 4 Angka",
+      "conceptTitle": "Penjumlahan Bersusun 4 Angka dengan Menyimpan",
+      "source": "mathengine",
+      "seed": 868504,
+      "stem": "Satelit A menempuh 3356 km dan Satelit B menempuh 2911 km. Berapa total jarak tempuh keduanya dalam km?",
+      "conceptSummary": "Jumlahkan per nilai tempat dari kanan ke kiri.",
+      "hints": [
+        "Jumlahkan per nilai tempat dari kanan ke kiri."
+      ],
+      "steps": [
+        {
+          "text": "3356 + 2911 = 6267"
+        }
+      ],
+      "answer": "6267 km",
+      "recap": "Sekarang coba soal serupa untuk Penjumlahan 4 Angka di Latihan Terbimbing."
+    },
+    "g3-n10k-l4": {
+      "lessonCode": "g3-n10k-l4",
+      "grade": 3,
+      "skillCode": "num-place-value-10000",
+      "title": "Nilai Tempat sampai 10.000",
+      "conceptTitle": "Ribuan, Ratusan, Puluhan dan Satuan",
+      "source": "mathengine",
+      "seed": 868505,
+      "stem": "Berapa nilai angka 1 pada bilangan 1492?",
+      "conceptSummary": "Angka paling depan pada bilangan 4 angka menempati ribuan.",
+      "hints": [
+        "Angka paling depan pada bilangan 4 angka menempati ribuan."
+      ],
+      "steps": [
+        {
+          "text": "1 × 1000 = 1000"
+        }
+      ],
+      "answer": "1000",
+      "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 10.000 di Latihan Terbimbing."
+    },
+    "g3-n10k-l5": {
+      "lessonCode": "g3-n10k-l5",
+      "grade": 3,
+      "skillCode": "num-sub-4digit",
+      "title": "Pengurangan 4 Angka",
+      "conceptTitle": "Meminjam Melewati Angka Nol dengan Teliti",
+      "source": "mathengine",
+      "seed": 868506,
+      "stem": "Hitung 3813 − 2978 = ?",
+      "conceptSummary": "Gunakan grid bersusun untuk mengurangi satuan sampai ribuan.",
+      "hints": [
+        "Gunakan grid bersusun untuk mengurangi satuan sampai ribuan."
+      ],
+      "steps": [
+        {
+          "text": "3813 − 2978 = 835"
+        }
+      ],
+      "answer": "835",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan 4 Angka di Latihan Terbimbing."
+    },
+    "g3-n10k-l6": {
+      "lessonCode": "g3-n10k-l6",
+      "grade": 3,
+      "skillCode": "wp-sum-difference",
+      "title": "Model Jumlah \u0026 Selisih",
+      "conceptTitle": "Buang Selisih agar Dua Bagian Sama Besar",
+      "source": "mathengine",
+      "seed": 868507,
+      "stem": "Dua peti berisi total 62 kristal. Peti besar berisi 8 kristal lebih banyak dari peti kecil. Berapa kristal di peti besar?",
+      "conceptSummary": "Tambahkan selisih ke jumlah total, lalu bagi 2.",
+      "hints": [
+        "Tambahkan selisih ke jumlah total, lalu bagi 2."
+      ],
+      "steps": [
+        {
+          "text": "(62 + 8) ÷ 2 = 35"
+        }
+      ],
+      "answer": "35 kristal",
+      "recap": "Sekarang coba soal serupa untuk Model Jumlah \u0026 Selisih di Latihan Terbimbing."
+    }
+  }
+}

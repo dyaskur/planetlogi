@@ -228,3 +228,170 @@ describe("SpaceAcademyPage auth UX", () => {
     expect(mocks.apiClient.getAcademyLesson).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("SpaceAcademyPage media fallbacks & failure handling", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let queryClient: QueryClient;
+
+  function makeLesson(code: string, overrides: Record<string, unknown> = {}) {
+    return {
+      code,
+      topicCode: "g1-whole-numbers-1",
+      title: "Sample Lesson",
+      ageBand: "6-8",
+      skillCode: "num-order-within-20",
+      storyVideoTitle: "Sample Story",
+      conceptVideoTitle: "Sample Concept",
+      completionPct: 0,
+      scrollEarned: false,
+      doAndLearn: [
+        {
+          index: 1,
+          question: {
+            id: `q-${code}-1`,
+            templateCode: "g1_order_numbers_20",
+            seed: 1,
+            grade: 1,
+            skillCode: "num-order-within-20",
+            skillName: "Order Numbers",
+            curriculumCode: "SINGAPORE_MOE",
+            difficulty: 2,
+            inputType: "single_numeric",
+            locale: "en",
+            stem: "1 + 1 = ?",
+            ttsText: "1 plus 1",
+            hints: [],
+          },
+          solved: false,
+          lastWrong: false,
+        },
+      ],
+      selfCheck: [{ key: "c1", label: "I can do it", checked: false }],
+      ...overrides,
+    };
+  }
+
+  beforeEach(() => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 } },
+    });
+    mocks.authState.user = { id: "stu-1", role: "STUDENT", displayName: "Raka", grade: 1 };
+    mocks.navigate.mockReset();
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ topics: [] });
+    mocks.apiClient.getCurricula.mockResolvedValue({ curricula: [] });
+    mocks.apiClient.getSkills.mockResolvedValue({ skills: [] });
+    mocks.apiClient.saveAcademyDraft.mockReset();
+    mocks.apiClient.checkAcademyAnswer.mockReset();
+    mocks.apiClient.toggleAcademySelfCheck.mockReset();
+    mocks.apiClient.retryAcademyScroll.mockReset();
+    mocks.apiClient.getAcademyLesson.mockReset();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    queryClient.clear();
+    window.history.replaceState({}, "", "/");
+  });
+
+  async function renderLesson(locale: Locale, code: string) {
+    window.history.replaceState({}, "", `/${locale}/academy?grade=1&lesson=${code}`);
+    const i18n = await makeI18n(locale);
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={queryClient}>
+            <SpaceAcademyPage locale={locale} />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+  }
+
+  it("hides empty Story Launch slot and renders read-only worked example with zero mutations when lesson has no media", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+
+    await renderLesson("en", "g1-wn-l4");
+
+    expect(container.textContent).not.toContain(resources.en.academy.stages.storyLaunch);
+    expect(container.textContent).not.toContain(resources.en.academy.videoPlaceholder);
+    expect(container.querySelector("video")).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+
+    const player = container.querySelector('[data-testid="worked-example-player"]');
+    expect(player).not.toBeNull();
+
+    const nextBtn = Array.from(player!.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.academy.workedExample.next)
+    )!;
+    await act(async () => {
+      nextBtn.click();
+    });
+
+    expect(mocks.apiClient.saveAcademyDraft).not.toHaveBeenCalled();
+    expect(mocks.apiClient.checkAcademyAnswer).not.toHaveBeenCalled();
+    expect(mocks.apiClient.toggleAcademySelfCheck).not.toHaveBeenCalled();
+    expect(mocks.apiClient.retryAcademyScroll).not.toHaveBeenCalled();
+  });
+
+  it("keeps real video in Stage 1 and replaces failed concept video in Stage 2 with worked example + retry", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        storyVideoUrl: "https://cdn.example.com/story.mp4",
+        conceptVideoUrl: "https://cdn.example.com/broken.mp4",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l4");
+
+    const videos = container.querySelectorAll("video");
+    expect(videos.length).toBe(2);
+    expect(container.textContent).toContain(resources.en.academy.media.realVideoBadge);
+
+    // Simulate runtime error on Stage 2 concept clip.
+    await act(async () => {
+      videos[1]!.dispatchEvent(new Event("error"));
+    });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("video").length).toBe(1);
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailedWithFallback);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.academy.media.retryVideo)
+    );
+    expect(retryBtn).toBeDefined();
+  });
+
+  it("preserves both real YouTube embeds when healthy and does not render worked example fallback", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l1", {
+        storyYoutubeId: "abcdefghijk",
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l1");
+
+    expect(container.querySelectorAll("iframe").length).toBe(2);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+    expect(container.textContent).not.toContain(resources.en.academy.stages.watchPlay);
+  });
+});

@@ -1,0 +1,679 @@
+{
+  "version": "1.0.0",
+  "locale": "id",
+  "grade": 1,
+  "examples": {
+    "g1-mm-l1": {
+      "lessonCode": "g1-mm-l1",
+      "grade": 1,
+      "skillCode": "measure-clock-oclock-half",
+      "title": "Membaca Jam (Tepat \u0026 Setengah)",
+      "conceptTitle": "Membaca Jarum Pendek dan Jarum Panjang",
+      "source": "mathengine",
+      "seed": 801554,
+      "stem": "Pukul berapakah yang ditunjukkan jam stasiun berikut?",
+      "conceptSummary": "Jarum pendek menunjukkan jam; jarum panjang di 12 artinya :00 dan di 6 artinya :30.",
+      "hints": [
+        "Jarum pendek menunjukkan jam; jarum panjang di 12 artinya :00 dan di 6 artinya :30."
+      ],
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 6,
+          "minute": 30
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "6:30"
+        },
+        {
+          "key": "B",
+          "label": "6:00"
+        },
+        {
+          "key": "C",
+          "label": "7:30"
+        },
+        {
+          "key": "D",
+          "label": "5:00"
+        }
+      ],
+      "steps": [
+        {
+          "text": "6:30"
+        }
+      ],
+      "answer": "A. 6:30",
+      "recap": "Sekarang coba soal serupa untuk Membaca Jam (Tepat \u0026 Setengah) di Latihan Terbimbing."
+    },
+    "g1-mm-l2": {
+      "lessonCode": "g1-mm-l2",
+      "grade": 1,
+      "skillCode": "measure-length-compare",
+      "title": "Mengukur Panjang dengan Satuan",
+      "conceptTitle": "Menghitung Satuan Sama Panjang Secara Berurutan",
+      "source": "mathengine",
+      "seed": 801555,
+      "stem": "Penggaris roket merah panjangnya 9 satuan. Penggaris roket biru panjangnya 14 satuan. Berapa satuan lebih panjang penggaris biru?",
+      "conceptSummary": "Kurangi panjang yang lebih besar dengan yang lebih kecil.",
+      "hints": [
+        "Kurangi panjang yang lebih besar dengan yang lebih kecil."
+      ],
+      "steps": [
+        {
+          "text": "14 − 9 = 5"
+        }
+      ],
+      "answer": "5 satuan",
+      "recap": "Sekarang coba soal serupa untuk Mengukur Panjang dengan Satuan di Latihan Terbimbing."
+    },
+    "g1-mm-l3": {
+      "lessonCode": "g1-mm-l3",
+      "grade": 1,
+      "skillCode": "measure-money-coins",
+      "title": "Menghitung Total Koin",
+      "conceptTitle": "Menjumlahkan Nilai Koin Langkah demi Langkah",
+      "source": "mathengine",
+      "seed": 801653,
+      "stem": "Kadet antariksa memiliki 3 keping koin 10-an, 2 keping koin 5-an, dan 4 keping koin 1-an. Berapa total koin seluruhnya?",
+      "conceptSummary": "Jumlahkan nilai 10-an, lalu 5-an, lalu 1-an.",
+      "hints": [
+        "Jumlahkan nilai 10-an, lalu 5-an, lalu 1-an."
+      ],
+      "steps": [
+        {
+          "text": "30 + 10 + 4 = 44"
+        }
+      ],
+      "answer": "44 koin",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Total Koin di Latihan Terbimbing."
+    },
+    "g1-n10-l1": {
+      "lessonCode": "g1-n10-l1",
+      "grade": 1,
+      "skillCode": "num-count-objects-10",
+      "title": "Menghitung Benda Kosmik sampai 10",
+      "conceptTitle": "Menghitung Satu per Satu sampai 10",
+      "source": "mathengine",
+      "seed": 862563,
+      "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+      "conceptSummary": "Tunjuk dan hitung satu per satu dari kiri ke kanan.",
+      "hints": [
+        "Tunjuk dan hitung satu per satu dari kiri ke kanan."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 4,
+          "icon": "gem"
+        }
+      },
+      "steps": [
+        {
+          "text": "Jika dihitung satu per satu ada 4 benda."
+        }
+      ],
+      "answer": "4 benda",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Benda Kosmik sampai 10 di Latihan Terbimbing."
+    },
+    "g1-n10-l2": {
+      "lessonCode": "g1-n10-l2",
+      "grade": 1,
+      "skillCode": "num-concept-zero",
+      "title": "Mengenal Bilangan Nol",
+      "conceptTitle": "Arti Bilangan Nol Saat Semua Habis",
+      "source": "mathengine",
+      "seed": 862564,
+      "stem": "Nadia memiliki 4 bola energi lalu memakai semuanya (4). Berapa bola energi yang tersisa?",
+      "conceptSummary": "Jika tidak ada yang tersisa, angkanya adalah 0.",
+      "hints": [
+        "Jika tidak ada yang tersisa, angkanya adalah 0."
+      ],
+      "steps": [
+        {
+          "text": "4 − 4 = 0"
+        }
+      ],
+      "answer": "0 bola",
+      "recap": "Sekarang coba soal serupa untuk Mengenal Bilangan Nol di Latihan Terbimbing."
+    },
+    "g1-n10-l3": {
+      "lessonCode": "g1-n10-l3",
+      "grade": 1,
+      "skillCode": "num-one-more-less",
+      "title": "1 Lebihnya dan 1 Kurangnya",
+      "conceptTitle": "Mencari 1 Lebihnya dan 1 Kurangnya",
+      "source": "mathengine",
+      "seed": 862565,
+      "stem": "Tulis bilangan yang 1 kurang dari 4 dan 1 lebih dari 4.",
+      "conceptSummary": "Kurangi 1 untuk lebih kecil, tambah 1 untuk lebih besar.",
+      "hints": [
+        "Kurangi 1 untuk lebih kecil, tambah 1 untuk lebih besar."
+      ],
+      "steps": [
+        {
+          "text": "4 − 1 = 3 ; 4 + 1 = 5"
+        }
+      ],
+      "answer": "1 kurangnya: 3 • 1 lebihnya: 5",
+      "recap": "Sekarang coba soal serupa untuk 1 Lebihnya dan 1 Kurangnya di Latihan Terbimbing."
+    },
+    "g1-n10-l4": {
+      "lessonCode": "g1-n10-l4",
+      "grade": 1,
+      "skillCode": "num-ordinal-position",
+      "title": "Urutan Posisi (ke-1 sampai ke-10)",
+      "conceptTitle": "Membaca Posisi Pertama, Kedua, Ketiga, dst.",
+      "source": "mathengine",
+      "seed": 862566,
+      "stem": "Dalam barisan astronot, ada 3 orang di depan Ethan dan 7 orang di belakang Ethan. Berapa total astronot dalam barisan?",
+      "conceptSummary": "Jangan lupa menghitung astronot yang berada di tengah!",
+      "hints": [
+        "Jangan lupa menghitung astronot yang berada di tengah!"
+      ],
+      "steps": [
+        {
+          "text": "3 + 1 + 7 = 11"
+        }
+      ],
+      "answer": "11 astronot",
+      "recap": "Sekarang coba soal serupa untuk Urutan Posisi (ke-1 sampai ke-10) di Latihan Terbimbing."
+    },
+    "g1-n10-l5": {
+      "lessonCode": "g1-n10-l5",
+      "grade": 1,
+      "skillCode": "num-words-10",
+      "title": "Bilangan sampai 10 dalam Huruf",
+      "conceptTitle": "Mencocokkan Angka dengan Kata Bilangan",
+      "source": "mathengine",
+      "seed": 862664,
+      "stem": "Kata manakah yang sesuai dengan angka 3?",
+      "conceptSummary": "Ucapkan angka tersebut perlahan.",
+      "hints": [
+        "Ucapkan angka tersebut perlahan."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "tiga"
+        },
+        {
+          "key": "B",
+          "label": "enam"
+        },
+        {
+          "key": "C",
+          "label": "delapan"
+        },
+        {
+          "key": "D",
+          "label": "sepuluh"
+        }
+      ],
+      "steps": [
+        {
+          "text": "3 → tiga"
+        }
+      ],
+      "answer": "A. tiga",
+      "recap": "Sekarang coba soal serupa untuk Bilangan sampai 10 dalam Huruf di Latihan Terbimbing."
+    },
+    "g1-sh-l1": {
+      "lessonCode": "g1-sh-l1",
+      "grade": 1,
+      "skillCode": "geo-2d-sides-corners",
+      "title": "Mengenal Sisi Bangun Datar",
+      "conceptTitle": "Menghitung Sisi Lurus pada Bangun Datar",
+      "source": "mathengine",
+      "seed": 793822,
+      "stem": "Berapa banyak sisi lurus pada bangun datar di bawah ini?",
+      "conceptSummary": "Telusuri tepinya dan hitung setiap garis lurus.",
+      "hints": [
+        "Telusuri tepinya dan hitung setiap garis lurus."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "triangle"
+        }
+      },
+      "steps": [
+        {
+          "text": "Bangun ini memiliki 3 sisi lurus."
+        }
+      ],
+      "answer": "3 sisi",
+      "recap": "Sekarang coba soal serupa untuk Mengenal Sisi Bangun Datar di Latihan Terbimbing."
+    },
+    "g1-sh-l2": {
+      "lessonCode": "g1-sh-l2",
+      "grade": 1,
+      "skillCode": "geo-2d-shapes-identify",
+      "title": "Mengenal Bangun Datar",
+      "conceptTitle": "Mengenali Lingkaran, Segitiga, Persegi \u0026 Persegi Panjang",
+      "source": "mathengine",
+      "seed": 793823,
+      "stem": "Apa nama bangun datar yang ditampilkan di bawah ini?",
+      "conceptSummary": "Hitung sisi lurus dan sudutnya.",
+      "hints": [
+        "Hitung sisi lurus dan sudutnya."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "rectangle"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Segitiga"
+        },
+        {
+          "key": "B",
+          "label": "Persegi"
+        },
+        {
+          "key": "C",
+          "label": "Persegi Panjang"
+        },
+        {
+          "key": "D",
+          "label": "Lingkaran"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Persegi Panjang"
+        }
+      ],
+      "answer": "C. Persegi Panjang",
+      "recap": "Sekarang coba soal serupa untuk Mengenal Bangun Datar di Latihan Terbimbing."
+    },
+    "g1-sh-l3": {
+      "lessonCode": "g1-sh-l3",
+      "grade": 1,
+      "skillCode": "hots-draw-diagram-g1",
+      "title": "Posisi Antrean (Gambar Diagram)",
+      "conceptTitle": "Menggambar Titik untuk Menghitung Antrean",
+      "source": "mathengine",
+      "seed": 793727,
+      "stem": "Dalam antrean roket, ada 5 pilot di depan Nadia dan 3 pilot di belakang Nadia. Berapa jumlah seluruh pilot di antrean?",
+      "conceptSummary": "Jangan lupa ikut menghitung Nadia!",
+      "hints": [
+        "Jangan lupa ikut menghitung Nadia!"
+      ],
+      "steps": [
+        {
+          "text": "5 + 1 + 3 = 9"
+        }
+      ],
+      "answer": "9 pilot",
+      "recap": "Sekarang coba soal serupa untuk Posisi Antrean (Gambar Diagram) di Latihan Terbimbing."
+    },
+    "g1-sh-l4": {
+      "lessonCode": "g1-sh-l4",
+      "grade": 1,
+      "skillCode": "hots-look-for-patterns-g1",
+      "title": "Pola Bilangan",
+      "conceptTitle": "Menemukan Aturan Langkah yang Berulang",
+      "source": "mathengine",
+      "seed": 793728,
+      "stem": "Temukan bilangan berikutnya pada pola bintang: 5, 8, 11, 14, ___",
+      "conceptSummary": "Perhatikan berapa yang ditambahkan setiap langkah (+3).",
+      "hints": [
+        "Perhatikan berapa yang ditambahkan setiap langkah (+3)."
+      ],
+      "steps": [
+        {
+          "text": "14 + 3 = 17"
+        }
+      ],
+      "answer": "17",
+      "recap": "Sekarang coba soal serupa untuk Pola Bilangan di Latihan Terbimbing."
+    },
+    "g1-sp-l1": {
+      "lessonCode": "g1-sp-l1",
+      "grade": 1,
+      "skillCode": "num-sub-within-20",
+      "title": "Pengurangan sampai 20",
+      "conceptTitle": "Menghitung Mundur untuk Pengurangan",
+      "source": "mathengine",
+      "seed": 832053,
+      "stem": "Rina memiliki 19 stiker antariksa lalu memberikan 9 stiker kepada temannya. Berapa stiker yang tersisa?",
+      "conceptSummary": "Kurangi jumlah awal dengan stiker yang diberikan.",
+      "hints": [
+        "Kurangi jumlah awal dengan stiker yang diberikan."
+      ],
+      "steps": [
+        {
+          "text": "19 − 9 = 10"
+        }
+      ],
+      "answer": "10 stiker",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan sampai 20 di Latihan Terbimbing."
+    },
+    "g1-sp-l2": {
+      "lessonCode": "g1-sp-l2",
+      "grade": 1,
+      "skillCode": "num-sub-within-100",
+      "title": "Pengurangan sampai 100",
+      "conceptTitle": "Mengurangi Puluhan dan Satuan",
+      "source": "mathengine",
+      "seed": 832054,
+      "stem": "Hitung 47 − 22 = ?",
+      "conceptSummary": "Kurangi satuan, lalu kurangi puluhan.",
+      "hints": [
+        "Kurangi satuan, lalu kurangi puluhan."
+      ],
+      "steps": [
+        {
+          "text": "47 − 22 = 25"
+        }
+      ],
+      "answer": "25",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan sampai 100 di Latihan Terbimbing."
+    },
+    "g1-sp-l3": {
+      "lessonCode": "g1-sp-l3",
+      "grade": 1,
+      "skillCode": "wp-missing-addend-20",
+      "title": "Bilangan yang Hilang (Penjumlahan)",
+      "conceptTitle": "Hitung Maju untuk Mencari Bagian yang Hilang",
+      "source": "mathengine",
+      "seed": 832055,
+      "stem": "Isi titik-titik: 7 + ? = 10",
+      "conceptSummary": "Kurangi total dengan bagian yang diketahui.",
+      "hints": [
+        "Kurangi total dengan bagian yang diketahui."
+      ],
+      "steps": [
+        {
+          "text": "10 − 7 = 3"
+        }
+      ],
+      "answer": "3",
+      "recap": "Sekarang coba soal serupa untuk Bilangan yang Hilang (Penjumlahan) di Latihan Terbimbing."
+    },
+    "g1-tg-l1": {
+      "lessonCode": "g1-tg-l1",
+      "grade": 1,
+      "skillCode": "data-pictograph-read",
+      "title": "Membaca Grafik Gambar Bintang",
+      "conceptTitle": "Menjumlahkan Baris pada Grafik Gambar",
+      "source": "mathengine",
+      "seed": 787455,
+      "stem": "Setiap ★ mewakili 1 lencana bintang. Berapa jumlah lencana bintang seluruhnya?",
+      "conceptSummary": "Jumlahkan banyak simbol pada ketiga baris.",
+      "hints": [
+        "Jumlahkan banyak simbol pada ketiga baris."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Biru"
+            },
+            {
+              "count": 6,
+              "label": "Emas"
+            },
+            {
+              "count": 4,
+              "label": "Toska"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "2 + 6 + 4 = 12"
+        }
+      ],
+      "answer": "12 lencana",
+      "recap": "Sekarang coba soal serupa untuk Membaca Grafik Gambar Bintang di Latihan Terbimbing."
+    },
+    "g1-tg-l2": {
+      "lessonCode": "g1-tg-l2",
+      "grade": 1,
+      "skillCode": "hots-act-it-out-g1",
+      "title": "Menukar Token (Peragakan Langkah)",
+      "conceptTitle": "Memperagakan Setiap Langkah Tukar Menukar",
+      "source": "mathengine",
+      "seed": 787456,
+      "stem": "Ethan memulai dengan 6 kartu bintang, menang 5 kartu lagi, lalu memberi 2 kartu kepada temannya. Berapa kartu bintang Ethan sekarang?",
+      "conceptSummary": "Ikuti langkah berurutan: tambah dulu, lalu kurangi.",
+      "hints": [
+        "Ikuti langkah berurutan: tambah dulu, lalu kurangi."
+      ],
+      "steps": [
+        {
+          "text": "6 + 5 = 11 → 11 − 2 = 9"
+        }
+      ],
+      "answer": "9 kartu",
+      "recap": "Sekarang coba soal serupa untuk Menukar Token (Peragakan Langkah) di Latihan Terbimbing."
+    },
+    "g1-tg-l3": {
+      "lessonCode": "g1-tg-l3",
+      "grade": 1,
+      "skillCode": "num-equal-groups",
+      "title": "Kelompok Sama \u0026 Penjumlahan Berulang",
+      "conceptTitle": "Menghitung Kelompok Sama dengan Menjumlah Berulang",
+      "source": "mathengine",
+      "seed": 787457,
+      "stem": "Ada 4 kapsul sama besar yang masing-masing berisi 3 bintang. Berapa jumlah bintang seluruhnya?",
+      "conceptSummary": "Jumlahkan isi tiap kapsul secara berulang.",
+      "hints": [
+        "Jumlahkan isi tiap kapsul secara berulang."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 12,
+          "groups": 4,
+          "icon": "star",
+          "perGroup": 3
+        }
+      },
+      "steps": [
+        {
+          "text": "4 × 3 = 12"
+        }
+      ],
+      "answer": "12 bintang",
+      "recap": "Sekarang coba soal serupa untuk Kelompok Sama \u0026 Penjumlahan Berulang di Latihan Terbimbing."
+    },
+    "g1-wn-l1": {
+      "lessonCode": "g1-wn-l1",
+      "grade": 1,
+      "skillCode": "num-add-within-20",
+      "title": "Hitung Maju \u0026 Penjumlahan sampai 20",
+      "conceptTitle": "Menggunakan Garis Bilangan untuk Penjumlahan",
+      "source": "mathengine",
+      "seed": 866555,
+      "stem": "Raka mengumpulkan 5 bintang biru dan 5 bintang emas. Berapa jumlah bintang Raka seluruhnya?",
+      "conceptSummary": "Hitung maju dari bilangan yang lebih besar.",
+      "hints": [
+        "Hitung maju dari bilangan yang lebih besar."
+      ],
+      "diagram": {
+        "type": "number_line",
+        "params": {
+          "end": "?",
+          "jump": 5,
+          "start": 5
+        }
+      },
+      "steps": [
+        {
+          "text": "Mulai dari 5 pada garis bilangan lalu lompat maju 5 langkah.",
+          "diagram": {
+            "type": "number_line",
+            "params": {
+              "end": 10,
+              "jump": 5,
+              "start": 5
+            }
+          }
+        },
+        {
+          "text": "5 + 5 = 10"
+        }
+      ],
+      "answer": "10 bintang",
+      "recap": "Sekarang coba soal serupa untuk Hitung Maju \u0026 Penjumlahan sampai 20 di Latihan Terbimbing."
+    },
+    "g1-wn-l2": {
+      "lessonCode": "g1-wn-l2",
+      "grade": 1,
+      "skillCode": "num-place-value-100",
+      "title": "Puluhan dan Satuan sampai 100",
+      "conceptTitle": "Menguraikan Bilangan Menjadi Puluhan \u0026 Satuan",
+      "source": "mathengine",
+      "seed": 866556,
+      "stem": "Uraikan bilangan 68 menjadi puluhan dan satuan.",
+      "conceptSummary": "Angka pertama adalah puluhan; angka kedua adalah satuan.",
+      "hints": [
+        "Angka pertama adalah puluhan; angka kedua adalah satuan."
+      ],
+      "steps": [
+        {
+          "text": "68 = 6 puluhan dan 8 satuan (60 + 8)."
+        }
+      ],
+      "answer": "Puluhan: 6 • Satuan: 8",
+      "recap": "Sekarang coba soal serupa untuk Puluhan dan Satuan sampai 100 di Latihan Terbimbing."
+    },
+    "g1-wn-l3": {
+      "lessonCode": "g1-wn-l3",
+      "grade": 1,
+      "skillCode": "num-before-after-20",
+      "title": "Bilangan Tepat Sebelum \u0026 Sesudah",
+      "conceptTitle": "Menggunakan Garis Bilangan ke Depan \u0026 Belakang",
+      "source": "mathengine",
+      "seed": 866557,
+      "stem": "Bilangan apa yang tepat sebelum 6?",
+      "conceptSummary": "Hitung mundur 1 langkah.",
+      "hints": [
+        "Hitung mundur 1 langkah."
+      ],
+      "steps": [
+        {
+          "text": "6 − 1 = 5"
+        }
+      ],
+      "answer": "5",
+      "recap": "Sekarang coba soal serupa untuk Bilangan Tepat Sebelum \u0026 Sesudah di Latihan Terbimbing."
+    },
+    "g1-wn-l4": {
+      "lessonCode": "g1-wn-l4",
+      "grade": 1,
+      "skillCode": "num-order-within-20",
+      "title": "Terbesar \u0026 Terkecil sampai 20",
+      "conceptTitle": "Membandingkan Bilangan sampai 20",
+      "source": "mathengine",
+      "seed": 866558,
+      "stem": "Manakah bilangan terbesar dari 12, 9, 18, dan 15?",
+      "conceptSummary": "Urutkan keempat bilangan dari terkecil ke terbesar.",
+      "hints": [
+        "Urutkan keempat bilangan dari terkecil ke terbesar."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "9"
+        },
+        {
+          "key": "B",
+          "label": "12"
+        },
+        {
+          "key": "C",
+          "label": "15"
+        },
+        {
+          "key": "D",
+          "label": "18"
+        }
+      ],
+      "steps": [
+        {
+          "text": "9 \u003c 12 \u003c 15 \u003c 18 → 18"
+        }
+      ],
+      "answer": "D. 18",
+      "recap": "Sekarang coba soal serupa untuk Terbesar \u0026 Terkecil sampai 20 di Latihan Terbimbing."
+    },
+    "g1-wn-l5": {
+      "lessonCode": "g1-wn-l5",
+      "grade": 1,
+      "skillCode": "num-add-three-1digit",
+      "title": "Menjumlahkan Tiga Bilangan",
+      "conceptTitle": "Mengelompokkan Dua Bilangan Lebih Dulu",
+      "source": "mathengine",
+      "seed": 866559,
+      "stem": "Hitung jumlahnya: 7 + 7 + 4 = ?",
+      "conceptSummary": "Jumlahkan dua bilangan pertama dulu, lalu tambahkan yang ketiga.",
+      "hints": [
+        "Jumlahkan dua bilangan pertama dulu, lalu tambahkan yang ketiga."
+      ],
+      "steps": [
+        {
+          "text": "(7 + 7) + 4 = 14 + 4 = 18"
+        }
+      ],
+      "answer": "18",
+      "recap": "Sekarang coba soal serupa untuk Menjumlahkan Tiga Bilangan di Latihan Terbimbing."
+    },
+    "g1-wn-l6": {
+      "lessonCode": "g1-wn-l6",
+      "grade": 1,
+      "skillCode": "num-add-within-100",
+      "title": "Penjumlahan sampai 100",
+      "conceptTitle": "Menjumlahkan Puluhan dan Satuan",
+      "source": "mathengine",
+      "seed": 866560,
+      "stem": "Hitung 22 + 42 = ?",
+      "conceptSummary": "Jumlahkan satuan dulu, lalu puluhan.",
+      "hints": [
+        "Jumlahkan satuan dulu, lalu puluhan."
+      ],
+      "steps": [
+        {
+          "text": "(20 + 40) + (2 + 2) = 60 + 4 = 64"
+        }
+      ],
+      "answer": "64",
+      "recap": "Sekarang coba soal serupa untuk Penjumlahan sampai 100 di Latihan Terbimbing."
+    },
+    "g1-wn-l7": {
+      "lessonCode": "g1-wn-l7",
+      "grade": 1,
+      "skillCode": "num-make-10-strategy",
+      "title": "Strategi Membuat 10",
+      "conceptTitle": "Pecah Angka untuk Melengkapi 10",
+      "source": "mathengine",
+      "seed": 866561,
+      "stem": "Gunakan strategi membuat 10 untuk menghitung: 7 + 5 = ?",
+      "conceptSummary": "Uraikan 5 menjadi 3 dan 2 supaya 7 + 3 = 10.",
+      "hints": [
+        "Uraikan 5 menjadi 3 dan 2 supaya 7 + 3 = 10."
+      ],
+      "steps": [
+        {
+          "text": "(7 + 3) + 2 = 10 + 2 = 12"
+        }
+      ],
+      "answer": "12",
+      "recap": "Sekarang coba soal serupa untuk Strategi Membuat 10 di Latihan Terbimbing."
+    }
+  }
+}

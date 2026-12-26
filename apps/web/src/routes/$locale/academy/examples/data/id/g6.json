@@ -1,0 +1,838 @@
+{
+  "version": "1.0.0",
+  "locale": "id",
+  "grade": 6,
+  "examples": {
+    "g6-as-l1": {
+      "lessonCode": "g6-as-l1",
+      "grade": 6,
+      "skillCode": "alg-linear-eq",
+      "title": "Menyeimbangkan Persamaan Sederhana",
+      "conceptTitle": "Mencari Nilai Variabel x",
+      "source": "mathengine",
+      "seed": 816453,
+      "stem": "Tentukan nilai x: 3x + 6 = 51",
+      "conceptSummary": "Kurangi kedua ruas dengan 6, lalu bagi dengan 3.",
+      "hints": [
+        "Kurangi kedua ruas dengan 6, lalu bagi dengan 3."
+      ],
+      "steps": [
+        {
+          "text": "3x = 51 − 6 = 45"
+        },
+        {
+          "text": "x = 45 ÷ 3 = 15"
+        }
+      ],
+      "answer": "15",
+      "recap": "Sekarang coba soal serupa untuk Menyeimbangkan Persamaan Sederhana di Latihan Terbimbing."
+    },
+    "g6-as-l2": {
+      "lessonCode": "g6-as-l2",
+      "grade": 6,
+      "skillCode": "alg-evaluate-expr",
+      "title": "Menghitung Nilai Ekspresi Aljabar",
+      "conceptTitle": "Mengganti Variabel dengan Nilai Bilangan",
+      "source": "mathengine",
+      "seed": 816454,
+      "stem": "Hitung nilai dari 2y + 6 jika y = 9.",
+      "conceptSummary": "Ganti y dengan 9 lalu kalikan terlebih dahulu.",
+      "hints": [
+        "Ganti y dengan 9 lalu kalikan terlebih dahulu."
+      ],
+      "steps": [
+        {
+          "text": "2 × 9 + 6 = 24"
+        }
+      ],
+      "answer": "24",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Nilai Ekspresi Aljabar di Latihan Terbimbing."
+    },
+    "g6-as-l3": {
+      "lessonCode": "g6-as-l3",
+      "grade": 6,
+      "skillCode": "alg-simplify-expr",
+      "title": "Menyederhanakan Ekspresi Aljabar",
+      "conceptTitle": "Menggabungkan Suku Sejenis dengan Benar",
+      "source": "mathengine",
+      "seed": 816455,
+      "stem": "Sederhanakan: 4x + 7 + 2x − 2x",
+      "conceptSummary": "Gabungkan suku-suku yang memiliki variabel x terlebih dahulu.",
+      "hints": [
+        "Gabungkan suku-suku yang memiliki variabel x terlebih dahulu."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "4x + 7"
+        },
+        {
+          "key": "B",
+          "label": "5x + 7"
+        },
+        {
+          "key": "C",
+          "label": "4x + 9"
+        },
+        {
+          "key": "D",
+          "label": "4x − 7"
+        }
+      ],
+      "steps": [
+        {
+          "text": "(4 + 2 − 2)x + 7 = 4x + 7"
+        }
+      ],
+      "answer": "A. 4x + 7",
+      "recap": "Sekarang coba soal serupa untuk Menyederhanakan Ekspresi Aljabar di Latihan Terbimbing."
+    },
+    "g6-as-l4": {
+      "lessonCode": "g6-as-l4",
+      "grade": 6,
+      "skillCode": "alg-word-problem",
+      "title": "Menyelesaikan Soal Cerita Aljabar",
+      "conceptTitle": "Mengubah Cerita Menjadi Persamaan Aljabar",
+      "source": "mathengine",
+      "seed": 816456,
+      "stem": "Siti membeli 4 kotak berisi masing-masing n token dan mendapat bonus 10 token. Total tokennya 50. Tentukan nilai n.",
+      "conceptSummary": "Selesaikan 4n + 10 = 50.",
+      "hints": [
+        "Selesaikan 4n + 10 = 50."
+      ],
+      "steps": [
+        {
+          "text": "4n = 50 − 10 = 40 → n = 10"
+        }
+      ],
+      "answer": "10 token",
+      "recap": "Sekarang coba soal serupa untuk Menyelesaikan Soal Cerita Aljabar di Latihan Terbimbing."
+    },
+    "g6-ch-l1": {
+      "lessonCode": "g6-ch-l1",
+      "grade": 6,
+      "skillCode": "geo-circles",
+      "title": "Mengukur Keliling Cincin Orbit",
+      "conceptTitle": "Menggunakan π = 22/7 untuk Keliling Lingkaran",
+      "source": "mathengine",
+      "seed": 835794,
+      "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 21 cm. Gunakan π = 22/7. Hitung kelilingnya.",
+      "conceptSummary": "Keliling = 2 × π × jari-jari.",
+      "hints": [
+        "Keliling = 2 × π × jari-jari."
+      ],
+      "steps": [
+        {
+          "text": "2 × (22/7) × 21 = 132 cm"
+        }
+      ],
+      "answer": "132 cm",
+      "recap": "Sekarang coba soal serupa untuk Mengukur Keliling Cincin Orbit di Latihan Terbimbing."
+    },
+    "g6-ch-l2": {
+      "lessonCode": "g6-ch-l2",
+      "grade": 6,
+      "skillCode": "geo-circle-radius-diameter",
+      "title": "Jari-Jari \u0026 Diameter Lingkaran",
+      "conceptTitle": "Hubungan Diameter d = 2 × r",
+      "source": "mathengine",
+      "seed": 835795,
+      "stem": "Sebuah lingkaran memiliki jari-jari 7 cm. Berapa panjang diameternya?",
+      "conceptSummary": "Diameter = 2 × jari-jari.",
+      "hints": [
+        "Diameter = 2 × jari-jari."
+      ],
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "mode": "full",
+          "radiusLabel": "7 cm"
+        }
+      },
+      "steps": [
+        {
+          "text": "2 × 7 = 14 cm"
+        }
+      ],
+      "answer": "14 cm",
+      "recap": "Sekarang coba soal serupa untuk Jari-Jari \u0026 Diameter Lingkaran di Latihan Terbimbing."
+    },
+    "g6-ch-l3": {
+      "lessonCode": "g6-ch-l3",
+      "grade": 6,
+      "skillCode": "geo-circle-area",
+      "title": "Menghitung Luas Lingkaran",
+      "conceptTitle": "Menggunakan Rumus Luas = π × r × r",
+      "source": "mathengine",
+      "seed": 835796,
+      "stem": "Antena radar berbentuk lingkaran memiliki jari-jari 21 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
+      "conceptSummary": "Luas = π × r × r.",
+      "hints": [
+        "Luas = π × r × r."
+      ],
+      "steps": [
+        {
+          "text": "(22/7) × 21 × 21 = 1386 cm²"
+        }
+      ],
+      "answer": "1386 cm²",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Luas Lingkaran di Latihan Terbimbing."
+    },
+    "g6-ch-l4": {
+      "lessonCode": "g6-ch-l4",
+      "grade": 6,
+      "skillCode": "geo-semicircle-perimeter",
+      "title": "Keliling Setengah Lingkaran",
+      "conceptTitle": "Busur Lengkung Ditambah Diameter Lurus",
+      "source": "mathengine",
+      "seed": 835991,
+      "stem": "Hitung keliling setengah lingkaran dengan diameter 14 cm. (Gunakan π = 22/7.)",
+      "conceptSummary": "Tambahkan busur setengah keliling DAN garis diameternya.",
+      "hints": [
+        "Tambahkan busur setengah keliling DAN garis diameternya."
+      ],
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "diameterLabel": "14 cm",
+          "mode": "semicircle"
+        }
+      },
+      "steps": [
+        {
+          "text": "(7/2 × 22/7 × 2) + 14 = 22 + 14 = 36 cm"
+        }
+      ],
+      "answer": "36 cm",
+      "recap": "Sekarang coba soal serupa untuk Keliling Setengah Lingkaran di Latihan Terbimbing."
+    },
+    "g6-ch-l5": {
+      "lessonCode": "g6-ch-l5",
+      "grade": 6,
+      "skillCode": "geo-quarter-circle-area",
+      "title": "Luas Seperempat Lingkaran",
+      "conceptTitle": "Menghitung Seperempat dari π × r²",
+      "source": "reviewed",
+      "stem": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)",
+      "conceptSummary": "Seperempat lingkaran adalah 1/4 bagian dari lingkaran penuh, sehingga luasnya (1/4) × π × r × r.",
+      "hints": [
+        "Sederhanakan 7 dengan 42 terlebih dahulu agar perkaliannya mudah!"
+      ],
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "mode": "quarter",
+          "radiusLabel": "42 cm"
+        }
+      },
+      "steps": [
+        {
+          "text": "Masukkan r = 42 dan π = 22/7: Luas = (1/4) × (22/7) × 42 × 42."
+        },
+        {
+          "text": "Sederhanakan 42 ÷ 7 = 6. Lalu (22 × 6 × 42) ÷ 4 = 5.544 ÷ 4 = 1.386 cm²."
+        }
+      ],
+      "answer": "1386 cm²",
+      "recap": "Selalu sederhanakan pecahan sebelum mengalikan jari-jari yang besar."
+    },
+    "g6-ch-l6": {
+      "lessonCode": "g6-ch-l6",
+      "grade": 6,
+      "skillCode": "geo-composite-circles",
+      "title": "Bangun Gabungan Lingkaran",
+      "conceptTitle": "Metode Potong-Tempel \u0026 Tumpang Tindih",
+      "source": "mathengine",
+      "seed": 835799,
+      "stem": "Daerah daun terarsir berada di dalam petak kebun persegi bersisi 42 cm di antara dua busur seperempat lingkaran berhadapan. Dengan π = 22/7, hitung luas dan keliling daerah yang diarsir.",
+      "conceptSummary": "Bagi daun secara diagonal menjadi 2 tembereng sama: masing-masing sama dengan seperempat lingkaran dikurangi segitiga siku-siku.",
+      "hints": [
+        "Bagi daun secara diagonal menjadi 2 tembereng sama: masing-masing sama dengan seperempat lingkaran dikurangi segitiga siku-siku."
+      ],
+      "diagram": {
+        "type": "composite_circle",
+        "params": {
+          "sideLabel": "42 cm",
+          "variant": "rugby_ball"
+        }
+      },
+      "steps": [
+        {
+          "text": "Luas = 2 × (1386 − 882) = 1008 cm²; Keliling = 2 × 66 = 132 cm."
+        }
+      ],
+      "answer": "Luas: 1008 cm² • Keliling: 132 cm",
+      "recap": "Sekarang coba soal serupa untuk Bangun Gabungan Lingkaran di Latihan Terbimbing."
+    },
+    "g6-dp-l1": {
+      "lessonCode": "g6-dp-l1",
+      "grade": 6,
+      "skillCode": "data-pie-chart",
+      "title": "Membaca Diagram Lingkaran Persen",
+      "conceptTitle": "Mengubah Persen Juring ke Jumlah",
+      "source": "mathengine",
+      "seed": 797643,
+      "stem": "Survei 300 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
+      "conceptSummary": "Hitung 35% dari 300.",
+      "hints": [
+        "Hitung 35% dari 300."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "Mat",
+              "pct": 35
+            },
+            {
+              "color": "#22D3EE",
+              "label": "IPA",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "Seni",
+              "pct": 15
+            },
+            {
+              "color": "#10B981",
+              "label": "Baca",
+              "pct": 25
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "(35/100) × 300 = 105"
+        }
+      ],
+      "answer": "105 siswa",
+      "recap": "Sekarang coba soal serupa untuk Membaca Diagram Lingkaran Persen di Latihan Terbimbing."
+    },
+    "g6-dp-l2": {
+      "lessonCode": "g6-dp-l2",
+      "grade": 6,
+      "skillCode": "data-average-g6",
+      "title": "Rata-rata \u0026 Mencari Data Hilang",
+      "conceptTitle": "Memakai Total = Rata-rata × Banyak Data",
+      "source": "mathengine",
+      "seed": 797644,
+      "stem": "Rata-rata dari 4 nilai ujian adalah 84. Jika tiga nilainya adalah 78, 82, dan 80, berapa nilai keempat?",
+      "conceptSummary": "Kalikan rata-rata dengan 4 terlebih dahulu untuk mencari jumlah total keempat nilai.",
+      "hints": [
+        "Kalikan rata-rata dengan 4 terlebih dahulu untuk mencari jumlah total keempat nilai."
+      ],
+      "steps": [
+        {
+          "text": "Total = 4 × 84 = 336. Nilai keempat = 336 − (78 + 82 + 80) = 336 − 240 = 96."
+        }
+      ],
+      "answer": "96",
+      "recap": "Sekarang coba soal serupa untuk Rata-rata \u0026 Mencari Data Hilang di Latihan Terbimbing."
+    },
+    "g6-dp-l3": {
+      "lessonCode": "g6-dp-l3",
+      "grade": 6,
+      "skillCode": "data-probability-g6",
+      "title": "Peluang Kejadian Sederhana",
+      "conceptTitle": "Banyak Hasil yang Diminta Dibagi Total Hasil",
+      "source": "mathengine",
+      "seed": 797645,
+      "stem": "Sebuah kantong berisi 6 kelereng merah dan 9 kelereng biru. Satu kelereng diambil secara acak. Berapa peluang terambil kelereng merah? Tuliskan dalam bentuk paling sederhana.",
+      "conceptSummary": "Hitung total seluruh kelereng terlebih dahulu, lalu tulis merah ÷ total dalam pecahan paling sederhana.",
+      "hints": [
+        "Hitung total seluruh kelereng terlebih dahulu, lalu tulis merah ÷ total dalam pecahan paling sederhana."
+      ],
+      "steps": [
+        {
+          "text": "6 ÷ 15 = 2/5"
+        }
+      ],
+      "answer": "Pembilang: 2 • Penyebut: 5",
+      "recap": "Sekarang coba soal serupa untuk Peluang Kejadian Sederhana di Latihan Terbimbing."
+    },
+    "g6-dp-l4": {
+      "lessonCode": "g6-dp-l4",
+      "grade": 6,
+      "skillCode": "hots-draw-models-g6",
+      "title": "Model Batang Pecahan Sisa",
+      "conceptTitle": "Menggambar Batang Sisa Secara Bertahap",
+      "source": "mathengine",
+      "seed": 797646,
+      "stem": "Lucas memakai 2/5 Koin Astro miliknya dan tersisa 69 Koin Astro. Berapa koin yang ia miliki mula-mula?",
+      "conceptSummary": "Jika 2/5 terpakai, tersisa 3/5 (3 unit).",
+      "hints": [
+        "Jika 2/5 terpakai, tersisa 3/5 (3 unit)."
+      ],
+      "steps": [
+        {
+          "text": "3 units = 69 → 1 unit = 23 → 5 units = 115"
+        }
+      ],
+      "answer": "115 koin",
+      "recap": "Sekarang coba soal serupa untuk Model Batang Pecahan Sisa di Latihan Terbimbing."
+    },
+    "g6-dp-l5": {
+      "lessonCode": "g6-dp-l5",
+      "grade": 6,
+      "skillCode": "hots-look-patterns-g6",
+      "title": "Pola Bertumbuh \u0026 Suku ke-n",
+      "conceptTitle": "Menemukan Selisih Tetap untuk Membuat Rumus",
+      "source": "mathengine",
+      "seed": 797647,
+      "stem": "Tentukan suku ke-12 dari pola: 5, 9, 13, 17, ...",
+      "conceptSummary": "Tiap langkah bertambah 4. Suku ke-n = awal + (n − 1) × 4.",
+      "hints": [
+        "Tiap langkah bertambah 4. Suku ke-n = awal + (n − 1) × 4."
+      ],
+      "steps": [
+        {
+          "text": "5 + (11 × 4) = 49"
+        }
+      ],
+      "answer": "49",
+      "recap": "Sekarang coba soal serupa untuk Pola Bertumbuh \u0026 Suku ke-n di Latihan Terbimbing."
+    },
+    "g6-dp-l6": {
+      "lessonCode": "g6-dp-l6",
+      "grade": 6,
+      "skillCode": "hots-make-supposition",
+      "title": "Strategi Pengandaian (Asumsi)",
+      "conceptTitle": "Andaikan Semua Satu Jenis, lalu Tukar dari Selisihnya",
+      "source": "mathengine",
+      "seed": 797648,
+      "stem": "Di garasi bulan terdapat 12 kendaraan yang terdiri dari motor bulan roda 2 dan rover bulan roda 4. Total ada 34 roda. Berapa banyak rover bulan roda 4?",
+      "conceptSummary": "Andaikan semua kendaraan beroda 2 dulu, lalu bagi selisih rodanya dengan 2.",
+      "hints": [
+        "Andaikan semua kendaraan beroda 2 dulu, lalu bagi selisih rodanya dengan 2."
+      ],
+      "steps": [
+        {
+          "text": "If all 12 were 2-wheel: 12 × 2 = 24 wheels"
+        },
+        {
+          "text": "Extra wheels: 34 − 24 = 10 → 10 ÷ 2 = 5 rovers"
+        }
+      ],
+      "answer": "5 rover",
+      "recap": "Sekarang coba soal serupa untuk Strategi Pengandaian (Asumsi) di Latihan Terbimbing."
+    },
+    "g6-dp-l7": {
+      "lessonCode": "g6-dp-l7",
+      "grade": 6,
+      "skillCode": "hots-work-backwards-g6",
+      "title": "Bekerja Mundur dengan Operasi Kebalikan",
+      "conceptTitle": "Membalik Setiap Langkah dari Akhir ke Awal",
+      "source": "mathengine",
+      "seed": 797649,
+      "stem": "Aku memikirkan suatu bilangan, mengalikannya dengan 3, lalu menambah 8. Hasilnya 50. Bilangan berapa yang kupikirkan?",
+      "conceptSummary": "Kurangi 8 dulu, lalu bagi 3.",
+      "hints": [
+        "Kurangi 8 dulu, lalu bagi 3."
+      ],
+      "steps": [
+        {
+          "text": "(50 − 8) ÷ 3 = 42 ÷ 3 = 14"
+        }
+      ],
+      "answer": "14",
+      "recap": "Sekarang coba soal serupa untuk Bekerja Mundur dengan Operasi Kebalikan di Latihan Terbimbing."
+    },
+    "g6-dp-l8": {
+      "lessonCode": "g6-dp-l8",
+      "grade": 6,
+      "skillCode": "wp-constant-age-diff",
+      "title": "Masalah Selisih Umur Tetap",
+      "conceptTitle": "Mengapa Selisih Umur Tidak Pernah Berubah",
+      "source": "mathengine",
+      "seed": 797941,
+      "stem": "Komandan Nova berumur 35 tahun dan Pilot Raka berumur 14 tahun. Berapa tahun lagi umur Komandan Nova menjadi dua kali umur Pilot Raka?",
+      "conceptSummary": "Selisih umur tidak pernah berubah! Saat umur Nova 2× Raka, umur Raka sama dengan selisihnya.",
+      "hints": [
+        "Selisih umur tidak pernah berubah! Saat umur Nova 2× Raka, umur Raka sama dengan selisihnya."
+      ],
+      "steps": [
+        {
+          "text": "Diff = 35 − 14 = 21 → 21 − 14 = 7 years"
+        }
+      ],
+      "answer": "7 tahun",
+      "recap": "Sekarang coba soal serupa untuk Masalah Selisih Umur Tetap di Latihan Terbimbing."
+    },
+    "g6-fpr-l1": {
+      "lessonCode": "g6-fpr-l1",
+      "grade": 6,
+      "skillCode": "frac-divide",
+      "title": "Membagi Pecahan dengan Pecahan",
+      "conceptTitle": "Tetap, Balik, dan Kalikan",
+      "source": "mathengine",
+      "seed": 847939,
+      "stem": "Tuliskan hasil (2/5) ÷ (1/3) dalam bentuk pecahan.",
+      "conceptSummary": "Kalikan dengan kebalikan pecahan kedua.",
+      "hints": [
+        "Kalikan dengan kebalikan pecahan kedua."
+      ],
+      "steps": [
+        {
+          "text": "(2/5) × (3/1) = 6/5"
+        }
+      ],
+      "answer": "Pembilang: 6 • Penyebut: 5",
+      "recap": "Sekarang coba soal serupa untuk Membagi Pecahan dengan Pecahan di Latihan Terbimbing."
+    },
+    "g6-fpr-l2": {
+      "lessonCode": "g6-fpr-l2",
+      "grade": 6,
+      "skillCode": "frac-div-whole",
+      "title": "Membagi Bilangan Bulat dengan Pecahan",
+      "conceptTitle": "Berapa Banyak Bagian Pecahan dalam Bilangan Bulat?",
+      "source": "mathengine",
+      "seed": 848037,
+      "stem": "Hitung 7 ÷ (1/5) = ?",
+      "conceptSummary": "Membagi dengan 1/5 sama dengan mengalikan 5.",
+      "hints": [
+        "Membagi dengan 1/5 sama dengan mengalikan 5."
+      ],
+      "steps": [
+        {
+          "text": "7 × 5 = 35"
+        }
+      ],
+      "answer": "35",
+      "recap": "Sekarang coba soal serupa untuk Membagi Bilangan Bulat dengan Pecahan di Latihan Terbimbing."
+    },
+    "g6-fpr-l3": {
+      "lessonCode": "g6-fpr-l3",
+      "grade": 6,
+      "skillCode": "pct-increase-g6",
+      "title": "Menghitung Kenaikan Persentase",
+      "conceptTitle": "Menghitung Nilai Kenaikan lalu Menambahkannya ke Nilai Awal",
+      "source": "mathengine",
+      "seed": 847941,
+      "stem": "Sebuah stasiun menerima 400 pengunjung minggu lalu. Minggu ini naik 50%. Berapa pengunjung minggu ini?",
+      "conceptSummary": "Hitung 50% dari 400 lalu tambahkan ke 400.",
+      "hints": [
+        "Hitung 50% dari 400 lalu tambahkan ke 400."
+      ],
+      "steps": [
+        {
+          "text": "400 + 200 = 600"
+        }
+      ],
+      "answer": "600 pengunjung",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Kenaikan Persentase di Latihan Terbimbing."
+    },
+    "g6-fpr-l4": {
+      "lessonCode": "g6-fpr-l4",
+      "grade": 6,
+      "skillCode": "pct-change-rate",
+      "title": "Menentukan Persentase Perubahan",
+      "conceptTitle": "Selisih Dibagi Nilai Awal Dikali 100%",
+      "source": "mathengine",
+      "seed": 847942,
+      "stem": "Keluaran energi naik dari 200 unit menjadi 250 unit. Berapa persen kenaikannya?",
+      "conceptSummary": "(Perubahan ÷ Nilai awal) × 100%.",
+      "hints": [
+        "(Perubahan ÷ Nilai awal) × 100%."
+      ],
+      "steps": [
+        {
+          "text": "(50 ÷ 200) × 100% = 25%"
+        }
+      ],
+      "answer": "25 %",
+      "recap": "Sekarang coba soal serupa untuk Menentukan Persentase Perubahan di Latihan Terbimbing."
+    },
+    "g6-fpr-l5": {
+      "lessonCode": "g6-fpr-l5",
+      "grade": 6,
+      "skillCode": "pct-original-price",
+      "title": "Mencari Harga Awal Sebelum Diskon",
+      "conceptTitle": "Menghitung Balik dari Persentase Setelah Diskon",
+      "source": "mathengine",
+      "seed": 848137,
+      "stem": "Setelah diskon 20%, sebuah teleskop bintang berharga 280 Koin Astro. Berapa harga awalnya?",
+      "conceptSummary": "Harga diskon adalah 80% dari harga awal.",
+      "hints": [
+        "Harga diskon adalah 80% dari harga awal."
+      ],
+      "steps": [
+        {
+          "text": "80% = 280 → 100% = 280 ÷ 0.8 = 350"
+        }
+      ],
+      "answer": "350 koin",
+      "recap": "Sekarang coba soal serupa untuk Mencari Harga Awal Sebelum Diskon di Latihan Terbimbing."
+    },
+    "g6-fpr-l6": {
+      "lessonCode": "g6-fpr-l6",
+      "grade": 6,
+      "skillCode": "ratio-before-after",
+      "title": "Masalah Rasio Sebelum dan Sesudah",
+      "conceptTitle": "Menemukan Bagian Tetap pada Rasio Sebelum \u0026 Sesudah",
+      "source": "mathengine",
+      "seed": 848041,
+      "stem": "Rasio token biru dan emas mula-mula 2 : 3. Setelah ditambah 18 token biru, rasionya menjadi 4 : 3. Berapa banyak token emas?",
+      "conceptSummary": "Unit emas tetap (3 unit). Unit biru naik dari 2 ke 4 unit.",
+      "hints": [
+        "Unit emas tetap (3 unit). Unit biru naik dari 2 ke 4 unit."
+      ],
+      "steps": [
+        {
+          "text": "2 units = 18 → 1 unit = 9 → 3 units = 27"
+        }
+      ],
+      "answer": "27 token",
+      "recap": "Sekarang coba soal serupa untuk Masalah Rasio Sebelum dan Sesudah di Latihan Terbimbing."
+    },
+    "g6-gvc-l1": {
+      "lessonCode": "g6-gvc-l1",
+      "grade": 6,
+      "skillCode": "geo-isosceles-angle",
+      "title": "Sudut pada Segitiga Sama Kaki",
+      "conceptTitle": "Sudut Alas Sama Besar \u0026 Jumlah Sudut 180°",
+      "source": "mathengine",
+      "seed": 871351,
+      "stem": "Segitiga sama kaki memiliki sudut puncak 40°. Berapa besar masing-masing sudut alas yang sama?",
+      "conceptSummary": "Kurangi 180° dengan sudut puncak, lalu bagi 2.",
+      "hints": [
+        "Kurangi 180° dengan sudut puncak, lalu bagi 2."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "40°",
+            "?",
+            "?"
+          ],
+          "kind": "triangle"
+        }
+      },
+      "steps": [
+        {
+          "text": "(180° − 40°) ÷ 2 = 70°"
+        }
+      ],
+      "answer": "70 °",
+      "recap": "Sekarang coba soal serupa untuk Sudut pada Segitiga Sama Kaki di Latihan Terbimbing."
+    },
+    "g6-gvc-l2": {
+      "lessonCode": "g6-gvc-l2",
+      "grade": 6,
+      "skillCode": "geo-quad-angles",
+      "title": "Sudut pada Segi Empat",
+      "conceptTitle": "Pasangan Sudut antara Sisi Sejajar Berjumlah 180°",
+      "source": "mathengine",
+      "seed": 871352,
+      "stem": "Gambar menunjukkan trapesium dengan salah satu sudut dalam sebesar 75°. Tentukan sudut bersebelahan yang bertanda ? (dalam derajat).",
+      "conceptSummary": "Dua sudut di antara sepasang sisi sejajar selalu berjumlah 180°.",
+      "hints": [
+        "Dua sudut di antara sepasang sisi sejajar selalu berjumlah 180°."
+      ],
+      "diagram": {
+        "type": "quad_angle_figure",
+        "params": {
+          "angles": [
+            "",
+            "",
+            "75°",
+            "?"
+          ],
+          "shape": "trapezium"
+        }
+      },
+      "steps": [
+        {
+          "text": "180° − 75° = 105°"
+        }
+      ],
+      "answer": "105 °",
+      "recap": "Sekarang coba soal serupa untuk Sudut pada Segi Empat di Latihan Terbimbing."
+    },
+    "g6-gvc-l3": {
+      "lessonCode": "g6-gvc-l3",
+      "grade": 6,
+      "skillCode": "geo-3d-nets",
+      "title": "Jaring-Jaring Kubus \u0026 Bangun Ruang",
+      "conceptTitle": "Membayangkan Sisi Berhadapan \u0026 Jaring-Jaring Valid",
+      "source": "reviewed",
+      "stem": "Berapa banyak sisi persegi panjang yang membentuk dinding samping pada jaring-jaring prisma segitiga?",
+      "conceptSummary": "Jaring-jaring prisma terdiri dari 2 bidang alas/tutup yang sama dan 1 persegi panjang untuk setiap sisi alasnya.",
+      "hints": [
+        "Hitung jumlah sisi pada alas segitiga: setiap sisi menempel pada satu persegi panjang."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "2"
+        },
+        {
+          "key": "B",
+          "label": "3"
+        },
+        {
+          "key": "C",
+          "label": "4"
+        },
+        {
+          "key": "D",
+          "label": "5"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Prisma segitiga memiliki 2 bidang segitiga yang sama (alas dan tutup)."
+        },
+        {
+          "text": "Karena setiap segitiga punya 3 sisi, ada 3 sisi persegi panjang yang menghubungkan keduanya (total 5 sisi)."
+        }
+      ],
+      "answer": "B. 3",
+      "recap": "Jaring-jaring prisma segitiga terdiri dari 2 segitiga + 3 persegi panjang = 5 sisi total."
+    },
+    "g6-gvc-l4": {
+      "lessonCode": "g6-gvc-l4",
+      "grade": 6,
+      "skillCode": "geo-coord-grid",
+      "title": "Koordinat \u0026 Rute pada Bidang Grid",
+      "conceptTitle": "Membaca Pasangan (x, y) \u0026 Menghitung Langkah Grid",
+      "source": "mathengine",
+      "seed": 871354,
+      "stem": "Baca posisi titik A pada bidang koordinat. Masukkan nilai koordinat x dan koordinat y.",
+      "conceptSummary": "Geser ke kanan sepanjang sumbu x mendatar terlebih dahulu, lalu naik sepanjang sumbu y tegak.",
+      "hints": [
+        "Geser ke kanan sepanjang sumbu x mendatar terlebih dahulu, lalu naik sepanjang sumbu y tegak."
+      ],
+      "diagram": {
+        "type": "coord_grid",
+        "params": {
+          "maxX": 6,
+          "maxY": 6,
+          "points": [
+            {
+              "label": "A",
+              "x": 5,
+              "y": 1
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "Titik A berada di (5, 1), jadi x = 5 dan y = 1."
+        }
+      ],
+      "answer": "x: 5 • y: 1",
+      "recap": "Sekarang coba soal serupa untuk Koordinat \u0026 Rute pada Bidang Grid di Latihan Terbimbing."
+    },
+    "g6-gvc-l5": {
+      "lessonCode": "g6-gvc-l5",
+      "grade": 6,
+      "skillCode": "geo-water-level",
+      "title": "Volume \u0026 Tinggi Air di dalam Tangki",
+      "conceptTitle": "Tinggi = Volume ÷ (Panjang × Lebar)",
+      "source": "mathengine",
+      "seed": 871355,
+      "stem": "Tangki balok beralas 20 cm × 10 cm berisi 1200 cm³ air. Berapa tinggi permukaan air tersebut?",
+      "conceptSummary": "Tinggi = Volume ÷ Luas Alas.",
+      "hints": [
+        "Tinggi = Volume ÷ Luas Alas."
+      ],
+      "steps": [
+        {
+          "text": "1200 ÷ (20 × 10) = 6 cm"
+        }
+      ],
+      "answer": "6 cm",
+      "recap": "Sekarang coba soal serupa untuk Volume \u0026 Tinggi Air di dalam Tangki di Latihan Terbimbing."
+    },
+    "g6-sm-l1": {
+      "lessonCode": "g6-sm-l1",
+      "grade": 6,
+      "skillCode": "rate-speed-distance",
+      "title": "Segitiga Jarak-Kecepatan-Waktu",
+      "conceptTitle": "Jarak = Kecepatan × Waktu",
+      "source": "mathengine",
+      "seed": 861085,
+      "stem": "Pesawat ulang-alik terbang dengan kecepatan 65 km/jam selama 4 jam. Berapa jarak yang ditempuh?",
+      "conceptSummary": "Jarak = Kecepatan × Waktu.",
+      "hints": [
+        "Jarak = Kecepatan × Waktu."
+      ],
+      "steps": [
+        {
+          "text": "65 × 4 = 260 km"
+        }
+      ],
+      "answer": "260 km",
+      "recap": "Sekarang coba soal serupa untuk Segitiga Jarak-Kecepatan-Waktu di Latihan Terbimbing."
+    },
+    "g6-sm-l2": {
+      "lessonCode": "g6-sm-l2",
+      "grade": 6,
+      "skillCode": "rate-speed-meeting",
+      "title": "Kecepatan Gabungan \u0026 Berpapasan",
+      "conceptTitle": "Menjumlahkan Kecepatan Saling Mendekat",
+      "source": "mathengine",
+      "seed": 861086,
+      "stem": "Dua rover berjarak 240 km bergerak saling mendekat dengan kecepatan 40 km/jam dan 80 km/jam. Setelah berapa jam keduanya berpapasan?",
+      "conceptSummary": "Waktu berpapasan = Jarak ÷ (Kecepatan 1 + Kecepatan 2).",
+      "hints": [
+        "Waktu berpapasan = Jarak ÷ (Kecepatan 1 + Kecepatan 2)."
+      ],
+      "steps": [
+        {
+          "text": "240 ÷ (40 + 80) = 240 ÷ 120 = 2 jam"
+        }
+      ],
+      "answer": "2 jam",
+      "recap": "Sekarang coba soal serupa untuk Kecepatan Gabungan \u0026 Berpapasan di Latihan Terbimbing."
+    },
+    "g6-sm-l3": {
+      "lessonCode": "g6-sm-l3",
+      "grade": 6,
+      "skillCode": "rate-speed-dst",
+      "title": "Menghitung Kecepatan, Jarak \u0026 Waktu",
+      "conceptTitle": "Memilih Rumus Kecepatan, Jarak, atau Waktu",
+      "source": "mathengine",
+      "seed": 861087,
+      "stem": "Sebuah pesawat ulang-alik menempuh jarak 220 km dalam 2 jam dengan kecepatan tetap. Berapa kecepatannya dalam km/jam?",
+      "conceptSummary": "Kecepatan = Jarak ÷ Waktu.",
+      "hints": [
+        "Kecepatan = Jarak ÷ Waktu."
+      ],
+      "steps": [
+        {
+          "text": "220 ÷ 2 = 110"
+        }
+      ],
+      "answer": "110 km/jam",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Kecepatan, Jarak \u0026 Waktu di Latihan Terbimbing."
+    },
+    "g6-sm-l4": {
+      "lessonCode": "g6-sm-l4",
+      "grade": 6,
+      "skillCode": "rate-avg-speed",
+      "title": "Kecepatan Rata-rata Perjalanan",
+      "conceptTitle": "Total Jarak Dibagi Total Waktu",
+      "source": "mathengine",
+      "seed": 861088,
+      "stem": "Rover menempuh 120 km dalam 2 jam, lalu 230 km dalam 3 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
+      "conceptSummary": "Kecepatan rata-rata = Total Jarak ÷ Total Waktu.",
+      "hints": [
+        "Kecepatan rata-rata = Total Jarak ÷ Total Waktu."
+      ],
+      "steps": [
+        {
+          "text": "(120 + 230) ÷ (2 + 3) = 350 ÷ 5 = 70 km/h"
+        }
+      ],
+      "answer": "70 km/h",
+      "recap": "Sekarang coba soal serupa untuk Kecepatan Rata-rata Perjalanan di Latihan Terbimbing."
+    }
+  }
+}

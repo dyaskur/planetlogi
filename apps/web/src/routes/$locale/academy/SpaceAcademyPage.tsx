@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, PlayCircle, ScrollText } from "lucide-react";
+import { CheckCircle2, ScrollText, Video } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError } from "@planetlogi/api-client";
 import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
@@ -20,8 +20,9 @@ import {
 } from "../training/practiceContext";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
+import { resolveLessonAvailability, YOUTUBE_ID_RE } from "./lessonAvailability";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
-import { isMovieLesson } from "./movie/lessonMovies";
+import { WorkedExamplePlayer } from "./WorkedExamplePlayer";
 
 type LessonMutationVars = {
   sessionKey: string;
@@ -31,8 +32,6 @@ type LessonMutationVars = {
   questionIndex: number;
   answers: Record<string, string>;
 };
-
-const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 function isAuthRequiredError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.sessionExpired);
@@ -44,20 +43,28 @@ function LessonVideo({
   url,
   captionsUrl,
   locale,
-  placeholder,
+  realVideoBadge,
+  onMediaError,
 }: {
   title: string;
   youtubeId?: string;
   url?: string;
   captionsUrl?: string;
   locale: string;
-  placeholder: string;
+  realVideoBadge: string;
+  onMediaError: () => void;
 }) {
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-bold text-white">{title}</p>
-      {youtubeId && YOUTUBE_ID.test(youtubeId) ? (
-        // Privacy-enhanced embed (no cookies until playback) with captions in the UI locale.
+  if (youtubeId && YOUTUBE_ID_RE.test(youtubeId)) {
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-bold text-white">{title}</p>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
+            <Video className="h-3.5 w-3.5" aria-hidden="true" />
+            {realVideoBadge}
+          </span>
+        </div>
+        {/* Privacy-enhanced embed (no cookies until playback) with captions in the UI locale. */}
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1&playsinline=1&cc_load_policy=1&cc_lang_pref=${locale}&hl=${locale}`}
           title={title}
@@ -66,31 +73,61 @@ function LessonVideo({
           referrerPolicy="strict-origin-when-cross-origin"
           loading="lazy"
           allowFullScreen
+          onError={onMediaError}
         />
-      ) : url ? (
-        <video
-          controls
-          preload="metadata"
-          className="aspect-video w-full rounded-xl border border-indigo-400/20 bg-black"
-          aria-label={title}
-        >
-          <source src={url} />
-          {captionsUrl ? (
-            <track
-              kind="captions"
-              src={captionsUrl}
-              srcLang={locale}
-              label={locale === "id" ? "Bahasa Indonesia" : "English"}
-              default
-            />
-          ) : null}
-        </video>
-      ) : (
-        <div className="flex items-center gap-3 rounded-xl border border-indigo-400/20 bg-[#0B1026] p-4">
-          <PlayCircle className="h-10 w-10 shrink-0 text-[#22D3EE]" aria-hidden="true" />
-          <p className="text-xs text-slate-400">{placeholder}</p>
-        </div>
-      )}
+      </div>
+    );
+  }
+  if (!url) return null;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-bold text-white">{title}</p>
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
+          <Video className="h-3.5 w-3.5" aria-hidden="true" />
+          {realVideoBadge}
+        </span>
+      </div>
+      <video
+        controls
+        preload="metadata"
+        className="aspect-video w-full rounded-xl border border-indigo-400/20 bg-black"
+        aria-label={title}
+        onError={onMediaError}
+      >
+        <source src={url} onError={onMediaError} />
+        {captionsUrl ? (
+          <track
+            kind="captions"
+            src={captionsUrl}
+            srcLang={locale}
+            label={locale === "id" ? "Bahasa Indonesia" : "English"}
+            default
+          />
+        ) : null}
+      </video>
+    </div>
+  );
+}
+
+function MediaFailureNotice({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2.5"
+    >
+      <p className="text-xs font-semibold text-amber-100">{message}</p>
+      <GalaxyButton variant="secondary" onClick={onRetry}>
+        {retryLabel}
+      </GalaxyButton>
     </div>
   );
 }
@@ -121,8 +158,21 @@ function SpaceAcademyLessonView({
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
   const [qIdx, setQIdx] = useState(1);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [failedStoryLocale, setFailedStoryLocale] = useState<string | null>(null);
+  const [failedConceptLocale, setFailedConceptLocale] = useState<string | null>(null);
+  const [failedMovieLocale, setFailedMovieLocale] = useState<string | null>(null);
+  const [storyRetryKey, setStoryRetryKey] = useState(0);
+  const [conceptRetryKey, setConceptRetryKey] = useState(0);
   const mountedRef = useRef(true);
   const practiceRef = useRef<HTMLDivElement>(null);
+  const storyMediaFailed = failedStoryLocale === locale;
+  const conceptMediaFailed = failedConceptLocale === locale;
+  const movieFailed = failedMovieLocale === locale;
+
+  const goToGuidedPractice = () => {
+    practiceRef.current?.scrollIntoView({ behavior: "smooth" });
+    practiceRef.current?.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     mountedRef.current = true;
@@ -345,12 +395,16 @@ function SpaceAcademyLessonView({
       trainingCurriculaQuery.isError ||
       trainingSkillsQuery.isError ||
       (needsHotsWheel && hotsWheelQuery.isError);
-    // The movie tells the story and teaches the concept. It steps in while either real video is missing.
-    const hasStory = Boolean(lesson.storyYoutubeId || lesson.storyVideoUrl);
-    const hasConcept = Boolean(lesson.conceptYoutubeId || lesson.conceptVideoUrl);
-    const movie = !(hasStory && hasConcept) && isMovieLesson(lesson.code) ? lesson.code : null;
-    const showStory = hasStory || !movie;
-    const showConcept = hasConcept || !movie;
+    // Centralize per-locale media availability and runtime failure fallbacks.
+    const availability = resolveLessonAvailability({
+      lesson,
+      locale,
+      storyMediaFailed,
+      conceptMediaFailed,
+      movieFailed,
+    });
+    const showStoryCard = availability.storySlot !== "hidden";
+    const showConceptCard = availability.conceptSlot !== "hidden";
 
     return (
       <div className="space-y-5">
@@ -374,66 +428,101 @@ function SpaceAcademyLessonView({
           </div>
         </GalaxyCard>
 
-        {/* Stage 1 & 2: Story Launch & Watch & Learn Videos */}
-        {showStory || showConcept ? (
-          <div className={`grid grid-cols-1 gap-4 ${showStory && showConcept ? "md:grid-cols-2" : ""}`}>
-            {showStory ? (
+        {/* Stage 1 & 2: Real Media, Authored Walkthroughs, or Read-Only Worked Examples (no empty placeholders) */}
+        {showStoryCard || showConceptCard ? (
+          <div className={`grid grid-cols-1 gap-4 ${showStoryCard && showConceptCard ? "md:grid-cols-2" : ""}`}>
+            {showStoryCard ? (
               <GalaxyCard className="space-y-2.5">
                 <p className="text-xs font-bold uppercase text-amber-300">
                   {t("academy:stages.storyLaunch")}
                 </p>
-                <LessonVideo
-                  title={lesson.storyVideoTitle}
-                  youtubeId={lesson.storyYoutubeId}
-                  url={lesson.storyVideoUrl}
-                  captionsUrl={lesson.storyCaptionsUrl}
-                  locale={locale}
-                  placeholder={t("academy:videoPlaceholder")}
-                />
+                {availability.storySlot === "video" ? (
+                  <LessonVideo
+                    key={`story-${storyRetryKey}-${locale}`}
+                    title={lesson.storyVideoTitle}
+                    youtubeId={lesson.storyYoutubeId}
+                    url={lesson.storyVideoUrl}
+                    captionsUrl={lesson.storyCaptionsUrl}
+                    locale={locale}
+                    realVideoBadge={t("academy:media.realVideoBadge")}
+                    onMediaError={() => setFailedStoryLocale(locale)}
+                  />
+                ) : (
+                  <MediaFailureNotice
+                    message={t("academy:media.loadFailed")}
+                    retryLabel={t("academy:media.retryVideo")}
+                    onRetry={() => {
+                      setFailedStoryLocale(null);
+                      setStoryRetryKey((k) => k + 1);
+                    }}
+                  />
+                )}
               </GalaxyCard>
             ) : null}
 
-            {showConcept ? (
+            {showConceptCard ? (
               <GalaxyCard className="space-y-2.5">
                 <p className="text-xs font-bold uppercase text-cyan-300">
                   {t("academy:stages.watchLearn")}
                 </p>
-                {!lesson.conceptYoutubeId && !lesson.conceptVideoUrl && CONCEPT_WALKTHROUGHS[lesson.code] ? (
-                  <ConceptWalkthroughPlayer
-                    key={lesson.code}
-                    walkthrough={CONCEPT_WALKTHROUGHS[lesson.code]!}
-                    locale={locale}
-                    title={lesson.conceptVideoTitle}
+                {availability.showConceptFailureBanner ? (
+                  <MediaFailureNotice
+                    message={t("academy:media.loadFailedWithFallback")}
+                    retryLabel={t("academy:media.retryVideo")}
+                    onRetry={() => {
+                      setFailedConceptLocale(null);
+                      setConceptRetryKey((k) => k + 1);
+                    }}
                   />
-                ) : (
+                ) : null}
+                {availability.conceptSlot === "video" ? (
                   <LessonVideo
+                    key={`concept-${conceptRetryKey}-${locale}`}
                     title={lesson.conceptVideoTitle}
                     youtubeId={lesson.conceptYoutubeId}
                     url={lesson.conceptVideoUrl}
                     captionsUrl={lesson.conceptCaptionsUrl}
                     locale={locale}
-                    placeholder={t("academy:videoPlaceholder")}
+                    realVideoBadge={t("academy:media.realVideoBadge")}
+                    onMediaError={() => setFailedConceptLocale(locale)}
+                  />
+                ) : availability.conceptSlot === "walkthrough" ? (
+                  <ConceptWalkthroughPlayer
+                    key={`${lesson.code}-${locale}`}
+                    walkthrough={CONCEPT_WALKTHROUGHS[lesson.code]!}
+                    locale={locale}
+                    title={lesson.conceptVideoTitle}
+                  />
+                ) : (
+                  <WorkedExamplePlayer
+                    key={`${lesson.code}-${locale}`}
+                    lessonCode={lesson.code}
+                    locale={locale}
+                    title={lesson.conceptVideoTitle}
+                    gradeHint={resolvedLessonGrade}
+                    onPractice={goToGuidedPractice}
                   />
                 )}
               </GalaxyCard>
             ) : null}
           </div>
         ) : null}
-        {movie ? (
+        {availability.showMovie ? (
           <div className="space-y-2.5">
             <h2 className="text-lg font-extrabold text-white">{t("academy:stages.watchPlay")}</h2>
             <LessonMovieSlot
               key={`${lesson.code}-${locale}`}
-              lessonCode={movie}
+              lessonCode={lesson.code as Parameters<typeof LessonMovieSlot>[0]["lessonCode"]}
               locale={locale}
               title={lesson.storyVideoTitle}
-              onFinish={() => practiceRef.current?.scrollIntoView({ behavior: "smooth" })}
+              onFailureChange={(failed) => setFailedMovieLocale(failed ? locale : null)}
+              onFinish={goToGuidedPractice}
             />
           </div>
         ) : null}
 
         {/* Stage 3: Do & Learn Guided Drills (with Save & Try Again!) */}
-        <div ref={practiceRef} className="scroll-mt-24" />
+        <div ref={practiceRef} tabIndex={-1} className="scroll-mt-24 outline-none" />
         <GalaxyCard className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-white">{t("academy:stages.doLearn")}</h2>

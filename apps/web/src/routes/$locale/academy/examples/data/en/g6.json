@@ -1,0 +1,838 @@
+{
+  "version": "1.0.0",
+  "locale": "en",
+  "grade": 6,
+  "examples": {
+    "g6-as-l1": {
+      "lessonCode": "g6-as-l1",
+      "grade": 6,
+      "skillCode": "alg-linear-eq",
+      "title": "Balancing Simple Equations",
+      "conceptTitle": "Isolating the Unknown Variable x",
+      "source": "mathengine",
+      "seed": 816453,
+      "stem": "Solve for x: 3x + 6 = 51",
+      "conceptSummary": "Subtract 6 from both sides, then divide by 3.",
+      "hints": [
+        "Subtract 6 from both sides, then divide by 3."
+      ],
+      "steps": [
+        {
+          "text": "3x = 51 − 6 = 45"
+        },
+        {
+          "text": "x = 45 ÷ 3 = 15"
+        }
+      ],
+      "answer": "15",
+      "recap": "Now try similar problems for Balancing Simple Equations in Guided Practice."
+    },
+    "g6-as-l2": {
+      "lessonCode": "g6-as-l2",
+      "grade": 6,
+      "skillCode": "alg-evaluate-expr",
+      "title": "Evaluating Algebraic Expressions",
+      "conceptTitle": "Substituting Values into Expressions",
+      "source": "mathengine",
+      "seed": 816454,
+      "stem": "Find the value of 2y + 6 when y = 9.",
+      "conceptSummary": "Replace y with 9 and multiply first.",
+      "hints": [
+        "Replace y with 9 and multiply first."
+      ],
+      "steps": [
+        {
+          "text": "2 × 9 + 6 = 24"
+        }
+      ],
+      "answer": "24",
+      "recap": "Now try similar problems for Evaluating Algebraic Expressions in Guided Practice."
+    },
+    "g6-as-l3": {
+      "lessonCode": "g6-as-l3",
+      "grade": 6,
+      "skillCode": "alg-simplify-expr",
+      "title": "Simplifying Algebraic Expressions",
+      "conceptTitle": "Combining Like Terms Safely",
+      "source": "mathengine",
+      "seed": 816455,
+      "stem": "Simplify: 4x + 7 + 2x − 2x",
+      "conceptSummary": "Combine all the x terms together first.",
+      "hints": [
+        "Combine all the x terms together first."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "4x + 7"
+        },
+        {
+          "key": "B",
+          "label": "5x + 7"
+        },
+        {
+          "key": "C",
+          "label": "4x + 9"
+        },
+        {
+          "key": "D",
+          "label": "4x − 7"
+        }
+      ],
+      "steps": [
+        {
+          "text": "(4 + 2 − 2)x + 7 = 4x + 7"
+        }
+      ],
+      "answer": "A. 4x + 7",
+      "recap": "Now try similar problems for Simplifying Algebraic Expressions in Guided Practice."
+    },
+    "g6-as-l4": {
+      "lessonCode": "g6-as-l4",
+      "grade": 6,
+      "skillCode": "alg-word-problem",
+      "title": "Solving Algebra Word Problems",
+      "conceptTitle": "Translating Stories into Equations",
+      "source": "mathengine",
+      "seed": 816456,
+      "stem": "Siti buys 4 boxes with n tokens in each box and gets 10 bonus tokens. She has 50 tokens in total. Find the value of n.",
+      "conceptSummary": "Solve 4n + 10 = 50.",
+      "hints": [
+        "Solve 4n + 10 = 50."
+      ],
+      "steps": [
+        {
+          "text": "4n = 50 − 10 = 40 → n = 10"
+        }
+      ],
+      "answer": "10 tokens",
+      "recap": "Now try similar problems for Solving Algebra Word Problems in Guided Practice."
+    },
+    "g6-ch-l1": {
+      "lessonCode": "g6-ch-l1",
+      "grade": 6,
+      "skillCode": "geo-circles",
+      "title": "Measuring Orbit Ring Circumference",
+      "conceptTitle": "Using π = 22/7 to Find Circumference",
+      "source": "mathengine",
+      "seed": 835794,
+      "stem": "A circular orbit ring has a radius of 21 cm. Take π = 22/7. Find its circumference.",
+      "conceptSummary": "Circumference = 2 × π × radius.",
+      "hints": [
+        "Circumference = 2 × π × radius."
+      ],
+      "steps": [
+        {
+          "text": "2 × (22/7) × 21 = 132 cm"
+        }
+      ],
+      "answer": "132 cm",
+      "recap": "Now try similar problems for Measuring Orbit Ring Circumference in Guided Practice."
+    },
+    "g6-ch-l2": {
+      "lessonCode": "g6-ch-l2",
+      "grade": 6,
+      "skillCode": "geo-circle-radius-diameter",
+      "title": "Radius \u0026 Diameter of a Circle",
+      "conceptTitle": "Linking Diameter d = 2 × r",
+      "source": "mathengine",
+      "seed": 835795,
+      "stem": "A circle has a radius of 7 cm. What is its diameter?",
+      "conceptSummary": "Diameter = 2 × radius.",
+      "hints": [
+        "Diameter = 2 × radius."
+      ],
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "mode": "full",
+          "radiusLabel": "7 cm"
+        }
+      },
+      "steps": [
+        {
+          "text": "2 × 7 = 14 cm"
+        }
+      ],
+      "answer": "14 cm",
+      "recap": "Now try similar problems for Radius \u0026 Diameter of a Circle in Guided Practice."
+    },
+    "g6-ch-l3": {
+      "lessonCode": "g6-ch-l3",
+      "grade": 6,
+      "skillCode": "geo-circle-area",
+      "title": "Finding the Area of a Circle",
+      "conceptTitle": "Using Area = π × r × r",
+      "source": "mathengine",
+      "seed": 835796,
+      "stem": "A circular radar dish has radius 21 cm. Using π = 22/7, find its area in cm².",
+      "conceptSummary": "Area = π × r × r.",
+      "hints": [
+        "Area = π × r × r."
+      ],
+      "steps": [
+        {
+          "text": "(22/7) × 21 × 21 = 1386 cm²"
+        }
+      ],
+      "answer": "1386 cm²",
+      "recap": "Now try similar problems for Finding the Area of a Circle in Guided Practice."
+    },
+    "g6-ch-l4": {
+      "lessonCode": "g6-ch-l4",
+      "grade": 6,
+      "skillCode": "geo-semicircle-perimeter",
+      "title": "Perimeter of a Semicircle",
+      "conceptTitle": "Curved Arc Plus the Straight Diameter",
+      "source": "mathengine",
+      "seed": 835991,
+      "stem": "Find the perimeter of a semicircle of diameter 14 cm. (Use π = 22/7.)",
+      "conceptSummary": "Add the curved half-circumference AND the straight diameter.",
+      "hints": [
+        "Add the curved half-circumference AND the straight diameter."
+      ],
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "diameterLabel": "14 cm",
+          "mode": "semicircle"
+        }
+      },
+      "steps": [
+        {
+          "text": "(7/2 × 22/7 × 2) + 14 = 22 + 14 = 36 cm"
+        }
+      ],
+      "answer": "36 cm",
+      "recap": "Now try similar problems for Perimeter of a Semicircle in Guided Practice."
+    },
+    "g6-ch-l5": {
+      "lessonCode": "g6-ch-l5",
+      "grade": 6,
+      "skillCode": "geo-quarter-circle-area",
+      "title": "Area of a Quarter Circle",
+      "conceptTitle": "Taking One-Quarter of π × r²",
+      "source": "reviewed",
+      "stem": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
+      "conceptSummary": "A quarter circle is 1/4 of a full circle, so its area is (1/4) × π × r × r.",
+      "hints": [
+        "Cancel 7 with 42 first so the multiplication stays simple!"
+      ],
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "mode": "quarter",
+          "radiusLabel": "42 cm"
+        }
+      },
+      "steps": [
+        {
+          "text": "Substitute r = 42 and π = 22/7: Area = (1/4) × (22/7) × 42 × 42."
+        },
+        {
+          "text": "Simplify 42 ÷ 7 = 6. Then (22 × 6 × 42) ÷ 4 = 5,544 ÷ 4 = 1,386 cm²."
+        }
+      ],
+      "answer": "1386 cm²",
+      "recap": "Always simplify fractions before multiplying large radii."
+    },
+    "g6-ch-l6": {
+      "lessonCode": "g6-ch-l6",
+      "grade": 6,
+      "skillCode": "geo-composite-circles",
+      "title": "Composite Circle Figures",
+      "conceptTitle": "Cut \u0026 Paste and Overlapping Shaded Regions",
+      "source": "mathengine",
+      "seed": 835799,
+      "stem": "A shaded leaf sits inside a square garden plot of side 42 cm between two opposite quarter-circle arcs. Using π = 22/7, find the shaded area and perimeter.",
+      "conceptSummary": "Split the leaf diagonally into 2 identical segments: each equals quarter circle minus right triangle.",
+      "hints": [
+        "Split the leaf diagonally into 2 identical segments: each equals quarter circle minus right triangle."
+      ],
+      "diagram": {
+        "type": "composite_circle",
+        "params": {
+          "sideLabel": "42 cm",
+          "variant": "rugby_ball"
+        }
+      },
+      "steps": [
+        {
+          "text": "Area = 2 × (1386 − 882) = 1008 cm²; Perimeter = 2 × 66 = 132 cm."
+        }
+      ],
+      "answer": "Area: 1008 cm² • Perimeter: 132 cm",
+      "recap": "Now try similar problems for Composite Circle Figures in Guided Practice."
+    },
+    "g6-dp-l1": {
+      "lessonCode": "g6-dp-l1",
+      "grade": 6,
+      "skillCode": "data-pie-chart",
+      "title": "Interpreting Percentage Pie Charts",
+      "conceptTitle": "Converting Slice Percentages to Counts",
+      "source": "mathengine",
+      "seed": 797643,
+      "stem": "A survey of 300 students is shown in the pie chart. How many students chose Math (35%)?",
+      "conceptSummary": "Compute 35% of 300.",
+      "hints": [
+        "Compute 35% of 300."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "Math",
+              "pct": 35
+            },
+            {
+              "color": "#22D3EE",
+              "label": "Sci",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "Art",
+              "pct": 15
+            },
+            {
+              "color": "#10B981",
+              "label": "Read",
+              "pct": 25
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "(35/100) × 300 = 105"
+        }
+      ],
+      "answer": "105 students",
+      "recap": "Now try similar problems for Interpreting Percentage Pie Charts in Guided Practice."
+    },
+    "g6-dp-l2": {
+      "lessonCode": "g6-dp-l2",
+      "grade": 6,
+      "skillCode": "data-average-g6",
+      "title": "Average \u0026 Missing Data Problems",
+      "conceptTitle": "Using Total = Average × Count",
+      "source": "mathengine",
+      "seed": 797644,
+      "stem": "The average of 4 test scores is 84. If three of the scores are 78, 82, and 80, what is the fourth score?",
+      "conceptSummary": "Multiply the average by 4 to find the total sum of all four scores first.",
+      "hints": [
+        "Multiply the average by 4 to find the total sum of all four scores first."
+      ],
+      "steps": [
+        {
+          "text": "Total = 4 × 84 = 336. Fourth score = 336 − (78 + 82 + 80) = 336 − 240 = 96."
+        }
+      ],
+      "answer": "96",
+      "recap": "Now try similar problems for Average \u0026 Missing Data Problems in Guided Practice."
+    },
+    "g6-dp-l3": {
+      "lessonCode": "g6-dp-l3",
+      "grade": 6,
+      "skillCode": "data-probability-g6",
+      "title": "Probability of Simple Events",
+      "conceptTitle": "Favourable Outcomes Over Total Outcomes",
+      "source": "mathengine",
+      "seed": 797645,
+      "stem": "A pouch holds 6 red marbles and 9 blue marbles. One marble is picked at random. What is the probability of picking a red marble? Write in simplest form.",
+      "conceptSummary": "Find the total number of marbles first, then write red ÷ total as a simplified fraction.",
+      "hints": [
+        "Find the total number of marbles first, then write red ÷ total as a simplified fraction."
+      ],
+      "steps": [
+        {
+          "text": "6 ÷ 15 = 2/5"
+        }
+      ],
+      "answer": "Numerator: 2 • Denominator: 5",
+      "recap": "Now try similar problems for Probability of Simple Events in Guided Practice."
+    },
+    "g6-dp-l4": {
+      "lessonCode": "g6-dp-l4",
+      "grade": 6,
+      "skillCode": "hots-draw-models-g6",
+      "title": "Remaining Fraction Bar Models",
+      "conceptTitle": "Drawing a Remainder Bar Step by Step",
+      "source": "mathengine",
+      "seed": 797646,
+      "stem": "Lucas spent 2/5 of his Astro Coins and had 69 Astro Coins left. How many Astro Coins did he have at first?",
+      "conceptSummary": "If 2/5 is spent, 3/5 (3 units) remain.",
+      "hints": [
+        "If 2/5 is spent, 3/5 (3 units) remain."
+      ],
+      "steps": [
+        {
+          "text": "3 units = 69 → 1 unit = 23 → 5 units = 115"
+        }
+      ],
+      "answer": "115 coins",
+      "recap": "Now try similar problems for Remaining Fraction Bar Models in Guided Practice."
+    },
+    "g6-dp-l5": {
+      "lessonCode": "g6-dp-l5",
+      "grade": 6,
+      "skillCode": "hots-look-patterns-g6",
+      "title": "Growing Patterns \u0026 Nth Term",
+      "conceptTitle": "Spotting the Constant Jump to Build a Rule",
+      "source": "mathengine",
+      "seed": 797647,
+      "stem": "Find term #12 of the pattern: 5, 9, 13, 17, ...",
+      "conceptSummary": "Each step adds 4. Term n = first + (n − 1) × 4.",
+      "hints": [
+        "Each step adds 4. Term n = first + (n − 1) × 4."
+      ],
+      "steps": [
+        {
+          "text": "5 + (11 × 4) = 49"
+        }
+      ],
+      "answer": "49",
+      "recap": "Now try similar problems for Growing Patterns \u0026 Nth Term in Guided Practice."
+    },
+    "g6-dp-l6": {
+      "lessonCode": "g6-dp-l6",
+      "grade": 6,
+      "skillCode": "hots-make-supposition",
+      "title": "Make Supposition (Assumption Method)",
+      "conceptTitle": "Assume All One Type, Then Swap by the Gap",
+      "source": "mathengine",
+      "seed": 797648,
+      "stem": "In a lunar garage there are 12 vehicles made up of 2-wheel moon bikes and 4-wheel moon rovers. There are 34 wheels altogether. How many 4-wheel moon rovers are there?",
+      "conceptSummary": "Assume all vehicles are 2-wheel bikes first, then divide the extra wheels by 2.",
+      "hints": [
+        "Assume all vehicles are 2-wheel bikes first, then divide the extra wheels by 2."
+      ],
+      "steps": [
+        {
+          "text": "If all 12 were 2-wheel: 12 × 2 = 24 wheels"
+        },
+        {
+          "text": "Extra wheels: 34 − 24 = 10 → 10 ÷ 2 = 5 rovers"
+        }
+      ],
+      "answer": "5 rovers",
+      "recap": "Now try similar problems for Make Supposition (Assumption Method) in Guided Practice."
+    },
+    "g6-dp-l7": {
+      "lessonCode": "g6-dp-l7",
+      "grade": 6,
+      "skillCode": "hots-work-backwards-g6",
+      "title": "Working Backwards with Inverses",
+      "conceptTitle": "Reversing Every Step from End to Start",
+      "source": "mathengine",
+      "seed": 797649,
+      "stem": "I think of a number, multiply it by 3, then add 8. The result is 50. What number did I start with?",
+      "conceptSummary": "Subtract 8 first, then divide by 3.",
+      "hints": [
+        "Subtract 8 first, then divide by 3."
+      ],
+      "steps": [
+        {
+          "text": "(50 − 8) ÷ 3 = 42 ÷ 3 = 14"
+        }
+      ],
+      "answer": "14",
+      "recap": "Now try similar problems for Working Backwards with Inverses in Guided Practice."
+    },
+    "g6-dp-l8": {
+      "lessonCode": "g6-dp-l8",
+      "grade": 6,
+      "skillCode": "wp-constant-age-diff",
+      "title": "Constant Age Difference Problems",
+      "conceptTitle": "Why Age Difference Never Changes",
+      "source": "mathengine",
+      "seed": 797941,
+      "stem": "Commander Nova is 35 years old and Pilot Raka is 14 years old. In how many years will Commander Nova's age be twice Pilot Raka's age?",
+      "conceptSummary": "The age difference never changes! When Nova is 2× Raka, Raka's age equals the difference.",
+      "hints": [
+        "The age difference never changes! When Nova is 2× Raka, Raka's age equals the difference."
+      ],
+      "steps": [
+        {
+          "text": "Diff = 35 − 14 = 21 → 21 − 14 = 7 years"
+        }
+      ],
+      "answer": "7 years",
+      "recap": "Now try similar problems for Constant Age Difference Problems in Guided Practice."
+    },
+    "g6-fpr-l1": {
+      "lessonCode": "g6-fpr-l1",
+      "grade": 6,
+      "skillCode": "frac-divide",
+      "title": "Dividing Fractions by Fractions",
+      "conceptTitle": "Keep, Flip \u0026 Multiply",
+      "source": "mathengine",
+      "seed": 847939,
+      "stem": "Write (2/5) ÷ (1/3) as a fraction.",
+      "conceptSummary": "Multiply by the reciprocal of the second fraction.",
+      "hints": [
+        "Multiply by the reciprocal of the second fraction."
+      ],
+      "steps": [
+        {
+          "text": "(2/5) × (3/1) = 6/5"
+        }
+      ],
+      "answer": "Numerator: 6 • Denominator: 5",
+      "recap": "Now try similar problems for Dividing Fractions by Fractions in Guided Practice."
+    },
+    "g6-fpr-l2": {
+      "lessonCode": "g6-fpr-l2",
+      "grade": 6,
+      "skillCode": "frac-div-whole",
+      "title": "Dividing Whole Numbers by Fractions",
+      "conceptTitle": "How Many Fractional Parts Fit in a Whole?",
+      "source": "mathengine",
+      "seed": 848037,
+      "stem": "Calculate 7 ÷ (1/5) = ?",
+      "conceptSummary": "Dividing by 1/5 is the same as multiplying by 5.",
+      "hints": [
+        "Dividing by 1/5 is the same as multiplying by 5."
+      ],
+      "steps": [
+        {
+          "text": "7 × 5 = 35"
+        }
+      ],
+      "answer": "35",
+      "recap": "Now try similar problems for Dividing Whole Numbers by Fractions in Guided Practice."
+    },
+    "g6-fpr-l3": {
+      "lessonCode": "g6-fpr-l3",
+      "grade": 6,
+      "skillCode": "pct-increase-g6",
+      "title": "Calculating Percentage Increase",
+      "conceptTitle": "Finding the Increase and Adding It to the Base",
+      "source": "mathengine",
+      "seed": 847941,
+      "stem": "A station had 400 visitors last week. This week, visitors increased by 50%. How many visitors came this week?",
+      "conceptSummary": "Compute 50% of 400 and add it to 400.",
+      "hints": [
+        "Compute 50% of 400 and add it to 400."
+      ],
+      "steps": [
+        {
+          "text": "400 + 200 = 600"
+        }
+      ],
+      "answer": "600 visitors",
+      "recap": "Now try similar problems for Calculating Percentage Increase in Guided Practice."
+    },
+    "g6-fpr-l4": {
+      "lessonCode": "g6-fpr-l4",
+      "grade": 6,
+      "skillCode": "pct-change-rate",
+      "title": "Finding Percentage Change",
+      "conceptTitle": "Change Divided by Original Times 100%",
+      "source": "mathengine",
+      "seed": 847942,
+      "stem": "Energy output rose from 200 units to 250 units. What was the percentage increase?",
+      "conceptSummary": "(Change ÷ Original) × 100%.",
+      "hints": [
+        "(Change ÷ Original) × 100%."
+      ],
+      "steps": [
+        {
+          "text": "(50 ÷ 200) × 100% = 25%"
+        }
+      ],
+      "answer": "25 %",
+      "recap": "Now try similar problems for Finding Percentage Change in Guided Practice."
+    },
+    "g6-fpr-l5": {
+      "lessonCode": "g6-fpr-l5",
+      "grade": 6,
+      "skillCode": "pct-original-price",
+      "title": "Finding the Original Price",
+      "conceptTitle": "Working Back from the Discounted Percentage",
+      "source": "mathengine",
+      "seed": 848137,
+      "stem": "After a 20% discount, a star telescope costs 280 Astro Coins. What was its original price?",
+      "conceptSummary": "The sale price is 80% of the original price.",
+      "hints": [
+        "The sale price is 80% of the original price."
+      ],
+      "steps": [
+        {
+          "text": "80% = 280 → 100% = 280 ÷ 0.8 = 350"
+        }
+      ],
+      "answer": "350 coins",
+      "recap": "Now try similar problems for Finding the Original Price in Guided Practice."
+    },
+    "g6-fpr-l6": {
+      "lessonCode": "g6-fpr-l6",
+      "grade": 6,
+      "skillCode": "ratio-before-after",
+      "title": "Before-and-After Ratio Problems",
+      "conceptTitle": "Tracking What Stays Unchanged in Ratios",
+      "source": "mathengine",
+      "seed": 848041,
+      "stem": "The ratio of blue to gold tokens was 2 : 3. After 18 more blue tokens were added, the ratio became 4 : 3. How many gold tokens were there?",
+      "conceptSummary": "Gold units stayed unchanged (3 units). Blue grew from 2 units to 4 units.",
+      "hints": [
+        "Gold units stayed unchanged (3 units). Blue grew from 2 units to 4 units."
+      ],
+      "steps": [
+        {
+          "text": "2 units = 18 → 1 unit = 9 → 3 units = 27"
+        }
+      ],
+      "answer": "27 tokens",
+      "recap": "Now try similar problems for Before-and-After Ratio Problems in Guided Practice."
+    },
+    "g6-gvc-l1": {
+      "lessonCode": "g6-gvc-l1",
+      "grade": 6,
+      "skillCode": "geo-isosceles-angle",
+      "title": "Angles in Isosceles Triangles",
+      "conceptTitle": "Equal Base Angles \u0026 180° Triangle Sum",
+      "source": "mathengine",
+      "seed": 871351,
+      "stem": "An isosceles triangle has a top angle of 40°. What is the size of each equal base angle?",
+      "conceptSummary": "Subtract the top angle from 180°, then divide by 2.",
+      "hints": [
+        "Subtract the top angle from 180°, then divide by 2."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "40°",
+            "?",
+            "?"
+          ],
+          "kind": "triangle"
+        }
+      },
+      "steps": [
+        {
+          "text": "(180° − 40°) ÷ 2 = 70°"
+        }
+      ],
+      "answer": "70 °",
+      "recap": "Now try similar problems for Angles in Isosceles Triangles in Guided Practice."
+    },
+    "g6-gvc-l2": {
+      "lessonCode": "g6-gvc-l2",
+      "grade": 6,
+      "skillCode": "geo-quad-angles",
+      "title": "Angles in Quadrilaterals",
+      "conceptTitle": "Parallel-Side Pairs Add Up to 180°",
+      "source": "mathengine",
+      "seed": 871352,
+      "stem": "The diagram shows a trapezium with one interior angle of 75°. Find the adjacent angle marked ? (in degrees).",
+      "conceptSummary": "Angles between a pair of parallel sides always add up to 180°.",
+      "hints": [
+        "Angles between a pair of parallel sides always add up to 180°."
+      ],
+      "diagram": {
+        "type": "quad_angle_figure",
+        "params": {
+          "angles": [
+            "",
+            "",
+            "75°",
+            "?"
+          ],
+          "shape": "trapezium"
+        }
+      },
+      "steps": [
+        {
+          "text": "180° − 75° = 105°"
+        }
+      ],
+      "answer": "105 °",
+      "recap": "Now try similar problems for Angles in Quadrilaterals in Guided Practice."
+    },
+    "g6-gvc-l3": {
+      "lessonCode": "g6-gvc-l3",
+      "grade": 6,
+      "skillCode": "geo-3d-nets",
+      "title": "Nets of Cubes \u0026 3D Solids",
+      "conceptTitle": "Visualizing Opposite Faces \u0026 Valid Nets",
+      "source": "reviewed",
+      "stem": "How many rectangular faces make up the side walls in the net of a triangular prism?",
+      "conceptSummary": "A prism's net contains 2 matching base faces and 1 rectangular face for each edge of its base.",
+      "hints": [
+        "Count how many straight edges a triangle base has: each edge attaches to one rectangle."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "2"
+        },
+        {
+          "key": "B",
+          "label": "3"
+        },
+        {
+          "key": "C",
+          "label": "4"
+        },
+        {
+          "key": "D",
+          "label": "5"
+        }
+      ],
+      "steps": [
+        {
+          "text": "A triangular prism has 2 identical triangular bases (top and bottom)."
+        },
+        {
+          "text": "Because each triangle has 3 sides, 3 rectangular faces wrap around between them (5 faces total)."
+        }
+      ],
+      "answer": "B. 3",
+      "recap": "A triangular prism net has 2 triangles + 3 rectangles = 5 faces total."
+    },
+    "g6-gvc-l4": {
+      "lessonCode": "g6-gvc-l4",
+      "grade": 6,
+      "skillCode": "geo-coord-grid",
+      "title": "Coordinates \u0026 Grid Routes",
+      "conceptTitle": "Reading (x, y) Pairs \u0026 Counting Grid Steps",
+      "source": "mathengine",
+      "seed": 871354,
+      "stem": "Read the position of point A on the coordinate grid. Enter its x-coordinate and y-coordinate.",
+      "conceptSummary": "Move right along the horizontal x-axis first, then go up along the vertical y-axis.",
+      "hints": [
+        "Move right along the horizontal x-axis first, then go up along the vertical y-axis."
+      ],
+      "diagram": {
+        "type": "coord_grid",
+        "params": {
+          "maxX": 6,
+          "maxY": 6,
+          "points": [
+            {
+              "label": "A",
+              "x": 5,
+              "y": 1
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "Point A is at (5, 1), so x = 5 and y = 1."
+        }
+      ],
+      "answer": "x: 5 • y: 1",
+      "recap": "Now try similar problems for Coordinates \u0026 Grid Routes in Guided Practice."
+    },
+    "g6-gvc-l5": {
+      "lessonCode": "g6-gvc-l5",
+      "grade": 6,
+      "skillCode": "geo-water-level",
+      "title": "Volume \u0026 Water Height in Tanks",
+      "conceptTitle": "Height = Volume ÷ (Length × Width)",
+      "source": "mathengine",
+      "seed": 871355,
+      "stem": "A rectangular tank has base 20 cm × 10 cm and holds 1200 cm³ of water. What is the height of the water?",
+      "conceptSummary": "Height = Volume ÷ Base Area.",
+      "hints": [
+        "Height = Volume ÷ Base Area."
+      ],
+      "steps": [
+        {
+          "text": "1200 ÷ (20 × 10) = 6 cm"
+        }
+      ],
+      "answer": "6 cm",
+      "recap": "Now try similar problems for Volume \u0026 Water Height in Tanks in Guided Practice."
+    },
+    "g6-sm-l1": {
+      "lessonCode": "g6-sm-l1",
+      "grade": 6,
+      "skillCode": "rate-speed-distance",
+      "title": "The Distance-Speed-Time Triangle",
+      "conceptTitle": "Distance = Speed × Time",
+      "source": "mathengine",
+      "seed": 861085,
+      "stem": "A space shuttle flies at 65 km/h for 4 hours. What distance does it cover?",
+      "conceptSummary": "Distance = Speed × Time.",
+      "hints": [
+        "Distance = Speed × Time."
+      ],
+      "steps": [
+        {
+          "text": "65 × 4 = 260 km"
+        }
+      ],
+      "answer": "260 km",
+      "recap": "Now try similar problems for The Distance-Speed-Time Triangle in Guided Practice."
+    },
+    "g6-sm-l2": {
+      "lessonCode": "g6-sm-l2",
+      "grade": 6,
+      "skillCode": "rate-speed-meeting",
+      "title": "Combined Speed \u0026 Meeting Time",
+      "conceptTitle": "Adding Speeds Toward Each Other",
+      "source": "mathengine",
+      "seed": 861086,
+      "stem": "Two rovers start 240 km apart and drive toward each other at 40 km/h and 80 km/h. After how many hours will they meet?",
+      "conceptSummary": "Meeting Time = Distance ÷ (Speed 1 + Speed 2).",
+      "hints": [
+        "Meeting Time = Distance ÷ (Speed 1 + Speed 2)."
+      ],
+      "steps": [
+        {
+          "text": "240 ÷ (40 + 80) = 240 ÷ 120 = 2 hours"
+        }
+      ],
+      "answer": "2 hours",
+      "recap": "Now try similar problems for Combined Speed \u0026 Meeting Time in Guided Practice."
+    },
+    "g6-sm-l3": {
+      "lessonCode": "g6-sm-l3",
+      "grade": 6,
+      "skillCode": "rate-speed-dst",
+      "title": "Finding Speed, Distance \u0026 Time",
+      "conceptTitle": "Switching Between Speed, Distance, and Time",
+      "source": "mathengine",
+      "seed": 861087,
+      "stem": "A star shuttle travels 220 km in 2 hours at a constant speed. What is its speed in km/h?",
+      "conceptSummary": "Speed = Distance ÷ Time.",
+      "hints": [
+        "Speed = Distance ÷ Time."
+      ],
+      "steps": [
+        {
+          "text": "220 ÷ 2 = 110"
+        }
+      ],
+      "answer": "110 km/h",
+      "recap": "Now try similar problems for Finding Speed, Distance \u0026 Time in Guided Practice."
+    },
+    "g6-sm-l4": {
+      "lessonCode": "g6-sm-l4",
+      "grade": 6,
+      "skillCode": "rate-avg-speed",
+      "title": "Average Speed of a Journey",
+      "conceptTitle": "Total Distance Divided by Total Time",
+      "source": "mathengine",
+      "seed": 861088,
+      "stem": "A rover travels 120 km in 2 hours, then 230 km in 3 hours. Find its average speed for the whole trip.",
+      "conceptSummary": "Average Speed = Total Distance ÷ Total Time.",
+      "hints": [
+        "Average Speed = Total Distance ÷ Total Time."
+      ],
+      "steps": [
+        {
+          "text": "(120 + 230) ÷ (2 + 3) = 350 ÷ 5 = 70 km/h"
+        }
+      ],
+      "answer": "70 km/h",
+      "recap": "Now try similar problems for Average Speed of a Journey in Guided Practice."
+    }
+  }
+}
