@@ -24146,23 +24146,23 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "On two tide surveys, volunteers counted 2,467 and 1,328 shells. What total should they report?",
-        "id": "Pada dua pengamatan pasang surut, relawan menghitung 2.467 dan 1.328 kerang. Berapa jumlah yang perlu mereka laporkan?"
+        "en": "The coast survey has logged 2,467 shells. Two teams find 68 and 27 more. What is the new total?",
+        "id": "Survei pantai sudah mencatat 2.467 kerang. Dua regu menemukan 68 dan 27 kerang lagi. Berapa jumlah kerang sekarang?"
       },
-      "answer": "3795",
+      "answer": "2562",
       "hint": {
-        "en": "Align ones with ones and tens with tens.",
-        "id": "Sejajarkan angka satuan dengan satuan dan puluhan dengan puluhan."
+        "en": "Can you turn the smaller new count into the next multiple of ten by moving a few from the larger new count?",
+        "id": "Bisakah kamu memindahkan beberapa kerang dari temuan yang lebih banyak agar temuan yang lebih sedikit menjadi kelipatan sepuluh berikutnya?"
       },
       "solutionText": {
-        "en": "Find the amounts you are combining, then add by place value. 2,467 + 1,328 = 3,795.",
-        "id": "Tentukan jumlah yang akan digabung, lalu jumlahkan menurut nilai tempat. 2.467 + 1.328 = 3.795."
+        "en": "Move three shells from the larger new group to the smaller one. Then 65 + 30 = 95 new shells. The total is 2,467 + 95 = 2,562.",
+        "id": "Pindahkan tiga kerang dari kelompok temuan yang lebih banyak ke kelompok yang lebih sedikit. Jadi ada 65 + 30 = 95 kerang baru. Jumlahnya 2.467 + 95 = 2.562."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — hitung mental dua angka dengan kompensasi"
     },
     {
       "code": "PL-CUR-G3-014",
@@ -24266,23 +24266,23 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The library merged shelves with 1,628 comics, 2,459 novels and 1,371 fact books. How many books are on the combined list?",
-        "id": "Perpustakaan menggabungkan daftar 1.628 komik, 2.459 novel, dan 1.371 buku pengetahuan. Berapa jumlah buku di daftar gabungan?"
+        "en": "Shelf A has 1,628 library books and shelf B has 2,459. Two boxes with 46 and 54 books are added. How many books does the library now have across those shelves and boxes?",
+        "id": "Rak A berisi 1.628 buku perpustakaan dan rak B berisi 2.459. Dua kardus berisi 46 dan 54 buku ditambahkan. Berapa buku seluruhnya di kedua rak dan kedua kardus?"
       },
-      "answer": "5458",
+      "answer": "4187",
       "hint": {
-        "en": "If a column makes ten or more, where does the extra group go?",
-        "id": "Jika satu kolom berjumlah sepuluh atau lebih, ke mana kelompok tambahannya dipindahkan?"
+        "en": "Combine the two boxes mentally. What round number do they make?",
+        "id": "Jumlahkan buku di kedua kardus tanpa bersusun. Bilangan bulat ratusan berapa yang terbentuk?"
       },
       "solutionText": {
-        "en": "Find the amounts you are combining, then add by place value. 1,628 + 2,459 + 1,371 = 5,458.",
-        "id": "Tentukan jumlah yang akan digabung, lalu jumlahkan menurut nilai tempat. 1.628 + 2.459 + 1.371 = 5.458."
+        "en": "The boxes make 46 + 54 = 100. The shelves hold 1,628 + 2,459 = 4,087. Together that is 4,087 + 100 = 4,187.",
+        "id": "Isi kedua kardus adalah 46 + 54 = 100. Isi kedua rak adalah 1.628 + 2.459 = 4.087. Jumlahnya 4.087 + 100 = 4.187."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mengenali pasangan dua angka yang jumlahnya seratus"
     },
     {
       "code": "PL-CUR-G3-017",
@@ -24510,23 +24510,23 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A number has 6 thousands, no hundreds, 9 tens and 2 ones. Write the number.",
-        "id": "Suatu bilangan punya 6 ribuan, nol ratusan, 9 puluhan, dan 2 satuan. Tuliskan bilangannya."
+        "en": "A crate label reads six thousand ninety-two. What does the label say in digits?",
+        "id": "Label peti bertuliskan enam ribu sembilan puluh dua. Tuliskan bilangan itu dengan angka."
       },
       "answer": "6092",
       "hint": {
-        "en": "Make a place-value row. Leave a zero in any empty place.",
-        "id": "Buat tabel nilai tempat. Isi tempat yang kosong dengan nol."
+        "en": "Place the thousands first. Which place has no group named on the label?",
+        "id": "Isi tempat ribuan dahulu. Nilai tempat mana yang tidak disebutkan pada label?"
       },
       "solutionText": {
-        "en": "Use the value of each place. 6,000 + 90 + 2 = 6,092.",
-        "id": "Perhatikan nilai tiap tempat. 6.000 + 90 + 2 = 6.092."
+        "en": "There are six thousands, no hundreds, nine tens and two ones. 6,000 + 90 + 2 = 6,092.",
+        "id": "Ada enam ribuan, nol ratusan, sembilan puluhan, dan dua satuan. 6.000 + 90 + 2 = 6.092."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — bentuk kata ke angka dengan nol di tengah"
     },
     {
       "code": "PL-CUR-G3-023",
@@ -24590,23 +24590,23 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Put together 2 thousands, 14 hundreds and 6 ones. What number do they make?",
-        "id": "Gabungkan 2 ribuan, 14 ratusan, dan 6 satuan. Bilangan apa yang terbentuk?"
+        "en": "Two labels on an Aquaris shelf read 4,720 and four thousand seven hundred two. Write the smaller number in digits.",
+        "id": "Dua label pada rak Aquaris bertuliskan 4.720 dan empat ribu tujuh ratus dua. Tulis bilangan yang lebih kecil dengan angka."
       },
-      "answer": "3406",
+      "answer": "4702",
       "hint": {
-        "en": "Make a place-value row. Leave a zero in any empty place.",
-        "id": "Buat tabel nilai tempat. Isi tempat yang kosong dengan nol."
+        "en": "Write the second label in digits. After the thousands and hundreds match, which place decides?",
+        "id": "Tulis label kedua dengan angka. Jika angka ribuan dan ratusannya sama, nilai tempat mana yang menentukan?"
       },
       "solutionText": {
-        "en": "Use the value of each place. 2 × 1,000 + 14 × 100 + 6 = 3,406.",
-        "id": "Perhatikan nilai tiap tempat. 2 × 1.000 + 14 × 100 + 6 = 3.406."
+        "en": "The second label is 4,000 + 700 + 2 = 4,702. Its tens digit is smaller, so 4,702 is the smaller number.",
+        "id": "Label kedua berarti 4.000 + 700 + 2 = 4.702. Angka puluhannya lebih kecil, jadi 4.702 adalah bilangan yang lebih kecil."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — membandingkan bentuk kata dan angka dengan ribuan sama"
     },
     {
       "code": "PL-CUR-G3-025",
@@ -24630,23 +24630,23 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "An inventory card reads seven thousand five hundred nine. Write it in digits.",
-        "id": "Kartu persediaan bertuliskan tujuh ribu lima ratus sembilan. Tuliskan angka bilangannya."
+        "en": "An inventory card reads seven thousand five hundred nine. A second card shows 75 hundreds and 90 ones. How much larger is the number on the second card?",
+        "id": "Kartu persediaan pertama bertuliskan tujuh ribu lima ratus sembilan. Kartu kedua menunjukkan 75 ratusan dan 90 satuan. Berapa selisih bilangan pada kedua kartu?"
       },
-      "answer": "7509",
+      "answer": "81",
       "hint": {
-        "en": "Write the value of each digit, including digits that look alike.",
-        "id": "Tulis nilai setiap angka, termasuk angka yang bentuknya sama."
+        "en": "Write both cards as numerals. Group ten hundreds into one thousand when reading the second card.",
+        "id": "Tulis bilangan pada kedua kartu dengan angka. Saat membaca kartu kedua, kelompokkan sepuluh ratusan menjadi satu ribuan."
       },
       "solutionText": {
-        "en": "Use the value of each place. 7,000 + 500 + 9 = 7,509.",
-        "id": "Perhatikan nilai tiap tempat. 7.000 + 500 + 9 = 7.509."
+        "en": "The first card is 7,000 + 500 + 9 = 7,509. The second is 75 × 100 + 90 = 7,590. The difference is 7,590 − 7,509 = 81.",
+        "id": "Kartu pertama berarti 7.000 + 500 + 9 = 7.509. Kartu kedua berarti 75 × 100 + 90 = 7.590. Selisihnya 7.590 − 7.509 = 81."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — membandingkan bentuk kata dan bentuk uraian"
     },
     {
       "code": "PL-CUR-G3-026",
@@ -24670,23 +24670,23 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "In 5,050 the same digit appears twice. How much greater is the value of the first 5 than the second 5?",
-        "id": "Pada 5.050 ada dua angka yang sama. Berapa selisih nilai angka 5 yang pertama dan angka 5 yang kedua?"
+        "en": "A display shows 8,405, 8,045, 8,504, and 8,054. What is the second number if you read them from smallest to largest?",
+        "id": "Layar menunjukkan 8.405, 8.045, 8.504, dan 8.054. Jika diurutkan dari yang terkecil, bilangan apa yang ada di urutan kedua?"
       },
-      "answer": "4950",
+      "answer": "8054",
       "hint": {
-        "en": "Write the value of each digit, including digits that look alike.",
-        "id": "Tulis nilai setiap angka, termasuk angka yang bentuknya sama."
+        "en": "Find the entries with the smallest hundreds digit. Use the tens digit if there is still a tie.",
+        "id": "Cari bilangan dengan angka ratusan terkecil. Jika masih sama, bandingkan angka puluhannya."
       },
       "solutionText": {
-        "en": "Use the value of each place. 5 × 1,000 + 5 × 10 = 5,050. 5,000 − 50 = 4,950.",
-        "id": "Perhatikan nilai tiap tempat. 5 × 1.000 + 5 × 10 = 5.050. 5.000 − 50 = 4.950."
+        "en": "The two smallest entries have zero hundreds. Compare their tens digits: 8,045 comes before 8,054. Both come before 8,405 and 8,504, so 8,054 is second.",
+        "id": "Dua bilangan terkecil punya nol ratusan. Bandingkan angka puluhannya: 8.045 berada sebelum 8.054. Keduanya lebih kecil dari 8.405 dan 8.504, jadi 8.054 ada di urutan kedua."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mengurutkan bilangan dengan ribuan sama"
     },
     {
       "code": "PL-CUR-G3-027",
@@ -25385,23 +25385,23 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Nina sets a goal of 6,324 meters. She has already walked 2,158 meters. How much farther must she go?",
-        "id": "Nina ingin berjalan sejauh 6.324 meter. Ia sudah menempuh 2.158 meter. Berapa meter lagi yang harus ia tempuh?"
+        "en": "Nina has walked 6,288 m. Her stopping mark is at 6,324 m. How many more meters does she need to walk?",
+        "id": "Nina sudah berjalan 6.288 m. Tanda berhentinya ada pada jarak 6.324 m. Berapa meter lagi yang perlu ia tempuh?"
       },
-      "answer": "4166",
+      "answer": "36",
       "hint": {
-        "en": "Which amount is the whole or the greater amount? Start there.",
-        "id": "Mana jumlah awal atau jumlah yang lebih besar? Mulailah dari sana."
+        "en": "Count up to 6,300 first. How far is the second jump from that mark?",
+        "id": "Hitung maju sampai 6.300 dahulu. Seberapa jauh lompatan kedua dari angka itu?"
       },
       "solutionText": {
-        "en": "Track the starting amount and the changes. 6,324 − 2,158 = 4,166.",
-        "id": "Lacak jumlah awal dan perubahannya. 6.324 − 2.158 = 4.166."
+        "en": "From 6,288 to 6,300 is 6,300 − 6,288 = 12 m. The second jump is 6,324 − 6,300 = 24 m. In all she needs 12 + 24 = 36 m.",
+        "id": "Dari 6.288 ke 6.300 jaraknya 6.300 − 6.288 = 12 m. Lompatan kedua 6.324 − 6.300 = 24 m. Nina masih perlu menempuh 12 + 24 = 36 m."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — selisih mental dengan melompati ratusan"
     },
     {
       "code": "PL-CUR-G3-044",
@@ -25586,24 +25586,24 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A storage bin has 5,240 bolts. Workers take 1,865 out, then return 1,420. What is the final count?",
-        "id": "Kotak penyimpanan berisi 5.240 baut. Petugas mengambil 1.865 lalu mengembalikan 1.420. Berapa baut di kotak pada akhirnya?"
+        "en": "A bin holds 5,240 bolts. Workers take out 1,865 bolts. At the end of the shift, they put back 58 bolts from one tray and 62 from another. How many bolts are in the bin now?",
+        "id": "Kotak berisi 5.240 baut. Petugas mengambil 1.865 baut. Di akhir giliran, mereka mengembalikan 58 baut dari satu baki dan 62 baut dari baki lain. Berapa baut yang sekarang ada di kotak?"
       },
-      "answer": "4795",
+      "answer": "3495",
       "hint": {
-        "en": "Track which quantities leave the stock and which return.",
-        "id": "Tandai jumlah yang keluar dari persediaan dan yang kembali."
+        "en": "Pair 58 with enough to reach the next ten. Then combine the two returns before you update the bin count.",
+        "id": "Lengkapi 58 hingga menjadi kelipatan sepuluh berikutnya. Lalu gabungkan kedua jumlah yang dikembalikan sebelum menghitung isi kotak lagi."
       },
       "solutionText": {
-        "en": "Track the starting amount and the changes. 5,240 − 1,865 = 3,375. 3,375 + 1,420 = 4,795.",
-        "id": "Lacak jumlah awal dan perubahannya. 5.240 − 1.865 = 3.375. 3.375 + 1.420 = 4.795."
+        "en": "The bin first has 5,240 − 1,865 = 3,375. Move two from 62 to 58 to make an easier sum. 60 + 60 = 120. The final count is 3,375 + 120 = 3,495.",
+        "id": "Isi kotak setelah diambil adalah 5.240 − 1.865 = 3.375. Pindahkan dua dari 62 ke 58 agar penjumlahannya lebih mudah. 60 + 60 = 120. Isi akhirnya 3.375 + 120 = 3.495."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_sub_4digit",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — menggabungkan perubahan kecil sebelum menghitung sisa"
     },
     {
       "code": "PL-CUR-G3-049",
@@ -29754,25 +29754,25 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Sinta fills 4/10 of a bead board. How can she write that fraction using the smallest whole-number numerator and denominator?",
-        "id": "Sinta mengisi 4/10 papan manik. Bagaimana ia menulis pecahan itu dengan pembilang dan penyebut bilangan cacah terkecil?"
+        "en": "A strip has 6 of its 10 equal parts shaded. Pair neighboring parts so the strip is now divided into 5 equal groups. How many whole groups are shaded?",
+        "id": "Pada pita, 6 dari 10 bagian sama besar diarsir. Pasangkan bagian yang bersebelahan sehingga pita terbagi menjadi 5 kelompok sama besar. Berapa kelompok utuh yang diarsir?"
       },
-      "answer": "2/5",
+      "answer": "3",
       "hint": {
-        "en": "Can the shaded or counted parts be bundled in groups of the same size as all the parts?",
-        "id": "Bisakah bagian yang dihitung dan keseluruhan bagian dikelompokkan dengan ukuran kelompok yang sama?"
+        "en": "Pair the parts starting from the shaded end. How many of the shaded parts go into each group?",
+        "id": "Mulai memasangkan bagian dari ujung yang diarsir. Berapa bagian berarsir yang masuk ke tiap kelompok?"
       },
       "solutionText": {
-        "en": "Divide the numerator and denominator by 2. 4/2 = 2 and 10/2 = 5, so 4/10 = 2/5.",
-        "id": "Bagi pembilang dan penyebut dengan 2. 4/2 = 2 dan 10/2 = 5, jadi 4/10 = 2/5."
+        "en": "Each pair has 10 ÷ 5 = 2 parts. The shaded area covers 6 ÷ 2 = 3 pairs. The fractions 6/10 and 3/5 show the same shaded amount.",
+        "id": "Tiap pasangan berisi 10 ÷ 5 = 2 bagian. Arsiran menutupi 6 ÷ 2 = 3 pasangan. Pecahan 6/10 dan 3/5 menunjukkan luas arsiran yang sama."
       },
       "diagram": {
         "type": "fraction_bar",
         "params": {
           "denominator": 10,
-          "numerator": 4
+          "numerator": 6
         }
       },
       "diagramNote": "fraction_bar",
@@ -29780,7 +29780,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — pembilang hilang saat mengelompokkan potongan"
     },
     {
       "code": "PL-CUR-G3-138",
@@ -29946,25 +29946,25 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "At cleanup time, 9 of 12 equal slots still hold tools. Express the fraction of slots in use in simplest form.",
-        "id": "Saat beres-beres, 9 dari 12 tempat yang sama besar masih berisi alat. Tulis pecahan tempat yang terisi dalam bentuk paling sederhana."
+        "en": "The shaded 4/6 of a board is decorated. The same board is redrawn with 12 equal spaces. How many of those spaces should remain undecorated?",
+        "id": "Pada papan, 4/6 bagian yang diarsir sudah dihias. Papan yang sama digambar ulang dengan 12 petak sama besar. Berapa petak yang belum dihias pada gambar baru?"
       },
-      "answer": "3/4",
+      "answer": "4",
       "hint": {
-        "en": "Can the shaded or counted parts be bundled in groups of the same size as all the parts?",
-        "id": "Bisakah bagian yang dihitung dan keseluruhan bagian dikelompokkan dengan ukuran kelompok yang sama?"
+        "en": "Find the undecorated sixths first. How many of the new spaces fit into one old sixth?",
+        "id": "Cari dahulu bagian per enam yang belum dihias. Satu bagian lama menjadi berapa petak pada gambar baru?"
       },
       "solutionText": {
-        "en": "Divide the numerator and denominator by 3. 9/3 = 3 and 12/3 = 4, so 9/12 = 3/4.",
-        "id": "Bagi pembilang dan penyebut dengan 3. 9/3 = 3 dan 12/3 = 4, jadi 9/12 = 3/4."
+        "en": "There are 6 − 4 = 2 undecorated sixths. Each sixth becomes 12 ÷ 6 = 2 smaller spaces. That leaves 2 × 2 = 4 undecorated spaces.",
+        "id": "Ada 6 − 4 = 2 bagian per enam yang belum dihias. Tiap bagian lama menjadi 12 ÷ 6 = 2 petak kecil. Jadi, 2 × 2 = 4 petak belum dihias."
       },
       "diagram": {
         "type": "fraction_bar",
         "params": {
-          "denominator": 12,
-          "numerator": 9
+          "denominator": 6,
+          "numerator": 4
         }
       },
       "diagramNote": "fraction_bar",
@@ -29973,7 +29973,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — pembilang hilang untuk bagian pelengkap"
     },
     {
       "code": "PL-CUR-G3-142",
@@ -30036,26 +30036,26 @@
       ],
       "category": "CORE",
       "difficulty": 5,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "An Aquaris board has 12 equal squares. Four squares show shells and the rest show fish. What fraction shows fish? Simplify it.",
-        "id": "Papan Aquaris memiliki 12 petak sama besar. Empat petak bergambar kerang dan sisanya bergambar ikan. Berapa pecahan bagian bergambar ikan? Sederhanakan."
+        "en": "An Aquaris board has 12 tiles. Four show shells and the others show fish. A smaller board shows the same fraction of fish, with 6 fish tiles. How many tiles does the smaller board have in all?",
+        "id": "Papan Aquaris punya 12 ubin. Empat bergambar kerang dan sisanya bergambar ikan. Pada papan yang lebih kecil, pecahan bagian bergambar ikan sama dan ada 6 ubin ikan. Berapa jumlah seluruh ubin pada papan kecil?"
       },
-      "answer": "2/3",
+      "answer": "9",
       "hint": {
-        "en": "Can the shaded or counted parts be bundled in groups of the same size as all the parts?",
-        "id": "Bisakah bagian yang dihitung dan keseluruhan bagian dikelompokkan dengan ukuran kelompok yang sama?"
+        "en": "Find the fish fraction on the first board and simplify it. How many copies of the simplified numerator make the count on the smaller board?",
+        "id": "Cari pecahan bagian bergambar ikan pada papan pertama dan sederhanakan. Berapa kali pembilang yang sudah disederhanakan harus diambil agar jumlahnya sama dengan ubin ikan di papan kecil?"
       },
       "solutionText": {
-        "en": "12 − 4 = 8. Divide the numerator and denominator by 4. 8/4 = 2 and 12/4 = 3, so 8/12 = 2/3.",
-        "id": "12 − 4 = 8. Bagi pembilang dan penyebut dengan 4. 8/4 = 2 dan 12/4 = 3, jadi 8/12 = 2/3."
+        "en": "There are 12 − 4 = 8 fish tiles on the first board, so the fish fraction is 8/12 = 2/3. Every group of three tiles has two fish tiles. Six fish tiles make 6 ÷ 2 = 3 groups, with 3 × 3 = 9 tiles in all.",
+        "id": "Pada papan pertama ada 12 − 4 = 8 ubin ikan, jadi pecahannya 8/12 = 2/3. Tiap kelompok tiga ubin memuat dua ubin ikan. Enam ubin ikan membentuk 6 ÷ 2 = 3 kelompok. Jumlah seluruhnya 3 × 3 = 9 ubin."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_simplify_fraction",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — penyebut hilang setelah menyederhanakan lalu memperbesar pecahan"
     },
     {
       "code": "PL-CUR-G3-144",
@@ -30602,22 +30602,22 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A craft class lasts from 13:30 to 15:30. How many hours pass?",
-        "id": "Kelas kerajinan berlangsung dari pukul 13.30 hingga pukul 15.30. Berapa jam kelas itu berlangsung?"
+        "en": "A craft class finishes at 15:30 after lasting 2 hours. At what hour did it start? Enter the hour without the minutes.",
+        "id": "Kelas prakarya selesai pukul 15.30 setelah berlangsung 2 jam. Pukul berapa kelas dimulai? Tulis angka jamnya saja, tanpa menit."
       },
-      "answer": "2",
+      "answer": "13",
       "hint": {
-        "en": "Picture a clock. Move in whole hours as far as you can, then count smaller jumps.",
-        "id": "Bayangkan jam. Maju dalam satuan jam utuh sejauh mungkin, lalu hitung lompatan yang lebih kecil."
+        "en": "Move the clock hand back by two whole hours. What happens to the minutes?",
+        "id": "Mundurkan jarum jam dua jam utuh. Bagaimana dengan angka menitnya?"
       },
       "solutionText": {
-        "en": "Count 2 h from 13:30 to 15:30.",
-        "id": "Hitung 2 jam dari pukul 13.30 sampai pukul 15.30."
+        "en": "The minutes stay the same. 15 − 2 = 13, so the class starts at 13:30. Enter 13.",
+        "id": "Angka menit tetap sama. 15 − 2 = 13, jadi kelas dimulai pukul 13.30. Masukkan 13."
       },
       "diagram": {
         "type": "clock",
         "params": {
-          "hour": 13,
+          "hour": 15,
           "minute": 30
         }
       },
@@ -30626,7 +30626,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mencari jam mulai dengan mundur dalam jam utuh"
     },
     {
       "code": "PL-CUR-G3-157",
@@ -30650,23 +30650,23 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The bus leaves at 09:40 and reaches the museum at 10:00. How many minutes is the ride?",
-        "id": "Bus berangkat pukul 09.40 dan tiba di museum pukul 10.00. Berapa menit perjalanannya?"
+        "en": "An observatory light switches on at 09:59 and off at 10:00. How many seconds is the light on?",
+        "id": "Lampu observatorium menyala pukul 09.59 dan padam pukul 10.00. Berapa detik lampu itu menyala?"
       },
-      "answer": "20",
+      "answer": "60",
       "hint": {
-        "en": "Picture a clock. Move in whole hours as far as you can, then count smaller jumps.",
-        "id": "Bayangkan jam. Maju dalam satuan jam utuh sejauh mungkin, lalu hitung lompatan yang lebih kecil."
+        "en": "What is the next minute after the light switches on? Think of one minute in seconds.",
+        "id": "Pukul berapa satu menit setelah lampu menyala? Ingat banyak detik dalam satu menit."
       },
       "solutionText": {
-        "en": "Count 20 min from 09:40 to 10:00.",
-        "id": "Hitung 20 menit dari pukul 09.40 sampai pukul 10.00."
+        "en": "From 09:59 to 10:00 is exactly one minute. One minute is 60 seconds.",
+        "id": "Dari pukul 09.59 ke pukul 10.00 tepat satu menit. Satu menit sama dengan 60 detik."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mengenali satu menit di pergantian jam dan mengubahnya ke detik"
     },
     {
       "code": "PL-CUR-G3-158",
@@ -31477,23 +31477,23 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A fish tank needs 2 L 80 mL for a top-up. How many milliliters is that?",
-        "id": "Akuarium perlu tambahan air sebanyak 2 L 80 mL. Berapa mililiter air yang dibutuhkan?"
+        "en": "A tank holds 2,080 mL. Fill two 1 L bottles from it. How many milliliters will be left in the tank?",
+        "id": "Tangki berisi 2.080 mL. Gunakan isinya untuk mengisi penuh dua botol berukuran 1 L. Berapa mililiter yang tersisa di tangki?"
       },
-      "answer": "2080",
+      "answer": "80",
       "hint": {
-        "en": "How many milliliters make one whole liter?",
-        "id": "Berapa mililiter dalam satu liter penuh?"
+        "en": "Count in groups of one thousand milliliters for the full bottles. Look at the amount left outside the full groups.",
+        "id": "Hitung satu kelompok seribu mililiter untuk tiap botol penuh. Perhatikan sisa di luar kelompok utuh."
       },
       "solutionText": {
-        "en": "Express the given volumes in milliliters before using them. 2,000 + 80 = 2,080.",
-        "id": "Nyatakan volume yang diketahui dalam mililiter sebelum menghitung. 2.000 + 80 = 2.080."
+        "en": "The two full bottles hold 2 × 1,000 = 2,000 mL. The tank has 2,080 − 2,000 = 80 mL left.",
+        "id": "Kedua botol penuh menampung 2 × 1.000 = 2.000 mL. Isi yang tersisa di tangki adalah 2.080 − 2.000 = 80 mL."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mengurai mililiter ke liter utuh dan sisa"
     },
     {
       "code": "PL-CUR-G3-175",
@@ -34271,17 +34271,17 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The graph shows scores for rooms A, B and C. How many points do rooms A and C earn together?",
-        "id": "Diagram menunjukkan skor ruang A, B, dan C. Berapa jumlah skor ruang A dan C?"
+        "en": "The chart for rooms A, B and C already has bars for A and B. C earned one group of five tally marks and two loose marks. What value should the missing bar reach?",
+        "id": "Diagram nilai ruang A, B, dan C sudah memiliki batang untuk A dan B. Catatan ruang C berisi satu kelompok lima turus dan dua turus lepas. Batang yang belum digambar harus mencapai nilai berapa?"
       },
-      "answer": "11",
+      "answer": "7",
       "hint": {
-        "en": "Trace only the bars named in the question.",
-        "id": "Perhatikan dua batang yang ditanyakan."
+        "en": "Count each complete group as five, then count the loose marks.",
+        "id": "Hitung tiap kelompok lengkap sebagai lima, lalu hitung turus lepasnya."
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 6 + 5 = 11.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 6 + 5 = 11."
+        "en": "C has 5 + 2 = 7 points, so draw its bar to that value.",
+        "id": "Nilai C adalah 5 + 2 = 7, jadi gambar batangnya sampai nilai tersebut."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34294,10 +34294,6 @@
             {
               "label": "B",
               "value": 8
-            },
-            {
-              "label": "C",
-              "value": 5
             }
           ]
         }
@@ -34307,7 +34303,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mengubah turus menjadi tinggi batang yang belum digambar"
     },
     {
       "code": "PL-CUR-G3-238",
@@ -34331,17 +34327,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A, B and C count visits to three corners of the library. How many visits did the three corners get altogether?",
-        "id": "A, B, dan C mencatat kunjungan ke tiga sudut perpustakaan. Berapa jumlah kunjungan ke ketiganya?"
+        "en": "The chart shows visits to three library corners. Draw a picture graph using one star for every 2 visits. How many stars belong to corners A and B altogether?",
+        "id": "Diagram menunjukkan kunjungan ke tiga sudut perpustakaan. Buat piktogram dengan satu bintang untuk setiap 2 kunjungan. Berapa bintang untuk sudut A dan B jika digabung?"
       },
-      "answer": "32",
+      "answer": "9",
       "hint": {
-        "en": "Read the numbers next to the vertical axis. Check how many visits each step represents, then read the top of each bar.",
-        "id": "Baca angka pada sumbu tegak. Periksa banyak kunjungan untuk tiap langkah pada sumbu, lalu baca puncak masing-masing batang."
+        "en": "Read A and B on the vertical scale. Count one star for each full pair of visits.",
+        "id": "Baca nilai A dan B pada skala tegak. Hitung satu bintang untuk setiap pasangan kunjungan."
       },
       "solutionText": {
-        "en": "The vertical scale goes up by 2 each step. The tops show 8, 10, and 14 visits. 8 + 10 + 14 = 32 visits.",
-        "id": "Skala tegak naik 2 setiap langkah. Puncak batang menunjukkan 8, 10, dan 14 kunjungan. 8 + 10 + 14 = 32 kunjungan."
+        "en": "A has 8 visits, so draw 8 ÷ 2 = 4 stars. B has 10 visits, so draw 10 ÷ 2 = 5 stars. Together that is 4 + 5 = 9 stars.",
+        "id": "A mencatat 8 kunjungan, jadi gambar 8 ÷ 2 = 4 bintang. B mencatat 10 kunjungan, jadi gambar 10 ÷ 2 = 5 bintang. Jumlahnya 4 + 5 = 9 bintang."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34369,7 +34365,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — mengubah dua batang menjadi banyak simbol piktogram"
     },
     {
       "code": "PL-CUR-G3-239",
@@ -34455,17 +34451,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Look at the bars for three loads of bottles. What is the difference between the largest and smallest loads?",
-        "id": "Amati batang untuk tiga muatan botol. Berapa selisih antara muatan terbanyak dan tersedikit?"
+        "en": "A graph shows three loads of bottles. A recount finds that load C has four groups of five tally marks and three loose marks. By how many bottles should bar C be shortened?",
+        "id": "Diagram menunjukkan tiga muatan botol. Hitungan ulang untuk muatan C menghasilkan empat kelompok lima turus dan tiga turus lepas. Batang C harus dipendekkan sebanyak berapa botol?"
       },
-      "answer": "15",
+      "answer": "2",
       "hint": {
-        "en": "The longest and shortest bars mark the two loads you need. Read both against the same horizontal scale.",
-        "id": "Batang terpanjang dan terpendek menunjukkan dua muatan yang dibutuhkan. Baca keduanya pada skala mendatar yang sama."
+        "en": "Read the right end of C on the horizontal scale. Compare it with the count from the tally.",
+        "id": "Baca ujung kanan C pada skala mendatar. Bandingkan dengan jumlah dari turus."
       },
       "solutionText": {
-        "en": "The scale increases in steps of 5. The longest bar reaches 25 and the shortest reaches 10. 25 − 10 = 15 bottles.",
-        "id": "Skala bertambah 5 setiap langkah. Batang terpanjang mencapai 25 dan batang terpendek mencapai 10. 25 − 10 = 15 botol."
+        "en": "The tally gives 4 × 5 + 3 = 23 bottles. Bar C currently reaches 25. Shorten it by 25 − 23 = 2 bottles.",
+        "id": "Turus menunjukkan 4 × 5 + 3 = 23 botol. Batang C saat ini mencapai 25. Pendekkan batang sebesar 25 − 23 = 2 botol."
       },
       "diagram": {
         "type": "bar_chart",
@@ -34493,7 +34489,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — memeriksa ketepatan grafik berskala berdasarkan turus"
     },
     {
       "code": "PL-CUR-G3-241",
@@ -35670,57 +35666,57 @@
       "difficulty": 3,
       "inputType": "mcq",
       "stem": {
-        "en": "A vertical road crosses a horizontal road. How do their center lines meet?",
-        "id": "Jalan dengan arah tegak memotong jalan dengan arah mendatar. Bagaimana kedua garis tengah jalan bertemu?"
+        "en": "Draw a straight line on a sheet. Put one edge of a square card on the line, then trace the adjacent edge of the card. Why are the two drawn lines perpendicular?",
+        "id": "Gambar garis lurus pada selembar kertas. Letakkan satu sisi kartu persegi di atas garis itu, lalu jiplak sisi kartu yang bersebelahan. Mengapa kedua garis yang digambar tegak lurus?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Parallel",
-            "id": "Sejajar"
+            "en": "The two lines have the same length.",
+            "id": "Kedua garis sama panjang."
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "Intersecting without a right angle",
-            "id": "Berpotongan tanpa sudut siku-siku"
+            "en": "Both lines touch the same card.",
+            "id": "Kedua garis menyentuh kartu yang sama."
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "Coincident lines",
-            "id": "Garis berimpit"
+            "en": "The lines meet at a corner, and any corner will do.",
+            "id": "Kedua garis bertemu pada sudut, apa pun besar sudutnya."
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "Perpendicular",
-            "id": "Tegak lurus"
+            "en": "The lines meet at the right angle of the card.",
+            "id": "Kedua garis bertemu pada sudut siku-siku kartu."
           }
         }
       ],
       "answer": "D",
       "answerDisplay": {
-        "en": "Perpendicular",
-        "id": "Tegak lurus"
+        "en": "The lines meet at the right angle of the card.",
+        "id": "Kedua garis bertemu pada sudut siku-siku kartu."
       },
       "hint": {
-        "en": "Imagine extending both lines. If they meet, test the corner they form.",
-        "id": "Bayangkan kedua garis diperpanjang. Jika bertemu, periksa sudut yang terbentuk."
+        "en": "Look at the corner where the two edges of the card meet. Which feature of that corner matters?",
+        "id": "Amati sudut di tempat kedua sisi kartu bertemu. Sifat sudut apa yang menentukan?"
       },
       "solutionText": {
-        "en": "A vertical line meets a horizontal line at a right angle.",
-        "id": "Garis tegak bertemu garis mendatar pada sudut siku-siku."
+        "en": "Adjacent edges on a square card meet at a right angle. The drawn lines follow those edges, so they meet at a right angle as well.",
+        "id": "Dua sisi yang bersebelahan pada kartu persegi bertemu pada sudut siku-siku. Kedua garis mengikuti sisi kartu, sehingga keduanya juga bertemu pada sudut siku-siku."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — membuat dan memeriksa garis tegak lurus dengan sudut kertas"
     },
     {
       "code": "PL-CUR-G3-257",
@@ -35906,15 +35902,15 @@
       "difficulty": 4,
       "inputType": "mcq",
       "stem": {
-        "en": "Think of the picture as a map. Path P follows the top edge of the rectangle. Path Q is perpendicular to the left edge, and it passes through the center. How are P and Q related?",
-        "id": "Anggap gambar sebagai peta. Jalur P mengikuti sisi atas persegi panjang. Jalur Q tegak lurus sisi kiri dan melewati pusat. Bagaimana hubungan P dan Q?"
+        "en": "Use the rectangle as a map. Sketch line P through its center, parallel to the top edge. Through the same center point, sketch line Q perpendicular to the left edge. How are P and Q related?",
+        "id": "Gunakan persegi panjang sebagai peta. Gambar garis P melalui titik tengah bangun, sejajar sisi atas. Lewat titik yang sama, gambar garis Q yang tegak lurus sisi kiri. Bagaimana hubungan P dan Q?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Parallel",
-            "id": "Sejajar"
+            "en": "Coincident lines",
+            "id": "Garis berimpit"
           }
         },
         {
@@ -35934,23 +35930,23 @@
         {
           "id": "D",
           "label": {
-            "en": "Coincident lines",
-            "id": "Garis berimpit"
+            "en": "Separate parallel lines",
+            "id": "Garis sejajar yang terpisah"
           }
         }
       ],
       "answer": "A",
       "answerDisplay": {
-        "en": "Parallel",
-        "id": "Sejajar"
+        "en": "Coincident lines",
+        "id": "Garis berimpit"
       },
       "hint": {
-        "en": "Imagine extending both lines. If they meet, test the corner they form.",
-        "id": "Bayangkan kedua garis diperpanjang. Jika bertemu, periksa sudut yang terbentuk."
+        "en": "Compare where each line passes and the direction each one follows.",
+        "id": "Bandingkan titik yang dilewati tiap garis dan arah masing-masing garis."
       },
       "solutionText": {
-        "en": "Both paths are perpendicular to the left edge. Q stays below P, so the lines are parallel.",
-        "id": "Kedua jalur tegak lurus sisi kiri. Q tetap di bawah P, sehingga kedua garis sejajar."
+        "en": "Both lines run in the same direction as the top edge. Since they also pass through the same point, P and Q lie exactly on top of each other.",
+        "id": "Arah kedua garis sama dengan arah sisi atas. Karena juga melalui titik yang sama, P dan Q berimpit tepat."
       },
       "diagram": {
         "type": "shape_figure",
@@ -35963,7 +35959,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Subketerampilan — membangun garis dengan syarat arah dan titik yang sama"
     },
     {
       "code": "PL-CUR-G3-260",

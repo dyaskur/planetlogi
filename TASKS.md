@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G3-SUBSKILLS** `[CONTENT]` Add progressive practice for thin Grade 3 subskills *(Owner: agent-g3-review | Done: 2026-12-26T06:52Z)*
+  - **Handoff**: Revised 19 G3 questions in eight existing skills. Added practice on number forms and ordering, mental calculation, missing equivalent-fraction terms, tally and picture-graph conversion, line construction, start times and seconds, and liters to milliliters. Subskills are noted in the review CSV. All statuses still await human QA.
+  - **Verification**: Rechecked 260 keys and 1,004 bilingual equation instances. Passed Go vet, build, and race tests for curatedpack and mathengine. Two sync runs were byte-identical, as were all non-G3 rows against the base.
+
 - [x] **CURATED-G3-COVERAGE** `[CONTENT/ENGINE]` Deepen Grade 3 practice and verify diagrams on three viewport widths *(Owner: agent-g3-review | Done: 2026-12-26T06:42Z)*
   - **Handoff**: Updated 11 G3 rows to cover number ordering, mental strategies, missing fraction terms, bar charts and tally marks, and reasoning about lines. The shared renderer supports horizontal and vertical axes with labelled scale intervals when requested by the diagram data. All 1,560 rows still await human QA.
   - **Verification**: Rendered all 88 G3 diagrams in the Question Player at widths 375, 768, and 1440 px in both locales. No missing accessible labels, SVG label overlap or clipping, or diagram overflow. Passed web i18n, typecheck, lint, tests and build, Go vet, build, race tests and scoped lint. Rechecked 260 keys, 984 bilingual equation instances, and idempotent sync. Non-G3 rows are byte-identical.
