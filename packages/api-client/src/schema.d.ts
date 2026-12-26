@@ -3516,7 +3516,7 @@ export interface components {
             heuristicCode?: string;
             name: string;
             /** Format: int64 */
-            nationalAvgPct: number;
+            nationalAvgPct: number | null;
             /** Format: int64 */
             proficiencyPct: number;
             proficiencyTier: string;

@@ -199,7 +199,7 @@ test.describe("Question Player 4 Modes & 4 Input Types", () => {
               category: "CORE",
               difficulty: 1,
               templateCode: "g1_add_within_20",
-              nationalAvgPct: 82,
+              nationalAvgPct: null,
               attemptsCount: 0,
               correctCount: 0,
               proficiencyPct: 0,
