@@ -14,6 +14,7 @@ import {
 } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAuthStore } from "../../../store/authStore";
+import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import {
   DEFAULT_CURRICULUM_CODE,
   HOTS_CURRICULUM_CODE,
@@ -58,6 +59,7 @@ function ActivePracticeSession({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const activeQuestionIdxRef = useRef(1);
+  const isUnfinishedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -68,7 +70,17 @@ function ActivePracticeSession({
 
   useLayoutEffect(() => {
     activeQuestionIdxRef.current = qIdx + 1;
-  }, [qIdx]);
+    const isLastQuestionGraded =
+      qIdx + 1 >= session.questions.length && lastGrade !== null;
+    isUnfinishedRef.current = !isLastQuestionGraded;
+  }, [qIdx, session.questions.length, lastGrade]);
+
+  useEffect(() => {
+    return registerLocaleSwitchGuard(() => {
+      if (!isUnfinishedRef.current) return true;
+      return window.confirm(t("training:leavePracticeConfirm"));
+    });
+  }, [t]);
 
   const submitMutation = useMutation({
     mutationFn: (vars: {
@@ -102,7 +114,7 @@ function ActivePracticeSession({
     },
     onError: () => {
       if (!mountedRef.current) return;
-      setSubmitError(t("training:startError"));
+      setSubmitError(t("training:submitError"));
     },
   });
 
@@ -458,7 +470,7 @@ function TrainingPageContent({
       params: { locale },
       search: buildTrainingSearch({
         curriculum: curCode,
-        grade: curCode === HOTS_CURRICULUM_CODE ? undefined : grade,
+        grade,
       }),
       replace: true,
     });

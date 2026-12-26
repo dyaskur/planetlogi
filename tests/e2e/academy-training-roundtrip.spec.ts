@@ -342,5 +342,9 @@ test("direct lesson, HOTS round-trip, non-wheel fallback, locale switch, and JSO
   await page.goto("/en/training?curriculum=KURIKULUM_MERDEKA&grade=true&skill=num-div-remainder");
   await expect(page.locator('[role="alert"]')).toContainText("true");
 
+  // Academy hub invalid grade shows localized recovery notice with fallback grade
+  await page.goto("/en/academy?grade=99");
+  await expect(page.locator('[role="alert"]')).toContainText("99");
+
   expect(tracker.getPracticeStarts()).toBe(0);
 });

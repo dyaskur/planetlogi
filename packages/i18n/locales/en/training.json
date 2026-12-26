@@ -23,6 +23,8 @@
   "focusedSkillNotice": "Focused on the requested skill. Choose Practice when you're ready.",
   "loadError": "Couldn't load Galaxy Training skills. Check your connection and try again.",
   "startError": "Couldn't start this practice session. Please try again.",
+  "submitError": "Couldn't check your answer. Please try again.",
+  "leavePracticeConfirm": "Switch language and leave this unfinished practice session? Your current session progress will be cleared.",
   "recovery": {
     "invalidCurriculum": "The curriculum \"{{curriculum}}\" isn't available. Pick a valid track to continue without starting another skill.",
     "invalidGrade": "Grade \"{{grade}}\" isn't valid. Choose Grades 1–6 to continue.",

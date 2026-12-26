@@ -16,6 +16,7 @@
   "scrollEarnedBanner": "Star Scroll Earned for this lesson!",
   "extraPractice": "Practice More in Galaxy Training →",
   "lessonNotFound": "We couldn't find this lesson. It may have been moved or removed.",
+  "invalidGradeNotice": "Grade \"{{requestedGrade}}\" isn't valid. Showing Grade {{grade}} instead.",
   "extraPracticeLoading": "Checking the matching Galaxy Training skill...",
   "extraPracticeLoadError": "Couldn't check the matching Galaxy Training skill right now.",
   "extraPracticeUnavailable": "Extra practice for this lesson's skill isn't available in Galaxy Training yet.",
