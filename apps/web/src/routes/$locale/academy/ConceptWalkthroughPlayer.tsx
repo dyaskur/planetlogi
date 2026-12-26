@@ -163,15 +163,21 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
   );
 }
 
-function BarModelScene({ visual }: { visual: BarModelStepVisual }) {
+function resolveLabel(label: string | { en: string; id: string }, locale: Locale): string {
+  return typeof label === "string" ? label : pickText(label, locale);
+}
+
+function BarModelScene({ visual, locale }: { visual: BarModelStepVisual; locale: Locale }) {
   const total = visual.firstValue + visual.extraValue;
   const firstPct = Math.round((visual.firstValue / total) * 100);
   const extraPct = 100 - firstPct;
+  const firstLabel = resolveLabel(visual.firstLabel, locale);
+  const secondLabel = resolveLabel(visual.secondLabel, locale);
 
   return (
     <div className="space-y-4 py-2 px-1">
       <div className="flex items-center gap-3">
-        <span className="w-14 text-sm font-extrabold text-slate-700">{visual.firstLabel}</span>
+        <span className="w-16 shrink-0 text-sm font-extrabold text-slate-700">{firstLabel}</span>
         <div className="flex-1">
           <div
             className="flex h-11 items-center justify-center rounded-xl border-2 border-indigo-500 bg-indigo-100 text-sm font-extrabold text-indigo-900 transition-all duration-500 ease-out motion-reduce:transition-none"
@@ -189,7 +195,7 @@ function BarModelScene({ visual }: { visual: BarModelStepVisual }) {
           transform: visual.showSecondBar ? "translateY(0px)" : "translateY(6px)",
         }}
       >
-        <span className="w-14 text-sm font-extrabold text-slate-700">{visual.secondLabel}</span>
+        <span className="w-16 shrink-0 text-sm font-extrabold text-slate-700">{secondLabel}</span>
         <div className="flex flex-1 overflow-hidden rounded-xl">
           <div
             className="flex h-11 items-center justify-center rounded-l-xl border-2 border-cyan-500 bg-cyan-100 text-sm font-extrabold text-cyan-900 transition-all duration-500 ease-out motion-reduce:transition-none"
@@ -208,7 +214,7 @@ function BarModelScene({ visual }: { visual: BarModelStepVisual }) {
 
       {visual.showSecondBar ? (
         <div className="flex items-center gap-3">
-          <span className="w-14" aria-hidden="true" />
+          <span className="w-16 shrink-0" aria-hidden="true" />
           <div
             className={`flex-1 rounded-lg border border-dashed px-3 py-1.5 text-center text-sm font-extrabold transition-all duration-500 motion-reduce:transition-none ${
               visual.revealTotal
@@ -216,7 +222,7 @@ function BarModelScene({ visual }: { visual: BarModelStepVisual }) {
                 : "border-indigo-400 bg-indigo-50 text-indigo-800"
             }`}
           >
-            {visual.revealTotal ? `${visual.secondLabel} = ${total}` : `${visual.secondLabel} = ?`}
+            {visual.revealTotal ? `${secondLabel} = ${total}` : `${secondLabel} = ?`}
           </div>
         </div>
       ) : null}
@@ -226,8 +232,8 @@ function BarModelScene({ visual }: { visual: BarModelStepVisual }) {
 
 function RatioUnitsScene({ visual, locale }: { visual: RatioUnitsStepVisual; locale: Locale }) {
   const unitValue = visual.totalValue / (visual.leftUnits + visual.rightUnits);
-  const leftLabel = locale === "id" ? "Biru" : visual.leftLabel;
-  const rightLabel = locale === "id" ? "Emas" : visual.rightLabel;
+  const leftLabel = resolveLabel(visual.leftLabel, locale);
+  const rightLabel = resolveLabel(visual.rightLabel, locale);
 
   return (
     <div className="space-y-3 py-2 px-1">
@@ -284,7 +290,7 @@ function RatioUnitsScene({ visual, locale }: { visual: RatioUnitsStepVisual; loc
 
 function WalkthroughScene({ visual, locale }: { visual: WalkthroughVisual; locale: Locale }) {
   if (visual.kind === "number_line") return <NumberLineScene visual={visual} />;
-  if (visual.kind === "bar_model") return <BarModelScene visual={visual} />;
+  if (visual.kind === "bar_model") return <BarModelScene visual={visual} locale={locale} />;
   return <RatioUnitsScene visual={visual} locale={locale} />;
 }
 

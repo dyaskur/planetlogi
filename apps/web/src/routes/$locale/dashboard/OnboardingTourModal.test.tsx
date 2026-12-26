@@ -71,4 +71,50 @@ describe("OnboardingTourModal", () => {
     expect(isOnboardingDismissed("stu-1")).toBe(true);
     expect(isOnboardingDismissed("stu-2")).toBe(false);
   });
+
+  it("resets step on Escape and manages dialog focus open/close", async () => {
+    const i18n = await makeI18n("en");
+    const opener = document.createElement("button");
+    opener.textContent = "Guided Tour";
+    document.body.appendChild(opener);
+    opener.focus();
+
+    let open = true;
+    const root = createRoot(container);
+    const renderModal = () =>
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <OnboardingTourModal
+              open={open}
+              onClose={() => {
+                open = false;
+                renderModal();
+              }}
+            />
+          </I18nextProvider>
+        );
+      });
+
+    renderModal();
+    const dialog = container.querySelector('[role="dialog"]')!;
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    const buttons = Array.from(container.querySelectorAll("button"));
+    act(() => buttons[buttons.length - 1]!.click());
+    expect(container.textContent).toContain("2 / 5");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+
+    open = true;
+    renderModal();
+    expect(container.textContent).toContain("1 / 5");
+
+    act(() => root.unmount());
+    opener.remove();
+  });
 });

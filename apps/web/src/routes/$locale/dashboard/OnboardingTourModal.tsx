@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 
@@ -40,15 +40,61 @@ export interface OnboardingTourModalProps {
 export function OnboardingTourModal({ open, onClose }: OnboardingTourModalProps) {
   const { t } = useTranslation("dashboard");
   const [step, setStep] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  const handleFinish = useCallback(() => {
+    setStep(0);
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const getFocusable = () =>
+      dialog
+        ? Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          )
+        : [];
+    const focusables = getFocusable();
+    (focusables[0] ?? dialog)?.focus();
+
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleFinish();
+        return;
+      }
+      if (e.key === "Tab" && dialog) {
+        const items = getFocusable();
+        if (items.length === 0) return;
+        const first = items[0]!;
+        const last = items[items.length - 1]!;
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     }
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (openerRef.current && openerRef.current.isConnected) {
+        openerRef.current.focus();
+      }
+      openerRef.current = null;
+    };
+  }, [open, handleFinish]);
 
   if (!open) return null;
 
@@ -56,14 +102,11 @@ export function OnboardingTourModal({ open, onClose }: OnboardingTourModalProps)
   const isFirst = step === 0;
   const isLast = step === STEP_KEYS.length - 1;
 
-  function handleFinish() {
-    setStep(0);
-    onClose();
-  }
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm focus:outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-tour-title"

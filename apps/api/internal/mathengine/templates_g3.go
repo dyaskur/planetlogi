@@ -15,9 +15,19 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				th := 1 + rng.Intn(8)
-				h := 1 + rng.Intn(8)
-				t := 1 + rng.Intn(8)
-				o := 1 + rng.Intn(8)
+				pickOther := func() int {
+					d := rng.Intn(9)
+					if d >= th {
+						return d + 1
+					}
+					return d
+				}
+				h := pickOther()
+				if h == 0 {
+					h = pickOther()
+				}
+				t := pickOther()
+				o := pickOther()
 				num := th*1000 + h*100 + t*10 + o
 				ans := th * 1000
 				stem := LocaleText{
@@ -106,7 +116,9 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				d := 3 + rng.Intn(6)
-				q := 25 + rng.Intn(80)
+				minQ := (100 + d - 1) / d
+				maxQ := 999 / d
+				q := minQ + rng.Intn(maxQ-minQ+1)
 				n := d * q
 				stem := LocaleText{
 					EN: fmt.Sprintf("Calculate %d ÷ %d = ?", n, d),
@@ -162,10 +174,12 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Write %d/%d in its simplest form.", num, den),
 					ID: fmt.Sprintf("Tuliskan %d/%d dalam bentuk paling sederhana.", num, den),
 				}.For(locale)
-				return buildFraction("g3_simplify_fraction", seed, 3, "frac-simplify",
+				p := buildFraction("g3_simplify_fraction", seed, 3, "frac-simplify",
 					LocaleText{EN: "Simplify Fractions", ID: "Menyederhanakan Pecahan"}, "SINGAPORE_MOE", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: fmt.Sprintf("Divide both numerator and denominator by %d.", g), ID: fmt.Sprintf("Bagi pembilang dan penyebut dengan %d.", g)}.For(locale)},
 					[]SolutionStep{{Text: fmt.Sprintf("%d/%d ÷ %d/%d = %d/%d", num, den, g, g, num/g, den/g)}})
+				p.GradingStrategy = "reduced_fraction"
+				return p
 			},
 		},
 		{

@@ -39,5 +39,21 @@
     "placeholder": "Beri tahu jika ada salah ketik, gambar kurang jelas, atau terjemahan...",
     "send": "Kirim Masukan",
     "sent": "Terima kasih! Tim misi kami sudah menerima masukanmu."
+  },
+  "diagram": {
+    "numberLine": "Garis bilangan dari {{start}} melompat {{jump}} ke {{end}}",
+    "fractionBar": "Batang pecahan dibagi menjadi {{den}} bagian sama besar",
+    "rectangle": "Persegi panjang {{length}} {{unit}} kali {{width}} {{unit}}",
+    "objectCount": "Benda untuk dihitung",
+    "objectGroups": "Kelompok benda sama banyak untuk dihitung",
+    "clock": "Tampilan jam analog",
+    "shape": "Diagram bangun geometri",
+    "shapeLabeled": "Bangun geometri berlabel {{label}}",
+    "pictograph": "Piktogram (1 simbol = {{scale}}): {{rows}}",
+    "barChart": "Diagram batang: {{bars}}",
+    "barChartLabeled": "Diagram batang ({{yLabel}}): {{bars}}",
+    "angle": "Diagram sudut: {{angles}}",
+    "circle": "Diagram lingkaran {{label}}",
+    "pieChart": "Diagram lingkaran persentase: {{slices}}"
   }
 }

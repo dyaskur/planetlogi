@@ -15,7 +15,14 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				m := 2 + rng.Intn(7)
-				rest := 145000 + rng.Intn(400000)
+				pickOther := func() int {
+					d := rng.Intn(9)
+					if d >= m {
+						return d + 1
+					}
+					return d
+				}
+				rest := pickOther()*100000 + pickOther()*10000 + pickOther()*1000 + pickOther()*100 + pickOther()*10 + pickOther()
 				num := m*1000000 + rest
 				ans := m * 1000000
 				stem := LocaleText{
@@ -240,7 +247,10 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Price Including Tax", ID: "Harga Termasuk Pajak"}, "EXPLORER_SERIES", 4, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: "Find 10% tax and add it to the original price.", ID: "Cari pajak 10% lalu tambahkan ke harga awal."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("Tax = %d → Total = %d + %d = %d", tax, base, tax, total)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("Tax = %d → Total = %d + %d = %d", tax, base, tax, total),
+						ID: fmt.Sprintf("Pajak = %d → Total = %d + %d = %d", tax, base, tax, total),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -286,7 +296,10 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "stars", ID: "bintang"}.For(locale),
 					[]string{LocaleText{EN: "Total units = 2 + 3 + 5 = 10 units.", ID: "Total unit = 2 + 3 + 5 = 10 unit."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("1 unit = %d ÷ 10 = %d → 5 units = %d", total, unit, ans)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("1 unit = %d ÷ 10 = %d → 5 units = %d", total, unit, ans),
+						ID: fmt.Sprintf("1 unit = %d ÷ 10 = %d → 5 unit = %d", total, unit, ans),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -309,7 +322,10 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Finding Unit Rate", ID: "Menghitung Laju Satuan"}, "EXPLORER_SERIES", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: fmt.Sprintf("Find the cost of 1 battery first: %d ÷ %d.", total, qty), ID: fmt.Sprintf("Cari harga 1 baterai dulu: %d ÷ %d.", total, qty)}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("1 battery = %d → %d batteries = %d", unitCost, wantQty, ans)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("1 battery = %d → %d batteries = %d", unitCost, wantQty, ans),
+						ID: fmt.Sprintf("1 baterai = %d → %d baterai = %d", unitCost, wantQty, ans),
+					}.For(locale)}})
 			},
 		},
 		{

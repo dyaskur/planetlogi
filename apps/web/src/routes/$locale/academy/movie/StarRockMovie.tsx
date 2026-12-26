@@ -439,6 +439,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             {supply("tens", X(66))}
             {supply("ones", X(180))}
             <SceneButton label={t("movie.starRocks.launch")} onPress={launch}>
+              <rect x={X(312) - 72} y="320" width="144" height="86" fill="transparent" />
               <rect x={X(312) - 68} y="334" width="136" height="66" rx="33" fill="#B91C1C" />
               <rect x={X(312) - 68} y="328" width="136" height="64" rx="32" fill="#EF4444" stroke="#FFFFFF" strokeWidth="3" />
               <text x={X(312)} y="367" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FFFFFF">{t("movie.starRocks.launch")}</text>

@@ -2,6 +2,10 @@
 @import "@planetlogi/ui/tokens.css";
 @source "../../../../packages/ui/src";
 
+/* Phones with the browser bars showing, and phones held sideways. */
+@custom-variant short (@media (max-height: 40rem));
+@custom-variant short-wide (@media (max-height: 32rem) and (orientation: landscape));
+
 body {
   font-family: "Plus Jakarta Sans", "Nunito", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
