@@ -52,6 +52,29 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it("draws bar models to scale from one shared starting line", () => {
+    const root = createRoot(container);
+    const bars = [
+      { label: "🔴", units: 45, value: "45" },
+      { label: "🔵", units: 30, value: "30" },
+      { label: "🟡", units: 25, value: "?" },
+      { label: "Total", units: 100, value: "100" },
+    ];
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "bar_model", params: { bars } }} />);
+    });
+    const drawn = Array.from(container.querySelectorAll<HTMLElement>('[style*="width"]'));
+    const widths = drawn.map((el) => parseFloat(el.style.width));
+    expect(widths).toEqual([45, 30, 25, 100]);
+    expect(widths[0]! + widths[1]! + widths[2]!).toBe(widths[3]!);
+    for (const el of drawn) {
+      // The label keeps its width and the bar is measured against the track.
+      expect(el.parentElement?.className).toContain("flex-1");
+      expect(el.parentElement?.previousElementSibling?.className).toContain("shrink-0");
+    }
+    act(() => root.unmount());
+  });
+
   it("renders all new elementary SVG diagrams with accessible labels and no leaked unknowns", () => {
     const cases: Array<{ type: string; params: Record<string, unknown>; expectedText: string; forbidden?: string }> = [
       { type: "object_count", params: { icon: "star", count: 5 }, expectedText: "★" },

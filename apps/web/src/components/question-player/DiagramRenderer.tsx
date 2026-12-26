@@ -58,12 +58,16 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       <div className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
         {bars.map((bar, i) => (
           <div key={i} className="flex items-center gap-2">
-            <span className="w-16 text-xs font-bold text-slate-700">{bar.label}</span>
-            <div
-              className="flex h-8 items-center justify-center rounded-lg border-2 border-indigo-500 bg-indigo-100 text-xs font-extrabold text-indigo-900"
-              style={{ width: `${Math.max(25, Math.round((bar.units / maxUnits) * 100))}%` }}
-            >
-              {bar.value}
+            <span className="w-16 shrink-0 text-xs font-bold text-slate-700">{bar.label}</span>
+            {/* The track takes the space left by the label, so every bar starts
+                on the same line and its width is a share of the same length. */}
+            <div className="min-w-0 flex-1">
+              <div
+                className="flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-lg border-2 border-indigo-500 bg-indigo-100 text-xs font-extrabold text-indigo-900"
+                style={{ width: `${(bar.units / maxUnits) * 100}%` }}
+              >
+                {bar.value}
+              </div>
             </div>
           </div>
         ))}
