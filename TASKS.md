@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 46 | 41 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **106** | **93** | **0** | **13** | **0** | **93/106 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 47 | 42 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **107** | **94** | **0** | **13** | **0** | **94/107 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G4-REVISION** `[CONTENT/BE]` Rewrite all 260 Grade 4 curated questions with diagrams, HOTS challenges, and parity guards *(Owner: agent-content-g4 | Done: 2026-12-26T06:20Z)*
+  - **Scope**: Grade 4 rows of `content/questions/g1-g6-curated-pack.json`, `content/questions/review/g4-curated-review.csv`, `content/questions/review/all-g1-g6-curated-review.csv`, `apps/api/cmd/curatedpack/main_test.go`, `TASKS.md`.
+  - **Handoff**: Rewrote 260/260 Grade 4 questions across 29 skills (64→260 unique EN and 65→260 unique ID sentence patterns; difficulty ladder 1–5: `1:33, 2:63, 3:89, 4:48, 5:27` with ≥3 levels per skill; 40 MCQs balanced `A:10 B:10 C:10 D:10`; 62 diagrams across all 8 `DiagramRenderer` types with zero leaks; 68 multi-step challenge questions tagged in `qa_notes`). Fixed all QA blockers (ambiguous repeated-digit place values, 21 ID dot-decimal solutions, fraction simplification mismatches/redundancies, `LCM`/`R`/`(PM)` leaks and night-time labels, grammar slips, artificial `Set`/`Case` prefixes, and non-Rupiah money). Pack is now `STORY_CURATED=1256`, `TEMPLATE_CURATED=304`; all 1,300 non-G4 rows and `g{1,2,3,5,6}` CSVs are byte-for-byte unchanged, all 1,560 rows remain `PENDING_HUMAN_QA`, `bilingualQaSignedOff: false`, and `P4-CNT-01` stays `[!]`. Added `TestCommittedPackG4`. Do not run `make curated-generate` (overwrites revised grades).
+
 - [x] **CURATED-G2-REVISION** `[CONTENT/BE]` Rewrite the Grade 2 curated questions and give the picture skills real diagrams *(Owner: agent-g2-review | Done: 2026-12-26T03:55Z)*
   - **Scope**: Grade 2 rows of `content/questions/g1-g6-curated-pack.json`, G2/all review CSVs, `content/questions/review/README.md`, `apps/api/cmd/curatedpack/{main.go,main_test.go}`, `simplifiedText` in `apps/api/internal/mathengine/`, `bar_model` in `apps/web/src/components/question-player/DiagramRenderer.tsx`, `TASKS.md`. Follows `CURATED-G2-BLOCKER-FIXES` on the same branch.
   - **Handoff**: 7 Grade 2 rows unchanged, 25 improved, 228 replaced; 53 rows carry a diagram and difficulty now runs from 1 to 5. G1 and G3–G6 rows are untouched, and every row stays `PENDING_HUMAN_QA` with no reviewer. The invalid-time check now also reads the Indonesian form (`pukul 16.60`), new `TestCommittedPackG2` checks the committed pack instead of generator output, and fraction solutions no longer end in `5/6 = 5/6`. Do not re-run `make curated-generate`: it overwrites the Grade 1 and Grade 2 revisions. Verified: `go vet`, `go test ./cmd/curatedpack/... ./internal/...`, `sync-csv` twice with identical output. `DiagramRenderer` now draws `bar_model` bars to scale from one starting line (new test in `DiagramRenderer.test.tsx`; web CI does not run on this stacked branch, so run `pnpm typecheck && pnpm lint && pnpm test` once it targets `main`). Follow-ups: `cmd/seed` does not update `difficulty` on conflict; diagram screen reader labels are English and give the answer.
