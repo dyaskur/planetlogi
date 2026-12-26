@@ -1,0 +1,902 @@
+{
+  "schemaVersion": 1,
+  "bodies": {
+    "g1-wn-l2": {
+      "objective": {
+        "en": "Split any number up to 100 into tens and ones, and say what each digit is worth.",
+        "id": "Menguraikan bilangan sampai 100 menjadi puluhan dan satuan, dan menyebutkan nilai setiap angka."
+      },
+      "prerequisiteSkillCode": "num-count-objects-10",
+      "prerequisite": {
+        "en": "You can count objects to 10 and make a group of 10.",
+        "id": "Kamu bisa menghitung benda sampai 10 dan membuat satu kelompok berisi 10."
+      },
+      "concept": {
+        "en": "A two-digit number is really two piles: full bundles of 10, and single ones left over. The first digit counts the bundles, so it is worth ten times more than it looks. 47 means 4 bundles of 10 and 7 ones: 40 + 7.",
+        "id": "Bilangan dua angka sebenarnya adalah dua tumpukan: ikatan penuh berisi 10, dan satuan yang tersisa. Angka pertama menghitung ikatan, jadi nilainya sepuluh kali lebih besar dari kelihatannya. 47 berarti 4 ikatan berisi 10 dan 7 satuan: 40 + 7."
+      },
+      "representations": [
+        {
+          "kind": "text",
+          "title": {
+            "en": "Bundles and ones",
+            "id": "Ikatan dan satuan"
+          },
+          "text": {
+            "en": "Picture 47 star rocks: pack them into bags of 10. You fill 4 bags and 7 rocks stay loose. The 4 tells you the bags; the 7 tells you the loose rocks.",
+            "id": "Bayangkan 47 batu bintang: kemas ke dalam kantong berisi 10. Kamu mengisi 4 kantong dan 7 batu tersisa lepas. Angka 4 menunjukkan kantong; angka 7 menunjukkan batu lepas."
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "Jump in tens, then ones",
+            "id": "Melompat per sepuluh, lalu satuan"
+          },
+          "text": {
+            "en": "On a number line, start at 0, jump 10 four times to reach 40, then hop 7 ones to land on 47. Tens move you far; ones fine-tune.",
+            "id": "Pada garis bilangan, mulai dari 0, melompat 10 sebanyak empat kali sampai 40, lalu melompat 7 satuan sampai 47. Puluhan membawamu jauh; satuan menyempurnakan."
+          },
+          "diagram": {
+            "type": "number_line",
+            "params": {
+              "start": 40,
+              "jump": 7,
+              "end": 47
+            }
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "How many tens and ones are in 63?",
+            "id": "Ada berapa puluhan dan satuan pada 63?"
+          },
+          "steps": [
+            {
+              "en": "Look at the first digit: 6. It counts bundles of 10, so it is worth 60.",
+              "id": "Lihat angka pertama: 6. Angka itu menghitung ikatan berisi 10, jadi nilainya 60."
+            },
+            {
+              "en": "Look at the second digit: 3 ones, worth 3.",
+              "id": "Lihat angka kedua: 3 satuan, nilainya 3."
+            },
+            {
+              "en": "Check by adding: 60 + 3 = 63. Correct!",
+              "id": "Periksa dengan menjumlahkan: 60 + 3 = 63. Benar!"
+            }
+          ],
+          "answer": "63"
+        },
+        {
+          "prompt": {
+            "en": "A rocket has 5 bags of 10 bolts and 2 loose bolts. How many bolts is that?",
+            "id": "Sebuah roket memiliki 5 kantong baut berisi 10 dan 2 baut lepas. Berapa jumlah bautnya?"
+          },
+          "steps": [
+            {
+              "en": "5 bags of 10 make 50 bolts.",
+              "id": "5 kantong berisi 10 menjadi 50 baut."
+            },
+            {
+              "en": "Add the 2 loose bolts: 50 + 2 = 52.",
+              "id": "Tambahkan 2 baut lepas: 50 + 2 = 52."
+            }
+          ],
+          "answer": "52"
+        },
+        {
+          "prompt": {
+            "en": "What is the value of the digit 8 in 84?",
+            "id": "Berapa nilai angka 8 pada 84?"
+          },
+          "steps": [
+            {
+              "en": "The 8 sits in the tens place, so it counts 8 bundles of 10.",
+              "id": "Angka 8 berada di tempat puluhan, jadi menghitung 8 ikatan berisi 10."
+            },
+            {
+              "en": "8 bundles of 10 are worth 80, not 8.",
+              "id": "8 ikatan berisi 10 bernilai 80, bukan 8."
+            }
+          ],
+          "answer": "80"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Saying the 4 in 47 is worth 4, because the digit is 4.",
+          "id": "Mengatakan angka 4 pada 47 bernilai 4, karena angkanya 4."
+        },
+        "correction": {
+          "en": "Where a digit sits changes its value. In the tens place, 4 means 4 bundles of 10, which is 40. Always ask: tens place or ones place?",
+          "id": "Posisi angka mengubah nilainya. Di tempat puluhan, 4 berarti 4 ikatan berisi 10, yaitu 40. Selalu tanyakan: tempat puluhan atau satuan?"
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "How many tens are in 58? Type just the number of tens.",
+            "id": "Ada berapa puluhan pada 58? Ketik jumlah puluhannya saja."
+          },
+          "answer": "5",
+          "hint": {
+            "en": "The first digit counts the bundles of 10.",
+            "id": "Angka pertama menghitung ikatan berisi 10."
+          },
+          "feedbackWrong": {
+            "en": "Not quite. 58 is 5 bundles of 10 and 8 ones, so there are 5 tens. Try again!",
+            "id": "Belum tepat. 58 adalah 5 ikatan berisi 10 dan 8 satuan, jadi ada 5 puluhan. Coba lagi!"
+          }
+        },
+        {
+          "question": {
+            "en": "What number is 7 tens and 4 ones?",
+            "id": "Bilangan apa yang terdiri dari 7 puluhan dan 4 satuan?"
+          },
+          "answer": "74",
+          "hint": {
+            "en": "7 tens is 70. Now add the ones.",
+            "id": "7 puluhan adalah 70. Sekarang tambahkan satuannya."
+          },
+          "feedbackWrong": {
+            "en": "Careful: 7 tens means 70, not 7. 70 + 4 = 74. Try again!",
+            "id": "Hati-hati: 7 puluhan berarti 70, bukan 7. 70 + 4 = 74. Coba lagi!"
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Tell a partner: why is the 3 in 36 worth more than the 3 in 63? Use the words bundles and ones.",
+        "id": "Ceritakan ke temanmu: mengapa angka 3 pada 36 bernilai lebih besar daripada angka 3 pada 63? Gunakan kata ikatan dan satuan."
+      },
+      "handsOn": {
+        "en": "Collect 30 small objects. Pack them into bags or cups of exactly 10. How many full bags and how many loose ones do you get?",
+        "id": "Kumpulkan 30 benda kecil. Kemas ke dalam kantong atau gelas berisi tepat 10. Berapa kantong penuh dan berapa benda lepas yang kamu dapatkan?"
+      }
+    },
+    "g2-fr-l3": {
+      "objective": {
+        "en": "Compare unit fractions like 1/3 and 1/5 and explain which piece is bigger.",
+        "id": "Membandingkan pecahan satuan seperti 1/3 dan 1/5 dan menjelaskan potongan mana yang lebih besar."
+      },
+      "prerequisiteSkillCode": "frac-read-shaded",
+      "prerequisite": {
+        "en": "You can read a shaded fraction bar: shaded parts over total equal parts.",
+        "id": "Kamu bisa membaca batang pecahan yang diarsir: bagian diarsir per total bagian sama besar."
+      },
+      "concept": {
+        "en": "A unit fraction is one piece of a whole cut into equal parts. The bottom number (denominator) tells how many pieces the whole was cut into. More pieces means each piece must be smaller, so 1/5 is smaller than 1/3 — the bigger denominator makes the smaller piece.",
+        "id": "Pecahan satuan adalah satu potongan dari keseluruhan yang dipotong menjadi bagian sama besar. Angka bawah (penyebut) menunjukkan menjadi berapa potongan keseluruhan itu dipotong. Lebih banyak potongan berarti setiap potongan lebih kecil, jadi 1/5 lebih kecil daripada 1/3 — penyebut lebih besar membuat potongan lebih kecil."
+      },
+      "representations": [
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "One third of a bar",
+            "id": "Sepertiga batang"
+          },
+          "text": {
+            "en": "This bar is cut into 3 equal parts and 1 is shaded. That shaded piece is 1/3 of the whole bar.",
+            "id": "Batang ini dipotong menjadi 3 bagian sama besar dan 1 bagian diarsir. Bagian yang diarsir adalah 1/3 dari seluruh batang."
+          },
+          "diagram": {
+            "type": "fraction_bar",
+            "params": {
+              "numerator": 1,
+              "denominator": 3
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "title": {
+            "en": "Same pizza, more slices",
+            "id": "Pizza sama, irisan lebih banyak"
+          },
+          "text": {
+            "en": "Two identical pizzas: one cut into 3 slices, one into 5. Both pizzas are the same size, so sharing with more slices gives everyone a smaller slice. 1/3 of a pizza beats 1/5.",
+            "id": "Dua pizza yang sama: satu dipotong menjadi 3 irisan, satu lagi 5 irisan. Kedua pizza sama besar, jadi berbagi dengan irisan lebih banyak membuat irisan setiap orang lebih kecil. 1/3 pizza lebih besar daripada 1/5."
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "Which is larger, 1/4 or 1/6?",
+            "id": "Mana yang lebih besar, 1/4 atau 1/6?"
+          },
+          "steps": [
+            {
+              "en": "Both fractions are one piece, so compare the cuts: 4 pieces or 6 pieces.",
+              "id": "Kedua pecahan adalah satu potongan, jadi bandingkan potongannya: 4 potongan atau 6 potongan."
+            },
+            {
+              "en": "Cutting into 6 makes smaller pieces than cutting into 4.",
+              "id": "Memotong menjadi 6 membuat potongan lebih kecil daripada memotong menjadi 4."
+            },
+            {
+              "en": "So 1/4 is larger than 1/6.",
+              "id": "Jadi 1/4 lebih besar daripada 1/6."
+            }
+          ],
+          "answer": "1/4"
+        },
+        {
+          "prompt": {
+            "en": "Maya eats 1/2 of a melon. Rian eats 1/8 of an identical melon. Who eats more?",
+            "id": "Maya makan 1/2 melon. Rian makan 1/8 melon yang sama. Siapa makan lebih banyak?"
+          },
+          "steps": [
+            {
+              "en": "Half a melon is one of only 2 big pieces.",
+              "id": "Setengah melon adalah satu dari hanya 2 potongan besar."
+            },
+            {
+              "en": "One eighth is one of 8 small pieces.",
+              "id": "Seperdelapan adalah satu dari 8 potongan kecil."
+            },
+            {
+              "en": "Maya eats more, because 1/2 > 1/8.",
+              "id": "Maya makan lebih banyak, karena 1/2 > 1/8."
+            }
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Thinking 1/8 is bigger than 1/4 because 8 is bigger than 4.",
+          "id": "Mengira 1/8 lebih besar daripada 1/4 karena 8 lebih besar daripada 4."
+        },
+        "correction": {
+          "en": "The denominator counts pieces, not size. More pieces from the same whole means smaller pieces. Imagine sharing one cake with 8 friends instead of 4 — your slice shrinks.",
+          "id": "Penyebut menghitung potongan, bukan ukuran. Lebih banyak potongan dari keseluruhan yang sama berarti potongan lebih kecil. Bayangkan berbagi satu kue dengan 8 teman, bukan 4 — irisanmu mengecil."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "Which is larger: 1/3 or 1/7? Type the fraction, like 1/3.",
+            "id": "Mana yang lebih besar: 1/3 atau 1/7? Ketik pecahannya, seperti 1/3."
+          },
+          "answer": "1/3",
+          "hint": {
+            "en": "Fewer cuts make bigger pieces.",
+            "id": "Potongan lebih sedikit membuat potongan lebih besar."
+          },
+          "feedbackWrong": {
+            "en": "Remember: the bigger denominator means more, smaller pieces. 1/3 is larger than 1/7. Try again!",
+            "id": "Ingat: penyebut lebih besar berarti potongan lebih banyak dan lebih kecil. 1/3 lebih besar daripada 1/7. Coba lagi!"
+          }
+        },
+        {
+          "question": {
+            "en": "A ribbon is cut into 5 equal parts. What fraction is one part? Type it like 1/5.",
+            "id": "Sebuah pita dipotong menjadi 5 bagian sama besar. Berapa pecahan satu bagiannya? Ketik seperti 1/5."
+          },
+          "answer": "1/5",
+          "hint": {
+            "en": "One part out of 5 equal parts.",
+            "id": "Satu bagian dari 5 bagian sama besar."
+          },
+          "feedbackWrong": {
+            "en": "One part out of 5 equal parts is written 1/5: numerator 1, denominator 5. Try again!",
+            "id": "Satu bagian dari 5 bagian sama besar ditulis 1/5: pembilang 1, penyebut 5. Coba lagi!"
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Explain to a partner why 1/10 is a tiny piece even though 10 is a big number.",
+        "id": "Jelaskan ke temanmu mengapa 1/10 adalah potongan kecil padahal 10 adalah bilangan besar."
+      },
+      "handsOn": {
+        "en": "Fold a strip of paper in half, then fold another strip into 4 equal parts. Open both and compare one part from each. Which is bigger?",
+        "id": "Lipat selembar kertas menjadi dua, lalu lipat kertas lain menjadi 4 bagian sama besar. Buka keduanya dan bandingkan satu bagian dari masing-masing. Mana yang lebih besar?"
+      }
+    },
+    "g3-md-l1": {
+      "objective": {
+        "en": "Divide to make equal groups and say what the remainder means.",
+        "id": "Membagi untuk membuat kelompok sama besar dan menjelaskan arti sisa pembagian."
+      },
+      "prerequisiteSkillCode": "num-div-equal-sharing",
+      "prerequisite": {
+        "en": "You can share objects equally and know multiplication facts for 2, 3, 4 and 5.",
+        "id": "Kamu bisa membagi benda sama rata dan hafal perkalian 2, 3, 4, dan 5."
+      },
+      "concept": {
+        "en": "Division asks: how many full groups can I make? Sometimes the objects do not split evenly, and some are left over. The leftovers are the remainder, and the remainder is always smaller than the group size — if it were not, you could make another full group.",
+        "id": "Pembagian bertanya: berapa kelompok penuh yang bisa kubuat? Kadang benda tidak terbagi rata, dan ada yang tersisa. Sisanya disebut sisa pembagian, dan sisa selalu lebih kecil daripada ukuran kelompok — jika tidak, kamu bisa membuat satu kelompok penuh lagi."
+      },
+      "representations": [
+        {
+          "kind": "text",
+          "title": {
+            "en": "Packing boxes",
+            "id": "Mengemas kotak"
+          },
+          "text": {
+            "en": "Pack 22 crystals into boxes of 4. Fill one box at a time: 4, 8, 12, 16, 20 — that is 5 full boxes, and 2 crystals cannot fill another box.",
+            "id": "Kemas 22 kristal ke dalam kotak berisi 4. Isi satu kotak setiap kali: 4, 8, 12, 16, 20 — itu 5 kotak penuh, dan 2 kristal tidak bisa mengisi kotak lagi."
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "Bar model of the packing",
+            "id": "Model batang pengemasan"
+          },
+          "text": {
+            "en": "The bar shows 5 equal groups of 4 making 20, with a small leftover part of 2 that is too small to be a group.",
+            "id": "Batang menunjukkan 5 kelompok sama besar berisi 4 yang menjadi 20, dengan bagian sisa kecil berisi 2 yang terlalu kecil untuk menjadi kelompok."
+          },
+          "diagram": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "5 boxes",
+                  "units": 5,
+                  "value": 20
+                },
+                {
+                  "label": "left",
+                  "units": 1,
+                  "value": 2
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "22 crystals are packed into boxes of 4. How many full boxes, and how many left over?",
+            "id": "22 kristal dikemas ke dalam kotak berisi 4. Berapa kotak penuh, dan berapa sisanya?"
+          },
+          "steps": [
+            {
+              "en": "Use multiplication: 5 × 4 = 20, and 6 × 4 = 24 is too many.",
+              "id": "Gunakan perkalian: 5 × 4 = 20, dan 6 × 4 = 24 terlalu banyak."
+            },
+            {
+              "en": "So 5 full boxes use 20 crystals.",
+              "id": "Jadi 5 kotak penuh memakai 20 kristal."
+            },
+            {
+              "en": "Remainder: 22 − 20 = 2 crystals left over. Check: 2 is smaller than 4, so no more full boxes. Answer: 5 remainder 2.",
+              "id": "Sisa: 22 − 20 = 2 kristal tersisa. Periksa: 2 lebih kecil daripada 4, jadi tidak ada kotak penuh lagi."
+            }
+          ],
+          "answer": "5 remainder 2"
+        },
+        {
+          "prompt": {
+            "en": "17 students sit in rows of 5. How many full rows, and how many students are in the last row?",
+            "id": "17 siswa duduk dalam barisan berisi 5. Berapa barisan penuh, dan berapa siswa di barisan terakhir?"
+          },
+          "steps": [
+            {
+              "en": "3 × 5 = 15, and 4 × 5 = 20 is more than 17.",
+              "id": "3 × 5 = 15, dan 4 × 5 = 20 lebih dari 17."
+            },
+            {
+              "en": "There are 3 full rows using 15 students.",
+              "id": "Ada 3 barisan penuh memakai 15 siswa."
+            },
+            {
+              "en": "17 − 15 = 2 students sit in the last, not-full row. Answer: 3 remainder 2.",
+              "id": "17 − 15 = 2 siswa duduk di barisan terakhir yang tidak penuh."
+            }
+          ],
+          "answer": "3 remainder 2"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Writing 22 ÷ 4 = 4 remainder 6.",
+          "id": "Menulis 22 ÷ 4 = 4 sisa 6."
+        },
+        "correction": {
+          "en": "A remainder of 6 is impossible when groups hold 4: those 6 leftovers still contain another full group of 4. Keep packing until the remainder is smaller than the group size: 22 ÷ 4 = 5 remainder 2.",
+          "id": "Sisa 6 tidak mungkin jika kelompok berisi 4: 6 sisa itu masih mengandung satu kelompok penuh berisi 4. Terus kemas sampai sisa lebih kecil daripada ukuran kelompok: 22 ÷ 4 = 5 sisa 2."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "19 ÷ 5 = ? Type the remainder only.",
+            "id": "19 ÷ 5 = ? Ketik sisanya saja."
+          },
+          "answer": "4",
+          "hint": {
+            "en": "3 × 5 = 15. How many are left from 19?",
+            "id": "3 × 5 = 15. Berapa yang tersisa dari 19?"
+          },
+          "feedbackWrong": {
+            "en": "3 groups of 5 use 15, and 19 − 15 = 4. The remainder 4 is smaller than 5, so it fits. Try again!",
+            "id": "3 kelompok berisi 5 memakai 15, dan 19 − 15 = 4. Sisa 4 lebih kecil daripada 5, jadi cocok. Coba lagi!"
+          }
+        },
+        {
+          "question": {
+            "en": "26 stickers are shared equally among 4 friends. How many stickers does each friend get? Type that number.",
+            "id": "26 stiker dibagikan sama rata kepada 4 teman. Berapa stiker yang didapat setiap teman? Ketik bilangan itu."
+          },
+          "answer": "6",
+          "hint": {
+            "en": "Find the biggest multiple of 4 that is not more than 26.",
+            "id": "Cari kelipatan 4 terbesar yang tidak lebih dari 26."
+          },
+          "feedbackWrong": {
+            "en": "6 × 4 = 24, leaving 2 stickers over. Each friend gets 6. Try again!",
+            "id": "6 × 4 = 24, menyisakan 2 stiker. Setiap teman mendapat 6. Coba lagi!"
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Tell a partner a story where the remainder matters: when would you need one more box or one more car?",
+        "id": "Ceritakan ke temanmu kisah di mana sisa itu penting: kapan kamu membutuhkan satu kotak atau satu mobil lagi?"
+      },
+      "handsOn": {
+        "en": "Take 23 counters and pack them into cups of 6. Say the division sentence out loud, including the remainder.",
+        "id": "Ambil 23 keping dan kemas ke dalam gelas berisi 6. Ucapkan kalimat pembagiannya dengan keras, termasuk sisanya."
+      }
+    },
+    "g4-dec-l4": {
+      "objective": {
+        "en": "Read decimals to hundredths and say the value of each digit after the decimal point.",
+        "id": "Membaca desimal sampai perseratusan dan menyebutkan nilai setiap angka setelah koma desimal."
+      },
+      "prerequisiteSkillCode": "num-place-value-1000",
+      "prerequisite": {
+        "en": "You know place value for whole numbers: hundreds, tens and ones.",
+        "id": "Kamu tahu nilai tempat bilangan cacah: ratusan, puluhan, dan satuan."
+      },
+      "concept": {
+        "en": "The decimal point separates whole ones from parts of one. The first place after the point counts tenths (a whole cut into 10), the second counts hundredths (cut into 100). So 3.47 is 3 ones, 4 tenths and 7 hundredths — and 0.5 is much bigger than 0.05, because tenths are bigger pieces than hundredths.",
+        "id": "Koma desimal memisahkan satuan utuh dari bagian satuan. Tempat pertama setelah koma menghitung persepuluhan (satu utuh dipotong menjadi 10), tempat kedua menghitung perseratusan (dipotong menjadi 100). Jadi 3,47 adalah 3 satuan, 4 persepuluhan, dan 7 perseratusan — dan 0,5 jauh lebih besar daripada 0,05, karena persepuluhan adalah potongan lebih besar daripada perseratusan."
+      },
+      "representations": [
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "Tenths on a fraction bar",
+            "id": "Persepuluhan pada batang pecahan"
+          },
+          "text": {
+            "en": "Cut one whole bar into 10 equal parts and shade 4. That is 4 tenths, written 0.4. Each part is one tenth.",
+            "id": "Potong satu batang utuh menjadi 10 bagian sama besar dan arsir 4 bagian. Itu adalah 4 persepuluhan, ditulis 0,4. Setiap bagian adalah satu persepuluhan."
+          },
+          "diagram": {
+            "type": "fraction_bar",
+            "params": {
+              "numerator": 4,
+              "denominator": 10
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "title": {
+            "en": "Place-value chart",
+            "id": "Tabel nilai tempat"
+          },
+          "text": {
+            "en": "Write 3.47 in a chart: ones | tenths | hundredths = 3 | 4 | 7. Moving right, each place is ten times smaller: 1 one = 10 tenths = 100 hundredths.",
+            "id": "Tulis 3,47 dalam tabel: satuan | persepuluhan | perseratusan = 3 | 4 | 7. Bergerak ke kanan, setiap tempat sepuluh kali lebih kecil: 1 satuan = 10 persepuluhan = 100 perseratusan."
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "What is the value of the digit 6 in 2.68?",
+            "id": "Berapa nilai angka 6 pada 2,68?"
+          },
+          "steps": [
+            {
+              "en": "Find the place: 6 is the first digit after the decimal point, so it is in the tenths place.",
+              "id": "Cari tempatnya: 6 adalah angka pertama setelah koma desimal, jadi berada di tempat persepuluhan."
+            },
+            {
+              "en": "6 tenths is written 0.6.",
+              "id": "6 persepuluhan ditulis 0,6."
+            }
+          ],
+          "answer": "0.6"
+        },
+        {
+          "prompt": {
+            "en": "Which is larger, 0.5 or 0.45?",
+            "id": "Mana yang lebih besar, 0,5 atau 0,45?"
+          },
+          "steps": [
+            {
+              "en": "Compare tenths first: 0.5 has 5 tenths, 0.45 has 4 tenths.",
+              "id": "Bandingkan persepuluhan dulu: 0,5 memiliki 5 persepuluhan, 0,45 memiliki 4 persepuluhan."
+            },
+            {
+              "en": "5 tenths beats 4 tenths, so 0.5 is larger — the extra hundredths cannot catch up.",
+              "id": "5 persepuluhan mengalahkan 4 persepuluhan, jadi 0,5 lebih besar — perseratusan tambahan tidak bisa mengejar."
+            }
+          ],
+          "answer": "0.5"
+        },
+        {
+          "prompt": {
+            "en": "Write 7 ones, 3 tenths and 9 hundredths as a decimal.",
+            "id": "Tulis 7 satuan, 3 persepuluhan, dan 9 perseratusan sebagai desimal."
+          },
+          "steps": [
+            {
+              "en": "Ones go before the point: 7.",
+              "id": "Satuan sebelum koma: 7."
+            },
+            {
+              "en": "Tenths then hundredths go after the point: 3 then 9.",
+              "id": "Persepuluhan lalu perseratusan setelah koma: 3 lalu 9."
+            },
+            {
+              "en": "The decimal is 7.39.",
+              "id": "Desimalnya adalah 7,39."
+            }
+          ],
+          "answer": "7.39"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Thinking 0.45 is bigger than 0.5 because 45 is bigger than 5.",
+          "id": "Mengira 0,45 lebih besar daripada 0,5 karena 45 lebih besar daripada 5."
+        },
+        "correction": {
+          "en": "Digits after the point are not a whole number. Compare place by place from the left: tenths first. 0.5 has more tenths, so it wins no matter what follows.",
+          "id": "Angka setelah koma bukan bilangan cacah. Bandingkan tempat demi tempat dari kiri: persepuluhan dulu. 0,5 memiliki persepuluhan lebih banyak, jadi menang apa pun angka berikutnya."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "How many tenths are in 4.7? Type just the number of tenths.",
+            "id": "Ada berapa persepuluhan pada 4,7? Ketik jumlah persepuluhannya saja."
+          },
+          "answer": "7",
+          "hint": {
+            "en": "Tenths are the first place after the decimal point.",
+            "id": "Persepuluhan adalah tempat pertama setelah koma desimal."
+          },
+          "feedbackWrong": {
+            "en": "The digit right after the point counts tenths: 4.7 has 7 tenths. Try again!",
+            "id": "Angka tepat setelah koma menghitung persepuluhan: 4,7 memiliki 7 persepuluhan. Coba lagi!"
+          }
+        },
+        {
+          "question": {
+            "en": "Which is larger: 0.09 or 0.1? Type the larger decimal.",
+            "id": "Mana yang lebih besar: 0,09 atau 0,1? Ketik desimal yang lebih besar."
+          },
+          "answer": "0.1",
+          "accepted": [
+            "0,1"
+          ],
+          "hint": {
+            "en": "Compare tenths first: one of them has 0 tenths.",
+            "id": "Bandingkan persepuluhan dulu: salah satunya memiliki 0 persepuluhan."
+          },
+          "feedbackWrong": {
+            "en": "0.09 has 0 tenths and 9 hundredths; 0.1 has 1 tenth. Tenths are bigger pieces, so 0.1 is larger. Try again!",
+            "id": "0,09 memiliki 0 persepuluhan dan 9 perseratusan; 0,1 memiliki 1 persepuluhan. Persepuluhan adalah potongan lebih besar, jadi 0,1 lebih besar. Coba lagi!"
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Explain to a partner why 0.30 and 0.3 are the same amount, using tenths and hundredths.",
+        "id": "Jelaskan ke temanmu mengapa 0,30 dan 0,3 adalah jumlah yang sama, menggunakan persepuluhan dan perseratusan."
+      },
+      "handsOn": {
+        "en": "Measure a ribbon or book edge with a ruler in centimetres, then write the length in metres as a decimal, like 0.24 m.",
+        "id": "Ukur pita atau tepi buku dengan penggaris dalam sentimeter, lalu tulis panjangnya dalam meter sebagai desimal, seperti 0,24 m."
+      }
+    },
+    "g5-pct-l3": {
+      "objective": {
+        "en": "Find a percentage of a quantity by thinking of percent as parts out of 100.",
+        "id": "Mencari persentase dari suatu jumlah dengan menganggap persen sebagai bagian dari 100."
+      },
+      "prerequisiteSkillCode": "pct-from-fraction",
+      "prerequisite": {
+        "en": "You can convert simple fractions to percentages, like 1/4 = 25%.",
+        "id": "Kamu bisa mengubah pecahan sederhana menjadi persen, seperti 1/4 = 25%."
+      },
+      "concept": {
+        "en": "Percent means out of 100, so 30% of a quantity is 30/100 of it. The friendly percentages are benchmarks: 50% is half, 25% is a quarter, 10% is a tenth. Find 10% first by dividing by 10, then build other percentages from it: 30% is three lots of 10%.",
+        "id": "Persen berarti dari 100, jadi 30% dari suatu jumlah adalah 30/100 darinya. Persentase yang ramah adalah patokan: 50% adalah setengah, 25% adalah seperempat, 10% adalah sepersepuluh. Cari 10% dulu dengan membagi 10, lalu bangun persentase lain darinya: 30% adalah tiga kali 10%."
+      },
+      "representations": [
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "Percent as a bar",
+            "id": "Persen sebagai batang"
+          },
+          "text": {
+            "en": "The whole bar is 100%. Shading 3 of 10 equal parts shows 30% — three tenths of the whole quantity.",
+            "id": "Seluruh batang adalah 100%. Mengarsir 3 dari 10 bagian sama besar menunjukkan 30% — tiga persepuluh dari seluruh jumlah."
+          },
+          "diagram": {
+            "type": "fraction_bar",
+            "params": {
+              "numerator": 3,
+              "denominator": 10
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "title": {
+            "en": "Benchmark ladder",
+            "id": "Tangga patokan"
+          },
+          "text": {
+            "en": "For any quantity: 100% is all of it, 50% is half, 25% is half of the half, 10% is a tenth, 1% is a hundredth. Most percentages are built from these.",
+            "id": "Untuk jumlah apa pun: 100% adalah semuanya, 50% adalah setengah, 25% adalah setengah dari setengah, 10% adalah sepersepuluh, 1% adalah seperseratus. Sebagian besar persentase dibangun dari patokan ini."
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "Find 30% of 200 Astro Coins.",
+            "id": "Cari 30% dari 200 Koin Astro."
+          },
+          "steps": [
+            {
+              "en": "Find 10% first: 200 ÷ 10 = 20 coins.",
+              "id": "Cari 10% dulu: 200 ÷ 10 = 20 koin."
+            },
+            {
+              "en": "30% is three lots of 10%: 3 × 20 = 60.",
+              "id": "30% adalah tiga kali 10%: 3 × 20 = 60."
+            },
+            {
+              "en": "So 30% of 200 is 60 Astro Coins.",
+              "id": "Jadi 30% dari 200 adalah 60 Koin Astro."
+            }
+          ],
+          "answer": "60"
+        },
+        {
+          "prompt": {
+            "en": "A class has 40 students. 25% wear glasses. How many students wear glasses?",
+            "id": "Sebuah kelas memiliki 40 siswa. 25% memakai kacamata. Berapa siswa yang memakai kacamata?"
+          },
+          "steps": [
+            {
+              "en": "25% is one quarter, because 25/100 = 1/4.",
+              "id": "25% adalah seperempat, karena 25/100 = 1/4."
+            },
+            {
+              "en": "A quarter of 40 is 40 ÷ 4 = 10.",
+              "id": "Seperempat dari 40 adalah 40 ÷ 4 = 10."
+            },
+            {
+              "en": "10 students wear glasses.",
+              "id": "10 siswa memakai kacamata."
+            }
+          ],
+          "answer": "10"
+        },
+        {
+          "prompt": {
+            "en": "Find 15% of 80.",
+            "id": "Cari 15% dari 80."
+          },
+          "steps": [
+            {
+              "en": "10% of 80 is 8, and 5% is half of that: 4.",
+              "id": "10% dari 80 adalah 8, dan 5% adalah setengahnya: 4."
+            },
+            {
+              "en": "15% = 10% + 5%, so 8 + 4 = 12.",
+              "id": "15% = 10% + 5%, jadi 8 + 4 = 12."
+            }
+          ],
+          "answer": "12"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Thinking 30% of 200 is 30, because the percent number is the answer.",
+          "id": "Mengira 30% dari 200 adalah 30, karena angka persennya adalah jawaban."
+        },
+        "correction": {
+          "en": "A percentage is a share, not an amount. 30% only becomes an amount when you take it of a quantity: 30% of 200 is 60, but 30% of 50 is only 15. Always ask: percent of what?",
+          "id": "Persentase adalah bagian, bukan jumlah. 30% baru menjadi jumlah ketika diambil dari suatu kuantitas: 30% dari 200 adalah 60, tetapi 30% dari 50 hanya 15. Selalu tanyakan: persen dari apa?"
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "Find 50% of 90.",
+            "id": "Cari 50% dari 90."
+          },
+          "answer": "45",
+          "hint": {
+            "en": "50% is one half.",
+            "id": "50% adalah setengah."
+          },
+          "feedbackWrong": {
+            "en": "Half of 90 is 45, because 90 ÷ 2 = 45. Try again!",
+            "id": "Setengah dari 90 adalah 45, karena 90 ÷ 2 = 45. Coba lagi!"
+          }
+        },
+        {
+          "question": {
+            "en": "Find 20% of 150.",
+            "id": "Cari 20% dari 150."
+          },
+          "answer": "30",
+          "hint": {
+            "en": "Find 10% first, then double it.",
+            "id": "Cari 10% dulu, lalu gandakan."
+          },
+          "feedbackWrong": {
+            "en": "10% of 150 is 15, so 20% is 2 × 15 = 30. Try again!",
+            "id": "10% dari 150 adalah 15, jadi 20% adalah 2 × 15 = 30. Coba lagi!"
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Tell a partner why 50% of a big number can be more than 100% of a small number.",
+        "id": "Ceritakan ke temanmu mengapa 50% dari bilangan besar bisa lebih dari 100% dari bilangan kecil."
+      },
+      "handsOn": {
+        "en": "Look at a battery or download bar today. What percent is full, and about how many minutes or files is that out of the total?",
+        "id": "Lihat baterai atau batang unduhan hari ini. Berapa persen yang terisi, dan kira-kira berapa menit atau berkas itu dari totalnya?"
+      }
+    },
+    "g6-fpr-l1": {
+      "objective": {
+        "en": "Divide a fraction by a fraction and explain why inverting and multiplying works.",
+        "id": "Membagi pecahan dengan pecahan dan menjelaskan mengapa membalik lalu mengalikan itu berhasil."
+      },
+      "prerequisiteSkillCode": "frac-mul-fractions",
+      "prerequisite": {
+        "en": "You can multiply fractions and simplify answers.",
+        "id": "Kamu bisa mengalikan pecahan dan menyederhanakan jawaban."
+      },
+      "concept": {
+        "en": "Division asks how many groups fit. 3/4 ÷ 1/8 asks: how many eighths fit inside three quarters? Each quarter holds 2 eighths, so 3 quarters hold 6 eighths. Inverting the second fraction and multiplying counts exactly those small pieces, which is why keep-change-flip works.",
+        "id": "Pembagian bertanya berapa kelompok yang muat. 3/4 ÷ 1/8 bertanya: berapa seperdelapan yang muat di dalam tiga perempat? Setiap perempat memuat 2 seperdelapan, jadi 3 perempat memuat 6 seperdelapan. Membalik pecahan kedua lalu mengalikan menghitung tepat potongan kecil itu, itulah mengapa pertahankan-ubah-balik berhasil."
+      },
+      "representations": [
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "Three quarters, in eighths",
+            "id": "Tiga perempat, dalam seperdelapan"
+          },
+          "text": {
+            "en": "The bar shows 3 of 4 equal parts shaded: 3/4. Split each quarter in half and the same shading covers 6 of 8 parts, so six eighths fit inside.",
+            "id": "Batang menunjukkan 3 dari 4 bagian sama besar diarsir: 3/4. Bagi setiap perempat menjadi dua dan arsiran yang sama menutupi 6 dari 8 bagian, jadi enam seperdelapan muat di dalamnya."
+          },
+          "diagram": {
+            "type": "fraction_bar",
+            "params": {
+              "numerator": 3,
+              "denominator": 4
+            }
+          }
+        },
+        {
+          "kind": "text",
+          "title": {
+            "en": "Keep, change, flip",
+            "id": "Pertahankan, ubah, balik"
+          },
+          "text": {
+            "en": "Keep the first fraction, change ÷ to ×, flip the second fraction. 3/4 ÷ 1/8 becomes 3/4 × 8/1 = 24/4 = 6. The flipped fraction tells how many small pieces make one whole.",
+            "id": "Pertahankan pecahan pertama, ubah ÷ menjadi ×, balik pecahan kedua. 3/4 ÷ 1/8 menjadi 3/4 × 8/1 = 24/4 = 6. Pecahan yang dibalik menunjukkan berapa potongan kecil membentuk satu utuh."
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "Calculate 3/4 ÷ 1/8.",
+            "id": "Hitung 3/4 ÷ 1/8."
+          },
+          "steps": [
+            {
+              "en": "Ask how many eighths fit in three quarters. Each quarter is 2 eighths.",
+              "id": "Tanyakan berapa seperdelapan muat dalam tiga perempat. Setiap perempat adalah 2 seperdelapan."
+            },
+            {
+              "en": "3 quarters × 2 eighths each = 6 eighths.",
+              "id": "3 perempat × 2 seperdelapan = 6 seperdelapan."
+            },
+            {
+              "en": "Check with keep-change-flip: 3/4 × 8/1 = 24/4 = 6.",
+              "id": "Periksa dengan pertahankan-ubah-balik: 3/4 × 8/1 = 24/4 = 6."
+            }
+          ],
+          "answer": "6"
+        },
+        {
+          "prompt": {
+            "en": "Calculate 2/3 ÷ 4/5.",
+            "id": "Hitung 2/3 ÷ 4/5."
+          },
+          "steps": [
+            {
+              "en": "Keep 2/3, change to multiply, flip 4/5 to 5/4.",
+              "id": "Pertahankan 2/3, ubah menjadi kali, balik 4/5 menjadi 5/4."
+            },
+            {
+              "en": "Multiply: 2/3 × 5/4 = 10/12.",
+              "id": "Kalikan: 2/3 × 5/4 = 10/12."
+            },
+            {
+              "en": "Simplify: 10/12 = 5/6. The answer is smaller than 1 because 4/5 does not fit a whole time into 2/3.",
+              "id": "Sederhanakan: 10/12 = 5/6. Jawabannya lebih kecil dari 1 karena 4/5 tidak muat satu kali penuh ke dalam 2/3."
+            }
+          ],
+          "answer": "5/6"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Flipping the first fraction, or flipping both, instead of only the divisor.",
+          "id": "Membalik pecahan pertama, atau keduanya, bukan hanya pembaginya."
+        },
+        "correction": {
+          "en": "Only the second fraction (the divisor, the group size) flips, because it tells how many small pieces make a whole. The first fraction is the amount you have — it never changes.",
+          "id": "Hanya pecahan kedua (pembagi, ukuran kelompok) yang dibalik, karena ia menunjukkan berapa potongan kecil membentuk satu utuh. Pecahan pertama adalah jumlah yang kamu miliki — tidak pernah berubah."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "Calculate 1/2 ÷ 1/4.",
+            "id": "Hitung 1/2 ÷ 1/4."
+          },
+          "answer": "2",
+          "hint": {
+            "en": "How many quarters fit inside one half?",
+            "id": "Berapa perempat muat di dalam setengah?"
+          },
+          "feedbackWrong": {
+            "en": "One half contains 2 quarters, so 1/2 ÷ 1/4 = 2. Division by a small fraction gives a bigger answer. Try again!",
+            "id": "Setengah memuat 2 perempat, jadi 1/2 ÷ 1/4 = 2. Membagi dengan pecahan kecil memberi jawaban lebih besar. Coba lagi!"
+          }
+        },
+        {
+          "question": {
+            "en": "Calculate 3/5 ÷ 3/10. Type the answer as a whole number or fraction.",
+            "id": "Hitung 3/5 ÷ 3/10. Ketik jawaban sebagai bilangan cacah atau pecahan."
+          },
+          "answer": "2",
+          "hint": {
+            "en": "Keep 3/5, flip 3/10 to 10/3, then multiply.",
+            "id": "Pertahankan 3/5, balik 3/10 menjadi 10/3, lalu kalikan."
+          },
+          "feedbackWrong": {
+            "en": "3/5 × 10/3 = 30/15 = 2. Two groups of 3/10 fit inside 3/5. Try again!",
+            "id": "3/5 × 10/3 = 30/15 = 2. Dua kelompok 3/10 muat di dalam 3/5. Coba lagi!"
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Explain to a partner why dividing by 1/2 doubles a number, using a pizza or ribbon story.",
+        "id": "Jelaskan ke temanmu mengapa membagi dengan 1/2 menggandakan bilangan, menggunakan cerita pizza atau pita."
+      },
+      "handsOn": {
+        "en": "Cut a paper strip into quarters. Mark 3/4 of it, then count how many eighth-size pieces fit in the marked part.",
+        "id": "Potong strip kertas menjadi perempat. Tandai 3/4 darinya, lalu hitung berapa potongan ukuran seperdelapan muat di bagian yang ditandai."
+      }
+    }
+  }
+}

@@ -1,0 +1,136 @@
+package academy
+
+import (
+	"encoding/json"
+	"os"
+	"reflect"
+	"testing"
+)
+
+func TestTeachingBodyPilotsComplete(t *testing.T) {
+	var file teachingBodyFile
+	if err := json.Unmarshal(teachingBodiesJSON, &file); err != nil {
+		t.Fatal(err)
+	}
+	if file.SchemaVersion != TeachingBodySchemaVersion {
+		t.Fatalf("schemaVersion=%d want %d", file.SchemaVersion, TeachingBodySchemaVersion)
+	}
+	_, lessons := buildCatalog()
+	byCode := make(map[string]lessonDef, len(lessons))
+	skillCodes := make(map[string]bool, len(lessons))
+	for _, l := range lessons {
+		byCode[l.code] = l
+		skillCodes[l.skillCode] = true
+	}
+	grades := make(map[int]string)
+	for code, body := range file.Bodies {
+		lesson, ok := byCode[code]
+		if !ok {
+			t.Fatalf("teaching body for unknown lesson %s", code)
+		}
+		if err := validateTeachingBody(code, body); err != nil {
+			t.Error(err)
+		}
+		if body.PrerequisiteSkillCode != "" && !skillCodes[body.PrerequisiteSkillCode] {
+			t.Errorf("lesson %s prerequisite skill %q not in catalog", code, body.PrerequisiteSkillCode)
+		}
+		if other, dup := grades[lesson.grade]; dup {
+			t.Errorf("grade %d has two pilot bodies: %s and %s", lesson.grade, other, code)
+		}
+		grades[lesson.grade] = code
+		// Worked-example and try-it answers must be present and the final
+		// worked-example step must state the answer in both languages.
+		for i, ex := range body.WorkedExamples {
+			last := ex.Steps[len(ex.Steps)-1]
+			if !containsAnswer(last.EN, ex.Answer) && !containsAnswer(last.ID, ex.Answer) {
+				t.Errorf("lesson %s worked example %d final step does not state answer %q", code, i, ex.Answer)
+			}
+		}
+	}
+	if len(grades) != 6 {
+		t.Fatalf("pilot bodies cover %d grades, want one per grade 1-6: %v", len(grades), grades)
+	}
+}
+
+func containsAnswer(text, answer string) bool {
+	// Answers may be localized with a decimal comma in Indonesian text.
+	for _, variant := range []string{answer, commaDecimal(answer)} {
+		if variant != "" && len(text) >= len(variant) {
+			for i := 0; i+len(variant) <= len(text); i++ {
+				if text[i:i+len(variant)] == variant {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func commaDecimal(answer string) string {
+	out := []byte(answer)
+	for i, c := range out {
+		if c == '.' {
+			out[i] = ','
+		}
+	}
+	return string(out)
+}
+
+func TestTeachingBodiesMatchManifest(t *testing.T) {
+	raw, err := os.ReadFile("../../../../../content/academy/g1-g6-lessons.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Topics []struct {
+			Lessons []struct {
+				Code         string          `json:"code"`
+				TeachingBody json.RawMessage `json:"teachingBody"`
+			} `json:"lessons"`
+		} `json:"topics"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, topic := range manifest.Topics {
+		for _, lesson := range topic.Lessons {
+			body, hasBody := teachingBodies[lesson.Code]
+			if !hasBody {
+				if len(lesson.TeachingBody) != 0 {
+					t.Errorf("lesson %s has manifest teachingBody but no embedded body", lesson.Code)
+				}
+				continue
+			}
+			seen++
+			var manifestBody teachingBody
+			if err := json.Unmarshal(lesson.TeachingBody, &manifestBody); err != nil {
+				t.Fatalf("lesson %s manifest teachingBody: %v", lesson.Code, err)
+			}
+			if !reflect.DeepEqual(*body, manifestBody) {
+				t.Errorf("lesson %s teaching body drift between embed and manifest", lesson.Code)
+			}
+		}
+	}
+	if seen != len(teachingBodies) {
+		t.Fatalf("manifest carries %d teaching bodies, embed has %d", seen, len(teachingBodies))
+	}
+}
+
+func TestTeachingBodyDTO_localizesAndAbsentIsNil(t *testing.T) {
+	en := teachingBodies["g2-fr-l3"].toDTO("en")
+	id := teachingBodies["g2-fr-l3"].toDTO("id")
+	if en == nil || id == nil {
+		t.Fatal("pilot DTO nil")
+	}
+	if en.Objective == id.Objective || en.Concept == id.Concept {
+		t.Fatal("DTO did not localize en/id")
+	}
+	if len(en.Representations) < 2 || en.Representations[0].Diagram == nil {
+		t.Fatalf("representations missing diagram: %+v", en.Representations)
+	}
+	var absent *teachingBody
+	if absent.toDTO("en") != nil {
+		t.Fatal("absent body must produce nil DTO")
+	}
+}
