@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G3-CHALLENGES** `[CONTENT]` Give every Grade 3 skill a multi-step challenge and record strategy codes *(Owner: agent-g3-review | Done: 2026-12-26T08:05Z)*
+  - **Handoff**: Rewrote `PL-CUR-G3-096`, `105`, `106`, `144`, `252` and `259`, and corrected the solution opener on `087`, `088`, `090` and `092`. All 28 skills now have a challenge (37 in total), and each challenge carries a `heuristicCode`. Grade 3 has 91 diagrams. The seed CLI does not store `heuristicCode` for curated questions yet. All statuses still await human QA.
+  - **Verification**: Two byte-identical syncs, non-G3 rows unchanged, equation recheck, Go vet and race tests for curatedpack and mathengine. Rendered the five changed diagram questions at 375, 768 and 1440 px in both locales.
+
 - [x] **CURATED-G3-POLISH** `[CONTENT]` Polish Grade 3 solution notation, number separators and money explanations *(Owner: agent-g3-review | Done: 2026-12-26T07:37Z)*
   - **Handoff**: Polished 61 G3 rows: division now written with the division sign, thousands separators fixed in rupiah prices, and money solutions open with steps that match each problem. Statuses still await human QA.
   - **Verification**: Rechecked 260 keys and 1,004 equation instances, two byte-identical syncs, non-G3 rows unchanged, Go vet and race tests for curatedpack and mathengine.

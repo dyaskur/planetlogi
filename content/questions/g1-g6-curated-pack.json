@@ -24303,6 +24303,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_MODELS",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
@@ -24830,6 +24831,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "MAKE_A_LIST",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -25220,6 +25222,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -25261,6 +25264,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_DIAGRAMS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -25624,6 +25628,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_MODELS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -25665,6 +25670,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "WORK_BACKWARDS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -26023,6 +26029,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "HOTS",
+      "heuristicCode": "ACT_IT_OUT",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
@@ -26123,6 +26130,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "HOTS",
+      "heuristicCode": "WORK_BACKWARDS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -26517,6 +26525,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "CORE",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -26921,6 +26930,7 @@
         "EXPLORER_SERIES"
       ],
       "category": "CORE",
+      "heuristicCode": "ACT_IT_OUT",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -27335,6 +27345,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CHALLENGING",
+      "heuristicCode": "MAKE_A_LIST",
       "difficulty": 5,
       "inputType": "mcq",
       "stem": {
@@ -27421,8 +27432,8 @@
         "id": "Uraikan jumlah satu kelompok menjadi ratusan, puluhan, dan satuan."
       },
       "solutionText": {
-        "en": "Count equal groups, then use the given changes. 213 × 3 = 639.",
-        "id": "Hitung kelompok yang sama besar, lalu perhitungkan perubahan yang diketahui. 213 × 3 = 639."
+        "en": "Multiply the hundreds, tens and ones, then add the parts. 213 × 3 = 639.",
+        "id": "Kalikan ratusan, puluhan, dan satuan, lalu jumlahkan hasilnya. 213 × 3 = 639."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -27461,8 +27472,8 @@
         "id": "Uraikan jumlah satu kelompok menjadi ratusan, puluhan, dan satuan."
       },
       "solutionText": {
-        "en": "Count equal groups, then use the given changes. 302 × 2 = 604.",
-        "id": "Hitung kelompok yang sama besar, lalu perhitungkan perubahan yang diketahui. 302 × 2 = 604."
+        "en": "Multiply the hundreds, tens and ones, then add the parts. 302 × 2 = 604.",
+        "id": "Kalikan ratusan, puluhan, dan satuan, lalu jumlahkan hasilnya. 302 × 2 = 604."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -27541,8 +27552,8 @@
         "id": "Uraikan jumlah satu kelompok menjadi ratusan, puluhan, dan satuan."
       },
       "solutionText": {
-        "en": "Count equal groups, then use the given changes. 237 × 5 = 1,185.",
-        "id": "Hitung kelompok yang sama besar, lalu perhitungkan perubahan yang diketahui. 237 × 5 = 1.185."
+        "en": "Multiply the hundreds, tens and ones, then add the parts. 237 × 5 = 1,185.",
+        "id": "Kalikan ratusan, puluhan, dan satuan, lalu jumlahkan hasilnya. 237 × 5 = 1.185."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -27621,8 +27632,8 @@
         "id": "Periksa apakah kelipatan seratus yang dekat memudahkan perkalian."
       },
       "solutionText": {
-        "en": "Count equal groups, then use the given changes. 406 × 7 = 2,842.",
-        "id": "Hitung kelompok yang sama besar, lalu perhitungkan perubahan yang diketahui. 406 × 7 = 2.842."
+        "en": "Multiply the hundreds, tens and ones, then add the parts. 406 × 7 = 2,842.",
+        "id": "Kalikan ratusan, puluhan, dan satuan, lalu jumlahkan hasilnya. 406 × 7 = 2.842."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -27772,27 +27783,50 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_MODELS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Seven stalls are supposed to receive 326 labels each. Two stalls cancel. How many labels does the printer still need to prepare?",
-        "id": "Tujuh kios seharusnya menerima masing-masing 326 label. Dua kios membatalkan pesanan. Berapa label yang masih harus disiapkan percetakan?"
+        "en": "Shelf A holds 148 shells. Shelf B holds 3 times as many as A, and shelf C holds 4 times as many as A. Then 96 shells are moved from B to C. How many shells are on the three shelves altogether now?",
+        "id": "Rak A berisi 148 kerang. Isi rak B 3 kali isi rak A, dan isi rak C 4 kali isi rak A. Lalu 96 kerang dipindahkan dari B ke C. Berapa jumlah kerang di ketiga rak sekarang?"
       },
-      "answer": "1630",
+      "answer": "1184",
       "hint": {
-        "en": "Write down the number of groups and the size of one group before you combine or remove anything.",
-        "id": "Catat banyak kelompok dan isi satu kelompok sebelum menggabungkan atau mengurangi."
+        "en": "Count how many bars the size of A you can see. Does moving shells between shelves change the total?",
+        "id": "Hitung ada berapa batang yang seukuran A. Apakah memindahkan kerang antar-rak mengubah jumlah seluruhnya?"
       },
       "solutionText": {
-        "en": "Take the cancelled groups away from the original plan. 326 × 7 = 2,282. 7 − 2 = 5. 326 × 2 = 652. 2,282 − 652 = 1,630.",
-        "id": "Kurangi kelompok yang batal dari rencana awal. 326 × 7 = 2.282. 7 − 2 = 5. 326 × 2 = 652. 2.282 − 652 = 1.630."
+        "en": "Shelf A is 1 unit, B is 3 units and C is 4 units. 1 + 3 + 4 = 8. Moving shells from B to C does not change the total. 148 × 8 = 1,184.",
+        "id": "Rak A adalah 1 satuan, B 3 satuan, dan C 4 satuan. 1 + 3 + 4 = 8. Memindahkan kerang dari B ke C tidak mengubah jumlah seluruhnya. 148 × 8 = 1.184."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 1,
+              "value": "148"
+            },
+            {
+              "label": "B",
+              "units": 3,
+              "value": "?"
+            },
+            {
+              "label": "C",
+              "units": 4,
+              "value": "?"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_mul_3x1",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan HOTS — gambar model batang, lalu hitung semua satuan sekaligus"
     },
     {
       "code": "PL-CUR-G3-097",
@@ -28138,17 +28172,34 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A theatre puts 72 seats into rows of 9. If it keeps the same number of rows but puts just 7 seats in each, how many seats are removed?",
-        "id": "Gedung pertunjukan menata 72 kursi dalam barisan berisi 9 kursi. Jika banyak baris tetap tetapi tiap baris hanya diisi 7 kursi, berapa kursi yang disingkirkan?"
+        "en": "A theatre puts 72 seats into rows of 9. It keeps the same number of rows but puts just 7 seats in each. Bar A shows one row now and bar B shows one row after the change. How many seats are removed in all?",
+        "id": "Gedung pertunjukan menata 72 kursi dalam barisan berisi 9 kursi. Banyak baris tetap, tetapi tiap baris nanti hanya berisi 7 kursi. Batang A menunjukkan satu baris sekarang dan batang B satu baris setelah diubah. Berapa kursi yang disingkirkan seluruhnya?"
       },
       "answer": "16",
       "hint": {
-        "en": "Keep the number of rows separate from the number in each row. Which one stays the same?",
-        "id": "Bedakan banyak baris dan isi tiap baris. Mana yang tetap?"
+        "en": "How many seats does one row lose? Then find out how many rows lose that many.",
+        "id": "Berapa kursi yang berkurang pada satu baris? Lalu cari ada berapa baris yang berkurang sebanyak itu."
       },
       "solutionText": {
-        "en": "Use the facts for equal groups. 72 ÷ 9 = 8. 8 × 7 = 56. 72 − 56 = 16.",
-        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 72 ÷ 9 = 8. 8 × 7 = 56. 72 − 56 = 16."
+        "en": "Find the number of rows. 72 ÷ 9 = 8. Each row loses 2 seats. 9 − 7 = 2. All 8 rows lose 8 × 2 = 16 seats.",
+        "id": "Cari banyak baris. 72 ÷ 9 = 8. Tiap baris berkurang 2 kursi. 9 − 7 = 2. Seluruh 8 baris berkurang 8 × 2 = 16 kursi."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 9,
+              "value": "9"
+            },
+            {
+              "label": "B",
+              "units": 7,
+              "value": "7"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_mul_6_to_9",
@@ -28176,27 +28227,28 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "MAKE_A_LIST",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A display has 48 cards in rows of 6. Rima wants to widen every row to 8 without adding rows. How many new cards must she find?",
-        "id": "Pajangan memiliki 48 kartu dalam baris berisi 6 kartu. Rima ingin mengisi tiap baris dengan 8 kartu tanpa menambah baris. Berapa kartu baru yang ia perlukan?"
+        "en": "Rima has fewer than 80 marbles. Bags of 9 use them all with none left over. Bags of 7 would leave exactly 1 marble. How many marbles does Rima have?",
+        "id": "Rima punya kurang dari 80 kelereng. Jika dimasukkan ke kantong berisi 9, tidak ada yang tersisa. Jika dimasukkan ke kantong berisi 7, tersisa tepat 1 kelereng. Berapa kelereng Rima?"
       },
-      "answer": "16",
+      "answer": "36",
       "hint": {
-        "en": "Keep the number of rows separate from the number in each row. Which one stays the same?",
-        "id": "Bedakan banyak baris dan isi tiap baris. Mana yang tetap?"
+        "en": "List the totals that fit the first clue. Then test each one with the second clue.",
+        "id": "Daftarkan jumlah yang cocok dengan petunjuk pertama. Lalu uji satu per satu dengan petunjuk kedua."
       },
       "solutionText": {
-        "en": "Use the facts for equal groups. 48 ÷ 6 = 8. 8 × 8 = 64. 64 − 48 = 16.",
-        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 48 ÷ 6 = 8. 8 × 8 = 64. 64 − 48 = 16."
+        "en": "List the multiples of 9 below 80: 9, 18, 27, 36, 45, 54, 63, 72. Divide each by 7 and look for a remainder of 1. Only 36 works. 4 × 9 = 36. 5 × 7 + 1 = 36.",
+        "id": "Daftarkan kelipatan 9 yang kurang dari 80: 9, 18, 27, 36, 45, 54, 63, 72. Bagi masing-masing dengan 7 dan cari yang bersisa 1. Hanya 36 yang cocok. 4 × 9 = 36. 5 × 7 + 1 = 36."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_mul_6_to_9",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan HOTS — daftar kelipatan 9, lalu uji sisa pembagian dengan 7"
     },
     {
       "code": "PL-CUR-G3-107",
@@ -28457,6 +28509,7 @@
         "CHALLENGING_MATHS"
       ],
       "category": "WORD_PROBLEM",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
@@ -28539,6 +28592,7 @@
         "CHALLENGING_MATHS"
       ],
       "category": "WORD_PROBLEM",
+      "heuristicCode": "WORK_BACKWARDS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -28580,6 +28634,7 @@
         "CHALLENGING_MATHS"
       ],
       "category": "WORD_PROBLEM",
+      "heuristicCode": "ACT_IT_OUT",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -28983,6 +29038,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
@@ -29583,6 +29639,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "CORE",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 5,
       "inputType": "mcq",
       "stem": {
@@ -30076,27 +30133,35 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "MAKE_A_LIST",
       "difficulty": 5,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Twelve cards are in a box. Four show a moon, two show a planet, and the rest show stars. What fraction shows stars? Give the simplest form.",
-        "id": "Ada dua belas kartu di kotak. Empat bergambar bulan, dua bergambar planet, dan sisanya bergambar bintang. Berapa pecahan kartu bergambar bintang? Tulis bentuk paling sederhana."
+        "en": "A panel is made of equal lights. In simplest form, 2/5 of the lights are on. There are 4 more lights off than on. How many lights does the panel have?",
+        "id": "Sebuah panel tersusun dari lampu-lampu yang sama besar. Dalam bentuk paling sederhana, 2/5 dari semua lampu menyala. Lampu yang mati 4 lebih banyak daripada yang menyala. Berapa jumlah lampu pada panel itu?"
       },
-      "answer": "1/2",
+      "answer": "20",
       "hint": {
-        "en": "Can the shaded or counted parts be bundled in groups of the same size as all the parts?",
-        "id": "Bisakah bagian yang dihitung dan keseluruhan bagian dikelompokkan dengan ukuran kelompok yang sama?"
+        "en": "Write fractions equal to the one given. For each one, how many lights are on and how many are off?",
+        "id": "Tulis pecahan yang senilai dengan pecahan di soal. Untuk tiap pecahan, berapa lampu yang menyala dan berapa yang mati?"
       },
       "solutionText": {
-        "en": "12 − 4 − 2 = 6. Divide the numerator and denominator by 6. 6/6 = 1 and 12/6 = 2, so 6/12 = 1/2.",
-        "id": "12 − 4 − 2 = 6. Bagi pembilang dan penyebut dengan 6. 6/6 = 1 dan 12/6 = 2, jadi 6/12 = 1/2."
+        "en": "List equal fractions: 2/5 = 4/10 = 6/15 = 8/20. The lights off are 3, 6, 9 and 12, so the differences are 1, 2, 3 and 4. The difference is 4 when 8 lights are on and 12 are off. 8 + 12 = 20.",
+        "id": "Daftarkan pecahan senilai: 2/5 = 4/10 = 6/15 = 8/20. Lampu yang mati ada 3, 6, 9, dan 12, jadi selisihnya 1, 2, 3, dan 4. Selisihnya 4 saat 8 lampu menyala dan 12 lampu mati. 8 + 12 = 20."
+      },
+      "diagram": {
+        "type": "fraction_bar",
+        "params": {
+          "denominator": 5,
+          "numerator": 2
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_simplify_fraction",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan HOTS — daftar pecahan senilai, lalu uji selisih bagiannya"
     },
     {
       "code": "PL-CUR-G3-145",
@@ -30510,6 +30575,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_MODELS",
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
@@ -30963,6 +31029,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "EXPLORER",
+      "heuristicCode": "WORK_BACKWARDS",
       "difficulty": 5,
       "inputType": "mcq",
       "stem": {
@@ -31395,6 +31462,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -31758,6 +31826,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_MODELS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -32130,6 +32199,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "EXPLORER",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
       "difficulty": 5,
       "inputType": "multi_numeric",
       "stem": {
@@ -32493,6 +32563,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "WORD_PROBLEM",
+      "heuristicCode": "WORK_BACKWARDS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -32828,6 +32899,7 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_DIAGRAMS",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
@@ -33342,6 +33414,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_DIAGRAMS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -33712,6 +33785,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "CHALLENGING",
+      "heuristicCode": "DRAW_DIAGRAMS",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
@@ -33752,6 +33826,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "CHALLENGING",
+      "heuristicCode": "WORK_BACKWARDS",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -34632,6 +34707,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_DIAGRAMS",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
@@ -34694,6 +34770,7 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
+      "heuristicCode": "ACT_IT_OUT",
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
@@ -35343,54 +35420,55 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "ACT_IT_OUT",
       "difficulty": 5,
       "inputType": "mcq",
       "stem": {
-        "en": "A robot points along one side of the given angle. Its new route needs an opening 45° smaller than the one shown. What type of angle does the new route use?",
-        "id": "Robot mengarah sepanjang salah satu sisi sudut pada gambar. Bukaan rute baru harus 45° lebih kecil dari sudut itu. Apa jenis sudut pada rute baru?"
+        "en": "A gate is open at the angle shown. Each push makes the opening 20° smaller. After how many pushes is the opening an acute angle for the first time?",
+        "id": "Gerbang terbuka sebesar sudut pada gambar. Setiap dorongan membuat bukaannya 20° lebih kecil. Setelah berapa dorongan bukaannya pertama kali menjadi sudut lancip?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Acute angle",
-            "id": "Sudut lancip"
+            "en": "2 pushes",
+            "id": "2 dorongan"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "Right angle",
-            "id": "Sudut siku-siku"
+            "en": "3 pushes",
+            "id": "3 dorongan"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "Obtuse angle",
-            "id": "Sudut tumpul"
+            "en": "4 pushes",
+            "id": "4 dorongan"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "Straight angle",
-            "id": "Sudut lurus"
+            "en": "5 pushes",
+            "id": "5 dorongan"
           }
         }
       ],
       "answer": "B",
       "answerDisplay": {
-        "en": "Right angle",
-        "id": "Sudut siku-siku"
+        "en": "3 pushes",
+        "id": "3 dorongan"
       },
       "hint": {
-        "en": "Use a square corner as a benchmark. Compare the opening, rather than the length of the sides.",
-        "id": "Gunakan sudut persegi sebagai patokan. Bandingkan bukaannya tanpa memperhatikan panjang sisinya."
+        "en": "Act out the pushes one at a time and write down each new opening. When does it become smaller than a square corner?",
+        "id": "Peragakan dorongan satu per satu dan catat bukaan yang baru. Kapan bukaannya lebih kecil daripada sudut persegi?"
       },
       "solutionText": {
-        "en": "135 − 45 = 90. 90° is equal to 90°. The opening is a right angle.",
-        "id": "135 − 45 = 90. 90° sama dengan 90°. Jenis bukaannya adalah sudut siku-siku."
+        "en": "Track the opening after each push. 135 − 20 = 115. 115 − 20 = 95. 95 − 20 = 75. 95° is still obtuse, but 75° is smaller than 90°. The opening is first acute after 3 pushes.",
+        "id": "Catat bukaan setelah tiap dorongan. 135 − 20 = 115. 115 − 20 = 95. 95 − 20 = 75. 95° masih sudut tumpul, tetapi 75° lebih kecil dari 90°. Bukaannya pertama kali lancip setelah 3 dorongan."
       },
       "diagram": {
         "type": "angle_figure",
@@ -35406,7 +35484,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan HOTS — peragakan tiap dorongan dan catat besar sudutnya"
     },
     {
       "code": "PL-CUR-G3-253",
@@ -35899,18 +35977,19 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
+      "heuristicCode": "DRAW_DIAGRAMS",
       "difficulty": 4,
       "inputType": "mcq",
       "stem": {
-        "en": "Use the rectangle as a map. Sketch line P through its center, parallel to the top edge. Through the same center point, sketch line Q perpendicular to the left edge. How are P and Q related?",
-        "id": "Gunakan persegi panjang sebagai peta. Gambar garis P melalui titik tengah bangun, sejajar sisi atas. Lewat titik yang sama, gambar garis Q yang tegak lurus sisi kiri. Bagaimana hubungan P dan Q?"
+        "en": "The rectangle is a town map. Road P runs along its top edge. Road Q is parallel to P. Road R is perpendicular to Q. Road S is perpendicular to R. All four are different straight roads. How are P and S related?",
+        "id": "Persegi panjang ini adalah peta kota. Jalan P mengikuti sisi atasnya. Jalan Q sejajar dengan P. Jalan R tegak lurus dengan Q. Jalan S tegak lurus dengan R. Keempatnya jalan lurus yang berbeda. Bagaimana hubungan P dan S?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Coincident lines",
-            "id": "Garis berimpit"
+            "en": "Parallel",
+            "id": "Sejajar"
           }
         },
         {
@@ -35930,23 +36009,23 @@
         {
           "id": "D",
           "label": {
-            "en": "Separate parallel lines",
-            "id": "Garis sejajar yang terpisah"
+            "en": "The clues are not enough to tell",
+            "id": "Petunjuknya belum cukup untuk menentukan"
           }
         }
       ],
       "answer": "A",
       "answerDisplay": {
-        "en": "Coincident lines",
-        "id": "Garis berimpit"
+        "en": "Parallel",
+        "id": "Sejajar"
       },
       "hint": {
-        "en": "Compare where each line passes and the direction each one follows.",
-        "id": "Bandingkan titik yang dilewati tiap garis dan arah masing-masing garis."
+        "en": "Add the roads to a sketch one at a time, in the order given. Which way does each road run?",
+        "id": "Tambahkan jalan satu per satu pada sketsa sesuai urutan soal. Ke arah mana tiap jalan membentang?"
       },
       "solutionText": {
-        "en": "Both lines run in the same direction as the top edge. Since they also pass through the same point, P and Q lie exactly on top of each other.",
-        "id": "Arah kedua garis sama dengan arah sisi atas. Karena juga melalui titik yang sama, P dan Q berimpit tepat."
+        "en": "P and Q both run across the map. R meets Q at a right angle, so R runs up and down. S meets R at a right angle, so S runs across the map again. P and S are different roads with the same direction, so they are parallel.",
+        "id": "P dan Q membentang mendatar. R bertemu Q pada sudut siku-siku, jadi R membentang dari atas ke bawah. S bertemu R pada sudut siku-siku, jadi S kembali mendatar. P dan S adalah jalan berbeda dengan arah yang sama, jadi keduanya sejajar."
       },
       "diagram": {
         "type": "shape_figure",
@@ -35959,7 +36038,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Subketerampilan — membangun garis dengan syarat arah dan titik yang sama"
+      "qaNotes": "Tantangan HOTS — gambar garis satu per satu untuk melacak hubungan berantai"
     },
     {
       "code": "PL-CUR-G3-260",

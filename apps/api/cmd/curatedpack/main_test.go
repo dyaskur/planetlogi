@@ -405,6 +405,7 @@ func TestCommittedPackG3(t *testing.T) {
 	count, challenges := 0, 0
 	letters := map[string]int{}
 	levels := map[string][6]bool{}
+	challengeSkills := map[string]bool{}
 	diagramBySkill := map[string][]string{
 		"data-bar-chart-read": {"bar_chart", "pictograph"},
 		"geo-angle-types":     {"angle_figure"},
@@ -427,6 +428,10 @@ func TestCommittedPackG3(t *testing.T) {
 			challenges++
 			if q.Difficulty < 4 {
 				t.Errorf("%s challenge has difficulty %d", q.Code, q.Difficulty)
+			}
+			challengeSkills[q.SkillCode] = true
+			if q.HeuristicCode == "" {
+				t.Errorf("%s challenge has no heuristic code", q.Code)
 			}
 		}
 
@@ -479,8 +484,8 @@ func TestCommittedPackG3(t *testing.T) {
 			}
 		}
 	}
-	if challenges < 28 || challenges > 34 {
-		t.Errorf("expected about 30 Grade 3 challenges, got %d", challenges)
+	if challenges < 28 || challenges > 40 || len(challengeSkills) != 28 {
+		t.Errorf("expected 28 to 40 Grade 3 challenges covering 28 skills, got %d in %d", challenges, len(challengeSkills))
 	}
 	letterCounts := []int{letters["A"], letters["B"], letters["C"], letters["D"]}
 	if slices.Min(letterCounts) == 0 || slices.Max(letterCounts)-slices.Min(letterCounts) > 1 {
