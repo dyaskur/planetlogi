@@ -13,7 +13,7 @@
 | Optional variant templates | 13 |
 | Orphan templates | 0 |
 | Academy topics / lessons | 36 / 172 |
-| Findings (ERROR / WARNING / INFO) | 16 / 0 / 1 |
+| Findings (ERROR / WARNING / INFO) | 0 / 0 / 1 |
 
 ## 2. Reference Baseline Comparison (Non-Frozen)
 
@@ -40,9 +40,9 @@
 
 | Track | Manifest Count | `training.Service` Count | Delta |
 |---|---:|---:|---:|
-| `KURIKULUM_MERDEKA` | 120 | 115 | -5 |
+| `KURIKULUM_MERDEKA` | 120 | 120 | +0 |
 | `SINGAPORE_MOE` | 154 | 154 | +0 |
-| `CAMBRIDGE_0096` | 104 | 99 | -5 |
+| `CAMBRIDGE_0096` | 104 | 104 | +0 |
 | `CHALLENGING_MATHS` | 36 | 36 | +0 |
 | `HOTS_WHEEL` | 23 | 23 | +0 |
 | `EXPLORER_SERIES` | 28 | 28 | +0 |
@@ -101,8 +101,8 @@ Per-grade columns classify each skill into one mutually exclusive highest-priori
 
 - Quadrants: `4`, Heuristics: `9`
 - Skills in `HOTS_WHEEL` track: `23`
-- Skills with manifest `heuristicCode`: `21`
-- Skills rendered by live `training.GetHOTSWheel()`: `21`
+- Skills with manifest `heuristicCode`: `23`
+- Skills rendered by live `training.GetHOTSWheel()`: `23`
 
 ### Heuristic × Age Band Counts
 
@@ -110,41 +110,16 @@ Per-grade columns classify each skill into one mutually exclusive highest-priori
 |---|---:|---:|---:|---:|
 | `ACT_IT_OUT` | 1 | 0 | 1 | 0 |
 | `DRAW_DIAGRAMS` | 1 | 1 | 0 | 0 |
-| `DRAW_MODELS` | 2 | 2 | 2 | 0 |
-| `DRAW_MODELS (runtime-only)` | 0 | 1 | 0 | 0 |
+| `DRAW_MODELS` | 2 | 3 | 2 | 0 |
 | `GUESS_AND_CHECK` | 0 | 1 | 0 | 0 |
 | `LOOK_FOR_PATTERNS` | 1 | 0 | 1 | 0 |
 | `MAKE_A_LIST` | 1 | 1 | 0 | 0 |
 | `MAKE_SUPPOSITION` | 0 | 0 | 1 | 0 |
 | `SIMPLIFY_PROBLEM` | 0 | 1 | 2 | 0 |
-| `WORK_BACKWARDS` | 0 | 1 | 1 | 0 |
-| `WORK_BACKWARDS (runtime-only)` | 0 | 0 | 1 | 0 |
-
-### HOTS Routing Mismatches
-
-- **[ERROR] `wp-sum-difference`** (G3): skill "wp-sum-difference" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "DRAW_MODELS" (excluded from HOTS wheel)
-- **[ERROR] `wp-sum-difference`** (G3): skill "wp-sum-difference" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()
-- **[ERROR] `pct-original-price`** (G6): skill "pct-original-price" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "WORK_BACKWARDS" (excluded from HOTS wheel)
-- **[ERROR] `pct-original-price`** (G6): skill "pct-original-price" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()
+| `WORK_BACKWARDS` | 0 | 1 | 2 | 0 |
 
 ## 8. Findings
 
 | Severity | Code | Scope | Grade | Subject | Message |
 |---|---|---|---:|---|---|
-| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G3 | `wp-sum-difference` | skill "wp-sum-difference" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "DRAW_MODELS" (excluded from HOTS wheel) |
-| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G3 | `wp-sum-difference` | skill "wp-sum-difference" is in HOTS_WHEEL but missing from live training.GetHOTSWheel() |
-| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G6 | `pct-original-price` | skill "pct-original-price" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits "WORK_BACKWARDS" (excluded from HOTS wheel) |
-| ERROR | `HOTS_ROUTING_MISMATCH` | hots | G6 | `pct-original-price` | skill "pct-original-price" is in HOTS_WHEEL but missing from live training.GetHOTSWheel() |
-| ERROR | `MISMATCHED_KEY` | track | — | `CAMBRIDGE_0096` | training.Service track "CAMBRIDGE_0096" count=99 differs from manifest count=104 |
-| ERROR | `MISMATCHED_KEY` | track | — | `KURIKULUM_MERDEKA` | training.Service track "KURIKULUM_MERDEKA" count=115 differs from manifest count=120 |
-| ERROR | `MISMATCHED_KEY` | training | G1 | `num-sub-within-20` | training skill "num-sub-within-20" is missing curriculum track "CAMBRIDGE_0096" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G2 | `frac-intro-compare` | training skill "frac-intro-compare" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G2 | `num-mul-2-3-4-5-10` | training skill "num-mul-2-3-4-5-10" is missing curriculum track "CAMBRIDGE_0096" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G3 | `frac-add-like` | training skill "frac-add-like" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G3 | `num-mul-6-7-8-9` | training skill "num-mul-6-7-8-9" is missing curriculum track "CAMBRIDGE_0096" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G4 | `dec-add-sub` | training skill "dec-add-sub" is missing curriculum track "CAMBRIDGE_0096" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G4 | `frac-of-set` | training skill "frac-of-set" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G5 | `data-average` | training skill "data-average" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G6 | `alg-linear-eq` | training skill "alg-linear-eq" is missing curriculum track "KURIKULUM_MERDEKA" present in curricula manifest |
-| ERROR | `MISMATCHED_KEY` | training | G6 | `geo-circles` | training skill "geo-circles" is missing curriculum track "CAMBRIDGE_0096" present in curricula manifest |
 | INFO | `PLACEHOLDER_ONLY_LESSONS` | teaching | — | `academy` | 157/172 Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=0/ID=0, concept EN=0/ID=0) |

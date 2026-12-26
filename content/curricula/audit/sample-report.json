@@ -40,7 +40,7 @@
     "orphanTemplates": 0,
     "academyTopics": 36,
     "academyLessons": 172,
-    "errorCount": 16,
+    "errorCount": 0,
     "warningCount": 0,
     "infoCount": 1,
     "humanApprovalStatus": "PENDING_HUMAN_REVIEW — automated structural audit only; zero human QA approvals claimed."
@@ -221,8 +221,8 @@
     {
       "track": "KURIKULUM_MERDEKA",
       "manifestCount": 120,
-      "trainingCount": 115,
-      "delta": -5
+      "trainingCount": 120,
+      "delta": 0
     },
     {
       "track": "SINGAPORE_MOE",
@@ -233,8 +233,8 @@
     {
       "track": "CAMBRIDGE_0096",
       "manifestCount": 104,
-      "trainingCount": 99,
-      "delta": -5
+      "trainingCount": 104,
+      "delta": 0
     },
     {
       "track": "CHALLENGING_MATHS",
@@ -290,8 +290,8 @@
     "quadrantsCount": 4,
     "heuristicsCount": 9,
     "trackMemberSkills": 23,
-    "manifestWithHeuristic": 21,
-    "wheelRenderedSkills": 21,
+    "manifestWithHeuristic": 23,
+    "wheelRenderedSkills": 23,
     "byHeuristicAndBand": {
       "ACT_IT_OUT": {
         "10-13": 1,
@@ -304,10 +304,7 @@
       "DRAW_MODELS": {
         "10-13": 2,
         "6-9": 2,
-        "8-11": 2
-      },
-      "DRAW_MODELS (runtime-only)": {
-        "8-11": 1
+        "8-11": 3
       },
       "GUESS_AND_CHECK": {
         "8-11": 1
@@ -328,51 +325,11 @@
         "8-11": 1
       },
       "WORK_BACKWARDS": {
-        "10-13": 1,
+        "10-13": 2,
         "8-11": 1
-      },
-      "WORK_BACKWARDS (runtime-only)": {
-        "10-13": 1
       }
     },
-    "mismatches": [
-      {
-        "severity": "ERROR",
-        "code": "HOTS_ROUTING_MISMATCH",
-        "scope": "hots",
-        "grade": 3,
-        "track": "HOTS_WHEEL",
-        "subject": "wp-sum-difference",
-        "message": "skill \"wp-sum-difference\" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits \"DRAW_MODELS\" (excluded from HOTS wheel)"
-      },
-      {
-        "severity": "ERROR",
-        "code": "HOTS_ROUTING_MISMATCH",
-        "scope": "hots",
-        "grade": 3,
-        "track": "HOTS_WHEEL",
-        "subject": "wp-sum-difference",
-        "message": "skill \"wp-sum-difference\" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()"
-      },
-      {
-        "severity": "ERROR",
-        "code": "HOTS_ROUTING_MISMATCH",
-        "scope": "hots",
-        "grade": 6,
-        "track": "HOTS_WHEEL",
-        "subject": "pct-original-price",
-        "message": "skill \"pct-original-price\" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits \"WORK_BACKWARDS\" (excluded from HOTS wheel)"
-      },
-      {
-        "severity": "ERROR",
-        "code": "HOTS_ROUTING_MISMATCH",
-        "scope": "hots",
-        "grade": 6,
-        "track": "HOTS_WHEEL",
-        "subject": "pct-original-price",
-        "message": "skill \"pct-original-price\" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()"
-      }
-    ]
+    "mismatches": null
   },
   "variants": [
     {
@@ -474,148 +431,6 @@
     }
   ],
   "findings": [
-    {
-      "severity": "ERROR",
-      "code": "HOTS_ROUTING_MISMATCH",
-      "scope": "hots",
-      "grade": 3,
-      "track": "HOTS_WHEEL",
-      "subject": "wp-sum-difference",
-      "message": "skill \"wp-sum-difference\" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits \"DRAW_MODELS\" (excluded from HOTS wheel)"
-    },
-    {
-      "severity": "ERROR",
-      "code": "HOTS_ROUTING_MISMATCH",
-      "scope": "hots",
-      "grade": 3,
-      "track": "HOTS_WHEEL",
-      "subject": "wp-sum-difference",
-      "message": "skill \"wp-sum-difference\" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()"
-    },
-    {
-      "severity": "ERROR",
-      "code": "HOTS_ROUTING_MISMATCH",
-      "scope": "hots",
-      "grade": 6,
-      "track": "HOTS_WHEEL",
-      "subject": "pct-original-price",
-      "message": "skill \"pct-original-price\" is in HOTS_WHEEL but manifest heuristicCode is empty, TemplateMeta.HeuristicCode is empty, Generate() emits \"WORK_BACKWARDS\" (excluded from HOTS wheel)"
-    },
-    {
-      "severity": "ERROR",
-      "code": "HOTS_ROUTING_MISMATCH",
-      "scope": "hots",
-      "grade": 6,
-      "track": "HOTS_WHEEL",
-      "subject": "pct-original-price",
-      "message": "skill \"pct-original-price\" is in HOTS_WHEEL but missing from live training.GetHOTSWheel()"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "track",
-      "track": "CAMBRIDGE_0096",
-      "subject": "CAMBRIDGE_0096",
-      "message": "training.Service track \"CAMBRIDGE_0096\" count=99 differs from manifest count=104"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "track",
-      "track": "KURIKULUM_MERDEKA",
-      "subject": "KURIKULUM_MERDEKA",
-      "message": "training.Service track \"KURIKULUM_MERDEKA\" count=115 differs from manifest count=120"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 1,
-      "track": "CAMBRIDGE_0096",
-      "subject": "num-sub-within-20",
-      "message": "training skill \"num-sub-within-20\" is missing curriculum track \"CAMBRIDGE_0096\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 2,
-      "track": "KURIKULUM_MERDEKA",
-      "subject": "frac-intro-compare",
-      "message": "training skill \"frac-intro-compare\" is missing curriculum track \"KURIKULUM_MERDEKA\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 2,
-      "track": "CAMBRIDGE_0096",
-      "subject": "num-mul-2-3-4-5-10",
-      "message": "training skill \"num-mul-2-3-4-5-10\" is missing curriculum track \"CAMBRIDGE_0096\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 3,
-      "track": "KURIKULUM_MERDEKA",
-      "subject": "frac-add-like",
-      "message": "training skill \"frac-add-like\" is missing curriculum track \"KURIKULUM_MERDEKA\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 3,
-      "track": "CAMBRIDGE_0096",
-      "subject": "num-mul-6-7-8-9",
-      "message": "training skill \"num-mul-6-7-8-9\" is missing curriculum track \"CAMBRIDGE_0096\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 4,
-      "track": "CAMBRIDGE_0096",
-      "subject": "dec-add-sub",
-      "message": "training skill \"dec-add-sub\" is missing curriculum track \"CAMBRIDGE_0096\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 4,
-      "track": "KURIKULUM_MERDEKA",
-      "subject": "frac-of-set",
-      "message": "training skill \"frac-of-set\" is missing curriculum track \"KURIKULUM_MERDEKA\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 5,
-      "track": "KURIKULUM_MERDEKA",
-      "subject": "data-average",
-      "message": "training skill \"data-average\" is missing curriculum track \"KURIKULUM_MERDEKA\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 6,
-      "track": "KURIKULUM_MERDEKA",
-      "subject": "alg-linear-eq",
-      "message": "training skill \"alg-linear-eq\" is missing curriculum track \"KURIKULUM_MERDEKA\" present in curricula manifest"
-    },
-    {
-      "severity": "ERROR",
-      "code": "MISMATCHED_KEY",
-      "scope": "training",
-      "grade": 6,
-      "track": "CAMBRIDGE_0096",
-      "subject": "geo-circles",
-      "message": "training skill \"geo-circles\" is missing curriculum track \"CAMBRIDGE_0096\" present in curricula manifest"
-    },
     {
       "severity": "INFO",
       "code": "PLACEHOLDER_ONLY_LESSONS",
@@ -837,10 +652,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Subtraction within 20",
-      "nameId": "Pengurangan sampai 20",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Pengurangan sampai 20"
     },
     {
       "code": "wp-missing-addend-20",
@@ -1760,10 +1572,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Comparing Unit Fractions",
-      "nameId": "Membandingkan Pecahan Satuan",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Membandingkan Pecahan Satuan"
     },
     {
       "code": "frac-read-shaded",
@@ -2250,10 +2059,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Multiplication Tables (2–5, 10)",
-      "nameId": "Perkalian 2–5 \u0026 10",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Perkalian 2–5 \u0026 10"
     },
     {
       "code": "num-mul-3-4",
@@ -2853,10 +2659,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Adding Related Fractions",
-      "nameId": "Penjumlahan Pecahan",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Penjumlahan Pecahan"
     },
     {
       "code": "frac-compare-unlike",
@@ -3306,10 +3109,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Multiplication Tables (6–9)",
-      "nameId": "Perkalian 6–9",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Perkalian 6–9"
     },
     {
       "code": "wp-two-step-mul-div",
@@ -3532,6 +3332,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "HOTS",
+      "heuristicCode": "DRAW_MODELS",
       "ageBand": "8-11",
       "primaryTemplate": "g3_hots_sum_diff",
       "lessonCode": "g3-n10k-l6",
@@ -3556,10 +3357,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Sum \u0026 Difference Model",
-      "nameId": "Model Jumlah \u0026 Selisih",
-      "issues": [
-        "HOTS_ROUTING_MISMATCH"
-      ]
+      "nameId": "Model Jumlah \u0026 Selisih"
     },
     {
       "code": "data-bar-chart-diff",
@@ -3737,10 +3535,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Adding Decimals",
-      "nameId": "Penjumlahan Desimal",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Penjumlahan Desimal"
     },
     {
       "code": "dec-div-whole",
@@ -4051,10 +3846,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Fraction of a Set",
-      "nameId": "Pecahan dari Sekumpulan Benda",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Pecahan dari Sekumpulan Benda"
     },
     {
       "code": "geo-composite-area",
@@ -4616,10 +4408,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Average (Mean)",
-      "nameId": "Rata-rata (Mean)",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Rata-rata (Mean)"
     },
     {
       "code": "data-average-missing",
@@ -5609,10 +5398,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Solving Simple Algebra",
-      "nameId": "Menyelesaikan Aljabar Dasar",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Menyelesaikan Aljabar Dasar"
     },
     {
       "code": "alg-simplify-expr",
@@ -5786,10 +5572,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Circumference of a Circle",
-      "nameId": "Keliling Lingkaran",
-      "issues": [
-        "MISMATCHED_KEY"
-      ]
+      "nameId": "Keliling Lingkaran"
     },
     {
       "code": "geo-composite-circles",
@@ -6045,6 +5828,7 @@
         "CHALLENGING_MATHS"
       ],
       "category": "HOTS",
+      "heuristicCode": "WORK_BACKWARDS",
       "ageBand": "10-13",
       "primaryTemplate": "g6_percent_discount_orig",
       "lessonCode": "g6-fpr-l5",
@@ -6069,10 +5853,7 @@
         "hasMetadataTitlesId": true
       },
       "nameEn": "Finding Original Price",
-      "nameId": "Mencari Harga Awal",
-      "issues": [
-        "HOTS_ROUTING_MISMATCH"
-      ]
+      "nameId": "Mencari Harga Awal"
     },
     {
       "code": "ratio-before-after",

@@ -61,22 +61,19 @@ Inputs read without modifying any existing catalog, generator, or help file:
 | File | Purpose |
 |---|---|
 | `README.md` | Rerun command, `-root` semantics, inputs, check definitions, and limitations |
-| `sample-report.md` | Actual output captured from merged `origin/main` (`3ac28a1`, post-#133) |
-| `sample-report.json` | Machine-readable JSON output captured from merged `origin/main` (`3ac28a1`) |
+| `sample-report.md` | Actual output captured from merged `origin/main` (`9176ba1`, post-#133 & post-#138) |
+| `sample-report.json` | Machine-readable JSON output captured from merged `origin/main` (`9176ba1`) |
 | `objective-matrix.md` | Worked-through G1 Indonesian Number Sense & Graph Data, per-strand G1–G6 matrix across all 6 tracks, ordered 3–6 objective gap batches, owners, and `#110` scale-target separation |
 
-## Verified Findings on Merged Revision (`3ac28a1`, Post-#133)
+## Verified Findings on Merged Revision (`9176ba1`, Post-#133 & Post-#138)
 
-Running `cd apps/api && go run ./cmd/curricula-audit` reproduced PR #107 (`172` distinct skills, `465` track memberships, `KURIKULUM_MERDEKA` `20/24/20/21/17/18`, `0` wrong grades, `0` missing translations, `0` duplicate memberships, `0` missing Academy metadata/lesson joins, `0` live `academy.Service` drift post-#133) and surfaced **16 real ERROR findings** plus **1 INFO notice** for owning tracks to fix:
+Running `cd apps/api && go run ./cmd/curricula-audit -strict` exits **`0`** (`0` ERRORs, `0` WARNINGs, `1` INFO) after PR #138 (`ISSUE-136`) resolved all 16 structural parity errors:
 
-1. **HOTS routing mismatches (4 ERRORs — 2 skills excluded from live HOTS wheel):**
-   - `wp-sum-difference` (G3 / `g3_hots_sum_diff`): manifest and `TemplateMeta.HeuristicCode` are empty even though `Generate()` emits `DRAW_MODELS`, so live `training.GetHOTSWheel()` omits it.
-   - `pct-original-price` (G6 / `g6_percent_discount_orig`): manifest and `TemplateMeta.HeuristicCode` are empty even though `Generate()` emits `WORK_BACKWARDS`, so live `training.GetHOTSWheel()` omits it.
-2. **Manifest vs live `training.Service` track drift (12 ERRORs — 2 track totals + 10 missing memberships):**
-   - `KURIKULUM_MERDEKA` (`120` manifest vs `115` live, `-5`): `frac-intro-compare` (G2), `frac-add-like` (G3), `frac-of-set` (G4), `data-average` (G5), `alg-linear-eq` (G6).
-   - `CAMBRIDGE_0096` (`104` manifest vs `99` live, `-5`): `num-sub-within-20` (G1), `num-mul-2-3-4-5-10` (G2), `num-mul-6-7-8-9` (G3), `dec-add-sub` (G4), `geo-circles` (G6).
-   - Root cause: hardcoded legacy entries in `buildDefaultCatalog()` (`apps/api/internal/modules/training/service.go`) were not kept in sync with `content/curricula/g1-g6-curricula.json` / `mathengine/topics.go`.
-3. **Teaching asset availability (1 INFO):**
+- **PR #107 baseline (non-frozen):** `172` distinct skills, `465` track memberships, `KURIKULUM_MERDEKA` `20/24/20/21/17/18`, `185` unique registered templates (`172` unique primary + `13` optional variants, `0` orphans).
+- **Live service parity:** `academy.Service` `36/36` topics, `172/172` lessons (`0` drift post-#133); `training.Service` `+0` delta across all 6 tracks post-#138 (`KURIKULUM_MERDEKA` `120/120`, `SINGAPORE_MOE` `154/154`, `CAMBRIDGE_0096` `104/104`, `CHALLENGING_MATHS` `36/36`, `HOTS_WHEEL` `23/23`, `EXPLORER_SERIES` `28/28`).
+- **HOTS routing (resolved in PR #138):** `23/23` `HOTS_WHEEL` track members have manifest `heuristicCode` and render in live `training.GetHOTSWheel()` (`0` mismatches; `wp-sum-difference` → `DRAW_MODELS` G3 `8-11`, `pct-original-price` → `WORK_BACKWARDS` G6 `10-13`).
+- **Structural checks:** `0` wrong grades, `0` missing translations, `0` duplicate memberships, `0` missing Academy metadata/lesson joins.
+- **Teaching asset availability (1 INFO — open `#115`):**
    - `0/172` lessons have real story or concept video clips in `apps/api/internal/modules/academy/media.json`.
    - `7/172` lessons have interactive story movies (`lessonMovies.ts`; `1/7` — `g1-wn-l1` — has EN+ID pre-generated narration MP3s).
    - `12/172` lessons have authored bilingual walkthroughs (`conceptWalkthroughs.ts`; `4` overlap with movies; the `8` walkthrough-only lessons still show a static placeholder in Stage 1 `Story Launch`).
@@ -87,4 +84,4 @@ Running `cd apps/api && go run ./cmd/curricula-audit` reproduced PR #107 (`172` 
 
 - Automated checks verify **structural parity** only (IDs, grades, non-empty EN/ID keys, template joins, HOTS routing, asset presence, and live `academy.Service`/`training.Service` parity). They do **not** verify mathematical correctness, Indonesian/English pedagogical quality, age appropriateness, or official external syllabus alignment.
 - `conceptWalkthroughs.ts` scopes strictly to the `CONCEPT_WALKTHROUGHS` object literal using a string/comment-aware brace matcher, but still parses inner `en`/`id` literal counts via regex; computed or imported strings would require a TypeScript AST parser.
-- `academy/media.json` is empty on `3ac28a1`, so plural self-hosted/YouTube clip parsing and stage separation are verified via JSON-unmarshal unit tests in `audit_test.go`.
+- `academy/media.json` is empty on `9176ba1`, so plural self-hosted/YouTube clip parsing and stage separation are verified via JSON-unmarshal unit tests in `audit_test.go`.
