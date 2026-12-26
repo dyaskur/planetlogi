@@ -65,6 +65,10 @@
     "angle": "Angle diagram: {{angles}}",
     "circle": "Circle diagram {{label}}",
     "pieChart": "Pie chart: {{slices}}",
-    "compositeRect": "Composite figure ({{unit}}): {{sides}}"
+    "compositeRect": "Composite figure ({{unit}}): {{sides}}",
+    "compositeCircle": "Composite circle figure with side {{side}}",
+    "cubeNet": "Unfolded 2D net diagram",
+    "quadAngle": "Quadrilateral angle diagram: {{angles}}",
+    "coordGrid": "Coordinate grid showing points {{points}}"
   }
 }

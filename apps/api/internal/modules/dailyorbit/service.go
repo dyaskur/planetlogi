@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
@@ -777,6 +778,10 @@ func (s *Service) renderViewLocked(sess *internalSession, prefs *studentPrefs, e
 	slots := make([]SlotView, len(sess.slots))
 	for i, sl := range sess.slots {
 		prob, _ := mathengine.GenerateByCode(sl.templateCode, sl.seed, locale)
+		q := prob.Question
+		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
+			q.VideoTutorialID = lc
+		}
 		sv := SlotView{
 			Index:           sl.index,
 			StageName:       sl.stageName,
@@ -784,7 +789,7 @@ func (s *Service) renderViewLocked(sess *internalSession, prefs *studentPrefs, e
 			RewardSP:        sl.rewardSP,
 			Status:          sl.status,
 			EarnedSP:        sl.earnedSP,
-			Question:        prob.Question,
+			Question:        q,
 			SubmittedAnswer: sl.submitted,
 		}
 		// Never expose WorkedSolution while slot is still PENDING!

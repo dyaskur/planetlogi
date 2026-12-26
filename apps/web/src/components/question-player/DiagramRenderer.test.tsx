@@ -339,6 +339,80 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it("renders Grade 6 composite, net, quadrilateral, and coordinate diagrams without answer leaks", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "composite_circle", params: { variant: "rugby_ball", sideLabel: "14 cm" } }} />
+        </I18nextProvider>
+      );
+    });
+    expect(container.textContent).toContain("14 cm");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Bangun gabungan lingkaran");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "cube_net", params: { layout: "cross_141", labels: ["A", "B", "C", "D", "E", "F"] } }} />
+      );
+    });
+    expect(container.querySelectorAll("rect")).toHaveLength(6);
+    expect(container.textContent).toContain("F");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "quad_angle_figure", params: { shape: "trapezium", angles: ["", "", "65°", "?"] } }} />
+      );
+    });
+    expect(container.textContent).toContain("65°");
+    expect(container.textContent).toContain("?");
+    expect(container.textContent).not.toContain("115");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "coord_grid", params: { maxX: 6, maxY: 6, points: [{ label: "P", x: 4, y: 2 }] } }} />
+      );
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("P");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("4");
+    expect(container.textContent).toContain("P");
+    expect(container.textContent).not.toContain("(4, 2)");
+    act(() => root.unmount());
+  });
+
+
+  it("renders pie_chart valueLabel entries in degrees and fractions without appending %", async () => {
+    const i18n = await makePlayerI18n("en");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "pie_chart",
+              params: {
+                slices: [
+                  { label: "Bus", pct: 25, valueLabel: "90°" },
+                  { label: "Walk", pct: 25, valueLabel: "1/4" },
+                  { label: "Bike", pct: 50, valueLabel: "?" },
+                ],
+              },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    expect(container.textContent).toContain("Bus: 90°");
+    expect(container.textContent).toContain("Walk: 1/4");
+    expect(container.textContent).toContain("Bike: ?");
+    expect(container.textContent).not.toContain("%");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Bus 90°");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("%");
+    act(() => root.unmount());
+  });
+
   it("renders a non-empty localized aria-label for every diagram type in en and id", async () => {
     const cases: Array<{ type: string; params: Record<string, unknown> }> = [
       { type: "number_line", params: { start: 7, jump: 8, end: "?" } },
@@ -355,6 +429,10 @@ describe("DiagramRenderer", () => {
       { type: "circle_figure", params: { mode: "semicircle", diameterLabel: "14 cm" } },
       { type: "pie_chart", params: { slices: [{ label: "Math", pct: 40 }, { label: "Art", pct: 60 }] } },
       { type: "composite_rect", params: { shape: "l_shape", leftH: 10, topW: 4, stepW: 7, rightH: 5, unit: "m" } },
+      { type: "composite_circle", params: { variant: "rugby_ball", sideLabel: "14 cm" } },
+      { type: "cube_net", params: { layout: "cross_141", labels: ["A", "B", "C", "D", "E", "F"] } },
+      { type: "quad_angle_figure", params: { shape: "trapezium", angles: ["", "", "65°", "?"] } },
+      { type: "coord_grid", params: { maxX: 6, maxY: 6, points: [{ label: "P", x: 4, y: 2 }] } },
     ];
 
     for (const locale of ["en", "id"] as const) {

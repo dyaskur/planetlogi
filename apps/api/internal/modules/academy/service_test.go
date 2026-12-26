@@ -504,3 +504,51 @@ func TestAcademyTwoInstanceDraftMerge(t *testing.T) {
 		t.Fatalf("second instance's Q2 draft was lost: %+v", lesson.DoAndLearn[1].DraftAnswer)
 	}
 }
+
+func TestGrade6AcademyCoversAllGrade6Skills(t *testing.T) {
+	raw, err := os.ReadFile("../../../../../content/curricula/g1-g6-curricula.json")
+	if errors.Is(err, os.ErrNotExist) {
+		t.Skip("curriculum manifest not present in this checkout")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Skills []struct {
+			Code  string `json:"code"`
+			Grade int    `json:"grade"`
+		} `json:"skills"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	g6Count := 0
+	for _, sk := range doc.Skills {
+		if sk.Grade != 6 {
+			continue
+		}
+		g6Count++
+		if lc := LessonCodeForSkill(sk.Code); lc == "" {
+			t.Errorf("Grade 6 skill %q has no Space Academy lesson", sk.Code)
+		}
+	}
+	if g6Count != 33 {
+		t.Fatalf("expected 33 Grade 6 skills, got %d", g6Count)
+	}
+
+	_, lessons := buildCatalog()
+	for _, l := range lessons {
+		if l.grade != 6 {
+			continue
+		}
+		for _, locale := range []string{"en", "id"} {
+			prob, ok := mathengine.GenerateByCode(l.templateCode, 1001, locale)
+			if !ok {
+				t.Errorf("lesson %s template %s (%s) not found or failed", l.code, l.templateCode, locale)
+			}
+			if prob.Question.Stem == "" {
+				t.Errorf("lesson %s template %s (%s) produced empty stem", l.code, l.templateCode, locale)
+			}
+		}
+	}
+}

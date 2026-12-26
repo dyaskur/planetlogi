@@ -14,8 +14,8 @@
     {
       "code": "SINGAPORE_MOE",
       "description": {
-        "en": "Mastery-focused Concrete-Pictorial-Abstract \u0026 Bar Model syllabus.",
-        "id": "Silabus penguasaan CPA \u0026 Model Batang untuk Kelas 1–6."
+        "en": "Mastery-focused Concrete-Pictorial-Abstract & Bar Model syllabus.",
+        "id": "Silabus penguasaan CPA & Model Batang untuk Kelas 1–6."
       },
       "translations": {
         "en": "Singapore Math MOE",
@@ -58,8 +58,8 @@
     {
       "code": "EXPLORER_SERIES",
       "description": {
-        "en": "Authentic competition-style real-world math missions (Junior \u0026 Senior).",
-        "id": "Misi matematika dunia nyata bergaya kompetisi (Junior \u0026 Senior)."
+        "en": "Authentic competition-style real-world math missions (Junior & Senior).",
+        "id": "Misi matematika dunia nyata bergaya kompetisi (Junior & Senior)."
       },
       "translations": {
         "en": "Real-World Explorer Series",
@@ -127,8 +127,8 @@
         {
           "code": "GUESS_AND_CHECK",
           "translations": {
-            "en": "Guess \u0026 Check",
-            "id": "Tebak \u0026 Periksa"
+            "en": "Guess & Check",
+            "id": "Tebak & Periksa"
           }
         },
         {
@@ -272,8 +272,8 @@
       "nationalAvgPct": 82,
       "templateCode": "g1_before_after_20",
       "translations": {
-        "en": "Number Just Before \u0026 After",
-        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
+        "en": "Number Just Before & After",
+        "id": "Bilangan Tepat Sebelum & Sesudah"
       }
     },
     {
@@ -290,8 +290,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g1_order_numbers_20",
       "translations": {
-        "en": "Greatest \u0026 Smallest within 20",
-        "id": "Bilangan Terbesar \u0026 Terkecil sampai 20"
+        "en": "Greatest & Smallest within 20",
+        "id": "Bilangan Terbesar & Terkecil sampai 20"
       }
     },
     {
@@ -308,8 +308,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g1_place_value_tens_ones",
       "translations": {
-        "en": "Place Value (Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+        "en": "Place Value (Tens & Ones)",
+        "id": "Nilai Tempat (Puluhan & Satuan)"
       }
     },
     {
@@ -523,8 +523,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g1_clock_oclock_half",
       "translations": {
-        "en": "Telling Time (O'Clock \u0026 Half Past)",
-        "id": "Membaca Jam (Tepat \u0026 Setengah)"
+        "en": "Telling Time (O'Clock & Half Past)",
+        "id": "Membaca Jam (Tepat & Setengah)"
       }
     },
     {
@@ -614,8 +614,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g1_equal_groups_mul",
       "translations": {
-        "en": "Equal Groups \u0026 Repeated Addition",
-        "id": "Kelompok Sama \u0026 Penjumlahan Berulang"
+        "en": "Equal Groups & Repeated Addition",
+        "id": "Kelompok Sama & Penjumlahan Berulang"
       }
     },
     {
@@ -651,7 +651,7 @@
       "templateCode": "g2_odd_even_mcq",
       "translations": {
         "en": "Odd and Even Numbers",
-        "id": "Bilangan Ganjil \u0026 Genap"
+        "id": "Bilangan Ganjil & Genap"
       }
     },
     {
@@ -668,8 +668,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g2_place_value_1000",
       "translations": {
-        "en": "Place Value (Hundreds, Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Ratusan, Puluhan \u0026 Satuan)"
+        "en": "Place Value (Hundreds, Tens & Ones)",
+        "id": "Nilai Tempat (Ratusan, Puluhan & Satuan)"
       }
     },
     {
@@ -850,7 +850,7 @@
       "templateCode": "g2_mul_tables_2_5_10",
       "translations": {
         "en": "Multiplication Tables (2–5, 10)",
-        "id": "Perkalian 2–5 \u0026 10"
+        "id": "Perkalian 2–5 & 10"
       }
     },
     {
@@ -1027,8 +1027,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g2_length_meters_cm",
       "translations": {
-        "en": "Meters \u0026 Centimeters",
-        "id": "Meter \u0026 Sentimeter"
+        "en": "Meters & Centimeters",
+        "id": "Meter & Sentimeter"
       }
     },
     {
@@ -1133,8 +1133,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g2_3d_shapes_faces",
       "translations": {
-        "en": "3D Shapes \u0026 Flat Faces",
-        "id": "Bangun Ruang \u0026 Sisi Datar"
+        "en": "3D Shapes & Flat Faces",
+        "id": "Bangun Ruang & Sisi Datar"
       }
     },
     {
@@ -1262,8 +1262,8 @@
       "nationalAvgPct": 62,
       "templateCode": "g3_hots_sum_diff",
       "translations": {
-        "en": "Sum \u0026 Difference Model",
-        "id": "Model Jumlah \u0026 Selisih"
+        "en": "Sum & Difference Model",
+        "id": "Model Jumlah & Selisih"
       }
     },
     {
@@ -1368,8 +1368,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g3_two_step_mul_div",
       "translations": {
-        "en": "2-Step Multiply \u0026 Share",
-        "id": "Soal Cerita 2 Langkah Kali \u0026 Bagi"
+        "en": "2-Step Multiply & Share",
+        "id": "Soal Cerita 2 Langkah Kali & Bagi"
       }
     },
     {
@@ -1456,8 +1456,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g3_elapsed_hours_mins",
       "translations": {
-        "en": "Duration in Hours \u0026 Minutes",
-        "id": "Durasi Jam \u0026 Menit"
+        "en": "Duration in Hours & Minutes",
+        "id": "Durasi Jam & Menit"
       }
     },
     {
@@ -1474,8 +1474,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g3_km_to_m",
       "translations": {
-        "en": "Convert km \u0026 m to Meters",
-        "id": "Konversi km \u0026 m ke Meter"
+        "en": "Convert km & m to Meters",
+        "id": "Konversi km & m ke Meter"
       }
     },
     {
@@ -1491,8 +1491,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g3_litres_ml_convert",
       "translations": {
-        "en": "Convert Litres \u0026 Millilitres",
-        "id": "Konversi Liter \u0026 Mililiter"
+        "en": "Convert Litres & Millilitres",
+        "id": "Konversi Liter & Mililiter"
       }
     },
     {
@@ -1509,8 +1509,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g3_mass_kg_g",
       "translations": {
-        "en": "Mass in kg \u0026 g",
-        "id": "Massa dalam kg \u0026 g"
+        "en": "Mass in kg & g",
+        "id": "Massa dalam kg & g"
       }
     },
     {
@@ -1545,8 +1545,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g3_area_perimeter_rect",
       "translations": {
-        "en": "Area \u0026 Perimeter of Rectangles",
-        "id": "Luas \u0026 Keliling Persegi Panjang"
+        "en": "Area & Perimeter of Rectangles",
+        "id": "Luas & Keliling Persegi Panjang"
       }
     },
     {
@@ -1580,8 +1580,8 @@
       "nationalAvgPct": 62,
       "templateCode": "g3_perimeter_from_area",
       "translations": {
-        "en": "Perimeter from Area \u0026 Length",
-        "id": "Keliling dari Luas \u0026 Panjang"
+        "en": "Perimeter from Area & Length",
+        "id": "Keliling dari Luas & Panjang"
       }
     },
     {
@@ -1599,8 +1599,8 @@
       "nationalAvgPct": 62,
       "templateCode": "g3_hots_draw_diagram",
       "translations": {
-        "en": "Lamp Posts \u0026 Intervals (Draw Diagram)",
-        "id": "Tiang \u0026 Jarak (Menggambar Diagram)"
+        "en": "Lamp Posts & Intervals (Draw Diagram)",
+        "id": "Tiang & Jarak (Menggambar Diagram)"
       }
     },
     {
@@ -1635,8 +1635,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g3_angle_types_mcq",
       "translations": {
-        "en": "Acute, Right \u0026 Obtuse Angles",
-        "id": "Sudut Lancip, Siku-siku \u0026 Tumpul"
+        "en": "Acute, Right & Obtuse Angles",
+        "id": "Sudut Lancip, Siku-siku & Tumpul"
       }
     },
     {
@@ -1653,8 +1653,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g3_parallel_perp_mcq",
       "translations": {
-        "en": "Parallel \u0026 Perpendicular Lines",
-        "id": "Garis Sejajar \u0026 Tegak Lurus"
+        "en": "Parallel & Perpendicular Lines",
+        "id": "Garis Sejajar & Tegak Lurus"
       }
     },
     {
@@ -1689,8 +1689,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g4_lcm_gcf",
       "translations": {
-        "en": "Factors \u0026 Multiples (GCF/LCM)",
-        "id": "Faktor \u0026 Kelipatan (FPB/KPK)"
+        "en": "Factors & Multiples (GCF/LCM)",
+        "id": "Faktor & Kelipatan (FPB/KPK)"
       }
     },
     {
@@ -1760,8 +1760,8 @@
       "nationalAvgPct": 62,
       "templateCode": "g4_challenging_remainder",
       "translations": {
-        "en": "Quotient \u0026 Remainder",
-        "id": "Hasil Bagi \u0026 Sisa"
+        "en": "Quotient & Remainder",
+        "id": "Hasil Bagi & Sisa"
       }
     },
     {
@@ -2132,8 +2132,8 @@
       "nationalAvgPct": 62,
       "templateCode": "g4_hots_guess_check",
       "translations": {
-        "en": "Quiz Scoring (Guess \u0026 Check)",
-        "id": "Skor Kuis (Tebak \u0026 Periksa)"
+        "en": "Quiz Scoring (Guess & Check)",
+        "id": "Skor Kuis (Tebak & Periksa)"
       }
     },
     {
@@ -2330,8 +2330,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g5_percentage_discount",
       "translations": {
-        "en": "Percentage \u0026 Discounts",
-        "id": "Persentase \u0026 Diskon"
+        "en": "Percentage & Discounts",
+        "id": "Persentase & Diskon"
       }
     },
     {
@@ -2873,8 +2873,8 @@
       "nationalAvgPct": 70,
       "templateCode": "g6_speed_find_distance",
       "translations": {
-        "en": "Find Distance from Speed \u0026 Time",
-        "id": "Mencari Jarak dari Kecepatan \u0026 Waktu"
+        "en": "Find Distance from Speed & Time",
+        "id": "Mencari Jarak dari Kecepatan & Waktu"
       }
     },
     {
@@ -2891,8 +2891,8 @@
       "nationalAvgPct": 62,
       "templateCode": "g6_speed_distance_time",
       "translations": {
-        "en": "Speed, Distance \u0026 Time",
-        "id": "Kecepatan, Jarak \u0026 Waktu"
+        "en": "Speed, Distance & Time",
+        "id": "Kecepatan, Jarak & Waktu"
       }
     },
     {
@@ -2945,8 +2945,8 @@
       "nationalAvgPct": 76,
       "templateCode": "g6_circle_diameter_radius",
       "translations": {
-        "en": "Radius \u0026 Diameter of a Circle",
-        "id": "Jari-jari \u0026 Diameter Lingkaran"
+        "en": "Radius & Diameter of a Circle",
+        "id": "Jari-jari & Diameter Lingkaran"
       }
     },
     {
@@ -3127,7 +3127,7 @@
       "nationalAvgPct": 55,
       "templateCode": "g6_supposition_hots",
       "translations": {
-        "en": "Make Supposition (Chickens \u0026 Rabbits)",
+        "en": "Make Supposition (Chickens & Rabbits)",
         "id": "Membuat Pengandaian"
       }
     },
@@ -3167,6 +3167,96 @@
         "en": "Constant Age Difference",
         "id": "Selisih Umur Tetap"
       }
+    },
+    {
+      "code": "geo-composite-circles",
+      "grade": 6,
+      "topicCode": "g6-circles",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CHALLENGING_MATHS",
+        "HOTS_WHEEL"
+      ],
+      "category": "CHALLENGING",
+      "heuristicCode": "SIMPLIFY_PROBLEM",
+      "ageBand": "10-13",
+      "difficulty": 5,
+      "nationalAvgPct": 55,
+      "templateCode": "g6_composite_circle",
+      "translations": {
+        "en": "Composite Circle Figures",
+        "id": "Bangun Gabungan Lingkaran"
+      }
+    },
+    {
+      "code": "geo-coord-grid",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_coord_grid",
+      "translations": {
+        "en": "Coordinates & Grid Routes",
+        "id": "Koordinat & Rute pada Bidang"
+      }
+    },
+    {
+      "code": "geo-quad-angles",
+      "grade": 6,
+      "topicCode": "g6-geometry-volume",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_quad_angles",
+      "translations": {
+        "en": "Angles in Quadrilaterals",
+        "id": "Sudut pada Segi Empat"
+      }
+    },
+    {
+      "code": "data-average-g6",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "CHALLENGING_MATHS"
+      ],
+      "category": "WORD_PROBLEM",
+      "difficulty": 4,
+      "nationalAvgPct": 62,
+      "templateCode": "g6_average_word_problem",
+      "translations": {
+        "en": "Average & Missing Data",
+        "id": "Rata-rata & Data Hilang"
+      }
+    },
+    {
+      "code": "data-probability-g6",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "nationalAvgPct": 70,
+      "templateCode": "g6_probability_g6",
+      "translations": {
+        "en": "Probability of Events",
+        "id": "Peluang Suatu Kejadian"
+      }
     }
   ],
   "topics": [
@@ -3184,8 +3274,8 @@
       "grade": 1,
       "order": 2,
       "translations": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Numbers to 20 & 100",
+        "id": "Bilangan sampai 20 & 100"
       }
     },
     {
@@ -3193,8 +3283,8 @@
       "grade": 1,
       "order": 3,
       "translations": {
-        "en": "Addition \u0026 Subtraction",
-        "id": "Penjumlahan \u0026 Pengurangan"
+        "en": "Addition & Subtraction",
+        "id": "Penjumlahan & Pengurangan"
       }
     },
     {
@@ -3202,8 +3292,8 @@
       "grade": 1,
       "order": 4,
       "translations": {
-        "en": "Shapes \u0026 Patterns",
-        "id": "Bangun Datar \u0026 Pola"
+        "en": "Shapes & Patterns",
+        "id": "Bangun Datar & Pola"
       }
     },
     {
@@ -3211,8 +3301,8 @@
       "grade": 1,
       "order": 5,
       "translations": {
-        "en": "Length, Time \u0026 Money",
-        "id": "Panjang, Waktu \u0026 Uang"
+        "en": "Length, Time & Money",
+        "id": "Panjang, Waktu & Uang"
       }
     },
     {
@@ -3220,8 +3310,8 @@
       "grade": 1,
       "order": 6,
       "translations": {
-        "en": "Equal Groups \u0026 Picture Graphs",
-        "id": "Kelompok Sama \u0026 Grafik Gambar"
+        "en": "Equal Groups & Picture Graphs",
+        "id": "Kelompok Sama & Grafik Gambar"
       }
     },
     {
@@ -3238,8 +3328,8 @@
       "grade": 2,
       "order": 2,
       "translations": {
-        "en": "Addition \u0026 Subtraction within 1,000",
-        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+        "en": "Addition & Subtraction within 1,000",
+        "id": "Penjumlahan & Pengurangan sampai 1.000"
       }
     },
     {
@@ -3247,8 +3337,8 @@
       "grade": 2,
       "order": 3,
       "translations": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "Multiplication & Division",
+        "id": "Perkalian & Pembagian"
       }
     },
     {
@@ -3265,8 +3355,8 @@
       "grade": 2,
       "order": 5,
       "translations": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "Measurement, Time & Money",
+        "id": "Pengukuran, Waktu & Uang"
       }
     },
     {
@@ -3274,8 +3364,8 @@
       "grade": 2,
       "order": 6,
       "translations": {
-        "en": "2D/3D Shapes \u0026 Picture Graphs",
-        "id": "Bangun Ruang \u0026 Grafik Gambar"
+        "en": "2D/3D Shapes & Picture Graphs",
+        "id": "Bangun Ruang & Grafik Gambar"
       }
     },
     {
@@ -3292,8 +3382,8 @@
       "grade": 3,
       "order": 2,
       "translations": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "Multiplication & Division",
+        "id": "Perkalian & Pembagian"
       }
     },
     {
@@ -3310,8 +3400,8 @@
       "grade": 3,
       "order": 4,
       "translations": {
-        "en": "Length, Mass, Volume \u0026 Time",
-        "id": "Panjang, Massa, Volume \u0026 Waktu"
+        "en": "Length, Mass, Volume & Time",
+        "id": "Panjang, Massa, Volume & Waktu"
       }
     },
     {
@@ -3319,8 +3409,8 @@
       "grade": 3,
       "order": 5,
       "translations": {
-        "en": "Area \u0026 Perimeter",
-        "id": "Luas \u0026 Keliling"
+        "en": "Area & Perimeter",
+        "id": "Luas & Keliling"
       }
     },
     {
@@ -3328,8 +3418,8 @@
       "grade": 3,
       "order": 6,
       "translations": {
-        "en": "Angles, Lines \u0026 Bar Graphs",
-        "id": "Sudut, Garis \u0026 Diagram Batang"
+        "en": "Angles, Lines & Bar Graphs",
+        "id": "Sudut, Garis & Diagram Batang"
       }
     },
     {
@@ -3337,8 +3427,8 @@
       "grade": 4,
       "order": 1,
       "translations": {
-        "en": "Numbers, Factors \u0026 Multiples",
-        "id": "Bilangan, KPK \u0026 FPB"
+        "en": "Numbers, Factors & Multiples",
+        "id": "Bilangan, KPK & FPB"
       }
     },
     {
@@ -3355,8 +3445,8 @@
       "grade": 4,
       "order": 3,
       "translations": {
-        "en": "Mixed Numbers \u0026 Fractions",
-        "id": "Pecahan \u0026 Bilangan Campuran"
+        "en": "Mixed Numbers & Fractions",
+        "id": "Pecahan & Bilangan Campuran"
       }
     },
     {
@@ -3373,8 +3463,8 @@
       "grade": 4,
       "order": 5,
       "translations": {
-        "en": "Angles, Area, Symmetry \u0026 24h Time",
-        "id": "Sudut, Luas, Simetri \u0026 Waktu 24 Jam"
+        "en": "Angles, Area, Symmetry & 24h Time",
+        "id": "Sudut, Luas, Simetri & Waktu 24 Jam"
       }
     },
     {
@@ -3382,8 +3472,8 @@
       "grade": 4,
       "order": 6,
       "translations": {
-        "en": "Tables, Graphs \u0026 HOTS",
-        "id": "Tabel, Grafik \u0026 HOTS"
+        "en": "Tables, Graphs & HOTS",
+        "id": "Tabel, Grafik & HOTS"
       }
     },
     {
@@ -3391,8 +3481,8 @@
       "grade": 5,
       "order": 1,
       "translations": {
-        "en": "Millions \u0026 Order of Operations",
-        "id": "Jutaan \u0026 Urutan Operasi"
+        "en": "Millions & Order of Operations",
+        "id": "Jutaan & Urutan Operasi"
       }
     },
     {
@@ -3400,8 +3490,8 @@
       "grade": 5,
       "order": 2,
       "translations": {
-        "en": "Fractions \u0026 Decimals",
-        "id": "Pecahan \u0026 Desimal"
+        "en": "Fractions & Decimals",
+        "id": "Pecahan & Desimal"
       }
     },
     {
@@ -3418,8 +3508,8 @@
       "grade": 5,
       "order": 4,
       "translations": {
-        "en": "Ratio \u0026 Rate",
-        "id": "Rasio \u0026 Laju"
+        "en": "Ratio & Rate",
+        "id": "Rasio & Laju"
       }
     },
     {
@@ -3427,8 +3517,8 @@
       "grade": 5,
       "order": 5,
       "translations": {
-        "en": "Triangles, Angles \u0026 Volume",
-        "id": "Segitiga, Sudut \u0026 Volume"
+        "en": "Triangles, Angles & Volume",
+        "id": "Segitiga, Sudut & Volume"
       }
     },
     {
@@ -3436,8 +3526,8 @@
       "grade": 5,
       "order": 6,
       "translations": {
-        "en": "Average \u0026 HOTS",
-        "id": "Rata-rata \u0026 HOTS"
+        "en": "Average & HOTS",
+        "id": "Rata-rata & HOTS"
       }
     },
     {
@@ -3454,8 +3544,8 @@
       "grade": 6,
       "order": 2,
       "translations": {
-        "en": "Fractions, Ratio \u0026 Percentage",
-        "id": "Pecahan, Rasio \u0026 Persentase"
+        "en": "Fractions, Ratio & Percentage",
+        "id": "Pecahan, Rasio & Persentase"
       }
     },
     {
@@ -3463,8 +3553,8 @@
       "grade": 6,
       "order": 3,
       "translations": {
-        "en": "Speed, Distance \u0026 Time",
-        "id": "Kecepatan, Jarak \u0026 Waktu"
+        "en": "Speed, Distance & Time",
+        "id": "Kecepatan, Jarak & Waktu"
       }
     },
     {
@@ -3481,8 +3571,8 @@
       "grade": 6,
       "order": 5,
       "translations": {
-        "en": "Angles, Nets \u0026 Water Volume",
-        "id": "Sudut, Jaring-Jaring \u0026 Volume Air"
+        "en": "Angles, Nets, Coordinates & Volume",
+        "id": "Sudut, Jaring-Jaring, Koordinat & Volume"
       }
     },
     {
@@ -3490,8 +3580,8 @@
       "grade": 6,
       "order": 6,
       "translations": {
-        "en": "Pie Charts \u0026 HOTS",
-        "id": "Diagram Lingkaran \u0026 HOTS"
+        "en": "Pie Charts, Average, Probability & HOTS",
+        "id": "Diagram Lingkaran, Rata-rata, Peluang & HOTS"
       }
     }
   ],

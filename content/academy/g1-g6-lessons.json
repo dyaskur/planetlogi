@@ -447,7 +447,7 @@
       "code": "g6-algebra-speed",
       "grade": 6,
       "ageBand": "11-13",
-      "totalScrolls": 1,
+      "totalScrolls": 4,
       "translations": {
         "en": "Algebra & Speed",
         "id": "Aljabar & Kecepatan"
@@ -477,6 +477,81 @@
               "id": "Saya bisa menyelesaikan persamaan linear sederhana untuk x."
             }
           ]
+        },
+        {
+          "code": "g6-as-l2",
+          "ageBand": "11-13",
+          "templateCode": "g6_algebra_evaluate",
+          "skillCode": "alg-evaluate-expr",
+          "translations": {
+            "en": "Evaluating Algebraic Expressions",
+            "id": "Menghitung Nilai Ekspresi Aljabar"
+          },
+          "storyVideo": {
+            "en": "Powering Up the Zenith Console",
+            "id": "Menyalakan Konsol Energi Zenit"
+          },
+          "conceptVideo": {
+            "en": "Substituting Values into Expressions",
+            "id": "Mengganti Variabel dengan Nilai Bilangan"
+          },
+          "selfCheck": [
+            {
+              "key": "alg_eval",
+              "en": "I can substitute a given number into an algebraic expression accurately.",
+              "id": "Saya bisa mengganti variabel dengan angka dan menghitung nilainya dengan tepat."
+            }
+          ]
+        },
+        {
+          "code": "g6-as-l3",
+          "ageBand": "11-13",
+          "templateCode": "g6_algebra_simplify_mcq",
+          "skillCode": "alg-simplify-expr",
+          "translations": {
+            "en": "Simplifying Algebraic Expressions",
+            "id": "Menyederhanakan Ekspresi Aljabar"
+          },
+          "storyVideo": {
+            "en": "Sorting Cargo Crates by Label",
+            "id": "Mengelompokkan Peti Kargo Berdasarkan Label"
+          },
+          "conceptVideo": {
+            "en": "Combining Like Terms Safely",
+            "id": "Menggabungkan Suku Sejenis dengan Benar"
+          },
+          "selfCheck": [
+            {
+              "key": "alg_simp",
+              "en": "I can combine like terms without mixing variables and constants.",
+              "id": "Saya bisa menggabungkan suku sejenis tanpa mencampur variabel dan konstanta."
+            }
+          ]
+        },
+        {
+          "code": "g6-as-l4",
+          "ageBand": "11-13",
+          "templateCode": "g6_algebra_word_problem",
+          "skillCode": "alg-word-problem",
+          "translations": {
+            "en": "Solving Algebra Word Problems",
+            "id": "Menyelesaikan Soal Cerita Aljabar"
+          },
+          "storyVideo": {
+            "en": "Zenith Relay Team Totals",
+            "id": "Total Skor Tim Estafet Zenit"
+          },
+          "conceptVideo": {
+            "en": "Translating Stories into Equations",
+            "id": "Mengubah Cerita Menjadi Persamaan Aljabar"
+          },
+          "selfCheck": [
+            {
+              "key": "alg_wp",
+              "en": "I can write and solve an algebraic equation from a word problem.",
+              "id": "Saya bisa membuat dan menyelesaikan persamaan dari soal cerita."
+            }
+          ]
         }
       ]
     },
@@ -484,7 +559,7 @@
       "code": "g6-circles-hots",
       "grade": 6,
       "ageBand": "11-13",
-      "totalScrolls": 1,
+      "totalScrolls": 6,
       "translations": {
         "en": "Circles & Supposition HOTS",
         "id": "Lingkaran & HOTS Pengandaian"
@@ -512,6 +587,131 @@
               "key": "circle_c",
               "en": "I can compute circumference from radius or diameter.",
               "id": "Saya bisa menghitung keliling dari jari-jari atau diameter."
+            }
+          ]
+        },
+        {
+          "code": "g6-ch-l2",
+          "ageBand": "11-13",
+          "templateCode": "g6_circle_diameter_radius",
+          "skillCode": "geo-circle-radius-diameter",
+          "translations": {
+            "en": "Radius & Diameter of a Circle",
+            "id": "Jari-Jari & Diameter Lingkaran"
+          },
+          "storyVideo": {
+            "en": "Inspecting Observatory Domes",
+            "id": "Mengukur Kubah Observatorium"
+          },
+          "conceptVideo": {
+            "en": "Linking Diameter d = 2 × r",
+            "id": "Hubungan Diameter d = 2 × r"
+          },
+          "selfCheck": [
+            {
+              "key": "circ_rd",
+              "en": "I can convert smoothly between radius and diameter.",
+              "id": "Saya bisa mengubah jari-jari ke diameter dan sebaliknya dengan tepat."
+            }
+          ]
+        },
+        {
+          "code": "g6-ch-l3",
+          "ageBand": "11-13",
+          "templateCode": "g6_circle_area",
+          "skillCode": "geo-circle-area",
+          "translations": {
+            "en": "Finding the Area of a Circle",
+            "id": "Menghitung Luas Lingkaran"
+          },
+          "storyVideo": {
+            "en": "Tiling the Landing Pad",
+            "id": "Memasang Ubin di Landasan Melingkar"
+          },
+          "conceptVideo": {
+            "en": "Using Area = π × r × r",
+            "id": "Menggunakan Rumus Luas = π × r × r"
+          },
+          "selfCheck": [
+            {
+              "key": "circ_area",
+              "en": "I can find a circle's area using radius (halving diameter first when needed).",
+              "id": "Saya bisa menghitung luas lingkaran memakai jari-jari."
+            }
+          ]
+        },
+        {
+          "code": "g6-ch-l4",
+          "ageBand": "11-13",
+          "templateCode": "g6_semicircle_perimeter",
+          "skillCode": "geo-semicircle-perimeter",
+          "translations": {
+            "en": "Perimeter of a Semicircle",
+            "id": "Keliling Setengah Lingkaran"
+          },
+          "storyVideo": {
+            "en": "Fencing the Half-Moon Courtyard",
+            "id": "Memagari Halaman Setengah Lingkaran"
+          },
+          "conceptVideo": {
+            "en": "Curved Arc Plus the Straight Diameter",
+            "id": "Busur Lengkung Ditambah Diameter Lurus"
+          },
+          "selfCheck": [
+            {
+              "key": "semi_perim",
+              "en": "I remember to add the straight diameter to the curved semicircle arc.",
+              "id": "Saya ingat menambahkan diameter lurus pada panjang busur setengah lingkaran."
+            }
+          ]
+        },
+        {
+          "code": "g6-ch-l5",
+          "ageBand": "11-13",
+          "templateCode": "g6_quarter_circle_area",
+          "skillCode": "geo-quarter-circle-area",
+          "translations": {
+            "en": "Area of a Quarter Circle",
+            "id": "Luas Seperempat Lingkaran"
+          },
+          "storyVideo": {
+            "en": "Corner Gardens on Zenith",
+            "id": "Taman Sudut di Planet Zenit"
+          },
+          "conceptVideo": {
+            "en": "Taking One-Quarter of π × r²",
+            "id": "Menghitung Seperempat dari π × r²"
+          },
+          "selfCheck": [
+            {
+              "key": "quad_area",
+              "en": "I can compute the area of a quarter circle with π = 22/7 or 3.14.",
+              "id": "Saya bisa menghitung luas seperempat lingkaran dengan π = 22/7 atau 3,14."
+            }
+          ]
+        },
+        {
+          "code": "g6-ch-l6",
+          "ageBand": "11-13",
+          "templateCode": "g6_composite_circle",
+          "skillCode": "geo-composite-circles",
+          "translations": {
+            "en": "Composite Circle Figures",
+            "id": "Bangun Gabungan Lingkaran"
+          },
+          "storyVideo": {
+            "en": "Designing Shaded Skylight Panels",
+            "id": "Merancang Panel Kaca Berarsir"
+          },
+          "conceptVideo": {
+            "en": "Cut & Paste and Overlapping Shaded Regions",
+            "id": "Metode Potong-Tempel & Tumpang Tindih"
+          },
+          "selfCheck": [
+            {
+              "key": "comp_circ",
+              "en": "I can find shaded area and perimeter by splitting or overlapping squares and quadrants.",
+              "id": "Saya bisa mencari luas dan keliling arsiran dengan membagi atau tumpang tindih bangun."
             }
           ]
         }
@@ -1139,7 +1339,7 @@
       "code": "g6-frac-pct-ratio",
       "grade": 6,
       "ageBand": "11-13",
-      "totalScrolls": 1,
+      "totalScrolls": 6,
       "translations": {
         "en": "Fractions Division & % Change",
         "id": "Pembagian Pecahan & Persen Perubahan"
@@ -1169,6 +1369,131 @@
               "id": "Saya bisa membagi pecahan dengan pecahan dengan tepat."
             }
           ]
+        },
+        {
+          "code": "g6-fpr-l2",
+          "ageBand": "11-13",
+          "templateCode": "g6_div_whole_by_frac",
+          "skillCode": "frac-div-whole",
+          "translations": {
+            "en": "Dividing Whole Numbers by Fractions",
+            "id": "Membagi Bilangan Bulat dengan Pecahan"
+          },
+          "storyVideo": {
+            "en": "Slicing Ration Bars for Launch Crew",
+            "id": "Memotong Bekal untuk Kru Peluncuran"
+          },
+          "conceptVideo": {
+            "en": "How Many Fractional Parts Fit in a Whole?",
+            "id": "Berapa Banyak Bagian Pecahan dalam Bilangan Bulat?"
+          },
+          "selfCheck": [
+            {
+              "key": "frac_whole_div",
+              "en": "I can divide a whole number by a fraction using multiplication.",
+              "id": "Saya bisa membagi bilangan bulat dengan pecahan memakai perkalian kebalikan."
+            }
+          ]
+        },
+        {
+          "code": "g6-fpr-l3",
+          "ageBand": "11-13",
+          "templateCode": "g6_percent_increase",
+          "skillCode": "pct-increase-g6",
+          "translations": {
+            "en": "Calculating Percentage Increase",
+            "id": "Menghitung Kenaikan Persentase"
+          },
+          "storyVideo": {
+            "en": "Growing the Zenith Solar Farm",
+            "id": "Memperluas Ladang Surya Zenit"
+          },
+          "conceptVideo": {
+            "en": "Finding the Increase and Adding It to the Base",
+            "id": "Menghitung Nilai Kenaikan lalu Menambahkannya ke Nilai Awal"
+          },
+          "selfCheck": [
+            {
+              "key": "pct_inc",
+              "en": "I can calculate the new value after a percentage increase.",
+              "id": "Saya bisa menghitung nilai baru setelah mengalami kenaikan persen."
+            }
+          ]
+        },
+        {
+          "code": "g6-fpr-l4",
+          "ageBand": "11-13",
+          "templateCode": "g6_percent_change",
+          "skillCode": "pct-change-rate",
+          "translations": {
+            "en": "Finding Percentage Change",
+            "id": "Menentukan Persentase Perubahan"
+          },
+          "storyVideo": {
+            "en": "Tracking Shuttle Efficiency",
+            "id": "Memantau Efisiensi Pesawat Ulang-Alik"
+          },
+          "conceptVideo": {
+            "en": "Change Divided by Original Times 100%",
+            "id": "Selisih Dibagi Nilai Awal Dikali 100%"
+          },
+          "selfCheck": [
+            {
+              "key": "pct_chg",
+              "en": "I can find percentage increase or decrease using the original value as the base.",
+              "id": "Saya bisa mencari persen naik atau turun dengan nilai awal sebagai basis."
+            }
+          ]
+        },
+        {
+          "code": "g6-fpr-l5",
+          "ageBand": "11-13",
+          "templateCode": "g6_percent_discount_orig",
+          "skillCode": "pct-original-price",
+          "translations": {
+            "en": "Finding the Original Price",
+            "id": "Mencari Harga Awal Sebelum Diskon"
+          },
+          "storyVideo": {
+            "en": "Decoding Market Tags on Zenith",
+            "id": "Membaca Label Diskon di Pasar Zenit"
+          },
+          "conceptVideo": {
+            "en": "Working Back from the Discounted Percentage",
+            "id": "Menghitung Balik dari Persentase Setelah Diskon"
+          },
+          "selfCheck": [
+            {
+              "key": "pct_orig",
+              "en": "I can recover 100% original price from a discounted price.",
+              "id": "Saya bisa menemukan harga awal 100% dari harga setelah diskon."
+            }
+          ]
+        },
+        {
+          "code": "g6-fpr-l6",
+          "ageBand": "11-13",
+          "templateCode": "g6_ratio_before_after",
+          "skillCode": "ratio-before-after",
+          "translations": {
+            "en": "Before-and-After Ratio Problems",
+            "id": "Masalah Rasio Sebelum dan Sesudah"
+          },
+          "storyVideo": {
+            "en": "Rebalancing Supply Pods",
+            "id": "Menyeimbangkan Ulang Kapsul Logistik"
+          },
+          "conceptVideo": {
+            "en": "Tracking What Stays Unchanged in Ratios",
+            "id": "Menemukan Bagian Tetap pada Rasio Sebelum & Sesudah"
+          },
+          "selfCheck": [
+            {
+              "key": "ratio_ba",
+              "en": "I can align before and after ratios using an unchanged quantity, total, or difference.",
+              "id": "Saya bisa menyamakan rasio sebelum dan sesudah lewat jumlah tetap, total, atau selisih."
+            }
+          ]
         }
       ]
     },
@@ -1176,7 +1501,7 @@
       "code": "g6-speed-motion",
       "grade": 6,
       "ageBand": "11-13",
-      "totalScrolls": 2,
+      "totalScrolls": 4,
       "translations": {
         "en": "Speed, Distance & Time",
         "id": "Kecepatan, Jarak & Waktu"
@@ -1231,6 +1556,56 @@
               "id": "Saya bisa menghitung waktu berpapasan dua benda."
             }
           ]
+        },
+        {
+          "code": "g6-sm-l3",
+          "ageBand": "11-13",
+          "templateCode": "g6_speed_distance_time",
+          "skillCode": "rate-speed-dst",
+          "translations": {
+            "en": "Finding Speed, Distance & Time",
+            "id": "Menghitung Kecepatan, Jarak & Waktu"
+          },
+          "storyVideo": {
+            "en": "Zenith Express Timetable",
+            "id": "Jadwal Kereta Ekspres Zenit"
+          },
+          "conceptVideo": {
+            "en": "Switching Between Speed, Distance, and Time",
+            "id": "Memilih Rumus Kecepatan, Jarak, atau Waktu"
+          },
+          "selfCheck": [
+            {
+              "key": "dst_all",
+              "en": "I can find speed, distance, or travel time with matching units.",
+              "id": "Saya bisa menghitung kecepatan, jarak, atau waktu dengan satuan yang sesuai."
+            }
+          ]
+        },
+        {
+          "code": "g6-sm-l4",
+          "ageBand": "11-13",
+          "templateCode": "g6_speed_average_trip",
+          "skillCode": "rate-avg-speed",
+          "translations": {
+            "en": "Average Speed of a Journey",
+            "id": "Kecepatan Rata-rata Perjalanan"
+          },
+          "storyVideo": {
+            "en": "Out-and-Back Scout Run",
+            "id": "Perjalanan Pergi-Pulang Tim Pengintai"
+          },
+          "conceptVideo": {
+            "en": "Total Distance Divided by Total Time",
+            "id": "Total Jarak Dibagi Total Waktu"
+          },
+          "selfCheck": [
+            {
+              "key": "avg_spd",
+              "en": "I know average speed equals total distance divided by total time (not the mean of speeds).",
+              "id": "Saya tahu kecepatan rata-rata adalah total jarak dibagi total waktu."
+            }
+          ]
         }
       ]
     },
@@ -1238,7 +1613,7 @@
       "code": "g6-data-pie",
       "grade": 6,
       "ageBand": "11-13",
-      "totalScrolls": 1,
+      "totalScrolls": 8,
       "translations": {
         "en": "Pie Charts & Composite Angles",
         "id": "Diagram Lingkaran & Sudut Gabungan"
@@ -1266,6 +1641,318 @@
               "key": "pie_read",
               "en": "I can find exact counts from pie chart percentages.",
               "id": "Saya bisa mencari jumlah data dari persen diagram lingkaran."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l2",
+          "ageBand": "11-13",
+          "templateCode": "g6_average_word_problem",
+          "skillCode": "data-average-g6",
+          "translations": {
+            "en": "Average & Missing Data Problems",
+            "id": "Rata-rata & Mencari Data Hilang"
+          },
+          "storyVideo": {
+            "en": "Balancing Daily Energy Logs",
+            "id": "Menyeimbangkan Catatan Energi Harian"
+          },
+          "conceptVideo": {
+            "en": "Using Total = Average × Count",
+            "id": "Memakai Total = Rata-rata × Banyak Data"
+          },
+          "selfCheck": [
+            {
+              "key": "avg_miss",
+              "en": "I can find a missing value or combined average using total sums.",
+              "id": "Saya bisa mencari nilai yang hilang maupun rata-rata gabungan lewat total."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l3",
+          "ageBand": "11-13",
+          "templateCode": "g6_probability_g6",
+          "skillCode": "data-probability-g6",
+          "translations": {
+            "en": "Probability of Simple Events",
+            "id": "Peluang Kejadian Sederhana"
+          },
+          "storyVideo": {
+            "en": "Spinning the Fair Mission Wheel",
+            "id": "Memutar Roda Misi yang Seimbang"
+          },
+          "conceptVideo": {
+            "en": "Favourable Outcomes Over Total Outcomes",
+            "id": "Banyak Hasil yang Diminta Dibagi Total Hasil"
+          },
+          "selfCheck": [
+            {
+              "key": "prob_g6",
+              "en": "I can describe event likelihood and express probability as a simplified fraction.",
+              "id": "Saya bisa menilai tingkat peluang dan menuliskannya sebagai pecahan sederhana."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l4",
+          "ageBand": "11-13",
+          "templateCode": "g6_hots_draw_models",
+          "skillCode": "hots-draw-models-g6",
+          "translations": {
+            "en": "Remaining Fraction Bar Models",
+            "id": "Model Batang Pecahan Sisa"
+          },
+          "storyVideo": {
+            "en": "Branching Budget Plans",
+            "id": "Memecah Rencana Anggaran Bertahap"
+          },
+          "conceptVideo": {
+            "en": "Drawing a Remainder Bar Step by Step",
+            "id": "Menggambar Batang Sisa Secara Bertahap"
+          },
+          "selfCheck": [
+            {
+              "key": "hots_dm",
+              "en": "I can solve fraction-of-remainder problems with a branching bar model.",
+              "id": "Saya bisa menyelesaikan soal pecahan dari sisa memakai model batang."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l5",
+          "ageBand": "11-13",
+          "templateCode": "g6_hots_look_patterns",
+          "skillCode": "hots-look-patterns-g6",
+          "translations": {
+            "en": "Growing Patterns & Nth Term",
+            "id": "Pola Bertumbuh & Suku ke-n"
+          },
+          "storyVideo": {
+            "en": "Decoding Zenith Tile Sequences",
+            "id": "Membaca Urutan Ubin Zenit"
+          },
+          "conceptVideo": {
+            "en": "Spotting the Constant Jump to Build a Rule",
+            "id": "Menemukan Selisih Tetap untuk Membuat Rumus"
+          },
+          "selfCheck": [
+            {
+              "key": "hots_pat",
+              "en": "I can find a general rule to jump straight to any term in a growing pattern.",
+              "id": "Saya bisa membuat aturan umum untuk mencari suku ke-n pada pola."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l6",
+          "ageBand": "11-13",
+          "templateCode": "g6_supposition_hots",
+          "skillCode": "hots-make-supposition",
+          "translations": {
+            "en": "Make Supposition (Assumption Method)",
+            "id": "Strategi Pengandaian (Asumsi)"
+          },
+          "storyVideo": {
+            "en": "Counting Drones and Rovers in the Bay",
+            "id": "Menghitung Drone dan Kendaraan di Hanggar"
+          },
+          "conceptVideo": {
+            "en": "Assume All One Type, Then Swap by the Gap",
+            "id": "Andaikan Semua Satu Jenis, lalu Tukar dari Selisihnya"
+          },
+          "selfCheck": [
+            {
+              "key": "hots_sup",
+              "en": "I can solve two-type total puzzles using the assumption method.",
+              "id": "Saya bisa menyelesaikan soal dua jenis benda dengan metode pengandaian."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l7",
+          "ageBand": "11-13",
+          "templateCode": "g6_hots_work_backwards",
+          "skillCode": "hots-work-backwards-g6",
+          "translations": {
+            "en": "Working Backwards with Inverses",
+            "id": "Bekerja Mundur dengan Operasi Kebalikan"
+          },
+          "storyVideo": {
+            "en": "Tracing Fuel Reserves to Liftoff",
+            "id": "Melacak Bahan Bakar dari Akhir ke Awal"
+          },
+          "conceptVideo": {
+            "en": "Reversing Every Step from End to Start",
+            "id": "Membalik Setiap Langkah dari Akhir ke Awal"
+          },
+          "selfCheck": [
+            {
+              "key": "hots_wb",
+              "en": "I can reverse chained operations to find an unknown starting amount.",
+              "id": "Saya bisa membalik langkah operasi berantai untuk mencari nilai awal."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l8",
+          "ageBand": "11-13",
+          "templateCode": "g6_ratio_age_diff",
+          "skillCode": "wp-constant-age-diff",
+          "translations": {
+            "en": "Constant Age Difference Problems",
+            "id": "Masalah Selisih Umur Tetap"
+          },
+          "storyVideo": {
+            "en": "Twin Mission Logs Across Years",
+            "id": "Catatan Umur Astronot dari Tahun ke Tahun"
+          },
+          "conceptVideo": {
+            "en": "Why Age Difference Never Changes",
+            "id": "Mengapa Selisih Umur Tidak Pernah Berubah"
+          },
+          "selfCheck": [
+            {
+              "key": "age_diff",
+              "en": "I can use a constant age difference to match ratios across time.",
+              "id": "Saya bisa memakai selisih umur tetap untuk menyamakan rasio di waktu berbeda."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "g6-geo-vol-coord",
+      "grade": 6,
+      "ageBand": "11-13",
+      "totalScrolls": 5,
+      "translations": {
+        "en": "Angles, 3D Nets, Coordinates & Volume",
+        "id": "Sudut, Jaring-Jaring 3D, Koordinat & Volume"
+      },
+      "lessons": [
+        {
+          "code": "g6-gvc-l1",
+          "ageBand": "11-13",
+          "templateCode": "g6_composite_angles",
+          "skillCode": "geo-isosceles-angle",
+          "translations": {
+            "en": "Angles in Isosceles Triangles",
+            "id": "Sudut pada Segitiga Sama Kaki"
+          },
+          "storyVideo": {
+            "en": "Aligning Satellite Wing Triangles",
+            "id": "Menyelaraskan Sayap Segitiga Satelit"
+          },
+          "conceptVideo": {
+            "en": "Equal Base Angles & 180° Triangle Sum",
+            "id": "Sudut Alas Sama Besar & Jumlah Sudut 180°"
+          },
+          "selfCheck": [
+            {
+              "key": "iso_ang",
+              "en": "I can find missing vertex or base angles in an isosceles triangle.",
+              "id": "Saya bisa mencari sudut puncak maupun alas pada segitiga sama kaki."
+            }
+          ]
+        },
+        {
+          "code": "g6-gvc-l2",
+          "ageBand": "11-13",
+          "templateCode": "g6_quad_angles",
+          "skillCode": "geo-quad-angles",
+          "translations": {
+            "en": "Angles in Quadrilaterals",
+            "id": "Sudut pada Segi Empat"
+          },
+          "storyVideo": {
+            "en": "Solar Truss Parallelograms & Trapeziums",
+            "id": "Rangka Surya Jajar Genjang & Trapesium"
+          },
+          "conceptVideo": {
+            "en": "Parallel-Side Pairs Add Up to 180°",
+            "id": "Pasangan Sudut antara Sisi Sejajar Berjumlah 180°"
+          },
+          "selfCheck": [
+            {
+              "key": "quad_ang",
+              "en": "I can find unknown angles in parallelograms, rhombuses, and trapeziums.",
+              "id": "Saya bisa mencari sudut pada jajar genjang, belah ketupat, dan trapesium."
+            }
+          ]
+        },
+        {
+          "code": "g6-gvc-l3",
+          "ageBand": "11-13",
+          "templateCode": "g6_3d_nets_mcq",
+          "skillCode": "geo-3d-nets",
+          "translations": {
+            "en": "Nets of Cubes & 3D Solids",
+            "id": "Jaring-Jaring Kubus & Bangun Ruang"
+          },
+          "storyVideo": {
+            "en": "Folding Flat Cargo Sheets into Boxes",
+            "id": "Melipat Lembaran Datar Menjadi Kotak Kargo"
+          },
+          "conceptVideo": {
+            "en": "Visualizing Opposite Faces & Valid Nets",
+            "id": "Membayangkan Sisi Berhadapan & Jaring-Jaring Valid"
+          },
+          "selfCheck": [
+            {
+              "key": "nets_3d",
+              "en": "I can identify valid 3D nets and opposite faces of a folded cube.",
+              "id": "Saya bisa mengenali jaring-jaring valid dan sisi berhadapan pada kubus."
+            }
+          ]
+        },
+        {
+          "code": "g6-gvc-l4",
+          "ageBand": "11-13",
+          "templateCode": "g6_coord_grid",
+          "skillCode": "geo-coord-grid",
+          "translations": {
+            "en": "Coordinates & Grid Routes",
+            "id": "Koordinat & Rute pada Bidang Grid"
+          },
+          "storyVideo": {
+            "en": "Plotting Checkpoints on Zenith Map",
+            "id": "Memetakan Titik Patroli di Peta Zenit"
+          },
+          "conceptVideo": {
+            "en": "Reading (x, y) Pairs & Counting Grid Steps",
+            "id": "Membaca Pasangan (x, y) & Menghitung Langkah Grid"
+          },
+          "selfCheck": [
+            {
+              "key": "coord_xy",
+              "en": "I can read (x, y) coordinates and compute shortest horizontal-vertical routes.",
+              "id": "Saya bisa membaca koordinat (x, y) dan menghitung jarak rute grid."
+            }
+          ]
+        },
+        {
+          "code": "g6-gvc-l5",
+          "ageBand": "11-13",
+          "templateCode": "g6_water_tank_height",
+          "skillCode": "geo-water-level",
+          "translations": {
+            "en": "Volume & Water Height in Tanks",
+            "id": "Volume & Tinggi Air di dalam Tangki"
+          },
+          "storyVideo": {
+            "en": "Filling Hydro Reservoirs",
+            "id": "Mengisi Tangki Air Hidro"
+          },
+          "conceptVideo": {
+            "en": "Height = Volume ÷ (Length × Width)",
+            "id": "Tinggi = Volume ÷ (Panjang × Lebar)"
+          },
+          "selfCheck": [
+            {
+              "key": "tank_h",
+              "en": "I can find water height, cube edge, or volume changes in rectangular tanks.",
+              "id": "Saya bisa mencari tinggi air, rusuk kubus, atau perubahan volume tangki."
             }
           ]
         }

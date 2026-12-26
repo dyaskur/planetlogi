@@ -178,6 +178,29 @@ type Service struct {
 	progress map[string]map[string]*lessonProgress // studentID -> lessonCode -> progress
 }
 
+var (
+	lessonBySkillOnce sync.Once
+	lessonBySkillMap  map[string]string
+)
+
+// LessonCodeForSkill returns the first Space Academy lesson code mapped to a
+// skill, or "" when no lesson exists yet. Safe for concurrent callers.
+func LessonCodeForSkill(skillCode string) string {
+	lessonBySkillOnce.Do(func() {
+		_, lessons := buildCatalog()
+		m := make(map[string]string, len(lessons))
+		for _, l := range lessons {
+			if l.skillCode != "" {
+				if _, exists := m[l.skillCode]; !exists {
+					m[l.skillCode] = l.code
+				}
+			}
+		}
+		lessonBySkillMap = m
+	})
+	return lessonBySkillMap[skillCode]
+}
+
 func NewService(ledger economy.Ledger) *Service {
 	t, l := buildCatalog()
 	return &Service{
@@ -842,6 +865,7 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{code: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Fractions Division & % Change", ID: "Pembagian Pecahan & Persen Perubahan"}},
 		{code: "g6-speed-motion", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"}},
 		{code: "g6-data-pie", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Pie Charts & Composite Angles", ID: "Diagram Lingkaran & Sudut Gabungan"}},
+		{code: "g6-geo-vol-coord", grade: 6, ageBand: "11-13", title: mathengine.LocaleText{EN: "Angles, 3D Nets, Coordinates & Volume", ID: "Sudut, Jaring-Jaring 3D, Koordinat & Volume"}},
 	}
 
 	lessons := []lessonDef{
@@ -1313,6 +1337,357 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 				text mathengine.LocaleText
 			}{
 				{key: "pie_read", text: mathengine.LocaleText{EN: "I can find exact counts from pie chart percentages.", ID: "Saya bisa mencari jumlah data dari persen diagram lingkaran."}},
+			},
+		},
+		{
+			code: "g6-as-l2", topicCode: "g6-algebra-speed", grade: 6, ageBand: "11-13",
+			templateCode: "g6_algebra_evaluate", skillCode: "alg-evaluate-expr",
+			title:        mathengine.LocaleText{EN: "Evaluating Algebraic Expressions", ID: "Menghitung Nilai Ekspresi Aljabar"},
+			storyVideo:   mathengine.LocaleText{EN: "Powering Up the Zenith Console", ID: "Menyalakan Konsol Energi Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Substituting Values into Expressions", ID: "Mengganti Variabel dengan Nilai Bilangan"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "alg_eval", text: mathengine.LocaleText{EN: "I can substitute a given number into an algebraic expression accurately.", ID: "Saya bisa mengganti variabel dengan angka dan menghitung nilainya dengan tepat."}},
+			},
+		},
+		{
+			code: "g6-as-l3", topicCode: "g6-algebra-speed", grade: 6, ageBand: "11-13",
+			templateCode: "g6_algebra_simplify_mcq", skillCode: "alg-simplify-expr",
+			title:        mathengine.LocaleText{EN: "Simplifying Algebraic Expressions", ID: "Menyederhanakan Ekspresi Aljabar"},
+			storyVideo:   mathengine.LocaleText{EN: "Sorting Cargo Crates by Label", ID: "Mengelompokkan Peti Kargo Berdasarkan Label"},
+			conceptVideo: mathengine.LocaleText{EN: "Combining Like Terms Safely", ID: "Menggabungkan Suku Sejenis dengan Benar"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "alg_simp", text: mathengine.LocaleText{EN: "I can combine like terms without mixing variables and constants.", ID: "Saya bisa menggabungkan suku sejenis tanpa mencampur variabel dan konstanta."}},
+			},
+		},
+		{
+			code: "g6-as-l4", topicCode: "g6-algebra-speed", grade: 6, ageBand: "11-13",
+			templateCode: "g6_algebra_word_problem", skillCode: "alg-word-problem",
+			title:        mathengine.LocaleText{EN: "Solving Algebra Word Problems", ID: "Menyelesaikan Soal Cerita Aljabar"},
+			storyVideo:   mathengine.LocaleText{EN: "Zenith Relay Team Totals", ID: "Total Skor Tim Estafet Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Translating Stories into Equations", ID: "Mengubah Cerita Menjadi Persamaan Aljabar"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "alg_wp", text: mathengine.LocaleText{EN: "I can write and solve an algebraic equation from a word problem.", ID: "Saya bisa membuat dan menyelesaikan persamaan dari soal cerita."}},
+			},
+		},
+		{
+			code: "g6-fpr-l2", topicCode: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13",
+			templateCode: "g6_div_whole_by_frac", skillCode: "frac-div-whole",
+			title:        mathengine.LocaleText{EN: "Dividing Whole Numbers by Fractions", ID: "Membagi Bilangan Bulat dengan Pecahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Slicing Ration Bars for Launch Crew", ID: "Memotong Bekal untuk Kru Peluncuran"},
+			conceptVideo: mathengine.LocaleText{EN: "How Many Fractional Parts Fit in a Whole?", ID: "Berapa Banyak Bagian Pecahan dalam Bilangan Bulat?"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "frac_whole_div", text: mathengine.LocaleText{EN: "I can divide a whole number by a fraction using multiplication.", ID: "Saya bisa membagi bilangan bulat dengan pecahan memakai perkalian kebalikan."}},
+			},
+		},
+		{
+			code: "g6-fpr-l3", topicCode: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13",
+			templateCode: "g6_percent_increase", skillCode: "pct-increase-g6",
+			title:        mathengine.LocaleText{EN: "Calculating Percentage Increase", ID: "Menghitung Kenaikan Persentase"},
+			storyVideo:   mathengine.LocaleText{EN: "Growing the Zenith Solar Farm", ID: "Memperluas Ladang Surya Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Finding the Increase and Adding It to the Base", ID: "Menghitung Nilai Kenaikan lalu Menambahkannya ke Nilai Awal"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "pct_inc", text: mathengine.LocaleText{EN: "I can calculate the new value after a percentage increase.", ID: "Saya bisa menghitung nilai baru setelah mengalami kenaikan persen."}},
+			},
+		},
+		{
+			code: "g6-fpr-l4", topicCode: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13",
+			templateCode: "g6_percent_change", skillCode: "pct-change-rate",
+			title:        mathengine.LocaleText{EN: "Finding Percentage Change", ID: "Menentukan Persentase Perubahan"},
+			storyVideo:   mathengine.LocaleText{EN: "Tracking Shuttle Efficiency", ID: "Memantau Efisiensi Pesawat Ulang-Alik"},
+			conceptVideo: mathengine.LocaleText{EN: "Change Divided by Original Times 100%", ID: "Selisih Dibagi Nilai Awal Dikali 100%"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "pct_chg", text: mathengine.LocaleText{EN: "I can find percentage increase or decrease using the original value as the base.", ID: "Saya bisa mencari persen naik atau turun dengan nilai awal sebagai basis."}},
+			},
+		},
+		{
+			code: "g6-fpr-l5", topicCode: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13",
+			templateCode: "g6_percent_discount_orig", skillCode: "pct-original-price",
+			title:        mathengine.LocaleText{EN: "Finding the Original Price", ID: "Mencari Harga Awal Sebelum Diskon"},
+			storyVideo:   mathengine.LocaleText{EN: "Decoding Market Tags on Zenith", ID: "Membaca Label Diskon di Pasar Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Working Back from the Discounted Percentage", ID: "Menghitung Balik dari Persentase Setelah Diskon"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "pct_orig", text: mathengine.LocaleText{EN: "I can recover 100% original price from a discounted price.", ID: "Saya bisa menemukan harga awal 100% dari harga setelah diskon."}},
+			},
+		},
+		{
+			code: "g6-fpr-l6", topicCode: "g6-frac-pct-ratio", grade: 6, ageBand: "11-13",
+			templateCode: "g6_ratio_before_after", skillCode: "ratio-before-after",
+			title:        mathengine.LocaleText{EN: "Before-and-After Ratio Problems", ID: "Masalah Rasio Sebelum dan Sesudah"},
+			storyVideo:   mathengine.LocaleText{EN: "Rebalancing Supply Pods", ID: "Menyeimbangkan Ulang Kapsul Logistik"},
+			conceptVideo: mathengine.LocaleText{EN: "Tracking What Stays Unchanged in Ratios", ID: "Menemukan Bagian Tetap pada Rasio Sebelum & Sesudah"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "ratio_ba", text: mathengine.LocaleText{EN: "I can align before and after ratios using an unchanged quantity, total, or difference.", ID: "Saya bisa menyamakan rasio sebelum dan sesudah lewat jumlah tetap, total, atau selisih."}},
+			},
+		},
+		{
+			code: "g6-sm-l3", topicCode: "g6-speed-motion", grade: 6, ageBand: "11-13",
+			templateCode: "g6_speed_distance_time", skillCode: "rate-speed-dst",
+			title:        mathengine.LocaleText{EN: "Finding Speed, Distance & Time", ID: "Menghitung Kecepatan, Jarak & Waktu"},
+			storyVideo:   mathengine.LocaleText{EN: "Zenith Express Timetable", ID: "Jadwal Kereta Ekspres Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Switching Between Speed, Distance, and Time", ID: "Memilih Rumus Kecepatan, Jarak, atau Waktu"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "dst_all", text: mathengine.LocaleText{EN: "I can find speed, distance, or travel time with matching units.", ID: "Saya bisa menghitung kecepatan, jarak, atau waktu dengan satuan yang sesuai."}},
+			},
+		},
+		{
+			code: "g6-sm-l4", topicCode: "g6-speed-motion", grade: 6, ageBand: "11-13",
+			templateCode: "g6_speed_average_trip", skillCode: "rate-avg-speed",
+			title:        mathengine.LocaleText{EN: "Average Speed of a Journey", ID: "Kecepatan Rata-rata Perjalanan"},
+			storyVideo:   mathengine.LocaleText{EN: "Out-and-Back Scout Run", ID: "Perjalanan Pergi-Pulang Tim Pengintai"},
+			conceptVideo: mathengine.LocaleText{EN: "Total Distance Divided by Total Time", ID: "Total Jarak Dibagi Total Waktu"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "avg_spd", text: mathengine.LocaleText{EN: "I know average speed equals total distance divided by total time (not the mean of speeds).", ID: "Saya tahu kecepatan rata-rata adalah total jarak dibagi total waktu."}},
+			},
+		},
+		{
+			code: "g6-ch-l2", topicCode: "g6-circles-hots", grade: 6, ageBand: "11-13",
+			templateCode: "g6_circle_diameter_radius", skillCode: "geo-circle-radius-diameter",
+			title:        mathengine.LocaleText{EN: "Radius & Diameter of a Circle", ID: "Jari-Jari & Diameter Lingkaran"},
+			storyVideo:   mathengine.LocaleText{EN: "Inspecting Observatory Domes", ID: "Mengukur Kubah Observatorium"},
+			conceptVideo: mathengine.LocaleText{EN: "Linking Diameter d = 2 × r", ID: "Hubungan Diameter d = 2 × r"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "circ_rd", text: mathengine.LocaleText{EN: "I can convert smoothly between radius and diameter.", ID: "Saya bisa mengubah jari-jari ke diameter dan sebaliknya dengan tepat."}},
+			},
+		},
+		{
+			code: "g6-ch-l3", topicCode: "g6-circles-hots", grade: 6, ageBand: "11-13",
+			templateCode: "g6_circle_area", skillCode: "geo-circle-area",
+			title:        mathengine.LocaleText{EN: "Finding the Area of a Circle", ID: "Menghitung Luas Lingkaran"},
+			storyVideo:   mathengine.LocaleText{EN: "Tiling the Landing Pad", ID: "Memasang Ubin di Landasan Melingkar"},
+			conceptVideo: mathengine.LocaleText{EN: "Using Area = π × r × r", ID: "Menggunakan Rumus Luas = π × r × r"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "circ_area", text: mathengine.LocaleText{EN: "I can find a circle's area using radius (halving diameter first when needed).", ID: "Saya bisa menghitung luas lingkaran memakai jari-jari."}},
+			},
+		},
+		{
+			code: "g6-ch-l4", topicCode: "g6-circles-hots", grade: 6, ageBand: "11-13",
+			templateCode: "g6_semicircle_perimeter", skillCode: "geo-semicircle-perimeter",
+			title:        mathengine.LocaleText{EN: "Perimeter of a Semicircle", ID: "Keliling Setengah Lingkaran"},
+			storyVideo:   mathengine.LocaleText{EN: "Fencing the Half-Moon Courtyard", ID: "Memagari Halaman Setengah Lingkaran"},
+			conceptVideo: mathengine.LocaleText{EN: "Curved Arc Plus the Straight Diameter", ID: "Busur Lengkung Ditambah Diameter Lurus"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "semi_perim", text: mathengine.LocaleText{EN: "I remember to add the straight diameter to the curved semicircle arc.", ID: "Saya ingat menambahkan diameter lurus pada panjang busur setengah lingkaran."}},
+			},
+		},
+		{
+			code: "g6-ch-l5", topicCode: "g6-circles-hots", grade: 6, ageBand: "11-13",
+			templateCode: "g6_quarter_circle_area", skillCode: "geo-quarter-circle-area",
+			title:        mathengine.LocaleText{EN: "Area of a Quarter Circle", ID: "Luas Seperempat Lingkaran"},
+			storyVideo:   mathengine.LocaleText{EN: "Corner Gardens on Zenith", ID: "Taman Sudut di Planet Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Taking One-Quarter of π × r²", ID: "Menghitung Seperempat dari π × r²"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "quad_area", text: mathengine.LocaleText{EN: "I can compute the area of a quarter circle with π = 22/7 or 3.14.", ID: "Saya bisa menghitung luas seperempat lingkaran dengan π = 22/7 atau 3,14."}},
+			},
+		},
+		{
+			code: "g6-ch-l6", topicCode: "g6-circles-hots", grade: 6, ageBand: "11-13",
+			templateCode: "g6_composite_circle", skillCode: "geo-composite-circles",
+			title:        mathengine.LocaleText{EN: "Composite Circle Figures", ID: "Bangun Gabungan Lingkaran"},
+			storyVideo:   mathengine.LocaleText{EN: "Designing Shaded Skylight Panels", ID: "Merancang Panel Kaca Berarsir"},
+			conceptVideo: mathengine.LocaleText{EN: "Cut & Paste and Overlapping Shaded Regions", ID: "Metode Potong-Tempel & Tumpang Tindih"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "comp_circ", text: mathengine.LocaleText{EN: "I can find shaded area and perimeter by splitting or overlapping squares and quadrants.", ID: "Saya bisa mencari luas dan keliling arsiran dengan membagi atau tumpang tindih bangun."}},
+			},
+		},
+		{
+			code: "g6-gvc-l1", topicCode: "g6-geo-vol-coord", grade: 6, ageBand: "11-13",
+			templateCode: "g6_composite_angles", skillCode: "geo-isosceles-angle",
+			title:        mathengine.LocaleText{EN: "Angles in Isosceles Triangles", ID: "Sudut pada Segitiga Sama Kaki"},
+			storyVideo:   mathengine.LocaleText{EN: "Aligning Satellite Wing Triangles", ID: "Menyelaraskan Sayap Segitiga Satelit"},
+			conceptVideo: mathengine.LocaleText{EN: "Equal Base Angles & 180° Triangle Sum", ID: "Sudut Alas Sama Besar & Jumlah Sudut 180°"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "iso_ang", text: mathengine.LocaleText{EN: "I can find missing vertex or base angles in an isosceles triangle.", ID: "Saya bisa mencari sudut puncak maupun alas pada segitiga sama kaki."}},
+			},
+		},
+		{
+			code: "g6-gvc-l2", topicCode: "g6-geo-vol-coord", grade: 6, ageBand: "11-13",
+			templateCode: "g6_quad_angles", skillCode: "geo-quad-angles",
+			title:        mathengine.LocaleText{EN: "Angles in Quadrilaterals", ID: "Sudut pada Segi Empat"},
+			storyVideo:   mathengine.LocaleText{EN: "Solar Truss Parallelograms & Trapeziums", ID: "Rangka Surya Jajar Genjang & Trapesium"},
+			conceptVideo: mathengine.LocaleText{EN: "Parallel-Side Pairs Add Up to 180°", ID: "Pasangan Sudut antara Sisi Sejajar Berjumlah 180°"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "quad_ang", text: mathengine.LocaleText{EN: "I can find unknown angles in parallelograms, rhombuses, and trapeziums.", ID: "Saya bisa mencari sudut pada jajar genjang, belah ketupat, dan trapesium."}},
+			},
+		},
+		{
+			code: "g6-gvc-l3", topicCode: "g6-geo-vol-coord", grade: 6, ageBand: "11-13",
+			templateCode: "g6_3d_nets_mcq", skillCode: "geo-3d-nets",
+			title:        mathengine.LocaleText{EN: "Nets of Cubes & 3D Solids", ID: "Jaring-Jaring Kubus & Bangun Ruang"},
+			storyVideo:   mathengine.LocaleText{EN: "Folding Flat Cargo Sheets into Boxes", ID: "Melipat Lembaran Datar Menjadi Kotak Kargo"},
+			conceptVideo: mathengine.LocaleText{EN: "Visualizing Opposite Faces & Valid Nets", ID: "Membayangkan Sisi Berhadapan & Jaring-Jaring Valid"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "nets_3d", text: mathengine.LocaleText{EN: "I can identify valid 3D nets and opposite faces of a folded cube.", ID: "Saya bisa mengenali jaring-jaring valid dan sisi berhadapan pada kubus."}},
+			},
+		},
+		{
+			code: "g6-gvc-l4", topicCode: "g6-geo-vol-coord", grade: 6, ageBand: "11-13",
+			templateCode: "g6_coord_grid", skillCode: "geo-coord-grid",
+			title:        mathengine.LocaleText{EN: "Coordinates & Grid Routes", ID: "Koordinat & Rute pada Bidang Grid"},
+			storyVideo:   mathengine.LocaleText{EN: "Plotting Checkpoints on Zenith Map", ID: "Memetakan Titik Patroli di Peta Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Reading (x, y) Pairs & Counting Grid Steps", ID: "Membaca Pasangan (x, y) & Menghitung Langkah Grid"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "coord_xy", text: mathengine.LocaleText{EN: "I can read (x, y) coordinates and compute shortest horizontal-vertical routes.", ID: "Saya bisa membaca koordinat (x, y) dan menghitung jarak rute grid."}},
+			},
+		},
+		{
+			code: "g6-gvc-l5", topicCode: "g6-geo-vol-coord", grade: 6, ageBand: "11-13",
+			templateCode: "g6_water_tank_height", skillCode: "geo-water-level",
+			title:        mathengine.LocaleText{EN: "Volume & Water Height in Tanks", ID: "Volume & Tinggi Air di dalam Tangki"},
+			storyVideo:   mathengine.LocaleText{EN: "Filling Hydro Reservoirs", ID: "Mengisi Tangki Air Hidro"},
+			conceptVideo: mathengine.LocaleText{EN: "Height = Volume ÷ (Length × Width)", ID: "Tinggi = Volume ÷ (Panjang × Lebar)"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "tank_h", text: mathengine.LocaleText{EN: "I can find water height, cube edge, or volume changes in rectangular tanks.", ID: "Saya bisa mencari tinggi air, rusuk kubus, atau perubahan volume tangki."}},
+			},
+		},
+		{
+			code: "g6-dp-l2", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_average_word_problem", skillCode: "data-average-g6",
+			title:        mathengine.LocaleText{EN: "Average & Missing Data Problems", ID: "Rata-rata & Mencari Data Hilang"},
+			storyVideo:   mathengine.LocaleText{EN: "Balancing Daily Energy Logs", ID: "Menyeimbangkan Catatan Energi Harian"},
+			conceptVideo: mathengine.LocaleText{EN: "Using Total = Average × Count", ID: "Memakai Total = Rata-rata × Banyak Data"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "avg_miss", text: mathengine.LocaleText{EN: "I can find a missing value or combined average using total sums.", ID: "Saya bisa mencari nilai yang hilang maupun rata-rata gabungan lewat total."}},
+			},
+		},
+		{
+			code: "g6-dp-l3", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_probability_g6", skillCode: "data-probability-g6",
+			title:        mathengine.LocaleText{EN: "Probability of Simple Events", ID: "Peluang Kejadian Sederhana"},
+			storyVideo:   mathengine.LocaleText{EN: "Spinning the Fair Mission Wheel", ID: "Memutar Roda Misi yang Seimbang"},
+			conceptVideo: mathengine.LocaleText{EN: "Favourable Outcomes Over Total Outcomes", ID: "Banyak Hasil yang Diminta Dibagi Total Hasil"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "prob_g6", text: mathengine.LocaleText{EN: "I can describe event likelihood and express probability as a simplified fraction.", ID: "Saya bisa menilai tingkat peluang dan menuliskannya sebagai pecahan sederhana."}},
+			},
+		},
+		{
+			code: "g6-dp-l4", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_hots_draw_models", skillCode: "hots-draw-models-g6",
+			title:        mathengine.LocaleText{EN: "Remaining Fraction Bar Models", ID: "Model Batang Pecahan Sisa"},
+			storyVideo:   mathengine.LocaleText{EN: "Branching Budget Plans", ID: "Memecah Rencana Anggaran Bertahap"},
+			conceptVideo: mathengine.LocaleText{EN: "Drawing a Remainder Bar Step by Step", ID: "Menggambar Batang Sisa Secara Bertahap"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "hots_dm", text: mathengine.LocaleText{EN: "I can solve fraction-of-remainder problems with a branching bar model.", ID: "Saya bisa menyelesaikan soal pecahan dari sisa memakai model batang."}},
+			},
+		},
+		{
+			code: "g6-dp-l5", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_hots_look_patterns", skillCode: "hots-look-patterns-g6",
+			title:        mathengine.LocaleText{EN: "Growing Patterns & Nth Term", ID: "Pola Bertumbuh & Suku ke-n"},
+			storyVideo:   mathengine.LocaleText{EN: "Decoding Zenith Tile Sequences", ID: "Membaca Urutan Ubin Zenit"},
+			conceptVideo: mathengine.LocaleText{EN: "Spotting the Constant Jump to Build a Rule", ID: "Menemukan Selisih Tetap untuk Membuat Rumus"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "hots_pat", text: mathengine.LocaleText{EN: "I can find a general rule to jump straight to any term in a growing pattern.", ID: "Saya bisa membuat aturan umum untuk mencari suku ke-n pada pola."}},
+			},
+		},
+		{
+			code: "g6-dp-l6", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_supposition_hots", skillCode: "hots-make-supposition",
+			title:        mathengine.LocaleText{EN: "Make Supposition (Assumption Method)", ID: "Strategi Pengandaian (Asumsi)"},
+			storyVideo:   mathengine.LocaleText{EN: "Counting Drones and Rovers in the Bay", ID: "Menghitung Drone dan Kendaraan di Hanggar"},
+			conceptVideo: mathengine.LocaleText{EN: "Assume All One Type, Then Swap by the Gap", ID: "Andaikan Semua Satu Jenis, lalu Tukar dari Selisihnya"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "hots_sup", text: mathengine.LocaleText{EN: "I can solve two-type total puzzles using the assumption method.", ID: "Saya bisa menyelesaikan soal dua jenis benda dengan metode pengandaian."}},
+			},
+		},
+		{
+			code: "g6-dp-l7", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_hots_work_backwards", skillCode: "hots-work-backwards-g6",
+			title:        mathengine.LocaleText{EN: "Working Backwards with Inverses", ID: "Bekerja Mundur dengan Operasi Kebalikan"},
+			storyVideo:   mathengine.LocaleText{EN: "Tracing Fuel Reserves to Liftoff", ID: "Melacak Bahan Bakar dari Akhir ke Awal"},
+			conceptVideo: mathengine.LocaleText{EN: "Reversing Every Step from End to Start", ID: "Membalik Setiap Langkah dari Akhir ke Awal"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "hots_wb", text: mathengine.LocaleText{EN: "I can reverse chained operations to find an unknown starting amount.", ID: "Saya bisa membalik langkah operasi berantai untuk mencari nilai awal."}},
+			},
+		},
+		{
+			code: "g6-dp-l8", topicCode: "g6-data-pie", grade: 6, ageBand: "11-13",
+			templateCode: "g6_ratio_age_diff", skillCode: "wp-constant-age-diff",
+			title:        mathengine.LocaleText{EN: "Constant Age Difference Problems", ID: "Masalah Selisih Umur Tetap"},
+			storyVideo:   mathengine.LocaleText{EN: "Twin Mission Logs Across Years", ID: "Catatan Umur Astronot dari Tahun ke Tahun"},
+			conceptVideo: mathengine.LocaleText{EN: "Why Age Difference Never Changes", ID: "Mengapa Selisih Umur Tidak Pernah Berubah"},
+			selfCheck: []struct {
+				key  string
+				text mathengine.LocaleText
+			}{
+				{key: "age_diff", text: mathengine.LocaleText{EN: "I can use a constant age difference to match ratios across time.", ID: "Saya bisa memakai selisih umur tetap untuk menyamakan rasio di waktu berbeda."}},
 			},
 		},
 	}

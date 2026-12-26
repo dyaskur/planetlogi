@@ -300,3 +300,41 @@ func TestSeedLegacyCutoverBindsDemoTeacherAfterCoreSeedPG(t *testing.T) {
 		t.Fatalf("unexpected cutover summary: %s", fmt.Sprintf("%v", summary))
 	}
 }
+
+func TestParseMultiNumericRule(t *testing.T) {
+	cases := []struct {
+		raw      string
+		wantKeys []string
+		wantVals map[string]string
+	}{
+		{
+			raw:      "area=168; perimeter=100",
+			wantKeys: []string{"area", "perimeter"},
+			wantVals: map[string]string{"area": "168", "perimeter": "100"},
+		},
+		{
+			raw:      " x = 3 ;  y = 4 ; ",
+			wantKeys: []string{"x", "y"},
+			wantVals: map[string]string{"x": "3", "y": "4"},
+		},
+		{
+			raw:      "edge=5; face=25",
+			wantKeys: []string{"edge", "face"},
+			wantVals: map[string]string{"edge": "5", "face": "25"},
+		},
+	}
+	for _, tc := range cases {
+		parts, answers := parseMultiNumericRule(tc.raw)
+		if len(parts) != len(tc.wantKeys) || len(answers) != len(tc.wantVals) {
+			t.Fatalf("raw=%q: got parts=%v answers=%v", tc.raw, parts, answers)
+		}
+		for i, k := range tc.wantKeys {
+			if parts[i]["key"] != k || parts[i]["label"] != k {
+				t.Errorf("raw=%q part[%d]=%v, want key/label %q", tc.raw, i, parts[i], k)
+			}
+			if answers[k] != tc.wantVals[k] {
+				t.Errorf("raw=%q answers[%q]=%q, want %q", tc.raw, k, answers[k], tc.wantVals[k])
+			}
+		}
+	}
+}

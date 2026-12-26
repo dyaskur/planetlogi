@@ -482,7 +482,14 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 				mediaPayload["diagram"] = q.Diagram
 			}
 			mediaRaw, _ := json.Marshal(mediaPayload)
-			ruleRaw, _ := json.Marshal(map[string]any{"strategy": strategy, "answer": q.Answer})
+			rulePayload := map[string]any{"strategy": strategy, "answer": q.Answer}
+			if inputType == "multi_numeric" {
+				if parts, answers := parseMultiNumericRule(q.Answer); len(parts) > 0 {
+					rulePayload["parts"] = parts
+					rulePayload["answers"] = answers
+				}
+			}
+			ruleRaw, _ := json.Marshal(rulePayload)
 			batch.Queue(`
 				INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, media, grading_rule, status, heuristic_code)
 				VALUES ($1, $2::uuid, $3::uuid, 'STATIC', $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, NULLIF($11, ''))
@@ -539,4 +546,26 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 	logger.Info("imported procedural templates", "count", len(templates))
 
 	return nil
+}
+
+// parseMultiNumericRule parses ";"-separated "key=value" static answers (e.g.
+// "area=168; perimeter=100") into ordered player parts and a key->value map.
+func parseMultiNumericRule(raw string) ([]map[string]string, map[string]string) {
+	segs := strings.Split(raw, ";")
+	parts := make([]map[string]string, 0, len(segs))
+	answers := make(map[string]string, len(segs))
+	for _, seg := range segs {
+		kv := strings.SplitN(strings.TrimSpace(seg), "=", 2)
+		if len(kv) != 2 {
+			continue
+		}
+		key := strings.TrimSpace(kv[0])
+		val := strings.TrimSpace(kv[1])
+		if key == "" || val == "" {
+			continue
+		}
+		parts = append(parts, map[string]string{"key": key, "label": key})
+		answers[key] = val
+	}
+	return parts, answers
 }

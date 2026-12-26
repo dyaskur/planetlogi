@@ -85,10 +85,19 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   // Derive the grade until the learner explicitly picks one, because auth
-  // hydration can finish after this page's first render.
-  const [selectedGrade, setSelectedGrade] = useState<number | null>(null);
+  // hydration can finish after this page's first render. Also honor optional
+  // ?grade=&lesson= deep links from Galaxy Training's Tutorial button.
+  const [selectedGrade, setSelectedGrade] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    const raw = Number(new URLSearchParams(window.location.search).get("grade"));
+    return Number.isInteger(raw) && raw >= 1 && raw <= 6 ? raw : null;
+  });
   const grade = selectedGrade ?? user?.grade ?? 1;
-  const [activeLessonCode, setActiveLessonCode] = useState<string | null>(null);
+  const [activeLessonCode, setActiveLessonCode] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const code = new URLSearchParams(window.location.search).get("lesson")?.trim();
+    return code ? code : null;
+  });
   const [qIdx, setQIdx] = useState(1);
   const [actionError, setActionError] = useState<string | null>(null);
   const sessionKey = user?.id ?? "guest";

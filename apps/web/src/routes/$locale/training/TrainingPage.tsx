@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlayCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import type { GradeResult, PracticeSession, SkillView } from "@planetlogi/api-client";
@@ -55,6 +56,24 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getHotsWheel(ageBand, locale),
     enabled: selectedCurriculum === "HOTS_WHEEL",
   });
+
+  const academyLinksQuery = useQuery({
+    queryKey: ["training-academy-links", grade, locale],
+    queryFn: () => apiClient.getAcademyTopics(grade, locale),
+    enabled: selectedCurriculum !== "HOTS_WHEEL",
+  });
+
+  const lessonBySkill = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const topic of academyLinksQuery.data?.topics ?? []) {
+      for (const lesson of topic.lessons ?? []) {
+        if (lesson.skillCode && !map.has(lesson.skillCode)) {
+          map.set(lesson.skillCode, lesson.code);
+        }
+      }
+    }
+    return map;
+  }, [academyLinksQuery.data]);
 
   const skillsList = skillsQuery.data?.skills;
   const topicGroups = useMemo<TopicGroup[]>(() => {
@@ -443,13 +462,24 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                           </div>
                         </div>
 
-                        <GalaxyButton
-                          onClick={() => startMutation.mutate(sk.code)}
-                          disabled={startMutation.isPending}
-                          className="min-h-11"
-                        >
-                          {t("training:practiceBtn")} →
-                        </GalaxyButton>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {lessonBySkill.get(sk.code) ? (
+                            <a
+                              href={`/${locale}/academy?grade=${grade}&lesson=${encodeURIComponent(lessonBySkill.get(sk.code)!)}`}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-[#0B1026]/80 px-3.5 text-sm font-bold text-cyan-200 hover:bg-cyan-500/15"
+                            >
+                              <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                              <span>{t("training:tutorialBtn")}</span>
+                            </a>
+                          ) : null}
+                          <GalaxyButton
+                            onClick={() => startMutation.mutate(sk.code)}
+                            disabled={startMutation.isPending}
+                            className="min-h-11"
+                          >
+                            {t("training:practiceBtn")} →
+                          </GalaxyButton>
+                        </div>
                       </div>
                     ))}
                   </div>

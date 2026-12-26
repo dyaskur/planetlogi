@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 )
 
@@ -79,6 +80,9 @@ func TestRemappedSkillsArePlayableInTraining(t *testing.T) {
 			q := practice.Questions[0]
 			if q.TemplateCode != template || q.SkillCode != code {
 				t.Errorf("skill %s (%s): got template %s with skill %s, want %s", code, locale, q.TemplateCode, q.SkillCode, template)
+			}
+			if wantLesson := academy.LessonCodeForSkill(code); wantLesson != "" && q.VideoTutorialID != wantLesson {
+				t.Errorf("skill %s (%s): VideoTutorialID=%q, want %q", code, locale, q.VideoTutorialID, wantLesson)
 			}
 		}
 	}
