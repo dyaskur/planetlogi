@@ -15,11 +15,14 @@ const mocks = vi.hoisted(() => ({
   apiClient: {
     getAcademyTopics: vi.fn(),
     getAcademyLesson: vi.fn(),
+    getCurricula: vi.fn(),
+    getSkills: vi.fn(),
     saveAcademyDraft: vi.fn(),
     checkAcademyAnswer: vi.fn(),
     toggleAcademySelfCheck: vi.fn(),
     retryAcademyScroll: vi.fn(),
   },
+  navigate: vi.fn(),
   openLoginModal: vi.fn(),
   authState: {
     user: null as { id: string; role: string; displayName: string; grade: number } | null,
@@ -33,23 +36,33 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     to,
     params,
+    search,
     children,
     className,
   }: {
     to: string;
     params?: { locale?: string; _splat?: string };
+    search?: Record<string, string | undefined>;
     children: ReactNode;
     className?: string;
   }) => {
-    const href = to
+    const base = to
       .replace("$locale", params?.locale ?? "en")
       .replace("$", params?._splat ?? "");
+    const qs = search
+      ? new URLSearchParams(
+          Object.entries(search).filter((e): e is [string, string] => Boolean(e[1]))
+        ).toString()
+      : "";
+    const href = qs ? `${base}?${qs}` : base;
     return (
       <a href={href} className={className}>
         {children}
       </a>
     );
   },
+  useNavigate: () => mocks.navigate,
+  useSearch: () => Object.fromEntries(new URLSearchParams(window.location.search).entries()),
 }));
 
 vi.mock("../../../store/authStore", () => ({
@@ -94,8 +107,11 @@ describe("SpaceAcademyPage auth UX", () => {
     });
     mocks.authState.user = null;
     mocks.openLoginModal.mockClear();
+    mocks.navigate.mockReset();
     mocks.apiClient.getAcademyTopics.mockReset();
     mocks.apiClient.getAcademyLesson.mockReset();
+    mocks.apiClient.getCurricula.mockReset();
+    mocks.apiClient.getSkills.mockReset();
     window.history.replaceState({}, "", "/");
   });
 

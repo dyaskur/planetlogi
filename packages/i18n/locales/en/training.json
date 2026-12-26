@@ -20,6 +20,19 @@
   "topicStars": "{{earned}}/{{total}} stars",
   "generalTopic": "Core Math Skills",
   "emptySkills": "No skills match this filter yet.",
+  "focusedSkillNotice": "Focused on the requested skill. Choose Practice when you're ready.",
+  "loadError": "Couldn't load Galaxy Training skills. Check your connection and try again.",
+  "startError": "Couldn't start this practice session. Please try again.",
+  "recovery": {
+    "invalidCurriculum": "The curriculum \"{{curriculum}}\" isn't available. Pick a valid track to continue without starting another skill.",
+    "invalidGrade": "Grade \"{{grade}}\" isn't valid. Choose Grades 1–6 to continue.",
+    "missingSkill": "The skill \"{{skill}}\" wasn't found. It may have been removed or moved.",
+    "gradeMismatch": "This skill belongs to Grade {{actualGrade}}, not Grade {{requestedGrade}}.",
+    "curriculumMismatch": "This skill isn't listed under {{curriculum}}. You can open it in a supported track instead.",
+    "openActualSkill": "Open {{skill}} (Grade {{grade}})",
+    "openActualSkillInCurriculum": "Open {{skill}} (Grade {{grade}} • {{curriculum}})",
+    "browseDefault": "Browse Default Track"
+  },
   "reports": {
     "title": "Progress Reports",
     "tabProficiency": "Proficiency Report",

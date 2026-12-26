@@ -207,8 +207,16 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
       void navigate({ to: "/$locale/dashboard", params: { locale: nextLocale } });
     } else if (rest === "login") {
       void navigate({ to: "/$locale/login", params: { locale: nextLocale } });
+    } else if (rest === "academy") {
+      void navigate({ to: "/$locale/academy", params: { locale: nextLocale }, search: true });
+    } else if (rest === "training") {
+      void navigate({ to: "/$locale/training", params: { locale: nextLocale }, search: true });
     } else {
-      void navigate({ to: "/$locale/$", params: { locale: nextLocale, _splat: rest } });
+      void navigate({
+        to: "/$locale/$",
+        params: { locale: nextLocale, _splat: rest },
+        search: true,
+      });
     }
   }
 

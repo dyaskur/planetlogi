@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, PlayCircle, ScrollText } from "lucide-react";
@@ -8,6 +8,13 @@ import { ApiError } from "@planetlogi/api-client";
 import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
+import {
+  buildAcademySearch,
+  buildTrainingSearch,
+  parseAcademySearch,
+  parseValidGrade,
+  pickSupportedCurriculum,
+} from "../training/practiceContext";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
@@ -88,24 +95,31 @@ function LessonVideo({
 export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["academy", "common"]);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const search = parseAcademySearch(rawSearch);
   const user = useAuthStore((s) => s.user);
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
-  // Derive the grade until the learner explicitly picks one, because auth
-  // hydration can finish after this page's first render. Also honor optional
-  // ?grade=&lesson= deep links from Galaxy Training's Tutorial button.
-  const [selectedGrade, setSelectedGrade] = useState<number | null>(() => {
-    if (typeof window === "undefined") return null;
-    const raw = Number(new URLSearchParams(window.location.search).get("grade"));
-    return Number.isInteger(raw) && raw >= 1 && raw <= 6 ? raw : null;
+  // Derive grade and active lesson from URL search params so browser Back/Forward,
+  // reloads, and locale switches stay in sync. Auth hydration can also finish after
+  // first render, so fall back to user?.grade ?? 1 only when no valid grade is chosen.
+  const urlGrade = parseValidGrade(search.grade);
+  const [selectedGrade, setSelectedGrade] = useState<number | null>(null);
+  const grade = urlGrade ?? selectedGrade ?? user?.grade ?? 1;
+  const activeLessonCode = search.lesson ?? null;
+  const [qState, setQState] = useState<{ lessonCode: string | null; index: number }>({
+    lessonCode: activeLessonCode,
+    index: 1,
   });
-  const grade = selectedGrade ?? user?.grade ?? 1;
-  const [activeLessonCode, setActiveLessonCode] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    const code = new URLSearchParams(window.location.search).get("lesson")?.trim();
-    return code ? code : null;
+  const qIdx = qState.lessonCode === activeLessonCode ? qState.index : 1;
+  const setQIdx = (index: number) => setQState({ lessonCode: activeLessonCode, index });
+  const [errorState, setErrorState] = useState<{ lessonCode: string | null; message: string | null }>({
+    lessonCode: activeLessonCode,
+    message: null,
   });
-  const [qIdx, setQIdx] = useState(1);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const actionError = errorState.lessonCode === activeLessonCode ? errorState.message : null;
+  const setActionError = (message: string | null) =>
+    setErrorState({ lessonCode: activeLessonCode, message });
   const sessionKey = user?.id ?? "guest";
   const practiceRef = useRef<HTMLDivElement>(null);
 
@@ -119,6 +133,23 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     queryKey: ["academy-lesson", sessionKey, activeLessonCode, locale],
     queryFn: () => apiClient.getAcademyLesson(activeLessonCode!, locale),
     enabled: Boolean(activeLessonCode),
+    retry: (failureCount, err) =>
+      !isAuthRequiredError(err) &&
+      !(err instanceof ApiError && err.status === 404) &&
+      failureCount < 1,
+  });
+
+  const trainingCurriculaQuery = useQuery({
+    queryKey: ["training-curricula", locale],
+    queryFn: () => apiClient.getCurricula(locale),
+    enabled: Boolean(activeLessonCode && lessonQuery.data),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const trainingSkillsQuery = useQuery({
+    queryKey: ["training-skills", "ALL", 0, locale],
+    queryFn: () => apiClient.getSkills("ALL", 0, locale),
+    enabled: Boolean(activeLessonCode && lessonQuery.data),
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
@@ -179,12 +210,26 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     onError: () => setActionError(t("academy:actionError")),
   });
 
+  function navigateBackToTopics(targetGrade: number) {
+    setSelectedGrade(targetGrade);
+    void navigate({
+      to: "/$locale/academy",
+      params: { locale },
+      search: buildAcademySearch({ grade: targetGrade }),
+    });
+  }
+
   if (activeLessonCode && lessonQuery.isError) {
     const authRequired = isAuthRequiredError(lessonQuery.error);
+    const notFound = lessonQuery.error instanceof ApiError && lessonQuery.error.status === 404;
     return (
       <GalaxyCard className="space-y-3 text-center">
         <p role="alert" className="text-sm font-bold text-red-300">
-          {authRequired ? t("academy:signInRequired") : t("academy:loadError")}
+          {authRequired
+            ? t("academy:signInRequired")
+            : notFound
+              ? t("academy:lessonNotFound")
+              : t("academy:loadError")}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {authRequired ? (
@@ -201,12 +246,12 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                 {t("academy:signInAction")}
               </Link>
             )
-          ) : (
+          ) : notFound ? null : (
             <GalaxyButton variant="secondary" onClick={() => void lessonQuery.refetch()}>
               {t("common:common.retry")}
             </GalaxyButton>
           )}
-          <GalaxyButton variant="secondary" onClick={() => setActiveLessonCode(null)}>
+          <GalaxyButton variant="secondary" onClick={() => navigateBackToTopics(grade)}>
             {t("academy:backToTopics")}
           </GalaxyButton>
         </div>
@@ -224,6 +269,42 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   if (activeLessonCode && lessonQuery.data) {
     const lesson = lessonQuery.data;
     const activeQ = lesson.doAndLearn[qIdx - 1] ?? lesson.doAndLearn[0]!;
+    // Resolve Extra Practice strictly from the actual loaded lesson skill & Training catalog.
+    const matchedSkill = lesson.skillCode
+      ? trainingSkillsQuery.data?.skills.find((sk) => sk.code === lesson.skillCode)
+      : undefined;
+    const targetCurriculum =
+      matchedSkill && trainingCurriculaQuery.data
+        ? pickSupportedCurriculum(
+            matchedSkill,
+            trainingCurriculaQuery.data.curricula,
+            search.curriculum
+          )
+        : null;
+    const questionGrade = lesson.doAndLearn[0]?.question?.grade;
+    const resolvedLessonGrade =
+      matchedSkill?.grade ??
+      (Number.isInteger(questionGrade) && questionGrade! >= 1 && questionGrade! <= 6
+        ? questionGrade!
+        : grade);
+    const extraPracticeSearch =
+      matchedSkill && targetCurriculum
+        ? buildTrainingSearch({
+            grade: matchedSkill.grade,
+            curriculum: targetCurriculum,
+            skill: matchedSkill.code,
+          })
+        : null;
+    const contextCorrected = Boolean(
+      extraPracticeSearch &&
+        ((search.skill && search.skill !== matchedSkill!.code) ||
+          (search.grade && parseValidGrade(search.grade) !== matchedSkill!.grade) ||
+          (search.curriculum && search.curriculum !== targetCurriculum))
+    );
+    const catalogsPending =
+      trainingCurriculaQuery.isPending || trainingSkillsQuery.isPending;
+    const catalogsError =
+      trainingCurriculaQuery.isError || trainingSkillsQuery.isError;
     // The movie tells the story and teaches the concept. It steps in while either real video is missing.
     const hasStory = Boolean(lesson.storyYoutubeId || lesson.storyVideoUrl);
     const hasConcept = Boolean(lesson.conceptYoutubeId || lesson.conceptVideoUrl);
@@ -244,7 +325,10 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             {lesson.scrollEarned ? (
               <CurrencyPill kind="SCROLL" value="+1" label={t("common:currencies.scrolls")} />
             ) : null}
-            <GalaxyButton variant="secondary" onClick={() => setActiveLessonCode(null)}>
+            <GalaxyButton
+              variant="secondary"
+              onClick={() => navigateBackToTopics(resolvedLessonGrade)}
+            >
               {t("academy:backToTopics")}
             </GalaxyButton>
           </div>
@@ -402,14 +486,62 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
         <GalaxyCard className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-white">{t("academy:stages.selfCheck")}</h2>
-            <Link
-              to="/$locale/training"
-              params={{ locale }}
-              className="text-xs font-bold text-cyan-300 hover:underline"
-            >
-              {t("academy:extraPractice")}
-            </Link>
+            {catalogsPending ? (
+              <span className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300">
+                {t("academy:extraPracticeLoading")}
+              </span>
+            ) : catalogsError ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void trainingCurriculaQuery.refetch();
+                    void trainingSkillsQuery.refetch();
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-amber-400/40 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/15 cursor-pointer"
+                >
+                  {t("common:common.retry")}
+                </button>
+                <Link
+                  to="/$locale/training"
+                  params={{ locale }}
+                  className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-cyan-300 hover:underline"
+                >
+                  {t("academy:openTrainingCatalog")}
+                </Link>
+              </div>
+            ) : extraPracticeSearch ? (
+              <Link
+                to="/$locale/training"
+                params={{ locale }}
+                search={extraPracticeSearch}
+                className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-bold text-cyan-300 hover:underline"
+              >
+                {t("academy:extraPractice")}
+              </Link>
+            ) : (
+              <Link
+                to="/$locale/training"
+                params={{ locale }}
+                className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-bold text-cyan-300 hover:underline"
+              >
+                {t("academy:openTrainingCatalog")}
+              </Link>
+            )}
           </div>
+          {catalogsError ? (
+            <p role="alert" className="text-xs font-semibold text-amber-200">
+              {t("academy:extraPracticeLoadError")}
+            </p>
+          ) : !catalogsPending && !extraPracticeSearch ? (
+            <p role="status" className="text-xs font-semibold text-amber-200">
+              {t("academy:extraPracticeUnavailable")}
+            </p>
+          ) : contextCorrected ? (
+            <p role="status" className="text-xs font-semibold text-amber-200">
+              {t("academy:contextCorrectedNotice")}
+            </p>
+          ) : null}
           <div className="space-y-2">
             {lesson.selfCheck.map((item) => (
               <label
@@ -453,7 +585,15 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             <button
               key={g}
               type="button"
-              onClick={() => setSelectedGrade(g)}
+              onClick={() => {
+                setSelectedGrade(g);
+                void navigate({
+                  to: "/$locale/academy",
+                  params: { locale },
+                  search: buildAcademySearch({ grade: g }),
+                  replace: true,
+                });
+              }}
               className={`min-h-11 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                 grade === g ? "bg-[#6366F1] text-white" : "bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
               }`}
@@ -536,9 +676,11 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                   </div>
                   <GalaxyButton
                     onClick={() => {
-                      setActiveLessonCode(l.code);
-                      setQIdx(1);
-                      setActionError(null);
+                      void navigate({
+                        to: "/$locale/academy",
+                        params: { locale },
+                        search: buildAcademySearch({ grade, lesson: l.code }),
+                      });
                     }}
                   >
                     {t("academy:openLesson")}
