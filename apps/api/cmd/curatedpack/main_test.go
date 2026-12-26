@@ -343,3 +343,31 @@ func TestCommittedPackG2(t *testing.T) {
 		}
 	}
 }
+
+// TestCommittedPackNumberLineEndMasked guards the number_line diagram: the
+// renderer prints params.end in the picture and in its screen-reader label,
+// so a committed question must keep end as "?" or it reveals its own answer.
+// (Worked solutions may pass a resolved end at render time; the pack may not.)
+func TestCommittedPackNumberLineEndMasked(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := readPack(repoRoot)
+	if err != nil {
+		t.Fatalf("readPack: %v", err)
+	}
+	seen := 0
+	for _, q := range pack.Questions {
+		if q.Diagram == nil || q.Diagram.Type != "number_line" {
+			continue
+		}
+		seen++
+		if end, ok := q.Diagram.Params["end"].(string); !ok || end != "?" {
+			t.Errorf("%s number_line end = %v, want \"?\" so the diagram does not reveal the answer", q.Code, q.Diagram.Params["end"])
+		}
+	}
+	if seen == 0 {
+		t.Error("no number_line diagrams in committed pack; guard is not exercising anything")
+	}
+}
