@@ -403,3 +403,126 @@ func TestQuestionDiagramsDoNotLeakAnswers(t *testing.T) {
 		}
 	}
 }
+
+func TestHOTSTemplateMetaMatchesGeneratedQuestions(t *testing.T) {
+	byCode := make(map[string]TemplateMeta)
+	for _, tm := range Registry() {
+		byCode[tm.Code] = tm
+	}
+
+	targets := []struct {
+		code          string
+		skillCode     string
+		grade         int
+		ageBand       string
+		heuristicCode string
+		heuristicEN   string
+		heuristicID   string
+	}{
+		{
+			code:          "g3_hots_sum_diff",
+			skillCode:     "wp-sum-difference",
+			grade:         3,
+			ageBand:       "8-11",
+			heuristicCode: "DRAW_MODELS",
+			heuristicEN:   "Draw Models",
+			heuristicID:   "Menggambar Model Batang",
+		},
+		{
+			code:          "g6_percent_discount_orig",
+			skillCode:     "pct-original-price",
+			grade:         6,
+			ageBand:       "10-13",
+			heuristicCode: "WORK_BACKWARDS",
+			heuristicEN:   "Work Backwards",
+			heuristicID:   "Bekerja Mundur",
+		},
+	}
+
+	for _, tc := range targets {
+		tm, ok := byCode[tc.code]
+		if !ok {
+			t.Fatalf("template %s missing from Registry", tc.code)
+		}
+		if tm.SkillCode != tc.skillCode || tm.Grade != tc.grade || tm.AgeBand != tc.ageBand {
+			t.Errorf("template %s metadata mismatch: skill=%q grade=%d ageBand=%q", tc.code, tm.SkillCode, tm.Grade, tm.AgeBand)
+		}
+		if tm.HeuristicCode != tc.heuristicCode {
+			t.Errorf("template %s TemplateMeta.HeuristicCode=%q, want %q", tc.code, tm.HeuristicCode, tc.heuristicCode)
+		}
+		if tm.HeuristicName.EN != tc.heuristicEN || tm.HeuristicName.ID != tc.heuristicID {
+			t.Errorf("template %s TemplateMeta.HeuristicName=%+v, want EN=%q ID=%q", tc.code, tm.HeuristicName, tc.heuristicEN, tc.heuristicID)
+		}
+		for _, locale := range []string{"en", "id"} {
+			prob, ok := GenerateByCode(tc.code, 1, locale)
+			if !ok {
+				t.Fatalf("GenerateByCode(%s, 1, %s) failed", tc.code, locale)
+			}
+			if prob.Question.HeuristicCode != tc.heuristicCode {
+				t.Errorf("template %s (%s): generated HeuristicCode=%q, want %q", tc.code, locale, prob.Question.HeuristicCode, tc.heuristicCode)
+			}
+			if prob.Question.HeuristicName != tm.HeuristicName.For(locale) {
+				t.Errorf("template %s (%s): generated HeuristicName=%q, want %q", tc.code, locale, prob.Question.HeuristicName, tm.HeuristicName.For(locale))
+			}
+		}
+	}
+
+	// Ensure no template emits a non-empty heuristicCode in Generate() that disagrees with TemplateMeta.
+	// Note: pre-existing unrelated drift on g6_composite_circle (Generate omits HeuristicCode while
+	// TemplateMeta and manifest set SIMPLIFY_PROBLEM) is tracked separately from issue #136.
+	for _, tm := range Registry() {
+		for _, locale := range []string{"en", "id"} {
+			prob, ok := GenerateByCode(tm.Code, 1, locale)
+			if !ok {
+				t.Fatalf("GenerateByCode(%s, 1, %s) failed", tm.Code, locale)
+			}
+			if prob.Question.HeuristicCode != "" && prob.Question.HeuristicCode != tm.HeuristicCode {
+				t.Errorf("template %s (%s): TemplateMeta.HeuristicCode=%q but Generate() emitted %q",
+					tm.Code, locale, tm.HeuristicCode, prob.Question.HeuristicCode)
+			}
+			if prob.Question.HeuristicCode != "" && (tm.HeuristicName.For(locale) == "" || prob.Question.HeuristicName != tm.HeuristicName.For(locale)) {
+				t.Errorf("template %s (%s): HeuristicName meta=%q vs generated=%q",
+					tm.Code, locale, tm.HeuristicName.For(locale), prob.Question.HeuristicName)
+			}
+		}
+	}
+
+	// Ensure manifest HOTS_WHEEL skills match TemplateMeta.HeuristicCode.
+	currPath := filepath.Join("..", "..", "..", "..", "content", "curricula", "g1-g6-curricula.json")
+	currBytes, err := os.ReadFile(currPath)
+	if err != nil {
+		t.Fatalf("read curricula manifest: %v", err)
+	}
+	var currDoc struct {
+		Skills []struct {
+			Code          string   `json:"code"`
+			Curricula     []string `json:"curricula"`
+			HeuristicCode string   `json:"heuristicCode"`
+			TemplateCode  string   `json:"templateCode"`
+		} `json:"skills"`
+	}
+	if err := json.Unmarshal(currBytes, &currDoc); err != nil {
+		t.Fatalf("decode curricula manifest: %v", err)
+	}
+	for _, sk := range currDoc.Skills {
+		inHOTS := false
+		for _, c := range sk.Curricula {
+			if c == "HOTS_WHEEL" {
+				inHOTS = true
+				break
+			}
+		}
+		if !inHOTS {
+			continue
+		}
+		tm, ok := byCode[sk.TemplateCode]
+		if !ok {
+			t.Errorf("manifest HOTS skill %s references unknown template %s", sk.Code, sk.TemplateCode)
+			continue
+		}
+		if sk.HeuristicCode == "" || sk.HeuristicCode != tm.HeuristicCode {
+			t.Errorf("manifest HOTS skill %s heuristicCode=%q disagrees with template %s TemplateMeta.HeuristicCode=%q",
+				sk.Code, sk.HeuristicCode, sk.TemplateCode, tm.HeuristicCode)
+		}
+	}
+}

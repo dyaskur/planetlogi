@@ -453,7 +453,9 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g3_hots_sum_diff", Grade: 3, SkillCode: "wp-sum-difference",
 			SkillName:      LocaleText{EN: "Sum & Difference Model", ID: "Model Jumlah & Selisih"},
-			CurriculumCode: "HOTS_WHEEL", Difficulty: 4, InputType: InputSingleNumeric,
+			CurriculumCode: "HOTS_WHEEL", Difficulty: 4,
+			HeuristicCode: "DRAW_MODELS", HeuristicName: LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
+			InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				small := 12 + rng.Intn(20)
 				diff := 6 + rng.Intn(10)
@@ -840,7 +842,9 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g6_percent_discount_orig", Grade: 6, SkillCode: "pct-original-price",
 			SkillName:      LocaleText{EN: "Finding Original Price", ID: "Mencari Harga Awal"},
-			CurriculumCode: "HOTS_WHEEL", Difficulty: 5, InputType: InputSingleNumeric,
+			CurriculumCode: "HOTS_WHEEL", Difficulty: 5,
+			HeuristicCode: "WORK_BACKWARDS", HeuristicName: LocaleText{EN: "Work Backwards", ID: "Bekerja Mundur"},
+			InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				orig := (4 + rng.Intn(10)) * 50
 				sale := (orig * 80) / 100

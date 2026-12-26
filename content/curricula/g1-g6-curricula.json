@@ -1257,6 +1257,7 @@
         "SINGAPORE_MOE"
       ],
       "category": "HOTS",
+      "heuristicCode": "DRAW_MODELS",
       "ageBand": "8-11",
       "difficulty": 4,
       "nationalAvgPct": 62,
@@ -2813,6 +2814,7 @@
         "CHALLENGING_MATHS"
       ],
       "category": "HOTS",
+      "heuristicCode": "WORK_BACKWARDS",
       "ageBand": "10-13",
       "difficulty": 5,
       "nationalAvgPct": 55,
