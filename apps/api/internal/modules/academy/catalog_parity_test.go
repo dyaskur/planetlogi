@@ -15,6 +15,7 @@ import (
 )
 
 type parityDoLearnRef struct {
+	Stem         string `json:"stem"`
 	Index        int    `json:"index"`
 	QuestionID   string `json:"questionId"`
 	TemplateCode string `json:"templateCode"`
@@ -73,6 +74,7 @@ func captureParitySnapshot(t *testing.T, svc *Service, baselineSkills map[string
 				refs := make([]parityDoLearnRef, len(d.DoAndLearn))
 				for i, q := range d.DoAndLearn {
 					refs[i] = parityDoLearnRef{
+						Stem:         q.Question.Stem,
 						Index:        q.Index,
 						QuestionID:   q.Question.ID,
 						TemplateCode: q.Question.TemplateCode,
@@ -110,7 +112,9 @@ func captureParitySnapshot(t *testing.T, svc *Service, baselineSkills map[string
 
 // checkCatalogPreservesBaseline verifies that every pre-change topic, lesson summary,
 // lesson detail, and skill-to-lesson mapping remains present in the same relative order
-// with unchanged fields/keys, while allowing additive topics, lessons, and future skills.
+// with unchanged captured fields and keys, allowing new topics, lessons and skills.
+// Media URLs, caption URLs and YouTube IDs come from a separate overlay and
+// are deliberately excluded from this catalog baseline.
 func checkCatalogPreservesBaseline(got, want paritySnapshot) error {
 	for _, locale := range []string{"en", "id"} {
 		wantTopics, ok := want.TopicsByLocale[locale]
@@ -295,6 +299,13 @@ func TestParityBaselineAllowsAdditiveChangesAndRejectsRegressions(t *testing.T) 
 		mutate  func(got *paritySnapshot)
 		wantSub string
 	}{
+		{
+			name: "changed Indonesian question prompt",
+			mutate: func(got *paritySnapshot) {
+				got.LessonsByLocale["id"][0].DoAndLearn[0].Stem = "Berapa jumlah bintang?"
+			},
+			wantSub: "lesson detail",
+		},
 		{
 			name: "missing legacy topic",
 			mutate: func(got *paritySnapshot) {
