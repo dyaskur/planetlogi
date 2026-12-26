@@ -36,8 +36,8 @@
   },
   "workedExample": {
     "badge": "Contoh Soal",
-    "reviewedBadge": "Contoh Terkurasi",
     "stepProgress": "Langkah {{current}} dari {{total}}",
+    "stepTabLabel": "Langkah {{num}}: {{label}}",
     "stepUnderstand": "Pahami Soal",
     "stepSolve": "Langkah {{num}}",
     "stepAnswer": "Cek Jawaban",
@@ -52,8 +52,7 @@
     "replay": "Ulangi",
     "goToPractice": "Lanjut ke Latihan Terbimbing",
     "loading": "Memuat contoh soal...",
-    "loadError": "Contoh soal belum bisa dimuat. Kamu bisa mencoba lagi atau langsung ke latihan terbimbing.",
-    "unavailable": "Contoh soal belum tersedia untuk pelajaran ini. Coba latihan terbimbing di bawah."
+    "loadError": "Contoh soal belum bisa dimuat. Kamu bisa mencoba lagi atau langsung ke latihan terbimbing."
   },
   "walkthrough": {
     "badge": "Panduan Interaktif",

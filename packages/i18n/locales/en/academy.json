@@ -36,8 +36,8 @@
   },
   "workedExample": {
     "badge": "Worked Example",
-    "reviewedBadge": "Reviewed Example",
     "stepProgress": "Step {{current}} of {{total}}",
+    "stepTabLabel": "Step {{num}}: {{label}}",
     "stepUnderstand": "Understand the Problem",
     "stepSolve": "Step {{num}}",
     "stepAnswer": "Check the Answer",
@@ -52,8 +52,7 @@
     "replay": "Start Over",
     "goToPractice": "Go to Guided Practice",
     "loading": "Loading worked example...",
-    "loadError": "Couldn't load this worked example. You can retry or jump straight to guided practice.",
-    "unavailable": "No worked example is available for this lesson yet. Try the guided practice below."
+    "loadError": "Couldn't load this worked example. You can retry or jump straight to guided practice."
   },
   "walkthrough": {
     "badge": "Interactive Guide",

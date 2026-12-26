@@ -99,6 +99,11 @@ async function mockBaseApi(page: Page, locale: "en" | "id") {
       json: makeLesson("g6-ch-l5", 6, "geo-quarter-circle-area", locale === "id" ? "Luas Seperempat Lingkaran" : "Area of a Quarter Circle"),
     })
   );
+  await page.route("**/api/v1/academy/lessons/g3-fr-l4**", (route) =>
+    route.fulfill({
+      json: makeLesson("g3-fr-l4", 3, "frac-compare-unlike", locale === "id" ? "Membandingkan Pecahan Berbeda" : "Compare Fractions"),
+    })
+  );
   await page.route("**/api/v1/academy/lessons/g1-wn-l3**", (route) =>
     route.fulfill({
       json: makeLesson(
@@ -155,16 +160,25 @@ for (const locale of ["en", "id"] as const) {
       await practiceBtn.click();
       expect(tracker.getMutations()).toBe(0);
 
-      // G6 reviewed tiny-pool lesson -> reviewed badge + diagram
+      // G6 supplemental tiny-pool lesson -> neutral badge (no human-review claim) + diagram
       await page.goto(`/${locale}/academy?grade=6&lesson=g6-ch-l5`);
       const g6Player = page.getByTestId("worked-example-player");
       await expect(g6Player).toBeVisible();
-      await expect(g6Player).toHaveAttribute("data-source", "reviewed");
+      await expect(g6Player).toHaveAttribute("data-source", "supplemental");
+      await expect(g6Player).not.toContainText(/Reviewed|Terkurasi/);
       await expect(g6Player.getByRole("img")).toBeVisible();
       await expect(page.locator("video")).toHaveCount(0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
       ).toBe(true);
+
+      // G3 supplemental distinct lesson -> answer 5/6 (not live 3/4)
+      await page.goto(`/${locale}/academy?grade=3&lesson=g3-fr-l4`);
+      const g3Player = page.getByTestId("worked-example-player");
+      await expect(g3Player).toBeVisible();
+      await expect(g3Player).toHaveAttribute("data-source", "supplemental");
+      await expect(g3Player).toContainText("5/6");
+      await expect(g3Player).not.toContainText("3/4");
       expect(tracker.getMutations()).toBe(0);
     });
   }

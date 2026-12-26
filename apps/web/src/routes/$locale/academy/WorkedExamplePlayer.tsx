@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -68,8 +68,9 @@ function buildStages(
 
 /**
  * Lazy-loaded, read-only bilingual worked example player.
- * Uses separate EN/ID chunks generated from mathengine (or reviewed supplemental
- * examples for tiny template pools). Never mutates answers, progress, or rewards.
+ * Uses separate EN/ID chunks generated from mathengine (or supplemental
+ * authored examples for tiny/fixed-answer pools). Never mutates answers,
+ * progress, or rewards.
  */
 export function WorkedExamplePlayer({
   lessonCode,
@@ -77,25 +78,26 @@ export function WorkedExamplePlayer({
   title,
   gradeHint,
   onPractice,
+  onMissingChange,
 }: {
   lessonCode: string;
   locale: Locale;
   title: string;
   gradeHint?: number;
   onPractice?: () => void;
+  onMissingChange?: (missing: boolean) => void;
 }) {
   const { t } = useTranslation(["academy", "common"]);
+  const baseId = useId();
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const onMissingRef = useRef(onMissingChange);
 
-  const selectStep = (idx: number) => {
-    setStepIdx(idx);
-    if (tabsRef.current?.contains(document.activeElement)) {
-      (tabsRef.current.children[idx] as HTMLElement | undefined)?.focus();
-    }
-  };
+  useEffect(() => {
+    onMissingRef.current = onMissingChange;
+  }, [onMissingChange]);
 
   useEffect(() => {
     let active = true;
@@ -104,14 +106,17 @@ export function WorkedExamplePlayer({
         if (!active) return;
         if (!example) {
           setLoadState({ status: "missing" });
+          onMissingRef.current?.(true);
         } else {
           setLoadState({ status: "ready", example });
           setStepIdx(0);
+          onMissingRef.current?.(false);
         }
       })
       .catch(() => {
         if (!active) return;
         setLoadState({ status: "error" });
+        onMissingRef.current?.(false);
       });
     return () => {
       active = false;
@@ -178,24 +183,24 @@ export function WorkedExamplePlayer({
   const activeIdx = Math.max(0, Math.min(total - 1, stepIdx));
   const activeStage = stages[activeIdx]!;
   const isLast = activeIdx >= total - 1;
+  const panelId = `${baseId}-panel`;
+  const activeTabId = `${baseId}-tab-${activeIdx}`;
+  const regionLabel = title || example.conceptTitle;
+
+  const focusTab = (idx: number) => {
+    setStepIdx(idx);
+    (tabsRef.current?.children[idx] as HTMLElement | undefined)?.focus();
+  };
 
   return (
     <div
+      role="region"
+      aria-label={regionLabel}
       data-testid="worked-example-player"
       data-source={example.source}
-      className="space-y-3 rounded-2xl border border-indigo-200 bg-[#FAFBFD] p-4 text-[#111827] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight" && !isLast) {
-          e.preventDefault();
-          selectStep(activeIdx + 1);
-        } else if (e.key === "ArrowLeft" && activeIdx > 0) {
-          e.preventDefault();
-          selectStep(activeIdx - 1);
-        }
-      }}
+      className="space-y-3 rounded-2xl border border-indigo-200 bg-[#FAFBFD] p-4 text-[#111827]"
     >
-      {/* Header distinguishing worked example from real video */}
+      {/* Header distinguishing worked example from real video (no unearned human-review badges) */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -203,13 +208,8 @@ export function WorkedExamplePlayer({
               <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {t("academy:workedExample.badge")}
             </span>
-            {example.source === "reviewed" ? (
-              <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-                {t("academy:workedExample.reviewedBadge")}
-              </span>
-            ) : null}
           </div>
-          <p className="text-sm font-extrabold text-slate-900 break-words">{title || example.conceptTitle}</p>
+          <p className="text-sm font-extrabold text-slate-900 break-words">{regionLabel}</p>
         </div>
         <span className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
           {t("academy:workedExample.stepProgress", { current: activeIdx + 1, total })}
@@ -254,8 +254,11 @@ export function WorkedExamplePlayer({
         </div>
       ) : null}
 
-      {/* Active explanation step */}
+      {/* Active explanation step linked to the selected tab */}
       <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={activeTabId}
         aria-live="polite"
         className={`space-y-1.5 rounded-xl border px-3.5 py-3 ${
           activeStage.kind === "answer"
@@ -301,19 +304,37 @@ export function WorkedExamplePlayer({
         </p>
       </div>
 
-      {/* Step selector tabs */}
+      {/* Step selector tabs with ArrowLeft/ArrowRight/Home/End keyboard navigation */}
       <div
         ref={tabsRef}
         className="flex flex-wrap items-center justify-center gap-2"
         role="tablist"
         aria-label={t("academy:workedExample.stepsLabel")}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            focusTab(activeIdx < total - 1 ? activeIdx + 1 : 0);
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            focusTab(activeIdx > 0 ? activeIdx - 1 : total - 1);
+          } else if (e.key === "Home") {
+            e.preventDefault();
+            focusTab(0);
+          } else if (e.key === "End") {
+            e.preventDefault();
+            focusTab(total - 1);
+          }
+        }}
       >
         {stages.map((st, idx) => (
           <button
             key={`${st.kind}-${idx}`}
+            id={`${baseId}-tab-${idx}`}
             type="button"
             role="tab"
             aria-selected={idx === activeIdx}
+            aria-controls={panelId}
+            aria-label={t("academy:workedExample.stepTabLabel", { num: idx + 1, label: st.label })}
             tabIndex={idx === activeIdx ? 0 : -1}
             onClick={() => setStepIdx(idx)}
             className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-extrabold cursor-pointer transition-colors ${

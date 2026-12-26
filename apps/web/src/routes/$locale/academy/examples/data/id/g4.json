@@ -290,7 +290,7 @@
       ],
       "steps": [
         {
-          "text": "16 memiliki 5 faktor."
+          "text": "Faktor positif dari 16: 1, 2, 4, 8, 16 → seluruhnya ada 5 faktor."
         }
       ],
       "answer": "5 faktor",
@@ -350,7 +350,7 @@
       ],
       "steps": [
         {
-          "text": "19 adalah bilangan prima."
+          "text": "19 hanya memiliki tepat 2 faktor (1 dan 19 sendiri), sehingga 19 adalah bilangan prima."
         }
       ],
       "answer": "C. 19",

@@ -1,7 +1,7 @@
 import type { DiagramSpec } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 
-export type WorkedExampleSource = "mathengine" | "reviewed";
+export type WorkedExampleSource = "mathengine" | "supplemental";
 
 export interface WorkedExampleOption {
   key: string;
@@ -20,6 +20,7 @@ export interface WorkedExampleDTO {
   title: string;
   conceptTitle: string;
   source: WorkedExampleSource;
+  reviewStatus?: string;
   seed?: number;
   stem: string;
   conceptSummary: string;
@@ -45,6 +46,7 @@ export interface WorkedExampleManifestEntry {
   skillCode: string;
   templateCode: string;
   source: WorkedExampleSource;
+  reviewStatus?: string;
   seed?: number;
   hasDiagramEn: boolean;
   hasDiagramId: boolean;
@@ -52,9 +54,6 @@ export interface WorkedExampleManifestEntry {
   stepCountId: number;
   hasHintsEn: boolean;
   hasHintsId: boolean;
-  exampleKeyEn: string;
-  exampleKeyId: string;
-  liveKeyHashes: string[];
 }
 
 export interface WorkedExampleManifest {

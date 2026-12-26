@@ -28,6 +28,26 @@ const mocks = vi.hoisted(() => ({
     user: null as { id: string; role: string; displayName: string; grade: number } | null,
     openLoginModal: () => {},
   },
+  movieFailureTrigger: null as ((failed: boolean) => void) | null,
+}));
+
+vi.mock("./movie/LessonMovieSlot", () => ({
+  LessonMovieSlot: ({
+    lessonCode,
+    locale,
+    onFailureChange,
+  }: {
+    lessonCode: string;
+    locale: string;
+    onFailureChange?: (failed: boolean) => void;
+  }) => {
+    mocks.movieFailureTrigger = onFailureChange ?? null;
+    return (
+      <div data-testid="mock-movie-slot" data-lesson={lessonCode} data-locale={locale}>
+        Movie {lessonCode} ({locale})
+      </div>
+    );
+  },
 }));
 
 mocks.authState.openLoginModal = mocks.openLoginModal;
@@ -393,5 +413,78 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     expect(container.querySelectorAll("iframe").length).toBe(2);
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
     expect(container.textContent).not.toContain(resources.en.academy.stages.watchPlay);
+  });
+
+  it("hides empty Stage 2 card completely when no worked example exists, and uses compact loadFailed if real video fails", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-unknown-999"));
+
+    await renderLesson("en", "g1-unknown-999");
+
+    expect(container.textContent).not.toContain(resources.en.academy.stages.watchLearn);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+    // Now test a real concept clip failing when no worked example exists:
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-unknown-999", {
+        conceptVideoUrl: "https://cdn.example.com/broken.mp4",
+      })
+    );
+    queryClient.clear();
+    await renderLesson("en", "g1-unknown-999");
+    const vid = container.querySelector("video")!;
+    await act(async () => {
+      vid.dispatchEvent(new Event("error"));
+    });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+    expect(container.textContent).not.toContain(resources.en.academy.media.loadFailedWithFallback);
+  });
+
+  it("focuses the Do & Learn heading (not an empty div) when jumping to Guided Practice", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+
+    await renderLesson("en", "g1-wn-l4");
+
+    const practiceBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.academy.workedExample.goToPractice)
+    )!;
+    await act(async () => {
+      practiceBtn.click();
+    });
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toBe(resources.en.academy.stages.doLearn);
+  });
+
+  it("falls back on movie failure and clears stale movieFailed across EN -> ID -> EN round-trip", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l2"));
+
+    await renderLesson("en", "g1-wn-l2");
+    expect(container.querySelector('[data-testid="mock-movie-slot"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+    // Simulate movie failure in EN -> fallback worked example appears.
+    await act(async () => {
+      mocks.movieFailureTrigger?.(true);
+    });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+    expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+
+    // Switch to ID -> clean retry, no duplicate Stage 2 fallback.
+    await renderLesson("id", "g1-wn-l2");
+    expect(container.querySelector('[data-testid="mock-movie-slot"]')?.getAttribute("data-locale")).toBe("id");
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+    // Switch back to EN -> stale movieFailed MUST be cleared (no duplicate Stage 2 fallback).
+    await renderLesson("en", "g1-wn-l2");
+    expect(container.querySelector('[data-testid="mock-movie-slot"]')?.getAttribute("data-locale")).toBe("en");
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
   });
 });

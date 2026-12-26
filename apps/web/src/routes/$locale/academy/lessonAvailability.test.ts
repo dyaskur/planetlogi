@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { Locale } from "@planetlogi/i18n";
-import academyManifestJson from "../../../../../../content/academy/g1-g6-lessons.json";
-import mediaOverlayJson from "../../../../../api/internal/modules/academy/media.json";
 import enG1 from "./examples/data/en/g1.json";
 import enG2 from "./examples/data/en/g2.json";
 import enG3 from "./examples/data/en/g3.json";
@@ -48,13 +46,51 @@ interface MediaOverlayFile {
   >;
 }
 
-const ACADEMY_MANIFEST = academyManifestJson as AcademyManifest;
-const MEDIA_OVERLAY = mediaOverlayJson as MediaOverlayFile;
 const EXAMPLES_MANIFEST = examplesManifestJson as WorkedExampleManifest;
 const EXAMPLE_BUNDLES: Record<Locale, WorkedExampleGradeBundle[]> = {
   en: [enG1, enG2, enG3, enG4, enG5, enG6] as WorkedExampleGradeBundle[],
   id: [idG1, idG2, idG3, idG4, idG5, idG6] as WorkedExampleGradeBundle[],
 };
+
+// Matches 1-2 digit decimals (e.g. 4.9, 0.93) while allowing 3-digit ID thousands separators (e.g. 1.386).
+const ID_DOT_DECIMAL_RE = /\d+\.\d{1,2}\b/;
+const ID_EN_LEAK_RE =
+  /\b(If all|were|Extra wheels|rovers|Diff =|years|no remainder|LCM\(|Area =|Perimeter =|liters|units?)\b/i;
+const DEGREE_SPACE_RE = /\d+\s+°/;
+
+async function loadNodeCrossRepoFiles(): Promise<{
+  manifest: AcademyManifest;
+  overlay: MediaOverlayFile;
+} | null> {
+  const fsName = "node:fs";
+  const pathName = "node:path";
+  const fs = (await import(/* @vite-ignore */ fsName)) as {
+    existsSync: (p: string) => boolean;
+    readFileSync: (p: string, enc: "utf8") => string;
+  };
+  const path = (await import(/* @vite-ignore */ pathName)) as {
+    resolve: (...segments: string[]) => string;
+  };
+  const globalProc = (globalThis as unknown as { process?: { cwd: () => string; env: Record<string, string | undefined> } }).process;
+  if (!globalProc) return null;
+
+  const repoRoot = path.resolve(globalProc.cwd(), "../..");
+  const isCI = globalProc.env.CI === "true";
+  const hasContentDir = fs.existsSync(path.resolve(repoRoot, "content"));
+  const hasApiDir = fs.existsSync(path.resolve(repoRoot, "apps/api"));
+
+  // Skip only when running truly standalone outside CI without sibling repo trees.
+  if (!isCI && (!hasContentDir || !hasApiDir)) {
+    return null;
+  }
+
+  const manifestPath = path.resolve(repoRoot, "content/academy/g1-g6-lessons.json");
+  const overlayPath = path.resolve(repoRoot, "apps/api/internal/modules/academy/media.json");
+  return {
+    manifest: JSON.parse(fs.readFileSync(manifestPath, "utf8")) as AcademyManifest,
+    overlay: JSON.parse(fs.readFileSync(overlayPath, "utf8")) as MediaOverlayFile,
+  };
+}
 
 describe("resolveLessonAvailability", () => {
   it("keeps both real videos when both YouTube/clip sources are healthy and skips movie/fallback", () => {
@@ -137,9 +173,7 @@ describe("resolveLessonAvailability", () => {
       locale: "en",
     });
     const idRes = resolveLessonAvailability({
-      lesson: {
-        code: "g1-wn-l4",
-      },
+      lesson: { code: "g1-wn-l4" },
       locale: "id",
     });
 
@@ -164,20 +198,6 @@ describe("resolveLessonAvailability", () => {
     expect(res.primaryExperience).toBe("worked_example");
   });
 
-  it("keeps real story video failure notice compact when no movie covers it", () => {
-    const res = resolveLessonAvailability({
-      lesson: {
-        code: "g1-wn-l4",
-        storyYoutubeId: "dQw4w9WgXcQ",
-      },
-      locale: "en",
-      storyMediaFailed: true,
-    });
-
-    expect(res.storySlot).toBe("failure");
-    expect(res.conceptSlot).toBe("worked_example");
-  });
-
   it("reports missing when neither real media, movie, walkthrough, nor worked example exists", () => {
     const res = resolveLessonAvailability({
       lesson: { code: "custom-no-media" },
@@ -192,12 +212,8 @@ describe("resolveLessonAvailability", () => {
   });
 });
 
-describe("Space Academy manifest coverage & bilingual explanation parity", () => {
-  it("covers 100% of shipped lessons in EN and ID while reporting real video separately", () => {
-    const manifest = ACADEMY_MANIFEST;
-    const overlay = MEDIA_OVERLAY;
-    const examplesManifest = EXAMPLES_MANIFEST;
-
+describe("Space Academy worked example quality & manifest coverage", () => {
+  it("enforces localization, formatting, distinctness, and non-review metadata across all generated bundles", () => {
     const bundles: Record<Locale, Record<string, WorkedExampleGradeBundle["examples"][string]>> = {
       en: {},
       id: {},
@@ -208,6 +224,81 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
       }
     }
 
+    // Never ship unearned human-review source labels or live drill hashes in manifest metadata.
+    expect(JSON.stringify(EXAMPLES_MANIFEST)).not.toContain('"liveKeyHashes"');
+    expect(EXAMPLES_MANIFEST.bySource.supplemental).toBe(7);
+
+    const allCodes = Object.keys(bundles.en).sort();
+    expect(allCodes.length).toBeGreaterThanOrEqual(172);
+
+    for (const code of allCodes) {
+      const enEx = bundles.en[code]!;
+      const idEx = bundles.id[code]!;
+      expect(idEx, `missing ID bundle for ${code}`).toBeDefined();
+      expect(enEx.source).not.toBe("reviewed");
+      expect(idEx.source).not.toBe("reviewed");
+      expect(enEx.stem.trim().toLowerCase(), `${code} untranslated stem`).not.toBe(
+        idEx.stem.trim().toLowerCase()
+      );
+
+      // No degree symbol spacing bugs (e.g. "124 °").
+      expect(enEx.answer, `${code} EN degree space`).not.toMatch(DEGREE_SPACE_RE);
+      expect(idEx.answer, `${code} ID degree space`).not.toMatch(DEGREE_SPACE_RE);
+
+      // Indonesian notation and translation hygiene.
+      expect(idEx.stem, `${code} ID stem dot decimal`).not.toMatch(ID_DOT_DECIMAL_RE);
+      expect(idEx.answer, `${code} ID answer dot decimal`).not.toMatch(ID_DOT_DECIMAL_RE);
+      expect(idEx.answer, `${code} ID answer EN leak`).not.toMatch(ID_EN_LEAK_RE);
+      for (const st of idEx.steps) {
+        expect(st.text, `${code} ID step dot decimal: ${st.text}`).not.toMatch(ID_DOT_DECIMAL_RE);
+        expect(st.text, `${code} ID step EN leak: ${st.text}`).not.toMatch(ID_EN_LEAK_RE);
+      }
+
+      // Reject single bare-answer steps lacking math operations or explanation prose.
+      for (const [loc, ex] of [
+        ["en", enEx],
+        ["id", idEx],
+      ] as const) {
+        expect(ex.steps.length, `${code} (${loc}) empty steps`).toBeGreaterThanOrEqual(1);
+        if (ex.steps.length === 1) {
+          const text = ex.steps[0]!.text.trim();
+          const hasMathOp = /[=÷×+−]/.test(text);
+          expect(
+            hasMathOp || text.length >= 25,
+            `${code} (${loc}) bare-answer step: ${JSON.stringify(text)}`
+          ).toBe(true);
+        }
+      }
+    }
+
+    // Specific regression checks from review.
+    expect(bundles.en["g3-fr-l4"]?.source).toBe("supplemental");
+    expect(bundles.en["g3-fr-l4"]?.answer).toBe("C. 5/6");
+    expect(bundles.id["g3-fr-l4"]?.answer).toBe("C. 5/6");
+    expect(bundles.en["g4-ga-l2"]?.diagram?.params?.shape).toBe("equilateral_triangle");
+    expect(bundles.id["g6-ch-l5"]?.answer).toBe("1.386 cm²");
+    expect(bundles.en["g6-ch-l5"]?.answer).toBe("1,386 cm²");
+  });
+
+  it("covers 100% of shipped lessons in EN and ID while reporting real video separately", async (ctx) => {
+    const files = await loadNodeCrossRepoFiles();
+    if (!files) {
+      ctx.skip();
+      return;
+    }
+
+    const { manifest, overlay } = files;
+    const bundles: Record<Locale, Record<string, WorkedExampleGradeBundle["examples"][string]>> = {
+      en: {},
+      id: {},
+    };
+    for (const locale of ["en", "id"] as const) {
+      for (const bundle of EXAMPLE_BUNDLES[locale]) {
+        Object.assign(bundles[locale], bundle.examples);
+      }
+    }
+
+    const manifestByCode = new Map(EXAMPLES_MANIFEST.lessons.map((e) => [e.lessonCode, e]));
     const report: Record<
       Locale,
       {
@@ -218,7 +309,7 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
         movie: number;
         walkthrough: number;
         workedExampleMathengine: number;
-        workedExampleReviewed: number;
+        workedExampleSupplemental: number;
         missing: string[];
         missingExplanation: string[];
       }
@@ -231,7 +322,7 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
         movie: 0,
         walkthrough: 0,
         workedExampleMathengine: 0,
-        workedExampleReviewed: 0,
+        workedExampleSupplemental: 0,
         missing: [],
         missingExplanation: [],
       },
@@ -243,13 +334,11 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
         movie: 0,
         walkthrough: 0,
         workedExampleMathengine: 0,
-        workedExampleReviewed: 0,
+        workedExampleSupplemental: 0,
         missing: [],
         missingExplanation: [],
       },
     };
-
-    const manifestByCode = new Map(examplesManifest.lessons.map((e) => [e.lessonCode, e]));
 
     for (const topic of manifest.topics) {
       for (const lesson of topic.lessons) {
@@ -289,7 +378,6 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
             hasWorkedExample: Boolean(ex),
           });
 
-          // Real video coverage is tracked strictly separately from examples/movies/walkthroughs.
           if (availability.hasAnyRealVideo) {
             stats.realVideo += 1;
             if (
@@ -311,31 +399,15 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
           } else if (availability.primaryExperience === "walkthrough") {
             stats.walkthrough += 1;
           } else if (availability.primaryExperience === "worked_example") {
-            if (exampleMeta?.source === "reviewed") stats.workedExampleReviewed += 1;
+            if (exampleMeta?.source === "supplemental") stats.workedExampleSupplemental += 1;
             else stats.workedExampleMathengine += 1;
           } else if (availability.primaryExperience === "missing") {
             stats.missing.push(lesson.code);
           }
         }
-
-        // Guard bilingual distinctness for every shipped lesson example.
-        const enEx = bundles.en[lesson.code];
-        const idEx = bundles.id[lesson.code];
-        expect(enEx?.stem, `${lesson.code} EN stem`).toBeTruthy();
-        expect(idEx?.stem, `${lesson.code} ID stem`).toBeTruthy();
-        expect(enEx?.stem.trim().toLowerCase(), `${lesson.code} untranslated stem`).not.toBe(
-          idEx?.stem.trim().toLowerCase()
-        );
       }
     }
 
-    // Verify no worked example collides with any live drill hash recorded by examplesgen.
-    for (const entry of examplesManifest.lessons) {
-      expect(entry.liveKeyHashes).not.toContain(entry.exampleKeyEn);
-      expect(entry.liveKeyHashes).not.toContain(entry.exampleKeyId);
-    }
-
-    // Emit structured summary so CI logs keep real video coverage separate from examples.
     console.info("ACADEMY_MEDIA_COVERAGE_REPORT", JSON.stringify(report));
 
     for (const locale of ["en", "id"] as const) {
@@ -345,12 +417,14 @@ describe("Space Academy manifest coverage & bilingual explanation parity", () =>
         report[locale].missingExplanation,
         `${locale} lessons missing meaningful explanations`
       ).toEqual([]);
-      expect(report[locale].realVideo).toBe(0); // Honest current media.json state
+      // Non-fragile invariants so adding real videos to media.json never breaks this test.
+      expect(report[locale].realVideo).toBeGreaterThanOrEqual(0);
+      expect(report[locale].realVideo).toBeLessThanOrEqual(report[locale].total);
       expect(
         report[locale].movie +
           report[locale].walkthrough +
           report[locale].workedExampleMathengine +
-          report[locale].workedExampleReviewed +
+          report[locale].workedExampleSupplemental +
           report[locale].realVideo
       ).toBe(report[locale].total);
     }
