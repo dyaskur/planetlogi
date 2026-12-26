@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-HEURISTIC-SEED** `[BE]` Store the strategy code of curated questions when seeding *(Owner: agent-g3-review | Done: 2026-12-26T08:30Z)*
+  - **Handoff**: `apps/api/cmd/seed/main.go` writes `heuristicCode` from the curated pack to `questions.heuristic_code`. A reseed updates changed codes and clears removed ones. No migration, since the column exists already. No API reads curated rows from `questions` yet, so students see no change.
+  - **Verification**: `TestSeedStoresCuratedHeuristicCodesPG` compares all 1,560 rows with the pack on PostgreSQL 16 and fails without the change. Full Go test suite, vet and build.
+
 - [x] **CURATED-G3-CHALLENGES** `[CONTENT]` Give every Grade 3 skill a multi-step challenge and record strategy codes *(Owner: agent-g3-review | Done: 2026-12-26T08:05Z)*
   - **Handoff**: Rewrote `PL-CUR-G3-096`, `105`, `106`, `144`, `252` and `259`, and corrected the solution opener on `087`, `088`, `090` and `092`. All 28 skills now have a challenge (37 in total), and each challenge carries a `heuristicCode`. Grade 3 has 91 diagrams. The seed CLI does not store `heuristicCode` for curated questions yet. All statuses still await human QA.
   - **Verification**: Two byte-identical syncs, non-G3 rows unchanged, equation recheck, Go vet and race tests for curatedpack and mathengine. Rendered the five changed diagram questions at 375, 768 and 1440 px in both locales.
