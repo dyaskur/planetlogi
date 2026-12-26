@@ -14,8 +14,8 @@
       "6": 260
     },
     "bySource": {
-      "STORY_CURATED": 1173,
-      "TEMPLATE_CURATED": 387
+      "STORY_CURATED": 1174,
+      "TEMPLATE_CURATED": 386
     },
     "uniqueSkills": 167,
     "totalSkills": 167,
@@ -11971,26 +11971,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "How many odd numbers are there between 10 and 20?",
-        "id": "Ada berapa bilangan ganjil di antara 10 dan 20?"
+        "en": "In a cinema, the left side has only even seat numbers: 2, 4, 6, and so on. Rina and Dad sit side by side on the left. Their two seat numbers add up to 26. What is the smaller seat number?",
+        "id": "Di bioskop, kursi di sisi kiri bernomor genap: 2, 4, 6, dan seterusnya. Rina dan Ayah duduk bersebelahan di sisi kiri. Kalau kedua nomor kursi mereka dijumlahkan, hasilnya 26. Berapa nomor kursi yang lebih kecil?"
       },
-      "answer": "5",
+      "answer": "12",
       "hint": {
-        "en": "Write the numbers 11 to 19. Circle the odd ones.",
-        "id": "Tulis bilangan 11 sampai 19. Lingkari yang ganjil."
+        "en": "Try seats 8 and 10. Is the total too small or too big?",
+        "id": "Coba kursi 8 dan 10. Jumlahnya terlalu kecil atau terlalu besar?"
       },
       "solutionText": {
-        "en": "The odd numbers are 11, 13, 15, 17, and 19. So there are 5.",
-        "id": "Bilangan ganjilnya 11, 13, 15, 17, dan 19. Jadi, ada 5 bilangan."
+        "en": "Seats side by side are 2 apart. 10 + 12 = 22 is too small. 12 + 14 = 26 is right. So the smaller seat number is 12.",
+        "id": "Nomor kursi yang bersebelahan berselisih 2. 10 + 12 = 22 terlalu kecil. 12 + 14 = 26 tepat. Jadi, nomor kursi yang lebih kecil 12."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: tebak dan periksa."
     },
     {
       "code": "PL-CUR-G2-012",
@@ -12278,26 +12278,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The number 727 has two 7s. What is the value of the first 7 from the left?",
-        "id": "Bilangan 727 punya dua angka 7. Berapa nilai angka 7 yang paling kiri?"
+        "en": "An abacus has a hundreds rod, a tens rod, and a ones rod. Leo puts exactly 2 beads on the rods. At least 1 bead is on the hundreds rod. How many different numbers can Leo show?",
+        "id": "Alat hitung punya tiang ratusan, tiang puluhan, dan tiang satuan. Leo memasang tepat 2 manik pada tiang-tiang itu. Paling sedikit 1 manik ada di tiang ratusan. Berapa bilangan berbeda yang bisa ditunjukkan Leo?"
       },
-      "answer": "700",
+      "answer": "3",
       "hint": {
-        "en": "The two 7s are in different places.",
-        "id": "Kedua angka 7 ada di tempat yang berbeda."
+        "en": "What number do 2 beads on the hundreds rod show? Now move one bead.",
+        "id": "Bilangan apa yang muncul kalau 2 manik ada di tiang ratusan? Sekarang pindahkan satu manik."
       },
       "solutionText": {
-        "en": "The first 7 is in the hundreds place. 7 hundreds is 700. The other 7 is only 7 ones. So the value is 700.",
-        "id": "Angka 7 paling kiri ada di tempat ratusan. 7 ratusan adalah 700. Angka 7 yang lain hanya 7 satuan. Jadi, nilainya 700."
+        "en": "Both beads on hundreds show 200. One on hundreds and one on tens show 110. One on hundreds and one on ones show 101. So Leo can show 3 numbers.",
+        "id": "Dua manik di ratusan menunjukkan 200. Satu di ratusan dan satu di puluhan menunjukkan 110. Satu di ratusan dan satu di satuan menunjukkan 101. Jadi, ada 3 bilangan."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: membuat daftar."
     },
     {
       "code": "PL-CUR-G2-019",
@@ -13183,26 +13183,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A shop sells 150 fruit ices on Friday, 200 on Saturday, and 250 on Sunday. How many fruit ices does it sell in the three days?",
-        "id": "Toko menjual 150 es buah pada hari Jumat, 200 pada hari Sabtu, dan 250 pada hari Minggu. Berapa es buah yang terjual dalam tiga hari itu?"
+        "en": "A farmer sells 245 eggs in the morning and 130 eggs in the afternoon. Now 125 eggs are left. How many eggs did the farmer have at first?",
+        "id": "Peternak menjual 245 telur pada pagi hari dan 130 telur pada sore hari. Sekarang tersisa 125 telur. Berapa telur peternak itu mula-mula?"
       },
-      "answer": "600",
+      "answer": "500",
       "hint": {
-        "en": "Look for two numbers that are easy to add: 150 and 250.",
-        "id": "Cari dua bilangan yang mudah dijumlahkan: 150 dan 250."
+        "en": "Work backwards. Put the sold eggs back with the eggs that are left.",
+        "id": "Kerjakan mundur. Kembalikan telur yang terjual ke telur yang tersisa."
       },
       "solutionText": {
-        "en": "150 + 250 = 400. Then 400 + 200 = 600. So the shop sells 600 fruit ices.",
-        "id": "150 + 250 = 400. Lalu 400 + 200 = 600. Jadi, terjual 600 es buah."
+        "en": "Put the afternoon eggs back: 125 + 130 = 255. Put the morning eggs back: 255 + 245 = 500. So the farmer had 500 eggs at first.",
+        "id": "Kembalikan telur sore: 125 + 130 = 255. Kembalikan telur pagi: 255 + 245 = 500. Jadi, mula-mula ada 500 telur."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: kerja mundur."
     },
     {
       "code": "PL-CUR-G2-041",
@@ -13340,26 +13340,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Work it out in your head: 184 + 40 = ?",
-        "id": "Hitung di dalam hati: 184 + 40 = ?"
+        "en": "A hot-air balloon is 120 metres high. Every minute it goes up 40 metres, then comes down 10 metres. How many metres high is it after 3 minutes?",
+        "id": "Balon udara ada di ketinggian 120 meter. Setiap menit balon itu naik 40 meter, lalu turun 10 meter. Berapa meter ketinggiannya setelah 3 menit?"
       },
-      "answer": "224",
+      "answer": "210",
       "hint": {
-        "en": "Add 20 first to pass 200. Then add 20 more.",
-        "id": "Tambah 20 dulu supaya lewat 200. Lalu tambah 20 lagi."
+        "en": "How much higher is the balloon after 1 whole minute?",
+        "id": "Setelah 1 menit penuh, balon itu lebih tinggi berapa meter?"
       },
       "solutionText": {
-        "en": "184 + 20 = 204. Then 204 + 20 = 224. So 184 + 40 = 224.",
-        "id": "184 + 20 = 204. Lalu 204 + 20 = 224. Jadi, 184 + 40 = 224."
+        "en": "Up 40 and down 10 is the same as up 30. 120 + 30 = 150, 150 + 30 = 180, 180 + 30 = 210. So the balloon is 210 metres high.",
+        "id": "Naik 40 lalu turun 10 sama dengan naik 30. 120 + 30 = 150, 150 + 30 = 180, 180 + 30 = 210. Jadi, ketinggian balon itu 210 meter."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G2-045",
@@ -13457,26 +13457,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Gilang has 259 points in a game. Then Gilang gets 70 more points. How many points does Gilang have now?",
-        "id": "Gilang punya 259 poin dalam permainan. Lalu Gilang mendapat 70 poin lagi. Berapa poin Gilang sekarang?"
+        "en": "A target board has the numbers 10, 20, and 50. Gilang has 130 points. After 3 more throws that all hit the board, Gilang has 220 points. How many of the 3 throws hit the number 20?",
+        "id": "Papan sasaran punya nilai 10, 20, dan 50. Gilang punya 130 poin. Setelah 3 lemparan lagi yang semuanya kena, poin Gilang menjadi 220. Dari 3 lemparan itu, berapa lemparan yang mengenai nilai 20?"
       },
-      "answer": "329",
+      "answer": "2",
       "hint": {
-        "en": "Split 70 into 50 and 20.",
-        "id": "Pecah 70 menjadi 50 dan 20."
+        "en": "How many points do the 3 throws give in all? Try one throw that hits 50.",
+        "id": "Berapa poin dari 3 lemparan itu semuanya? Coba satu lemparan mengenai 50."
       },
       "solutionText": {
-        "en": "259 + 50 = 309. Then 309 + 20 = 329. So Gilang has 329 points.",
-        "id": "259 + 50 = 309. Lalu 309 + 20 = 329. Jadi, Gilang punya 329 poin."
+        "en": "From 130 to 220 is 90 points. 50 + 20 + 20 = 90, and no other 3 throws make 90. So 2 throws hit the number 20.",
+        "id": "Dari 130 ke 220 ada 90 poin. 50 + 20 + 20 = 90, dan 3 lemparan lain tidak bisa menghasilkan 90. Jadi, 2 lemparan mengenai nilai 20."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: tebak dan periksa."
     },
     {
       "code": "PL-CUR-G2-048",
@@ -13934,26 +13934,49 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A race is 800 metres long. Hana has run 650 metres. How many more metres does Hana have to run?",
-        "id": "Lomba lari berjarak 800 meter. Hana sudah berlari 650 meter. Berapa meter lagi yang harus ditempuh Hana?"
+        "en": "Two teams dig a tunnel that will be 800 metres long. They start from opposite ends. Team A has dug 350 metres and Team B has dug 280 metres. How many more metres must they dig until they meet?",
+        "id": "Dua tim menggali terowongan sepanjang 800 meter dari dua ujung yang berbeda. Tim A sudah menggali 350 meter. Tim B sudah menggali 280 meter. Berapa meter lagi yang harus digali sampai kedua tim bertemu?"
       },
-      "answer": "150",
+      "answer": "170",
       "hint": {
-        "en": "Count up from 650 to 700, then to 800.",
-        "id": "Hitung maju dari 650 ke 700, lalu ke 800."
+        "en": "First find how much of the tunnel is finished.",
+        "id": "Cari dulu berapa meter terowongan yang sudah selesai."
       },
       "solutionText": {
-        "en": "From 650 to 700 is 50. From 700 to 800 is 100. 50 + 100 = 150. So Hana has 150 metres to go.",
-        "id": "Dari 650 ke 700 ada 50. Dari 700 ke 800 ada 100. 50 + 100 = 150. Jadi, Hana harus berlari 150 meter lagi."
+        "en": "The teams have dug 350 + 280 = 630 metres. 800 − 630 = 170. So they must dig 170 more metres.",
+        "id": "Kedua tim sudah menggali 350 + 280 = 630 meter. 800 − 630 = 170. Jadi, masih 170 meter yang harus digali."
       },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 350,
+              "value": "350"
+            },
+            {
+              "label": "B",
+              "units": 280,
+              "value": "280"
+            },
+            {
+              "label": "Total",
+              "units": 800,
+              "value": "800"
+            }
+          ]
+        }
+      },
+      "diagramNote": "bar_model (bars=[map[label:A units:350 value:350] map[label:B units:280 value:280] map[label:Total units:800 value:800]])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-060",
@@ -14211,26 +14234,26 @@
       ],
       "category": "WORD_PROBLEM",
       "heuristicCode": "DRAW_MODELS",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Grandpa is 72 years old. Dad is 40 years old. How many years older is Grandpa than Dad?",
-        "id": "Umur Kakek 72 tahun. Umur Ayah 40 tahun. Kakek lebih tua berapa tahun dari Ayah?"
+        "en": "This year Dad is 38 years old and Nia is 8 years old. How old will Dad be when Nia is 15 years old?",
+        "id": "Tahun ini umur Ayah 38 tahun dan umur Nia 8 tahun. Berapa umur Ayah saat umur Nia 15 tahun?"
       },
-      "answer": "32",
+      "answer": "45",
       "hint": {
-        "en": "Draw two bars, one for each age.",
-        "id": "Gambar dua batang, satu untuk setiap umur."
+        "en": "Dad and Nia both get 1 year older each year. What stays the same?",
+        "id": "Setiap tahun umur Ayah dan Nia sama-sama bertambah 1. Apa yang tetap sama?"
       },
       "solutionText": {
-        "en": "72 − 40 = 32. So Grandpa is 32 years older.",
-        "id": "72 − 40 = 32. Jadi, Kakek 32 tahun lebih tua."
+        "en": "38 − 8 = 30, so Dad is always 30 years older than Nia. 15 + 30 = 45. So Dad will be 45 years old.",
+        "id": "38 − 8 = 30, jadi Ayah selalu 30 tahun lebih tua dari Nia. 15 + 30 = 45. Jadi, umur Ayah nanti 45 tahun."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: sebelum dan sesudah."
     },
     {
       "code": "PL-CUR-G2-065",
@@ -14311,20 +14334,20 @@
       ],
       "category": "WORD_PROBLEM",
       "heuristicCode": "DRAW_MODELS",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Rina has 29 picture cards. Budi has 19 more cards than Rina. How many cards does Budi have?",
-        "id": "Rina punya 29 kartu gambar. Budi punya 19 kartu lebih banyak dari Rina. Berapa kartu Budi?"
+        "en": "Rina has 46 picture cards and Budi has 30 picture cards. Rina gives some cards to Budi. Now they have the same number of cards. How many cards does Rina give to Budi?",
+        "id": "Rina punya 46 kartu gambar dan Budi punya 30 kartu gambar. Rina memberikan beberapa kartu kepada Budi. Sekarang kartu mereka sama banyak. Berapa kartu yang diberikan Rina kepada Budi?"
       },
-      "answer": "48",
+      "answer": "8",
       "hint": {
-        "en": "Adding 19 is almost the same as adding 20.",
-        "id": "Menambah 19 hampir sama dengan menambah 20."
+        "en": "Look at the part of Rina's bar that is longer. Should Rina give all of it?",
+        "id": "Lihat bagian batang Rina yang lebih panjang. Apakah semuanya harus diberikan?"
       },
       "solutionText": {
-        "en": "29 + 20 = 49. Then 49 − 1 = 48. So Budi has 48 cards.",
-        "id": "29 + 20 = 49. Lalu 49 − 1 = 48. Jadi, Budi punya 48 kartu."
+        "en": "Rina has 46 − 30 = 16 more cards. Half of 16 is 8. Check: 46 − 8 = 38 and 30 + 8 = 38. So Rina gives 8 cards.",
+        "id": "Kartu Rina lebih banyak 46 − 30 = 16. Separuh dari 16 adalah 8. Periksa: 46 − 8 = 38 dan 30 + 8 = 38. Jadi, Rina memberikan 8 kartu."
       },
       "diagram": {
         "type": "bar_model",
@@ -14332,24 +14355,23 @@
           "bars": [
             {
               "label": "Rina",
-              "units": 29,
-              "value": "29"
+              "units": 46,
+              "value": "46"
             },
             {
               "label": "Budi",
-              "units": 48,
-              "value": "?"
+              "units": 30,
+              "value": "30"
             }
           ]
         }
       },
-      "diagramNote": "bar_model (bars=[map[label:Rina units:29 value:29] map[label:Budi units:48 value:?]])",
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_bar_model_compare",
+      "diagramNote": "bar_model (bars=[map[label:Rina units:46 value:46] map[label:Budi units:30 value:30]])",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki. Gambar baru."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-067",
@@ -14535,26 +14557,49 @@
       ],
       "category": "WORD_PROBLEM",
       "heuristicCode": "DRAW_MODELS",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "131 people watch a puppet show. 60 of them are children. The rest are adults. How many adults are there?",
-        "id": "Ada 131 orang menonton wayang. Sebanyak 60 orang adalah anak-anak. Sisanya orang dewasa. Berapa orang dewasa yang menonton?"
+        "en": "A pond has 40 fish. Some fish are red and the rest are white. There are 8 more red fish than white fish. How many white fish are there?",
+        "id": "Di kolam ada 40 ikan. Sebagian ikan berwarna merah dan sisanya putih. Ikan merah 8 lebih banyak dari ikan putih. Berapa ikan yang berwarna putih?"
       },
-      "answer": "71",
+      "answer": "16",
       "hint": {
-        "en": "Children and adults together make 131.",
-        "id": "Anak-anak dan orang dewasa semuanya 131."
+        "en": "Set the 8 extra red fish aside. What do you notice about the two colours now?",
+        "id": "Sisihkan dulu 8 ikan merah yang lebih itu. Sekarang bagaimana banyak kedua warna?"
       },
       "solutionText": {
-        "en": "131 − 60 = 71. So there are 71 adults.",
-        "id": "131 − 60 = 71. Jadi, ada 71 orang dewasa."
+        "en": "Set 8 red fish aside: 40 − 8 = 32. Now both colours have the same number: 16 + 16 = 32. Check: 16 white + 24 red is 40. So there are 16 white fish.",
+        "id": "Sisihkan 8 ikan merah: 40 − 8 = 32. Sekarang kedua warna sama banyak: 16 + 16 = 32. Periksa: 16 putih dan 24 merah semuanya 40. Jadi, ada 16 ikan putih."
       },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "🔴",
+              "units": 24,
+              "value": "?"
+            },
+            {
+              "label": "⚪",
+              "units": 16,
+              "value": "?"
+            },
+            {
+              "label": "Total",
+              "units": 40,
+              "value": "40"
+            }
+          ]
+        }
+      },
+      "diagramNote": "bar_model (bars=[map[label:🔴 units:24 value:?] map[label:⚪ units:16 value:?] map[label:Total units:40 value:40]])",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-071",
@@ -15040,26 +15085,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "How many notes of 5 thousand rupiah are worth the same as 40 thousand rupiah?",
-        "id": "Berapa lembar uang lima ribu rupiah yang nilainya sama dengan 40 ribu rupiah?"
+        "en": "A magic machine multiplies a number by 5, then adds 4. The number 39 comes out. What number went in?",
+        "id": "Mesin ajaib mengalikan bilangan dengan 5, lalu menambahnya dengan 4. Bilangan yang keluar adalah 39. Bilangan berapa yang tadi masuk?"
       },
-      "answer": "8",
+      "answer": "7",
       "hint": {
-        "en": "Two notes of 5 thousand make 10 thousand.",
-        "id": "Dua lembar uang lima ribu menjadi sepuluh ribu."
+        "en": "Start from 39 and undo the last step first.",
+        "id": "Mulai dari 39 dan batalkan langkah terakhir dulu."
       },
       "solutionText": {
-        "en": "5, 10, 15, 20, 25, 30, 35, 40. That is 8 jumps. 40 ÷ 5 = 8. So it takes 8 notes.",
-        "id": "5, 10, 15, 20, 25, 30, 35, 40. Ada 8 lompatan. 40 ÷ 5 = 8. Jadi, perlu 8 lembar."
+        "en": "Undo adding 4: 39 − 4 = 35. Undo multiplying by 5: 35 ÷ 5 = 7. So the number 7 went in.",
+        "id": "Batalkan tambah 4: 39 − 4 = 35. Batalkan kali 5: 35 ÷ 5 = 7. Jadi, bilangan yang masuk 7."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: kerja mundur."
     },
     {
       "code": "PL-CUR-G2-081",
@@ -15080,26 +15125,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A teacher needs 60 pencils. One box holds 10 pencils. How many boxes does the teacher take?",
-        "id": "Bu Guru perlu 60 pensil. Satu kotak berisi 10 pensil. Berapa kotak yang diambil Bu Guru?"
+        "en": "A path is 40 metres long. Trees stand along one side of the path, 5 metres apart. There is a tree at each end of the path. How many trees are there?",
+        "id": "Panjang jalan setapak 40 meter. Di satu sisi jalan ada pohon dengan jarak 5 meter. Di setiap ujung jalan juga ada pohon. Berapa pohon semuanya?"
       },
-      "answer": "6",
+      "answer": "9",
       "hint": {
-        "en": "How many tens are there in 60?",
-        "id": "Ada berapa puluhan dalam 60?"
+        "en": "Draw a path of only 10 metres first. How many gaps and how many trees does it have?",
+        "id": "Gambar dulu jalan yang hanya 10 meter. Ada berapa jarak dan berapa pohon?"
       },
       "solutionText": {
-        "en": "60 is 6 tens. 60 ÷ 10 = 6. So the teacher takes 6 boxes.",
-        "id": "60 adalah 6 puluhan. 60 ÷ 10 = 6. Jadi, Bu Guru mengambil 6 kotak."
+        "en": "40 ÷ 5 = 8, so there are 8 gaps. There is one more tree than gaps: 8 + 1 = 9. So there are 9 trees.",
+        "id": "40 ÷ 5 = 8, jadi ada 8 jarak. Pohonnya satu lebih banyak dari jaraknya: 8 + 1 = 9. Jadi, ada 9 pohon."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: jarak dan urutan."
     },
     {
       "code": "PL-CUR-G2-082",
@@ -15567,26 +15612,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Ayu, Beni, and Siti share 18 cards equally. How many cards does Siti get?",
-        "id": "Ayu, Beni, dan Siti berbagi 18 kartu sama banyak. Berapa kartu yang didapat Siti?"
+        "en": "3 children share 24 marbles equally. Then 3 more children come. All the marbles are shared again equally by all the children. By how many marbles does each share get smaller?",
+        "id": "Sebanyak 3 anak berbagi 24 kelereng sama banyak. Lalu datang 3 anak lagi. Semua kelereng dibagi ulang sama banyak kepada semua anak. Bagian setiap anak berkurang berapa kelereng?"
       },
-      "answer": "6",
+      "answer": "4",
       "hint": {
-        "en": "How many children share the cards?",
-        "id": "Ada berapa anak yang berbagi kartu?"
+        "en": "How many children are there before and after?",
+        "id": "Ada berapa anak sebelum dan sesudahnya?"
       },
       "solutionText": {
-        "en": "3 children share the cards. 18 ÷ 3 = 6. So Siti gets 6 cards.",
-        "id": "Ada 3 anak yang berbagi. 18 ÷ 3 = 6. Jadi, Siti mendapat 6 kartu."
+        "en": "Before, 24 ÷ 3 = 8. After, there are 6 children, and 24 ÷ 6 = 4. 8 − 4 = 4. So each share gets smaller by 4 marbles.",
+        "id": "Sebelumnya, 24 ÷ 3 = 8. Sesudahnya ada 6 anak, dan 24 ÷ 6 = 4. 8 − 4 = 4. Jadi, bagian setiap anak berkurang 4 kelereng."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: sebelum dan sesudah."
     },
     {
       "code": "PL-CUR-G2-093",
@@ -15804,26 +15849,48 @@
         "SINGAPORE_MOE"
       ],
       "category": "CHALLENGING",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Beni makes separate triangles from sticks. Each triangle uses 3 sticks. Beni uses 15 sticks. How many triangles does Beni make?",
-        "id": "Beni membuat segitiga yang terpisah dari lidi. Setiap segitiga memakai 3 lidi. Beni memakai 15 lidi. Berapa segitiga yang dibuat Beni?"
+        "en": "Beni makes a row of joined triangles from sticks. Triangles next to each other share one stick. The picture shows the sticks for 1, 2, and 3 triangles. Beni uses 15 sticks. How many triangles are in the row?",
+        "id": "Beni membuat deretan segitiga yang menempel dari lidi. Dua segitiga yang bersebelahan memakai satu lidi bersama. Gambar menunjukkan banyak lidi untuk 1, 2, dan 3 segitiga. Beni memakai 15 lidi. Berapa segitiga dalam deretan itu?"
       },
-      "answer": "5",
+      "answer": "7",
       "hint": {
-        "en": "? × 3 = 15",
-        "id": "? × 3 = 15"
+        "en": "How many sticks are added for each new triangle?",
+        "id": "Berapa lidi yang ditambah untuk setiap segitiga baru?"
       },
       "solutionText": {
-        "en": "5 × 3 = 15. So Beni makes 5 triangles.",
-        "id": "5 × 3 = 15. Jadi, Beni membuat 5 segitiga."
+        "en": "The first triangle uses 3 sticks. 15 − 3 = 12 sticks are left. Each new triangle adds 2 sticks, and 6 × 2 = 12. 1 + 6 = 7. So there are 7 triangles.",
+        "id": "Segitiga pertama memakai 3 lidi. Tersisa 15 − 3 = 12 lidi. Setiap segitiga baru menambah 2 lidi, dan 6 × 2 = 12. 1 + 6 = 7. Jadi, ada 7 segitiga."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "1"
+            },
+            {
+              "count": 5,
+              "label": "2"
+            },
+            {
+              "count": 7,
+              "label": "3"
+            }
+          ],
+          "scale": 1,
+          "unit": "▮"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:3 label:1] map[count:5 label:2] map[count:7 label:3]], scale=1, unit=▮)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-099",
@@ -15921,26 +15988,26 @@
         "SINGAPORE_MOE"
       ],
       "category": "CHALLENGING",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Hana saves 5 thousand rupiah every week. Now Hana has saved 35 thousand rupiah. For how many weeks has Hana been saving?",
-        "id": "Hana menabung 5 ribu rupiah setiap minggu. Sekarang tabungan Hana 35 ribu rupiah. Sudah berapa minggu Hana menabung?"
+        "en": "Hana's album has 24 photos. Every page has the same number of photos. The number of photos on each page is 5 more than the number of pages. How many pages are there?",
+        "id": "Album Hana berisi 24 foto. Setiap halaman berisi foto yang sama banyak. Banyak foto di setiap halaman 5 lebih banyak dari banyak halaman. Berapa halaman album itu?"
       },
-      "answer": "7",
+      "answer": "3",
       "hint": {
-        "en": "5 × ? = 35",
-        "id": "5 × ? = 35"
+        "en": "Which pairs of numbers make 24? ? × ? = 24",
+        "id": "Pasangan bilangan mana yang hasil kalinya 24? ? × ? = 24"
       },
       "solutionText": {
-        "en": "5 × 7 = 35. So Hana has been saving for 7 weeks.",
-        "id": "5 × 7 = 35. Jadi, Hana sudah menabung selama 7 minggu."
+        "en": "4 × 6 = 24, but 6 is only 2 more than 4. 3 × 8 = 24, and 8 is 5 more than 3. So the album has 3 pages.",
+        "id": "4 × 6 = 24, tetapi 6 hanya 2 lebih banyak dari 4. 3 × 8 = 24, dan 8 itu 5 lebih banyak dari 3. Jadi, album itu punya 3 halaman."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: tebak dan periksa."
     },
     {
       "code": "PL-CUR-G2-102",
@@ -16243,26 +16310,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "5 × 4 = 20. Use this to work out 6 × 4 = ?",
-        "id": "5 × 4 = 20. Pakai ini untuk menghitung 6 × 4 = ?"
+        "en": "Raka has 6 notes. Each note is worth 2 thousand or 5 thousand rupiah. All the notes together are worth 21 thousand rupiah. How many notes of 5 thousand rupiah does Raka have?",
+        "id": "Raka punya 6 lembar uang. Setiap lembar bernilai 2 ribu atau 5 ribu rupiah. Nilai semua uang itu 21 ribu rupiah. Berapa lembar uang 5 ribu rupiah yang dimiliki Raka?"
       },
-      "answer": "24",
+      "answer": "3",
       "hint": {
-        "en": "6 × 4 has one more group of 4.",
-        "id": "6 × 4 punya satu kelompok 4 lagi."
+        "en": "Try 2 notes of 5 thousand and 4 notes of 2 thousand. Is it too little or too much?",
+        "id": "Coba 2 lembar 5 ribu dan 4 lembar 2 ribu. Nilainya kurang atau lebih?"
       },
       "solutionText": {
-        "en": "6 × 4 is 1 more group of 4. 20 + 4 = 24. So 6 × 4 = 24.",
-        "id": "6 × 4 bertambah 1 kelompok berisi 4. 20 + 4 = 24. Jadi, 6 × 4 = 24."
+        "en": "2 × 5 + 4 × 2 = 18 is too little. 3 × 5 + 3 × 2 = 21 is right. So Raka has 3 notes of 5 thousand rupiah.",
+        "id": "2 × 5 + 4 × 2 = 18 masih kurang. 3 × 5 + 3 × 2 = 21 tepat. Jadi, Raka punya 3 lembar uang 5 ribu rupiah."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: tebak dan periksa."
     },
     {
       "code": "PL-CUR-G2-109",
@@ -16617,26 +16684,48 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "One number is hidden: 9, 12, 15, ___, 21, 24. What is the hidden number?",
-        "id": "Satu bilangan tersembunyi: 9, 12, 15, ___, 21, 24. Bilangan berapa itu?"
+        "en": "Rina makes stars from tiles. Star 1 has only 1 tile. For each next star, Rina adds 1 tile to each arm. The star has 3 arms. The picture shows the tiles in stars 1, 2, and 3. How many tiles are in star 8?",
+        "id": "Rina menyusun bintang dari ubin. Bintang 1 hanya punya 1 ubin. Untuk setiap bintang berikutnya, Rina menambah 1 ubin pada setiap lengan. Bintang itu punya 3 lengan. Gambar menunjukkan banyak ubin pada bintang 1, 2, dan 3. Berapa ubin pada bintang 8?"
       },
-      "answer": "18",
+      "answer": "22",
       "hint": {
-        "en": "How much is added at each step?",
-        "id": "Setiap langkah bertambah berapa?"
+        "en": "How many tiles are added each time? How many steps are there from star 1 to star 8?",
+        "id": "Setiap kali bertambah berapa ubin? Ada berapa langkah dari bintang 1 ke bintang 8?"
       },
       "solutionText": {
-        "en": "Each step adds 3. 15 + 3 = 18, and 18 + 3 = 21. So the hidden number is 18.",
-        "id": "Setiap langkah bertambah 3. 15 + 3 = 18, dan 18 + 3 = 21. Jadi, bilangan yang tersembunyi 18."
+        "en": "Each step adds 3 tiles. From star 1 to star 8 there are 7 steps. 7 × 3 = 21, and 1 + 21 = 22. So star 8 has 22 tiles.",
+        "id": "Setiap langkah menambah 3 ubin. Dari bintang 1 ke bintang 8 ada 7 langkah. 7 × 3 = 21, dan 1 + 21 = 22. Jadi, bintang 8 punya 22 ubin."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 1,
+              "label": "1"
+            },
+            {
+              "count": 4,
+              "label": "2"
+            },
+            {
+              "count": 7,
+              "label": "3"
+            }
+          ],
+          "scale": 1,
+          "unit": "■"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:1 label:1] map[count:4 label:2] map[count:7 label:3]], scale=1, unit=■)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-117",
@@ -16697,26 +16786,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "One tricycle has 3 wheels. How many wheels do 8 tricycles have?",
-        "id": "Satu sepeda roda tiga punya 3 roda. Berapa roda pada 8 sepeda itu?"
+        "en": "9 lamps stand in a straight row in a park. Two lamps next to each other are always 4 metres apart. How many metres is it from the first lamp to the last lamp?",
+        "id": "Di taman ada 9 lampu yang berdiri dalam satu baris lurus. Jarak antara dua lampu yang bersebelahan selalu 4 meter. Berapa meter jarak dari lampu pertama sampai lampu terakhir?"
       },
-      "answer": "24",
+      "answer": "32",
       "hint": {
-        "en": "4 tricycles have 12 wheels. Double it.",
-        "id": "4 sepeda punya 12 roda. Jadikan dua kali lipat."
+        "en": "Draw 3 lamps in a row. How many gaps are there between them?",
+        "id": "Gambar 3 lampu dalam satu baris. Ada berapa jarak di antaranya?"
       },
       "solutionText": {
-        "en": "8 × 3 = 24. So there are 24 wheels.",
-        "id": "8 × 3 = 24. Jadi, ada 24 roda."
+        "en": "9 lamps have 8 gaps between them. 8 × 4 = 32. So it is 32 metres.",
+        "id": "Di antara 9 lampu ada 8 jarak. 8 × 4 = 32. Jadi, jaraknya 32 meter."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: jarak dan urutan."
     },
     {
       "code": "PL-CUR-G2-119",
@@ -17045,26 +17134,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "WORD_PROBLEM",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "One loaf of bread costs 5 thousand rupiah. Mom buys 7 loaves. How many thousand rupiah does Mom pay?",
-        "id": "Harga satu roti 5 ribu rupiah. Ibu membeli 7 roti. Berapa ribu rupiah yang dibayar Ibu?"
+        "en": "One loaf of bread costs 5 thousand rupiah. For every 3 loaves you buy, you get 1 more loaf free. Mom needs 8 loaves. What is the least Mom can pay, in thousands of rupiah?",
+        "id": "Harga satu roti 5 ribu rupiah. Setiap membeli 3 roti, pembeli mendapat 1 roti gratis. Ibu perlu 8 roti. Paling sedikit berapa ribu rupiah yang harus dibayar Ibu?"
       },
-      "answer": "35",
+      "answer": "30",
       "hint": {
-        "en": "Count by fives, once for each loaf.",
-        "id": "Hitung lompat lima, satu kali untuk setiap roti."
+        "en": "Mom pays for 3 loaves. How many loaves does Mom take home?",
+        "id": "Ibu membayar 3 roti. Berapa roti yang dibawa pulang?"
       },
       "solutionText": {
-        "en": "7 × 5 = 35. So Mom pays 35 thousand rupiah.",
-        "id": "7 × 5 = 35. Jadi, Ibu membayar 35 ribu rupiah."
+        "en": "Paying for 3 loaves gives 4 loaves. 8 loaves are 2 groups of 4. Mom pays for 2 × 3 = 6 loaves. 6 × 5 = 30. So Mom pays 30 thousand rupiah.",
+        "id": "Membayar 3 roti berarti mendapat 4 roti. 8 roti adalah 2 kelompok berisi 4. Ibu membayar 2 × 3 = 6 roti. 6 × 5 = 30. Jadi, Ibu membayar 30 ribu rupiah."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G2-127",
@@ -18619,26 +18708,34 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "fraction",
       "stem": {
-        "en": "4/7 of a cake is on the plate. Eka eats 1/7 of the cake. What fraction of the cake is left?",
-        "id": "Di piring ada 4/7 kue. Eka makan 1/7 kue. Berapa bagian kue yang tersisa?"
+        "en": "Dani and Eka eat this whole chocolate bar together. Dani eats 2/8 of the bar more than Eka. What fraction of the bar does Eka eat?",
+        "id": "Dani dan Eka menghabiskan cokelat batang ini bersama-sama. Dani makan 2/8 cokelat lebih banyak dari Eka. Berapa bagian cokelat yang dimakan Eka?"
       },
-      "answer": "3/7",
+      "answer": "3/8",
       "hint": {
-        "en": "4 slices are on the plate. Eka eats 1 slice.",
-        "id": "Di piring ada 4 potong. Eka makan 1 potong."
+        "en": "The whole bar is 8/8. Take away Dani's extra 2/8 first.",
+        "id": "Seluruh cokelat adalah 8/8. Kurangi dulu dengan 2/8 kelebihan Dani."
       },
       "solutionText": {
-        "en": "4 slices − 1 slice = 3 slices. 4/7 − 1/7 = 3/7. So 3/7 of the cake is left.",
-        "id": "4 potong − 1 potong = 3 potong. 4/7 − 1/7 = 3/7. Jadi, tersisa 3/7 kue."
+        "en": "8/8 − 2/8 = 6/8. Eka and Dani share 6/8 equally: 3/8 + 3/8 = 6/8. So Eka eats 3/8 of the bar.",
+        "id": "8/8 − 2/8 = 6/8. Bagian 6/8 itu dibagi sama untuk Eka dan Dani: 3/8 + 3/8 = 6/8. Jadi, Eka makan 3/8 cokelat."
       },
+      "diagram": {
+        "type": "fraction_bar",
+        "params": {
+          "denominator": 8,
+          "numerator": 8
+        }
+      },
+      "diagramNote": "fraction_bar (denominator=8, numerator=8)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-158",
@@ -18946,26 +19043,26 @@
         "SINGAPORE_MOE"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "fraction",
       "stem": {
-        "en": "A path has 10 tiles of the same size. 3 tiles are yellow. What fraction of the tiles is yellow?",
-        "id": "Jalan kecil punya 10 ubin sama besar. Sebanyak 3 ubin berwarna kuning. Berapa bagian ubin yang kuning?"
+        "en": "Kai folds a paper strip in half, then in half again, then in half once more. Kai opens the strip. All the parts are equal. Kai colours 5 parts. What fraction of the strip is coloured?",
+        "id": "Kai melipat pita kertas menjadi dua sama besar. Kai melipatnya menjadi dua lagi, lalu sekali lagi. Pita itu dibuka dan semua bagiannya sama besar. Kai mewarnai 5 bagian. Berapa bagian pita yang berwarna?"
       },
-      "answer": "3/10",
+      "answer": "5/8",
       "hint": {
-        "en": "All the tiles go at the bottom.",
-        "id": "Banyak semua ubin ditulis di bawah."
+        "en": "Try it with paper. How many parts are there after each fold?",
+        "id": "Coba dengan kertas. Ada berapa bagian setelah setiap lipatan?"
       },
       "solutionText": {
-        "en": "3 out of 10 tiles are yellow. So the fraction is 3/10.",
-        "id": "Ada 3 dari 10 ubin yang kuning. Jadi, pecahannya 3/10."
+        "en": "1 fold makes 2 parts, 2 folds make 4 parts, and 3 folds make 8 parts. 5 of the 8 parts are coloured. So the fraction is 5/8.",
+        "id": "1 lipatan menghasilkan 2 bagian, 2 lipatan 4 bagian, dan 3 lipatan 8 bagian. Ada 5 dari 8 bagian yang berwarna. Jadi, pecahannya 5/8."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G2-166",
@@ -19408,68 +19505,68 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "mcq",
       "stem": {
-        "en": "Look at the garden clock. What time does it show?",
-        "id": "Perhatikan jam di taman. Pukul berapa yang ditunjukkan?"
+        "en": "This garden clock is 10 minutes fast. What is the correct time?",
+        "id": "Jam di taman ini terlalu cepat 10 menit. Pukul berapa waktu yang benar?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "5:30",
-            "id": "05.30"
+            "en": "9:15",
+            "id": "09.15"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "7:25",
-            "id": "07.25"
+            "en": "9:05",
+            "id": "09.05"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "6:25",
-            "id": "06.25"
+            "en": "8:55",
+            "id": "08.55"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "6:05",
-            "id": "06.05"
+            "en": "8:05",
+            "id": "08.05"
           }
         }
       ],
       "answer": "C",
       "answerDisplay": {
-        "en": "6:25",
-        "id": "06.25"
+        "en": "8:55",
+        "id": "08.55"
       },
       "hint": {
-        "en": "Read the short hand first. Has it reached 7 yet?",
-        "id": "Baca jarum pendek dulu. Apakah sudah sampai 7?"
+        "en": "Read the clock first. A fast clock shows a later time than it really is.",
+        "id": "Baca jamnya dulu. Jam yang terlalu cepat menunjukkan waktu yang belum tiba."
       },
       "solutionText": {
-        "en": "The short hand is between 6 and 7, so the hour is 6. The long hand points to 5, which is 25 minutes. So it is 6:25.",
-        "id": "Jarum pendek ada di antara 6 dan 7, jadi pukul 6 lewat. Jarum panjang menunjuk 5, yaitu 25 menit. Jadi, pukul 06.25."
+        "en": "The clock shows 9:05. Go back 5 minutes to 9:00, then 5 more minutes to 8:55. So the correct time is 8:55.",
+        "id": "Jam itu menunjukkan pukul 09.05. Mundur 5 menit ke 09.00, lalu 5 menit lagi ke 08.55. Jadi, waktu yang benar pukul 08.55."
       },
       "diagram": {
         "type": "clock",
         "params": {
-          "hour": 6,
-          "minute": 25
+          "hour": 9,
+          "minute": 5
         }
       },
-      "diagramNote": "clock (hour=6, minute=25)",
+      "diagramNote": "clock (hour=9, minute=5)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki. Gambar baru."
+      "qaNotes": "Soal tantangan: kerja mundur. Gambar baru."
     },
     {
       "code": "PL-CUR-G2-176",
@@ -20108,26 +20205,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "EXPLORER",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Dani starts homework at 4:25 PM and finishes at 5:00 PM. How many minutes does Dani work?",
-        "id": "Dani mulai mengerjakan PR pukul 16.25 dan selesai pukul 17.00. Berapa menit Dani mengerjakan PR?"
+        "en": "Dani watches 3 cartoons. Each cartoon lasts 10 minutes. There is a 5-minute break between cartoons. How many minutes pass from the start of the first cartoon to the end of the last?",
+        "id": "Dani menonton 3 film kartun. Setiap film lamanya 10 menit. Di antara dua film ada jeda 5 menit. Berapa menit dari awal film pertama sampai akhir film terakhir?"
       },
-      "answer": "35",
+      "answer": "40",
       "hint": {
-        "en": "One hour is 60 minutes. How far is it from 25 to 60?",
-        "id": "Satu jam ada 60 menit. Berapa jarak dari 25 ke 60?"
+        "en": "Draw the 3 cartoons in a row. How many breaks are between them?",
+        "id": "Gambar 3 film dalam satu baris. Ada berapa jeda di antaranya?"
       },
       "solutionText": {
-        "en": "From 4:25 to 4:30 is 5 minutes. From 4:30 to 5:00 is 30 minutes. 5 + 30 = 35. So Dani works for 35 minutes.",
-        "id": "Dari 16.25 ke 16.30 ada 5 menit. Dari 16.30 ke 17.00 ada 30 menit. 5 + 30 = 35. Jadi, Dani mengerjakan PR selama 35 menit."
+        "en": "3 cartoons last 3 × 10 = 30 minutes. There are only 2 breaks: 2 × 5 = 10 minutes. 30 + 10 = 40. So it is 40 minutes.",
+        "id": "Lama 3 film adalah 3 × 10 = 30 menit. Jedanya hanya 2: 2 × 5 = 10 menit. 30 + 10 = 40. Jadi, lamanya 40 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal tantangan: jarak dan urutan."
     },
     {
       "code": "PL-CUR-G2-187",
@@ -20188,26 +20285,26 @@
         "KURIKULUM_MERDEKA"
       ],
       "category": "EXPLORER",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Siti waits at the dentist from 9:10 AM until 9:50 AM. How many minutes does Siti wait?",
-        "id": "Siti menunggu di dokter gigi dari pukul 09.10 sampai pukul 09.50. Berapa menit Siti menunggu?"
+        "en": "The first bus comes at 7:00 AM. After that, a bus comes every 15 minutes. Siti gets to the bus stop at 7:35 AM. How many minutes does Siti wait for the next bus?",
+        "id": "Bus pertama datang pukul 07.00. Setelah itu, bus datang setiap 15 menit. Siti tiba di halte pukul 07.35. Berapa menit Siti menunggu bus berikutnya?"
       },
-      "answer": "40",
+      "answer": "10",
       "hint": {
-        "en": "Count by tens from 10 to 50.",
-        "id": "Hitung lompat sepuluh dari 10 sampai 50."
+        "en": "List the bus times, one by one, until you pass 7:35.",
+        "id": "Tulis waktu datangnya bus satu per satu sampai melewati 07.35."
       },
       "solutionText": {
-        "en": "From 10 to 50: 20, 30, 40, 50. That is 4 jumps of 10 minutes. 50 − 10 = 40. So Siti waits 40 minutes.",
-        "id": "Dari 10 ke 50: 20, 30, 40, 50. Ada 4 lompatan sepuluh menit. 50 − 10 = 40. Jadi, Siti menunggu 40 menit."
+        "en": "Buses come at 7:00, 7:15, 7:30, and 7:45. The next bus after 7:35 comes at 7:45. 45 − 35 = 10. So Siti waits 10 minutes.",
+        "id": "Bus datang pukul 07.00, 07.15, 07.30, dan 07.45. Bus berikutnya setelah 07.35 datang pukul 07.45. 45 − 35 = 10. Jadi, Siti menunggu 10 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G2-189",
@@ -20691,26 +20788,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
-      "inputType": "multi_numeric",
+      "difficulty": 4,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "A corridor is 504 cm long. How many metres and centimetres is that?",
-        "id": "Panjang lorong 504 cm. Berapa meter dan berapa sentimeter panjang lorong itu?"
+        "en": "Dani makes a straight bridge from 3 planks. Each plank is 1 m long. Where two planks meet, they overlap by 10 cm. How many centimetres long is the bridge?",
+        "id": "Dani membuat jembatan lurus dari 3 papan. Panjang setiap papan 1 m. Di tempat dua papan bertemu, papannya bertumpuk 10 cm. Berapa sentimeter panjang jembatan itu?"
       },
-      "answer": "cm=4; m=5",
+      "answer": "280",
       "hint": {
-        "en": "Take out the hundreds first. What is left?",
-        "id": "Ambil ratusannya dulu. Berapa sisanya?"
+        "en": "In how many places do two planks overlap?",
+        "id": "Ada berapa tempat dua papan bertumpuk?"
       },
       "solutionText": {
-        "en": "504 = 500 + 4. 500 cm = 5 m, and 4 cm is left. So the corridor is 5 m 4 cm long.",
-        "id": "504 = 500 + 4. 500 cm = 5 m, dan tersisa 4 cm. Jadi, panjang lorong 5 m 4 cm."
+        "en": "1 m = 100 cm, so 3 planks are 300 cm. They overlap in 2 places: 2 × 10 = 20 cm. 300 − 20 = 280. So the bridge is 280 cm long.",
+        "id": "1 m = 100 cm, jadi 3 papan panjangnya 300 cm. Papan bertumpuk di 2 tempat: 2 × 10 = 20 cm. 300 − 20 = 280. Jadi, panjang jembatan 280 cm."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: jarak dan urutan."
     },
     {
       "code": "PL-CUR-G2-199",
@@ -20986,26 +21083,26 @@
         "SINGAPORE_MOE"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Mom's shopping bag weighs 8 kg. The bag holds 5 kg of rice and some sugar. How many kilograms of sugar are in it?",
-        "id": "Belanjaan Ibu beratnya 8 kg. Isinya beras 5 kg dan sisanya gula. Berapa kilogram gula yang dibeli Ibu?"
+        "en": "A bucket full of sand weighs 9 kg. Mom takes out half of the sand. Now the bucket with the rest of the sand weighs 5 kg. How many kilograms does the empty bucket weigh?",
+        "id": "Berat satu ember penuh pasir 9 kg. Ibu mengeluarkan setengah dari pasir itu. Sekarang berat ember dan sisa pasirnya 5 kg. Berapa kilogram berat ember yang kosong?"
       },
-      "answer": "3",
+      "answer": "1",
       "hint": {
-        "en": "Rice and sugar together weigh 8 kg.",
-        "id": "Beras dan gula bersama-sama 8 kg."
+        "en": "The weight goes down when sand is taken out. How heavy is half of the sand?",
+        "id": "Beratnya berkurang karena pasir dikeluarkan. Berapa berat setengah pasir itu?"
       },
       "solutionText": {
-        "en": "8 − 5 = 3. So there are 3 kg of sugar.",
-        "id": "8 − 5 = 3. Jadi, Ibu membeli 3 kg gula."
+        "en": "9 − 5 = 4, so half of the sand weighs 4 kg. The other half also weighs 4 kg. 5 − 4 = 1. So the empty bucket weighs 1 kg.",
+        "id": "9 − 5 = 4, jadi berat setengah pasir 4 kg. Setengah yang lain juga 4 kg. 5 − 4 = 1. Jadi, berat ember kosong 1 kg."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: sebelum dan sesudah."
     },
     {
       "code": "PL-CUR-G2-206",
@@ -21257,26 +21354,26 @@
         "SINGAPORE_MOE"
       ],
       "category": "EXPLORER",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A bag costs 37 thousand rupiah. Hana pays with 50 thousand rupiah. How many thousand rupiah does Hana get back?",
-        "id": "Harga tas 37 ribu rupiah. Hana membayar dengan uang 50 ribu rupiah. Berapa ribu rupiah yang diterima Hana kembali?"
+        "en": "Hana buys a book for 14 thousand rupiah. Hana spends half of the change on a drink. Now 3 thousand rupiah of the change is left. How many thousand rupiah did Hana pay with for the book?",
+        "id": "Hana membeli buku seharga 14 ribu rupiah. Setengah uang kembaliannya dipakai untuk membeli minuman. Sekarang kembaliannya tersisa 3 ribu rupiah. Berapa ribu rupiah uang yang dibayarkan Hana untuk buku itu?"
       },
-      "answer": "13",
+      "answer": "20",
       "hint": {
-        "en": "Go from 37 to 40 first, then to 50.",
-        "id": "Dari 37 ke 40 dulu, lalu ke 50."
+        "en": "Start from the end. If half of the change is 3, how much is all the change?",
+        "id": "Mulai dari akhir. Kalau setengah kembaliannya 3, berapa seluruh kembaliannya?"
       },
       "solutionText": {
-        "en": "37 to 40 is 3, and 40 to 50 is 10. 3 + 10 = 13. So Hana gets back 13 thousand rupiah.",
-        "id": "Dari 37 ke 40 ada 3, dan dari 40 ke 50 ada 10. 3 + 10 = 13. Jadi, Hana menerima 13 ribu rupiah."
+        "en": "Half of the change is 3, so the change was 3 + 3 = 6. 14 + 6 = 20. So Hana paid with 20 thousand rupiah.",
+        "id": "Setengah kembaliannya 3, jadi seluruh kembaliannya 3 + 3 = 6. 14 + 6 = 20. Jadi, Hana membayar dengan uang 20 ribu rupiah."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: kerja mundur."
     },
     {
       "code": "PL-CUR-G2-212",
@@ -21577,26 +21674,26 @@
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A big water bottle holds 19 litres. Nia's family has drunk 6 litres. How many litres are still in it?",
-        "id": "Satu galon berisi 19 liter air. Keluarga Nia sudah meminum 6 liter. Berapa liter air yang masih ada?"
+        "en": "Nia has a 5-litre bucket full of water and an empty 3-litre bucket. Nia fills the small bucket from the big one, then empties the small bucket. Next, Nia pours the rest of the water into the small bucket. How many more litres can the small bucket hold?",
+        "id": "Nia punya ember 5 liter yang penuh air dan ember 3 liter yang kosong. Nia mengisi penuh ember kecil dari ember besar, lalu mengosongkan ember kecil. Setelah itu, sisa air dituang ke ember kecil. Berapa liter lagi supaya ember kecil penuh?"
       },
-      "answer": "13",
+      "answer": "1",
       "hint": {
-        "en": "Take 6 away from 19.",
-        "id": "Kurangi 19 dengan 6."
+        "en": "Write the water in each bucket after every step.",
+        "id": "Tulis isi setiap ember setelah setiap langkah."
       },
       "solutionText": {
-        "en": "19 − 6 = 13. So 13 litres are still in it.",
-        "id": "19 − 6 = 13. Jadi, masih ada 13 liter."
+        "en": "The big bucket has 5 − 3 = 2 litres left. The small bucket now gets 2 litres. 3 − 2 = 1. So it can hold 1 more litre.",
+        "id": "Di ember besar tersisa 5 − 3 = 2 liter. Ember kecil sekarang berisi 2 liter. 3 − 2 = 1. Jadi, perlu 1 liter lagi."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: sebelum dan sesudah."
     },
     {
       "code": "PL-CUR-G2-220",
@@ -21992,26 +22089,26 @@
         "EXPLORER_SERIES"
       ],
       "category": "CHALLENGING",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A shelf has 55 books. Children borrow 23 books. Then 15 books are returned. How many books are on the shelf now?",
-        "id": "Di rak ada 55 buku. Anak-anak meminjam 23 buku. Lalu 15 buku dikembalikan. Berapa buku di rak sekarang?"
+        "en": "Budi and Ayu have the same number of stickers. Then Budi buys 12 stickers and Ayu gives 9 stickers to a friend. How many more stickers does Budi have than Ayu now?",
+        "id": "Budi dan Ayu punya stiker yang sama banyak. Lalu Budi membeli 12 stiker, dan Ayu memberikan 9 stiker kepada teman. Sekarang stiker Budi berapa lebih banyak dari stiker Ayu?"
       },
-      "answer": "47",
+      "answer": "21",
       "hint": {
-        "en": "Does the shelf get more books or fewer books each time?",
-        "id": "Setiap kali, buku di rak bertambah atau berkurang?"
+        "en": "Draw two bars of the same length. Then change each bar.",
+        "id": "Gambar dua batang yang sama panjang. Lalu ubah setiap batang."
       },
       "solutionText": {
-        "en": "55 − 23 = 32. Then 32 + 15 = 47. So there are 47 books on the shelf.",
-        "id": "55 − 23 = 32. Lalu 32 + 15 = 47. Jadi, ada 47 buku di rak."
+        "en": "Buying 12 puts Budi 12 ahead. Ayu gives away 9, so the difference grows by 9. 12 + 9 = 21. So Budi has 21 more stickers.",
+        "id": "Setelah membeli 12, stiker Budi 12 lebih banyak. Ayu memberikan 9, jadi selisihnya bertambah 9. 12 + 9 = 21. Jadi, stiker Budi 21 lebih banyak."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: sebelum dan sesudah."
     },
     {
       "code": "PL-CUR-G2-229",
@@ -22192,26 +22289,26 @@
         "EXPLORER_SERIES"
       ],
       "category": "CHALLENGING",
-      "difficulty": 3,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Togar has 51 marbles. Togar wins 22 marbles, then loses 17 marbles. How many marbles does Togar have now?",
-        "id": "Togar punya 51 kelereng. Togar menang 22 kelereng, lalu kalah 17 kelereng. Berapa kelereng Togar sekarang?"
+        "en": "Children stand in one line. Lala is number 18 from the front and number 15 from the back. How many children are in the line?",
+        "id": "Anak-anak berdiri dalam satu barisan. Lala ada di urutan ke-18 dari depan dan urutan ke-15 dari belakang. Berapa anak dalam barisan itu?"
       },
-      "answer": "56",
+      "answer": "32",
       "hint": {
-        "en": "Winning adds marbles. What does losing do?",
-        "id": "Kalau menang, kelereng bertambah. Kalau kalah?"
+        "en": "Try a short line first. Lala is number 2 from the front and number 2 from the back.",
+        "id": "Coba barisan pendek dulu. Lala di urutan ke-2 dari depan dan ke-2 dari belakang."
       },
       "solutionText": {
-        "en": "51 + 22 = 73. Then 73 − 17 = 56. So Togar has 56 marbles.",
-        "id": "51 + 22 = 73. Lalu 73 − 17 = 56. Jadi, Togar punya 56 kelereng."
+        "en": "18 + 15 = 33, but Lala is counted two times. 33 − 1 = 32. So there are 32 children in the line.",
+        "id": "18 + 15 = 33, tetapi Lala terhitung dua kali. 33 − 1 = 32. Jadi, ada 32 anak dalam barisan itu."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: jarak dan urutan."
     },
     {
       "code": "PL-CUR-G2-234",
@@ -23075,60 +23172,26 @@
         "SINGAPORE_MOE"
       ],
       "category": "CORE",
-      "difficulty": 2,
-      "inputType": "mcq",
+      "difficulty": 4,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Guess me! I can roll in every direction. I have no flat faces. What shape am I?",
-        "id": "Tebak aku! Aku bisa menggelinding ke segala arah. Aku tidak punya sisi datar. Bangun apakah aku?"
+        "en": "Rina stacks 3 cubes of the same size into a tower on a table. Rina paints every face that is not covered by the table or another cube. How many faces does Rina paint?",
+        "id": "Rina menumpuk 3 kubus yang sama besar menjadi menara di atas meja. Rina mengecat setiap sisi yang tidak tertutup meja atau kubus lain. Berapa sisi yang dicat Rina?"
       },
-      "options": [
-        {
-          "id": "A",
-          "label": {
-            "en": "Cylinder",
-            "id": "Tabung"
-          }
-        },
-        {
-          "id": "B",
-          "label": {
-            "en": "Cube",
-            "id": "Kubus"
-          }
-        },
-        {
-          "id": "C",
-          "label": {
-            "en": "Cone",
-            "id": "Kerucut"
-          }
-        },
-        {
-          "id": "D",
-          "label": {
-            "en": "Sphere",
-            "id": "Bola"
-          }
-        }
-      ],
-      "answer": "D",
-      "answerDisplay": {
-        "en": "Sphere",
-        "id": "Bola"
-      },
+      "answer": "13",
       "hint": {
-        "en": "A cylinder and a cone still have flat faces.",
-        "id": "Tabung dan kerucut masih punya sisi datar."
+        "en": "How many faces go around one cube? Which cube also has its top open?",
+        "id": "Ada berapa sisi di sekeliling satu kubus? Kubus mana yang sisi atasnya terbuka?"
       },
       "solutionText": {
-        "en": "A cube, a cylinder, and a cone all have flat faces. Only a sphere has none. So I am a sphere.",
-        "id": "Kubus, tabung, dan kerucut punya sisi datar. Hanya bola yang tidak punya. Jadi, aku adalah bola."
+        "en": "Each cube has 4 faces around it, and 3 × 4 = 12. The top cube has 1 more open face: 12 + 1 = 13. So Rina paints 13 faces.",
+        "id": "Setiap kubus punya 4 sisi di sekelilingnya, dan 3 × 4 = 12. Kubus teratas punya 1 sisi lagi yang terbuka: 12 + 1 = 13. Jadi, Rina mengecat 13 sisi."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal tantangan: mencari pola."
     },
     {
       "code": "PL-CUR-G2-250",
