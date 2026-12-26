@@ -119,6 +119,74 @@ func TestSeedDemoStaffInitializationGuardedByOptInAndNonProduction(t *testing.T)
 	}
 }
 
+func TestSeedStoresCuratedHeuristicCodesPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set; skipping curated heuristic seed test")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	// The seed looks for content relative to apps/api, where the CLI runs.
+	t.Chdir("../..")
+	path, ok := resolveContentFile("content/questions/g1-g6-curated-pack.json")
+	if !ok {
+		t.Fatal("curated pack not found")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pack struct {
+		Questions []struct {
+			Code          string `json:"code"`
+			HeuristicCode string `json:"heuristicCode"`
+		} `json:"questions"`
+	}
+	if err := json.Unmarshal(raw, &pack); err != nil {
+		t.Fatal(err)
+	}
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	seed := func() {
+		t.Helper()
+		if err := seedCore(ctx, pool, config.Config{AppEnv: "development"}, logger); err != nil {
+			t.Fatalf("seedCore: %v", err)
+		}
+	}
+	seed()
+	// A reseed must correct outdated codes and clear removed ones.
+	if _, err := pool.Exec(ctx, `UPDATE questions SET heuristic_code = 'STALE' WHERE kind = 'STATIC'`); err != nil {
+		t.Fatal(err)
+	}
+	seed()
+
+	withCode := 0
+	for _, q := range pack.Questions {
+		var got *string
+		if err := pool.QueryRow(ctx, `SELECT heuristic_code FROM questions WHERE code = $1`, q.Code).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", q.Code, err)
+		}
+		if q.HeuristicCode == "" {
+			if got != nil {
+				t.Errorf("%s: heuristic_code = %q, want NULL", q.Code, *got)
+			}
+			continue
+		}
+		withCode++
+		if got == nil || *got != q.HeuristicCode {
+			t.Errorf("%s: heuristic_code = %v, want %q", q.Code, got, q.HeuristicCode)
+		}
+	}
+	if withCode == 0 {
+		t.Fatal("curated pack has no heuristic codes")
+	}
+}
+
 func TestSeedLegacyCutoverBindsDemoTeacherAfterCoreSeedPG(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {

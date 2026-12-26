@@ -402,6 +402,7 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 				Grade        int               `json:"grade"`
 				SkillCode    string            `json:"skillCode"`
 				Difficulty   int               `json:"difficulty"`
+				Heuristic    string            `json:"heuristicCode"`
 				InputType    string            `json:"inputType"`
 				Stem         map[string]string `json:"stem"`
 				Hint         map[string]string `json:"hint"`
@@ -490,8 +491,8 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 			}
 			ruleRaw, _ := json.Marshal(rulePayload)
 			batch.Queue(`
-				INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, media, grading_rule, status)
-				VALUES ($1, $2::uuid, $3::uuid, 'STATIC', $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10)
+				INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, media, grading_rule, status, heuristic_code)
+				VALUES ($1, $2::uuid, $3::uuid, 'STATIC', $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, NULLIF($11, ''))
 				ON CONFLICT (code) DO UPDATE SET
 					difficulty = EXCLUDED.difficulty,
 					input_type = EXCLUDED.input_type,
@@ -499,8 +500,9 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 					media = EXCLUDED.media,
 					grading_rule = EXCLUDED.grading_rule,
 					status = EXCLUDED.status,
+					heuristic_code = EXCLUDED.heuristic_code,
 					updated_at = NOW()
-			`, q.Code, mathSubjectID, skID, q.Grade, q.Difficulty, inputType, trRaw, mediaRaw, ruleRaw, dbStatus)
+			`, q.Code, mathSubjectID, skID, q.Grade, q.Difficulty, inputType, trRaw, mediaRaw, ruleRaw, dbStatus, q.Heuristic)
 			queued++
 			imported++
 			if queued >= batchSize {
