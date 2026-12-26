@@ -516,6 +516,7 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					{Key: "area", Label: LocaleText{EN: "Area", ID: "Luas"}.For(locale), Suffix: "cm²"},
 					{Key: "perimeter", Label: LocaleText{EN: "Perimeter", ID: "Keliling"}.For(locale), Suffix: "cm"},
 				}
+				heuristicName := LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"}
 				if variant == "square_minus_quadrant" {
 					sq := side * side
 					qArea := 11 * sq / 14
@@ -534,10 +535,13 @@ func grade6ExpandedTemplates() []TemplateMeta {
 						EN: fmt.Sprintf("Area = %d − %d = %d cm²; Perimeter = 2 × %d + %d = %d cm.", sq, qArea, area, side, arc, perim),
 						ID: fmt.Sprintf("Luas = %d − %d = %d cm²; Keliling = 2 × %d + %d = %d cm.", sq, qArea, area, side, arc, perim),
 					}.For(locale)
-					return buildMultiNumericWithDiagram("g6_composite_circle", seed, 6, "geo-composite-circles",
+					prob := buildMultiNumericWithDiagram("g6_composite_circle", seed, 6, "geo-composite-circles",
 						LocaleText{EN: "Composite Circle Figures", ID: "Bangun Gabungan Lingkaran"}, "SINGAPORE_MOE", 5, locale, stem,
 						parts, map[string]string{"area": fmt.Sprintf("%d", area), "perimeter": fmt.Sprintf("%d", perim)},
 						[]string{hint}, diag, []SolutionStep{{Text: step}})
+					prob.Question.HeuristicCode = "SIMPLIFY_PROBLEM"
+					prob.Question.HeuristicName = heuristicName.For(locale)
+					return prob
 				}
 				// rugby_ball: 2 * (quarter - right triangle)
 				sq := side * side
@@ -558,10 +562,13 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Area = 2 × (%d − %d) = %d cm²; Perimeter = 2 × %d = %d cm.", qArea, triArea, area, arc, perim),
 					ID: fmt.Sprintf("Luas = 2 × (%d − %d) = %d cm²; Keliling = 2 × %d = %d cm.", qArea, triArea, area, arc, perim),
 				}.For(locale)
-				return buildMultiNumericWithDiagram("g6_composite_circle", seed, 6, "geo-composite-circles",
+				prob := buildMultiNumericWithDiagram("g6_composite_circle", seed, 6, "geo-composite-circles",
 					LocaleText{EN: "Composite Circle Figures", ID: "Bangun Gabungan Lingkaran"}, "SINGAPORE_MOE", 5, locale, stem,
 					parts, map[string]string{"area": fmt.Sprintf("%d", area), "perimeter": fmt.Sprintf("%d", perim)},
 					[]string{hint}, diag, []SolutionStep{{Text: step}})
+				prob.Question.HeuristicCode = "SIMPLIFY_PROBLEM"
+				prob.Question.HeuristicName = heuristicName.For(locale)
+				return prob
 			},
 		},
 		{
