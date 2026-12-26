@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, PlayCircle, ScrollText } from "lucide-react";
@@ -8,6 +8,16 @@ import { ApiError } from "@planetlogi/api-client";
 import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
+import {
+  buildAcademySearch,
+  buildTrainingSearch,
+  collectHotsWheelSkillCodes,
+  needsHotsWheelLookup,
+  parseAcademySearch,
+  parseValidGrade,
+  pickSupportedCurriculum,
+  type AcademySearch,
+} from "../training/practiceContext";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
@@ -85,42 +95,90 @@ function LessonVideo({
   );
 }
 
-export function SpaceAcademyPage({ locale }: { locale: Locale }) {
+/**
+ * Keyed by activeLessonCode so closing/reopening via UI or browser Back, or
+ * switching to another lesson, structurally resets qIdx and actionError and
+ * prevents stale mutation errors from returning while keeping saved drafts in cache.
+ */
+function SpaceAcademyLessonView({
+  locale,
+  activeLessonCode,
+  search,
+  grade,
+  sessionKey,
+  onBackToTopics,
+}: {
+  locale: Locale;
+  activeLessonCode: string;
+  search: AcademySearch;
+  grade: number;
+  sessionKey: string;
+  onBackToTopics: (targetGrade: number, validatedCurriculum?: string) => void;
+}) {
   const { t } = useTranslation(["academy", "common"]);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
-  // Derive the grade until the learner explicitly picks one, because auth
-  // hydration can finish after this page's first render. Also honor optional
-  // ?grade=&lesson= deep links from Galaxy Training's Tutorial button.
-  const [selectedGrade, setSelectedGrade] = useState<number | null>(() => {
-    if (typeof window === "undefined") return null;
-    const raw = Number(new URLSearchParams(window.location.search).get("grade"));
-    return Number.isInteger(raw) && raw >= 1 && raw <= 6 ? raw : null;
-  });
-  const grade = selectedGrade ?? user?.grade ?? 1;
-  const [activeLessonCode, setActiveLessonCode] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    const code = new URLSearchParams(window.location.search).get("lesson")?.trim();
-    return code ? code : null;
-  });
   const [qIdx, setQIdx] = useState(1);
   const [actionError, setActionError] = useState<string | null>(null);
-  const sessionKey = user?.id ?? "guest";
+  const mountedRef = useRef(true);
   const practiceRef = useRef<HTMLDivElement>(null);
 
-  const topicsQuery = useQuery({
-    queryKey: ["academy-topics", sessionKey, grade, locale],
-    queryFn: () => apiClient.getAcademyTopics(grade, locale),
-    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
-  });
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const lessonQuery = useQuery({
     queryKey: ["academy-lesson", sessionKey, activeLessonCode, locale],
-    queryFn: () => apiClient.getAcademyLesson(activeLessonCode!, locale),
-    enabled: Boolean(activeLessonCode),
+    queryFn: () => apiClient.getAcademyLesson(activeLessonCode, locale),
+    retry: (failureCount, err) =>
+      !isAuthRequiredError(err) &&
+      !(err instanceof ApiError && err.status === 404) &&
+      failureCount < 1,
+  });
+
+  const trainingCurriculaQuery = useQuery({
+    queryKey: ["training-curricula", locale],
+    queryFn: () => apiClient.getCurricula(locale),
+    enabled: Boolean(lessonQuery.data),
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
+
+  const trainingSkillsQuery = useQuery({
+    queryKey: ["training-skills", "ALL", 0, locale],
+    queryFn: () => apiClient.getSkills("ALL", 0, locale),
+    enabled: Boolean(lessonQuery.data),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const lessonMatchedSkill = lessonQuery.data?.skillCode
+    ? trainingSkillsQuery.data?.skills.find((sk) => sk.code === lessonQuery.data.skillCode)
+    : undefined;
+  const needsHotsWheel = Boolean(
+    lessonQuery.data &&
+      trainingCurriculaQuery.data &&
+      needsHotsWheelLookup({
+        skill: lessonMatchedSkill,
+        curricula: trainingCurriculaQuery.data.curricula,
+        requestedCurriculum: search.curriculum,
+      })
+  );
+  const hotsWheelQuery = useQuery({
+    queryKey: ["training-hots", "ALL", locale],
+    queryFn: () => apiClient.getHotsWheel("ALL", locale),
+    enabled: needsHotsWheel,
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  // Keep the requested track during loading. Extra Practice validates it against the lesson separately.
+  const navigationCurriculum =
+    search.curriculum &&
+    (trainingCurriculaQuery.isPending || trainingCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
+      ? search.curriculum
+      : undefined;
 
   const saveMutation = useMutation({
     mutationFn: (vars: LessonMutationVars) =>
@@ -128,9 +186,12 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     onSuccess: (lesson, vars) => {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
-      setActionError(null);
+      if (mountedRef.current) setActionError(null);
     },
-    onError: () => setActionError(t("academy:actionError")),
+    onError: (_err, vars) => {
+      if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
+      setActionError(t("academy:actionError"));
+    },
   });
 
   const checkMutation = useMutation({
@@ -140,9 +201,12 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], data.lesson);
       void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
-      setActionError(null);
+      if (mountedRef.current) setActionError(null);
     },
-    onError: () => setActionError(t("academy:actionError")),
+    onError: (_err, vars) => {
+      if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
+      setActionError(t("academy:actionError"));
+    },
   });
 
   const selfCheckMutation = useMutation({
@@ -158,9 +222,12 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
       void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
-      setActionError(null);
+      if (mountedRef.current) setActionError(null);
     },
-    onError: () => setActionError(t("academy:actionError")),
+    onError: (_err, vars) => {
+      if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
+      setActionError(t("academy:actionError"));
+    },
   });
 
   const retryMutation = useMutation({
@@ -174,17 +241,25 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
       void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
-      setActionError(null);
+      if (mountedRef.current) setActionError(null);
     },
-    onError: () => setActionError(t("academy:actionError")),
+    onError: (_err, vars) => {
+      if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
+      setActionError(t("academy:actionError"));
+    },
   });
 
-  if (activeLessonCode && lessonQuery.isError) {
+  if (lessonQuery.isError) {
     const authRequired = isAuthRequiredError(lessonQuery.error);
+    const notFound = lessonQuery.error instanceof ApiError && lessonQuery.error.status === 404;
     return (
       <GalaxyCard className="space-y-3 text-center">
         <p role="alert" className="text-sm font-bold text-red-300">
-          {authRequired ? t("academy:signInRequired") : t("academy:loadError")}
+          {authRequired
+            ? t("academy:signInRequired")
+            : notFound
+              ? t("academy:lessonNotFound")
+              : t("academy:loadError")}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {authRequired ? (
@@ -201,12 +276,15 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                 {t("academy:signInAction")}
               </Link>
             )
-          ) : (
+          ) : notFound ? null : (
             <GalaxyButton variant="secondary" onClick={() => void lessonQuery.refetch()}>
               {t("common:common.retry")}
             </GalaxyButton>
           )}
-          <GalaxyButton variant="secondary" onClick={() => setActiveLessonCode(null)}>
+          <GalaxyButton
+            variant="secondary"
+            onClick={() => onBackToTopics(grade, navigationCurriculum)}
+          >
             {t("academy:backToTopics")}
           </GalaxyButton>
         </div>
@@ -214,16 +292,59 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     );
   }
 
-  if (activeLessonCode && !lessonQuery.data) {
+  if (!lessonQuery.data) {
     return (
       <GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>
     );
   }
 
   // Active Lesson 4-Stage Timeline View
-  if (activeLessonCode && lessonQuery.data) {
+  {
     const lesson = lessonQuery.data;
     const activeQ = lesson.doAndLearn[qIdx - 1] ?? lesson.doAndLearn[0]!;
+    // Resolve Extra Practice strictly from the actual loaded lesson skill,
+    // Training catalog, and live HOTS wheel membership when applicable.
+    const matchedSkill = lessonMatchedSkill;
+    const hotsWheelSkillCodes = hotsWheelQuery.data
+      ? collectHotsWheelSkillCodes(hotsWheelQuery.data.quadrants)
+      : undefined;
+    const targetCurriculum =
+      matchedSkill && trainingCurriculaQuery.data && (!needsHotsWheel || hotsWheelQuery.data)
+        ? pickSupportedCurriculum(
+            matchedSkill,
+            trainingCurriculaQuery.data.curricula,
+            search.curriculum,
+            hotsWheelSkillCodes
+          )
+        : null;
+    const questionGrade = lesson.doAndLearn[0]?.question?.grade;
+    const resolvedLessonGrade =
+      matchedSkill?.grade ??
+      (Number.isInteger(questionGrade) && questionGrade! >= 1 && questionGrade! <= 6
+        ? questionGrade!
+        : grade);
+    const extraPracticeSearch =
+      matchedSkill && targetCurriculum
+        ? buildTrainingSearch({
+            grade: matchedSkill.grade,
+            curriculum: targetCurriculum,
+            skill: matchedSkill.code,
+          })
+        : null;
+    const contextCorrected = Boolean(
+      extraPracticeSearch &&
+        ((search.skill && search.skill !== matchedSkill!.code) ||
+          (search.grade !== undefined && parseValidGrade(search.grade) !== matchedSkill!.grade) ||
+          (search.curriculum && search.curriculum !== targetCurriculum))
+    );
+    const catalogsPending =
+      trainingCurriculaQuery.isPending ||
+      trainingSkillsQuery.isPending ||
+      (needsHotsWheel && hotsWheelQuery.isPending);
+    const catalogsError =
+      trainingCurriculaQuery.isError ||
+      trainingSkillsQuery.isError ||
+      (needsHotsWheel && hotsWheelQuery.isError);
     // The movie tells the story and teaches the concept. It steps in while either real video is missing.
     const hasStory = Boolean(lesson.storyYoutubeId || lesson.storyVideoUrl);
     const hasConcept = Boolean(lesson.conceptYoutubeId || lesson.conceptVideoUrl);
@@ -244,7 +365,10 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             {lesson.scrollEarned ? (
               <CurrencyPill kind="SCROLL" value="+1" label={t("common:currencies.scrolls")} />
             ) : null}
-            <GalaxyButton variant="secondary" onClick={() => setActiveLessonCode(null)}>
+            <GalaxyButton
+              variant="secondary"
+              onClick={() => onBackToTopics(resolvedLessonGrade, navigationCurriculum)}
+            >
               {t("academy:backToTopics")}
             </GalaxyButton>
           </div>
@@ -402,14 +526,63 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
         <GalaxyCard className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-white">{t("academy:stages.selfCheck")}</h2>
-            <Link
-              to="/$locale/training"
-              params={{ locale }}
-              className="text-xs font-bold text-cyan-300 hover:underline"
-            >
-              {t("academy:extraPractice")}
-            </Link>
+            {catalogsPending ? (
+              <span className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300">
+                {t("academy:extraPracticeLoading")}
+              </span>
+            ) : catalogsError ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void trainingCurriculaQuery.refetch();
+                    void trainingSkillsQuery.refetch();
+                    if (needsHotsWheel) void hotsWheelQuery.refetch();
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-amber-400/40 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/15 cursor-pointer"
+                >
+                  {t("common:common.retry")}
+                </button>
+                <Link
+                  to="/$locale/training"
+                  params={{ locale }}
+                  className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-cyan-300 hover:underline"
+                >
+                  {t("academy:openTrainingCatalog")}
+                </Link>
+              </div>
+            ) : extraPracticeSearch ? (
+              <Link
+                to="/$locale/training"
+                params={{ locale }}
+                search={extraPracticeSearch}
+                className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-bold text-cyan-300 hover:underline"
+              >
+                {t("academy:extraPractice")}
+              </Link>
+            ) : (
+              <Link
+                to="/$locale/training"
+                params={{ locale }}
+                className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-bold text-cyan-300 hover:underline"
+              >
+                {t("academy:openTrainingCatalog")}
+              </Link>
+            )}
           </div>
+          {catalogsError ? (
+            <p role="alert" className="text-xs font-semibold text-amber-200">
+              {t("academy:extraPracticeLoadError")}
+            </p>
+          ) : !catalogsPending && !extraPracticeSearch ? (
+            <p role="status" className="text-xs font-semibold text-amber-200">
+              {t("academy:extraPracticeUnavailable")}
+            </p>
+          ) : contextCorrected ? (
+            <p role="status" className="text-xs font-semibold text-amber-200">
+              {t("academy:contextCorrectedNotice")}
+            </p>
+          ) : null}
           <div className="space-y-2">
             {lesson.selfCheck.map((item) => (
               <label
@@ -440,6 +613,63 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   }
 
   // Topic Hub View
+}
+
+export function SpaceAcademyPage({ locale }: { locale: Locale }) {
+  const { t } = useTranslation(["academy", "common"]);
+  const navigate = useNavigate();
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const search = parseAcademySearch(rawSearch);
+  const user = useAuthStore((s) => s.user);
+  const openLoginModal = useAuthStore((s) => s.openLoginModal);
+  const urlGrade = parseValidGrade(search.grade);
+  const hasInvalidUrlGrade = search.grade !== undefined && urlGrade === null;
+  const grade = urlGrade ?? user?.grade ?? 1;
+  const activeLessonCode = search.lesson ?? null;
+  const sessionKey = user?.id ?? "guest";
+
+  const topicsQuery = useQuery({
+    queryKey: ["academy-topics", sessionKey, grade, locale],
+    queryFn: () => apiClient.getAcademyTopics(grade, locale),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const hubCurriculaQuery = useQuery({
+    queryKey: ["training-curricula", locale],
+    queryFn: () => apiClient.getCurricula(locale),
+    enabled: Boolean(!activeLessonCode && search.curriculum),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const hubCurriculum =
+    search.curriculum &&
+    (hubCurriculaQuery.isPending || hubCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
+      ? search.curriculum
+      : undefined;
+
+  if (activeLessonCode) {
+    return (
+      <SpaceAcademyLessonView
+        key={activeLessonCode}
+        locale={locale}
+        activeLessonCode={activeLessonCode}
+        search={search}
+        grade={grade}
+        sessionKey={sessionKey}
+        onBackToTopics={(targetGrade, validatedCurriculum) => {
+          void navigate({
+            to: "/$locale/academy",
+            params: { locale },
+            search: buildAcademySearch({
+              grade: targetGrade,
+              curriculum: validatedCurriculum,
+            }),
+          });
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <GalaxyCard className="space-y-4">
@@ -448,12 +678,34 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
           <p className="text-sm text-slate-300">{t("academy:subtitle")}</p>
         </div>
 
+        {hasInvalidUrlGrade ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-sm font-semibold text-amber-100"
+          >
+            {t("academy:invalidGradeNotice", {
+              requestedGrade: String(search.grade),
+              grade,
+            })}
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap gap-1.5">
           {[1, 2, 3, 4, 5, 6].map((g) => (
             <button
               key={g}
               type="button"
-              onClick={() => setSelectedGrade(g)}
+              onClick={() => {
+                void navigate({
+                  to: "/$locale/academy",
+                  params: { locale },
+                  search: buildAcademySearch({
+                    grade: g,
+                    curriculum: hubCurriculum,
+                  }),
+                  replace: true,
+                });
+              }}
               className={`min-h-11 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                 grade === g ? "bg-[#6366F1] text-white" : "bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
               }`}
@@ -536,9 +788,15 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                   </div>
                   <GalaxyButton
                     onClick={() => {
-                      setActiveLessonCode(l.code);
-                      setQIdx(1);
-                      setActionError(null);
+                      void navigate({
+                        to: "/$locale/academy",
+                        params: { locale },
+                        search: buildAcademySearch({
+                          grade,
+                          lesson: l.code,
+                          curriculum: hubCurriculum,
+                        }),
+                      });
                     }}
                   >
                     {t("academy:openLesson")}

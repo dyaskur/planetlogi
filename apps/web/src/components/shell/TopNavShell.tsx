@@ -17,6 +17,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
+import { confirmLocaleSwitch } from "../../store/navigationGuard";
 import { SessionExpiredModal } from "../auth/SessionExpiredModal";
 
 interface TopNavShellProps {
@@ -199,6 +200,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   ] as const;
 
   async function handleLocaleSwitch(nextLocale: Locale) {
+    if (!confirmLocaleSwitch()) return;
     await setAppLocale(nextLocale);
     setOpenMenu(null);
     const segments = pathname.split("/").filter(Boolean);
@@ -207,8 +209,16 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
       void navigate({ to: "/$locale/dashboard", params: { locale: nextLocale } });
     } else if (rest === "login") {
       void navigate({ to: "/$locale/login", params: { locale: nextLocale } });
+    } else if (rest === "academy") {
+      void navigate({ to: "/$locale/academy", params: { locale: nextLocale }, search: true });
+    } else if (rest === "training") {
+      void navigate({ to: "/$locale/training", params: { locale: nextLocale }, search: true });
     } else {
-      void navigate({ to: "/$locale/$", params: { locale: nextLocale, _splat: rest } });
+      void navigate({
+        to: "/$locale/$",
+        params: { locale: nextLocale, _splat: rest },
+        search: true,
+      });
     }
   }
 

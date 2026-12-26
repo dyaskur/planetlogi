@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlayCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,19 @@ import {
 } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAuthStore } from "../../../store/authStore";
+import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
+import {
+  DEFAULT_CURRICULUM_CODE,
+  HOTS_CURRICULUM_CODE,
+  buildAcademySearch,
+  buildTrainingSearch,
+  collectHotsWheelSkillCodes,
+  needsHotsWheelLookup,
+  parseTrainingSearch,
+  pickSupportedCurriculum,
+  resolveTrainingContext,
+  type TrainingSearch,
+} from "./practiceContext";
 
 const QUADRANT_COLORS = ["#6366F1", "#10B981", "#F59E0B", "#0EA5E9"] as const;
 
@@ -24,44 +38,294 @@ interface TopicGroup {
   starsEarned: number;
 }
 
-export function TrainingPage({ locale }: { locale: Locale }) {
+/**
+ * Keyed by sessionId so exiting or starting a new session structurally discards
+ * any pending submitMutation and prevents stale answers or spinners from leaking.
+ */
+function ActivePracticeSession({
+  locale,
+  initialSession,
+  onExit,
+}: {
+  locale: Locale;
+  initialSession: PracticeSession;
+  onExit: () => void;
+}) {
   const { t } = useTranslation(["training", "common"]);
   const queryClient = useQueryClient();
-  const user = useAuthStore((s) => s.user);
+  const [session, setSession] = useState<PracticeSession>(initialSession);
+  const [qIdx, setQIdx] = useState(0);
+  const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const activeQuestionIdxRef = useRef(1);
+  const isUnfinishedRef = useRef(true);
 
-  const [selectedCurriculum, setSelectedCurriculum] = useState("SINGAPORE_MOE");
-  const [grade, setGrade] = useState<number>(user?.grade ?? 1);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    activeQuestionIdxRef.current = qIdx + 1;
+    const isLastQuestionGraded =
+      qIdx + 1 >= session.questions.length && lastGrade !== null;
+    isUnfinishedRef.current = !isLastQuestionGraded;
+  }, [qIdx, session.questions.length, lastGrade]);
+
+  useEffect(() => {
+    return registerLocaleSwitchGuard(() => {
+      if (!isUnfinishedRef.current) return true;
+      return window.confirm(t("training:leavePracticeConfirm"));
+    });
+  }, [t]);
+
+  const submitMutation = useMutation({
+    mutationFn: (vars: {
+      sessionId: string;
+      questionIndex: number;
+      answers: Record<string, string>;
+    }) =>
+      apiClient.submitPracticeAnswer(
+        vars.sessionId,
+        vars.questionIndex,
+        vars.answers,
+        locale
+      ),
+    onSuccess: (data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
+      void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
+      void queryClient.invalidateQueries({ queryKey: ["reports"] });
+      if (!mountedRef.current) return;
+      if (activeQuestionIdxRef.current !== vars.questionIndex) return;
+      setSubmitError(null);
+      setLastGrade(data.result);
+      setSession((prev) => {
+        if (prev.sessionId !== vars.sessionId) return prev;
+        return {
+          ...prev,
+          answered: data.session.answered,
+          correct: data.session.correct,
+          starsEarned: data.session.starsEarned,
+        };
+      });
+    },
+    onError: () => {
+      if (!mountedRef.current) return;
+      setSubmitError(t("training:submitError"));
+    },
+  });
+
+  const currentQuestion = session.questions[qIdx]!;
+  return (
+    <div className="space-y-4">
+      <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase text-cyan-300">{session.skillName}</p>
+          <p className="text-sm font-semibold text-white">
+            {t("training:sessionProgress", {
+              current: qIdx + 1,
+              total: session.questions.length,
+            })}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
+          <GalaxyButton variant="secondary" onClick={onExit}>
+            {t("training:backToSkills")}
+          </GalaxyButton>
+        </div>
+      </GalaxyCard>
+
+      {submitError ? (
+        <GalaxyCard>
+          <p role="alert" className="text-sm font-bold text-red-300">
+            {submitError}
+          </p>
+        </GalaxyCard>
+      ) : null}
+
+      <QuestionPlayer
+        mode="GALAXY_TRAINING"
+        locale={locale}
+        question={currentQuestion}
+        locked={lastGrade !== null}
+        isCorrect={lastGrade ? lastGrade.isCorrect : null}
+        workedSolution={lastGrade?.workedSolution ?? null}
+        submitting={submitMutation.isPending}
+        onSubmit={async (answers) => {
+          await submitMutation.mutateAsync({
+            sessionId: session.sessionId,
+            questionIndex: qIdx + 1,
+            answers,
+          });
+        }}
+        onNext={() => {
+          if (qIdx + 1 < session.questions.length) {
+            activeQuestionIdxRef.current = qIdx + 2;
+            setQIdx(qIdx + 1);
+            setLastGrade(null);
+            setSubmitError(null);
+          } else {
+            onExit();
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Keyed by routeContextKey so curriculum, grade, skill, and locale changes
+ * structurally reset sticky filters, abandon in-flight startMutation/isPending
+ * lockouts, close any open practice session, and prevent stale callbacks.
+ */
+function TrainingPageContent({
+  locale,
+  search,
+}: {
+  locale: Locale;
+  search: TrainingSearch;
+}) {
+  const { t } = useTranslation(["training", "common"]);
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const defaultGrade = user?.grade ?? 1;
+  const hasContextParams = Boolean(
+    search.curriculum || search.grade !== undefined || search.skill
+  );
+
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
   const [ageBand, setAgeBand] = useState("ALL");
-
-  // Active 10-question practice session state
+  const [startError, setStartError] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
-  const [qIdx, setQIdx] = useState(0);
-  const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
+
+  const mountedRef = useRef(true);
+  const startingSkillRef = useRef(false);
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const focusedTargetKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const curriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
     queryFn: () => apiClient.getCurricula(locale),
   });
 
+  const curricula = curriculaQuery.data?.curricula;
+  const needsAllSkills = Boolean(search.skill);
+
+  const allSkillsQuery = useQuery({
+    queryKey: ["training-skills", "ALL", 0, locale],
+    queryFn: () => apiClient.getSkills("ALL", 0, locale),
+    enabled: needsAllSkills,
+  });
+
+  const matchedSearchSkill = search.skill
+    ? allSkillsQuery.data?.skills.find((s) => s.code === search.skill)
+    : undefined;
+  const needsHotsWheel = Boolean(
+    search.skill &&
+      curricula &&
+      matchedSearchSkill &&
+      needsHotsWheelLookup({
+        skill: matchedSearchSkill,
+        curricula,
+        requestedCurriculum: search.curriculum,
+      })
+  );
+
+  const hotsAllQuery = useQuery({
+    queryKey: ["training-hots", "ALL", locale],
+    queryFn: () => apiClient.getHotsWheel("ALL", locale),
+    enabled: needsHotsWheel && !curriculaQuery.isError && !allSkillsQuery.isError,
+  });
+
+  const hotsWheelSkillCodes = useMemo(
+    () =>
+      hotsAllQuery.data ? collectHotsWheelSkillCodes(hotsAllQuery.data.quadrants) : undefined,
+    [hotsAllQuery.data]
+  );
+
+  const isResolvingContext =
+    hasContextParams &&
+    (curriculaQuery.isPending ||
+      (needsAllSkills && allSkillsQuery.isPending) ||
+      (needsHotsWheel &&
+        !curriculaQuery.isError &&
+        !allSkillsQuery.isError &&
+        hotsAllQuery.isPending));
+
+  const resolution = useMemo(() => {
+    if (!hasContextParams) {
+      return {
+        mode: "ordinary" as const,
+        curriculum: DEFAULT_CURRICULUM_CODE,
+        grade: defaultGrade,
+        focusedSkillCode: null,
+      };
+    }
+    return resolveTrainingContext({
+      search,
+      defaultGrade,
+      curricula: curricula ?? [],
+      allSkills: allSkillsQuery.data?.skills,
+      hotsWheelSkillCodes,
+    });
+  }, [hasContextParams, defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes]);
+
+  const activeCurriculum = hasContextParams
+    ? resolution.curriculum
+    : DEFAULT_CURRICULUM_CODE;
+  const grade = hasContextParams ? resolution.grade : defaultGrade;
+  const focusedSkillCode =
+    !isResolvingContext && resolution.mode === "ready"
+      ? resolution.focusedSkillCode
+      : null;
+  const showSkillCatalog =
+    !isResolvingContext &&
+    !curriculaQuery.isPending &&
+    !curriculaQuery.isError &&
+    !(needsAllSkills && allSkillsQuery.isError) &&
+    !(needsHotsWheel && hotsAllQuery.isError) &&
+    !(
+      resolution.mode === "recovery" &&
+      (resolution.reason === "invalidCurriculum" || resolution.reason === "invalidGrade")
+    );
+
   const skillsQuery = useQuery({
-    queryKey: ["training-skills", selectedCurriculum, grade, locale],
-    queryFn: () => apiClient.getSkills(selectedCurriculum, grade, locale),
-    enabled: selectedCurriculum !== "HOTS_WHEEL",
+    queryKey: ["training-skills", activeCurriculum, grade, locale],
+    queryFn: () => apiClient.getSkills(activeCurriculum, grade, locale),
+    enabled: showSkillCatalog && activeCurriculum !== HOTS_CURRICULUM_CODE,
   });
 
   const hotsQuery = useQuery({
     queryKey: ["training-hots", ageBand, locale],
     queryFn: () => apiClient.getHotsWheel(ageBand, locale),
-    enabled: selectedCurriculum === "HOTS_WHEEL",
+    enabled: showSkillCatalog && activeCurriculum === HOTS_CURRICULUM_CODE,
   });
 
+  const academyLinksGrade = activeCurriculum === HOTS_CURRICULUM_CODE ? 0 : grade;
   const academyLinksQuery = useQuery({
-    queryKey: ["training-academy-links", grade, locale],
-    queryFn: () => apiClient.getAcademyTopics(grade, locale),
-    enabled: selectedCurriculum !== "HOTS_WHEEL",
+    queryKey: ["training-academy-links", academyLinksGrade, locale],
+    queryFn: () => apiClient.getAcademyTopics(academyLinksGrade, locale),
+    enabled: showSkillCatalog,
   });
+
+  const isCatalogError =
+    curriculaQuery.isError ||
+    (needsAllSkills && allSkillsQuery.isError) ||
+    (needsHotsWheel && hotsAllQuery.isError) ||
+    (showSkillCatalog && activeCurriculum !== HOTS_CURRICULUM_CODE && skillsQuery.isError) ||
+    (showSkillCatalog && activeCurriculum === HOTS_CURRICULUM_CODE && hotsQuery.isError);
 
   const lessonBySkill = useMemo(() => {
     const map = new Map<string, string>();
@@ -100,92 +364,141 @@ export function TrainingPage({ locale }: { locale: Locale }) {
       : topicGroups.filter((g) => g.code === selectedTopic);
   const totalSkillsCount = skillsList?.length ?? 0;
 
+  const targetKey = focusedSkillCode
+    ? `${activeCurriculum}|${grade}|${focusedSkillCode}`
+    : null;
+  const isTargetListReady =
+    activeCurriculum === HOTS_CURRICULUM_CODE
+      ? Boolean(hotsQuery.data)
+      : Boolean(skillsQuery.data);
+  const targetRowVisible = useMemo(() => {
+    if (!focusedSkillCode || !isTargetListReady) return false;
+    if (activeCurriculum === HOTS_CURRICULUM_CODE) {
+      return (hotsQuery.data?.quadrants ?? []).some((q) =>
+        q.heuristics.some((h) => h.skills.some((sk) => sk.code === focusedSkillCode))
+      );
+    }
+    return visibleGroups.some((g) => g.skills.some((sk) => sk.code === focusedSkillCode));
+  }, [focusedSkillCode, isTargetListReady, activeCurriculum, hotsQuery.data, visibleGroups]);
+
+  const isUnfiltered =
+    activeCurriculum === HOTS_CURRICULUM_CODE
+      ? ageBand === "ALL"
+      : selectedTopic === "ALL";
+  const targetMissingAfterLoad =
+    !isCatalogError &&
+    !isResolvingContext &&
+    showSkillCatalog &&
+    resolution.mode === "ready" &&
+    Boolean(focusedSkillCode) &&
+    isTargetListReady &&
+    isUnfiltered &&
+    !targetRowVisible;
+  const missingInTrackRecoveryTarget = useMemo(() => {
+    if (!targetMissingAfterLoad || !focusedSkillCode || !curricula || !matchedSearchSkill) {
+      return null;
+    }
+    const filteredCurricula = curricula.filter((c) => c.code !== activeCurriculum);
+    const fallbackCode = pickSupportedCurriculum(
+      matchedSearchSkill,
+      filteredCurricula,
+      undefined,
+      hotsWheelSkillCodes
+    );
+    if (!fallbackCode) return null;
+    const fallbackCur = curricula.find((c) => c.code === fallbackCode);
+    return {
+      curriculum: fallbackCode,
+      curriculumName: fallbackCur?.name ?? fallbackCode,
+      grade: matchedSearchSkill.grade,
+      skill: matchedSearchSkill.code,
+      skillName: matchedSearchSkill.name,
+    };
+  }, [
+    targetMissingAfterLoad,
+    focusedSkillCode,
+    curricula,
+    matchedSearchSkill,
+    activeCurriculum,
+    hotsWheelSkillCodes,
+  ]);
+  const activeCurriculumName =
+    curricula?.find((c) => c.code === activeCurriculum)?.name ?? activeCurriculum;
+
+  useEffect(() => {
+    if (!targetKey || !focusedSkillCode) {
+      focusedTargetKeyRef.current = null;
+      return;
+    }
+    if (focusedTargetKeyRef.current === targetKey) return;
+    if (!targetRowVisible || activeSession) return;
+    const rowEl = rowRefs.current.get(focusedSkillCode);
+    if (!rowEl) return;
+    focusedTargetKeyRef.current = targetKey;
+    rowEl.focus({ preventScroll: true });
+    rowEl.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
+
   const startMutation = useMutation({
     mutationFn: (skillCode: string) => apiClient.startPracticeSession(skillCode, locale),
     onSuccess: (sess) => {
+      if (!mountedRef.current) return;
+      setStartError(null);
       setActiveSession(sess);
-      setQIdx(0);
-      setLastGrade(null);
+    },
+    onError: () => {
+      if (!mountedRef.current) return;
+      setStartError(t("training:startError"));
+    },
+    onSettled: () => {
+      if (mountedRef.current) {
+        startingSkillRef.current = false;
+      }
     },
   });
 
-  const submitMutation = useMutation({
-    mutationFn: (vars: { sessionId: string; questionIndex: number; answers: Record<string, string> }) =>
-      apiClient.submitPracticeAnswer(vars.sessionId, vars.questionIndex, vars.answers, locale),
-    onSuccess: (data, vars) => {
-      setActiveSession((prev) => {
-        if (!prev || prev.sessionId !== vars.sessionId) {
-          return prev;
-        }
-        setLastGrade(data.result);
-        return {
-          ...prev,
-          answered: data.session.answered,
-          correct: data.session.correct,
-          starsEarned: data.session.starsEarned,
-        };
-      });
-      void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
-      void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports"] });
-    },
-  });
+  function setRowRef(code: string) {
+    return (el: HTMLDivElement | null) => {
+      if (el) rowRefs.current.set(code, el);
+      else rowRefs.current.delete(code);
+    };
+  }
 
-  // Render Active 10-Question Practice Mode
+  function handleSelectCurriculum(curCode: string) {
+    void navigate({
+      to: "/$locale/training",
+      params: { locale },
+      search: buildTrainingSearch({
+        curriculum: curCode,
+        grade,
+      }),
+      replace: true,
+    });
+  }
+
+  function handleSelectGrade(nextGrade: number) {
+    void navigate({
+      to: "/$locale/training",
+      params: { locale },
+      search: buildTrainingSearch({
+        curriculum: activeCurriculum,
+        grade: nextGrade,
+      }),
+      replace: true,
+    });
+  }
+
   if (activeSession) {
-    const currentQuestion = activeSession.questions[qIdx]!;
     return (
-      <div className="space-y-4">
-        <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase text-cyan-300">{activeSession.skillName}</p>
-            <p className="text-sm font-semibold text-white">
-              {t("training:sessionProgress", {
-                current: qIdx + 1,
-                total: activeSession.questions.length,
-              })}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <StarRating stars={activeSession.starsEarned as 0 | 1 | 2 | 3} />
-            <GalaxyButton
-              variant="secondary"
-              onClick={() => {
-                setActiveSession(null);
-                setLastGrade(null);
-              }}
-            >
-              {t("training:backToSkills")}
-            </GalaxyButton>
-          </div>
-        </GalaxyCard>
-
-        <QuestionPlayer
-          mode="GALAXY_TRAINING"
-          locale={locale}
-          question={currentQuestion}
-          locked={lastGrade !== null}
-          isCorrect={lastGrade ? lastGrade.isCorrect : null}
-          workedSolution={lastGrade?.workedSolution ?? null}
-          submitting={submitMutation.isPending}
-          onSubmit={async (answers) => {
-            await submitMutation.mutateAsync({
-              sessionId: activeSession.sessionId,
-              questionIndex: qIdx + 1,
-              answers,
-            });
-          }}
-          onNext={() => {
-            if (qIdx + 1 < activeSession.questions.length) {
-              setQIdx(qIdx + 1);
-              setLastGrade(null);
-            } else {
-              setActiveSession(null);
-              setLastGrade(null);
-            }
-          }}
-        />
-      </div>
+      <ActivePracticeSession
+        key={activeSession.sessionId}
+        locale={locale}
+        initialSession={activeSession}
+        onExit={() => {
+          setActiveSession(null);
+          setStartError(null);
+        }}
+      />
     );
   }
 
@@ -200,17 +513,23 @@ export function TrainingPage({ locale }: { locale: Locale }) {
         {/* 6 Curriculum Track Selector */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(curriculaQuery.data?.curricula ?? []).map((cur) => {
-            const active = selectedCurriculum === cur.code;
+            const active =
+              !isResolvingContext &&
+              resolution.mode !== "recovery" &&
+              activeCurriculum === cur.code;
+            const activeInValidRecovery =
+              !isResolvingContext &&
+              resolution.mode === "recovery" &&
+              resolution.reason !== "invalidCurriculum" &&
+              resolution.reason !== "invalidGrade" &&
+              activeCurriculum === cur.code;
             return (
               <button
                 key={cur.code}
                 type="button"
-                onClick={() => {
-                  setSelectedCurriculum(cur.code);
-                  setSelectedTopic("ALL");
-                }}
-                className={`rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
-                  active
+                onClick={() => handleSelectCurriculum(cur.code)}
+                className={`min-h-11 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+                  active || activeInValidRecovery
                     ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
                     : "border-indigo-400/20 bg-[#1E2A55]/70 hover:border-indigo-400/50"
                 }`}
@@ -223,8 +542,174 @@ export function TrainingPage({ locale }: { locale: Locale }) {
         </div>
       </GalaxyCard>
 
+      {startError ? (
+        <GalaxyCard>
+          <p role="alert" className="text-sm font-bold text-red-300">
+            {startError}
+          </p>
+        </GalaxyCard>
+      ) : null}
+
+      {isCatalogError ? (
+        <GalaxyCard className="space-y-3 text-center">
+          <p role="alert" className="text-sm font-bold text-red-300">
+            {t("training:loadError")}
+          </p>
+          <GalaxyButton
+            variant="secondary"
+            className="min-h-11"
+            onClick={() => {
+              void curriculaQuery.refetch();
+              if (needsAllSkills) void allSkillsQuery.refetch();
+              if (needsHotsWheel) void hotsAllQuery.refetch();
+              if (showSkillCatalog && activeCurriculum !== HOTS_CURRICULUM_CODE) {
+                void skillsQuery.refetch();
+              }
+              if (showSkillCatalog && activeCurriculum === HOTS_CURRICULUM_CODE) {
+                void hotsQuery.refetch();
+              }
+            }}
+          >
+            {t("common:common.retry")}
+          </GalaxyButton>
+        </GalaxyCard>
+      ) : isResolvingContext ? (
+        <GalaxyCard className="text-center text-slate-300">
+          {t("common:common.loading")}
+        </GalaxyCard>
+      ) : null}
+
+      {!isCatalogError && !isResolvingContext && resolution.mode === "recovery" ? (
+        <GalaxyCard className="space-y-3 border border-amber-400/40 bg-amber-500/10">
+          <p role="alert" className="text-sm font-bold text-amber-100">
+            {resolution.reason === "invalidCurriculum"
+              ? t("training:recovery.invalidCurriculum", {
+                  curriculum: resolution.requestedCurriculum ?? "",
+                })
+              : resolution.reason === "invalidGrade"
+                ? t("training:recovery.invalidGrade", {
+                    grade: resolution.requestedGrade ?? "",
+                  })
+                : resolution.reason === "missingSkill"
+                  ? t("training:recovery.missingSkill", {
+                      skill: resolution.requestedSkill ?? "",
+                    })
+                  : resolution.reason === "noSupportedCurriculum"
+                    ? t("training:recovery.noSupportedCurriculum", {
+                        skill: resolution.requestedSkill ?? "",
+                      })
+                    : resolution.reason === "gradeMismatch"
+                      ? t("training:recovery.gradeMismatch", {
+                          actualGrade:
+                            resolution.actualGrade ?? resolution.recoveryTarget?.grade ?? "",
+                          requestedGrade: resolution.requestedGrade ?? "",
+                        })
+                      : t("training:recovery.curriculumMismatch", {
+                          curriculum:
+                            resolution.requestedCurriculumName ??
+                            resolution.requestedCurriculum ??
+                            "",
+                        })}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {resolution.recoveryTarget ? (
+              <GalaxyButton
+                className="min-h-11"
+                onClick={() => {
+                  const target = resolution.recoveryTarget!;
+                  void navigate({
+                    to: "/$locale/training",
+                    params: { locale },
+                    search: buildTrainingSearch({
+                      curriculum: target.curriculum,
+                      grade: target.grade,
+                      skill: target.skill,
+                    }),
+                    replace: true,
+                  });
+                }}
+              >
+                {resolution.reason === "gradeMismatch"
+                  ? t("training:recovery.openActualSkill", {
+                      skill: resolution.recoveryTarget.skillName,
+                      grade: resolution.recoveryTarget.grade,
+                    })
+                  : t("training:recovery.openActualSkillInCurriculum", {
+                      skill: resolution.recoveryTarget.skillName,
+                      grade: resolution.recoveryTarget.grade,
+                      curriculum: resolution.recoveryTarget.curriculumName,
+                    })}
+              </GalaxyButton>
+            ) : null}
+            <GalaxyButton
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => {
+                void navigate({
+                  to: "/$locale/training",
+                  params: { locale },
+                  search: {},
+                  replace: true,
+                });
+              }}
+            >
+              {t("training:recovery.browseDefault")}
+            </GalaxyButton>
+          </div>
+        </GalaxyCard>
+      ) : targetMissingAfterLoad ? (
+        <GalaxyCard className="space-y-3 border border-amber-400/40 bg-amber-500/10">
+          <p role="alert" className="text-sm font-bold text-amber-100">
+            {t("training:recovery.missingSkillInTrack", {
+              skill: matchedSearchSkill?.name ?? focusedSkillCode ?? "",
+              curriculum: activeCurriculumName,
+            })}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {missingInTrackRecoveryTarget ? (
+              <GalaxyButton
+                className="min-h-11"
+                onClick={() => {
+                  const target = missingInTrackRecoveryTarget;
+                  void navigate({
+                    to: "/$locale/training",
+                    params: { locale },
+                    search: buildTrainingSearch({
+                      curriculum: target.curriculum,
+                      grade: target.grade,
+                      skill: target.skill,
+                    }),
+                    replace: true,
+                  });
+                }}
+              >
+                {t("training:recovery.openActualSkillInCurriculum", {
+                  skill: missingInTrackRecoveryTarget.skillName,
+                  grade: missingInTrackRecoveryTarget.grade,
+                  curriculum: missingInTrackRecoveryTarget.curriculumName,
+                })}
+              </GalaxyButton>
+            ) : null}
+            <GalaxyButton
+              variant="secondary"
+              className="min-h-11"
+              onClick={() => {
+                void navigate({
+                  to: "/$locale/training",
+                  params: { locale },
+                  search: {},
+                  replace: true,
+                });
+              }}
+            >
+              {t("training:recovery.browseDefault")}
+            </GalaxyButton>
+          </div>
+        </GalaxyCard>
+      ) : null}
+
       {/* HOTS 4-Quadrant Constellation Wheel OR Standard Grade Skill List */}
-      {selectedCurriculum === "HOTS_WHEEL" ? (
+      {!showSkillCatalog || isCatalogError ? null : activeCurriculum === HOTS_CURRICULUM_CODE ? (
         <GalaxyCard className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -237,7 +722,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                   key={band}
                   type="button"
                   onClick={() => setAgeBand(band)}
-                  className={`min-h-10 rounded-xl px-3 text-xs font-bold cursor-pointer ${
+                  className={`min-h-11 rounded-xl px-3 text-xs font-bold cursor-pointer ${
                     ageBand === band
                       ? "bg-[#6366F1] text-white"
                       : "bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
@@ -249,71 +734,118 @@ export function TrainingPage({ locale }: { locale: Locale }) {
             </div>
           </div>
 
-          {/* Interactive 4-Quadrant SVG Wheel + Strategy Grid */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-5 flex justify-center">
-              <svg viewBox="0 0 260 260" className="w-64 h-64" role="img" aria-label="HOTS 4-Quadrant Wheel">
-                <path d="M130,130 L130,12 A118,118 0 0,1 248,130 Z" fill={QUADRANT_COLORS[0]} opacity="0.85" />
-                <path d="M130,130 L248,130 A118,118 0 0,1 130,248 Z" fill={QUADRANT_COLORS[1]} opacity="0.85" />
-                <path d="M130,130 L130,248 A118,118 0 0,1 12,130 Z" fill={QUADRANT_COLORS[2]} opacity="0.85" />
-                <path d="M130,130 L12,130 A118,118 0 0,1 130,12 Z" fill={QUADRANT_COLORS[3]} opacity="0.85" />
-                <circle cx="130" cy="130" r="42" fill="#0B1026" stroke="#FBBF24" strokeWidth="3" />
-                <text x="130" y="135" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="800">
-                  HOTS
-                </text>
-              </svg>
-            </div>
+          {hotsQuery.isPending ? (
+            <p className="py-6 text-center text-sm text-slate-300">{t("common:common.loading")}</p>
+          ) : (
+            /* Interactive 4-Quadrant SVG Wheel + Strategy Grid */
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5 flex justify-center">
+                <svg viewBox="0 0 260 260" className="w-64 h-64" role="img" aria-label="HOTS 4-Quadrant Wheel">
+                  <path d="M130,130 L130,12 A118,118 0 0,1 248,130 Z" fill={QUADRANT_COLORS[0]} opacity="0.85" />
+                  <path d="M130,130 L248,130 A118,118 0 0,1 130,248 Z" fill={QUADRANT_COLORS[1]} opacity="0.85" />
+                  <path d="M130,130 L130,248 A118,118 0 0,1 12,130 Z" fill={QUADRANT_COLORS[2]} opacity="0.85" />
+                  <path d="M130,130 L12,130 A118,118 0 0,1 130,12 Z" fill={QUADRANT_COLORS[3]} opacity="0.85" />
+                  <circle cx="130" cy="130" r="42" fill="#0B1026" stroke="#FBBF24" strokeWidth="3" />
+                  <text x="130" y="135" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="800">
+                    HOTS
+                  </text>
+                </svg>
+              </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(hotsQuery.data?.quadrants ?? []).map((q, idx) => (
-                <div
-                  key={q.code}
-                  className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/75 p-4 space-y-2.5"
-                >
-                  <p
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: QUADRANT_COLORS[idx % QUADRANT_COLORS.length] }}
+              <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {(hotsQuery.data?.quadrants ?? []).map((q, idx) => (
+                  <div
+                    key={q.code}
+                    className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/75 p-4 space-y-2.5"
                   >
-                    {q.name}
-                  </p>
-                  {q.heuristics.map((h) => (
-                    <div
-                      key={h.code}
-                      className="space-y-2 rounded-xl bg-[#0B1026]/60 px-3 py-2.5 text-xs"
+                    <p
+                      className="text-xs font-extrabold uppercase tracking-wider"
+                      style={{ color: QUADRANT_COLORS[idx % QUADRANT_COLORS.length] }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-white">{h.name}</span>
-                        <span className="rounded-full bg-indigo-500/25 px-2 py-0.5 text-[11px] font-bold text-cyan-200 planetlogi-tabular">
-                          {h.skillCount}
-                        </span>
-                      </div>
-                      {h.skills.length > 0 ? (
-                        <div className="space-y-1.5">
-                          {h.skills.map((sk) => (
-                            <div
-                              key={sk.code}
-                              className="flex items-center justify-between gap-2 rounded-lg bg-[#131B3A]/80 px-2.5 py-1.5"
-                            >
-                              <span className="text-slate-200">{sk.name}</span>
-                              <button
-                                type="button"
-                                onClick={() => startMutation.mutate(sk.code)}
-                                className="min-h-8 shrink-0 rounded-lg bg-[#6366F1] px-2.5 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer"
-                              >
-                                {t("training:practiceBtn")}
-                              </button>
-                            </div>
-                          ))}
+                      {q.name}
+                    </p>
+                    {q.heuristics.map((h) => (
+                      <div
+                        key={h.code}
+                        className="space-y-2 rounded-xl bg-[#0B1026]/60 px-3 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-white">{h.name}</span>
+                          <span className="rounded-full bg-indigo-500/25 px-2 py-0.5 text-[11px] font-bold text-cyan-200 planetlogi-tabular">
+                            {h.skillCount}
+                          </span>
                         </div>
-                      ) : (
-                        <span className="text-slate-500">—</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ))}
+                        {h.skills.length > 0 ? (
+                          <div className="space-y-1.5">
+                            {h.skills.map((sk) => {
+                              const isFocused = focusedSkillCode === sk.code;
+                              const lessonCode = lessonBySkill.get(sk.code);
+                              return (
+                                <div
+                                  key={sk.code}
+                                  ref={setRowRef(sk.code)}
+                                  tabIndex={isFocused ? -1 : undefined}
+                                  data-skill-row={sk.code}
+                                  data-focused-skill={isFocused ? "true" : undefined}
+                                  className={`space-y-2 rounded-lg bg-[#131B3A]/80 px-2.5 py-2 outline-none ${
+                                    isFocused
+                                      ? "ring-2 ring-[#22D3EE] ring-offset-2 ring-offset-[#0B1026]"
+                                      : ""
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-semibold text-slate-100">{sk.name}</span>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {lessonCode ? (
+                                        <Link
+                                          to="/$locale/academy"
+                                          params={{ locale }}
+                                          search={buildAcademySearch({
+                                            grade: sk.grade,
+                                            curriculum: activeCurriculum,
+                                            lesson: lessonCode,
+                                            skill: sk.code,
+                                          })}
+                                          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-cyan-400/40 bg-[#0B1026]/80 px-2.5 font-bold text-cyan-200 hover:bg-cyan-500/15"
+                                        >
+                                          <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                                          <span>{t("training:tutorialBtn")}</span>
+                                        </Link>
+                                      ) : null}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (startingSkillRef.current || startMutation.isPending) return;
+                                          startingSkillRef.current = true;
+                                          setStartError(null);
+                                          startMutation.mutate(sk.code);
+                                        }}
+                                        disabled={startMutation.isPending}
+                                        className="min-h-11 shrink-0 rounded-lg bg-[#6366F1] px-3 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer disabled:opacity-60"
+                                      >
+                                        {t("training:practiceBtn")}
+                                      </button>
+                                    </div>
+                                  </div>
+                                  {isFocused ? (
+                                    <p role="status" className="text-[11px] font-semibold text-cyan-200">
+                                      {t("training:focusedSkillNotice")}
+                                    </p>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span className="text-slate-500">—</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </GalaxyCard>
       ) : (
         <GalaxyCard className="space-y-4">
@@ -324,11 +856,8 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                 <button
                   key={g}
                   type="button"
-                  onClick={() => {
-                    setGrade(g);
-                    setSelectedTopic("ALL");
-                  }}
-                  className={`min-h-10 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
+                  onClick={() => handleSelectGrade(g)}
+                  className={`min-h-11 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                     grade === g
                       ? "bg-[#6366F1] text-white"
                       : "bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
@@ -349,7 +878,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                   key={m}
                   type="button"
                   onClick={() => setViewMode(m)}
-                  className={`min-h-9 rounded-lg px-3 text-xs font-bold cursor-pointer ${
+                  className={`min-h-11 rounded-lg px-3 text-xs font-bold cursor-pointer ${
                     viewMode === m ? "bg-[#22D3EE] text-slate-950" : "text-slate-300"
                   }`}
                 >
@@ -402,7 +931,11 @@ export function TrainingPage({ locale }: { locale: Locale }) {
 
             {/* Numbered Skill Rows Grouped by Topic */}
             <div className="space-y-4 lg:col-span-8">
-              {visibleGroups.length === 0 ? (
+              {skillsQuery.isPending ? (
+                <p className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center text-sm text-slate-300">
+                  {t("common:common.loading")}
+                </p>
+              ) : visibleGroups.length === 0 ? (
                 <p className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center text-sm text-slate-300">
                   {t("training:emptySkills")}
                 </p>
@@ -420,68 +953,99 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                       </span>
                     </div>
 
-                    {group.skills.map((sk, idx) => (
-                      <div
-                        key={sk.code}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/70 p-4"
-                      >
-                        <div className="flex items-start gap-3">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B1026] text-xs font-extrabold text-cyan-300 planetlogi-tabular">
-                            {idx + 1}
-                          </span>
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-base font-bold text-white">{sk.name}</h4>
-                              <DifficultyMeter
-                                level={Math.min(5, Math.max(1, sk.difficulty)) as 1 | 2 | 3 | 4 | 5}
-                              />
+                    {group.skills.map((sk, idx) => {
+                      const isFocused = focusedSkillCode === sk.code;
+                      const lessonCode = lessonBySkill.get(sk.code);
+                      return (
+                        <div
+                          key={sk.code}
+                          ref={setRowRef(sk.code)}
+                          tabIndex={isFocused ? -1 : undefined}
+                          data-skill-row={sk.code}
+                          data-focused-skill={isFocused ? "true" : undefined}
+                          className={`space-y-2 rounded-2xl border p-4 outline-none ${
+                            isFocused
+                              ? "border-[#22D3EE] bg-[#6366F1]/20 ring-2 ring-[#22D3EE] ring-offset-2 ring-offset-[#0B1026]"
+                              : "border-indigo-400/20 bg-[#1E2A55]/70"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B1026] text-xs font-extrabold text-cyan-300 planetlogi-tabular">
+                                {idx + 1}
+                              </span>
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-base font-bold text-white">{sk.name}</h4>
+                                  <DifficultyMeter
+                                    level={Math.min(5, Math.max(1, sk.difficulty)) as 1 | 2 | 3 | 4 | 5}
+                                  />
+                                </div>
+                                {viewMode === "PROFICIENCY" ? (
+                                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                                    <ProficiencyPill
+                                      tier={sk.proficiencyTier}
+                                      label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
+                                      pct={sk.proficiencyPct}
+                                    />
+                                    <span>{t("training:nationalAvg", { pct: sk.nationalAvgPct })}</span>
+                                    <span>
+                                      •{" "}
+                                      {t("training:yourProficiency", {
+                                        pct: sk.proficiencyPct,
+                                        correct: sk.correctCount,
+                                        attempts: sk.attemptsCount,
+                                      })}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-3 text-xs text-slate-300">
+                                    <StarRating stars={sk.bestStars as 0 | 1 | 2 | 3} />
+                                    <span className="planetlogi-tabular">{sk.bestSessionScore} / 10</span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                            {viewMode === "PROFICIENCY" ? (
-                              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                                <ProficiencyPill
-                                  tier={sk.proficiencyTier}
-                                  label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
-                                  pct={sk.proficiencyPct}
-                                />
-                                <span>{t("training:nationalAvg", { pct: sk.nationalAvgPct })}</span>
-                                <span>
-                                  •{" "}
-                                  {t("training:yourProficiency", {
-                                    pct: sk.proficiencyPct,
-                                    correct: sk.correctCount,
-                                    attempts: sk.attemptsCount,
-                                  })}
-                                </span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-3 text-xs text-slate-300">
-                                <StarRating stars={sk.bestStars as 0 | 1 | 2 | 3} />
-                                <span className="planetlogi-tabular">{sk.bestSessionScore} / 10</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          {lessonBySkill.get(sk.code) ? (
-                            <a
-                              href={`/${locale}/academy?grade=${grade}&lesson=${encodeURIComponent(lessonBySkill.get(sk.code)!)}`}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-[#0B1026]/80 px-3.5 text-sm font-bold text-cyan-200 hover:bg-cyan-500/15"
-                            >
-                              <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                              <span>{t("training:tutorialBtn")}</span>
-                            </a>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {lessonCode ? (
+                                <Link
+                                  to="/$locale/academy"
+                                  params={{ locale }}
+                                  search={buildAcademySearch({
+                                    grade: sk.grade,
+                                    curriculum: activeCurriculum,
+                                    lesson: lessonCode,
+                                    skill: sk.code,
+                                  })}
+                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-[#0B1026]/80 px-3.5 text-sm font-bold text-cyan-200 hover:bg-cyan-500/15"
+                                >
+                                  <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                                  <span>{t("training:tutorialBtn")}</span>
+                                </Link>
+                              ) : null}
+                              <GalaxyButton
+                                onClick={() => {
+                                  if (startingSkillRef.current || startMutation.isPending) return;
+                                  startingSkillRef.current = true;
+                                  setStartError(null);
+                                  startMutation.mutate(sk.code);
+                                }}
+                                disabled={startMutation.isPending}
+                                className="min-h-11"
+                              >
+                                {t("training:practiceBtn")} →
+                              </GalaxyButton>
+                            </div>
+                          </div>
+                          {isFocused ? (
+                            <p role="status" className="text-xs font-semibold text-cyan-200">
+                              {t("training:focusedSkillNotice")}
+                            </p>
                           ) : null}
-                          <GalaxyButton
-                            onClick={() => startMutation.mutate(sk.code)}
-                            disabled={startMutation.isPending}
-                            className="min-h-11"
-                          >
-                            {t("training:practiceBtn")} →
-                          </GalaxyButton>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ))
               )}
@@ -491,4 +1055,11 @@ export function TrainingPage({ locale }: { locale: Locale }) {
       )}
     </div>
   );
+}
+
+export function TrainingPage({ locale }: { locale: Locale }) {
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const search = parseTrainingSearch(rawSearch);
+  const routeContextKey = `${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}`;
+  return <TrainingPageContent key={routeContextKey} locale={locale} search={search} />;
 }

@@ -20,6 +20,23 @@
   "topicStars": "{{earned}}/{{total}} bintang",
   "generalTopic": "Materi Matematika Inti",
   "emptySkills": "Belum ada materi untuk filter ini.",
+  "focusedSkillNotice": "Materi yang dicari sudah disorot. Pilih Latihan saat kamu siap.",
+  "loadError": "Gagal memuat daftar materi Latihan Galaksi. Periksa koneksi lalu coba lagi.",
+  "startError": "Gagal memulai sesi latihan. Silakan coba lagi.",
+  "submitError": "Gagal memeriksa jawabanmu. Silakan coba lagi.",
+  "leavePracticeConfirm": "Ganti bahasa dan tinggalkan sesi latihan yang belum selesai? Progres sesi saat ini akan direset.",
+  "recovery": {
+    "invalidCurriculum": "Kurikulum \"{{curriculum}}\" tidak tersedia. Pilih jalur yang valid untuk melanjutkan tanpa memulai materi lain.",
+    "invalidGrade": "Kelas \"{{grade}}\" tidak valid. Pilih Kelas 1–6 untuk melanjutkan.",
+    "missingSkill": "Materi \"{{skill}}\" tidak ditemukan. Mungkin sudah dihapus atau dipindahkan.",
+    "gradeMismatch": "Materi ini ada di Kelas {{actualGrade}}, bukan Kelas {{requestedGrade}}.",
+    "curriculumMismatch": "Materi ini tidak ada di jalur {{curriculum}}. Kamu bisa membukanya di jalur yang mendukung.",
+    "noSupportedCurriculum": "Belum ada jalur kurikulum yang mendukung untuk materi \"{{skill}}\" saat ini.",
+    "missingSkillInTrack": "Materi \"{{skill}}\" sedang tidak tersedia di jalur {{curriculum}}. Pilih jalur lain untuk melanjutkan.",
+    "openActualSkill": "Buka {{skill}} (Kelas {{grade}})",
+    "openActualSkillInCurriculum": "Buka {{skill}} (Kelas {{grade}} • {{curriculum}})",
+    "browseDefault": "Lihat Jalur Utama"
+  },
   "reports": {
     "title": "Laporan Kemajuan",
     "tabProficiency": "Laporan Kemahiran",

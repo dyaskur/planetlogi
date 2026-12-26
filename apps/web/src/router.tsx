@@ -19,6 +19,7 @@ import { DashboardPreviewPage } from "./routes/$locale/dashboard/DashboardPrevie
 import { DailyOrbitPage } from "./routes/$locale/daily-orbit/DailyOrbitPage";
 import { StreakPage } from "./routes/$locale/streak/StreakPage";
 import { TrainingPage } from "./routes/$locale/training/TrainingPage";
+import { parseAcademySearch, parseTrainingSearch } from "./routes/$locale/training/practiceContext";
 import { ReportPage } from "./routes/$locale/report/ReportPage";
 import { ExpLevelPage } from "./routes/$locale/exp-level/ExpLevelPage";
 import { SpaceAcademyPage } from "./routes/$locale/academy/SpaceAcademyPage";
@@ -196,6 +197,7 @@ const streakRoute = createRoute({
 const trainingRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/training",
+  validateSearch: parseTrainingSearch,
   component: function TrainingRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/training" });
     return <TrainingPage locale={normalizeLocale(locale)} />;
@@ -223,6 +225,7 @@ const expLevelRoute = createRoute({
 const academyRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/academy",
+  validateSearch: parseAcademySearch,
   component: function AcademyRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/academy" });
     return <SpaceAcademyPage locale={normalizeLocale(locale)} />;
