@@ -127,8 +127,8 @@ export function SpaceStage({
       </g>
 
       <g transform={`translate(${200 + quake * Math.sin(wall * 47)} ${midY + quake * Math.cos(wall * 39)}) scale(${zoom}) translate(${-X(camX)} ${-(midY + camY - 220)})`}>
-        <path d="M-900 268 C-560 190 -330 262 -120 236 C40 214 90 246 210 232 C340 216 420 254 560 226 C800 190 1000 260 1300 236 V900 H-900 Z" fill={palette.hill} opacity="0.75" />
-        <path d="M-900 262 C-500 236 -200 262 60 254 C240 248 420 262 700 250 C900 244 1100 262 1300 254 V900 H-900 Z" fill={`url(#${uid}ground)`} />
+        <path d="M-2600 268 H-900 C-560 190 -330 262 -120 236 C40 214 90 246 210 232 C340 216 420 254 560 226 C800 190 1000 260 1300 236 H3000 V900 H-2600 Z" fill={palette.hill} opacity="0.75" />
+        <path d="M-2600 262 H-900 C-500 236 -200 262 60 254 C240 248 420 262 700 250 C900 244 1100 262 1300 254 H3000 V900 H-2600 Z" fill={`url(#${uid}ground)`} />
         {[[40, 300, 26], [365, 296, 20], [150, 432, 34], [330, 424, 24], [-90, 350, 38], [500, 350, 36]].map(([x, y, r]) => (
           <g key={x}>
             <ellipse cx={X(x!)} cy={y} rx={r} ry={r! * 0.32} fill={palette.crater} opacity="0.55" />
