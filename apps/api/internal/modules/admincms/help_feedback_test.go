@@ -1,14 +1,19 @@
 package admincms_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/admincms"
@@ -156,8 +161,19 @@ func TestHelpFeedbackHandlerEndToEnd(t *testing.T) {
 		for _, entry := range overview.AuditLogs {
 			if entry.Action == "CREATE_FEEDBACK" && entry.TargetID == id {
 				foundAudit = true
-				if entry.ActorID != "actor-"+string(role) || entry.ActorRole != string(role) {
-					t.Fatalf("audit for %s has actor=(%q,%q), want (%q,%q)", id, entry.ActorID, entry.ActorRole, "actor-"+string(role), role)
+				wantActorID := admincms.HelpFeedbackNonStaffAuditActorID
+				if role == auth.RoleAdmin || role == auth.RoleContentEditor {
+					wantActorID = "actor-" + string(role)
+				}
+				if entry.ActorID != wantActorID || entry.ActorRole != string(role) {
+					t.Fatalf("audit for %s has actor=(%q,%q), want (%q,%q)", id, entry.ActorID, entry.ActorRole, wantActorID, role)
+				}
+				if role != auth.RoleAdmin && role != auth.RoleContentEditor {
+					rawID := "actor-" + string(role)
+					detailsBytes, _ := json.Marshal(entry.Details)
+					if strings.Contains(entry.ActorID, rawID) || strings.Contains(entry.Summary, rawID) || strings.Contains(string(detailsBytes), rawID) {
+						t.Fatalf("raw non-staff actor ID %q leaked into audit log: %+v", rawID, entry)
+					}
 				}
 			}
 		}
@@ -236,5 +252,239 @@ func TestHelpFeedbackHandlerEndToEnd(t *testing.T) {
 	now = now.Add(admincms.HelpFeedbackWindow + time.Second)
 	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"After window"}`, stuTok, false); rec.Code != http.StatusOK {
 		t.Fatalf("after window reset: got %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+}
+
+type fakeRedisEntry struct {
+	count     int64
+	expiresAt time.Time
+}
+
+// fakeRedisScripter implements redis.Scripter in memory to verify shared fixed-window behavior,
+// expiry, hashed keys, and fail-closed 503 error handling without requiring an external Redis daemon.
+type fakeRedisScripter struct {
+	mu      sync.Mutex
+	now     time.Time
+	entries map[string]fakeRedisEntry
+	keys    []string
+	err     error
+}
+
+func (f *fakeRedisScripter) Eval(ctx context.Context, _ string, keys []string, args ...interface{}) *redis.Cmd {
+	cmd := redis.NewCmd(ctx)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		cmd.SetErr(f.err)
+		return cmd
+	}
+	if len(keys) != 1 || len(args) != 1 {
+		cmd.SetErr(errors.New("unexpected script args"))
+		return cmd
+	}
+	key := keys[0]
+	f.keys = append(f.keys, key)
+	var ttlMS int64
+	switch v := args[0].(type) {
+	case int64:
+		ttlMS = v
+	case string:
+		parsed, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			cmd.SetErr(err)
+			return cmd
+		}
+		ttlMS = parsed
+	default:
+		cmd.SetErr(errors.New("unexpected ttl type"))
+		return cmd
+	}
+	cur, ok := f.entries[key]
+	if !ok || !f.now.Before(cur.expiresAt) {
+		cur = fakeRedisEntry{count: 0, expiresAt: f.now.Add(time.Duration(ttlMS) * time.Millisecond)}
+	}
+	cur.count++
+	f.entries[key] = cur
+	cmd.SetVal(cur.count)
+	return cmd
+}
+
+func (f *fakeRedisScripter) EvalSha(ctx context.Context, sha string, keys []string, args ...interface{}) *redis.Cmd {
+	return f.Eval(ctx, sha, keys, args...)
+}
+
+func (f *fakeRedisScripter) EvalRO(ctx context.Context, script string, keys []string, args ...interface{}) *redis.Cmd {
+	return f.Eval(ctx, script, keys, args...)
+}
+
+func (f *fakeRedisScripter) EvalShaRO(ctx context.Context, sha string, keys []string, args ...interface{}) *redis.Cmd {
+	return f.Eval(ctx, sha, keys, args...)
+}
+
+func (f *fakeRedisScripter) ScriptExists(ctx context.Context, hashes ...string) *redis.BoolSliceCmd {
+	res := make([]bool, len(hashes))
+	for i := range hashes {
+		res[i] = true
+	}
+	return redis.NewBoolSliceResult(res, nil)
+}
+
+func (f *fakeRedisScripter) ScriptLoad(ctx context.Context, _ string) *redis.StringCmd {
+	return redis.NewStringResult("fake-sha", nil)
+}
+
+func TestHelpFeedbackRedisLimiterAcrossReplicas(t *testing.T) {
+	cfg := config.Config{JWTAccessSecret: "help-redis-test-secret"}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	fake := &fakeRedisScripter{
+		now:     time.Date(2026, 12, 26, 22, 0, 0, 0, time.UTC),
+		entries: make(map[string]fakeRedisEntry),
+	}
+	sharedLimiter := admincms.NewRedisHelpFeedbackLimiter(fake, admincms.MaxHelpFeedbackPerWindow, admincms.HelpFeedbackWindow)
+
+	h1 := admincms.NewHandlerWithRedis(admincms.NewService(), authSvc, nil)
+	h1.SetHelpFeedbackLimiter(sharedLimiter)
+	app1 := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{h1.RegisterRoutes}})
+
+	h2 := admincms.NewHandlerWithRedis(admincms.NewService(), authSvc, nil)
+	h2.SetHelpFeedbackLimiter(sharedLimiter)
+	app2 := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{h2.RegisterRoutes}})
+
+	makeTok := func(subject string, role auth.Role) string {
+		claims := auth.TokenClaims{
+			Role:      role,
+			TokenType: "access",
+			RegisteredClaims: jwt.RegisteredClaims{
+				Subject:   subject,
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			},
+		}
+		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+
+	post := func(app *server.App, tok string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(`{"locale":"en","message":"Help report"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	rawStudentID := "stu-private-uuid-1234"
+	tokA := makeTok(rawStudentID, auth.RoleStudent)
+	tokB := makeTok("stu-other-uuid-5678", auth.RoleStudent)
+
+	// 3 requests on replica 1 + 2 requests on replica 2 hit the shared limit of 5.
+	for i := 0; i < 3; i++ {
+		if rec := post(app1, tokA); rec.Code != http.StatusOK {
+			t.Fatalf("app1 req %d = %d, want 200: %s", i+1, rec.Code, rec.Body.String())
+		}
+	}
+	for i := 0; i < 2; i++ {
+		if rec := post(app2, tokA); rec.Code != http.StatusOK {
+			t.Fatalf("app2 req %d = %d, want 200: %s", i+1, rec.Code, rec.Body.String())
+		}
+	}
+	// 6th request on replica 1 is rejected across replicas with 429.
+	if rec := post(app1, tokA); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("6th req across replicas = %d, want 429: %s", rec.Code, rec.Body.String())
+	}
+
+	// Keys stored in Redis must be hashed and never contain the raw student ID.
+	fake.mu.Lock()
+	for _, k := range fake.keys {
+		if strings.Contains(k, rawStudentID) {
+			fake.mu.Unlock()
+			t.Fatalf("redis rate-limit key leaked raw student ID: %q", k)
+		}
+	}
+	fake.mu.Unlock()
+
+	// Independent actor is unaffected.
+	if rec := post(app2, tokB); rec.Code != http.StatusOK {
+		t.Fatalf("independent actor = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+
+	// Expiry reset allows actor A again.
+	fake.mu.Lock()
+	fake.now = fake.now.Add(admincms.HelpFeedbackWindow + time.Second)
+	fake.mu.Unlock()
+	if rec := post(app1, tokA); rec.Code != http.StatusOK {
+		t.Fatalf("after expiry reset = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+
+	// Redis failure fails closed with sanitized 503 and zero error leakage.
+	fake.mu.Lock()
+	fake.err = errors.New("redis secret://internal:6379 timeout")
+	fake.mu.Unlock()
+	errRec := post(app1, tokA)
+	if errRec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("redis outage = %d, want 503: %s", errRec.Code, errRec.Body.String())
+	}
+	if !strings.Contains(errRec.Body.String(), "unable to submit feedback") ||
+		strings.Contains(errRec.Body.String(), "secret://") ||
+		strings.Contains(errRec.Body.String(), "6379") {
+		t.Fatalf("redis error response not sanitized: %s", errRec.Body.String())
+	}
+}
+
+type failingAuthStore struct {
+	err error
+}
+
+func (f failingAuthStore) FindByIdentifier(_ context.Context, _ string) (*auth.CredentialRecord, error) {
+	return nil, f.err
+}
+
+func (f failingAuthStore) FindByIDAndRole(_ context.Context, _ string, _ auth.Role) (*auth.Principal, error) {
+	return nil, f.err
+}
+
+func (f failingAuthStore) RecentStarPointsFeed(_ context.Context, _ int) ([]auth.LiveFeedItem, error) {
+	return nil, f.err
+}
+
+func TestHelpFeedbackSanitizesSessionError(t *testing.T) {
+	cfg := config.Config{JWTAccessSecret: "help-session-err-secret"}
+	sentinel := errors.New("pg_dsn=postgres://secret:pw@db/prod connection refused")
+	authSvc := auth.NewService(cfg, failingAuthStore{err: sentinel}, nil, nil)
+	handler := admincms.NewHandler(admincms.NewService(), authSvc)
+	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{handler.RegisterRoutes}})
+
+	claims := auth.TokenClaims{
+		Role:      auth.RoleStudent,
+		TokenType: "access",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   "stu-1",
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(`{"locale":"en","message":"Hello"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("session infra error = %d, want 503: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "unable to verify session") {
+		t.Fatalf("expected sanitized message, got: %s", body)
+	}
+	for _, secret := range []string{"pg_dsn", "secret:pw", "connection refused"} {
+		if strings.Contains(body, secret) {
+			t.Fatalf("session error leaked %q: %s", secret, body)
+		}
 	}
 }

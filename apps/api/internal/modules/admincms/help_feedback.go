@@ -2,6 +2,8 @@ package admincms
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"strings"
@@ -10,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
@@ -20,11 +23,17 @@ const (
 	// via POST /api/v1/help/feedback so non-staff users cannot spoof arbitrary CMS question codes.
 	HelpFeedbackQuestionCode = "help-center"
 
+	// HelpFeedbackNonStaffAuditActorID is recorded in cms_audit_logs.actor_id for non-staff
+	// submissions on POST /api/v1/help/feedback so raw student/parent/teacher/school_admin
+	// identifiers are never persisted outside family privacy export/erasure pipelines.
+	HelpFeedbackNonStaffAuditActorID = "help-portal-user"
+
 	MaxHelpFeedbackMessageRunes   = 1000
 	MaxHelpFeedbackPerWindow      = 5
 	HelpFeedbackWindow            = 10 * time.Minute
 	MaxHelpFeedbackBodyBytes      = 4096
 	maxHelpFeedbackLimiterEntries = 4096
+	helpFeedbackRedisKeyPrefix    = "help:feedback:rl:"
 )
 
 var (
@@ -38,6 +47,15 @@ var (
 		auth.RoleContentEditor: true,
 		auth.RoleAdmin:         true,
 	}
+
+	// Atomic fixed-window counter with guaranteed TTL (matches auth module pattern).
+	helpFeedbackIncrScript = redis.NewScript(`
+local c = redis.call("INCR", KEYS[1])
+if c == 1 or redis.call("PTTL", KEYS[1]) < 0 then
+	redis.call("PEXPIRE", KEYS[1], ARGV[1])
+end
+return c
+`)
 )
 
 // HelpFeedbackInput is the minimal payload accepted from any signed-in user on POST /api/v1/help/feedback.
@@ -47,10 +65,55 @@ type HelpFeedbackInput struct {
 	Message string `json:"message" minLength:"1" maxLength:"1000" doc:"Brief issue description or feedback without personal student details"`
 }
 
-// HelpFeedbackReceipt is the minimal response returned to non-staff and staff callers after creating a ticket.
+// HelpFeedbackReceipt is the minimal response returned after creating a help feedback ticket.
 type HelpFeedbackReceipt struct {
 	ID     string `json:"id" doc:"Trackable feedback ticket identifier"`
 	Status string `json:"status" doc:"Initial ticket status (OPEN)"`
+}
+
+// HelpFeedbackRateLimiter enforces per-actor fixed-window submission limits.
+type HelpFeedbackRateLimiter interface {
+	Allow(ctx context.Context, actorID string) (bool, error)
+}
+
+func hashHelpFeedbackActor(actorID string) string {
+	sum := sha256.Sum256([]byte(actorID))
+	return hex.EncodeToString(sum[:])
+}
+
+func auditActorIDForHelpFeedback(actor auth.Principal) string {
+	if actor.Role == auth.RoleAdmin || actor.Role == auth.RoleContentEditor {
+		return actor.ID
+	}
+	return HelpFeedbackNonStaffAuditActorID
+}
+
+type redisHelpFeedbackLimiter struct {
+	client redis.Scripter
+	limit  int64
+	window time.Duration
+}
+
+// NewRedisHelpFeedbackLimiter builds a Redis-backed atomic fixed-window limiter shared across replicas.
+// Keys store only a SHA-256 hash of the actor ID so raw user IDs are never written to Redis.
+func NewRedisHelpFeedbackLimiter(client redis.Scripter, limit int, window time.Duration) HelpFeedbackRateLimiter {
+	return &redisHelpFeedbackLimiter{
+		client: client,
+		limit:  int64(limit),
+		window: window,
+	}
+}
+
+func (l *redisHelpFeedbackLimiter) Allow(ctx context.Context, actorID string) (bool, error) {
+	if l.client == nil {
+		return false, errors.New("redis limiter client is nil")
+	}
+	key := helpFeedbackRedisKeyPrefix + hashHelpFeedbackActor(actorID)
+	count, err := helpFeedbackIncrScript.Run(ctx, l.client, []string{key}, l.window.Milliseconds()).Int64()
+	if err != nil {
+		return false, err
+	}
+	return count <= l.limit, nil
 }
 
 type helpFeedbackRateWindow struct {
@@ -58,7 +121,9 @@ type helpFeedbackRateWindow struct {
 	resetAt time.Time
 }
 
-type helpFeedbackLimiter struct {
+// memoryHelpFeedbackLimiter is a bounded per-process fallback used only when Redis is not configured
+// (local development / unit tests).
+type memoryHelpFeedbackLimiter struct {
 	mu      sync.Mutex
 	now     func() time.Time
 	limit   int
@@ -66,8 +131,8 @@ type helpFeedbackLimiter struct {
 	entries map[string]helpFeedbackRateWindow
 }
 
-func newHelpFeedbackLimiter(limit int, window time.Duration) *helpFeedbackLimiter {
-	return &helpFeedbackLimiter{
+func newMemoryHelpFeedbackLimiter(limit int, window time.Duration) *memoryHelpFeedbackLimiter {
+	return &memoryHelpFeedbackLimiter{
 		now:     time.Now,
 		limit:   limit,
 		window:  window,
@@ -75,18 +140,19 @@ func newHelpFeedbackLimiter(limit int, window time.Duration) *helpFeedbackLimite
 	}
 }
 
-func (l *helpFeedbackLimiter) allow(actorID string) bool {
+func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	now := l.now()
-	if entry, ok := l.entries[actorID]; ok && now.Before(entry.resetAt) {
+	key := hashHelpFeedbackActor(actorID)
+	if entry, ok := l.entries[key]; ok && now.Before(entry.resetAt) {
 		if entry.count >= l.limit {
-			return false
+			return false, nil
 		}
 		entry.count++
-		l.entries[actorID] = entry
-		return true
+		l.entries[key] = entry
+		return true, nil
 	}
 
 	// Keep memory bounded by pruning expired windows when capacity grows.
@@ -98,18 +164,18 @@ func (l *helpFeedbackLimiter) allow(actorID string) bool {
 		}
 		if len(l.entries) >= maxHelpFeedbackLimiterEntries {
 			// Refuse creating new unbounded entries while saturated.
-			return false
+			return false, nil
 		}
 	}
 
-	l.entries[actorID] = helpFeedbackRateWindow{
+	l.entries[key] = helpFeedbackRateWindow{
 		count:   1,
 		resetAt: now.Add(l.window),
 	}
-	return true
+	return true, nil
 }
 
-func (l *helpFeedbackLimiter) setClock(fn func() time.Time) {
+func (l *memoryHelpFeedbackLimiter) setClock(fn func() time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if fn == nil {
@@ -119,22 +185,33 @@ func (l *helpFeedbackLimiter) setClock(fn func() time.Time) {
 	l.now = fn
 }
 
-// SetHelpFeedbackClockForTest overrides the per-actor rate-limiter clock in tests.
-func (h *Handler) SetHelpFeedbackClockForTest(fn func() time.Time) {
-	h.ensureHelpLimiter().setClock(fn)
+// SetHelpFeedbackLimiter overrides the rate limiter (e.g. wiring Redis or test doubles).
+func (h *Handler) SetHelpFeedbackLimiter(limiter HelpFeedbackRateLimiter) {
+	h.helpLimiterMu.Lock()
+	defer h.helpLimiterMu.Unlock()
+	h.helpLimiter = limiter
 }
 
-func (h *Handler) ensureHelpLimiter() *helpFeedbackLimiter {
-	h.helpLimiterOnce.Do(func() {
-		if h.helpLimiter == nil {
-			h.helpLimiter = newHelpFeedbackLimiter(MaxHelpFeedbackPerWindow, HelpFeedbackWindow)
-		}
-	})
+// SetHelpFeedbackClockForTest overrides the in-memory fallback rate-limiter clock in tests.
+func (h *Handler) SetHelpFeedbackClockForTest(fn func() time.Time) {
+	lim := h.ensureHelpLimiter()
+	if mem, ok := lim.(*memoryHelpFeedbackLimiter); ok {
+		mem.setClock(fn)
+	}
+}
+
+func (h *Handler) ensureHelpLimiter() HelpFeedbackRateLimiter {
+	h.helpLimiterMu.Lock()
+	defer h.helpLimiterMu.Unlock()
+	if h.helpLimiter == nil {
+		h.helpLimiter = newMemoryHelpFeedbackLimiter(MaxHelpFeedbackPerWindow, HelpFeedbackWindow)
+	}
 	return h.helpLimiter
 }
 
 // resolveAuthenticatedActor authenticates any known signed-in PlanetLogi role without
 // weakening resolveActor (which stays strictly restricted to ADMIN and CONTENT_EDITOR).
+// Non-credential infrastructure errors are sanitized as HTTP 503.
 func (h *Handler) resolveAuthenticatedActor(ctx context.Context, in authIn) (auth.Principal, error) {
 	tok := reqguard.Token(in.CookieAccess, in.Authorization)
 	if h.authSvc == nil || tok == "" {
@@ -145,7 +222,7 @@ func (h *Handler) resolveAuthenticatedActor(ctx context.Context, in authIn) (aut
 		if errors.Is(err, auth.ErrInvalidCredentials) {
 			return auth.Principal{}, huma.Error401Unauthorized("authentication required")
 		}
-		return auth.Principal{}, err
+		return auth.Principal{}, huma.Error503ServiceUnavailable("unable to verify session")
 	}
 	if p == nil || strings.TrimSpace(p.ID) == "" {
 		return auth.Principal{}, huma.Error401Unauthorized("authentication required")
@@ -201,10 +278,14 @@ func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
-		if !h.ensureHelpLimiter().allow(actor.ID) {
+		allowed, err := h.ensureHelpLimiter().Allow(ctx, actor.ID)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to submit feedback")
+		}
+		if !allowed {
 			return nil, huma.Error429TooManyRequests(ErrHelpFeedbackTooMany.Error())
 		}
-		fb, err := h.svc.CreateFeedbackContext(ctx, actor.ID, string(actor.Role), FeedbackCreateInput{
+		fb, err := h.svc.CreateFeedbackContext(ctx, auditActorIDForHelpFeedback(actor), string(actor.Role), FeedbackCreateInput{
 			QuestionCode: HelpFeedbackQuestionCode,
 			Locale:       loc,
 			Message:      msg,

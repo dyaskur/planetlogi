@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
@@ -1085,18 +1086,28 @@ func (s *Service) ListAuditLogsContext(ctx context.Context) ([]AuditLogEntry, er
 // --- Huma HTTP Handler ---
 
 type Handler struct {
-	svc             *Service
-	authSvc         *auth.Service
-	helpLimiterOnce sync.Once
-	helpLimiter     *helpFeedbackLimiter
+	svc           *Service
+	authSvc       *auth.Service
+	helpLimiterMu sync.Mutex
+	helpLimiter   HelpFeedbackRateLimiter
 }
 
 func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
 	return &Handler{
 		svc:         svc,
 		authSvc:     authSvc,
-		helpLimiter: newHelpFeedbackLimiter(MaxHelpFeedbackPerWindow, HelpFeedbackWindow),
+		helpLimiter: newMemoryHelpFeedbackLimiter(MaxHelpFeedbackPerWindow, HelpFeedbackWindow),
 	}
+}
+
+// NewHandlerWithRedis constructs an AdminCMS/Help handler using Redis for shared per-actor
+// help-feedback rate limiting across replicas; falls back to bounded memory when rdb is nil.
+func NewHandlerWithRedis(svc *Service, authSvc *auth.Service, rdb *redis.Client) *Handler {
+	h := NewHandler(svc, authSvc)
+	if rdb != nil {
+		h.helpLimiter = NewRedisHelpFeedbackLimiter(rdb, MaxHelpFeedbackPerWindow, HelpFeedbackWindow)
+	}
+	return h
 }
 
 type authIn struct {
