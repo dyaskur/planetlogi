@@ -1,15 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Miko, type MikoPose } from "./Miko";
+import { Ali, type AliPose } from "./Ali";
 
-const draw = (pose: MikoPose, talking: boolean, wall = 1, calm = false) =>
+const draw = (pose: AliPose, talking: boolean, wall = 1, calm = false) =>
   renderToStaticMarkup(
     <svg>
-      <Miko pose={pose} wall={wall} talking={talking} calm={calm} />
+      <Ali pose={pose} wall={wall} talking={talking} calm={calm} />
     </svg>
   );
 
-describe("Miko", () => {
+describe("Ali", () => {
   it("shows a different light in the visor when idle, talking, puzzled and amazed", () => {
     const looks = [draw({}, false), draw({}, true), draw({ mood: "puzzled" }, true), draw({ mood: "wow" }, true)];
     expect(new Set(looks).size).toBe(4);

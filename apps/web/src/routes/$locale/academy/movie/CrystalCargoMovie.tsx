@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, PackageMinus, PackagePlus, Plus, Rocket as RocketIcon } from "lucide-react";
-import type { MikoPose } from "./Miko";
+import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Confetti, HintHand, SceneButton, Tag } from "./props";
 import {
@@ -12,7 +12,7 @@ import {
   GROUND,
   IdeaBulb,
   LiftoffSmoke,
-  MikoActor,
+  AliActor,
   PALETTES,
   PuzzledMarks,
   Rocket,
@@ -56,8 +56,8 @@ const CUES: MovieCue[] = [
   {
     id: "hello",
     say: {
-      en: "Hi, it's Miko! Welcome to the Aquaris cargo dock!",
-      id: "Halo, ini Miko! Selamat datang di dermaga kargo Akuaris!",
+      en: "Hi, it's Ali! Welcome to the Aquaris cargo dock!",
+      id: "Halo, ini Ali! Selamat datang di dermaga kargo Akuaris!",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },
@@ -175,7 +175,7 @@ const CAMERA: Record<string, CameraShot> = {
   demo: [1, 200, 220],
 };
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   pile: { right: 95, look: { x: 1, y: 0.5 } },
   demo: { right: 85, look: { x: 1, y: -0.3 } },
   explain: { right: 145, mood: "wow", look: { x: 1, y: -0.4 } },
@@ -606,11 +606,11 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         </g>
       ) : null}
 
-      {/* Miko */}
-      <MikoActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+      {/* Ali */}
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
         {now === "explain" ? <IdeaBulb e={at("explain")} wall={wall} /> : null}
         {now === "quizRem" ? <PuzzledMarks e={at("quizRem")} wall={wall} /> : null}
-      </MikoActor>
+      </AliActor>
 
       {/* Challenge 2 bubbles */}
       {turn === "quizRem" ? (

@@ -36,7 +36,15 @@ type Config struct {
 	BillingEnabled   bool
 	// SuperNovaEnforceOpen enforces the ranked Mon-Sat 06:00-22:00 window
 	// server-side. Only demos/tests may disable it.
-	SuperNovaEnforceOpen bool
+	SuperNovaEnforceOpen   bool
+	ElevenLabsAPIKey       string
+	ElevenLabsVoiceID      string
+	ElevenLabsVoiceIDEn    string
+	ElevenLabsVoiceIDId    string
+	ElevenLabsModelID      string
+	ElevenLabsOutputFormat string
+	ElevenLabsBaseURL      string
+	TTSPublicBaseURL       string
 }
 
 func Load() Config {
@@ -69,9 +77,17 @@ func Load() Config {
 		JWTRefreshSecret:     getEnv("JWT_REFRESH_SECRET", DefaultDevRefreshSecret),
 		JWTAccessTTL:         time.Duration(getEnvInt("JWT_ACCESS_TTL_MIN", 15)) * time.Minute,
 		JWTRefreshTTL:        time.Duration(getEnvInt("JWT_REFRESH_TTL_DAYS", 14)) * 24 * time.Hour,
-		OTPDevEcho:           getEnvBool("OTP_DEV_ECHO", false),
-		BillingEnabled:       getEnvBool("BILLING_ENABLED", false),
-		SuperNovaEnforceOpen: getEnvBool("SUPERNOVA_ENFORCE_OPEN", true),
+		OTPDevEcho:             getEnvBool("OTP_DEV_ECHO", false),
+		BillingEnabled:         getEnvBool("BILLING_ENABLED", false),
+		SuperNovaEnforceOpen:   getEnvBool("SUPERNOVA_ENFORCE_OPEN", true),
+		ElevenLabsAPIKey:       getEnv("ELEVENLABS_API_KEY", ""),
+		ElevenLabsVoiceID:      getEnv("ELEVENLABS_VOICE_ID", ""),
+		ElevenLabsVoiceIDEn:    getEnv("ELEVENLABS_VOICE_ID_EN", ""),
+		ElevenLabsVoiceIDId:    getEnv("ELEVENLABS_VOICE_ID_ID", ""),
+		ElevenLabsModelID:      getEnv("ELEVENLABS_MODEL_ID", "eleven_v4_turbo"),
+		ElevenLabsOutputFormat: getEnv("ELEVENLABS_OUTPUT_FORMAT", "mp3_44100_128"),
+		ElevenLabsBaseURL:      getEnv("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
+		TTSPublicBaseURL:       getEnv("TTS_PUBLIC_BASE_URL", ""),
 	}
 }
 

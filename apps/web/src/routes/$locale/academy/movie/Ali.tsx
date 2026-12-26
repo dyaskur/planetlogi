@@ -1,9 +1,9 @@
-export type MikoPose = {
+export type AliPose = {
   /** Degrees each arm is raised from hanging straight down. */
   left?: number;
   right?: number;
   mood?: "happy" | "wow" | "puzzled";
-  /** Where Miko pays attention, from -1 to 1 on each axis. Shifts the light in the visor. */
+  /** Where Ali pays attention, from -1 to 1 on each axis. Shifts the light in the visor. */
   look?: { x: number; y: number };
 };
 
@@ -15,7 +15,7 @@ const WAVE = [
   { x: 18, half: 4 },
 ];
 
-/** The light in the visor stands in for a face, because Miko never shows one. */
+/** The light in the visor stands in for a face, because Ali never shows one. */
 function VisorLight({ mood, wall, talking, calm }: { mood: "happy" | "wow" | "puzzled"; wall: number; talking: boolean; calm: boolean }) {
   const voice = talking && !calm ? Math.abs(Math.sin(wall * 11) * Math.sin(wall * 6.3 + 1)) : 0;
   const line = { fill: "none", strokeWidth: 5, strokeLinecap: "round" as const };
@@ -54,8 +54,8 @@ function VisorLight({ mood, wall, talking, calm }: { mood: "happy" | "wow" | "pu
   );
 }
 
-/** Miko the Star Explorer, a child in a closed space helmet. Feet at (0, 0), about 146 units tall. */
-export function Miko({ pose, wall, talking, calm }: { pose: MikoPose; wall: number; talking: boolean; calm: boolean }) {
+/** Ali the Star Explorer, a child in a closed space helmet. Feet at (0, 0), about 146 units tall. */
+export function Ali({ pose, wall, talking, calm }: { pose: AliPose; wall: number; talking: boolean; calm: boolean }) {
   const { left = 14, right = 14, mood = "happy", look = { x: 0, y: 0 } } = pose;
   const breathe = calm ? 0 : Math.sin(wall * 2.4);
   const sway = calm ? 0 : Math.sin(wall * 1.7) * 2;
@@ -91,7 +91,7 @@ export function Miko({ pose, wall, talking, calm }: { pose: MikoPose; wall: numb
         <rect x="34" y="-9" width="9" height="18" rx="4.5" fill="#6366F1" />
         <rect x="-20" y="33" width="40" height="8" rx="4" fill="#6366F1" />
         <rect x="-29" y="-20" width="58" height="42" rx="20" fill="#111A3E" />
-        <g data-testid="miko-visor" transform={`translate(${look.x * 5} ${1 + look.y * 3})`}>
+        <g data-testid="ali-visor" transform={`translate(${look.x * 5} ${1 + look.y * 3})`}>
           <VisorLight mood={mood} wall={wall} talking={talking} calm={calm} />
         </g>
         <path d="M-22 -5 A14 11 0 0 1 -12 -14" fill="none" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />

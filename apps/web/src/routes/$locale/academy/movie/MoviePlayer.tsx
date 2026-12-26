@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Maximize, Pause, Play, RotateCcw, Star, Volume2, VolumeX, X } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { pickText } from "../conceptWalkthroughs";
+import { warmTtsCapability } from "../../../../components/ttsAudio";
 import { MovieAudio } from "./movieAudio";
 import {
   advance,
@@ -33,8 +34,8 @@ export type MovieSceneProps = {
   solve: () => void;
   sfx: (kind: SfxKind, step?: number) => void;
   /**
-   * Miko says something outside the script, for example a hint. When a challenge has a next step, `next` is the line
-   * that takes over from here. Miko reads it out afterwards, unless the learner is already on the way.
+   * Ali says something outside the script, for example a hint. When a challenge has a next step, `next` is the line
+   * that takes over from here. Ali reads it out afterwards, unless the learner is already on the way.
    */
   react: (text: string, next?: string) => void;
   /** Speaks a short count without changing the subtitle. */
@@ -136,7 +137,10 @@ export function MoviePlayer({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => () => audio.dispose(), [audio]);
+  useEffect(() => {
+    void warmTtsCapability();
+    return () => audio.dispose();
+  }, [audio]);
 
   const pause = useCallback(() => {
     audio.silence();
@@ -174,13 +178,29 @@ export function MoviePlayer({
     [timeline]
   );
 
+  const prefetchFrom = useCallback(
+    (idx: number) => {
+      const lines: string[] = [];
+      for (const cue of timeline.cues.slice(idx, idx + 3)) {
+        if (cue.words) {
+          for (const w of cue.words) lines.push(pickText(w.say, locale));
+        } else {
+          lines.push(pickText(cue.say, locale));
+        }
+      }
+      audio.prefetch(lines, locale);
+    },
+    [audio, locale, timeline]
+  );
+
   const narrate = useCallback(
     (idx: number) => {
       const cue = timeline.cues[idx]!;
       if (cue.words) audio.hush();
       else audio.say(pickText(cue.say, locale), locale);
+      prefetchFrom(idx + 1);
     },
-    [audio, locale, timeline]
+    [audio, locale, prefetchFrom, timeline]
   );
 
   const enter = useCallback(
@@ -256,6 +276,7 @@ export function MoviePlayer({
       // It also repeats the line that pausing cut off. An open challenge keeps its progress.
       if (timeline.cues[idx]!.turn && e.cueIdx === idx) sayCurrentLine(e);
       else enter(e, idx);
+      prefetchFrom(idx);
     });
   };
 
@@ -282,6 +303,7 @@ export function MoviePlayer({
     setMuted(next);
     audio.setMuted(next);
     if (next || !frame.playing) return;
+    audio.unlock();
     audio.startMusic();
     if (engine.current) sayCurrentLine(engine.current);
   };
@@ -321,6 +343,7 @@ export function MoviePlayer({
   const { Scene } = movie;
   // Leaving the tab pauses the movie. Working on an open challenge starts it again.
   const resume = () => {
+    audio.unlock();
     if (turn && !engine.current?.playing) play();
   };
   const roundButton =

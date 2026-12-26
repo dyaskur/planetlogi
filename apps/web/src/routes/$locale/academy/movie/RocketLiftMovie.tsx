@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Check, DoorOpen, Rocket as RocketIcon } from "lucide-react";
-import { Miko, type MikoPose } from "./Miko";
+import { Ali, type AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
+import { ROCKET_LIFT_RECORDINGS } from "./rocketLiftRecordings";
 import { Countdown, flight, GROUND, LiftoffSmoke, sceneClock, SpaceStage, type Palette } from "./stage";
 import { BigText, Confetti, HintHand, noise, SceneButton, StarRock, Tag } from "./props";
 import { backOut, clamp01, easeInOut, easeOut, lerp, ramp, type MovieCue } from "./timeline";
@@ -20,7 +21,7 @@ const STARTS = [CHOICE.more, CHOICE.start];
 const PARKED = 1;
 /** How long the choice stays on screen while the lift travels to it. */
 const PICK_TIME = 1.2;
-/** When Miko names each start. */
+/** When Ali names each start. */
 const NAME_AT = [3, 4.1];
 const totalOf = (sum: Sum) => sum.start + sum.more;
 const TOP_FLOOR = 20;
@@ -33,11 +34,11 @@ const POWER_OFF = 2.5;
 /** When the three doors with spare batteries open, and when the note shows each floor. */
 const DOORS_AT = [1, 1.6, 2.2];
 const ROWS_AT = [0.7, 1.2, 1.7];
-/** When Miko runs to the lift. */
+/** When Ali runs to the lift. */
 const BOARDING = 4.4;
 /** When the lift leaves for floors 2, 3 and 4. */
 const WARM_UP = [1.7, 2.7, 3.7];
-/** When Miko points at each floor that counts. */
+/** When Ali points at each floor that counts. */
 const POINT_AT = [3.6, 4.5, 5.4];
 const LAST_FLOORS = [0.4, 1.5];
 const LIFTOFF = 3.4;
@@ -49,7 +50,7 @@ const SHORT_WAY = 4.2;
 const CUES: MovieCue[] = [
   {
     id: "hello",
-    say: { en: "Hi, I'm Miko! My rocket has twenty floors!", id: "Halo, aku Miko! Roketku punya dua puluh lantai!" },
+    say: { en: "Hi, I'm Ali! My rocket has twenty floors!", id: "Halo, aku Ali! Roketku punya dua puluh lantai!" },
     min: 4.6,
     sfx: [{ at: 0.2, kind: "whoosh" }, { at: 1.7, kind: "whoosh" }, { at: 3.6, kind: "pop", step: 9 }],
   },
@@ -159,7 +160,7 @@ const SKY: Palette = {
 const CYAN = "#22D3EE";
 const GOLD = "#FBBF24";
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   stop: { left: 25, right: 125, look: { x: 1, y: -0.6 } },
   need: { left: 25, right: 150, look: { x: 0.4, y: -1 } },
   note: { left: 150, right: 150, look: { x: 0, y: -1 } },
@@ -256,7 +257,7 @@ function NumberTile({ n, color, scale = 1 }: { n: number; color?: string; scale?
 }
 
 type Tower = {
-  /** Floor of the lift, also between floors. Null while Miko is outside. */
+  /** Floor of the lift, also between floors. Null while Ali is outside. */
   lift: number | null;
   /** 1 covers the inside with the outer wall. */
   closed: number;
@@ -645,7 +646,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     if (arrived || pos < ride.start || pos > LAST_DOOR) return;
     save({ pos, from: lift, shot: shotOf(ride), at: wall, opened: null });
     sfx("pop", pos - ride.start);
-    // The first ride shows how the lift works, so it stops by itself and Miko says what comes next.
+    // The first ride shows how the lift works, so it stops by itself and Ali says what comes next.
     if (current === "first" && pos === total) react(t("movie.lift.pressOpen", { floor: pos }), t("movie.lift.pressOpen", { floor: pos }));
     else speak(String(pos));
   };
@@ -714,10 +715,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const cheer = finding && !calm && at(finding.id) < 1.6 ? Math.abs(Math.sin(at(finding.id) * 6.3)) * 3 : 0;
   const walkIn = calm ? 1 : easeOut(ramp(at("hello"), 0, 1.1));
   const strolling = !calm && walkIn > 0 && walkIn < 1;
-  /** Miko steps up to the learner to tell why the lift ride is needed, then runs to the rocket. */
+  /** Ali steps up to the learner to tell why the lift ride is needed, then runs to the rocket. */
   const near = calm ? Number(boarded <= 0) : easeInOut(since("stop", 0, 0.7)) * (1 - easeInOut(boarded));
   const storyX = X(92);
-  /** Middle of the free space above Miko. */
+  /** Middle of the free space above Ali. */
   const storyY = (view.y + 286) / 2;
   const planet = { x: X(338) - (sceneCamera[1] - 200) * 0.25, y: 54 - (sceneCamera[2] - 220) * 0.2 };
   const nose = { x: camera.sx + 8, y: camera.sy - 393 };
@@ -758,7 +759,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             shows={shows}
           >
             <g transform={`translate(0 ${26 - cheer}) scale(.36)`}>
-              <Miko pose={waving} wall={wall} talking={talking} calm={calm} />
+              <Ali pose={waving} wall={wall} talking={talking} calm={calm} />
             </g>
           </RocketTower>
           {inRide && ride.start !== null
@@ -774,7 +775,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         </g>
         {at("stop") < 0 ? (
           <g transform={`translate(${rocketX - 150 - (1 - walkIn) * 190} ${GROUND + 14 - (strolling ? Math.abs(Math.sin(wall * 9)) * 12 : 0)})`}>
-            <Miko pose={waving} wall={wall} talking={talking} calm={calm} />
+            <Ali pose={waving} wall={wall} talking={talking} calm={calm} />
           </g>
         ) : null}
         <LiftoffSmoke e={at("launch") - LIFTOFF} x={rocketX} y={GROUND} size={2.6} />
@@ -857,7 +858,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         </g>
       ) : null}
 
-      {/* Why Miko needs the lift: the batteries are empty, the spare ones are behind doors, and a note says where */}
+      {/* Why Ali needs the lift: the batteries are empty, the spare ones are behind doors, and a note says where */}
       {now === "stop"
         ? Array.from({ length: 9 }, (_, i) => {
             const spot = flight((i + 1) / 10, nose, planet, 26);
@@ -898,7 +899,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           transform={`translate(${lerp(camera.sx - lerp(150, 40, boarded) * camera.z, storyX - 14, near)} ${lerp(camera.sy + 14 * camera.z, 430, near)}) scale(${lerp(camera.z, 0.95, near)})`}
           opacity={1 - ramp(boarded, 0.85, 0.15)}
         >
-          <Miko pose={now === "stop" && at("stop") > POWER_OFF ? { left: 30, right: 60, mood: "puzzled", look: { x: 1, y: -0.4 } } : waving} wall={wall} talking={talking} calm={calm} />
+          <Ali pose={now === "stop" && at("stop") > POWER_OFF ? { left: 30, right: 60, mood: "puzzled", look: { x: 1, y: -0.4 } } : waving} wall={wall} talking={talking} calm={calm} />
         </g>
       ) : null}
 
@@ -922,7 +923,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {thinking > 0 ? (
         <g transform={`translate(${boardX - 8} ${428 + (calm ? 0 : Math.sin(wall * 2) * 4)}) scale(${0.95 * thinking})`}>
           <ellipse cy="4" rx="38" ry="8" fill={CYAN} opacity="0.45" />
-          <Miko pose={POSES.order!} wall={wall} talking={talking} calm={calm} />
+          <Ali pose={POSES.order!} wall={wall} talking={talking} calm={calm} />
         </g>
       ) : null}
       {current === "choose" && riding ? (
@@ -962,7 +963,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {now === "launch" ? <Countdown e={at("launch")} x={X(110)} y={190} /> : null}
       {now === "bye" ? (
         <g>
-          {/* The planet Miko wanted to fly to */}
+          {/* The planet Ali wanted to fly to */}
           <g transform={`translate(${X(76)} ${calm ? 372 : lerp(520, 372, easeOut(ramp(at("bye"), 0.2, 4)))})`}>
             <circle r="66" fill="#7C3AED" />
             <path d="M-46 -47 A66 66 0 0 1 56 -34 Q0 -12 -46 -47 Z" fill="#A78BFA" />
@@ -1009,4 +1010,9 @@ function StartFlag({ value, chosen }: { value: number; chosen: boolean }) {
   );
 }
 
-export const ROCKET_LIFT_MOVIE: LessonMovie = { cues: CUES, Scene, poster: { cue: "found1", at: 1.2 } };
+export const ROCKET_LIFT_MOVIE: LessonMovie = {
+  cues: CUES,
+  Scene,
+  poster: { cue: "found1", at: 1.2 },
+  recordings: ROCKET_LIFT_RECORDINGS,
+};

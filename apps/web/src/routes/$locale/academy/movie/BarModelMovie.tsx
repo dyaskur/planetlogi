@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { MikoPose } from "./Miko";
+import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, Tag } from "./props";
 import {
   cameraAt,
   IdeaBulb,
-  MikoActor,
+  AliActor,
   PuzzledMarks,
   sceneClock,
   SpaceStage,
@@ -53,8 +53,8 @@ const CUES: MovieCue[] = [
   {
     id: "hello",
     say: {
-      en: "Hi, it's Miko! Today we'll solve 'more than' word problems with bar models.",
-      id: "Halo, ini Miko! Hari ini kita belajar soal 'lebih banyak' pakai model batang.",
+      en: "Hi, it's Ali! Today we'll solve 'more than' word problems with bar models.",
+      id: "Halo, ini Ali! Hari ini kita belajar soal 'lebih banyak' pakai model batang.",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },
@@ -199,7 +199,7 @@ const CAMERA: Record<string, CameraShot> = {
   meaning: [1, 200, 220],
 };
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   meaning: { right: 110, look: { x: 1, y: -0.2 } },
   notJustExtra: { left: 130, right: 130, mood: "wow", look: { x: 1, y: -0.1 } },
   whyBar: { right: 120, mood: "wow", look: { x: 1, y: -0.25 } },
@@ -998,13 +998,13 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, c
         </g>
       ) : null}
 
-      {/* Miko the Star Explorer */}
-      <MikoActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+      {/* Ali the Star Explorer */}
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
         {now === "whyBar" ? <IdeaBulb e={at("whyBar")} wall={wall} /> : null}
         {now === "demoWho" ? <PuzzledMarks e={at("demoWho")} wall={wall} /> : null}
         {now === "pickOp" ? <PuzzledMarks e={at("pickOp")} wall={wall} /> : null}
         {now === "solveFinal" ? <PuzzledMarks e={at("solveFinal")} wall={wall} /> : null}
-      </MikoActor>
+      </AliActor>
 
       {/* Portaled 1-tap challenge controls */}
       {turn === "pickLength" && controls

@@ -373,8 +373,8 @@ describe("solar panel buttons", () => {
 });
 
 describe.each([
-  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", why: "baterai roketku habis", take: "Tekan Buka untuk mengambil baterainya", from: "Mulai dari lantai", floor: "Lantai", still: "Miko masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", which: "Mulai dari lantai mana", slow: "Dari 5, naiknya 13 lantai", quick: "Dari 13, cukup naik 5 lantai", next: "Sekarang naik, lalu tekan Buka", change: "tekan Ganti, lalu mulai dari 13", again: "Ganti lantai mulai", practice: "Lanjut ke latihan" },
-  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", why: "batteries are empty", take: "Press Open to get the battery", from: "Start from floor", floor: "Floor", still: "Miko is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", which: "Which start gets us there quicker", slow: "From 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", next: "Now go up, then press Open", change: "tap Change and start from 13", again: "Change the start floor", practice: "Go to practice" },
+  { locale: "id" as const, up: "Naik", down: "Turun", open: "Buka!", launch: "Luncurkan!", why: "baterai roketku habis", take: "Tekan Buka untuk mengambil baterainya", from: "Mulai dari lantai", floor: "Lantai", still: "Ali masih di lantai 7", few: "Baru naik 1 lantai dari 7. Kita butuh 5.", start: "Lantai 7 itu tempat mulai", far: "Turun 2 lantai", count: "hitung panah", which: "Mulai dari lantai mana", slow: "Dari 5, naiknya 13 lantai", quick: "Dari 13, cukup naik 5 lantai", next: "Sekarang naik, lalu tekan Buka", change: "tekan Ganti, lalu mulai dari 13", again: "Ganti lantai mulai", practice: "Lanjut ke latihan" },
+  { locale: "en" as const, up: "Up", down: "Down", open: "Open!", launch: "Launch!", why: "batteries are empty", take: "Press Open to get the battery", from: "Start from floor", floor: "Floor", still: "Ali is still on floor 7", few: "You only went up 1 floor from 7. We need 5.", start: "Floor 7 is where we start", far: "Go down 2 floors", count: "count the arrows", which: "Which start gets us there quicker", slow: "From 5, it's 13 floors up", quick: "From 13, it's only 5 floors up", next: "Now go up, then press Open", change: "tap Change and start from 13", again: "Change the start floor", practice: "Go to practice" },
 ])("rocket lift movie ($locale)", (copy) => {
   const press = async (button: string, times: number) => {
     for (let i = 0; i < times; i++) await movie.press(button);
@@ -387,7 +387,7 @@ describe.each([
     // The buttons are there from the start, but they rest until it is the learner's turn.
     expect(resting(copy.up)).toBe("true");
     await press(copy.up, 1);
-    // The story first says why Miko needs the lift.
+    // The story first says why Ali needs the lift.
     await movie.run(7);
     expect(movie.subtitle()).toContain(copy.why);
 
@@ -561,7 +561,7 @@ describe("narration", () => {
     const spoken = stubSpeech(true);
     movie = await startMovie("g2-tm-l1", "id");
     // No frame has run yet.
-    expect(spoken).toEqual(["Halo, ini Miko! Hari ini roketku akan meluncur!"]);
+    expect(spoken).toEqual(["Halo, ini Ali! Hari ini roketku akan meluncur!"]);
     await movie.run(1);
     expect(spoken).toHaveLength(1);
 
@@ -634,13 +634,13 @@ describe("star rocks", () => {
 });
 
 describe("reduced motion", () => {
-  it("shows Miko in place and without waving", async () => {
+  it("shows Ali in place and without waving", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     movie = await startMovie("g1-wn-l2", "id");
-    const miko = () => movie.container.querySelector("[data-testid=miko-visor]")!.parentElement!.parentElement!.parentElement!.outerHTML.replace(/<g data-testid.*?<\/g>/s, "");
+    const ali = () => movie.container.querySelector("[data-testid=ali-visor]")!.parentElement!.parentElement!.parentElement!.outerHTML.replace(/<g data-testid.*?<\/g>/s, "");
     await movie.run(0.2);
-    const first = miko();
+    const first = ali();
     await movie.run(0.5);
-    expect(miko()).toBe(first);
+    expect(ali()).toBe(first);
   });
 });

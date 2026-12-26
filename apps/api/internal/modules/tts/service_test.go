@@ -156,6 +156,8 @@ func TestVerbalizeUnspacedOperators(t *testing.T) {
 		{"3-1", "en", "3-1"},
 		{"1/2.5", "en", "1/2 point 5"},
 		{"1,5/2", "id", "1 koma 5/2"},
+		{"Sekarang jam berapa?", "id", "Sekarang jam berapa?"},
+		{"3 + 4 = ?", "id", "3 ditambah 4 sama dengan berapa"},
 	} {
 		if got := VerbalizeMath(tc.input, tc.locale); got != tc.want {
 			t.Errorf("%q (%s): got %q, want %q", tc.input, tc.locale, got, tc.want)

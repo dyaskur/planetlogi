@@ -69,7 +69,7 @@
       "whichStart": "Which start gets us there quicker? Choose one!",
       "goUp": "Now go up, then press Open when you're there!",
       "pressOpen": "We're on floor {{floor}}! Press Open to get the battery!",
-      "notMoved": "Miko is still on floor {{start}}. Go up first!",
+      "notMoved": "Ali is still on floor {{start}}. Go up first!",
       "startNotCounted": "So close! Floor {{start}} is where we start, so we don't count it. Go up one more!",
       "tooFew_one": "You only went up {{count}} floor from {{start}}. We need {{need}}.",
       "tooFew": "You only went up {{count}} floors from {{start}}. We need {{need}}.",

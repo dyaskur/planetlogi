@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatClock, minutesBetween, shiftTime, turnMinuteHand } from "./clockMath";
-import type { MikoPose } from "./Miko";
+import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, HintHand, Tag } from "./props";
 import {
-  AnswerBubbles, cameraAt, Countdown, GROUND, LiftoffSmoke, localPoint, MikoActor, PALETTES, PuzzledMarks, Rocket, sceneClock,
+  AnswerBubbles, cameraAt, Countdown, GROUND, LiftoffSmoke, localPoint, AliActor, PALETTES, PuzzledMarks, Rocket, sceneClock,
   SpaceStage, type CameraShot, type QuizState,
 } from "./stage";
 import { backOut, clamp01, easeInOut, lerp, type MovieCue } from "./timeline";
@@ -32,7 +32,7 @@ const FIVE_WORDS = hops(6, 3.6);
 const ANSWER_WORDS = hops(5, HOP_FROM + 1.2);
 
 const CUES: MovieCue[] = [
-  { id: "hello", say: { en: "Hi, it's Miko! My rocket launches today!", id: "Halo, ini Miko! Hari ini roketku akan meluncur!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "hello", say: { en: "Hi, it's Ali! My rocket launches today!", id: "Halo, ini Ali! Hari ini roketku akan meluncur!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   { id: "late", say: { en: "But what time is it? This clock confuses me!", id: "Tapi, sekarang jam berapa? Aku bingung membaca jam ini!" }, sfx: [{ at: 0.2, kind: "oops" }] },
   { id: "short", say: { en: "The short hand shows the hour. It points to nine.", id: "Jarum pendek menunjukkan jam. Sekarang di angka sembilan." }, sfx: [{ at: 0.4, kind: "pop" }] },
   { id: "long", say: { en: "The long hand shows the minutes. At twelve, it means zero minutes.", id: "Jarum panjang menunjukkan menit. Di angka dua belas, artinya nol menit." }, sfx: [{ at: 0.4, kind: "pop", step: 4 }] },
@@ -85,7 +85,7 @@ const CAMERA: Record<string, CameraShot> = {
   setLaunch: [1, 200, 220],
 };
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   late: { left: 150, right: 20, mood: "puzzled", look: { x: 0.9, y: -0.6 } },
   short: { right: 100, look: { x: 1, y: -0.5 } },
   long: { right: 125, look: { x: 1, y: -0.8 } },
@@ -149,7 +149,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
 
   let time = NINE;
   if (at("fives") >= 0) {
-    // The hand hops along while Miko counts, then goes back to 12 for the learner.
+    // The hand hops along while Ali counts, then goes back to 12 for the learner.
     const back = easeInOut(since("fives", 9.6, 0.7));
     time = NINE + FIVES.reduce((sum, _, i) => sum + 5 * easeInOut(since("fives", 3.4 + i * HOP_STEP, 0.4)), 0) * (1 - back);
   }
@@ -325,9 +325,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react }:
       ) : null}
       <LiftoffSmoke e={at("launch") - LIFTOFF} x={rocketX} y={424} size={0.7} />
 
-      <MikoActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
         {now === "late" ? <PuzzledMarks e={at("late")} wall={wall} /> : null}
-      </MikoActor>
+      </AliActor>
 
       {turn === "quiz" ? (
         <AnswerBubbles options={OPTIONS} xs={[54, 146, 238].map(X)} y={376} r={40} e={at("quiz")} wall={wall} calm={calm} wrong={wrong} wrongAt={quizState.at} onAnswer={answer} />

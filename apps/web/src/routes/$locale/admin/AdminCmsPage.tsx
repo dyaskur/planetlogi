@@ -16,7 +16,7 @@ import {
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { useAuthStore } from "../../../store/authStore";
+import { resolveApiUrl, useAuthStore } from "../../../store/authStore";
 import {
   cmsApi,
   type AdminCMSQuestion,
@@ -954,6 +954,14 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                       ? ttsSynthMut.data.audioUrl
                       : tc("ttsNoAudioUrl")}
                   </p>
+                  {ttsSynthMut.data.audioAvailable && ttsSynthMut.data.audioUrl ? (
+                    <audio
+                      controls
+                      playsInline
+                      src={resolveApiUrl(ttsSynthMut.data.audioUrl)}
+                      className="mt-2 w-full"
+                    />
+                  ) : null}
                 </div>
                 <div>
                   <p className="font-bold text-slate-400">{tc("ttsCacheStatusLabel")}</p>

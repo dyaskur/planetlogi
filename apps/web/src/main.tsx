@@ -6,6 +6,9 @@ import "./i18n/init";
 import "./styles/app.css";
 import { router } from "./router";
 import { queryClient } from "./store/queryClient";
+import { warmTtsCapability } from "./components/ttsAudio";
+
+void warmTtsCapability();
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

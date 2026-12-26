@@ -1,5 +1,14 @@
 import type { Locale } from "@planetlogi/i18n";
 import { endSpeechTurn, takeSpeechTurn } from "../../../../components/speechTurn";
+import {
+  enablePlaybackAudioSession,
+  getCachedTtsUrl,
+  isNeuralTtsReady,
+  playAudioUrl,
+  prefetchTts,
+  speakWebSpeech,
+  unlockSharedAudio,
+} from "../../../../components/ttsAudio";
 import { readingSeconds, type SfxKind } from "./timeline";
 
 const CHORDS = [
@@ -22,26 +31,49 @@ export class MovieAudio {
   /** Lines of ours still in the speech queue. Lets us avoid cancelling other components' speech. */
   private pending = new Set<SpeechSynthesisUtterance>();
   private speechDeadline = 0;
-  private clip: HTMLAudioElement | null = null;
+  private clipCancel: (() => void) | null = null;
+  private fetchGen = 0;
+  private fetchActive = false;
   private readonly giveUpTurn = () => this.onTurnTaken();
   private onTurnTaken = () => this.hush();
   muted = false;
 
-  /** `recordings` maps a narration line to its audio file. Other lines use the device voice. */
+  /** `recordings` maps a narration line to its audio file. Other lines use neural TTS or the device voice. */
   constructor(private readonly recordings: Readonly<Record<string, string>> = {}) {}
 
   /** Call from a tap or key press, because browsers block audio until then. */
   unlock() {
-    if (this.ctx || typeof window === "undefined") return;
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    try {
-      this.ctx = new Ctx();
-      this.connectOutput();
-    } catch {
-      this.ctx = null;
+    enablePlaybackAudioSession();
+    unlockSharedAudio();
+    if (typeof window === "undefined") return;
+    if (!this.ctx) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      try {
+        this.ctx = new Ctx();
+        this.connectOutput();
+      } catch {
+        this.ctx = null;
+        return;
+      }
+    }
+    const state = this.ctx.state as string | undefined;
+    if (state === "suspended" || state === "interrupted") {
+      void this.ctx.resume?.().catch(() => {});
+      // Play a 1-sample silent buffer inside the tap gesture to wake WebKit's audio engine.
+      if (this.out && typeof this.ctx.createBuffer === "function" && typeof this.ctx.createBufferSource === "function") {
+        try {
+          const buf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate || 22050);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(this.out);
+          src.start(0);
+        } catch {
+          // Ignore unlock buffer failures.
+        }
+      }
     }
   }
 
@@ -60,71 +92,130 @@ export class MovieAudio {
     this.onTurnTaken = react;
   }
 
+  /** Prefetches upcoming narration lines from neural TTS so playback starts without gaps. */
+  prefetch(texts: readonly string[], locale: Locale) {
+    if (!isNeuralTtsReady()) return;
+    for (const text of texts) {
+      if (!text || this.recordings[text]) continue;
+      void prefetchTts(text, locale);
+    }
+  }
+
   get speaking(): boolean {
     if (performance.now() >= this.speechDeadline) return false;
-    if (this.clip) return true;
+    if (this.clipCancel !== null || this.fetchActive) return true;
     // Some phones drop a line, or never report its end. Then the synthesizer is idle, so do not wait for it.
     // The deadline covers a synthesizer that stays busy.
-    return this.pending.size > 0 && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    return (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      this.pending.size > 0 &&
+      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+    );
   }
 
   say(text: string, locale: Locale, interrupt = true) {
     if (this.muted || typeof window === "undefined") return;
+    unlockSharedAudio();
     takeSpeechTurn(this.giveUpTurn);
     const recording = this.recordings[text];
-    if (interrupt || recording) this.hush();
     if (recording) {
+      this.hush();
       this.playRecording(recording, text);
       return;
     }
-    if (!("speechSynthesis" in window)) return;
-    const line = new SpeechSynthesisUtterance(text);
-    line.lang = locale === "id" ? "id-ID" : "en-US";
-    const voices = (window.speechSynthesis.getVoices?.() ?? []).filter((v) =>
-      v.lang.replace("_", "-").toLowerCase().startsWith(locale)
-    );
-    line.voice = voices.find((v) => /natural|google|premium|enhanced/i.test(v.name)) ?? voices[0] ?? null;
-    line.rate = 0.96;
-    line.pitch = 1.15;
-    const done = () => {
-      this.pending.delete(line);
-      this.duck(this.pending.size > 0);
-    };
-    line.onend = done;
-    line.onerror = done;
-    this.pending.add(line);
-    const from = Math.max(performance.now(), this.pending.size > 1 ? this.speechDeadline : 0);
-    this.speechDeadline = from + (readingSeconds(text) * 1.8 + 1.5) * 1000;
-    this.duck(true);
-    window.speechSynthesis.speak(line);
+
+    if (isNeuralTtsReady()) {
+      if (interrupt) this.hush();
+      const cached = getCachedTtsUrl(text, locale);
+      if (cached) {
+        this.playRecording(cached, text, () => this.speakFallback(text, locale, true));
+        return;
+      }
+      const gen = ++this.fetchGen;
+      this.fetchActive = true;
+      this.speechDeadline = performance.now() + (readingSeconds(text) * 1.8 + 3.0) * 1000;
+      this.duck(true);
+      void prefetchTts(text, locale).then((url) => {
+        if (gen !== this.fetchGen || this.muted) return;
+        this.fetchActive = false;
+        if (url) {
+          this.playRecording(url, text, () => this.speakFallback(text, locale, true));
+        } else {
+          this.duck(false);
+          this.speakFallback(text, locale, interrupt);
+        }
+      });
+      return;
+    }
+
+    if (interrupt) this.hush();
+    this.speakFallback(text, locale, interrupt);
   }
 
-  private playRecording(url: string, text: string) {
-    const clip = new Audio(url);
+  private speakFallback(text: string, locale: Locale, interrupt = true) {
+    if (this.muted || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    let line: SpeechSynthesisUtterance | null = null;
     const done = () => {
-      if (this.clip !== clip) return;
-      this.clip = null;
-      this.duck(false);
+      if (line) this.pending.delete(line);
+      this.duck(this.pending.size > 0);
     };
-    clip.onended = done;
-    clip.onerror = done;
-    this.clip = clip;
+    const from = Math.max(performance.now(), !interrupt && this.pending.size > 0 ? this.speechDeadline : 0);
+    this.speechDeadline = from + (readingSeconds(text) * 1.8 + 1.5) * 1000;
+    this.duck(true);
+    line = speakWebSpeech(text, locale, {
+      rate: 0.96,
+      pitch: 1.15,
+      interrupt,
+      onEnd: done,
+      onError: done,
+    });
+    if (line) {
+      this.pending.add(line);
+    } else {
+      this.duck(this.pending.size > 0);
+    }
+  }
+
+  private playRecording(url: string, text: string, onFailure?: () => void) {
     this.speechDeadline = performance.now() + (readingSeconds(text) * 1.8 + 1.5) * 1000;
     this.duck(true);
-    clip.play().catch(done);
+    let active = true;
+    const done = (failed: boolean) => {
+      if (!active) return;
+      active = false;
+      this.clipCancel = null;
+      this.duck(false);
+      if (failed && !this.muted) onFailure?.();
+    };
+    const cancel = playAudioUrl(url, {
+      onDuration: (sec) => {
+        if (!active) return;
+        this.speechDeadline = performance.now() + (sec + 0.6) * 1000;
+      },
+      onEnd: () => done(false),
+      onError: () => done(true),
+    });
+    if (active) {
+      this.clipCancel = cancel;
+    }
   }
 
   hush() {
-    if (this.clip) {
-      const clip = this.clip;
-      this.clip = null;
-      clip.pause();
+    this.fetchGen += 1;
+    this.fetchActive = false;
+    if (this.clipCancel) {
+      const cancel = this.clipCancel;
+      this.clipCancel = null;
+      cancel();
       this.duck(false);
     }
     if (this.pending.size === 0) return;
     this.pending.clear();
     this.duck(false);
-    window.speechSynthesis.cancel();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
   }
 
   private duck(down: boolean) {

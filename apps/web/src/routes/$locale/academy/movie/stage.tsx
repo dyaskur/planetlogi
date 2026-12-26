@@ -1,12 +1,12 @@
 import { useId, type PointerEvent, type ReactNode } from "react";
-import { Miko, type MikoPose } from "./Miko";
+import { Ali, type AliPose } from "./Ali";
 import type { MovieSceneProps, MovieView } from "./MoviePlayer";
 import { BigText, noise, SceneButton } from "./props";
 import { backOut, clamp01, easeInOut, easeOut, lerp, ramp, type MovieCue } from "./timeline";
 
 /** Height of the horizon where characters stand. */
 export const GROUND = 272;
-const MIKO_X = 72;
+const ALI_X = 72;
 
 /** Zoom, then the point the camera centres on. [1, 200, 220] shows the whole stage. */
 export type CameraShot = [zoom: number, x: number, y: number];
@@ -141,8 +141,8 @@ export function SpaceStage({
   );
 }
 
-/** Miko on the left of the stage. Walks in with the first cue and waves in the first and last. */
-export function MikoActor({
+/** Ali on the left of the stage. Walks in with the first cue and waves in the first and last. */
+export function AliActor({
   at,
   wall,
   calm,
@@ -155,7 +155,7 @@ export function MikoActor({
   children,
 }: Pick<MovieSceneProps, "at" | "wall" | "calm" | "talking"> & {
   cues: MovieCue[];
-  poses: Record<string, MikoPose>;
+  poses: Record<string, AliPose>;
   now: string;
   X: (x: number) => number;
   jump?: number;
@@ -166,14 +166,14 @@ export function MikoActor({
   const pose = poses[now] ?? {};
   const step = enter < 1 ? Math.abs(Math.sin(enter * Math.PI * 3)) * 20 : 0;
   return (
-    <g transform={`translate(${X(MIKO_X) - (1 - enter) * 190} ${GROUND + 10 - jump - step})`}>
-      <Miko pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} />
+    <g transform={`translate(${X(ALI_X) - (1 - enter) * 190} ${GROUND + 10 - jump - step})`}>
+      <Ali pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} />
       {children}
     </g>
   );
 }
 
-/** Question marks that pop up over a puzzled Miko. `e` is the time since they start. */
+/** Question marks that pop up over a puzzled Ali. `e` is the time since they start. */
 export function PuzzledMarks({ e, wall }: { e: number; wall: number }) {
   return [-30, 6, 40].map((x, i) => (
     <BigText key={x} x={x} y={-158 - Math.sin(wall * 3 + i) * 5 - (i === 1 ? 9 : 0)} size={30 * backOut(ramp(e, 0.2 + i * 0.18, 0.4))} color="#FBBF24">

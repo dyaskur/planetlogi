@@ -12,14 +12,14 @@ for (const locale of ["en", "id"] as const) {
     await expect(page).toHaveURL(/\/(id|en)\/dashboard$/);
 
     await page.goto(`/${locale}/stories`);
-    const opening = page.getByRole("heading", { level: 3, name: /Miko/ });
+    const opening = page.getByRole("heading", { level: 3, name: /Ali/ });
     await opening.locator("../..").getByRole("button").click();
     const bookmarked = page.waitForResponse((response) =>
       response.url().endsWith("/terra_pebble-ch0/bookmark") && response.ok()
     );
     await page.getByRole("button", { name: "2", exact: true }).click();
     await bookmarked;
-    await expect(page.getByText(id ? /Di samping liangnya/ : /Beside her cozy burrow/)).toBeVisible();
+    await expect(page.getByText(id ? /Di samping liangnya/ : /Beside his cozy burrow/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
     await page.goto(`/${locale}/astro-buddy`);

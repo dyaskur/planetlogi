@@ -27,12 +27,12 @@ vi.mock("../../../store/authStore", () => ({
 
 const authoredPages: Record<"en" | "id", string[]> = {
   en: [
-    "Miko woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
-    "Beside her cozy burrow lay a basket with 3 glowing pebbles, and her friend Pip rolled over 2 more.",
+    "Ali woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
+    "Beside his cozy burrow lay a basket with 3 glowing pebbles, and his friend Pip rolled over 2 more.",
     "Page 3 authored English prose.",
   ],
   id: [
-    "Miko terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil.",
+    "Ali terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil.",
     "Di samping liangnya yang hangat ada keranjang berisi 3 kerikil bercahaya, lalu sahabatnya Pip menggelindingkan 2 lagi.",
     "Halaman 3 prosa Indonesia yang ditulis.",
   ],
@@ -44,7 +44,7 @@ function planetsFor(locale: "en" | "id", overrides: Partial<PlanetWorld["chapter
     {
       code: "terra_pebble-ch0",
       index: 0,
-      title: id ? "Bab Pembuka — Miko si Penjelajah Bintang" : "Opening Chapter — Miko the Star Explorer",
+      title: id ? "Bab Pembuka — Ali si Penjelajah Bintang" : "Opening Chapter — Ali the Star Explorer",
       unlockCostAc: 0,
       unlocked: true,
       lastPageRead: 1,
@@ -78,7 +78,7 @@ function viewerFor(locale: "en" | "id", chapterCode: string, lastPageRead = 1): 
     planetCode: "terra_pebble",
     planetName: id ? "Planet Kerikil" : "Terra Pebble",
     chapterCode,
-    title: id ? "Bab Pembuka — Miko si Penjelajah Bintang" : "Opening Chapter — Miko the Star Explorer",
+    title: id ? "Bab Pembuka — Ali si Penjelajah Bintang" : "Opening Chapter — Ali the Star Explorer",
     accentColor: "#10B981",
     lastPageRead,
     pages: Array.from({ length: 20 }, (_, index) => ({

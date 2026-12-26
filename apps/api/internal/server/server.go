@@ -88,8 +88,8 @@ func New(deps Dependencies) *App {
 			return originMatcher.allows(origin)
 		},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Parent-OTP", "X-Request-ID"},
-		ExposedHeaders:   []string{"X-Request-ID"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "Range", "X-CSRF-Token", "X-Parent-OTP", "X-Request-ID"},
+		ExposedHeaders:   []string{"Accept-Ranges", "Content-Length", "Content-Range", "X-Request-ID"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
