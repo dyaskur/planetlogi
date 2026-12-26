@@ -173,9 +173,10 @@ function SpaceAcademyLessonView({
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
-  const validatedUrlCurriculum =
+  // Keep the requested track during loading. Extra Practice validates it against the lesson separately.
+  const navigationCurriculum =
     search.curriculum &&
-    trainingCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum)
+    (trainingCurriculaQuery.isPending || trainingCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
       ? search.curriculum
       : undefined;
 
@@ -282,7 +283,7 @@ function SpaceAcademyLessonView({
           )}
           <GalaxyButton
             variant="secondary"
-            onClick={() => onBackToTopics(grade, validatedUrlCurriculum)}
+            onClick={() => onBackToTopics(grade, navigationCurriculum)}
           >
             {t("academy:backToTopics")}
           </GalaxyButton>
@@ -366,7 +367,7 @@ function SpaceAcademyLessonView({
             ) : null}
             <GalaxyButton
               variant="secondary"
-              onClick={() => onBackToTopics(resolvedLessonGrade, validatedUrlCurriculum)}
+              onClick={() => onBackToTopics(resolvedLessonGrade, navigationCurriculum)}
             >
               {t("academy:backToTopics")}
             </GalaxyButton>
@@ -640,9 +641,9 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
-  const validatedHubCurriculum =
+  const hubCurriculum =
     search.curriculum &&
-    hubCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum)
+    (hubCurriculaQuery.isPending || hubCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
       ? search.curriculum
       : undefined;
 
@@ -700,7 +701,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                   params: { locale },
                   search: buildAcademySearch({
                     grade: g,
-                    curriculum: validatedHubCurriculum,
+                    curriculum: hubCurriculum,
                   }),
                   replace: true,
                 });
@@ -793,7 +794,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                         search: buildAcademySearch({
                           grade,
                           lesson: l.code,
-                          curriculum: validatedHubCurriculum,
+                          curriculum: hubCurriculum,
                         }),
                       });
                     }}

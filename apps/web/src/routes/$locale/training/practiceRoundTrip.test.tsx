@@ -1206,7 +1206,9 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect(reopenedInput?.value).toBe("4");
   });
 
-  it("preserves validated curriculum across Academy back, grade switch, and open lesson while dropping URL skill", async () => {
+  it.each([false, true])("preserves curriculum through Academy navigation (delayed catalog: %s)", async (delayed) => {
+    const catalog = makeDeferred<{ curricula: CurriculumSummary[] }>();
+    if (delayed) mocks.apiClient.getCurricula.mockReturnValue(catalog.promise);
     const { router } = await mountAt(
       "/en/academy?grade=3&curriculum=KURIKULUM_MERDEKA&lesson=g3-md-l1&skill=tampered-skill"
     );
@@ -1242,6 +1244,10 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect(router.state.location.href).toBe(
       "/en/academy?curriculum=KURIKULUM_MERDEKA&grade=1&lesson=g1-wn-l1"
     );
+    if (delayed) {
+      await act(async () => catalog.resolve({ curricula: CURRICULA }));
+      await flush();
+    }
   });
 
   it("uses submitError for failed submitPracticeAnswer and keeps grade when switching through HOTS", async () => {
@@ -1390,22 +1396,22 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect((container.querySelector("input") as HTMLInputElement).value).toBe("9");
 
     // 3. Overflow menu control also respects confirm cancel
-    const moreBtn = container.querySelector('button[aria-label="More Options"]') as HTMLButtonElement;
-    if (moreBtn) {
-      await act(async () => {
-        moreBtn.click();
-      });
-      const overflowLangBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-        b.textContent?.includes("Language") || b.textContent?.includes("Bahasa")
-      ) as HTMLButtonElement | undefined;
-      if (overflowLangBtn) {
-        await act(async () => {
-          overflowLangBtn.click();
-        });
-        expect(confirmSpy).toHaveBeenCalledTimes(2);
-        expect(router.state.location.pathname).toBe("/id/training");
-      }
-    }
+    const moreBtn = container.querySelector<HTMLButtonElement>(
+      `button[aria-label="${resources.id.common.nav.moreMenu}"]`
+    );
+    expect(moreBtn).toBeTruthy();
+    await act(async () => {
+      moreBtn!.click();
+    });
+    const overflowLangBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes(resources.id.common.language.label) && b.textContent.includes("English")
+    );
+    expect(overflowLangBtn).toBeTruthy();
+    await act(async () => {
+      overflowLangBtn!.click();
+    });
+    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    expect(router.state.location.pathname).toBe("/id/training");
 
     // 4. Confirming switches locale and clears session
     confirmSpy.mockReturnValue(true);
