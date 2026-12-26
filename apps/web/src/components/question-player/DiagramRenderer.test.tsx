@@ -145,18 +145,52 @@ describe("DiagramRenderer", () => {
     }
   });
 
-  it("does not leak answers in aria-labels and includes chart data", () => {
+  it("gives screen readers the visual data without stating the answer", () => {
     const root = createRoot(container);
 
+    // Counting/grouping data is what a sighted student reads off the picture.
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "object_count", params: { icon: "star", count: 7 } }} />);
     });
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("7");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("7 objects");
 
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "object_count", params: { icon: "star", groups: 3, perGroup: 4 } }} />
+      );
+    });
+    const groupsLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(groupsLabel).toContain("3 equal groups");
+    expect(groupsLabel).toContain("4 objects in each group");
+    expect(groupsLabel).not.toContain("12");
+
+    // Hand positions, not the time: telling it stays the student's job.
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "clock", params: { hour: 4, minute: 30 } }} />);
     });
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("4:30");
+    const clockLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(clockLabel).toContain("short hand is about halfway between 4 and 5");
+    expect(clockLabel).toContain("long hand points at 6");
+    expect(clockLabel).not.toContain("4:30");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{
+            type: "bar_model",
+            params: {
+              bars: [
+                { label: "Rina", units: 4, value: "29" },
+                { label: "Budi", units: 6, value: "?" },
+              ],
+            },
+          }}
+        />
+      );
+    });
+    const modelLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(modelLabel).toContain("Rina: 29, 4 units long");
+    expect(modelLabel).toContain("Budi: ?, 6 units long");
 
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "hexagon" } }} />);
@@ -168,8 +202,7 @@ describe("DiagramRenderer", () => {
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "fraction_bar", params: { numerator: 3, denominator: 5 } }} />);
     });
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("3");
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("5");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("3 of 5 equal parts are shaded");
 
     act(() => {
       root.render(
@@ -198,6 +231,36 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it.each([
+    { orientation: "horizontal", locale: "id", dimension: "width", axisLabel: "horizontal, skala sumbu 5" },
+    { orientation: "vertical", locale: "en", dimension: "height", axisLabel: "vertical bar chart, axis in steps of 5" },
+  ] as const)("draws a $orientation scaled axis with accessible data", async ({ orientation, locale, dimension, axisLabel }) => {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "bar_chart",
+              params: { orientation, tickStep: 5, bars: [{ label: "A", value: 15 }, { label: "B", value: 10 }, { label: "C", value: 7 }] },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    const svg = container.querySelector("svg");
+    expect(Array.from(svg?.querySelectorAll("text") ?? [], (node) => node.textContent))
+      .toEqual(["0", "5", "10", "15", "A", "B", "C"]);
+    const bars = Array.from(svg?.querySelectorAll("rect") ?? [], (bar) => Number(bar.getAttribute(dimension)));
+    expect(bars[1]! / bars[0]!).toBeCloseTo(2 / 3);
+    const label = svg?.getAttribute("aria-label")?.toLowerCase();
+    expect(label).toContain(axisLabel);
+    expect(label).toContain("c: 7");
+    expect(label).not.toContain("32");
+    act(() => root.unmount());
+  });
+
   it("positions angle classify ray accurately and localizes Indonesian labels", async () => {
     const i18n = await makePlayerI18n("id");
     const root = createRoot(container);
@@ -221,7 +284,96 @@ describe("DiagramRenderer", () => {
         </I18nextProvider>
       );
     });
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tampilan jam analog");
+    const idClockLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(idClockLabel).toContain("jarum pendek tepat menunjuk angka 3");
+    expect(idClockLabel).toContain("jarum panjang menunjuk angka 12");
     act(() => root.unmount());
+  });
+
+  it("renders composite_rect l_shape and t_step polygons without leaking hidden edges or area", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{
+            type: "composite_rect",
+            params: { shape: "l_shape", leftH: 10, topW: 4, stepW: 7, rightH: 5, unit: "m" },
+          }}
+        />
+      );
+    });
+    const lSvg = container.querySelector("svg");
+    expect(lSvg?.querySelector("polygon")).not.toBeNull();
+    expect(lSvg?.textContent).toContain("10 m");
+    expect(lSvg?.textContent).toContain("4 m");
+    expect(lSvg?.textContent).toContain("7 m");
+    expect(lSvg?.textContent).toContain("5 m");
+    expect(lSvg?.textContent).not.toContain("11 m");
+    expect(lSvg?.textContent).not.toContain("75");
+    expect(lSvg?.getAttribute("aria-label")).not.toContain("75");
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "composite_rect",
+              params: { shape: "t_step", leftStep: 5, topW: 4, rightStep: 5, topH: 4, baseH: 8, unit: "m" },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    const tSvg = container.querySelector("svg");
+    expect(tSvg?.querySelector("polygon")).not.toBeNull();
+    expect(tSvg?.textContent).toContain("5 m");
+    expect(tSvg?.textContent).toContain("4 m");
+    expect(tSvg?.textContent).toContain("8 m");
+    expect(tSvg?.textContent).not.toContain("14 m");
+    expect(tSvg?.textContent).not.toContain("128");
+    expect(tSvg?.getAttribute("aria-label")).toContain("Bangun gabungan");
+    expect(tSvg?.getAttribute("aria-label")).not.toContain("128");
+
+    act(() => root.unmount());
+  });
+
+  it("renders a non-empty localized aria-label for every diagram type in en and id", async () => {
+    const cases: Array<{ type: string; params: Record<string, unknown> }> = [
+      { type: "number_line", params: { start: 7, jump: 8, end: "?" } },
+      { type: "bar_model", params: { bars: [{ label: "A", units: 3, value: "?" }] } },
+      { type: "fraction_bar", params: { numerator: 3, denominator: 5 } },
+      { type: "rectangle_grid", params: { length: 6, width: 4, unit: "cm" } },
+      { type: "object_count", params: { icon: "star", count: 5 } },
+      { type: "object_count", params: { icon: "star", groups: 2, perGroup: 3 } },
+      { type: "clock", params: { hour: 7, minute: 30 } },
+      { type: "shape_figure", params: { shape: "hexagon", label: "6 sides" } },
+      { type: "pictograph", params: { rows: [{ label: "Blue", count: 3 }], scale: 2, unit: "★" } },
+      { type: "bar_chart", params: { bars: [{ label: "A", value: 20 }], yLabel: "SP" } },
+      { type: "angle_figure", params: { kind: "straight_line", angles: ["65°", "?"] } },
+      { type: "circle_figure", params: { mode: "semicircle", diameterLabel: "14 cm" } },
+      { type: "pie_chart", params: { slices: [{ label: "Math", pct: 40 }, { label: "Art", pct: 60 }] } },
+      { type: "composite_rect", params: { shape: "l_shape", leftH: 10, topW: 4, stepW: 7, rightH: 5, unit: "m" } },
+    ];
+
+    for (const locale of ["en", "id"] as const) {
+      const i18n = await makePlayerI18n(locale);
+      for (const tc of cases) {
+        const root = createRoot(container);
+        act(() => {
+          root.render(
+            <I18nextProvider i18n={i18n}>
+              <DiagramRenderer diagram={{ type: tc.type, params: tc.params }} />
+            </I18nextProvider>
+          );
+        });
+        const label = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+        expect(label.trim().length, `${locale} ${tc.type}`).toBeGreaterThan(3);
+        expect(label, `${locale} ${tc.type}`).not.toContain("diagram.");
+        expect(label, `${locale} ${tc.type}`).not.toContain("{{");
+        act(() => root.unmount());
+      }
+    }
   });
 });

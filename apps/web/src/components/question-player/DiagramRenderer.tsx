@@ -11,6 +11,100 @@ const ICON_GLYPHS: Record<string, string> = {
 
 const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
 
+type ChartBar = { label: string; value: number };
+
+function ScaledBarChart({
+  bars,
+  horizontal,
+  tickStep,
+  tickCount,
+}: {
+  bars: ChartBar[];
+  horizontal: boolean;
+  tickStep: number;
+  tickCount: number;
+}) {
+  const { t } = useTranslation("player");
+  const left = 38;
+  const top = 15;
+  const right = 290;
+  const bottom = 164;
+  const valueExtent = horizontal ? right - left : bottom - top;
+  const categoryExtent = horizontal ? bottom - top : right - left;
+  const slot = categoryExtent / bars.length;
+  const thickness = Math.min(slot * 0.62, 34);
+  const scale = valueExtent / (tickStep * tickCount);
+  const ticks = Array.from({ length: tickCount + 1 }, (_, i) => i * tickStep);
+  const summary = bars.map(({ label, value }) => `${label}: ${value}`).join(", ");
+  const label = horizontal
+    ? t("diagram.barChartScaledHorizontal", {
+        step: tickStep,
+        bars: summary,
+        defaultValue: `Horizontal bar chart, axis in steps of ${tickStep}. ${summary}`,
+      })
+    : t("diagram.barChartScaledVertical", {
+        step: tickStep,
+        bars: summary,
+        defaultValue: `Vertical bar chart, axis in steps of ${tickStep}. ${summary}`,
+      });
+
+  return (
+    <svg
+      viewBox="0 0 312 191"
+      className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
+      role="img"
+      aria-label={label}
+    >
+      {ticks.map((value) => {
+        const x = left + value * scale;
+        const y = bottom - value * scale;
+        return horizontal ? (
+          <g key={value}>
+            <line x1={x} x2={x} y1={top} y2={bottom} stroke="#CBD5E1" />
+            <text x={x} y={bottom + 18} textAnchor="middle" fontSize="14" fill="#334155">
+              {value}
+            </text>
+          </g>
+        ) : (
+          <g key={value}>
+            <line x1={left} x2={right} y1={y} y2={y} stroke="#CBD5E1" />
+            <text x={left - 7} y={y + 5} textAnchor="end" fontSize="14" fill="#334155">
+              {value}
+            </text>
+          </g>
+        );
+      })}
+      {bars.map(({ label, value }, i) => {
+        const center = (horizontal ? top : left) + (i + 0.5) * slot;
+        const length = value * scale;
+        return (
+          <g key={label}>
+            <rect
+              x={horizontal ? left : center - thickness / 2}
+              y={horizontal ? center - thickness / 2 : bottom - length}
+              width={horizontal ? length : thickness}
+              height={horizontal ? thickness : length}
+              rx="3"
+              fill={SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]}
+            />
+            <text
+              x={horizontal ? left - 7 : center}
+              y={horizontal ? center + 5 : bottom + 18}
+              textAnchor={horizontal ? "end" : "middle"}
+              fontSize="14"
+              fontWeight="700"
+              fill="#0F172A"
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <path d={`M ${left} ${top} V ${bottom} H ${right}`} fill="none" stroke="#334155" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   const { t } = useTranslation("player");
   if (!diagram) return null;
@@ -61,8 +155,27 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   if (diagram.type === "bar_model") {
     const bars = (diagram.params.bars as Array<{ label: string; units: number; value: string }>) ?? [];
     const maxUnits = Math.max(1, ...bars.map((b) => b.units));
+    // Screen-reader label carries the same data as the picture: each bar's
+    // label, printed value ("?" stays "?") and length in units.
+    const barSummary = bars
+      .map((bar) =>
+        t("diagram.barModelBar", {
+          label: bar.label,
+          value: bar.value,
+          units: bar.units,
+          defaultValue: `${bar.label}: ${bar.value}, ${bar.units} units long`,
+        })
+      )
+      .join(", ");
     return (
-      <div className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div
+        className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+        role="img"
+        aria-label={t("diagram.barModel", {
+          bars: barSummary,
+          defaultValue: `Bar model: ${barSummary}`,
+        })}
+      >
         {bars.map((bar, i) => (
           <div key={i} className="flex items-center gap-2">
             <span className="w-12 shrink-0 text-xs font-bold text-slate-700 sm:w-16">{bar.label}</span>
@@ -90,8 +203,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         className="flex w-full max-w-xs gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
         aria-label={t("diagram.fractionBar", {
+          num: Math.min(num, den),
           den,
-          defaultValue: `Fraction bar divided into ${den} equal parts`,
+          defaultValue: `Fraction bar: ${Math.min(num, den)} of ${den} equal parts are shaded`,
         })}
       >
         {Array.from({ length: den }).map((_, i) => (
@@ -145,7 +259,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
           role="img"
           aria-label={t("diagram.objectGroups", {
-            defaultValue: "Equal groups of objects to count",
+            groups,
+            perGroup,
+            defaultValue: `${groups} equal groups with ${perGroup} objects in each group`,
           })}
         >
           {Array.from({ length: groups }).map((_, g) => (
@@ -168,7 +284,8 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
         role="img"
         aria-label={t("diagram.objectCount", {
-          defaultValue: "Objects to count",
+          count,
+          defaultValue: `${count} objects to count`,
         })}
       >
         {Array.from({ length: count }).map((_, i) => (
@@ -185,12 +302,53 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const minute = ((Number(diagram.params.minute ?? 0) % 60) + 60) % 60;
     const minAngle = minute * 6;
     const hrAngle = (hour + minute / 60) * 30;
+    // Describe where the hands point, not the time itself: reading the
+    // clock stays the student's job, as it is from the picture.
+    const displayHour = hour === 0 ? 12 : hour;
+    const nextHour = hour === 11 ? 12 : hour + 1;
+    const shortHand =
+      minute === 0
+        ? t("diagram.clockShortExact", {
+            hour: displayHour,
+            defaultValue: `short hand points exactly at ${displayHour}`,
+          })
+        : minute <= 20
+          ? t("diagram.clockShortJustPast", {
+              hour: displayHour,
+              defaultValue: `short hand is just past ${displayHour}`,
+            })
+          : minute <= 40
+            ? t("diagram.clockShortHalfway", {
+                hour: displayHour,
+                nextHour,
+                defaultValue: `short hand is about halfway between ${displayHour} and ${nextHour}`,
+              })
+            : t("diagram.clockShortCloseTo", {
+                nextHour,
+                defaultValue: `short hand is close to ${nextHour}`,
+              });
+    const longNumber = Math.floor(minute / 5);
+    const longHand =
+      minute % 5 === 0
+        ? t("diagram.clockLongOn", {
+            number: longNumber === 0 ? 12 : longNumber,
+            defaultValue: `long hand points at ${longNumber === 0 ? 12 : longNumber}`,
+          })
+        : t("diagram.clockLongBetween", {
+            number: longNumber === 0 ? 12 : longNumber,
+            nextNumber: longNumber + 1,
+            defaultValue: `long hand is between ${longNumber === 0 ? 12 : longNumber} and ${longNumber + 1}`,
+          });
     return (
       <svg
         viewBox="0 0 180 180"
         className="h-44 w-44 rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={t("diagram.clock", { defaultValue: "Analog clock face" })}
+        aria-label={t("diagram.clock", {
+          shortHand,
+          longHand,
+          defaultValue: `Analog clock face: ${shortHand}; ${longHand}`,
+        })}
       >
         <circle cx="90" cy="90" r="76" fill="#FFFFFF" stroke="#334155" strokeWidth="4" />
         {Array.from({ length: 12 }).map((_, i) => {
@@ -327,9 +485,22 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "bar_chart") {
-    const bars = (diagram.params.bars as Array<{ label: string; value: number }>) ?? [];
+    const bars = (diagram.params.bars as ChartBar[]) ?? [];
     const yLabel = String(diagram.params.yLabel ?? "");
     const maxVal = Math.max(1, ...bars.map((b) => Number(b.value ?? 0)));
+    const tickStep = Number(diagram.params.tickStep);
+    const tickCount = Math.ceil(maxVal / tickStep);
+    if (bars.length > 0 && Number.isInteger(tickStep) && tickStep > 0 && tickCount <= 8) {
+      return (
+        <ScaledBarChart
+          bars={bars}
+          horizontal={diagram.params.orientation === "horizontal"}
+          tickStep={tickStep}
+          tickCount={tickCount}
+        />
+      );
+    }
+
     const slotW = bars.length > 0 ? 220 / bars.length : 60;
     const barSummary = bars.map((b) => `${b.label}: ${Math.max(0, Number(b.value ?? 0))}`).join(", ");
     return (
@@ -573,6 +744,162 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           ))}
         </ul>
       </div>
+    );
+  }
+
+  if (diagram.type === "composite_rect") {
+    const p = diagram.params;
+    const unit = String(p.unit ?? "m");
+    const shape = String(p.shape ?? "l_shape");
+    const hasVal = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
+    const fmtEdge = (v: unknown) => (hasVal(v) ? `${String(v).trim()} ${unit}` : "");
+    const safePos = (v: unknown, fallback: number) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? n : fallback;
+    };
+
+    if (shape === "t_step") {
+      const leftStep = safePos(p.leftStep, 4);
+      const topW = safePos(p.topW, 4);
+      const rightStep = safePos(p.rightStep, 4);
+      const topH = safePos(p.topH, 4);
+      const baseH = safePos(p.baseH, 8);
+      const fullW = leftStep + topW + rightStep;
+      const fullH = topH + baseH;
+      const scale = Math.min(172 / Math.max(1, fullW), 112 / Math.max(1, fullH));
+      const ox = 140 - (fullW * scale) / 2;
+      const oy = 144;
+      const x1 = ox + leftStep * scale;
+      const x2 = ox + (leftStep + topW) * scale;
+      const x3 = ox + fullW * scale;
+      const yBase = oy - baseH * scale;
+      const yTop = oy - fullH * scale;
+      const points = `${ox},${yBase} ${x1},${yBase} ${x1},${yTop} ${x2},${yTop} ${x2},${yBase} ${x3},${yBase} ${x3},${oy} ${ox},${oy}`;
+
+      const sides = [
+        hasVal(p.topW) ? `top ${fmtEdge(p.topW)}` : "",
+        hasVal(p.topH) ? `top side ${fmtEdge(p.topH)}` : "",
+        hasVal(p.leftStep) ? `left step ${fmtEdge(p.leftStep)}` : "",
+        hasVal(p.rightStep) ? `right step ${fmtEdge(p.rightStep)}` : "",
+        hasVal(p.baseH) ? `base height ${fmtEdge(p.baseH)}` : "",
+        hasVal(p.bottomW) ? `bottom ${fmtEdge(p.bottomW)}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      return (
+        <svg
+          viewBox="0 0 280 180"
+          className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+          role="img"
+          aria-label={t("diagram.compositeRect", {
+            unit,
+            sides,
+            defaultValue: `Composite figure (${unit}): ${sides}`,
+          })}
+        >
+          <polygon points={points} fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" strokeLinejoin="round" />
+          {hasVal(p.topW) ? (
+            <text x={(x1 + x2) / 2} y={yTop - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.topW)}
+            </text>
+          ) : null}
+          {hasVal(p.topH) ? (
+            <text x={x1 - 7} y={(yTop + yBase) / 2 + 4} textAnchor="end" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.topH)}
+            </text>
+          ) : null}
+          {hasVal(p.leftStep) ? (
+            <text x={(ox + x1) / 2} y={yBase - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.leftStep)}
+            </text>
+          ) : null}
+          {hasVal(p.rightStep) ? (
+            <text x={(x2 + x3) / 2} y={yBase - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.rightStep)}
+            </text>
+          ) : null}
+          {hasVal(p.baseH) ? (
+            <text x={x3 + 7} y={(yBase + oy) / 2 + 4} textAnchor="start" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.baseH)}
+            </text>
+          ) : null}
+          {hasVal(p.bottomW) ? (
+            <text x={(ox + x3) / 2} y={oy + 19} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+              {fmtEdge(p.bottomW)}
+            </text>
+          ) : null}
+        </svg>
+      );
+    }
+
+    const leftH = safePos(p.leftH, 10);
+    const rightH = Math.min(leftH - 0.5, safePos(p.rightH, 4));
+    const topW = safePos(p.topW, 4);
+    const bottomW = Math.max(topW + 1, safePos(p.bottomW, topW + safePos(p.stepW, 6)));
+    const scale = Math.min(168 / Math.max(1, bottomW), 114 / Math.max(1, leftH));
+    const ox = 140 - (bottomW * scale) / 2;
+    const oy = 144;
+    const xMid = ox + topW * scale;
+    const xRight = ox + bottomW * scale;
+    const yTop = oy - leftH * scale;
+    const yStep = oy - rightH * scale;
+    const points = `${ox},${yTop} ${xMid},${yTop} ${xMid},${yStep} ${xRight},${yStep} ${xRight},${oy} ${ox},${oy}`;
+
+    const sides = [
+      hasVal(p.leftH) ? `left ${fmtEdge(p.leftH)}` : "",
+      hasVal(p.topW) ? `top ${fmtEdge(p.topW)}` : "",
+      hasVal(p.innerH) ? `inner ${fmtEdge(p.innerH)}` : "",
+      hasVal(p.stepW) ? `step ${fmtEdge(p.stepW)}` : "",
+      hasVal(p.rightH) ? `right ${fmtEdge(p.rightH)}` : "",
+      hasVal(p.bottomW) ? `bottom ${fmtEdge(p.bottomW)}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    return (
+      <svg
+        viewBox="0 0 280 180"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={t("diagram.compositeRect", {
+          unit,
+          sides,
+          defaultValue: `Composite figure (${unit}): ${sides}`,
+        })}
+      >
+        <polygon points={points} fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" strokeLinejoin="round" />
+        {hasVal(p.leftH) ? (
+          <text x={ox - 7} y={(yTop + oy) / 2 + 4} textAnchor="end" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.leftH)}
+          </text>
+        ) : null}
+        {hasVal(p.topW) ? (
+          <text x={(ox + xMid) / 2} y={yTop - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.topW)}
+          </text>
+        ) : null}
+        {hasVal(p.innerH) ? (
+          <text x={xMid + 7} y={(yTop + yStep) / 2 + 4} textAnchor="start" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.innerH)}
+          </text>
+        ) : null}
+        {hasVal(p.stepW) ? (
+          <text x={(xMid + xRight) / 2} y={yStep - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.stepW)}
+          </text>
+        ) : null}
+        {hasVal(p.rightH) ? (
+          <text x={xRight + 7} y={(yStep + oy) / 2 + 4} textAnchor="start" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.rightH)}
+          </text>
+        ) : null}
+        {hasVal(p.bottomW) ? (
+          <text x={(ox + xRight) / 2} y={oy + 19} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            {fmtEdge(p.bottomW)}
+          </text>
+        ) : null}
+      </svg>
     );
   }
 
