@@ -180,12 +180,12 @@
     },
     "feedback": {
       "title": "Report a problem / Send feedback",
-      "subtitle": "Found a typo, broken question, audio issue, or have a suggestion? Send a trackable ticket to the Admin CMS feedback queue.",
-      "privacyNotice": "Student privacy reminder: Please do not include student full names, emails, phone numbers, login IDs, or passwords. Use general topic codes or question codes only.",
+      "subtitle": "Found a typo, broken question, audio issue, or have a suggestion? Send a trackable ticket to our mission team's feedback queue.",
+      "privacyNotice": "Student privacy reminder: Please do not include student full names, emails, phone numbers, login IDs, or passwords. Use general descriptions or question codes only.",
       "loadingSession": "Checking account access...",
-      "signInRequired": "Sign in with an Admin or Content Editor account to submit a trackable ticket directly to the Admin CMS feedback queue.",
+      "signInRequired": "Sign in with your PlanetLogi account (student, parent, teacher, or staff) to send a trackable feedback ticket.",
       "signInAction": "Sign in",
-      "roleRestricted": "Direct Admin CMS ticket submission is currently limited to Admin and Content Editor accounts. Your current role ({{role}}) cannot call the CMS feedback endpoint yet. Please share your feedback with your school admin or PlanetLogi editor so they can log a ticket in Admin CMS.",
+      "staffFieldsHint": "Staff accounts can tag a topic or specific question code below.",
       "categoryLabel": "Area / Topic",
       "categories": {
         "general": "General / Help Center",
@@ -207,6 +207,7 @@
       "validationMessageTooLong": "Please keep your description under {{max}} characters.",
       "successTitle": "Feedback ticket created!",
       "successBody": "Ticket {{id}} is now {{status}} in the Admin CMS feedback queue under {{code}}.",
+      "successBodyReceipt": "Ticket {{id}} has been received with status {{status}}. Our mission team will review it in the feedback queue.",
       "openAdminCms": "View in Admin CMS",
       "sendAnother": "Submit another ticket",
       "statusLabels": {
@@ -216,8 +217,9 @@
       },
       "errors": {
         "unauthorized": "Your session has expired or you are not signed in. Please sign in and try again.",
-        "forbidden": "This account does not have permission to create Admin CMS feedback tickets (Admin or Content Editor required).",
-        "badRequest": "Please check the code, language, and message fields and try again.",
+        "forbidden": "This account does not have permission to submit feedback right now.",
+        "badRequest": "Please check your language and message fields and try again.",
+        "tooMany": "You've sent several tickets recently. Please wait a few minutes and try again. Your text has been kept.",
         "generic": "Could not submit your feedback ticket right now. Your text has been kept—please try again."
       }
     }

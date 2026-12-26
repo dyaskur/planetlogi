@@ -1085,12 +1085,18 @@ func (s *Service) ListAuditLogsContext(ctx context.Context) ([]AuditLogEntry, er
 // --- Huma HTTP Handler ---
 
 type Handler struct {
-	svc     *Service
-	authSvc *auth.Service
+	svc             *Service
+	authSvc         *auth.Service
+	helpLimiterOnce sync.Once
+	helpLimiter     *helpFeedbackLimiter
 }
 
 func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
-	return &Handler{svc: svc, authSvc: authSvc}
+	return &Handler{
+		svc:         svc,
+		authSvc:     authSvc,
+		helpLimiter: newHelpFeedbackLimiter(MaxHelpFeedbackPerWindow, HelpFeedbackWindow),
+	}
 }
 
 type authIn struct {
@@ -1424,4 +1430,6 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out.Body.AuditLogs = logs
 		return out, nil
 	})
+
+	h.registerHelpFeedbackRoute(api)
 }

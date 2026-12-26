@@ -180,12 +180,12 @@
     },
     "feedback": {
       "title": "Laporkan masalah / Kirim masukan",
-      "subtitle": "Menemukan salah ketik, soal bermasalah, kendala audio, atau punya saran? Kirim tiket yang dapat dilacak ke antrean masukan CMS Admin.",
-      "privacyNotice": "Pengingat privasi siswa: Jangan masukkan nama lengkap siswa, email, nomor telepon, ID login, atau kata sandi. Gunakan kode topik umum atau kode soal saja.",
+      "subtitle": "Menemukan salah ketik, soal bermasalah, kendala audio, atau punya saran? Kirim tiket yang dapat dilacak ke antrean masukan tim misi kami.",
+      "privacyNotice": "Pengingat privasi siswa: Jangan masukkan nama lengkap siswa, email, nomor telepon, ID login, atau kata sandi. Gunakan penjelasan umum atau kode soal saja.",
       "loadingSession": "Memeriksa akses akun...",
-      "signInRequired": "Masuk menggunakan akun Admin atau Editor Konten untuk mengirim tiket yang dapat dilacak langsung ke antrean masukan CMS Admin.",
+      "signInRequired": "Masuk menggunakan akun PlanetLogi Anda (siswa, orang tua, guru, atau staf) untuk mengirim tiket masukan yang dapat dilacak.",
       "signInAction": "Masuk",
-      "roleRestricted": "Pengiriman tiket langsung ke CMS Admin saat ini hanya tersedia untuk akun Admin dan Editor Konten. Peran Anda saat ini ({{role}}) belum dapat memanggil endpoint masukan CMS. Silakan sampaikan masukan ke admin sekolah atau editor PlanetLogi agar dicatat di CMS Admin.",
+      "staffFieldsHint": "Akun staf dapat menandai topik atau kode soal tertentu di bawah ini.",
       "categoryLabel": "Area / Topik",
       "categories": {
         "general": "Umum / Pusat Bantuan",
@@ -207,6 +207,7 @@
       "validationMessageTooLong": "Harap batasi penjelasan maksimal {{max}} karakter.",
       "successTitle": "Tiket masukan berhasil dibuat!",
       "successBody": "Tiket {{id}} kini berstatus {{status}} di antrean masukan CMS Admin dengan kode {{code}}.",
+      "successBodyReceipt": "Tiket {{id}} telah diterima dengan status {{status}}. Tim misi kami akan meninjaunya di antrean masukan.",
       "openAdminCms": "Lihat di CMS Admin",
       "sendAnother": "Kirim tiket lainnya",
       "statusLabels": {
@@ -216,8 +217,9 @@
       },
       "errors": {
         "unauthorized": "Sesi Anda berakhir atau belum masuk. Silakan masuk lalu coba lagi.",
-        "forbidden": "Akun ini tidak memiliki izin untuk membuat tiket masukan CMS Admin (khusus Admin atau Editor Konten).",
-        "badRequest": "Periksa kembali kode, bahasa, dan isi pesan lalu coba lagi.",
+        "forbidden": "Akun ini tidak memiliki izin untuk mengirim masukan saat ini.",
+        "badRequest": "Periksa kembali pilihan bahasa dan isi pesan lalu coba lagi.",
+        "tooMany": "Anda sudah mengirim beberapa tiket dalam waktu singkat. Harap tunggu beberapa menit lalu coba lagi. Teks Anda tetap tersimpan.",
         "generic": "Tiket masukan belum dapat dikirim saat ini. Teks Anda tetap tersimpan—silakan coba lagi."
       }
     }

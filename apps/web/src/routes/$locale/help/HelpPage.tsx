@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
-import { ApiError, type FeedbackTicket } from "@planetlogi/api-client";
+import { ApiError } from "@planetlogi/api-client";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAuthStore } from "../../../store/authStore";
@@ -81,6 +81,12 @@ const FEEDBACK_CATEGORIES: readonly { key: FeedbackCategoryKey; defaultCode: str
 
 const MAX_FEEDBACK_LENGTH = 1000;
 
+interface CreatedTicketSummary {
+  id: string;
+  status: string;
+  questionCode?: string;
+}
+
 function matchesQuery(haystack: string, rawQuery: string): boolean {
   const tokens = rawQuery
     .toLowerCase()
@@ -96,6 +102,7 @@ function getFeedbackErrorKey(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 401) return "help.feedback.errors.unauthorized";
     if (err.status === 403) return "help.feedback.errors.forbidden";
+    if (err.status === 429) return "help.feedback.errors.tooMany";
     if (err.status === 400 || err.status === 422) return "help.feedback.errors.badRequest";
   }
   return "help.feedback.errors.generic";
@@ -103,10 +110,10 @@ function getFeedbackErrorKey(err: unknown): string {
 
 interface FeedbackSectionProps {
   locale: Locale;
-  role: string;
+  isStaff: boolean;
 }
 
-function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
+function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
   const { t } = useTranslation("portals");
   const queryClient = useQueryClient();
   const [category, setCategory] = useState<FeedbackCategoryKey>("general");
@@ -115,7 +122,7 @@ function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
   const [message, setMessage] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitErrorKey, setSubmitErrorKey] = useState<string | null>(null);
-  const [createdTicket, setCreatedTicket] = useState<FeedbackTicket | null>(null);
+  const [createdTicket, setCreatedTicket] = useState<CreatedTicketSummary | null>(null);
 
   const submitInFlightRef = useRef(false);
   const mountedRef = useRef(true);
@@ -132,12 +139,27 @@ function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
   const effectiveCode = customCode.trim() || defaultCode;
 
   const createTicketMutation = useMutation({
-    mutationFn: (payload: { questionCode: string; locale: "en" | "id"; message: string }) =>
-      apiClient.createCmsFeedback(payload),
-    onSuccess: (ticket) => {
-      void queryClient.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+    mutationFn: async (payload: { locale: "en" | "id"; message: string; questionCode?: string }) => {
+      if (isStaff && payload.questionCode) {
+        const ticket = await apiClient.createCmsFeedback({
+          questionCode: payload.questionCode,
+          locale: payload.locale,
+          message: payload.message,
+        });
+        return { id: ticket.id, status: ticket.status, questionCode: ticket.questionCode };
+      }
+      const receipt = await apiClient.submitHelpFeedback({
+        locale: payload.locale,
+        message: payload.message,
+      });
+      return { id: receipt.id, status: receipt.status };
+    },
+    onSuccess: (summary) => {
+      if (isStaff) {
+        void queryClient.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+      }
       if (!mountedRef.current) return;
-      setCreatedTicket(ticket);
+      setCreatedTicket(summary);
       setCustomCode("");
       setMessage("");
       setValidationError(null);
@@ -172,9 +194,9 @@ function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
     setSubmitErrorKey(null);
     submitInFlightRef.current = true;
     createTicketMutation.mutate({
-      questionCode: effectiveCode,
       locale: selectedLocale,
       message: trimmedMessage,
+      questionCode: isStaff ? effectiveCode : undefined,
     });
   }
 
@@ -193,15 +215,20 @@ function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
             {t("help.feedback.successTitle")}
           </h3>
           <p className="break-words text-sm text-emerald-100/90">
-            {t("help.feedback.successBody", {
-              id: createdTicket.id,
-              status: statusLabel,
-              code: createdTicket.questionCode,
-            })}
+            {isStaff && createdTicket.questionCode
+              ? t("help.feedback.successBody", {
+                  id: createdTicket.id,
+                  status: statusLabel,
+                  code: createdTicket.questionCode,
+                })
+              : t("help.feedback.successBodyReceipt", {
+                  id: createdTicket.id,
+                  status: statusLabel,
+                })}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {role === "ADMIN" || role === "CONTENT_EDITOR" ? (
+          {isStaff ? (
             <Link
               to="/$locale/admin"
               params={{ locale }}
@@ -229,29 +256,87 @@ function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="min-w-0 space-y-1.5">
-          <label
-            htmlFor="help-feedback-category"
-            className="block text-sm font-semibold text-slate-200"
-          >
-            {t("help.feedback.categoryLabel")}
-          </label>
-          <select
-            id="help-feedback-category"
-            value={category}
-            disabled={isSubmitting}
-            onChange={(e) => setCategory(e.target.value as FeedbackCategoryKey)}
-            className="min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
-          >
-            {FEEDBACK_CATEGORIES.map((cat) => (
-              <option key={cat.key} value={cat.key}>
-                {t(`help.feedback.categories.${cat.key}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+      {isStaff ? (
+        <>
+          <p className="text-xs font-semibold text-cyan-200/90">{t("help.feedback.staffFieldsHint")}</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
+              <label
+                htmlFor="help-feedback-category"
+                className="block text-sm font-semibold text-slate-200"
+              >
+                {t("help.feedback.categoryLabel")}
+              </label>
+              <div className="relative flex items-center">
+                <select
+                  id="help-feedback-category"
+                  value={category}
+                  disabled={isSubmitting}
+                  onChange={(e) => setCategory(e.target.value as FeedbackCategoryKey)}
+                  className="h-11 w-full appearance-none rounded-xl border border-indigo-400/35 bg-[#0B1026] pl-3 pr-10 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
+                >
+                  {FEEDBACK_CATEGORIES.map((cat) => (
+                    <option key={cat.key} value={cat.key}>
+                      {t(`help.feedback.categories.${cat.key}`)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
 
+            <div className="min-w-0 space-y-1.5">
+              <label
+                htmlFor="help-feedback-locale"
+                className="block text-sm font-semibold text-slate-200"
+              >
+                {t("help.feedback.localeLabel")}
+              </label>
+              <div className="relative flex items-center">
+                <select
+                  id="help-feedback-locale"
+                  value={selectedLocale}
+                  disabled={isSubmitting}
+                  onChange={(e) => setLocaleOverride(e.target.value === "id" ? "id" : "en")}
+                  className="h-11 w-full appearance-none rounded-xl border border-indigo-400/35 bg-[#0B1026] pl-3 pr-10 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
+                >
+                  <option value="en">English (EN)</option>
+                  <option value="id">Bahasa Indonesia (ID)</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <label
+              htmlFor="help-feedback-code"
+              className="block text-sm font-semibold text-slate-200"
+            >
+              {t("help.feedback.questionCodeLabel")}
+            </label>
+            <input
+              id="help-feedback-code"
+              type="text"
+              value={customCode}
+              disabled={isSubmitting}
+              onChange={(e) => setCustomCode(e.target.value)}
+              placeholder={t("help.feedback.questionCodePlaceholder")}
+              aria-describedby="help-feedback-code-hint"
+              className="min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
+            />
+            <p id="help-feedback-code-hint" className="text-xs text-slate-400 break-words">
+              {t("help.feedback.questionCodeHint", { code: defaultCode })}
+            </p>
+          </div>
+        </>
+      ) : (
         <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="help-feedback-locale"
@@ -259,40 +344,24 @@ function HelpFeedbackForm({ locale, role }: FeedbackSectionProps) {
           >
             {t("help.feedback.localeLabel")}
           </label>
-          <select
-            id="help-feedback-locale"
-            value={selectedLocale}
-            disabled={isSubmitting}
-            onChange={(e) => setLocaleOverride(e.target.value === "id" ? "id" : "en")}
-            className="min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
-          >
-            <option value="en">English (EN)</option>
-            <option value="id">Bahasa Indonesia (ID)</option>
-          </select>
+          <div className="relative flex max-w-xs items-center">
+            <select
+              id="help-feedback-locale"
+              value={selectedLocale}
+              disabled={isSubmitting}
+              onChange={(e) => setLocaleOverride(e.target.value === "id" ? "id" : "en")}
+              className="h-11 w-full appearance-none rounded-xl border border-indigo-400/35 bg-[#0B1026] pl-3 pr-10 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
+            >
+              <option value="en">English (EN)</option>
+              <option value="id">Bahasa Indonesia (ID)</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 h-4 w-4 text-slate-400"
+              aria-hidden="true"
+            />
+          </div>
         </div>
-      </div>
-
-      <div className="min-w-0 space-y-1.5">
-        <label
-          htmlFor="help-feedback-code"
-          className="block text-sm font-semibold text-slate-200"
-        >
-          {t("help.feedback.questionCodeLabel")}
-        </label>
-        <input
-          id="help-feedback-code"
-          type="text"
-          value={customCode}
-          disabled={isSubmitting}
-          onChange={(e) => setCustomCode(e.target.value)}
-          placeholder={t("help.feedback.questionCodePlaceholder")}
-          aria-describedby="help-feedback-code-hint"
-          className="min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
-        />
-        <p id="help-feedback-code-hint" className="text-xs text-slate-400 break-words">
-          {t("help.feedback.questionCodeHint", { code: defaultCode })}
-        </p>
-      </div>
+      )}
 
       <div className="min-w-0 space-y-1.5">
         <label
@@ -356,6 +425,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
   const activeLocale = locale ?? normalizeLocale(i18n.language);
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
+  const hydrationError = useAuthStore((s) => s.hydrationError);
 
   const [activeTab, setActiveTab] = useState<FaqCategoryTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -465,7 +535,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
     tabRefs.current[nextTab]?.focus();
   }
 
-  const canSubmitFeedback = user?.role === "ADMIN" || user?.role === "CONTENT_EDITOR";
+  const isStaff = user?.role === "ADMIN" || user?.role === "CONTENT_EDITOR";
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 pb-8">
@@ -691,7 +761,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
             <p className="min-w-0 break-words">{t("help.feedback.privacyNotice")}</p>
           </div>
 
-          {!hydrated ? (
+          {!hydrated && !hydrationError ? (
             <p className="text-sm text-slate-300">{t("help.feedback.loadingSession")}</p>
           ) : !user ? (
             <div
@@ -707,17 +777,8 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
                 {t("help.feedback.signInAction")}
               </Link>
             </div>
-          ) : !canSubmitFeedback ? (
-            <div
-              data-testid="help-feedback-restricted"
-              className="rounded-xl border border-indigo-400/25 bg-[#0B1026]/80 p-4"
-            >
-              <p className="text-sm text-slate-200 break-words">
-                {t("help.feedback.roleRestricted", { role: user.role })}
-              </p>
-            </div>
           ) : (
-            <HelpFeedbackForm key={user.id} locale={activeLocale} role={user.role} />
+            <HelpFeedbackForm key={user.id} locale={activeLocale} isStaff={isStaff} />
           )}
         </GalaxyCard>
       </section>

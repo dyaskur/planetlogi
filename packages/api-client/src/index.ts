@@ -850,6 +850,11 @@ export interface FeedbackTicket {
   updatedAt?: string;
 }
 
+export interface HelpFeedbackReceipt {
+  id: string;
+  status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+}
+
 export interface AuditLogEntry {
   id: string;
   actorId: string;
@@ -1762,6 +1767,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<{ en: RenderedQuestion; id: RenderedQuestion }>(
         `/api/v1/admin/cms/generator/preview?templateCode=${encodeURIComponent(templateCode)}&seed=${seed}`
       );
+    },
+    submitHelpFeedback(input: { locale: "en" | "id"; message: string }) {
+      return request<HelpFeedbackReceipt>("/api/v1/help/feedback", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
     },
     createCmsFeedback(input: { questionCode: string; locale: "en" | "id"; message: string }) {
       return request<FeedbackTicket>("/api/v1/admin/cms/feedback", {

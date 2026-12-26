@@ -60,11 +60,29 @@ async function mockAuthAndShell(
 test.describe("Help Center (#102)", () => {
   for (const vp of VIEWPORTS) {
     for (const locale of ["en", "id"] as const) {
-      test(`responsive layout, >=44px touch targets, search, and tabs (${locale}, ${vp.name})`, async ({
+      test(`responsive layout, >=44px touch targets, search, tabs, and student feedback (${locale}, ${vp.name})`, async ({
         page,
       }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await mockAuthAndShell(page, { id: "stu-1", role: "STUDENT", displayName: "Raka", grade: 3 });
+
+        let cmsPostCount = 0;
+        let helpPostCount = 0;
+        await page.route("**/api/v1/admin/cms/feedback", (route) => {
+          if (route.request().method() === "POST") cmsPostCount += 1;
+          return route.abort();
+        });
+        await page.route("**/api/v1/help/feedback", async (route) => {
+          helpPostCount += 1;
+          const body = route.request().postDataJSON() as { locale: string; message: string };
+          expect(Object.keys(body).sort()).toEqual(["locale", "message"]);
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ id: "fb-stu-1", status: "OPEN" }),
+          });
+        });
+
         await page.goto(`/${locale}/help`);
 
         await expect(
@@ -96,9 +114,10 @@ test.describe("Help Center (#102)", () => {
         });
         expect(smallTargets).toEqual([]);
 
-        // Student sees privacy reminder + honest role restriction notice
+        // Student sees privacy reminder + minimal feedback form (no staff question-code input)
         await expect(page.getByTestId("help-privacy-notice")).toBeVisible();
-        await expect(page.getByTestId("help-feedback-restricted")).toBeVisible();
+        await expect(page.locator("#help-feedback-code")).toHaveCount(0);
+        await expect(page.locator("#help-feedback-category")).toHaveCount(0);
 
         // Keyboard tab navigation (ArrowRight moves All -> Student)
         const allTab = page.locator("#help-tab-all");
@@ -120,9 +139,43 @@ test.describe("Help Center (#102)", () => {
           "aria-expanded",
           "false"
         );
+
+        // Student submits feedback via /api/v1/help/feedback and gets receipt with NO admin link
+        await page.locator("#help-feedback-message").fill(
+          locale === "en" ? "Audio paused on lesson slide." : "Audio berhenti di halaman pelajaran."
+        );
+        await page.getByTestId("help-feedback-submit").click();
+        await expect(page.getByTestId("help-feedback-success")).toContainText("fb-stu-1");
+        await expect(
+          page.getByTestId("help-feedback-success").locator(`a[href="/${locale}/admin"]`)
+        ).toHaveCount(0);
+        expect(helpPostCount).toBe(1);
+        expect(cmsPostCount).toBe(0);
       });
     }
   }
+
+  test("non-staff rate limit (429) preserves typed draft", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await mockAuthAndShell(page, { id: "par-1", role: "PARENT", displayName: "Parent" });
+    await page.route("**/api/v1/help/feedback", (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "too many feedback submissions; please try again later" }),
+      })
+    );
+
+    await page.goto("/en/help");
+    await page.locator("#help-feedback-message").fill("Printing preview margin looks tight.");
+    await page.getByTestId("help-feedback-submit").click();
+    await expect(page.getByTestId("help-feedback-error")).toContainText(
+      "sent several tickets recently"
+    );
+    await expect(page.locator("#help-feedback-message")).toHaveValue(
+      "Printing preview margin looks tight."
+    );
+  });
 
   test("CONTENT_EDITOR creates a trackable feedback ticket with double-submit protection and error retry", async ({
     page,
@@ -162,7 +215,6 @@ test.describe("Help Center (#102)", () => {
     await page.locator("#help-feedback-code").fill("g3-fr-01");
     await page.locator("#help-feedback-message").fill("Check fraction label alignment.");
 
-    // First attempt fails -> error alert shown and draft preserved
     await page.getByTestId("help-feedback-submit").click();
     await expect(page.getByTestId("help-feedback-error")).toBeVisible();
     await expect(page.locator("#help-feedback-message")).toHaveValue(
@@ -170,7 +222,6 @@ test.describe("Help Center (#102)", () => {
     );
     expect(postCount).toBe(1);
 
-    // Second attempt succeeds; double-clicking submit only fires one POST
     const submitBtn = page.getByTestId("help-feedback-submit");
     await submitBtn.dblclick();
     await expect(page.getByTestId("help-feedback-success")).toBeVisible();
@@ -184,7 +235,7 @@ test.describe("Help Center (#102)", () => {
     await mockAuthAndShell(page, null);
 
     let postCount = 0;
-    await page.route("**/api/v1/admin/cms/feedback", (route) => {
+    await page.route("**/api/v1/**/feedback", (route) => {
       if (route.request().method() === "POST") postCount += 1;
       return route.abort();
     });
