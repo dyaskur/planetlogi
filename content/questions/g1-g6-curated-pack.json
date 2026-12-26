@@ -53480,7 +53480,7 @@
           "kind": "point_360"
         }
       },
-      "diagramNote": "angle_figure (angles=[136° 116° ?], kind=point_360)",
+      "diagramNote": "angle_figure (angles=[128° ? ?], kind=point_360)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_angles_at_point",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -53533,7 +53533,7 @@
           "kind": "point_360"
         }
       },
-      "diagramNote": "angle_figure (angles=[139° 116° ?], kind=point_360)",
+      "diagramNote": "angle_figure (angles=[114° A B], kind=point_360)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_angles_at_point",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -53899,7 +53899,7 @@
           "shape": "cube"
         }
       },
-      "diagramNote": "shape_figure (label=7 cm, shape=cube)",
+      "diagramNote": "shape_figure (label=10 cm, shape=cube)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_cube_volume",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -53948,7 +53948,7 @@
           "shape": "cube"
         }
       },
-      "diagramNote": "shape_figure (label=9 cm, shape=cube)",
+      "diagramNote": "shape_figure (label=8 cm, shape=cube)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_cube_volume",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -54683,7 +54683,7 @@
       "inputType": "single_numeric",
       "stem": {
         "en": "A triangular patch on a school banner is 5 cm across its base and 8 cm tall. How many square centimetres of fabric does it cover?",
-        "id": "A triangular patch on a school banner memiliki alas 5 cm dan tinggi 8 cm. Berapa sentimeter persegi kain yang ditutupinya?"
+        "id": "Tambalan berbentuk segitiga pada spanduk sekolah memiliki alas 5 cm dan tinggi 8 cm. Berapa sentimeter persegi kain yang ditutupinya?"
       },
       "answer": "20",
       "hint": {
@@ -54730,7 +54730,7 @@
       "inputType": "single_numeric",
       "stem": {
         "en": "One triangular piece of a tile pattern has a 6 cm base. The opposite corner is 9 cm from the line containing the base. Find its area in cm².",
-        "id": "One triangular piece of a tile pattern beralas 6 cm. Jarak sudut di seberangnya ke garis alas adalah 9 cm. Hitung luasnya dalam cm²."
+        "id": "Satu potongan ubin berbentuk segitiga beralas 6 cm. Jarak sudut di seberangnya ke garis alas adalah 9 cm. Hitung luasnya dalam cm²."
       },
       "answer": "27",
       "hint": {
@@ -54777,7 +54777,7 @@
       "inputType": "single_numeric",
       "stem": {
         "en": "The triangular face of a model mountain has perpendicular height 10 cm to a base of 7 cm. What is the area in cm²?",
-        "id": "The triangular face of a model mountain memiliki tinggi tegak lurus 10 cm terhadap alas 7 cm. Berapa luasnya dalam cm²?"
+        "id": "Sisi berbentuk segitiga pada maket gunung memiliki tinggi tegak lurus 10 cm terhadap alas 7 cm. Berapa luasnya dalam cm²?"
       },
       "answer": "35",
       "hint": {

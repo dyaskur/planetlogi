@@ -360,7 +360,7 @@ func TestCommittedPackG5(t *testing.T) {
 	enNumber := regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?`)
 	idNumber := regexp.MustCompile(`[0-9]+(?:,[0-9]+)?`)
 	invalidHour := regexp.MustCompile(`(?i)\b(?:[2-9][4-9]|[3-9][0-9]):[0-5][0-9]\b|\bpukul\s+(?:2[4-9]|[3-9][0-9])\.[0-5][0-9]\b`)
-	englishLeak := regexp.MustCompile(`(?i)\b(tax|battery|units?|coins?)\b`)
+	englishLeak := regexp.MustCompile(`(?i)\b(tax|battery|units?|coins?|the|triangular|patch|piece|banner|pattern|mountain|school)\b`)
 	seenEN, seenID := map[string]bool{}, map[string]bool{}
 	levels := map[string]map[int]bool{}
 	letters := map[string]int{"A": 0, "B": 0, "C": 0, "D": 0}
@@ -368,7 +368,9 @@ func TestCommittedPackG5(t *testing.T) {
 	// These prompts use the figure as a source of given values.
 	requiredDiagrams := map[string]string{
 		"PL-CUR-G5-100": "bar_chart",
+		"PL-CUR-G5-101": "pie_chart",
 		"PL-CUR-G5-109": "pie_chart",
+		"PL-CUR-G5-129": "bar_chart",
 		"PL-CUR-G5-180": "angle_figure",
 		"PL-CUR-G5-189": "shape_figure",
 		"PL-CUR-G5-197": "angle_figure",
@@ -421,6 +423,9 @@ func TestCommittedPackG5(t *testing.T) {
 		checkText(q.SolutionText.EN, q.SolutionText.ID)
 		for _, option := range q.Options {
 			checkText(option.Label.EN, option.Label.ID)
+		}
+		if q.AnswerDisplay != nil {
+			checkText(q.AnswerDisplay.EN, q.AnswerDisplay.ID)
 		}
 		switch q.InputType {
 		case "mcq":
