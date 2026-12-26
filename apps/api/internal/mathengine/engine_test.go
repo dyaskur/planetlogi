@@ -227,21 +227,104 @@ func TestContentPacksBilingualSchemaValidation(t *testing.T) {
 			Code         string     `json:"code"`
 			Grade        int        `json:"grade"`
 			SkillCode    string     `json:"skillCode"`
+			Difficulty   int        `json:"difficulty"`
+			InputType    string     `json:"inputType"`
 			Stem         LocaleText `json:"stem"`
+			Hint         LocaleText `json:"hint"`
 			SolutionText LocaleText `json:"solutionText"`
 			Answer       string     `json:"answer"`
+			Options      []struct {
+				ID    string     `json:"id"`
+				Label LocaleText `json:"label"`
+			} `json:"options"`
+			QaStatus string `json:"qaStatus"`
 		} `json:"questions"`
 	}
 	if err := json.Unmarshal(qBytes, &qDoc); err != nil {
 		t.Fatalf("invalid curated questions json: %v", err)
 	}
-	if len(qDoc.Questions) < 300 {
-		t.Fatalf("expected at least 300 curated bilingual questions across G1-G6, got %d", len(qDoc.Questions))
+	if len(qDoc.Questions) < 1500 {
+		t.Fatalf("expected at least 1500 curated bilingual questions across G1-G6, got %d", len(qDoc.Questions))
+	}
+	skillGrades := make(map[string]int, len(currDoc.Skills))
+	for _, s := range currDoc.Skills {
+		skillGrades[s.Code] = s.Grade
+	}
+	gradeCounts := map[int]int{}
+	seenCodes := make(map[string]bool, len(qDoc.Questions))
+	seenEN := make(map[string]bool, len(qDoc.Questions))
+	seenID := make(map[string]bool, len(qDoc.Questions))
+	seenSkills := make(map[string]bool, len(currDoc.Skills))
+	validQA := map[string]bool{
+		"PENDING_HUMAN_QA": true,
+		"APPROVED":         true,
+		"NEEDS_EDIT":       true,
+		"REJECTED":         true,
+	}
+	normStem := func(s string) string {
+		return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(s)), " "))
 	}
 	for _, q := range qDoc.Questions {
-		if q.Stem.EN == "" || q.Stem.ID == "" || q.SolutionText.EN == "" || q.SolutionText.ID == "" || q.Answer == "" {
+		if q.Code == "" || seenCodes[q.Code] {
+			t.Fatalf("missing or duplicate curated question code %q", q.Code)
+		}
+		seenCodes[q.Code] = true
+		expectedGrade, ok := skillGrades[q.SkillCode]
+		if !ok {
+			t.Fatalf("curated question %s references unknown skill %q", q.Code, q.SkillCode)
+		}
+		if q.Grade != expectedGrade {
+			t.Fatalf("curated question %s grade=%d mismatches skill %s grade=%d", q.Code, q.Grade, q.SkillCode, expectedGrade)
+		}
+		if q.Difficulty < 1 || q.Difficulty > 5 {
+			t.Fatalf("curated question %s has invalid difficulty %d", q.Code, q.Difficulty)
+		}
+		if !validQA[q.QaStatus] {
+			t.Fatalf("curated question %s has invalid qaStatus %q", q.Code, q.QaStatus)
+		}
+		if strings.TrimSpace(q.Stem.EN) == "" || strings.TrimSpace(q.Stem.ID) == "" ||
+			strings.TrimSpace(q.Hint.EN) == "" || strings.TrimSpace(q.Hint.ID) == "" ||
+			strings.TrimSpace(q.SolutionText.EN) == "" || strings.TrimSpace(q.SolutionText.ID) == "" ||
+			strings.TrimSpace(q.Answer) == "" {
 			t.Fatalf("curated question %s incomplete bilingual fields", q.Code)
 		}
+		nEN := normStem(q.Stem.EN)
+		nID := normStem(q.Stem.ID)
+		if seenEN[nEN] {
+			t.Fatalf("duplicate normalized EN stem in %s: %q", q.Code, q.Stem.EN)
+		}
+		if seenID[nID] {
+			t.Fatalf("duplicate normalized ID stem in %s: %q", q.Code, q.Stem.ID)
+		}
+		seenEN[nEN] = true
+		seenID[nID] = true
+		if q.InputType == "mcq" {
+			if len(q.Options) < 2 {
+				t.Fatalf("MCQ curated question %s has fewer than 2 options", q.Code)
+			}
+			matched := false
+			for _, o := range q.Options {
+				if strings.TrimSpace(o.ID) == "" || strings.TrimSpace(o.Label.EN) == "" || strings.TrimSpace(o.Label.ID) == "" {
+					t.Fatalf("MCQ curated question %s has incomplete option %+v", q.Code, o)
+				}
+				if o.ID == q.Answer {
+					matched = true
+				}
+			}
+			if !matched {
+				t.Fatalf("MCQ curated question %s answer %q matches no option ID", q.Code, q.Answer)
+			}
+		}
+		gradeCounts[q.Grade]++
+		seenSkills[q.SkillCode] = true
+	}
+	for g := 1; g <= 6; g++ {
+		if gradeCounts[g] < 250 {
+			t.Fatalf("grade %d expected at least 250 curated questions, got %d", g, gradeCounts[g])
+		}
+	}
+	if len(seenSkills) < len(skillGrades) {
+		t.Fatalf("expected all %d skills covered by curated questions, got %d", len(skillGrades), len(seenSkills))
 	}
 }
 
