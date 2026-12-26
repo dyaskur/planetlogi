@@ -25,7 +25,7 @@ Kolom yang direview (boleh diperbaiki langsung jika ada gaya bahasa/typo):
 - `answer` — kunci jawaban (`single_numeric`, pecahan `a/b`, ID opsi `A..D`, atau `multi_numeric` `k=v; k2=v2`)
 - `hint_en`, `hint_id` — petunjuk belajar
 - `solution_en`, `solution_id` — langkah penyelesaian
-- `diagram_note` — keterangan visual untuk soal bertipe `TEMPLATE_CURATED` yang membawa diagram (hanya informasi, tidak di-overwrite ke JSON)
+- `diagram_note` — keterangan visual untuk soal yang membawa diagram (hanya informasi, tidak di-overwrite ke JSON). Gambarnya sendiri disimpan di field `diagram` pada `g1-g6-curated-pack.json` dan tetap utuh saat sync
 
 Kolom status QA yang diisi oleh kurator:
 - `qa_status` — pilih salah satu:
@@ -49,7 +49,7 @@ Jalankan dari root repo:
   ```bash
   make curated-sync
   ```
-- Regenerasi awal (hanya bila diperlukan; akan mereset status ke `PENDING_HUMAN_QA`):
+- Regenerasi awal (hanya bila diperlukan; akan mereset status ke `PENDING_HUMAN_QA`). **Jangan dijalankan lagi setelah revisi Kelas 1**: perintah ini menimpa 246 soal Kelas 1 yang sudah ditulis ulang beserta gambarnya dengan soal dari generator:
   ```bash
   make curated-generate
   ```
