@@ -91,6 +91,33 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it("keeps narrow bar model ratios proportional and rectangle labels clear of the frame", () => {
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <DiagramRenderer
+          diagram={{
+            type: "bar_model",
+            params: { bars: [{ label: "A", units: 1, value: "?" }, { label: "B", units: 8, value: "?" }] },
+          }}
+        />
+      );
+    });
+    const bar = container.querySelector<HTMLElement>('[style*="width"]');
+    expect(bar?.className).toContain("min-w-6");
+    expect(bar?.className).not.toContain("min-w-8");
+
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "rectangle_grid", params: { length: 15, width: 10, unit: "cm" } }} />);
+    });
+    const rect = container.querySelector("rect");
+    const side = Array.from(container.querySelectorAll("text")).find((el) => el.textContent === "10 cm");
+    const rectRight = Number(rect?.getAttribute("x")) + Number(rect?.getAttribute("width"));
+    expect(side?.getAttribute("text-anchor")).toBe("start");
+    expect(Number(side?.getAttribute("x"))).toBeGreaterThanOrEqual(rectRight + 8);
+    act(() => root.unmount());
+  });
+
   it("renders all new elementary SVG diagrams with accessible labels and no leaked unknowns", () => {
     const cases: Array<{ type: string; params: Record<string, unknown>; expectedText: string; forbidden?: string }> = [
       { type: "object_count", params: { icon: "star", count: 5 }, expectedText: "★" },

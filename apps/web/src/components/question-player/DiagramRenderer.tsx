@@ -178,12 +178,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       >
         {bars.map((bar, i) => (
           <div key={i} className="flex items-center gap-2">
-            <span className="w-16 shrink-0 text-xs font-bold text-slate-700">{bar.label}</span>
+            <span className="w-12 shrink-0 text-xs font-bold text-slate-700 sm:w-16">{bar.label}</span>
             {/* The track takes the space left by the label, so every bar starts
                 on the same line and its width is a share of the same length. */}
             <div className="min-w-0 flex-1">
               <div
-                className="flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-lg border-2 border-indigo-500 bg-indigo-100 text-xs font-extrabold text-indigo-900"
+                className="flex h-8 min-w-6 items-center justify-center whitespace-nowrap rounded-lg border-2 border-indigo-500 bg-indigo-100 text-xs font-extrabold text-indigo-900"
                 style={{ width: `${(bar.units / maxUnits) * 100}%` }}
               >
                 {bar.value}
@@ -236,11 +236,11 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           defaultValue: `Rectangle ${length} ${unit} by ${width} ${unit}`,
         })}
       >
-        <rect x="45" y="25" width="160" height="80" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
-        <text x="125" y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+        <rect x="30" y="25" width="160" height="80" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+        <text x="110" y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
           {length} {unit}
         </text>
-        <text x="225" y="70" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+        <text x="200" y="70" textAnchor="start" fontSize="13" fontWeight="700" fill="#0F172A">
           {width} {unit}
         </text>
       </svg>
