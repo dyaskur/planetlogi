@@ -99,7 +99,7 @@
       ],
       "steps": [
         {
-          "text": "0.01"
+          "text": "A digit in the hundredths place represents multiples of 0.01, so its value is 0.01."
         }
       ],
       "answer": "C. 0.01",
@@ -120,7 +120,7 @@
       ],
       "steps": [
         {
-          "text": "6.34 → 6.3"
+          "text": "Look at the hundredths digit of 6.34, which is 4, so keep the tenths digit the same to get 6.3."
         }
       ],
       "answer": "6.3",
@@ -269,7 +269,7 @@
       ],
       "steps": [
         {
-          "text": "LCM(6, 9) = 18"
+          "text": "Multiples of 6: 6, 12, 18. Multiples of 9: 9, 18. Least common multiple (LCM) = 18."
         }
       ],
       "answer": "18 seconds",
@@ -290,7 +290,7 @@
       ],
       "steps": [
         {
-          "text": "16 has 5 factors."
+          "text": "Positive factors of 16: 1, 2, 4, 8, 16 → 5 factors in total."
         }
       ],
       "answer": "5 factors",
@@ -314,7 +314,7 @@
           "text": "4 × 10000 = 40000"
         }
       ],
-      "answer": "40000",
+      "answer": "40,000",
       "recap": "Now try similar problems for Place Value up to 100,000 in Guided Practice."
     },
     "g4-fm-l4": {
@@ -350,7 +350,7 @@
       ],
       "steps": [
         {
-          "text": "19 is prime."
+          "text": "19 has exactly 2 factors (1 and 19 itself), so 19 is a prime number."
         }
       ],
       "answer": "C. 19",
@@ -371,10 +371,10 @@
       ],
       "steps": [
         {
-          "text": "11515 → 12000"
+          "text": "Check the hundreds digit of 11,515, which is 5, so we round up to the nearest thousands: 12,000."
         }
       ],
-      "answer": "12000",
+      "answer": "12,000",
       "recap": "Now try similar problems for Rounding to the Nearest 1,000 in Guided Practice."
     },
     "g4-fr-l1": {
@@ -492,7 +492,7 @@
           "text": "180° − 111° = 69°"
         }
       ],
-      "answer": "69 °",
+      "answer": "69°",
       "recap": "Now try similar problems for Finding Angles on a Straight Line in Guided Practice."
     },
     "g4-ga-l2": {
@@ -501,7 +501,8 @@
       "skillCode": "geo-line-symmetry",
       "title": "Counting Lines of Symmetry",
       "conceptTitle": "Folding Shapes to Check Symmetry",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "How many lines of symmetry does an equilateral triangle have?",
       "conceptSummary": "A line of symmetry folds a shape into two matching halves. An equilateral triangle has 3 equal sides and 3 equal corners.",
       "hints": [
@@ -510,7 +511,7 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "triangle"
+          "shape": "equilateral_triangle"
         }
       },
       "options": [
@@ -591,7 +592,7 @@
           "text": "90° − 48° = 42°"
         }
       ],
-      "answer": "42 °",
+      "answer": "42°",
       "recap": "Now try similar problems for Angles Inside a Right Angle (90°) in Guided Practice."
     },
     "g4-ga-l5": {
@@ -753,7 +754,7 @@
           "text": "1298 × 6 = 7788"
         }
       ],
-      "answer": "7788",
+      "answer": "7,788",
       "recap": "Now try similar problems for Multiply 4-Digit by 1-Digit in Guided Practice."
     }
   }

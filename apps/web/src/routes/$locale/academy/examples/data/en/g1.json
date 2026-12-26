@@ -43,7 +43,7 @@
       ],
       "steps": [
         {
-          "text": "6:30"
+          "text": "The short hand is past 6 and the long hand points to 6 (30 minutes), so the time is 6:30."
         }
       ],
       "answer": "A. 6:30",
@@ -215,7 +215,7 @@
       ],
       "steps": [
         {
-          "text": "3 → three"
+          "text": "The numeral 3 is written in words as \"three\"."
         }
       ],
       "answer": "A. three",
@@ -287,7 +287,7 @@
       ],
       "steps": [
         {
-          "text": "Rectangle"
+          "text": "Count on the diagram: the shape has 4 straight sides and 4 corners, so it is a rectangle."
         }
       ],
       "answer": "C. Rectangle",
@@ -606,7 +606,7 @@
       ],
       "steps": [
         {
-          "text": "9 \u003c 12 \u003c 15 \u003c 18 → 18"
+          "text": "Order from smallest to greatest: 9 \u003c 12 \u003c 15 \u003c 18 → greatest 18. The rightmost value is the greatest."
         }
       ],
       "answer": "D. 18",

@@ -45,7 +45,7 @@
       ],
       "steps": [
         {
-          "text": "141°"
+          "text": "141° is between 90° and 180°, so it is an obtuse angle."
         }
       ],
       "answer": "C. Obtuse angle",
@@ -98,7 +98,8 @@
       "skillCode": "geo-parallel-perp",
       "title": "Parallel \u0026 Perpendicular Lines",
       "conceptTitle": "Never Meeting vs Right-Angle Crossings",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "The top edge and side edge of a rectangular book meet at a square 90° corner. What kind of lines are those two edges?",
       "conceptSummary": "Lines that intersect at a right angle (90°) are perpendicular lines.",
       "hints": [
@@ -322,12 +323,12 @@
       "skillCode": "frac-compare-unlike",
       "title": "Comparing Unlike Fractions",
       "conceptTitle": "Same Numerator vs Equivalent Denominator",
-      "source": "mathengine",
-      "seed": 793227,
-      "stem": "Which of the following fractions is the greatest?",
-      "conceptSummary": "Compare each fraction with 1/2.",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "Compare the fractions 1/5, 2/3, 5/6, and 3/8. Which fraction is the greatest?",
+      "conceptSummary": "Compare each fraction against 1/2 first, then use a common denominator for any fractions greater than 1/2.",
       "hints": [
-        "Compare each fraction with 1/2."
+        "1/5 and 3/8 are smaller than 1/2. Compare 2/3 and 5/6 by rewriting 2/3 with denominator 6."
       ],
       "options": [
         {
@@ -336,24 +337,27 @@
         },
         {
           "key": "B",
-          "label": "1/4"
+          "label": "2/3"
         },
         {
           "key": "C",
-          "label": "1/3"
+          "label": "5/6"
         },
         {
           "key": "D",
-          "label": "3/4"
+          "label": "3/8"
         }
       ],
       "steps": [
         {
-          "text": "Only 3/4 is greater than 1/2."
+          "text": "First compare with 1/2: 1/5 \u003c 1/2 and 3/8 \u003c 1/2, so only 2/3 and 5/6 are greater than 1/2."
+        },
+        {
+          "text": "Rewrite 2/3 with denominator 6: 2/3 = 4/6. Since 5/6 \u003e 4/6, the greatest fraction is 5/6."
         }
       ],
-      "answer": "D. 3/4",
-      "recap": "Now try similar problems for Comparing Unlike Fractions in Guided Practice."
+      "answer": "C. 5/6",
+      "recap": "Use 1/2 as a benchmark, then convert the remaining fractions to a common denominator."
     },
     "g3-md-l1": {
       "lessonCode": "g3-md-l1",
@@ -454,7 +458,7 @@
           "text": "211 × 5 = 1055"
         }
       ],
-      "answer": "1055",
+      "answer": "1,055",
       "recap": "Now try similar problems for Multiply 3-Digit by 1-Digit in Guided Practice."
     },
     "g3-md-l5": {
@@ -538,7 +542,7 @@
           "text": "6 × 1000 + 200 = 6200 m"
         }
       ],
-      "answer": "6200 m",
+      "answer": "6,200 m",
       "recap": "Now try similar problems for Converting km \u0026 m to Meters in Guided Practice."
     },
     "g3-mt-l3": {
@@ -559,7 +563,7 @@
           "text": "6 × 1000 + 300 = 6300 mL"
         }
       ],
-      "answer": "6300 mL",
+      "answer": "6,300 mL",
       "recap": "Now try similar problems for Converting Litres \u0026 Millilitres in Guided Practice."
     },
     "g3-mt-l4": {
@@ -619,10 +623,10 @@
       ],
       "steps": [
         {
-          "text": "1550 → 1600"
+          "text": "Check the tens digit of 1,550, which is 5, so we round up to the nearest hundreds: 1,600."
         }
       ],
-      "answer": "1600",
+      "answer": "1,600",
       "recap": "Now try similar problems for Rounding to the Nearest 100 in Guided Practice."
     },
     "g3-n10k-l2": {
@@ -664,7 +668,7 @@
           "text": "3356 + 2911 = 6267"
         }
       ],
-      "answer": "6267 km",
+      "answer": "6,267 km",
       "recap": "Now try similar problems for 4-Digit Addition in Guided Practice."
     },
     "g3-n10k-l4": {
@@ -685,7 +689,7 @@
           "text": "1 × 1000 = 1000"
         }
       ],
-      "answer": "1000",
+      "answer": "1,000",
       "recap": "Now try similar problems for Place Value up to 10,000 in Guided Practice."
     },
     "g3-n10k-l5": {

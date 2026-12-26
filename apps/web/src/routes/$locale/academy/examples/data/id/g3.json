@@ -45,7 +45,7 @@
       ],
       "steps": [
         {
-          "text": "141°"
+          "text": "141° berada di antara 90° dan 180°, jadi termasuk sudut tumpul."
         }
       ],
       "answer": "C. Sudut tumpul",
@@ -98,7 +98,8 @@
       "skillCode": "geo-parallel-perp",
       "title": "Garis Sejajar \u0026 Tegak Lurus",
       "conceptTitle": "Tak Pernah Bertemu vs Berpotongan Siku-Siku",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Tepi atas dan tepi samping sebuah buku persegi panjang bertemu membentuk sudut kotak 90°. Disebut garis apakah kedua tepi tersebut?",
       "conceptSummary": "Garis yang berpotongan membentuk sudut siku-siku (90°) disebut garis tegak lurus.",
       "hints": [
@@ -165,7 +166,7 @@
       },
       "steps": [
         {
-          "text": "Area = 8 × 4 = 32 cm²",
+          "text": "Luas = 8 × 4 = 32 cm²",
           "diagram": {
             "type": "rectangle_grid",
             "params": {
@@ -176,7 +177,7 @@
           }
         },
         {
-          "text": "Perimeter = 2 × (8 + 4) = 24 cm"
+          "text": "Keliling = 2 × (8 + 4) = 24 cm"
         }
       ],
       "answer": "Luas: 32 cm² • Keliling: 24 cm",
@@ -322,12 +323,12 @@
       "skillCode": "frac-compare-unlike",
       "title": "Membandingkan Pecahan Berbeda",
       "conceptTitle": "Bandingkan lewat Pembilang Sama atau Penyebut Sama",
-      "source": "mathengine",
-      "seed": 793227,
-      "stem": "Pecahan manakah yang nilainya paling besar?",
-      "conceptSummary": "Bandingkan setiap pecahan dengan 1/2.",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "Bandingkan pecahan 1/5, 2/3, 5/6, dan 3/8. Pecahan manakah yang nilainya paling besar?",
+      "conceptSummary": "Bandingkan setiap pecahan dengan 1/2 terlebih dahulu, lalu samakan penyebut untuk pecahan yang lebih besar dari 1/2.",
       "hints": [
-        "Bandingkan setiap pecahan dengan 1/2."
+        "1/5 dan 3/8 lebih kecil dari 1/2. Bandingkan 2/3 dan 5/6 dengan mengubah penyebut 2/3 menjadi 6."
       ],
       "options": [
         {
@@ -336,24 +337,27 @@
         },
         {
           "key": "B",
-          "label": "1/4"
+          "label": "2/3"
         },
         {
           "key": "C",
-          "label": "1/3"
+          "label": "5/6"
         },
         {
           "key": "D",
-          "label": "3/4"
+          "label": "3/8"
         }
       ],
       "steps": [
         {
-          "text": "Hanya 3/4 yang lebih besar dari 1/2."
+          "text": "Bandingkan dengan 1/2: 1/5 \u003c 1/2 dan 3/8 \u003c 1/2, sehingga hanya 2/3 dan 5/6 yang lebih besar dari 1/2."
+        },
+        {
+          "text": "Ubah 2/3 ke penyebut 6: 2/3 = 4/6. Karena 5/6 \u003e 4/6, pecahan terbesar adalah 5/6."
         }
       ],
-      "answer": "D. 3/4",
-      "recap": "Sekarang coba soal serupa untuk Membandingkan Pecahan Berbeda di Latihan Terbimbing."
+      "answer": "C. 5/6",
+      "recap": "Gunakan 1/2 sebagai patokan, lalu samakan penyebut pecahan yang tersisa."
     },
     "g3-md-l1": {
       "lessonCode": "g3-md-l1",
@@ -430,7 +434,7 @@
       ],
       "steps": [
         {
-          "text": "45 ÷ 9 = 5 (no remainder)"
+          "text": "45 ÷ 9 = 5 (tanpa sisa)"
         }
       ],
       "answer": "C. 45",
@@ -454,7 +458,7 @@
           "text": "211 × 5 = 1055"
         }
       ],
-      "answer": "1055",
+      "answer": "1.055",
       "recap": "Sekarang coba soal serupa untuk Perkalian 3 Angka dengan 1 Angka di Latihan Terbimbing."
     },
     "g3-md-l5": {
@@ -538,7 +542,7 @@
           "text": "6 × 1000 + 200 = 6200 m"
         }
       ],
-      "answer": "6200 m",
+      "answer": "6.200 m",
       "recap": "Sekarang coba soal serupa untuk Konversi km \u0026 m ke Meter di Latihan Terbimbing."
     },
     "g3-mt-l3": {
@@ -559,7 +563,7 @@
           "text": "6 × 1000 + 300 = 6300 mL"
         }
       ],
-      "answer": "6300 mL",
+      "answer": "6.300 mL",
       "recap": "Sekarang coba soal serupa untuk Konversi Liter \u0026 Mililiter di Latihan Terbimbing."
     },
     "g3-mt-l4": {
@@ -619,10 +623,10 @@
       ],
       "steps": [
         {
-          "text": "1550 → 1600"
+          "text": "Lihat angka puluhan pada 1.550 yaitu 5, sehingga kita bulatkan ke atas ke ratusan terdekat: 1.600."
         }
       ],
-      "answer": "1600",
+      "answer": "1.600",
       "recap": "Sekarang coba soal serupa untuk Membulatkan ke Ratusan Terdekat di Latihan Terbimbing."
     },
     "g3-n10k-l2": {
@@ -664,7 +668,7 @@
           "text": "3356 + 2911 = 6267"
         }
       ],
-      "answer": "6267 km",
+      "answer": "6.267 km",
       "recap": "Sekarang coba soal serupa untuk Penjumlahan 4 Angka di Latihan Terbimbing."
     },
     "g3-n10k-l4": {
@@ -685,7 +689,7 @@
           "text": "1 × 1000 = 1000"
         }
       ],
-      "answer": "1000",
+      "answer": "1.000",
       "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 10.000 di Latihan Terbimbing."
     },
     "g3-n10k-l5": {

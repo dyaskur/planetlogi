@@ -32,7 +32,7 @@
           "text": "360° − 139° − 84° = 137°"
         }
       ],
-      "answer": "137 °",
+      "answer": "137°",
       "recap": "Now try similar problems for 360° Around a Point in Guided Practice."
     },
     "g5-aa-l2": {
@@ -62,7 +62,8 @@
       "skillCode": "geo-quadrilaterals",
       "title": "Properties of Quadrilaterals",
       "conceptTitle": "Comparing Sides, Parallel Pairs \u0026 Angles",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Which quadrilateral has 4 equal sides, opposite sides parallel, and opposite angles equal (not necessarily 90°)?",
       "conceptSummary": "Compare side lengths and parallel pairs to tell quadrilaterals apart.",
       "hints": [
@@ -133,10 +134,10 @@
       ],
       "steps": [
         {
-          "text": "124°"
+          "text": "Vertically opposite angles are always equal, so the opposite angle also measures 124°."
         }
       ],
-      "answer": "124 °",
+      "answer": "124°",
       "recap": "Now try similar problems for Vertically Opposite Angles in Guided Practice."
     },
     "g5-aa-l6": {
@@ -328,7 +329,7 @@
           "text": "(22/25) × 100% = 88%"
         }
       ],
-      "answer": "88 %",
+      "answer": "88%",
       "recap": "Now try similar problems for Convert Fractions to Percentages in Guided Practice."
     },
     "g5-pct-l3": {
@@ -611,7 +612,7 @@
           "text": "7 × 1000000 = 7000000"
         }
       ],
-      "answer": "7000000",
+      "answer": "7,000,000",
       "recap": "Now try similar problems for Numbers up to 10 Million in Guided Practice."
     }
   }

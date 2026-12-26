@@ -32,7 +32,7 @@
           "text": "360° − 139° − 84° = 137°"
         }
       ],
-      "answer": "137 °",
+      "answer": "137°",
       "recap": "Sekarang coba soal serupa untuk Sudut 360° di Satu Titik di Latihan Terbimbing."
     },
     "g5-aa-l2": {
@@ -62,7 +62,8 @@
       "skillCode": "geo-quadrilaterals",
       "title": "Sifat Segi Empat",
       "conceptTitle": "Membandingkan Sisi, Sejajar \u0026 Sudut Segi Empat",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Bangun segi empat manakah yang memiliki 4 sisi sama panjang, sisi berhadapan sejajar, dan sudut berhadapan sama besar (tidak harus 90°)?",
       "conceptSummary": "Bandingkan panjang sisi dan pasangan sisi sejajar untuk membedakan bangun segi empat.",
       "hints": [
@@ -133,10 +134,10 @@
       ],
       "steps": [
         {
-          "text": "124°"
+          "text": "Sudut yang bertolak belakang selalu sama besar, sehingga sudut pasangannya juga 124°."
         }
       ],
-      "answer": "124 °",
+      "answer": "124°",
       "recap": "Sekarang coba soal serupa untuk Sudut Bertolak Belakang di Latihan Terbimbing."
     },
     "g5-aa-l6": {
@@ -196,10 +197,10 @@
       ],
       "steps": [
         {
-          "text": "93 ÷ 100 = 0.93"
+          "text": "93 ÷ 100 = 0,93"
         }
       ],
-      "answer": "0.93",
+      "answer": "0,93",
       "recap": "Sekarang coba soal serupa untuk Membagi Bilangan Bulat dengan 10 atau 100 di Latihan Terbimbing."
     },
     "g5-fo-l3": {
@@ -328,7 +329,7 @@
           "text": "(22/25) × 100% = 88%"
         }
       ],
-      "answer": "88 %",
+      "answer": "88%",
       "recap": "Sekarang coba soal serupa untuk Ubah Pecahan ke Persentase di Latihan Terbimbing."
     },
     "g5-pct-l3": {
@@ -409,7 +410,7 @@
       ],
       "steps": [
         {
-          "text": "23 × 11 = 253 liters"
+          "text": "23 × 11 = 253 liter"
         }
       ],
       "answer": "253 liter",
@@ -472,7 +473,7 @@
       ],
       "steps": [
         {
-          "text": "3 + 4 = 7 units → 1 unit = 28 ÷ 7 = 4"
+          "text": "3 + 4 = 7 satuan → 1 satuan = 28 ÷ 7 = 4"
         },
         {
           "text": "4 × 4 = 16"
@@ -517,7 +518,7 @@
       ],
       "steps": [
         {
-          "text": "1 unit = 80 ÷ 10 = 8 → 5 unit = 40"
+          "text": "1 satuan = 80 ÷ 10 = 8 → 5 satuan = 40"
         }
       ],
       "answer": "40 bintang",
@@ -611,7 +612,7 @@
           "text": "7 × 1000000 = 7000000"
         }
       ],
-      "answer": "7000000",
+      "answer": "7.000.000",
       "recap": "Sekarang coba soal serupa untuk Bilangan sampai 10 Juta di Latihan Terbimbing."
     }
   }

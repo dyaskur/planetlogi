@@ -57,7 +57,7 @@
       ],
       "steps": [
         {
-          "text": "671 \u003e 626 \u003e 599 \u003e 581"
+          "text": "Compare hundreds, tens, then ones: 671 \u003e 626 \u003e 599 \u003e 581. Therefore the greatest number is 671."
         }
       ],
       "answer": "D. 671",
@@ -138,7 +138,7 @@
       ],
       "steps": [
         {
-          "text": "21 → 20"
+          "text": "Check the ones digit of 21, which is 1, so we round down to the nearest tens: 20."
         }
       ],
       "answer": "20",
@@ -432,7 +432,7 @@
       },
       "steps": [
         {
-          "text": "4/5"
+          "text": "There are \u003cnil\u003e shaded parts out of \u003cnil\u003e equal parts, so the fraction is \u003cnil\u003e/\u003cnil\u003e."
         }
       ],
       "answer": "Numerator: 4 • Denominator: 5",
@@ -537,7 +537,7 @@
       ],
       "steps": [
         {
-          "text": "3/5"
+          "text": "The eaten slices (3) form the numerator and the total equal slices (5) form the denominator: 3/5."
         }
       ],
       "answer": "Numerator: 3 • Denominator: 5",
@@ -713,7 +713,8 @@
       "skillCode": "geo-3d-shapes-faces",
       "title": "3D Shapes \u0026 Flat Faces",
       "conceptTitle": "Counting Flat Faces, Edges \u0026 Corners",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "How many flat circular faces does a cylinder have?",
       "conceptSummary": "A cylinder has two flat circular faces (top and bottom) and one curved surface wrapping around its side.",
       "hints": [
@@ -809,7 +810,7 @@
       ],
       "steps": [
         {
-          "text": "1:55"
+          "text": "The hour hand shows 1. The minute hand points to 11: 11 × 5 = 55 minutes, so the time is 1:55."
         }
       ],
       "answer": "B. 1:55",

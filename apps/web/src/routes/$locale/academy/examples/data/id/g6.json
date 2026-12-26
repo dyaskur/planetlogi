@@ -175,7 +175,7 @@
           "text": "(22/7) × 21 × 21 = 1386 cm²"
         }
       ],
-      "answer": "1386 cm²",
+      "answer": "1.386 cm²",
       "recap": "Sekarang coba soal serupa untuk Menghitung Luas Lingkaran di Latihan Terbimbing."
     },
     "g6-ch-l4": {
@@ -212,7 +212,8 @@
       "skillCode": "geo-quarter-circle-area",
       "title": "Luas Seperempat Lingkaran",
       "conceptTitle": "Menghitung Seperempat dari π × r²",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)",
       "conceptSummary": "Seperempat lingkaran adalah 1/4 bagian dari lingkaran penuh, sehingga luasnya (1/4) × π × r × r.",
       "hints": [
@@ -233,7 +234,7 @@
           "text": "Sederhanakan 42 ÷ 7 = 6. Lalu (22 × 6 × 42) ÷ 4 = 5.544 ÷ 4 = 1.386 cm²."
         }
       ],
-      "answer": "1386 cm²",
+      "answer": "1.386 cm²",
       "recap": "Selalu sederhanakan pecahan sebelum mengalikan jari-jari yang besar."
     },
     "g6-ch-l6": {
@@ -261,7 +262,7 @@
           "text": "Luas = 2 × (1386 − 882) = 1008 cm²; Keliling = 2 × 66 = 132 cm."
         }
       ],
-      "answer": "Luas: 1008 cm² • Keliling: 132 cm",
+      "answer": "Luas: 1.008 cm² • Keliling: 132 cm",
       "recap": "Sekarang coba soal serupa untuk Bangun Gabungan Lingkaran di Latihan Terbimbing."
     },
     "g6-dp-l1": {
@@ -369,7 +370,7 @@
       ],
       "steps": [
         {
-          "text": "3 units = 69 → 1 unit = 23 → 5 units = 115"
+          "text": "3 satuan = 69 → 1 satuan = 23 → 5 satuan = 115"
         }
       ],
       "answer": "115 koin",
@@ -411,10 +412,10 @@
       ],
       "steps": [
         {
-          "text": "If all 12 were 2-wheel: 12 × 2 = 24 wheels"
+          "text": "Jika semua 12 beroda 2: 12 × 2 = 24 roda"
         },
         {
-          "text": "Extra wheels: 34 − 24 = 10 → 10 ÷ 2 = 5 rovers"
+          "text": "Kelebihan roda: 34 − 24 = 10 → 10 ÷ 2 = 5 rover"
         }
       ],
       "answer": "5 rover",
@@ -456,7 +457,7 @@
       ],
       "steps": [
         {
-          "text": "Diff = 35 − 14 = 21 → 21 − 14 = 7 years"
+          "text": "Selisih = 35 − 14 = 21 → 21 − 14 = 7 tahun"
         }
       ],
       "answer": "7 tahun",
@@ -543,7 +544,7 @@
           "text": "(50 ÷ 200) × 100% = 25%"
         }
       ],
-      "answer": "25 %",
+      "answer": "25%",
       "recap": "Sekarang coba soal serupa untuk Menentukan Persentase Perubahan di Latihan Terbimbing."
     },
     "g6-fpr-l5": {
@@ -561,7 +562,7 @@
       ],
       "steps": [
         {
-          "text": "80% = 280 → 100% = 280 ÷ 0.8 = 350"
+          "text": "80% = 280 → 100% = 280 ÷ 0,8 = 350"
         }
       ],
       "answer": "350 koin",
@@ -582,7 +583,7 @@
       ],
       "steps": [
         {
-          "text": "2 units = 18 → 1 unit = 9 → 3 units = 27"
+          "text": "2 satuan = 18 → 1 satuan = 9 → 3 satuan = 27"
         }
       ],
       "answer": "27 token",
@@ -617,7 +618,7 @@
           "text": "(180° − 40°) ÷ 2 = 70°"
         }
       ],
-      "answer": "70 °",
+      "answer": "70°",
       "recap": "Sekarang coba soal serupa untuk Sudut pada Segitiga Sama Kaki di Latihan Terbimbing."
     },
     "g6-gvc-l2": {
@@ -650,7 +651,7 @@
           "text": "180° − 75° = 105°"
         }
       ],
-      "answer": "105 °",
+      "answer": "105°",
       "recap": "Sekarang coba soal serupa untuk Sudut pada Segi Empat di Latihan Terbimbing."
     },
     "g6-gvc-l3": {
@@ -659,7 +660,8 @@
       "skillCode": "geo-3d-nets",
       "title": "Jaring-Jaring Kubus \u0026 Bangun Ruang",
       "conceptTitle": "Membayangkan Sisi Berhadapan \u0026 Jaring-Jaring Valid",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Berapa banyak sisi persegi panjang yang membentuk dinding samping pada jaring-jaring prisma segitiga?",
       "conceptSummary": "Jaring-jaring prisma terdiri dari 2 bidang alas/tutup yang sama dan 1 persegi panjang untuk setiap sisi alasnya.",
       "hints": [

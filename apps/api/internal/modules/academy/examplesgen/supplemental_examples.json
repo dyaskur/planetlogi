@@ -1,8 +1,10 @@
 {
   "version": "1.0.0",
+  "reviewStatus": "pending",
   "examples": {
     "g2-ms-l4": {
-      "reviewNote": "Tiny mathengine pool (cube, cuboid). Supplemental reviewed example uses a cylinder with 2 flat circular faces.",
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (cube, cuboid). Supplemental authored example uses a cylinder with 2 flat circular faces.",
       "stem": {
         "en": "How many flat circular faces does a cylinder have?",
         "id": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?"
@@ -49,7 +51,8 @@
       }
     },
     "g3-ag-l3": {
-      "reviewNote": "Tiny mathengine pool (railway parallel, generic 90° perpendicular). Supplemental reviewed example uses a book corner forming a 90° perpendicular angle.",
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (railway parallel, generic 90° perpendicular). Supplemental authored example uses a book corner forming a 90° perpendicular angle.",
       "stem": {
         "en": "The top edge and side edge of a rectangular book meet at a square 90° corner. What kind of lines are those two edges?",
         "id": "Tepi atas dan tepi samping sebuah buku persegi panjang bertemu membentuk sudut kotak 90°. Disebut garis apakah kedua tepi tersebut?"
@@ -102,8 +105,57 @@
         "id": "Sejajar = tidak pernah bertemu. Tegak lurus = bertemu di sudut 90°."
       }
     },
+    "g3-fr-l4": {
+      "reviewStatus": "pending",
+      "note": "Live mathengine template uses fixed greatest answer 3/4 with 1/4, 1/3 and small distractor. Supplemental authored example compares a different set with answer 5/6.",
+      "stem": {
+        "en": "Compare the fractions 1/5, 2/3, 5/6, and 3/8. Which fraction is the greatest?",
+        "id": "Bandingkan pecahan 1/5, 2/3, 5/6, dan 3/8. Pecahan manakah yang nilainya paling besar?"
+      },
+      "conceptSummary": {
+        "en": "Compare each fraction against 1/2 first, then use a common denominator for any fractions greater than 1/2.",
+        "id": "Bandingkan setiap pecahan dengan 1/2 terlebih dahulu, lalu samakan penyebut untuk pecahan yang lebih besar dari 1/2."
+      },
+      "hints": {
+        "en": [
+          "1/5 and 3/8 are smaller than 1/2. Compare 2/3 and 5/6 by rewriting 2/3 with denominator 6."
+        ],
+        "id": [
+          "1/5 dan 3/8 lebih kecil dari 1/2. Bandingkan 2/3 dan 5/6 dengan mengubah penyebut 2/3 menjadi 6."
+        ]
+      },
+      "options": [
+        { "key": "A", "en": "1/5", "id": "1/5" },
+        { "key": "B", "en": "2/3", "id": "2/3" },
+        { "key": "C", "en": "5/6", "id": "5/6" },
+        { "key": "D", "en": "3/8", "id": "3/8" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "First compare with 1/2: 1/5 < 1/2 and 3/8 < 1/2, so only 2/3 and 5/6 are greater than 1/2.",
+            "id": "Bandingkan dengan 1/2: 1/5 < 1/2 dan 3/8 < 1/2, sehingga hanya 2/3 dan 5/6 yang lebih besar dari 1/2."
+          }
+        },
+        {
+          "text": {
+            "en": "Rewrite 2/3 with denominator 6: 2/3 = 4/6. Since 5/6 > 4/6, the greatest fraction is 5/6.",
+            "id": "Ubah 2/3 ke penyebut 6: 2/3 = 4/6. Karena 5/6 > 4/6, pecahan terbesar adalah 5/6."
+          }
+        }
+      ],
+      "answer": {
+        "en": "C. 5/6",
+        "id": "C. 5/6"
+      },
+      "recap": {
+        "en": "Use 1/2 as a benchmark, then convert the remaining fractions to a common denominator.",
+        "id": "Gunakan 1/2 sebagai patokan, lalu samakan penyebut pecahan yang tersisa."
+      }
+    },
     "g4-ga-l2": {
-      "reviewNote": "Tiny mathengine pool (square, rectangle, hexagon). Supplemental reviewed example uses an equilateral triangle with 3 lines of symmetry.",
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (square, rectangle, hexagon). Supplemental authored example uses an equilateral triangle with 3 lines of symmetry and exact equilateral diagram geometry.",
       "stem": {
         "en": "How many lines of symmetry does an equilateral triangle have?",
         "id": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?"
@@ -123,7 +175,7 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "triangle"
+          "shape": "equilateral_triangle"
         }
       },
       "options": [
@@ -156,7 +208,8 @@
       }
     },
     "g5-aa-l3": {
-      "reviewNote": "Tiny mathengine pool (trapezium, parallelogram). Supplemental reviewed example uses a rhombus.",
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (trapezium, parallelogram). Supplemental authored example uses a rhombus.",
       "stem": {
         "en": "Which quadrilateral has 4 equal sides, opposite sides parallel, and opposite angles equal (not necessarily 90°)?",
         "id": "Bangun segi empat manakah yang memiliki 4 sisi sama panjang, sisi berhadapan sejajar, dan sudut berhadapan sama besar (tidak harus 90°)?"
@@ -203,7 +256,8 @@
       }
     },
     "g6-ch-l5": {
-      "reviewNote": "Tiny mathengine pool (r=14 cm, r=28 cm). Supplemental reviewed example uses r=42 cm (exact integer area).",
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (r=14 cm, r=28 cm). Supplemental authored example uses r=42 cm (exact integer area).",
       "stem": {
         "en": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
         "id": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)"
@@ -242,8 +296,8 @@
         }
       ],
       "answer": {
-        "en": "1386 cm²",
-        "id": "1386 cm²"
+        "en": "1,386 cm²",
+        "id": "1.386 cm²"
       },
       "recap": {
         "en": "Always simplify fractions before multiplying large radii.",
@@ -251,7 +305,8 @@
       }
     },
     "g6-gvc-l3": {
-      "reviewNote": "Tiny mathengine pool (cube net, square pyramid net). Supplemental reviewed example uses a triangular prism net.",
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (cube net, square pyramid net). Supplemental authored example uses a triangular prism net.",
       "stem": {
         "en": "How many rectangular faces make up the side walls in the net of a triangular prism?",
         "id": "Berapa banyak sisi persegi panjang yang membentuk dinding samping pada jaring-jaring prisma segitiga?"

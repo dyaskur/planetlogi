@@ -1,62 +1,105 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
-func TestGenerateRealManifestIsDeterministicAndDistinct(t *testing.T) {
-	manifestRaw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "..", "content", "academy", "g1-g6-lessons.json"))
-	if err != nil {
-		t.Fatalf("read manifest: %v", err)
+const (
+	repoRootDir      = "../../../../../.."
+	repoManifestPath = "../../../../../../content/academy/g1-g6-lessons.json"
+	repoExamplesDir  = "../../../../../../apps/web/src/routes/$locale/academy/examples/data"
+)
+
+func loadRepoManifest(t *testing.T) []byte {
+	t.Helper()
+	// Only skip when truly running in a standalone apps/api checkout outside CI.
+	if os.Getenv("CI") != "true" {
+		if _, err := os.Stat(filepath.Join(repoRootDir, "content")); errors.Is(err, os.ErrNotExist) {
+			t.Skip("content directory not present in standalone apps/api checkout")
+		}
 	}
-	reviewedRaw, err := os.ReadFile("reviewed_examples.json")
+	raw, err := os.ReadFile(repoManifestPath)
 	if err != nil {
-		t.Fatalf("read reviewed_examples.json: %v", err)
+		t.Fatalf("read manifest %s: %v", repoManifestPath, err)
+	}
+	return raw
+}
+
+func TestGenerateRealManifestIsDeterministicAndFresh(t *testing.T) {
+	manifestRaw := loadRepoManifest(t)
+	supplementalRaw, err := os.ReadFile("supplemental_examples.json")
+	if err != nil {
+		t.Fatalf("read supplemental_examples.json: %v", err)
 	}
 
-	first, err := generate(manifestRaw, reviewedRaw)
+	first, err := generate(manifestRaw, supplementalRaw)
 	if err != nil {
 		t.Fatalf("first generate failed: %v", err)
 	}
-	second, err := generate(manifestRaw, reviewedRaw)
+	second, err := generate(manifestRaw, supplementalRaw)
 	if err != nil {
 		t.Fatalf("second generate failed: %v", err)
 	}
 
 	raw1, _ := json.Marshal(first)
 	raw2, _ := json.Marshal(second)
-	if string(raw1) != string(raw2) {
+	if !bytes.Equal(raw1, raw2) {
 		t.Fatal("generator output is not deterministic across repeated runs")
 	}
 
 	if first.Manifest.Total < 172 {
 		t.Fatalf("expected at least 172 lessons, got %d", first.Manifest.Total)
 	}
-	if first.Manifest.BySrc["reviewed"] != 6 {
-		t.Fatalf("expected 6 reviewed tiny-pool fallbacks, got %d", first.Manifest.BySrc["reviewed"])
+	if first.Manifest.BySrc["supplemental"] != 7 {
+		t.Fatalf("expected 7 supplemental examples (6 tiny pools + g3-fr-l4), got %d", first.Manifest.BySrc["supplemental"])
 	}
 
-	// Ensure every single entry is distinct from all 4 live drills in both locales.
-	for _, entry := range first.Manifest.Lessons {
-		for _, h := range entry.LiveKeyHashes {
-			if entry.ExampleKeyEN == h {
-				t.Fatalf("lesson %s EN example collided with a live drill hash %s", entry.LessonCode, h)
+	// Ensure committed generated files match freshly generated output byte-for-byte.
+	if os.Getenv("CI") != "true" {
+		if _, err := os.Stat(filepath.Join(repoRootDir, "apps", "web")); errors.Is(err, os.ErrNotExist) {
+			t.Skip("apps/web directory not present in standalone apps/api checkout")
+		}
+	}
+	for _, loc := range []string{"en", "id"} {
+		for g := 1; g <= 6; g++ {
+			wantBytes, err := marshalJSON(first.Bundles[loc][g])
+			if err != nil {
+				t.Fatal(err)
 			}
-			if entry.ExampleKeyID == h {
-				t.Fatalf("lesson %s ID example collided with a live drill hash %s", entry.LessonCode, h)
+			target := filepath.Join(repoExamplesDir, loc, fmt.Sprintf("g%d.json", g))
+			gotBytes, err := os.ReadFile(target)
+			if err != nil {
+				t.Fatalf("read committed bundle %s: %v", target, err)
+			}
+			if !bytes.Equal(wantBytes, gotBytes) {
+				t.Fatalf("%s is stale; run `make academy-examples-generate`", target)
 			}
 		}
-		if entry.StepCountEN < 1 || entry.StepCountID < 1 {
-			t.Fatalf("lesson %s missing explanation steps: en=%d id=%d", entry.LessonCode, entry.StepCountEN, entry.StepCountID)
-		}
+	}
+	wantManifest, err := marshalJSON(first.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestTarget := filepath.Join(repoExamplesDir, "manifest.json")
+	gotManifest, err := os.ReadFile(manifestTarget)
+	if err != nil {
+		t.Fatalf("read committed manifest %s: %v", manifestTarget, err)
+	}
+	if !bytes.Equal(wantManifest, gotManifest) {
+		t.Fatalf("%s is stale; run `make academy-examples-generate`", manifestTarget)
 	}
 }
 
-func TestGenerateRejectsMissingReviewedForTinyPool(t *testing.T) {
+func TestGenerateRejectsMissingSupplementalForTinyPool(t *testing.T) {
 	mini := `{
 		"version": "1.0.0",
 		"topics": [{
@@ -74,50 +117,127 @@ func TestGenerateRejectsMissingReviewedForTinyPool(t *testing.T) {
 			}]
 		}]
 	}`
-	emptyReviewed := `{"version":"1.0.0","examples":{}}`
-	_, err := generate([]byte(mini), []byte(emptyReviewed))
-	if err == nil || !strings.Contains(err.Error(), "no reviewed example provided") {
+	emptySupplemental := `{"version":"1.0.0","examples":{}}`
+	_, err := generate([]byte(mini), []byte(emptySupplemental))
+	if err == nil || !strings.Contains(err.Error(), "no supplemental example provided") {
 		t.Fatalf("expected tiny pool error, got: %v", err)
 	}
 }
 
-func TestGenerateRejectsReviewedCollidingWithLiveDrill(t *testing.T) {
+func TestGenerateRejectsDiagrammedNumericCollision(t *testing.T) {
+	// Capture an actual live drill from g6-ch-l5 (diagrammed single_numeric with Parts populated).
+	liveSeed := seedForLessonQuestion("g6-ch-l5", 1)
+	liveEN, ok := mathengine.GenerateByCode("g6_quarter_circle_area", liveSeed, "en")
+	if !ok {
+		t.Fatal("failed to generate live g6-ch-l5 drill")
+	}
+	liveID, ok := mathengine.GenerateByCode("g6_quarter_circle_area", liveSeed, "id")
+	if !ok {
+		t.Fatal("failed to generate live g6-ch-l5 ID drill")
+	}
+	diagJSON, _ := json.Marshal(liveEN.Question.Diagram)
+
 	mini := `{
 		"version": "1.0.0",
 		"topics": [{
-			"code": "g2-shapes",
-			"grade": 2,
-			"ageBand": "7-9",
+			"code": "g6-circles",
+			"grade": 6,
+			"ageBand": "11-12",
 			"lessons": [{
-				"code": "g2-ms-l4",
-				"ageBand": "7-9",
-				"templateCode": "g2_3d_shapes_faces",
-				"skillCode": "geo-3d-shapes-faces",
-				"translations": {"en": "3D Shapes", "id": "Bangun Ruang"},
+				"code": "g6-ch-l5",
+				"ageBand": "11-12",
+				"templateCode": "g6_quarter_circle_area",
+				"skillCode": "geo-quarter-circle-area",
+				"translations": {"en": "Quarter Circle", "id": "Seperempat Lingkaran"},
 				"storyVideo": {"en": "Story", "id": "Cerita"},
 				"conceptVideo": {"en": "Concept", "id": "Konsep"}
 			}]
 		}]
 	}`
-	colliding := `{
+	colliding := fmt.Sprintf(`{
 		"version": "1.0.0",
 		"examples": {
-			"g2-ms-l4": {
-				"reviewNote": "test collision",
-				"stem": {
-					"en": "How many flat square faces does a cube have?",
-					"id": "Berapa banyak sisi datar berbentuk persegi pada kubus?"
-				},
-				"conceptSummary": {"en": "Count faces.", "id": "Hitung sisi."},
+			"g6-ch-l5": {
+				"note": "regression test diagrammed numeric collision",
+				"stem": {"en": %q, "id": %q},
+				"conceptSummary": {"en": "Quarter circle area.", "id": "Luas seperempat lingkaran."},
 				"hints": {"en": ["Hint"], "id": ["Petunjuk"]},
-				"steps": [{"text": {"en": "6 faces.", "id": "6 sisi."}}],
-				"answer": {"en": "C. 6", "id": "C. 6"},
-				"recap": {"en": "Cube has 6.", "id": "Kubus punya 6."}
+				"diagram": %s,
+				"steps": [{"text": {"en": "Step.", "id": "Langkah."}}],
+				"answer": {"en": "154 cm²", "id": "154 cm²"},
+				"recap": {"en": "Recap.", "id": "Ringkasan."}
+			}
+		}
+	}`, liveEN.Question.Stem, liveID.Question.Stem, string(diagJSON))
+
+	_, err := generate([]byte(mini), []byte(colliding))
+	if err == nil || !strings.Contains(err.Error(), "collides with a live drill problem") {
+		t.Fatalf("expected diagrammed numeric collision error, got: %v", err)
+	}
+}
+
+func TestGenerateRejectsMCQStemAndAnswerLeak(t *testing.T) {
+	mini := `{
+		"version": "1.0.0",
+		"topics": [{
+			"code": "g3-fractions",
+			"grade": 3,
+			"ageBand": "8-10",
+			"lessons": [{
+				"code": "g3-fr-l4",
+				"ageBand": "8-10",
+				"templateCode": "g3_compare_unlike_frac_mcq",
+				"skillCode": "frac-compare-unlike",
+				"translations": {"en": "Compare Fractions", "id": "Bandingkan Pecahan"},
+				"storyVideo": {"en": "Story", "id": "Cerita"},
+				"conceptVideo": {"en": "Concept", "id": "Konsep"}
+			}]
+		}]
+	}`
+	leaking := `{
+		"version": "1.0.0",
+		"examples": {
+			"g3-fr-l4": {
+				"note": "regression test MCQ answer leak with altered distractor",
+				"stem": {
+					"en": "Which of the following fractions is the greatest?",
+					"id": "Pecahan manakah yang nilainya paling besar?"
+				},
+				"conceptSummary": {"en": "Compare with 1/2.", "id": "Bandingkan dengan 1/2."},
+				"hints": {"en": ["Hint"], "id": ["Petunjuk"]},
+				"options": [
+					{"key": "A", "en": "1/7", "id": "1/7"},
+					{"key": "B", "en": "1/4", "id": "1/4"},
+					{"key": "C", "en": "1/3", "id": "1/3"},
+					{"key": "D", "en": "3/4", "id": "3/4"}
+				],
+				"steps": [{"text": {"en": "Compare against 1/2.", "id": "Bandingkan dengan 1/2."}}],
+				"answer": {"en": "D. 3/4", "id": "D. 3/4"},
+				"recap": {"en": "Recap.", "id": "Ringkasan."}
 			}
 		}
 	}`
-	_, err := generate([]byte(mini), []byte(colliding))
-	if err == nil || !strings.Contains(err.Error(), "collides with a live drill") {
-		t.Fatalf("expected collision error, got: %v", err)
+	_, err := generate([]byte(mini), []byte(leaking))
+	if err == nil || !strings.Contains(err.Error(), "leaks a live drill stem and answer") {
+		t.Fatalf("expected MCQ stem+answer leak error, got: %v", err)
+	}
+}
+
+func TestLocalizationHelpers(t *testing.T) {
+	if got := formatLocalizedNumber("4.9", "id"); got != "4,9" {
+		t.Fatalf("expected 4,9 got %q", got)
+	}
+	if got := formatLocalizedNumber("1386", "id"); got != "1.386" {
+		t.Fatalf("expected 1.386 got %q", got)
+	}
+	if got := formatLocalizedNumber("1386", "en"); got != "1,386" {
+		t.Fatalf("expected 1,386 got %q", got)
+	}
+	if got := joinValueWithAffix("", "124", "°"); got != "124°" {
+		t.Fatalf("expected 124° got %q", got)
+	}
+	// Must preserve 3-digit thousands separators in ID prose while converting short decimals.
+	if got := toDecimalLocale("5.544 ÷ 4 = 1.386 cm² dan 2.3 + 2.6 = 4.9 km", "id"); got != "5.544 ÷ 4 = 1.386 cm² dan 2,3 + 2,6 = 4,9 km" {
+		t.Fatalf("unexpected mixed locale formatting: %q", got)
 	}
 }

@@ -43,7 +43,7 @@
       ],
       "steps": [
         {
-          "text": "6:30"
+          "text": "Jarum pendek di antara angka 6 dan berikutnya, jarum panjang di angka 6 (30 menit), sehingga jam menunjukkan 6:30."
         }
       ],
       "answer": "A. 6:30",
@@ -215,7 +215,7 @@
       ],
       "steps": [
         {
-          "text": "3 → tiga"
+          "text": "Angka 3 dibaca dalam kata sebagai \"tiga\"."
         }
       ],
       "answer": "A. tiga",
@@ -287,7 +287,7 @@
       ],
       "steps": [
         {
-          "text": "Persegi Panjang"
+          "text": "Hitung pada gambar: bangun memiliki 4 sisi lurus dan 4 sudut, jadi ini adalah persegi panjang."
         }
       ],
       "answer": "C. Persegi Panjang",
@@ -606,7 +606,7 @@
       ],
       "steps": [
         {
-          "text": "9 \u003c 12 \u003c 15 \u003c 18 → 18"
+          "text": "Urutkan dari terkecil ke terbesar: 9 \u003c 12 \u003c 15 \u003c 18 → terbesar 18. Nilai paling kanan adalah yang terbesar."
         }
       ],
       "answer": "D. 18",

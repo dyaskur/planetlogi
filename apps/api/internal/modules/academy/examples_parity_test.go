@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,6 +33,7 @@ type generatedExampleDTO struct {
 	Title          string                   `json:"title"`
 	ConceptTitle   string                   `json:"conceptTitle"`
 	Source         string                   `json:"source"`
+	ReviewStatus   string                   `json:"reviewStatus,omitempty"`
 	Seed           int64                    `json:"seed,omitempty"`
 	Stem           string                   `json:"stem"`
 	ConceptSummary string                   `json:"conceptSummary"`
@@ -57,30 +59,102 @@ func parityNormalizeStem(s string) string {
 	return strings.TrimSpace(paritySpaceRe.ReplaceAllString(cleaned, " "))
 }
 
-func parityFingerprint(stem string, diagram *mathengine.DiagramSpec, options []string, parts []mathengine.InputPart) string {
-	sortedOpts := append([]string(nil), options...)
+func parityNormalizeLabel(s string) string {
+	return strings.TrimSpace(paritySpaceRe.ReplaceAllString(strings.ToLower(s), " "))
+}
+
+// parityFingerprint hashes ONLY the visible problem (normalizedStem, diagram, sortedOptions).
+// Question.Parts is intentionally omitted to match examplesgen symmetrically.
+func parityFingerprint(stem string, diagram *mathengine.DiagramSpec, options []string) string {
+	sortedOpts := make([]string, len(options))
+	for i, o := range options {
+		sortedOpts[i] = parityNormalizeLabel(o)
+	}
 	sort.Strings(sortedOpts)
 	b, _ := json.Marshal(struct {
 		Stem    string                  `json:"stem"`
 		Diagram *mathengine.DiagramSpec `json:"diagram,omitempty"`
 		Options []string                `json:"options,omitempty"`
-		Parts   []mathengine.InputPart  `json:"parts,omitempty"`
 	}{
 		Stem:    parityNormalizeStem(stem),
 		Diagram: diagram,
 		Options: sortedOpts,
-		Parts:   parts,
 	})
 	sum := sha256.Sum256(b)
 	return fmt.Sprintf("%x", sum[:8])
 }
 
+func parityMCQCorrectLabel(answer string, opts []generatedExampleOption) string {
+	if len(opts) == 0 {
+		return ""
+	}
+	parts := strings.SplitN(strings.TrimSpace(answer), ".", 2)
+	if len(parts) == 2 {
+		key := strings.TrimSpace(parts[0])
+		for _, o := range opts {
+			if o.Key == key {
+				return parityNormalizeLabel(o.Label)
+			}
+		}
+		return parityNormalizeLabel(parts[1])
+	}
+	return parityNormalizeLabel(answer)
+}
+
+func checkWorkedExampleAgainstLiveDrills(lsCode, loc string, ex generatedExampleDTO, detail LessonDetail) error {
+	exOpts := make([]string, len(ex.Options))
+	for i, o := range ex.Options {
+		exOpts[i] = o.Label
+	}
+	exFP := parityFingerprint(ex.Stem, ex.Diagram, exOpts)
+	exNormStem := parityNormalizeStem(ex.Stem)
+	exMCQAns := parityMCQCorrectLabel(ex.Answer, ex.Options)
+
+	for _, q := range detail.DoAndLearn {
+		if ex.Source == "mathengine" && ex.Seed == q.Question.Seed {
+			return fmt.Errorf("lesson %s (%s): worked example reused live drill seed %d", lsCode, loc, ex.Seed)
+		}
+		qOpts := make([]string, len(q.Question.Options))
+		for i, o := range q.Question.Options {
+			qOpts[i] = o.Label
+		}
+		qFP := parityFingerprint(q.Question.Stem, q.Question.Diagram, qOpts)
+		if exFP == qFP {
+			return fmt.Errorf("lesson %s (%s): worked example matches live drill Q%d visible problem", lsCode, loc, q.Index)
+		}
+		if ex.Diagram == nil && len(ex.Options) == 0 && exNormStem == parityNormalizeStem(q.Question.Stem) {
+			return fmt.Errorf("lesson %s (%s): text-only worked example stem matches live drill Q%d", lsCode, loc, q.Index)
+		}
+		if q.Question.InputType == mathengine.InputMCQ && len(ex.Options) > 0 && exNormStem == parityNormalizeStem(q.Question.Stem) {
+			prob, _ := mathengine.GenerateByCode(q.Question.TemplateCode, q.Question.Seed, loc)
+			key := strings.TrimSpace(prob.Solution.CorrectAnswers["choice"])
+			if key == "" {
+				key = strings.TrimSpace(prob.Solution.CorrectAnswers["answer"])
+			}
+			for _, o := range q.Question.Options {
+				if o.Key == key && parityNormalizeLabel(o.Label) == exMCQAns {
+					return fmt.Errorf("lesson %s (%s): worked example MCQ leaks live drill Q%d stem and answer", lsCode, loc, q.Index)
+				}
+			}
+		}
+		if q.WorkedSolution != nil {
+			return fmt.Errorf("lesson %s (%s): unsolved live drill Q%d leaked workedSolution", lsCode, loc, q.Index)
+		}
+	}
+	return nil
+}
+
 func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
-	dataDir := filepath.Join("..", "..", "..", "..", "..", "apps", "web", "src", "routes", "$locale", "academy", "examples", "data")
+	webDir := filepath.Join("..", "..", "..", "..", "..", "apps", "web")
+	if os.Getenv("CI") != "true" {
+		if _, err := os.Stat(webDir); errors.Is(err, os.ErrNotExist) {
+			t.Skip("apps/web directory not present in standalone apps/api checkout")
+		}
+	}
+	dataDir := filepath.Join(webDir, "src", "routes", "$locale", "academy", "examples", "data")
 	svc := NewService(nil)
 	ctx := context.Background()
 
-	// Load all generated EN & ID bundles.
 	byLocale := map[string]map[string]generatedExampleDTO{
 		"en": {},
 		"id": {},
@@ -102,6 +176,9 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 			for code, ex := range bundle.Examples {
 				if ex.Grade != g {
 					t.Fatalf("lesson %s placed in grade %d bundle, expected grade %d", code, g, ex.Grade)
+				}
+				if ex.Source == "reviewed" {
+					t.Fatalf("lesson %s uses forbidden source='reviewed'", code)
 				}
 				byLocale[loc][code] = ex
 			}
@@ -127,35 +204,12 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 				if strings.TrimSpace(ex.ConceptSummary) == "" {
 					t.Fatalf("missing conceptSummary in %s worked example for lesson %s", loc, ls.Code)
 				}
-				exOpts := make([]string, len(ex.Options))
-				for i, o := range ex.Options {
-					exOpts[i] = strings.TrimSpace(o.Label)
-				}
-				exFP := parityFingerprint(ex.Stem, ex.Diagram, exOpts, nil)
-				exNormStem := parityNormalizeStem(ex.Stem)
-
 				detail, err := svc.GetLesson(ctx, "example-parity", ls.Code, loc)
 				if err != nil {
 					t.Fatalf("GetLesson(%s, %s): %v", ls.Code, loc, err)
 				}
-				for _, q := range detail.DoAndLearn {
-					if ex.Source == "mathengine" && ex.Seed == q.Question.Seed {
-						t.Fatalf("lesson %s (%s): worked example reused live drill seed %d", ls.Code, loc, ex.Seed)
-					}
-					qOpts := make([]string, len(q.Question.Options))
-					for i, o := range q.Question.Options {
-						qOpts[i] = strings.TrimSpace(o.Label)
-					}
-					qFP := parityFingerprint(q.Question.Stem, q.Question.Diagram, qOpts, q.Question.Parts)
-					if exFP == qFP {
-						t.Fatalf("lesson %s (%s): worked example matches live drill Q%d visible problem", ls.Code, loc, q.Index)
-					}
-					if ex.Diagram == nil && len(ex.Options) == 0 && exNormStem == parityNormalizeStem(q.Question.Stem) {
-						t.Fatalf("lesson %s (%s): text-only worked example stem matches live drill Q%d", ls.Code, loc, q.Index)
-					}
-					if q.WorkedSolution != nil {
-						t.Fatalf("lesson %s (%s): unsolved live drill Q%d leaked workedSolution", ls.Code, loc, q.Index)
-					}
+				if err := checkWorkedExampleAgainstLiveDrills(ls.Code, loc, ex, detail); err != nil {
+					t.Fatal(err)
 				}
 			}
 		}
@@ -165,5 +219,51 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 	}
 	if len(byLocale["en"]) != checked || len(byLocale["id"]) != checked {
 		t.Fatalf("example bundle count mismatch: catalog=%d en=%d id=%d", checked, len(byLocale["en"]), len(byLocale["id"]))
+	}
+}
+
+func TestParityCheckRejectsDiagrammedNumericAndMCQLeaks(t *testing.T) {
+	svc := NewService(nil)
+	ctx := context.Background()
+
+	// 1. Diagrammed numeric collision (g6-ch-l5 with Parts non-nil on live drill).
+	g6, err := svc.GetLesson(ctx, "parity-regress", "g6-ch-l5", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	liveQ := g6.DoAndLearn[0].Question
+	collidingNum := generatedExampleDTO{
+		LessonCode: "g6-ch-l5",
+		Source:     "supplemental",
+		Stem:       liveQ.Stem,
+		Diagram:    liveQ.Diagram,
+		Answer:     "154 cm²",
+		Steps:      []generatedExampleStep{{Text: "Step"}},
+	}
+	if err := checkWorkedExampleAgainstLiveDrills("g6-ch-l5", "en", collidingNum, g6); err == nil {
+		t.Fatal("expected parity check to reject diagrammed numeric collision even with Parts omitted")
+	}
+
+	// 2. MCQ stem + correct option label leak (g3-fr-l4 with altered distractor A).
+	g3, err := svc.GetLesson(ctx, "parity-regress", "g3-fr-l4", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	leakingMCQ := generatedExampleDTO{
+		LessonCode: "g3-fr-l4",
+		Source:     "mathengine",
+		Seed:       999999,
+		Stem:       g3.DoAndLearn[0].Question.Stem,
+		Options: []generatedExampleOption{
+			{Key: "A", Label: "1/7"},
+			{Key: "B", Label: "1/4"},
+			{Key: "C", Label: "1/3"},
+			{Key: "D", Label: "3/4"},
+		},
+		Answer: "D. 3/4",
+		Steps:  []generatedExampleStep{{Text: "Only 3/4 is greater than 1/2."}},
+	}
+	if err := checkWorkedExampleAgainstLiveDrills("g3-fr-l4", "en", leakingMCQ, g3); err == nil {
+		t.Fatal("expected parity check to reject MCQ stem + answer leak")
 	}
 }

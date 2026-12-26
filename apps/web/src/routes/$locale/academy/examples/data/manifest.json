@@ -10,8 +10,8 @@
     "6": 33
   },
   "bySource": {
-    "mathengine": 166,
-    "reviewed": 6
+    "mathengine": 165,
+    "supplemental": 7
   },
   "lessons": [
     {
@@ -27,19 +27,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7286a7764f5944dc",
-      "exampleKeyId": "1af9194ca1519c6a",
-      "liveKeyHashes": [
-        "53d5bf3c9b7c158d",
-        "994ab24814b742c2",
-        "a1e80a6b22b25839",
-        "aa4ffb9db0845823",
-        "6989a133f018bdb2",
-        "7218e63852fb56b0",
-        "01f6952ef110402e",
-        "94623826c4ecfc95"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-mm-l2",
@@ -54,19 +42,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "6bc58a4f84fbd483",
-      "exampleKeyId": "fbd06def07b559cf",
-      "liveKeyHashes": [
-        "b0634b1573be86b4",
-        "51c54ff619f6536c",
-        "493443f908050239",
-        "6b3d54d257718253",
-        "2920fc0667d9036e",
-        "a8d36f67acb50792",
-        "92b1541bca6c2332",
-        "49811d8124138a6e"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-mm-l3",
@@ -81,19 +57,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "6ed10559943d206c",
-      "exampleKeyId": "b6a2bcfdcde19516",
-      "liveKeyHashes": [
-        "7bf5e88c0147e41b",
-        "21c566990bb2de94",
-        "d13072d6f4cca041",
-        "03d26f4aed974168",
-        "fc4ae0d9d9f2827e",
-        "d1b2efdf2cabd558",
-        "5afd64d5370603ea",
-        "2738efb9e2817f86"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-n10-l1",
@@ -108,19 +72,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "65d502f1593a2929",
-      "exampleKeyId": "5e91e9e3a0e58da4",
-      "liveKeyHashes": [
-        "67bae849f77edfc9",
-        "55b29baca5adef8c",
-        "d991048448c30ea7",
-        "d7d82a8289af1d52",
-        "84999a5212655cc2",
-        "dfe39890e86f20b5",
-        "b94da5192dd5559a",
-        "54f3ada781f41706"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-n10-l2",
@@ -135,19 +87,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e638127e44449186",
-      "exampleKeyId": "59c748d454a6c95b",
-      "liveKeyHashes": [
-        "d1a8f07caa051982",
-        "9e74e86c05fab2a3",
-        "a3a073a3871bb47e",
-        "6e1faab1c99f3e59",
-        "9d7557cebbe94f33",
-        "b631794a8e425792",
-        "81aabbc2eee5a7e4",
-        "586d113b0c559dd2"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-n10-l3",
@@ -162,19 +102,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "745ac58fdb7e3481",
-      "exampleKeyId": "eb8ad36996d5b14b",
-      "liveKeyHashes": [
-        "39e633271790db66",
-        "795c99e6fc4c0bf6",
-        "ba393d693f3b6811",
-        "ef0591c9380570ce",
-        "6bced8bc2e930aee",
-        "62bb8317f71043db",
-        "ba393d693f3b6811",
-        "ef0591c9380570ce"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-n10-l4",
@@ -189,19 +117,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "62debf0c512fb7bb",
-      "exampleKeyId": "8cf798ae02084168",
-      "liveKeyHashes": [
-        "e676be2ff2584dd3",
-        "07ff2097ecd2f921",
-        "6fb2c4a0392dcc4f",
-        "90b362e3982a1e98",
-        "12052705afc0cc83",
-        "9862b3a5096e3508",
-        "1ef496218f45cbaa",
-        "99ea8fb76979c59f"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-n10-l5",
@@ -216,19 +132,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7c5a075cae08ff5f",
-      "exampleKeyId": "b9f213771cec9d21",
-      "liveKeyHashes": [
-        "058c2ccde8396cb3",
-        "c9e75e335411c270",
-        "4f8bbf95e8e56802",
-        "3b8270fbd26fa55c",
-        "d1525329602fc4a6",
-        "4eef11575f8a862a",
-        "058c2ccde8396cb3",
-        "c9e75e335411c270"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sh-l1",
@@ -243,19 +147,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f173f38dbeb8a69d",
-      "exampleKeyId": "1ec51782c382c024",
-      "liveKeyHashes": [
-        "30b04a83ad8b136e",
-        "2e853777a94be675",
-        "30b04a83ad8b136e",
-        "2e853777a94be675",
-        "b5ce418fc8073612",
-        "7ec051fea52dc612",
-        "30b04a83ad8b136e",
-        "2e853777a94be675"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sh-l2",
@@ -270,19 +162,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "207fbe756d944fe4",
-      "exampleKeyId": "2ea64d458baed6d3",
-      "liveKeyHashes": [
-        "cbcb77fde3cda175",
-        "d1341414f7639b66",
-        "db2420eb802b0574",
-        "520f088d7e19728c",
-        "ebd0e1cbc109481e",
-        "7c7541da1c7dbb56",
-        "cbcb77fde3cda175",
-        "d1341414f7639b66"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sh-l3",
@@ -297,19 +177,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "84767f1b16103c3b",
-      "exampleKeyId": "020fca8d74b742e5",
-      "liveKeyHashes": [
-        "b73d62dbe0d13334",
-        "65893847ec5436b4",
-        "5ee8c068a9b25c61",
-        "4c7cb1deb848f591",
-        "23a344990c0f55a7",
-        "3bfec629eecf2149",
-        "6daf295c76ef5cef",
-        "8bafd55523a6a634"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sh-l4",
@@ -324,19 +192,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "dd55a4686ffe9ac8",
-      "exampleKeyId": "4bc74dba48cd8731",
-      "liveKeyHashes": [
-        "443ed077b997ea68",
-        "dc2d5e84820609a4",
-        "ecb97a4b85ab4311",
-        "b2ee751e9324eb58",
-        "164050d93461cb02",
-        "1e86affcda3ca7ce",
-        "b5ce78bb13e5b889",
-        "dc5370e6bf17396b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sp-l1",
@@ -351,19 +207,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "439d7a184442f234",
-      "exampleKeyId": "215552639268475e",
-      "liveKeyHashes": [
-        "68bc9b109bdd2d41",
-        "f3fc2bfe1f8cca45",
-        "01aee5fa90730bbd",
-        "d9edbe0f01c04a5d",
-        "cde8ff03354721eb",
-        "d35a10a8a28d2d30",
-        "49bb0569d7c6635e",
-        "f768a744bb7ce7ec"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sp-l2",
@@ -378,19 +222,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "bb4e18c92d79721a",
-      "exampleKeyId": "4c46e61cde911249",
-      "liveKeyHashes": [
-        "e5e8f24417833af6",
-        "b4d2ac7183ef59fd",
-        "b2036f6dd90c6679",
-        "3f218ec4f478e547",
-        "cea9fbb90124724b",
-        "2b460c302d235b01",
-        "745337d5a617712b",
-        "87ffb29a8d0dabeb"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-sp-l3",
@@ -405,19 +237,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "5985915dc511c30b",
-      "exampleKeyId": "da8f1fafe08715c0",
-      "liveKeyHashes": [
-        "e50f0c4ce38b2510",
-        "c2a72853232ec198",
-        "101508793164b18d",
-        "b181419c4190ea6d",
-        "a057e43a2c7f7f32",
-        "8913b58cc84d3a66",
-        "74c38c57af04f8b5",
-        "731c237d6f9c3f64"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-tg-l1",
@@ -432,19 +252,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "48ea68643a0849b2",
-      "exampleKeyId": "b836c29d5ccc2f11",
-      "liveKeyHashes": [
-        "424d8b989747039c",
-        "b8cd33551c0c0219",
-        "e357fa6860da1140",
-        "6f0a34247b155958",
-        "2c0b823d5364835b",
-        "edfb70518835a111",
-        "2d8487d26919b3fe",
-        "381792134fdccd84"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-tg-l2",
@@ -459,19 +267,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "59430a814b200de0",
-      "exampleKeyId": "11a36aa5e6ba3869",
-      "liveKeyHashes": [
-        "a56670961d84a54a",
-        "d4fc041b3320ab91",
-        "fd84b1ae40b3840e",
-        "90a2d1a09931fbfe",
-        "956214e6038eb110",
-        "a0e614b0c31e4e5d",
-        "f37386f8c288f451",
-        "b3f060fdcbd2a2a5"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-tg-l3",
@@ -486,19 +282,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "46fc470a5a92928d",
-      "exampleKeyId": "1585c344befe4b61",
-      "liveKeyHashes": [
-        "81a02e20ba254267",
-        "9330b4b1d931ebfc",
-        "fbe8fb537f5bee4e",
-        "d55da67181853be3",
-        "f90c48cccab39b60",
-        "6c53aae5c741cb43",
-        "c8f4aaef78359ec8",
-        "de4cfdc3c8b7dda5"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l1",
@@ -513,19 +297,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7623d35c9d77d8b3",
-      "exampleKeyId": "1c1cf3705cc70aa3",
-      "liveKeyHashes": [
-        "b92a80ffb326ba96",
-        "b838b18bc908f36e",
-        "af5985b33d520e18",
-        "106422dd4c0c5a36",
-        "2e828985a39bdb22",
-        "c2ad830d31866fd6",
-        "624f84cd0dd65d96",
-        "a047ae4c6f2c549a"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l2",
@@ -540,19 +312,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "bb1327f3427b5331",
-      "exampleKeyId": "c1aedd0c6381dedd",
-      "liveKeyHashes": [
-        "e2f23a3338989257",
-        "fe3de001425769e7",
-        "d6b84d789103a99f",
-        "891322cefc6155db",
-        "954403ec638b91ae",
-        "f64897c9590d6bff",
-        "a1ea1707069e2761",
-        "6faf9e8c4e5f48b9"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l3",
@@ -567,19 +327,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e6ec1d61acd384eb",
-      "exampleKeyId": "5ba13c4a75c34822",
-      "liveKeyHashes": [
-        "f109117e2dda2578",
-        "3addceb691b48a45",
-        "b1e8e96c528d27d5",
-        "b991e3b47e5bef85",
-        "aafa8bf00b4729da",
-        "24610003fec0f74d",
-        "20709ee9ab5bc36f",
-        "749caed64891f19b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l4",
@@ -594,19 +342,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "76158d3ae2fa00c6",
-      "exampleKeyId": "daa101f309996597",
-      "liveKeyHashes": [
-        "fd4b60b53873708c",
-        "bc9dd33d12d56b32",
-        "8d0530dd2b5b2b69",
-        "1f8000517f165cba",
-        "814ae92cf61542a5",
-        "d0912aa57760ee8c",
-        "fd4b60b53873708c",
-        "bc9dd33d12d56b32"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l5",
@@ -621,19 +357,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "90ba643648cf0e64",
-      "exampleKeyId": "9dd04204787efcce",
-      "liveKeyHashes": [
-        "0e443ba035df521f",
-        "cf39acce83eb8ac4",
-        "b00305094001d67a",
-        "8993790e9a180ec3",
-        "0bbab58cb1a9fd90",
-        "3140cea546225737",
-        "ceeef64edd7ebe1e",
-        "95be716ecd40cf27"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l6",
@@ -648,19 +372,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0146952aa195e035",
-      "exampleKeyId": "6584d61aadd1d2e6",
-      "liveKeyHashes": [
-        "d70b335f7f410ae9",
-        "6db2ce1ef7538c2d",
-        "0517b360de8851c8",
-        "53ec1e7ba1a7ae74",
-        "f7f8c6b4efb7d81b",
-        "7399799d488c7905",
-        "3f264ad5bf3c2538",
-        "2d0067478c451961"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g1-wn-l7",
@@ -675,19 +387,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "6924061346a231b4",
-      "exampleKeyId": "df147e4f813e5f8b",
-      "liveKeyHashes": [
-        "15206c80f60a389b",
-        "e54aa976f363755f",
-        "13fda9c77faedf10",
-        "a46aa14532cddc05",
-        "817e747493f406c7",
-        "b10e95b7e71890a4",
-        "2de35257772d5482",
-        "c772f7dd5ce2377c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l1",
@@ -702,19 +402,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "308cab87d96ef90f",
-      "exampleKeyId": "35beace02441dc5a",
-      "liveKeyHashes": [
-        "8a367b0c4e38af09",
-        "ee514290f9c89b73",
-        "0c104713f05cf6bd",
-        "70f3a0032052b4ee",
-        "b6a352ba1d3d8413",
-        "70ac4d4a22cf5343",
-        "dd13146136c81719",
-        "8212a236c694159c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l2",
@@ -729,19 +417,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "2cbc15add75271da",
-      "exampleKeyId": "43bf72e0a3d0d9e3",
-      "liveKeyHashes": [
-        "70eddfa61cfced5f",
-        "54d7c030b3a0f721",
-        "19779512c3502100",
-        "cf484c90877fa43e",
-        "7d709f570ec726b2",
-        "3cac5bb3b895fa1d",
-        "645d95c301e41373",
-        "20023d9e4075f00b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l3",
@@ -756,19 +432,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "2a0b40bd96ed59f6",
-      "exampleKeyId": "af813dd7890388b5",
-      "liveKeyHashes": [
-        "03e5d9382e50e0c9",
-        "a55a5e069f460e0f",
-        "c4e88af9615f2ec9",
-        "b3026fb30ea70ae4",
-        "9bf3345a632d473e",
-        "a5c77749e996020a",
-        "8fca612c2a165fb5",
-        "26775a0bbf93d90d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l4",
@@ -783,19 +447,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "983fa7d017da3515",
-      "exampleKeyId": "1fd02371cdd09e39",
-      "liveKeyHashes": [
-        "ed2973931a9797ad",
-        "4ae8a87bf3497074",
-        "1f9689704d08850c",
-        "168d5d3a537f1399",
-        "f96337c3f0c7323a",
-        "7509ceb945544a44",
-        "df4ac866566ac396",
-        "95a0a902d5a6de74"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l5",
@@ -810,19 +462,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "d0b4a07cd4c582f7",
-      "exampleKeyId": "9bc3a1f02c7a1846",
-      "liveKeyHashes": [
-        "982827ef306e99bf",
-        "91ae0e17775cef17",
-        "6738bd4ebaec1531",
-        "32a3df367dc357c0",
-        "3cebe3ab078cae6f",
-        "3b3648e1238e400e",
-        "d5763f9b870db117",
-        "757547993fb7c06d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l6",
@@ -837,19 +477,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "2778568f76106741",
-      "exampleKeyId": "0f9cb394c194f65f",
-      "liveKeyHashes": [
-        "3a9986f57b4e2264",
-        "580fd0c1bccc6a75",
-        "d98f0e778a884d26",
-        "b3fd1490f72a378c",
-        "e995fa25a9d95dbb",
-        "360d56ca957ed107",
-        "a32ac75835f90682",
-        "a7ada57033f87902"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-a1k-l7",
@@ -864,19 +492,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9d9d098f6a2a3c16",
-      "exampleKeyId": "2402fbcafc5c97e8",
-      "liveKeyHashes": [
-        "ac5c313ef2b4e7f5",
-        "c0d49d9ef30d060f",
-        "fc49ae998eb8ec3f",
-        "76c331c0374a08ca",
-        "a6b2c189646f8530",
-        "a89bc1d0bf8ca191",
-        "ca2fcd3440adcabe",
-        "6d9304f7c83031dc"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l1",
@@ -891,19 +507,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "4c2d4f301d468652",
-      "exampleKeyId": "348a06f429b99e70",
-      "liveKeyHashes": [
-        "fa25c4254731221f",
-        "d4813752cce3b5b0",
-        "bfa0fa4ce0c1589b",
-        "e68764b0768c738b",
-        "7f458aea30c9b503",
-        "0a4a256464871c0c",
-        "ccea8f814fdacabc",
-        "a16038b438ed3699"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l2",
@@ -918,19 +522,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "23e08d7f5309da0d",
-      "exampleKeyId": "377b0662656378d4",
-      "liveKeyHashes": [
-        "c3ddfb37ec543775",
-        "358ced845debe6f9",
-        "d4e0c1c0a94fc2f3",
-        "c0ebbfd6255c377f",
-        "f4e776e7e48dbc26",
-        "45183030382c066f",
-        "e08661953b0d9421",
-        "d42afec5320b4bc1"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l3",
@@ -945,19 +537,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0b2055b415fa7a49",
-      "exampleKeyId": "649b5b613750b3d1",
-      "liveKeyHashes": [
-        "74c0fe2aa59bbb89",
-        "1dd47354a2111ca9",
-        "822b07a99884dfbc",
-        "ef077545d18751f5",
-        "b44e8dff932b54cf",
-        "60015ce2ff3c0835",
-        "0ae75494a7e3ff1c",
-        "804c1db1fb84b491"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l4",
@@ -972,19 +552,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "db8191b16c1b578b",
-      "exampleKeyId": "7dd333b7ff0911c8",
-      "liveKeyHashes": [
-        "63b2723d1d81d45e",
-        "8bf2924d0629213f",
-        "8bd360f197085033",
-        "b9bfce4b8fb72e30",
-        "e22ae14ffcd2f971",
-        "b43044fda766e25a",
-        "22797aeeaf1b3f5e",
-        "b7c8b93b6a71b4ce"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l5",
@@ -999,19 +567,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0ab69d3067c1488c",
-      "exampleKeyId": "6d13dda52212e9bc",
-      "liveKeyHashes": [
-        "9e994246a834f180",
-        "2a8c44c9bb2c44ab",
-        "c9ae2ab080dbcb55",
-        "2464ef26bbfe9714",
-        "fb51341f121245d0",
-        "3afc713b74e1f53c",
-        "9e994246a834f180",
-        "2a8c44c9bb2c44ab"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l6",
@@ -1026,19 +582,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "be72af9ff4ff179a",
-      "exampleKeyId": "f08a3aeb871ecf51",
-      "liveKeyHashes": [
-        "6030cff06f77ce50",
-        "6bede434f85e8052",
-        "6a76a20fffc87d40",
-        "86cf9a349a1d2197",
-        "690147329cf31e72",
-        "3886f4076c97eadc",
-        "8172fca8fd4421b2",
-        "98eef7a84031b7ec"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l7",
@@ -1053,19 +597,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "cb0b93ecb96da206",
-      "exampleKeyId": "5bcf140c487eb19b",
-      "liveKeyHashes": [
-        "28e834aa641a4e27",
-        "82239313c1a32689",
-        "da42d9a2a475e7f2",
-        "b76849dd941cb67a",
-        "2a0db142bd2fd0e2",
-        "f7e41c433cd44366",
-        "11e5a178857cd843",
-        "a7f88c585b031393"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-bm-l8",
@@ -1080,19 +612,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8a3efdedef7137ff",
-      "exampleKeyId": "b672d31f45071173",
-      "liveKeyHashes": [
-        "573f91921e292f28",
-        "3aa5636e87771af2",
-        "3a7530361c4a7449",
-        "14b3edd98f8cd7be",
-        "d4c9a1efd8a58ac4",
-        "e095c6d8e217da3d",
-        "8c654cb4adf3a91c",
-        "46adcdb3cfcb4a2f"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-fr-l1",
@@ -1107,19 +627,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "24b5ee4288081daa",
-      "exampleKeyId": "5d3a37f90af51ad2",
-      "liveKeyHashes": [
-        "d569a2f5e15648f7",
-        "cc9f9491652132a0",
-        "54278f90ea4bc7aa",
-        "9539848110291f2c",
-        "58a2d097de73a317",
-        "651b63e87825a5d7",
-        "58a2d097de73a317",
-        "651b63e87825a5d7"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-fr-l2",
@@ -1134,19 +642,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b9109a3ccd98a1d6",
-      "exampleKeyId": "fe1589b57b08c22d",
-      "liveKeyHashes": [
-        "30e7f355232b8d50",
-        "a66193593696e9e4",
-        "7ce0d5067207573c",
-        "12dc4bf99734b168",
-        "397bf473dad4cb95",
-        "6b9d5b74087d3f18",
-        "4493b13bf193baa8",
-        "ce122b9e22d80a72"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-fr-l3",
@@ -1161,19 +657,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "d4898d93541ce531",
-      "exampleKeyId": "09565e96bc7a74e7",
-      "liveKeyHashes": [
-        "4aa86a55e1a9fbfd",
-        "3e6a905920fc3af9",
-        "1805bab0911b70d6",
-        "0eb1e9a39aeb6118",
-        "4aa86a55e1a9fbfd",
-        "3e6a905920fc3af9",
-        "1805bab0911b70d6",
-        "0eb1e9a39aeb6118"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-fr-l4",
@@ -1188,19 +672,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "21ad8612e9e35ebc",
-      "exampleKeyId": "8639cbd20d21580e",
-      "liveKeyHashes": [
-        "6e13759a6106b7af",
-        "7c9c2ade6721ba81",
-        "d38a6d6d091a7a5c",
-        "3cbf52e75b28b7e6",
-        "d38a6d6d091a7a5c",
-        "3cbf52e75b28b7e6",
-        "a949ccc826cabaaa",
-        "23b6886ce376c670"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-fr-l5",
@@ -1215,19 +687,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "54252c85ee952f9c",
-      "exampleKeyId": "ff84907bf75fc1be",
-      "liveKeyHashes": [
-        "7df51344786b418d",
-        "6a7603341edf7e99",
-        "8e359f53536010d1",
-        "9ee201f76de37642",
-        "505b8b74d44f0c2c",
-        "6d78b898a53f74e7",
-        "409922500026ee9e",
-        "c576f01d55396a43"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-mg-l1",
@@ -1242,19 +702,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "efb1d1d8ab6bc619",
-      "exampleKeyId": "f52fefa108d45902",
-      "liveKeyHashes": [
-        "b02f84b2a24e4351",
-        "f8a3b0fdefe51fff",
-        "132431a8afd0f701",
-        "f67f6516c722bba0",
-        "daa96119162a6674",
-        "795c04bf3e02ce63",
-        "132431a8afd0f701",
-        "f67f6516c722bba0"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-mg-l2",
@@ -1269,19 +717,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e8359307e0c2baa1",
-      "exampleKeyId": "c08b79ed5e8f6659",
-      "liveKeyHashes": [
-        "0a252723e8a79ff1",
-        "0699cecc12cfe4c2",
-        "a4874d108b061f5a",
-        "217a17bbff54c121",
-        "8b64ffc8bad9978a",
-        "501813b71b866bbe",
-        "3d48f5c42b2dfa90",
-        "9e3205b58ce260c5"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-mg-l3",
@@ -1296,19 +732,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "4d74b9a0a8c377ae",
-      "exampleKeyId": "b7347420120e04a6",
-      "liveKeyHashes": [
-        "1e17f42a1c5bffd5",
-        "c7efb24b0fc87ec9",
-        "80471f7c1b35d86d",
-        "6e4f17fb5fea54b9",
-        "bff5316f55b07581",
-        "628435c2180d1913",
-        "60bb8c006fc7c5dd",
-        "29adb20d8eee54a9"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-mg-l4",
@@ -1323,19 +747,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "2b5c0b1913294724",
-      "exampleKeyId": "4d8a5c6d516b453c",
-      "liveKeyHashes": [
-        "ba15b20ff3969036",
-        "63761d034a88fbe5",
-        "6d59ea336044daa5",
-        "338acfbd07cb078d",
-        "7fa7f8100ceb7ded",
-        "969054cc03d12858",
-        "7fa7f8100ceb7ded",
-        "969054cc03d12858"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-ms-l1",
@@ -1350,19 +762,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f39389de57fbbdeb",
-      "exampleKeyId": "8a15c642a4dd2b53",
-      "liveKeyHashes": [
-        "1832e6021c31e62c",
-        "5c39cd83c11f78e8",
-        "25e8c1024fecb27b",
-        "52fd983bd19333c4",
-        "79c2ba728cad413e",
-        "484b720f82a161ac",
-        "5e7f78bfadaf7eb7",
-        "a20b6174952b6e31"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-ms-l2",
@@ -1377,19 +777,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "1c500f80b0ac377f",
-      "exampleKeyId": "11770e693c6b1323",
-      "liveKeyHashes": [
-        "49c70d5e8b74fe7c",
-        "50a917bb1471eaa0",
-        "6c823cf11ceb9944",
-        "9e75d473c1404e68",
-        "e60aaccae7f340a5",
-        "1fe82d75e3f6dc7b",
-        "0bfff15f834a4bb7",
-        "0dd65280481ed41c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-ms-l3",
@@ -1404,19 +792,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "56a1e043bf25bc1c",
-      "exampleKeyId": "987a42e83fe2dd3c",
-      "liveKeyHashes": [
-        "95215a451f6f1618",
-        "ace50023ca2c073c",
-        "8e8b22e870ccc4c1",
-        "1397c5b5b9d64942",
-        "54b702744b044213",
-        "39b5207492535b4d",
-        "7f116b5b5a9e5235",
-        "b613c8ad46fade43"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-ms-l4",
@@ -1424,25 +800,14 @@
       "grade": 2,
       "skillCode": "geo-3d-shapes-faces",
       "templateCode": "g2_3d_shapes_faces",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": false,
       "hasDiagramId": false,
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f34e3e02846f848a",
-      "exampleKeyId": "30de173939183e90",
-      "liveKeyHashes": [
-        "1e1f6ee84a6a8753",
-        "3f13c27bc9b85fe2",
-        "000995585351be45",
-        "9e7656679d15c601",
-        "1e1f6ee84a6a8753",
-        "3f13c27bc9b85fe2",
-        "1e1f6ee84a6a8753",
-        "3f13c27bc9b85fe2"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-tm-l1",
@@ -1457,19 +822,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f63bf9dfd27545e0",
-      "exampleKeyId": "ab43d8587d396578",
-      "liveKeyHashes": [
-        "9006f9417d3a2442",
-        "d1dd1347120d0712",
-        "9c408529d737be14",
-        "885a91cadf31e4d2",
-        "f6066fc71bc20d11",
-        "f02452dca4482b3a",
-        "a140ed7311a55fa2",
-        "542b8387a951ef36"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g2-tm-l2",
@@ -1484,19 +837,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9e09f5f64405cf7e",
-      "exampleKeyId": "2deda6c834fcbc18",
-      "liveKeyHashes": [
-        "76140382f9c82ef3",
-        "2a0ba321fb3fbe90",
-        "624923ee8e6a02fb",
-        "cad35fa5d5d855ea",
-        "9e203c03bd9169b4",
-        "a7adf458401b105a",
-        "3360c86c5cfd907e",
-        "21918c88c94d34e8"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ag-l1",
@@ -1511,19 +852,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "211d5d6f408dba80",
-      "exampleKeyId": "bc6a01cc93a1a3e7",
-      "liveKeyHashes": [
-        "d27826a97c709d4f",
-        "3c733d0f98fe97a0",
-        "970789ab72d78cf5",
-        "72c1e2ef8ae6ac6c",
-        "24f2024a3ff546ff",
-        "e1a67d69e4d0068a",
-        "2ceee2d943f16789",
-        "ffe8012a2f975a2b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ag-l2",
@@ -1538,19 +867,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "4eb3819dcdebdb58",
-      "exampleKeyId": "1c08c9a4dc3f831e",
-      "liveKeyHashes": [
-        "ec621b2cbf8d290a",
-        "2602b50a0017fc1a",
-        "e7d85ce994c0cc96",
-        "92debfb3e48b6c44",
-        "a5124ae60a3dd4e8",
-        "502a15d98a51cb26",
-        "921b250ba7fae913",
-        "da38c1e836bc2b37"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ag-l3",
@@ -1558,25 +875,14 @@
       "grade": 3,
       "skillCode": "geo-parallel-perp",
       "templateCode": "g3_parallel_perp_mcq",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": true,
       "hasDiagramId": true,
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "1651c524d8d36703",
-      "exampleKeyId": "804381c7f8ec88d3",
-      "liveKeyHashes": [
-        "fc8ed30d813ef996",
-        "98ac29e2bb18b75f",
-        "3dd3d01c1702b2a0",
-        "90bbd1b9d4228fe1",
-        "fc8ed30d813ef996",
-        "98ac29e2bb18b75f",
-        "3dd3d01c1702b2a0",
-        "90bbd1b9d4228fe1"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ap-l1",
@@ -1591,19 +897,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8b5eb6c435576b94",
-      "exampleKeyId": "5f218303b7af5063",
-      "liveKeyHashes": [
-        "4feb03b1acc93ab0",
-        "d0c98da278c983a2",
-        "b9d88dabb6f7e151",
-        "7006de9ebed1dd77",
-        "ecd9e917c1f788d2",
-        "5c7e55b86c700cbf",
-        "f114b95122da7b5a",
-        "90c6aa8933832a47"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ap-l2",
@@ -1618,19 +912,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "00aabbd2719ccb5f",
-      "exampleKeyId": "23a10134917651c7",
-      "liveKeyHashes": [
-        "1003b7405f677103",
-        "e5cae5a143eec940",
-        "6234c889014e20f9",
-        "301ae52745034a92",
-        "c8f68fc29810e542",
-        "fdae9ececbe1e45c",
-        "c8f68fc29810e542",
-        "fdae9ececbe1e45c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ap-l3",
@@ -1645,19 +927,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "3f0695a37bcdfa08",
-      "exampleKeyId": "df075aa98ad6a6a2",
-      "liveKeyHashes": [
-        "f4731252130efb1d",
-        "3635d48befd7c947",
-        "05543378d553c588",
-        "2daaa143cf5cde7c",
-        "e8813ca11c22a372",
-        "adabbb08a8eb0567",
-        "05543378d553c588",
-        "2daaa143cf5cde7c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-ap-l4",
@@ -1672,19 +942,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "fde2e18ebb32a9d6",
-      "exampleKeyId": "abac6407bcc276b0",
-      "liveKeyHashes": [
-        "1077360acbd29240",
-        "4f5bc63d139d85fc",
-        "1077360acbd29240",
-        "4f5bc63d139d85fc",
-        "962e54a55ec04442",
-        "cee9407b24e30ec0",
-        "4bf82f427e9c3bc4",
-        "67f37a0fb0b8b899"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-fr-l1",
@@ -1699,19 +957,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0ad09f0a1b7cb3fc",
-      "exampleKeyId": "5e6a718fe640658c",
-      "liveKeyHashes": [
-        "b2d988d167873c8c",
-        "749672aa6a665be1",
-        "d1985b5453f9a49d",
-        "67a92e4f20516c7d",
-        "0982f152fad15d4d",
-        "d3a5e6e0fd0fe797",
-        "eb2e37e8275d119f",
-        "089fe0da7e104df6"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-fr-l2",
@@ -1726,19 +972,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b4582aa3c97e877c",
-      "exampleKeyId": "a988015108196b40",
-      "liveKeyHashes": [
-        "708d771ead65dda5",
-        "1cd7bff062b0b9ca",
-        "5d0bc94f7b306b30",
-        "354336c79b1cc5e7",
-        "7482f09913f5bf27",
-        "06e8d7ec99753f54",
-        "cfd7a697c3999d4a",
-        "be809a0f0a020ce4"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-fr-l3",
@@ -1753,19 +987,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b10e1848ec77f68c",
-      "exampleKeyId": "99d65d9e47611cf7",
-      "liveKeyHashes": [
-        "68cb8f87bee3c4e8",
-        "da72588420f32dcc",
-        "ed903ff1361d1977",
-        "9d741104701099ae",
-        "d3efb42a386bba33",
-        "39440baf2db4a909",
-        "293f32b3da2aa788",
-        "85458503d8b68d2a"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-fr-l4",
@@ -1773,26 +995,14 @@
       "grade": 3,
       "skillCode": "frac-compare-unlike",
       "templateCode": "g3_compare_unlike_frac_mcq",
-      "source": "mathengine",
-      "seed": 793227,
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": false,
       "hasDiagramId": false,
-      "stepCountEn": 1,
-      "stepCountId": 1,
+      "stepCountEn": 2,
+      "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "53c222a5976b01e8",
-      "exampleKeyId": "3c1c1ab50f110b84",
-      "liveKeyHashes": [
-        "3dd5316578495d22",
-        "14e9e6667791babe",
-        "d50657c75fbe67d7",
-        "cb08e65c43f98883",
-        "d50657c75fbe67d7",
-        "cb08e65c43f98883",
-        "3dd5316578495d22",
-        "14e9e6667791babe"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-md-l1",
@@ -1807,19 +1017,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8a29fec2ba9ac792",
-      "exampleKeyId": "1da1a05e08f120ad",
-      "liveKeyHashes": [
-        "c576b7c6cbc45b88",
-        "3d27f1d0642302f5",
-        "0e9a6687bc2af084",
-        "517198d6b9277bb9",
-        "d81550af9ff1711b",
-        "425dd3c29ef2c836",
-        "2a1b52cdff8cf719",
-        "abbdf7b8d3fe7f9c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-md-l2",
@@ -1834,19 +1032,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "fc651e67b865ed0c",
-      "exampleKeyId": "2f413f9aa9c546a0",
-      "liveKeyHashes": [
-        "851da856675bb7af",
-        "bdb1209805c5566d",
-        "56eb69c55faec071",
-        "4446353a0a354201",
-        "d8343429178d948d",
-        "9561ea3ca72c9bf3",
-        "66508121b4e41589",
-        "85f49672a4abc166"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-md-l3",
@@ -1861,19 +1047,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7df5ce284a0560ad",
-      "exampleKeyId": "560559d74b73a7bf",
-      "liveKeyHashes": [
-        "2137fb2a1eb19dfa",
-        "0338ee01e49f2815",
-        "ba38e15ccd4ff698",
-        "814d3007ab03a56c",
-        "2a6889614c449898",
-        "4e0567b0b338b81a",
-        "7d5d513ba44bb1cd",
-        "b8f2cc460f695669"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-md-l4",
@@ -1888,19 +1062,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0482a21836dee7c8",
-      "exampleKeyId": "e38c122271f132a6",
-      "liveKeyHashes": [
-        "0955e7ce9d66583b",
-        "e7a9a3f120530e5a",
-        "321d7efc3970ec44",
-        "853409f386cf88af",
-        "35ca9d5a6e676ab3",
-        "e19656f64a9958d2",
-        "2b4b0ef213ae7234",
-        "0bc384c2c7d55b81"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-md-l5",
@@ -1915,19 +1077,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e6ec5ec08ab90680",
-      "exampleKeyId": "2e72f172eeaa3758",
-      "liveKeyHashes": [
-        "866c57576029eaf1",
-        "01849083090eda5e",
-        "93d721adf44facf6",
-        "53cca12c7ef93d06",
-        "8ca0e3bd1d16b477",
-        "82bb2895b3db7be3",
-        "986f9c273a46548b",
-        "1a51b8174e46e219"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-md-l6",
@@ -1942,19 +1092,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "ddf3acb26f38de94",
-      "exampleKeyId": "4f3142c42a7a1820",
-      "liveKeyHashes": [
-        "89eeb048942d1b4f",
-        "45291571ed7a91bb",
-        "4ba77c4ff4f043a8",
-        "24d589c002bf33bb",
-        "51f360be693b7e32",
-        "f29b628b05508cc3",
-        "4ba77c4ff4f043a8",
-        "24d589c002bf33bb"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-mt-l1",
@@ -1969,19 +1107,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "4904ef6a1287f906",
-      "exampleKeyId": "0bd0509bab1a6c38",
-      "liveKeyHashes": [
-        "14f4a76314bc6790",
-        "56c47472a435d771",
-        "11b36a0c036bce30",
-        "ac0491f233be7640",
-        "ab08ebcabe57859e",
-        "bc65fd2ee0ebf521",
-        "8dd4c51628c5bd75",
-        "ab41d88a8958529d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-mt-l2",
@@ -1996,19 +1122,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9d2cdb113634cf0e",
-      "exampleKeyId": "0d91b2bdffafa88f",
-      "liveKeyHashes": [
-        "09b87533ccdc7ef0",
-        "50fa2cd527815b71",
-        "bc07bb1cfb093dd2",
-        "9e074a2bbba4e845",
-        "76d344188f8efcb0",
-        "fefe4f9a4b72778a",
-        "90fe705d277683f6",
-        "9343c215c62f3b4d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-mt-l3",
@@ -2023,19 +1137,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8903de0b7eb0dd90",
-      "exampleKeyId": "b05de6eae906d346",
-      "liveKeyHashes": [
-        "4bd0ab36220557a7",
-        "6d26ced7fca554f6",
-        "90fd24276ff9e653",
-        "fce9e1539c8f6b59",
-        "21b436b86c0736d0",
-        "cd14385c600ac522",
-        "4c5d65275efe9177",
-        "fc8c8bff15b7e0f5"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-mt-l4",
@@ -2050,19 +1152,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9b18b627ab16fcf2",
-      "exampleKeyId": "8ba48f96f14b0614",
-      "liveKeyHashes": [
-        "f0c6641cd22817c3",
-        "ca62459a8921890c",
-        "b329a7fd42baa8ee",
-        "3779cf2e590012db",
-        "9209139b9dcc2eb2",
-        "5b4527c4d341450f",
-        "7679c37dcfd8171d",
-        "0591ecfd2811a304"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-mt-l5",
@@ -2077,19 +1167,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "3b6886da1a994ee2",
-      "exampleKeyId": "0b36486383c1b601",
-      "liveKeyHashes": [
-        "55867d5340483f12",
-        "c1effeb277016388",
-        "81f8c8661e232570",
-        "2b7baadd6549d25c",
-        "9faf06e732b67b66",
-        "c81b5b53757a1e78",
-        "9e05f98a75b1f060",
-        "1f16d64469d019cb"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-n10k-l1",
@@ -2104,19 +1182,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "d1cb12bf3d10590d",
-      "exampleKeyId": "812cbf0480cf71f2",
-      "liveKeyHashes": [
-        "fc1f2ef927900830",
-        "075999f7e55c7ae0",
-        "142027f35a63c9a6",
-        "2d5419f02b723e83",
-        "16a92158721c42b8",
-        "3dd2c6a74eee24e2",
-        "4440283fe7cdac14",
-        "4ffb434cbda59fe6"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-n10k-l2",
@@ -2131,19 +1197,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b66e07ebccd3f609",
-      "exampleKeyId": "3de5f67e46c4be68",
-      "liveKeyHashes": [
-        "eebffd5b70ed27d1",
-        "2183c1b24e57c450",
-        "eebffd5b70ed27d1",
-        "2183c1b24e57c450",
-        "ea5d66fc41550c24",
-        "17c398a1e05df5a1",
-        "eebffd5b70ed27d1",
-        "2183c1b24e57c450"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-n10k-l3",
@@ -2158,19 +1212,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "73538d6d1a42543b",
-      "exampleKeyId": "ab15bff75823a8bc",
-      "liveKeyHashes": [
-        "f62a0d25da66e1ff",
-        "98962c4aedcdd5c4",
-        "edbe33b8aa820d80",
-        "ad4124e5a82a3ca1",
-        "a39fc2a96d80b99b",
-        "9599a662f629b907",
-        "1d2172868e3fad0c",
-        "356f54ec215883df"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-n10k-l4",
@@ -2185,19 +1227,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "44596e5068bc5349",
-      "exampleKeyId": "7ce27ed49f62f3f0",
-      "liveKeyHashes": [
-        "9face881eb2a795e",
-        "07f668d23ca2f532",
-        "ce0549c1223123fd",
-        "10235cb95575841e",
-        "e0cf263943b08f76",
-        "d02d3f58eaea2368",
-        "cc308ab162b00678",
-        "45668793f7e31564"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-n10k-l5",
@@ -2212,19 +1242,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "1807fb375f3cb33f",
-      "exampleKeyId": "0e45597f5ed25d4e",
-      "liveKeyHashes": [
-        "1b6efc5f5da05f7c",
-        "f26b0600184f320d",
-        "b495095475ff8c1c",
-        "bab738c7b98dd2c3",
-        "e997a60704bc2e17",
-        "579f6b13ff7af137",
-        "17a38f814dc5c220",
-        "0064d31d5e9026b1"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g3-n10k-l6",
@@ -2239,19 +1257,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0eb5afd20b228fd6",
-      "exampleKeyId": "506c859d2ca2b03a",
-      "liveKeyHashes": [
-        "4d874e0b9e093d9c",
-        "ef5559c2cd913641",
-        "7eb9e29f9c3b3acc",
-        "590e03581440ce3c",
-        "2d366ace70db06c8",
-        "3d4e728fefb56eda",
-        "d25657067948dc39",
-        "c94f67624677b2ce"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dec-l1",
@@ -2266,19 +1272,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e1f8660e0bdd4825",
-      "exampleKeyId": "79325366c98c1a58",
-      "liveKeyHashes": [
-        "661ddaebd793fef5",
-        "e090890b9eb4d0aa",
-        "109d09ae93c4e7a8",
-        "b4cfe601a6e14841",
-        "87cf800508d24e90",
-        "a922459a4b69abf2",
-        "5bbe73670116174d",
-        "463dff8237532a66"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dec-l2",
@@ -2293,19 +1287,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "fde7039373fc99dd",
-      "exampleKeyId": "7bd9a2ec6b0be128",
-      "liveKeyHashes": [
-        "d060bcbad4188754",
-        "18b8a9dd69f06cb5",
-        "567be86080011759",
-        "95e6e491571536d5",
-        "256b36b687c864bc",
-        "b2db570eef2daeb1",
-        "d3076384a2a8baec",
-        "82a9e243fae1930b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dec-l3",
@@ -2320,19 +1302,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "cdb129f03be01b8a",
-      "exampleKeyId": "cf6fcc768b05d642",
-      "liveKeyHashes": [
-        "c4d10ba73378eb67",
-        "272f915d711c578e",
-        "40fa3767043e712a",
-        "0d46bef6eac2c59d",
-        "c79e357d2f05afcf",
-        "af417dad309c0cfb",
-        "e720d3d20bc5f8ff",
-        "aa59ed85ccb0ed10"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dec-l4",
@@ -2347,19 +1317,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "56d80f960293d6c2",
-      "exampleKeyId": "cccb966b8616e77f",
-      "liveKeyHashes": [
-        "a3bc7bb9981f2689",
-        "eb1fd11fce99cfde",
-        "905a28860cb16add",
-        "01409a88b751ec6f",
-        "33060986027ce88a",
-        "628a99a0d241861d",
-        "cc883b709cc29df5",
-        "e4fb366466a7e5a4"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dec-l5",
@@ -2374,19 +1332,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "57c6964844c68997",
-      "exampleKeyId": "8bf0938fcb1970b1",
-      "liveKeyHashes": [
-        "5884411b543cb525",
-        "39e0f752709f8fe9",
-        "de792b29c1d7f121",
-        "5229cabadf94f3a0",
-        "6e74de1b674cd06c",
-        "bb8adc41917e4908",
-        "3ca6874e9abebf68",
-        "3ff1bb8e05ff5606"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dec-l6",
@@ -2401,19 +1347,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e0c9a3c5bb92d0fc",
-      "exampleKeyId": "0bdac9b473a2ba05",
-      "liveKeyHashes": [
-        "d321c1ad7df714b6",
-        "db1dfd8414afb854",
-        "9556298f19b94893",
-        "43b37c041d5ee2f7",
-        "931d36cd87fdf555",
-        "322f7703198c32d1",
-        "01c0eb4208bd3b34",
-        "42a12b19a53188f9"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dh-l1",
@@ -2428,19 +1362,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "a5c91c0bf48cebf8",
-      "exampleKeyId": "122a1e5ab1bfe386",
-      "liveKeyHashes": [
-        "19ea9bd4b2110e4d",
-        "3463551f14be5ae3",
-        "3f6a39f0d92a0941",
-        "40cd36c935c3b125",
-        "788259e15112dc03",
-        "6319e56f380d69df",
-        "f76f94e44691ed61",
-        "939f4724ec3737fc"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dh-l2",
@@ -2455,19 +1377,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "aec30f805c5e813f",
-      "exampleKeyId": "a0db0fa9d7d825de",
-      "liveKeyHashes": [
-        "026ec1ab648a7841",
-        "307b7a0c4c0c9d72",
-        "e2b642ed5e6fbd49",
-        "15355feced8f3820",
-        "90bb687e33fe5ae6",
-        "fa0772dfbc35d44d",
-        "51deae2b4d398d6d",
-        "e0fbe5401f424f4d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dh-l3",
@@ -2482,19 +1392,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "df1f9f0531ff3b50",
-      "exampleKeyId": "06982b7e0331d14f",
-      "liveKeyHashes": [
-        "66fb81139e4cbfca",
-        "b020d8d8b387b09c",
-        "66fb81139e4cbfca",
-        "b020d8d8b387b09c",
-        "45c43352092f70e6",
-        "476a255c339c9309",
-        "66fb81139e4cbfca",
-        "b020d8d8b387b09c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-dh-l4",
@@ -2509,19 +1407,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "63288f243902086f",
-      "exampleKeyId": "888c3d18960eab10",
-      "liveKeyHashes": [
-        "31db145e29db3d32",
-        "e4786e03e3eb5b56",
-        "8f6c017755f162ca",
-        "59b2a7457cc46491",
-        "cd8b5bc6f36c1c4d",
-        "dc02610a07341f0d",
-        "279e837c25513149",
-        "a5f14721f39c21f3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fm-l1",
@@ -2536,19 +1422,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9da8f9fcf70d16fb",
-      "exampleKeyId": "0f92dc47d66b66dc",
-      "liveKeyHashes": [
-        "e6bda30cd424fd71",
-        "06c262174da42fa1",
-        "06041ae52692b121",
-        "84b6be5bd3dafea1",
-        "980e2fef039bc791",
-        "1f3011f6109538be",
-        "45b861a28fdf4a34",
-        "ffcab96149834d7e"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fm-l2",
@@ -2563,19 +1437,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "a38255f35af464c2",
-      "exampleKeyId": "9b9a529d32273d70",
-      "liveKeyHashes": [
-        "8ab7b4721978575b",
-        "e8f52f991d6f5503",
-        "370f74c299c9bcdb",
-        "b8642014206eaa2c",
-        "370f74c299c9bcdb",
-        "b8642014206eaa2c",
-        "8ab7b4721978575b",
-        "e8f52f991d6f5503"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fm-l3",
@@ -2590,19 +1452,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "06b045b39e30af12",
-      "exampleKeyId": "f88b3bf3f10768d7",
-      "liveKeyHashes": [
-        "c5a8c1a47c3958cb",
-        "2ed75f921d9094fd",
-        "7d5cd69225de5435",
-        "76bc654b9264851e",
-        "0a0a814c556bb01f",
-        "744c16ede89aa271",
-        "63657caa85399751",
-        "98853abf3cc6461c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fm-l4",
@@ -2617,19 +1467,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8081602d584f2bbf",
-      "exampleKeyId": "de2be0203cf6e105",
-      "liveKeyHashes": [
-        "4724b936c3243a09",
-        "061238c8ba04f61b",
-        "4724b936c3243a09",
-        "061238c8ba04f61b",
-        "5f0941adfd8da4a3",
-        "d287e9636bde6248",
-        "4724b936c3243a09",
-        "061238c8ba04f61b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fm-l5",
@@ -2644,19 +1482,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "748119e0ff07c369",
-      "exampleKeyId": "876c319a0f0583c1",
-      "liveKeyHashes": [
-        "9ce1d85502e7474c",
-        "57aac35b0cd98767",
-        "c45dbe2d37060c13",
-        "f845393beb66e35e",
-        "a38d2e5c113fedbb",
-        "fa64661095a98939",
-        "6f321d44b206ecf2",
-        "67d972ef28b82a56"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fr-l1",
@@ -2671,19 +1497,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f31d0d8ae50ed085",
-      "exampleKeyId": "ea6bbd17f2649082",
-      "liveKeyHashes": [
-        "4d7e83a02ab493a5",
-        "575f8bad57d5d5e0",
-        "16abacc7809a1da9",
-        "6313cc6b5b98f862",
-        "2bb2804207177357",
-        "59e6c1d613e6f22f",
-        "5ce1e8d055250054",
-        "2590330380ad1896"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fr-l2",
@@ -2698,19 +1512,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b201adc6d5a238f6",
-      "exampleKeyId": "f918a1da74cea5c5",
-      "liveKeyHashes": [
-        "b7874d8e94e666a1",
-        "ab68803405c4ac66",
-        "ec34ed43d2e8957f",
-        "0bf3c41aa4081dc0",
-        "ecd0420a6ab8ba79",
-        "51d18ff1ec202f91",
-        "fe03bed14b02401e",
-        "e2c4c861b262dc78"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fr-l3",
@@ -2725,19 +1527,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "901f29b343ce4eee",
-      "exampleKeyId": "50c38c599fe547a4",
-      "liveKeyHashes": [
-        "1b45c715d4c04f4b",
-        "4118a14446802d10",
-        "85de022c68a6ca01",
-        "7693f4ea5e0d883c",
-        "94369f2e9266d1da",
-        "bff6dad8d1b1bd1e",
-        "1b45c715d4c04f4b",
-        "4118a14446802d10"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-fr-l4",
@@ -2752,19 +1542,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0b19ed1d0d52d5da",
-      "exampleKeyId": "6312680ba77a760d",
-      "liveKeyHashes": [
-        "72c5072592721f9d",
-        "38b5af6c863c3527",
-        "9fb6d0a28ad05fe7",
-        "3108a4dabb895a25",
-        "3d7d9836f8145aaf",
-        "62ec88be72686249",
-        "72c5072592721f9d",
-        "38b5af6c863c3527"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-ga-l1",
@@ -2779,19 +1557,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "ef654cd403cd87f2",
-      "exampleKeyId": "7245411b0f82ea80",
-      "liveKeyHashes": [
-        "abf1996735fe4f0a",
-        "0bf4299ff31c86f4",
-        "4aa014ecd6e52e63",
-        "c92ef72ae42beec7",
-        "40306271e32a461f",
-        "2642b39de884b42d",
-        "ff32461782180472",
-        "c729b517c2120fbc"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-ga-l2",
@@ -2799,25 +1565,14 @@
       "grade": 4,
       "skillCode": "geo-line-symmetry",
       "templateCode": "g4_symmetry_lines_mcq",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": true,
       "hasDiagramId": true,
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "4e67ea16d06456de",
-      "exampleKeyId": "11b79ba8777c3fb8",
-      "liveKeyHashes": [
-        "17da67dc2ba38bee",
-        "44090344b27d2c45",
-        "3c0ed6969a1e3230",
-        "34d26125fd5ac628",
-        "3c0ed6969a1e3230",
-        "34d26125fd5ac628",
-        "b7a1ea62461dd83d",
-        "231705a23cb54469"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-ga-l3",
@@ -2832,19 +1587,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f7ca487ecf38d87a",
-      "exampleKeyId": "09cd5a45d19423e9",
-      "liveKeyHashes": [
-        "5a57e0d9a5a81071",
-        "921f1c54c1d5c86e",
-        "a6d8735df036656d",
-        "b1cd197976d08a41",
-        "a2bce678dcb00b04",
-        "eba53dcefe270591",
-        "bbf0508d304c0b93",
-        "96a33ec8f05db9e6"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-ga-l4",
@@ -2859,19 +1602,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "1ac2521481cc947c",
-      "exampleKeyId": "0d9727e6d339cdd9",
-      "liveKeyHashes": [
-        "18a1e08f25f22567",
-        "d069f6bb7d81dca4",
-        "6f44c50bb3553843",
-        "fb81605c218c9c9b",
-        "b9bd2d19baac8bff",
-        "1dfee6d121e2c31b",
-        "bb18e97c3e8a21d2",
-        "3f579b87e717042d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-ga-l5",
@@ -2886,19 +1617,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "bea016e86780ec98",
-      "exampleKeyId": "ac5b283f61ed4d97",
-      "liveKeyHashes": [
-        "ed3dd0e10cdf7eeb",
-        "91cdc090922c8b87",
-        "8ad0d8932c1c6ae1",
-        "252b127d9a0a2962",
-        "16beb4771f253384",
-        "faaa19dada37c216",
-        "e94be493bcf70484",
-        "0f20973bed564816"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-ga-l6",
@@ -2913,19 +1632,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "69fa321689d9b0aa",
-      "exampleKeyId": "fd9f25846b6ce64a",
-      "liveKeyHashes": [
-        "f2efce9a8a8027ad",
-        "5f1ff4774a63e152",
-        "58fa7004b7e52168",
-        "844dda1ebc5da23c",
-        "5a2f43bae0f90c65",
-        "321f29b4cf5f015f",
-        "2ac6fbdf02beabbe",
-        "b8a95a6bd72b63b9"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-wo-l1",
@@ -2940,19 +1647,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "cbf53c3974523ea0",
-      "exampleKeyId": "65e8fd60389f487d",
-      "liveKeyHashes": [
-        "b99ccfaf9f7cd419",
-        "64a70e955b1f5bc8",
-        "38c6722a41616ae7",
-        "5c2283a7844f0722",
-        "e22e5a7b296fda3b",
-        "e0d6f94774dac5ae",
-        "a259e35047a978bc",
-        "cb729389f13a3085"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-wo-l2",
@@ -2967,19 +1662,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7fb8387f88fd8e4c",
-      "exampleKeyId": "6f8363be735899bb",
-      "liveKeyHashes": [
-        "ff69f21e2e42a0bc",
-        "d11e89d6409a7534",
-        "9ef5bfc276a51302",
-        "e41e855ed1aa768a",
-        "02ae7ed158bcd2ff",
-        "6be209e8e3d729a4",
-        "a7488ab8e554dd3f",
-        "f0c221f59793394e"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-wo-l3",
@@ -2994,19 +1677,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "ff0f78fa5efd6312",
-      "exampleKeyId": "376b8bafdd628e3c",
-      "liveKeyHashes": [
-        "523b153bc97a8e10",
-        "864d54e7dd0cc885",
-        "18554bb82bb0da4e",
-        "5c51436c44d162e2",
-        "7ac0c582994fdce9",
-        "b2ecf934d9e27bdf",
-        "c080078ff7c95499",
-        "a18aab76dc26a578"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g4-wo-l4",
@@ -3021,19 +1692,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "50ef5b3b1565cba3",
-      "exampleKeyId": "eb5ba43dade6c81e",
-      "liveKeyHashes": [
-        "69741bdfece6ecd7",
-        "7ac4f8eac1067605",
-        "ac819f889937d8fd",
-        "a6a61d58147e5599",
-        "f23bb817d00c0b4b",
-        "140895455b49c607",
-        "44c829dd28f6c670",
-        "bcd585d8c5b8f7f3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-aa-l1",
@@ -3048,19 +1707,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "5ec9b68fe7c18a94",
-      "exampleKeyId": "51c2fefff4fb1010",
-      "liveKeyHashes": [
-        "9bed4380e49af330",
-        "dde773abd64c18e4",
-        "e5ec9e0f492e0db5",
-        "945dbda9bf9c47fd",
-        "1ee97750fdfd8e94",
-        "07fe1c4702b13d88",
-        "09ff24da16c90fdc",
-        "237632c9ab5f9d89"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-aa-l2",
@@ -3075,19 +1722,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "acf6f95be9f20344",
-      "exampleKeyId": "b028c6e85eb94d74",
-      "liveKeyHashes": [
-        "44f31f3b2ceff26b",
-        "cb013fa0d7c4b860",
-        "41a8bfb8c2e6c9c9",
-        "110a1813101ef4a4",
-        "30ff3dbc970098fe",
-        "3e5342f9c855abb2",
-        "2067b7d7369ec3e5",
-        "ca71ce3c724fb59f"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-aa-l3",
@@ -3095,25 +1730,14 @@
       "grade": 5,
       "skillCode": "geo-quadrilaterals",
       "templateCode": "g5_quad_properties_mcq",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": false,
       "hasDiagramId": false,
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "ac66595fa2169b25",
-      "exampleKeyId": "32afa84e34406949",
-      "liveKeyHashes": [
-        "acba825b08036ce4",
-        "ea31526dc775d2c3",
-        "bbd37582b34ddcb2",
-        "8b94938ef33f4752",
-        "bbd37582b34ddcb2",
-        "8b94938ef33f4752",
-        "acba825b08036ce4",
-        "ea31526dc775d2c3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-aa-l4",
@@ -3128,19 +1752,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "da8116cb3fdb9e14",
-      "exampleKeyId": "adfd982948088ce7",
-      "liveKeyHashes": [
-        "35113d7a61e3d681",
-        "07cd494f39622627",
-        "1302db455507ffd7",
-        "6104deb7cc27da73",
-        "3153174f86648bcb",
-        "d03c23d4d3fe47a3",
-        "64c3a8c0dca39143",
-        "e2c879f70512d22d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-aa-l5",
@@ -3155,19 +1767,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "236de03ffb2d619f",
-      "exampleKeyId": "3171e1f941b0f0c4",
-      "liveKeyHashes": [
-        "7476b3ace7e6fc46",
-        "356e8aec889f4eff",
-        "1ed564461c6d9e6a",
-        "d9dcd2a42bf16f39",
-        "b8ee7dcc4d27bd80",
-        "61161c7cf0d93769",
-        "4b8371f982a1d3a6",
-        "b65710ce6a83cb6f"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-aa-l6",
@@ -3182,19 +1782,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "783daccc0981eaf5",
-      "exampleKeyId": "1434b6e49774670c",
-      "liveKeyHashes": [
-        "f0d56789713073b5",
-        "15576e7eb51324d6",
-        "47b844b5e48cdc29",
-        "75f21cb85d474d89",
-        "d878f219778c12fa",
-        "ea184be5bde1ddcf",
-        "4efc821c7af04e58",
-        "c3c478b73a535935"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-fo-l1",
@@ -3209,19 +1797,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "18e77f644bae26af",
-      "exampleKeyId": "d534db855a2c796d",
-      "liveKeyHashes": [
-        "d81f5663840d7e82",
-        "aaf2966d91acfa74",
-        "86ebe69672795b26",
-        "7f3f6c14962dc253",
-        "e7c0863bcd6116f7",
-        "86ea8ae3997d7697",
-        "1babf7bb9888df92",
-        "421cb1344c2db108"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-fo-l2",
@@ -3236,19 +1812,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b9535b2f71da9d16",
-      "exampleKeyId": "ebdc70e132c97767",
-      "liveKeyHashes": [
-        "abc95fd7b95821b7",
-        "0d78e3e9d41f76da",
-        "6f424fef2c7c8232",
-        "2d1050adbcff66dd",
-        "e8ae720fcd6d321c",
-        "9effcc97ce920cdb",
-        "122527c247c4a9d8",
-        "1c0f060d1cdbb1cc"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-fo-l3",
@@ -3263,19 +1827,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "bac054ea4baa1247",
-      "exampleKeyId": "e9020c4a1c917c98",
-      "liveKeyHashes": [
-        "705447dfee693db4",
-        "20ef12d55480b59c",
-        "5f7cf978512388d4",
-        "746bddc0a0db7302",
-        "959cad15137a15ff",
-        "768b5e687ce18f34",
-        "9ee650ac853ee09d",
-        "8f047401c14c7dd2"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-fo-l4",
@@ -3290,19 +1842,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "1b517403279d2086",
-      "exampleKeyId": "5bd05e095b631214",
-      "liveKeyHashes": [
-        "501209552e7a7817",
-        "a6ba09061862a81a",
-        "3dc00551972e7190",
-        "d7239870f711cad1",
-        "2b248e9e1162bafe",
-        "cb1dfebd8c5165ed",
-        "06c58004f77cd5aa",
-        "c5ff158f59cb5b60"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-fo-l5",
@@ -3317,19 +1857,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9f7d18d3125e9526",
-      "exampleKeyId": "f4deed3533653e9a",
-      "liveKeyHashes": [
-        "796af44ff4743e6b",
-        "04d5e55157c27e62",
-        "bca59b7f9b3e1c7b",
-        "8dcf27510b55e290",
-        "495d8d9950221c04",
-        "6caea3acbc3d4e87",
-        "0ae00fae0fbe663f",
-        "4e37edee6bcf6d45"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-fo-l6",
@@ -3344,19 +1872,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "084e29bf965a917c",
-      "exampleKeyId": "15b7ab071d40593b",
-      "liveKeyHashes": [
-        "a05bdbd9f8a48d55",
-        "402ee63bdaccf31e",
-        "977340e584c7ca8c",
-        "4554886629c5e8dc",
-        "c678c0ad42e61372",
-        "35f98ba2bd7e0c03",
-        "a05bdbd9f8a48d55",
-        "402ee63bdaccf31e"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-pct-l1",
@@ -3371,19 +1887,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f3518f1225a5a77b",
-      "exampleKeyId": "cd8a30062742b626",
-      "liveKeyHashes": [
-        "06f2d4c7d92ea0bf",
-        "494f50f154a27182",
-        "df5db5098ecd14cf",
-        "dc8b5e5a7b3dcfe7",
-        "0d6627cdf79a636e",
-        "68b43fd914737318",
-        "1ec4dfa6acc8ed57",
-        "a8acfe1a64a914b3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-pct-l2",
@@ -3398,19 +1902,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "d57258a3d302b95a",
-      "exampleKeyId": "46e7345421ac58a7",
-      "liveKeyHashes": [
-        "44390229a5bed650",
-        "d99ef9f9727ed7bc",
-        "4f2d647aa426807c",
-        "baf2969e8ca1d9ea",
-        "520b9e3050776ece",
-        "667bf19e94c775a9",
-        "e387d037db8112b6",
-        "e3b90f55d17a451f"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-pct-l3",
@@ -3425,19 +1917,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8c434f5645c87bad",
-      "exampleKeyId": "e2fb4a46dab9e665",
-      "liveKeyHashes": [
-        "8343f64b0b38df45",
-        "e562c3dde40cb0f7",
-        "d67aac6b9262b4d0",
-        "fe262a1216b0541c",
-        "0552d559c0b822f1",
-        "e8e75f6e5c30a864",
-        "32a20bed0d221293",
-        "6a5f66e9e0f9d70a"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-pct-l4",
@@ -3452,19 +1932,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7592999e6155edba",
-      "exampleKeyId": "73e6c8af7145ca5d",
-      "liveKeyHashes": [
-        "3c8269eaad5b3ff5",
-        "2997be933f582ff9",
-        "ab6cdd3a27f9494f",
-        "381002d7282372fa",
-        "2e93e424ef66648c",
-        "1f69eee541788852",
-        "c5d7586c6265bf0a",
-        "762a731774752d1e"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rh-l1",
@@ -3479,19 +1947,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7f3fe9fa8d5d6f5e",
-      "exampleKeyId": "9cadd066b7c1c8da",
-      "liveKeyHashes": [
-        "baaf8dcd637ade82",
-        "2ceef4d0d4dd70b2",
-        "ef12208cd7a4eedd",
-        "879cdb925a7c3f19",
-        "7a783f076648d588",
-        "78162b784ee788b9",
-        "bcd1c1986ee56962",
-        "44bf6c91012977c8"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rh-l2",
@@ -3506,19 +1962,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "79ca99cd67a637db",
-      "exampleKeyId": "5f1963f535024590",
-      "liveKeyHashes": [
-        "f2ea5f9e4c03d0d5",
-        "fe3b3b26e78c24ef",
-        "67f187600f658c00",
-        "cf6ced597bed4716",
-        "b910ec8262bcdafe",
-        "5f6a9aa4c4e6034b",
-        "af3ac4af04ed28ba",
-        "e2ff5fe9c71b9c1a"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rh-l3",
@@ -3533,19 +1977,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b089b328afb5b0c9",
-      "exampleKeyId": "a442edcaa7b00af9",
-      "liveKeyHashes": [
-        "295104d6ec4ff19a",
-        "f3fdb00b50ec5789",
-        "5204a947134c5c29",
-        "82266ed95ddc40fe",
-        "4eab2e4a55541b64",
-        "9477e56f5f04d482",
-        "59ad46ac9f5dbbcb",
-        "4d0ccac790f81f92"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rh-l4",
@@ -3560,19 +1992,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "0bd1ff77ffaad846",
-      "exampleKeyId": "968719f34a6dc85b",
-      "liveKeyHashes": [
-        "c000f2f5537953a5",
-        "8e6e28f4258c92cb",
-        "8ac1e12ab0719bfe",
-        "0f2a72a060ecc557",
-        "ef7047f80ec8c3ae",
-        "53bef028fcd365e9",
-        "8ac1e12ab0719bfe",
-        "0f2a72a060ecc557"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rv-l1",
@@ -3587,19 +2007,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "2ce9bc04945aa82c",
-      "exampleKeyId": "fa2fa4a0d0aa20fa",
-      "liveKeyHashes": [
-        "a7f769b7ecee5064",
-        "fabb51e749f887ce",
-        "dbe9f0d1dceb540d",
-        "f00c7938f5962d7a",
-        "d73757a84d00fb26",
-        "7e893c4e2b4b890e",
-        "6422f845307bd39e",
-        "adef5fff4170ba26"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rv-l2",
@@ -3614,19 +2022,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "406c19ab600ebf58",
-      "exampleKeyId": "636606cc7d2d7aa5",
-      "liveKeyHashes": [
-        "c0d8fda775cbdb73",
-        "f4798a7425c3404d",
-        "08eeb2e773f872e9",
-        "a12f24d3535d399f",
-        "e88b4881dd766acb",
-        "5d2339d09542a01a",
-        "496ecb581e37dc50",
-        "c3ccf2491a00d3e1"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rv-l3",
@@ -3641,19 +2037,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "77124260691667ae",
-      "exampleKeyId": "e61b92700186a341",
-      "liveKeyHashes": [
-        "7a233d0c99da6188",
-        "61be1ae1966561c8",
-        "216a06e04769ae17",
-        "f9ad069e169bdd23",
-        "1bee4ad517462133",
-        "9a92a58baf06776e",
-        "c27d3250c531e498",
-        "e6ae4c3c86b92fd3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rv-l4",
@@ -3668,19 +2052,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "dd1e3c7f95584dab",
-      "exampleKeyId": "daa0d0f84a35d275",
-      "liveKeyHashes": [
-        "76e6c60d0f4e529f",
-        "6bb6ccd4ca92ea62",
-        "9bb3869b9590c719",
-        "4fd3e742865ca0ba",
-        "eba32965e561d029",
-        "aa8efe715db50e27",
-        "eba32965e561d029",
-        "aa8efe715db50e27"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-rv-l5",
@@ -3695,19 +2067,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "ce0a69ab2486cd62",
-      "exampleKeyId": "cc982d7259994eee",
-      "liveKeyHashes": [
-        "b4e7decccbeb2192",
-        "625ae9ce1fdb2aec",
-        "6176e95033f097b3",
-        "a8ea96fac8863298",
-        "28f1d0bea690dcd5",
-        "aa89d50bfe7eb798",
-        "bf455bb97bbb7622",
-        "efce0d5e79454d51"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-wo-l1",
@@ -3722,19 +2082,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "efdd9db1cb229570",
-      "exampleKeyId": "88a070dfb8764481",
-      "liveKeyHashes": [
-        "25ce89a8b2e452cb",
-        "abad706a046516b3",
-        "a952aed9e8db9e14",
-        "1a621045ec560efc",
-        "99b71e0c7961faa1",
-        "d19294734030fe5f",
-        "81a5a30b10942b4c",
-        "e5174108f320c9fd"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g5-wo-l2",
@@ -3749,19 +2097,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "ead376eade37c5be",
-      "exampleKeyId": "48b5cd93b3bd20ce",
-      "liveKeyHashes": [
-        "2db8fd288de0b812",
-        "679bfe178b47b859",
-        "686b7366c8f9496a",
-        "49bc58166123692c",
-        "d200cd6e0441039d",
-        "d3d9c1c04a7f8fc9",
-        "e414dbd8fbc429f2",
-        "fbb58cd7fcd23119"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-as-l1",
@@ -3776,19 +2112,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "c18ad229e09bff4a",
-      "exampleKeyId": "a778f9d2f84d65a1",
-      "liveKeyHashes": [
-        "abdaad94ac455ea4",
-        "f1786b06c23ab766",
-        "7f0e0ef367682d54",
-        "e364583c8b1f5894",
-        "c3f2b29010e6eb6b",
-        "8c83684476b57222",
-        "61ea5c30b60b5d56",
-        "822b01cc800fe1e0"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-as-l2",
@@ -3803,19 +2127,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "e1869448119c20f5",
-      "exampleKeyId": "443ca14bd2016e0f",
-      "liveKeyHashes": [
-        "0c5764d83fa6a2ac",
-        "0337f742e750c16f",
-        "47239ad3edf5620f",
-        "1ff02ec148a89800",
-        "3d50bc14ef10f6f5",
-        "5efca3acd44c065c",
-        "0d5a23ba2c8972bf",
-        "e5521403e96bd3ae"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-as-l3",
@@ -3830,19 +2142,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b7c64b82e4fbb2d5",
-      "exampleKeyId": "2c64c5b06d86c888",
-      "liveKeyHashes": [
-        "7fd5a0886cb340d2",
-        "86ffc8dddcc5d7f2",
-        "fafb40f6beb95d36",
-        "6df2ff208a280d85",
-        "f11c45cff37561e6",
-        "21edcbd23702d91e",
-        "aee1db7c8dea82da",
-        "ae02802b92c1fb9b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-as-l4",
@@ -3857,19 +2157,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "1a1fc482603af6ea",
-      "exampleKeyId": "d40be6f555247242",
-      "liveKeyHashes": [
-        "6e9aefc01ca70359",
-        "a4780091a606f131",
-        "6273221d6328fd85",
-        "a49fccdbb8300940",
-        "d32efbed9f415285",
-        "38ab35feef2d6bbe",
-        "58c61fb2df5b067a",
-        "06235caf546ccbec"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-ch-l1",
@@ -3884,19 +2172,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "5c510a3741fef736",
-      "exampleKeyId": "2c93f3faa6829052",
-      "liveKeyHashes": [
-        "d1bd1f6d53073b93",
-        "b90114e89415f5ad",
-        "1df88defa0e0d34c",
-        "fe3b3e7718ceb6cd",
-        "5f0c8584934efec7",
-        "224dc9b9faf95952",
-        "d1bd1f6d53073b93",
-        "b90114e89415f5ad"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-ch-l2",
@@ -3911,19 +2187,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "188b212790577f41",
-      "exampleKeyId": "3575788a8ac1f467",
-      "liveKeyHashes": [
-        "992e6f64e54a7833",
-        "905434585ccb6edf",
-        "81acf80962d32c69",
-        "730cad5e2bf8c4ba",
-        "ab192ed50d28430b",
-        "7819055262cbd1d7",
-        "992e6f64e54a7833",
-        "905434585ccb6edf"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-ch-l3",
@@ -3938,19 +2202,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "949b3c0a5bb59e8d",
-      "exampleKeyId": "22145a5d9b44c4bf",
-      "liveKeyHashes": [
-        "0e43b91703184ff8",
-        "aa274891ae076ff1",
-        "0e43b91703184ff8",
-        "aa274891ae076ff1",
-        "1a681a8f23f06f89",
-        "ec02e3994039ac9c",
-        "0e43b91703184ff8",
-        "aa274891ae076ff1"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-ch-l4",
@@ -3965,19 +2217,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "7bc3661e228078b3",
-      "exampleKeyId": "2de5d17f6b3dd56a",
-      "liveKeyHashes": [
-        "a4c8e514e7f25e3e",
-        "87d83bfb0a3c95c5",
-        "a4c8e514e7f25e3e",
-        "87d83bfb0a3c95c5",
-        "11d69bd68a867e6d",
-        "455159edb25b2c2b",
-        "11d69bd68a867e6d",
-        "455159edb25b2c2b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-ch-l5",
@@ -3985,25 +2225,14 @@
       "grade": 6,
       "skillCode": "geo-quarter-circle-area",
       "templateCode": "g6_quarter_circle_area",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": true,
       "hasDiagramId": true,
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "4ea09c7d59009597",
-      "exampleKeyId": "07a67bf65fae5606",
-      "liveKeyHashes": [
-        "69d3f32d161ac261",
-        "8611e11920946de3",
-        "e63ed0fd067e1986",
-        "a4e9b4268e8b3702",
-        "e63ed0fd067e1986",
-        "a4e9b4268e8b3702",
-        "e63ed0fd067e1986",
-        "a4e9b4268e8b3702"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-ch-l6",
@@ -4018,19 +2247,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "153598b765586227",
-      "exampleKeyId": "538f1e7f2ea2ccd2",
-      "liveKeyHashes": [
-        "564c9ec7ef7074c8",
-        "2cdf22aadd9981c0",
-        "88685924f604e0c7",
-        "91147ee558dfb757",
-        "0ee63dc850814846",
-        "6892fd2bdd3559ca",
-        "7f8939c46e63aa48",
-        "0ae2e4c517c973a3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l1",
@@ -4045,19 +2262,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "bf3b495123eba519",
-      "exampleKeyId": "3e6779fa58f064cf",
-      "liveKeyHashes": [
-        "97dc089f09f408c4",
-        "5d0b417d1bd8c94e",
-        "7b3a78ea10c76324",
-        "8329605f1cfa9459",
-        "7b3a78ea10c76324",
-        "8329605f1cfa9459",
-        "9d2ca4159ec77cdb",
-        "6fa2ed85b25b7d6b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l2",
@@ -4072,19 +2277,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "8fd7e1fef48444af",
-      "exampleKeyId": "ad327310ced0e4d6",
-      "liveKeyHashes": [
-        "690bc647b501cd35",
-        "a4c84071b69fc0c8",
-        "2b52de28d93540f3",
-        "4edcf7e1d804542d",
-        "4f4b20a79acfde7c",
-        "fe6b8266b7a10849",
-        "cd333507cf22f07f",
-        "24db57db2e9dcdb3"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l3",
@@ -4099,19 +2292,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "fbddbc480b8df083",
-      "exampleKeyId": "388cc08e7980250a",
-      "liveKeyHashes": [
-        "adfffcb518255306",
-        "5e37f31e4a24f4a3",
-        "4e29258e6de5668d",
-        "1872737d1be8f7ee",
-        "177419f3fe735c1e",
-        "aa92c35350450394",
-        "ddaa37c00bfc811c",
-        "2f2de1f7a345df68"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l4",
@@ -4126,19 +2307,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9bad52b839ab3c32",
-      "exampleKeyId": "3f28bcadd76f07ec",
-      "liveKeyHashes": [
-        "c8bfa4b39011373b",
-        "e1204025f9c8df33",
-        "f59b42e9dbbf01d6",
-        "0d3c2e8c3c8f67a1",
-        "2d7e34cf97cae713",
-        "e8e2838385c9c627",
-        "39dd412d240ff878",
-        "4eeb48a4d1baa119"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l5",
@@ -4153,19 +2322,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "044378343f325725",
-      "exampleKeyId": "cb4145597e6820c1",
-      "liveKeyHashes": [
-        "c41bdda2c869425f",
-        "297625b8c9315723",
-        "245634610dbf863e",
-        "0de391466258cef7",
-        "f5422bb511775572",
-        "1263cb3435b61840",
-        "4fa204be4d4e6bc9",
-        "70fa7dffddf7187b"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l6",
@@ -4180,19 +2337,7 @@
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "06cbc11adc9eca63",
-      "exampleKeyId": "8cb03fbb5ff29f73",
-      "liveKeyHashes": [
-        "ba027c62c2b6c7bc",
-        "186168ec09a943f6",
-        "93691bdf102cd9b2",
-        "af0d61cf33053bc8",
-        "ba027c62c2b6c7bc",
-        "186168ec09a943f6",
-        "807b5da63f2b1a19",
-        "9095274680e25728"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l7",
@@ -4207,19 +2352,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "91bc175bf5f1542c",
-      "exampleKeyId": "9a6b264568a9d463",
-      "liveKeyHashes": [
-        "410f13699c5c4f58",
-        "307dde43227c64ca",
-        "bac138a52c370c6e",
-        "191effada68196c6",
-        "919c6514fae818a2",
-        "180b921aa224aa75",
-        "518ebdc75c306601",
-        "a4bed9195527449f"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-dp-l8",
@@ -4234,19 +2367,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "2856212d95b66755",
-      "exampleKeyId": "82f9c98ea23f226d",
-      "liveKeyHashes": [
-        "62a42f296b469c30",
-        "f354c15f8b0698f0",
-        "97749a13b518037a",
-        "8a304a940d8ff280",
-        "eb531028a829f9ce",
-        "e8037a77e821403c",
-        "97749a13b518037a",
-        "8a304a940d8ff280"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-fpr-l1",
@@ -4261,19 +2382,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "c557a88005d89f75",
-      "exampleKeyId": "40324ee3723a95e9",
-      "liveKeyHashes": [
-        "ce5bea84c190e953",
-        "063d266792651f94",
-        "f7736464213c9236",
-        "b15440f406b7042c",
-        "f7736464213c9236",
-        "b15440f406b7042c",
-        "2b92cf6541bdb863",
-        "00475b6d340cf1a5"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-fpr-l2",
@@ -4288,19 +2397,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9613570a973c68e7",
-      "exampleKeyId": "6a0216d1a29b7a29",
-      "liveKeyHashes": [
-        "4555aa1a1850f847",
-        "299e094722e446c9",
-        "80c891b56c78fc15",
-        "6b0e8786f77b8cb1",
-        "c3417c1a43a75752",
-        "c5e7f52106c9e167",
-        "465583b3259a606c",
-        "3c465ee2ab404bcb"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-fpr-l3",
@@ -4315,19 +2412,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "5242d58575462af9",
-      "exampleKeyId": "63f1f85cbc9d4c34",
-      "liveKeyHashes": [
-        "d3f553921cfc2013",
-        "71bed0f866f527be",
-        "331f00d411a8a0b8",
-        "79cfd42f04013934",
-        "71358119b6f81003",
-        "9e7e760ede6720fd",
-        "b704cd17b74da6f2",
-        "cf5a88e1aeb71bdd"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-fpr-l4",
@@ -4342,19 +2427,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "307ee74a7a72df7a",
-      "exampleKeyId": "c6bef1baa3dc25e6",
-      "liveKeyHashes": [
-        "aa6a93ca22a5a693",
-        "3c90eb7d473a0727",
-        "aa6a93ca22a5a693",
-        "3c90eb7d473a0727",
-        "a2a5bf15d9fad122",
-        "52f38e0b82063faf",
-        "efa22cf376009a0d",
-        "ad9942237a7d4ab4"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-fpr-l5",
@@ -4369,19 +2442,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "55543ee3f30662a5",
-      "exampleKeyId": "4ed12a33da591454",
-      "liveKeyHashes": [
-        "4796e78e57448300",
-        "ccb5651fbdadff6e",
-        "2a20f1d4aab99d97",
-        "897c6c83a3db3df5",
-        "d26851bda9b4f5a9",
-        "c86a88928b2dd9c4",
-        "824f3b129711e8c5",
-        "bd853bd533322b47"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-fpr-l6",
@@ -4396,19 +2457,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "f37d633329f2c804",
-      "exampleKeyId": "c139dc8990648155",
-      "liveKeyHashes": [
-        "478c5bd30c7fbde3",
-        "6191e71deb7307d0",
-        "48a68d4cd519234b",
-        "cb29535f897f8fa7",
-        "478c5bd30c7fbde3",
-        "6191e71deb7307d0",
-        "11cbea011e075eb1",
-        "ca3447f42b898c86"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-gvc-l1",
@@ -4423,19 +2472,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "25f764eadb62c2d1",
-      "exampleKeyId": "da88aa251c3e5bef",
-      "liveKeyHashes": [
-        "6931450cf8a3e375",
-        "8ceb41e95bf7999b",
-        "e5c3ee47b53d51ff",
-        "1e7f8b454066fd15",
-        "aee6b9b8e2849be8",
-        "06a41f40b2d84973",
-        "60fd1332e15fe32b",
-        "67604e0fe6fb545d"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-gvc-l2",
@@ -4450,19 +2487,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "29f394f367d7e73d",
-      "exampleKeyId": "58284e43ff1371d7",
-      "liveKeyHashes": [
-        "4c354946ffbca079",
-        "54ce9b41e84049b6",
-        "95d4d4ee8b102bfb",
-        "33f461d87fe8bbfa",
-        "479abf6dfdb5679e",
-        "81781cf38d5ee189",
-        "e63b57fcd127aec6",
-        "35c2e70366473148"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-gvc-l3",
@@ -4470,25 +2495,14 @@
       "grade": 6,
       "skillCode": "geo-3d-nets",
       "templateCode": "g6_3d_nets_mcq",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "hasDiagramEn": false,
       "hasDiagramId": false,
       "stepCountEn": 2,
       "stepCountId": 2,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "9fc32a8d865e0f00",
-      "exampleKeyId": "f91b457202462790",
-      "liveKeyHashes": [
-        "0fd91ad2707bc2a2",
-        "69e91f5033995216",
-        "c9ac7038e5a61182",
-        "3dc2ba3b836e0f34",
-        "c9ac7038e5a61182",
-        "3dc2ba3b836e0f34",
-        "0fd91ad2707bc2a2",
-        "69e91f5033995216"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-gvc-l4",
@@ -4503,19 +2517,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "384a2ef1d0069daa",
-      "exampleKeyId": "1bd4072a9a916595",
-      "liveKeyHashes": [
-        "18bf5d5ab0caecff",
-        "ddcf7aa57c38472e",
-        "3e6ddbb413d5f274",
-        "24a1fd148c8c5596",
-        "5eaa3b8a35f043ca",
-        "c22d4c8f0089997f",
-        "ac5099bb43423d3f",
-        "816d026bafa6e69c"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-gvc-l5",
@@ -4530,19 +2532,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "6b86a2fdfc8181f6",
-      "exampleKeyId": "ed3ceb2c9f1cb357",
-      "liveKeyHashes": [
-        "45bee3fcb1806379",
-        "698b26f5eb887483",
-        "0c7f431589c8a02f",
-        "9cb5c52a2862ff75",
-        "0c7f431589c8a02f",
-        "9cb5c52a2862ff75",
-        "4cc1a36140bc6d36",
-        "5180ad97855cf967"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-sm-l1",
@@ -4557,19 +2547,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "5127c712e3e5dccf",
-      "exampleKeyId": "48b6ae2252079682",
-      "liveKeyHashes": [
-        "fcc9d02cc88409dd",
-        "8a40d7336d959f4d",
-        "9f48df9c538ff16e",
-        "fa55195c44d826e7",
-        "b9c68386c9c41f4d",
-        "a00a10dec6989996",
-        "fc8200610b31af68",
-        "b881156b542151cd"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-sm-l2",
@@ -4584,19 +2562,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "b91b23e15c43e964",
-      "exampleKeyId": "7891b285ce2dc682",
-      "liveKeyHashes": [
-        "9db9d17ab240a23e",
-        "70323b35a55af421",
-        "b6d7a13f0b14c04b",
-        "c3649aa78513d576",
-        "31d6e1bdc002fa5d",
-        "d0b0cbe4a3717bc7",
-        "4be22293d4fc578a",
-        "dbefd31835eb7e90"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-sm-l3",
@@ -4611,19 +2577,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "23b08035e5dc1fdb",
-      "exampleKeyId": "2fcea88cd26c0433",
-      "liveKeyHashes": [
-        "cac8206ad060af96",
-        "437a02f8deb22ecd",
-        "29f01b34bd5edf6e",
-        "69ea20f9cf34eeac",
-        "1b9792172c6cb021",
-        "796ded9019a28ba7",
-        "1b9792172c6cb021",
-        "796ded9019a28ba7"
-      ]
+      "hasHintsId": true
     },
     {
       "lessonCode": "g6-sm-l4",
@@ -4638,19 +2592,7 @@
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,
-      "hasHintsId": true,
-      "exampleKeyEn": "c5c3630262d631e0",
-      "exampleKeyId": "7a9b901bccfccf9c",
-      "liveKeyHashes": [
-        "61a14813dc371783",
-        "b9a26e18dd411a8d",
-        "81885eae5258208c",
-        "3c1ec6be9036d448",
-        "61a14813dc371783",
-        "b9a26e18dd411a8d",
-        "2e897691cdb66a16",
-        "59dfc3ca02e9217b"
-      ]
+      "hasHintsId": true
     }
   ]
 }

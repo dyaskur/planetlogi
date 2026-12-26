@@ -175,7 +175,7 @@
           "text": "(22/7) × 21 × 21 = 1386 cm²"
         }
       ],
-      "answer": "1386 cm²",
+      "answer": "1,386 cm²",
       "recap": "Now try similar problems for Finding the Area of a Circle in Guided Practice."
     },
     "g6-ch-l4": {
@@ -212,7 +212,8 @@
       "skillCode": "geo-quarter-circle-area",
       "title": "Area of a Quarter Circle",
       "conceptTitle": "Taking One-Quarter of π × r²",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
       "conceptSummary": "A quarter circle is 1/4 of a full circle, so its area is (1/4) × π × r × r.",
       "hints": [
@@ -233,7 +234,7 @@
           "text": "Simplify 42 ÷ 7 = 6. Then (22 × 6 × 42) ÷ 4 = 5,544 ÷ 4 = 1,386 cm²."
         }
       ],
-      "answer": "1386 cm²",
+      "answer": "1,386 cm²",
       "recap": "Always simplify fractions before multiplying large radii."
     },
     "g6-ch-l6": {
@@ -261,7 +262,7 @@
           "text": "Area = 2 × (1386 − 882) = 1008 cm²; Perimeter = 2 × 66 = 132 cm."
         }
       ],
-      "answer": "Area: 1008 cm² • Perimeter: 132 cm",
+      "answer": "Area: 1,008 cm² • Perimeter: 132 cm",
       "recap": "Now try similar problems for Composite Circle Figures in Guided Practice."
     },
     "g6-dp-l1": {
@@ -543,7 +544,7 @@
           "text": "(50 ÷ 200) × 100% = 25%"
         }
       ],
-      "answer": "25 %",
+      "answer": "25%",
       "recap": "Now try similar problems for Finding Percentage Change in Guided Practice."
     },
     "g6-fpr-l5": {
@@ -617,7 +618,7 @@
           "text": "(180° − 40°) ÷ 2 = 70°"
         }
       ],
-      "answer": "70 °",
+      "answer": "70°",
       "recap": "Now try similar problems for Angles in Isosceles Triangles in Guided Practice."
     },
     "g6-gvc-l2": {
@@ -650,7 +651,7 @@
           "text": "180° − 75° = 105°"
         }
       ],
-      "answer": "105 °",
+      "answer": "105°",
       "recap": "Now try similar problems for Angles in Quadrilaterals in Guided Practice."
     },
     "g6-gvc-l3": {
@@ -659,7 +660,8 @@
       "skillCode": "geo-3d-nets",
       "title": "Nets of Cubes \u0026 3D Solids",
       "conceptTitle": "Visualizing Opposite Faces \u0026 Valid Nets",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "How many rectangular faces make up the side walls in the net of a triangular prism?",
       "conceptSummary": "A prism's net contains 2 matching base faces and 1 rectangular face for each edge of its base.",
       "hints": [

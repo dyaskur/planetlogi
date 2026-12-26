@@ -18,10 +18,10 @@
       ],
       "steps": [
         {
-          "text": "2.3 + 2.6 = 4.9 km"
+          "text": "2,3 + 2,6 = 4,9 km"
         }
       ],
-      "answer": "4.9 km",
+      "answer": "4,9 km",
       "recap": "Sekarang coba soal serupa untuk Menjumlahkan Persepuluhan \u0026 Perseratusan di Latihan Terbimbing."
     },
     "g4-dec-l2": {
@@ -42,7 +42,7 @@
           "text": "8,7 ÷ 3 = 2,9 m"
         }
       ],
-      "answer": "2.9 m",
+      "answer": "2,9 m",
       "recap": "Sekarang coba soal serupa untuk Pembagian Desimal dengan Bilangan Bulat di Latihan Terbimbing."
     },
     "g4-dec-l3": {
@@ -60,10 +60,10 @@
       ],
       "steps": [
         {
-          "text": "4.2 × 4 = 16.8 kg"
+          "text": "4,2 × 4 = 16,8 kg"
         }
       ],
-      "answer": "16.8 kg",
+      "answer": "16,8 kg",
       "recap": "Sekarang coba soal serupa untuk Perkalian Desimal di Latihan Terbimbing."
     },
     "g4-dec-l4": {
@@ -99,7 +99,7 @@
       ],
       "steps": [
         {
-          "text": "0,01"
+          "text": "Angka di tempat perseratusan bernilai dikali 0,01, sehingga nilainya adalah 0,01."
         }
       ],
       "answer": "C. 0,01",
@@ -120,10 +120,10 @@
       ],
       "steps": [
         {
-          "text": "6,34 → 6,3"
+          "text": "Lihat angka perseratusan pada 6,34 yaitu 4, maka tetapkan angka persepuluhan sehingga menjadi 6,3."
         }
       ],
-      "answer": "6.3",
+      "answer": "6,3",
       "recap": "Sekarang coba soal serupa untuk Membulatkan Desimal ke 1 Tempat di Latihan Terbimbing."
     },
     "g4-dec-l6": {
@@ -144,7 +144,7 @@
           "text": "8,6 − 1,2 = 7,4"
         }
       ],
-      "answer": "7.4",
+      "answer": "7,4",
       "recap": "Sekarang coba soal serupa untuk Pengurangan Desimal di Latihan Terbimbing."
     },
     "g4-dh-l1": {
@@ -269,7 +269,7 @@
       ],
       "steps": [
         {
-          "text": "LCM(6, 9) = 18"
+          "text": "KPK(6, 9) = 18"
         }
       ],
       "answer": "18 detik",
@@ -314,7 +314,7 @@
           "text": "4 × 10000 = 40000"
         }
       ],
-      "answer": "40000",
+      "answer": "40.000",
       "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 100.000 di Latihan Terbimbing."
     },
     "g4-fm-l4": {
@@ -371,10 +371,10 @@
       ],
       "steps": [
         {
-          "text": "11515 → 12000"
+          "text": "Lihat angka ratusan pada 11.515 yaitu 5, sehingga kita bulatkan ke atas ke ribuan terdekat: 12.000."
         }
       ],
-      "answer": "12000",
+      "answer": "12.000",
       "recap": "Sekarang coba soal serupa untuk Membulatkan ke Ribuan Terdekat di Latihan Terbimbing."
     },
     "g4-fr-l1": {
@@ -492,7 +492,7 @@
           "text": "180° − 111° = 69°"
         }
       ],
-      "answer": "69 °",
+      "answer": "69°",
       "recap": "Sekarang coba soal serupa untuk Mencari Sudut pada Garis Lurus di Latihan Terbimbing."
     },
     "g4-ga-l2": {
@@ -501,7 +501,8 @@
       "skillCode": "geo-line-symmetry",
       "title": "Menghitung Sumbu Simetri",
       "conceptTitle": "Melipat Bangun untuk Cek Simetri",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?",
       "conceptSummary": "Sumbu simetri lipat membagi bangun menjadi dua bagian sama persis. Segitiga sama sisi punya 3 sisi dan 3 sudut sama besar.",
       "hints": [
@@ -510,7 +511,7 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "triangle"
+          "shape": "equilateral_triangle"
         }
       },
       "options": [
@@ -591,7 +592,7 @@
           "text": "90° − 48° = 42°"
         }
       ],
-      "answer": "42 °",
+      "answer": "42°",
       "recap": "Sekarang coba soal serupa untuk Sudut Berpenyiku (90°) di Latihan Terbimbing."
     },
     "g4-ga-l5": {
@@ -753,7 +754,7 @@
           "text": "1298 × 6 = 7788"
         }
       ],
-      "answer": "7788",
+      "answer": "7.788",
       "recap": "Sekarang coba soal serupa untuk Perkalian 4 Angka dengan 1 Angka di Latihan Terbimbing."
     }
   }

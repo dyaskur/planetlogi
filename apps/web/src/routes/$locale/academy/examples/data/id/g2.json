@@ -57,7 +57,7 @@
       ],
       "steps": [
         {
-          "text": "671 \u003e 626 \u003e 599 \u003e 581"
+          "text": "Bandingkan ratusan, puluhan, lalu satuan: 671 \u003e 626 \u003e 599 \u003e 581. Jadi bilangan terbesar adalah 671."
         }
       ],
       "answer": "D. 671",
@@ -138,7 +138,7 @@
       ],
       "steps": [
         {
-          "text": "21 → 20"
+          "text": "Lihat angka satuan pada 21 yaitu 1, sehingga kita bulatkan ke bawah ke puluhan terdekat: 20."
         }
       ],
       "answer": "20",
@@ -432,7 +432,7 @@
       },
       "steps": [
         {
-          "text": "4/5"
+          "text": "Ada \u003cnil\u003e bagian yang diarsir dari \u003cnil\u003e bagian sama besar, sehingga pecahannya \u003cnil\u003e/\u003cnil\u003e."
         }
       ],
       "answer": "Pembilang: 4 • Penyebut: 5",
@@ -537,7 +537,7 @@
       ],
       "steps": [
         {
-          "text": "3/5"
+          "text": "Bagian yang dimakan (3) menjadi pembilang dan total bagian (5) menjadi penyebut: 3/5."
         }
       ],
       "answer": "Pembilang: 3 • Penyebut: 5",
@@ -713,7 +713,8 @@
       "skillCode": "geo-3d-shapes-faces",
       "title": "Bangun Ruang \u0026 Sisi Datar",
       "conceptTitle": "Menghitung Sisi Datar, Rusuk \u0026 Titik Sudut",
-      "source": "reviewed",
+      "source": "supplemental",
+      "reviewStatus": "pending",
       "stem": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?",
       "conceptSummary": "Tabung memiliki dua sisi datar berbentuk lingkaran (alas dan tutup) serta satu sisi lengkung di sekelilingnya.",
       "hints": [
@@ -809,7 +810,7 @@
       ],
       "steps": [
         {
-          "text": "1:55"
+          "text": "Jarum jam menunjukkan pukul 1. Jarum menit di angka 11: 11 × 5 = 55 menit, jadi pukul 1:55."
         }
       ],
       "answer": "B. 1:55",
