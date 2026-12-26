@@ -314,7 +314,11 @@ test("direct lesson, HOTS round-trip, non-wheel fallback, locale switch, and JSO
   );
 
   // Locale switch preserves query context with zero practice sessions
-  await page.getByRole("button", { name: /Bahasa Indonesia/ }).click();
+  const languageSwitch = page.getByRole("button", { name: /Bahasa Indonesia/ });
+  if (!(await languageSwitch.isVisible())) {
+    await page.getByRole("button", { name: "More Options" }).click();
+  }
+  await languageSwitch.click();
   await expect(page).toHaveURL(/\/id\/training\?.*curriculum=HOTS_WHEEL.*skill=hots-work-backwards/);
   await expect(page.locator('[data-focused-skill="true"]')).toHaveAttribute(
     "data-skill-row",
