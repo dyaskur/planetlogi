@@ -41,7 +41,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, sessionExpired, logoutError, clearLogoutError, logout } = useAuthStore();
+  const { user, hydrated, hydrationError, sessionExpired, logoutError, clearLogoutError, logout } = useAuthStore();
   const isStudent = user?.role === "STUDENT";
 
   const [openMenu, setOpenMenu] = useState<
@@ -438,81 +438,91 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               <span>{locale.toUpperCase()}</span>
             </button>
 
-            {/* Account Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-label={t("nav.accountMenu")}
-                aria-expanded={openMenu === "account"}
-                onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
-                className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-indigo-400/25 bg-[#1E2A55] px-1.5 sm:px-2.5 text-sm font-semibold text-white hover:bg-[#2A3A73] cursor-pointer ${focusRing}`}
+            {/* Account Dropdown (authenticated) / Sign In Link (guest) */}
+            {user ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label={t("nav.accountMenu")}
+                  aria-expanded={openMenu === "account"}
+                  onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
+                  className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-indigo-400/25 bg-[#1E2A55] px-1.5 sm:px-2.5 text-sm font-semibold text-white hover:bg-[#2A3A73] cursor-pointer ${focusRing}`}
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6366F1] text-xs font-bold">
+                    {(user.displayName || "P").slice(0, 1).toUpperCase()}
+                  </span>
+                  <ChevronDown className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+                </button>
+                {openMenu === "account" ? (
+                  <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-56 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
+                    {user.role === "PARENT" ? (
+                      <Link
+                        to="/$locale/parent"
+                        params={{ locale }}
+                        onClick={() => setOpenMenu(null)}
+                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10 ${focusRing}`}
+                      >
+                        {t("nav.parentPortal")}
+                      </Link>
+                    ) : null}
+                    {user.role === "TEACHER" || user.role === "SCHOOL_ADMIN" || user.role === "ADMIN" ? (
+                      <Link
+                        to="/$locale/teacher"
+                        params={{ locale }}
+                        onClick={() => setOpenMenu(null)}
+                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10 ${focusRing}`}
+                      >
+                        {t("nav.teacherPortal")}
+                      </Link>
+                    ) : null}
+                    {user.role === "ADMIN" || user.role === "CONTENT_EDITOR" ? (
+                      <Link
+                        to="/$locale/admin"
+                        params={{ locale }}
+                        onClick={() => setOpenMenu(null)}
+                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
+                      >
+                        {t("nav.adminCms")}
+                      </Link>
+                    ) : null}
+                    {[
+                      { label: t("nav.editAvatar"), slug: "astro-buddy" },
+                      { label: t("nav.editProfile"), slug: "profile-settings" },
+                      { label: t("nav.settings"), slug: "profile-settings" },
+                      { label: t("nav.mySubscription"), slug: "profile-settings/subscription" },
+                      { label: t("nav.help"), slug: "help" },
+                    ].map((item) => (
+                      <Link
+                        key={item.label}
+                        to="/$locale/$"
+                        params={{ locale, _splat: item.slug }}
+                        onClick={() => setOpenMenu(null)}
+                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10 ${focusRing}`}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                    <hr className="my-1 border-indigo-400/20" />
+                    <button
+                      type="button"
+                      disabled={loggingOut}
+                      onClick={handleLogout}
+                      className={`flex w-full min-h-11 items-center rounded-xl px-3 text-left text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:opacity-60 cursor-pointer ${focusRing}`}
+                    >
+                      {loggingOut ? t("auth:loggingOut") : t("nav.logout")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : hydrated || hydrationError ? (
+              <Link
+                to="/$locale/login"
+                params={{ locale }}
+                className={`flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-xl bg-[#6366F1] px-3 sm:px-3.5 text-xs sm:text-sm font-bold text-white hover:bg-[#4F46E5] ${focusRing}`}
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6366F1] text-xs font-bold">
-                  {(user?.displayName ?? "P").slice(0, 1).toUpperCase()}
-                </span>
-                <ChevronDown className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-              </button>
-              {openMenu === "account" ? (
-                <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-56 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
-                  {user?.role === "PARENT" ? (
-                    <Link
-                      to="/$locale/parent"
-                      params={{ locale }}
-                      onClick={() => setOpenMenu(null)}
-                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10 ${focusRing}`}
-                    >
-                      {t("nav.parentPortal")}
-                    </Link>
-                  ) : null}
-                  {user?.role === "TEACHER" || user?.role === "SCHOOL_ADMIN" || user?.role === "ADMIN" ? (
-                    <Link
-                      to="/$locale/teacher"
-                      params={{ locale }}
-                      onClick={() => setOpenMenu(null)}
-                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10 ${focusRing}`}
-                    >
-                      {t("nav.teacherPortal")}
-                    </Link>
-                  ) : null}
-                  {user?.role === "ADMIN" || user?.role === "CONTENT_EDITOR" ? (
-                    <Link
-                      to="/$locale/admin"
-                      params={{ locale }}
-                      onClick={() => setOpenMenu(null)}
-                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
-                    >
-                      {t("nav.adminCms")}
-                    </Link>
-                  ) : null}
-                  {[
-                    { label: t("nav.editAvatar"), slug: "astro-buddy" },
-                    { label: t("nav.editProfile"), slug: "profile-settings" },
-                    { label: t("nav.settings"), slug: "profile-settings" },
-                    { label: t("nav.mySubscription"), slug: "profile-settings/subscription" },
-                    { label: t("nav.help"), slug: "help" },
-                  ].map((item) => (
-                    <Link
-                      key={item.label}
-                      to="/$locale/$"
-                      params={{ locale, _splat: item.slug }}
-                      onClick={() => setOpenMenu(null)}
-                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10 ${focusRing}`}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                  <hr className="my-1 border-indigo-400/20" />
-                  <button
-                    type="button"
-                    disabled={loggingOut}
-                    onClick={handleLogout}
-                    className={`flex w-full min-h-11 items-center rounded-xl px-3 text-left text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:opacity-60 cursor-pointer ${focusRing}`}
-                  >
-                    {loggingOut ? t("auth:loggingOut") : t("nav.logout")}
-                  </button>
-                </div>
-              ) : null}
-            </div>
+                {t("nav.signIn")}
+              </Link>
+            ) : null}
 
             {/* 3-Dot Overflow Menu on <1280px viewports */}
             <div className="relative xl:hidden">

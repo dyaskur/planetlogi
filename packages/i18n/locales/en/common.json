@@ -29,6 +29,7 @@
     "adminCms": "Admin CMS",
     "help": "Help",
     "logout": "Logout",
+    "signIn": "Sign In",
     "accountMenu": "Account menu",
     "primaryNav": "Primary navigation"
   },

@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, PlayCircle, ScrollText } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { CurrencyPill, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { ApiError } from "@planetlogi/api-client";
+import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
@@ -22,6 +23,10 @@ type LessonMutationVars = {
 };
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function isAuthRequiredError(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 401 || err.sessionExpired);
+}
 
 function LessonVideo({
   title,
@@ -84,6 +89,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["academy", "common"]);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const openLoginModal = useAuthStore((s) => s.openLoginModal);
   // Derive the grade until the learner explicitly picks one, because auth
   // hydration can finish after this page's first render. Also honor optional
   // ?grade=&lesson= deep links from Galaxy Training's Tutorial button.
@@ -106,12 +112,14 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const topicsQuery = useQuery({
     queryKey: ["academy-topics", sessionKey, grade, locale],
     queryFn: () => apiClient.getAcademyTopics(grade, locale),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
   const lessonQuery = useQuery({
     queryKey: ["academy-lesson", sessionKey, activeLessonCode, locale],
     queryFn: () => apiClient.getAcademyLesson(activeLessonCode!, locale),
     enabled: Boolean(activeLessonCode),
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
   const saveMutation = useMutation({
@@ -172,14 +180,36 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   });
 
   if (activeLessonCode && lessonQuery.isError) {
+    const authRequired = isAuthRequiredError(lessonQuery.error);
     return (
       <GalaxyCard className="space-y-3 text-center">
         <p role="alert" className="text-sm font-bold text-red-300">
-          {t("academy:loadError")}
+          {authRequired ? t("academy:signInRequired") : t("academy:loadError")}
         </p>
-        <GalaxyButton variant="secondary" onClick={() => setActiveLessonCode(null)}>
-          {t("academy:backToTopics")}
-        </GalaxyButton>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {authRequired ? (
+            user ? (
+              <GalaxyButton onClick={() => openLoginModal()}>
+                {t("academy:signInAction")}
+              </GalaxyButton>
+            ) : (
+              <Link
+                to="/$locale/login"
+                params={{ locale }}
+                className={galaxyButtonClass("primary", "md")}
+              >
+                {t("academy:signInAction")}
+              </Link>
+            )
+          ) : (
+            <GalaxyButton variant="secondary" onClick={() => void lessonQuery.refetch()}>
+              {t("common:common.retry")}
+            </GalaxyButton>
+          )}
+          <GalaxyButton variant="secondary" onClick={() => setActiveLessonCode(null)}>
+            {t("academy:backToTopics")}
+          </GalaxyButton>
+        </div>
       </GalaxyCard>
     );
   }
@@ -435,14 +465,37 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
       </GalaxyCard>
 
       {topicsQuery.isError ? (
-        <GalaxyCard className="space-y-3 text-center">
-          <p role="alert" className="text-sm font-bold text-red-300">
-            {t("academy:loadError")}
-          </p>
-          <GalaxyButton variant="secondary" onClick={() => void topicsQuery.refetch()}>
-            {t("common:common.retry")}
-          </GalaxyButton>
-        </GalaxyCard>
+        (() => {
+          const authRequired = isAuthRequiredError(topicsQuery.error);
+          return (
+            <GalaxyCard className="space-y-3 text-center">
+              <p role="alert" className="text-sm font-bold text-red-300">
+                {authRequired ? t("academy:signInRequired") : t("academy:loadError")}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {authRequired ? (
+                  user ? (
+                    <GalaxyButton onClick={() => openLoginModal()}>
+                      {t("academy:signInAction")}
+                    </GalaxyButton>
+                  ) : (
+                    <Link
+                      to="/$locale/login"
+                      params={{ locale }}
+                      className={galaxyButtonClass("primary", "md")}
+                    >
+                      {t("academy:signInAction")}
+                    </Link>
+                  )
+                ) : (
+                  <GalaxyButton variant="secondary" onClick={() => void topicsQuery.refetch()}>
+                    {t("common:common.retry")}
+                  </GalaxyButton>
+                )}
+              </div>
+            </GalaxyCard>
+          );
+        })()
       ) : topicsQuery.isPending ? (
         <GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>
       ) : null}
