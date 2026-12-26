@@ -103,6 +103,45 @@ func opt(id, en, idTxt string) CuratedOption {
 	return CuratedOption{ID: id, Label: mathengine.LocaleText{EN: en, ID: idTxt}}
 }
 
+// rotateOptions deterministically moves the correct option to a different
+// letter so a whole set does not share one answer position. Options are
+// relabelled A, B, C, ... in their new order; the returned ID is the new
+// letter of the originally-correct option.
+func rotateOptions(opts []CuratedOption, ansID string, shift int) ([]CuratedOption, string) {
+	n := len(opts)
+	if n == 0 {
+		return opts, ansID
+	}
+	shift = ((shift % n) + n) % n
+	out := make([]CuratedOption, n)
+	newAns := ansID
+	for i, o := range opts {
+		pos := (i + shift) % n
+		out[pos] = CuratedOption{ID: string(rune('A' + pos)), Label: o.Label}
+		if o.ID == ansID {
+			newAns = out[pos].ID
+		}
+	}
+	return out, newAns
+}
+
+func pluralEN(n int, singular, plural string) string {
+	if n == 1 {
+		return singular
+	}
+	return plural
+}
+
+// fracSimplifySuffix renders the final simplification step of a fraction
+// solution, or just the full stop when the fraction is already simplest.
+func fracSimplifySuffix(num, den int) string {
+	g := gcdInt(num, den)
+	if g == 1 {
+		return "."
+	}
+	return fmt.Sprintf(" = %d/%d.", num/g, den/g)
+}
+
 func idDec(enDec string) string {
 	return strings.ReplaceAll(enDec, ".", ",")
 }
@@ -614,32 +653,50 @@ func storiesG1() []CuratedQuestion {
 func storiesG2() []CuratedQuestion {
 	var qs []CuratedQuestion
 
-	// num-compare-1000 (6)
-	for i := 0; i < 6; i++ {
-		a := 240 + i*83
-		b := a + 15 + i*7
+	// num-compare-1000 (6) — greater side varies; two items ask for the smaller count.
+	comparePairs := []struct {
+		a, b    int
+		smaller bool
+	}{
+		{240, 255, false},
+		{345, 323, false},
+		{406, 435, true},
+		{525, 489, false},
+		{572, 615, false},
+		{705, 655, true},
+	}
+	for _, cp := range comparePairs {
+		ans, other := cp.a, cp.b
+		if (!cp.smaller && cp.b > cp.a) || (cp.smaller && cp.b < cp.a) {
+			ans, other = cp.b, cp.a
+		}
+		askEN, askID, cmpEN, cmpID := "greater", "lebih besar", ">", "lebih besar"
+		if cp.smaller {
+			askEN, askID, cmpEN, cmpID = "smaller", "lebih kecil", "<", "lebih kecil"
+		}
 		qs = append(qs, numQ(2, "num-compare-1000", 2,
-			fmt.Sprintf("Planet Station A logged %d signals and Station B logged %d signals. Which count is greater?", a, b),
-			fmt.Sprintf("Stasiun A mencatat %d sinyal dan Stasiun B mencatat %d sinyal. Jumlah manakah yang lebih besar?", a, b),
-			b,
+			fmt.Sprintf("Planet Station A logged %d signals and Station B logged %d signals. Which count is %s?", cp.a, cp.b, askEN),
+			fmt.Sprintf("Stasiun A mencatat %d sinyal dan Stasiun B mencatat %d sinyal. Jumlah manakah yang %s?", cp.a, cp.b, askID),
+			ans,
 			"Compare hundreds first, then tens and ones.",
 			"Bandingkan ratusan dulu, lalu puluhan dan satuan.",
-			fmt.Sprintf("%d > %d, so %d is greater.", b, a, b),
-			fmt.Sprintf("%d > %d, sehingga %d lebih besar.", b, a, b),
+			fmt.Sprintf("%d %s %d, so %d is %s.", ans, cmpEN, other, ans, askEN),
+			fmt.Sprintf("%d %s %d, sehingga %d %s.", ans, cmpEN, other, ans, cmpID),
 		))
 	}
 
 	// num-odd-even (8)
-	for i := 0; i < 8; i++ {
-		val := 11 + i*7
+	oddEvenVals := []int{27, 18, 36, 45, 61, 74, 89, 52}
+	oddEvenNames := []int{0, 3, 1, 5, 2, 7, 4, 6}
+	for i, val := range oddEvenVals {
 		isEven := val%2 == 0
 		ans := "B"
 		if isEven {
 			ans = "A"
 		}
 		qs = append(qs, mcqQ(2, "num-odd-even", 1,
-			fmt.Sprintf("%s draws ticket number %d. Is %d even or odd?", storyNames[i], val, val),
-			fmt.Sprintf("%s mengambil tiket bernomor %d. Apakah %d bilangan genap atau ganjil?", storyNames[i], val, val),
+			fmt.Sprintf("%s draws ticket number %d. Is %d even or odd?", storyNames[oddEvenNames[i]], val, val),
+			fmt.Sprintf("%s mengambil tiket bernomor %d. Apakah %d bilangan genap atau ganjil?", storyNames[oddEvenNames[i]], val, val),
 			[]CuratedOption{
 				opt("A", "Even", "Genap"),
 				opt("B", "Odd", "Ganjil"),
@@ -652,10 +709,11 @@ func storiesG2() []CuratedQuestion {
 	}
 
 	// num-place-value-1000 (6)
-	for i := 0; i < 6; i++ {
-		h, t, o := 2+i, 3+(i%5), 1+(i*2%8)
+	placeTriples := [][3]int{{2, 3, 1}, {3, 0, 5}, {4, 5, 0}, {5, 6, 7}, {6, 7, 1}, {7, 3, 3}}
+	for _, tr := range placeTriples {
+		h, t, o := tr[0], tr[1], tr[2]
 		qs = append(qs, numQ(2, "num-place-value-1000", 2,
-			fmt.Sprintf("A crate has %d hundreds, %d tens, and %d ones of star chips. What number is that?", h, t, o),
+			fmt.Sprintf("A crate has %d hundreds, %d tens, and %d %s of star chips. What number is that?", h, t, o, pluralEN(o, "one", "ones")),
 			fmt.Sprintf("Sebuah peti berisi %d ratusan, %d puluhan, dan %d satuan keping bintang. Bilangan berapakah itu?", h, t, o),
 			h*100+t*10+o,
 			"Combine hundreds, tens, and ones.",
@@ -855,25 +913,37 @@ func storiesG2() []CuratedQuestion {
 			a+b, den,
 			"Add the numerators and keep the denominator, then simplify if needed.",
 			"Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu.",
-			fmt.Sprintf("%d/%d + %d/%d = %d/%d (simplified if needed).", a, den, b, den, a+b, den),
-			fmt.Sprintf("%d/%d + %d/%d = %d/%d (sederhanakan bila perlu).", a, den, b, den, a+b, den),
+			fmt.Sprintf("%d/%d + %d/%d = %d/%d%s", a, den, b, den, a+b, den, fracSimplifySuffix(a+b, den)),
+			fmt.Sprintf("%d/%d + %d/%d = %d/%d%s", a, den, b, den, a+b, den, fracSimplifySuffix(a+b, den)),
 		))
 	}
 
-	// frac-intro-compare (8)
-	for i := 0; i < 8; i++ {
-		d1, d2 := 2+i, 4+i
+	// frac-intro-compare (8) — larger slice alternates sides and the correct
+	// option letter is deterministically rotated so it is not always A.
+	fracComparePairs := [][2]int{{2, 4}, {3, 5}, {6, 4}, {5, 7}, {8, 6}, {7, 9}, {10, 8}, {9, 11}}
+	fracCompareShifts := []int{0, 1, 1, 1, 0, 0, 0, 0}
+	for i, pr := range fracComparePairs {
+		d1, d2 := pr[0], pr[1]
+		ansID := "A"
+		if d2 < d1 {
+			ansID = "B"
+		}
+		opts, rotatedAns := rotateOptions([]CuratedOption{
+			opt("A", fmt.Sprintf("1/%d from Pizza A", d1), fmt.Sprintf("1/%d dari Pizza A", d1)),
+			opt("B", fmt.Sprintf("1/%d from Pizza B", d2), fmt.Sprintf("1/%d dari Pizza B", d2)),
+		}, ansID, fracCompareShifts[i])
+		bigDen, smallDen := d1, d2
+		if d2 < d1 {
+			bigDen, smallDen = d2, d1
+		}
 		qs = append(qs, mcqQ(2, "frac-intro-compare", 2,
-			fmt.Sprintf("Set %d: Two identical pizzas are cut equally. Pizza A is cut into %d slices and Pizza B into %d slices. Which slice is larger?", i+1, d1, d2),
-			fmt.Sprintf("Set %d: Dua pizza identik dipotong sama besar. Pizza A dipotong %d bagian dan Pizza B %d bagian. Potongan mana yang lebih besar?", i+1, d1, d2),
-			[]CuratedOption{
-				opt("A", fmt.Sprintf("1/%d from Pizza A", d1), fmt.Sprintf("1/%d dari Pizza A", d1)),
-				opt("B", fmt.Sprintf("1/%d from Pizza B", d2), fmt.Sprintf("1/%d dari Pizza B", d2)),
-			}, "A",
+			fmt.Sprintf("Two identical pizzas are cut equally. Pizza A is cut into %d slices and Pizza B into %d slices. Which slice is larger?", d1, d2),
+			fmt.Sprintf("Dua pizza identik dipotong sama besar. Pizza A dipotong %d bagian dan Pizza B %d bagian. Potongan mana yang lebih besar?", d1, d2),
+			opts, rotatedAns,
 			"With the same numerator (1), a smaller denominator means a bigger piece.",
 			"Jika pembilang sama (1), penyebut lebih kecil berarti potongan lebih besar.",
-			fmt.Sprintf("1/%d > 1/%d because fewer equal cuts make bigger slices.", d1, d2),
-			fmt.Sprintf("1/%d > 1/%d karena potongan lebih sedikit membuat tiap bagian lebih besar.", d1, d2),
+			fmt.Sprintf("1/%d > 1/%d because fewer equal cuts make bigger slices.", bigDen, smallDen),
+			fmt.Sprintf("1/%d > 1/%d karena potongan lebih sedikit membuat tiap bagian lebih besar.", bigDen, smallDen),
 		))
 	}
 
@@ -882,13 +952,13 @@ func storiesG2() []CuratedQuestion {
 		den := 4 + i
 		num := 1 + (i % (den - 1))
 		qs = append(qs, fracQ(2, "frac-read-shaded", 2,
-			fmt.Sprintf("A chocolate bar is divided into %d equal pieces and %d pieces are eaten. What fraction was eaten? (simplest form)", den, num),
+			fmt.Sprintf("A chocolate bar is divided into %d equal pieces and %d %s eaten. What fraction was eaten? (simplest form)", den, num, pluralEN(num, "piece is", "pieces are")),
 			fmt.Sprintf("Sebatang cokelat dibagi menjadi %d potong sama besar dan %d potong dimakan. Berapa pecahan cokelat yang dimakan? (paling sederhana)", den, num),
 			num, den,
 			"Put shaded/eaten parts over total equal parts.",
 			"Tulis bagian yang dimakan per total bagian sama besar.",
-			fmt.Sprintf("%d out of %d equal pieces is %d/%d.", num, den, num, den),
-			fmt.Sprintf("%d dari %d potong sama besar adalah %d/%d.", num, den, num, den),
+			fmt.Sprintf("%d out of %d equal pieces is %d/%d%s", num, den, num, den, fracSimplifySuffix(num, den)),
+			fmt.Sprintf("%d dari %d potong sama besar adalah %d/%d%s", num, den, num, den, fracSimplifySuffix(num, den)),
 		))
 	}
 
@@ -903,8 +973,8 @@ func storiesG2() []CuratedQuestion {
 			a-b, den,
 			"Subtract the numerators while keeping the same denominator.",
 			"Kurangi pembilang dengan penyebut tetap sama.",
-			fmt.Sprintf("%d/%d - %d/%d = %d/%d.", a, den, b, den, a-b, den),
-			fmt.Sprintf("%d/%d - %d/%d = %d/%d.", a, den, b, den, a-b, den),
+			fmt.Sprintf("%d/%d - %d/%d = %d/%d%s", a, den, b, den, a-b, den, fracSimplifySuffix(a-b, den)),
+			fmt.Sprintf("%d/%d - %d/%d = %d/%d%s", a, den, b, den, a-b, den, fracSimplifySuffix(a-b, den)),
 		))
 	}
 
@@ -918,48 +988,65 @@ func storiesG2() []CuratedQuestion {
 			num, den,
 			"Numerator = gold tiles; denominator = total tiles.",
 			"Pembilang = ubin emas; penyebut = total ubin.",
-			fmt.Sprintf("%d/%d represents %d gold tiles out of %d.", num, den, num, den),
-			fmt.Sprintf("%d/%d menyatakan %d ubin emas dari %d.", num, den, num, den),
+			func() string {
+				g := gcdInt(num, den)
+				if g == 1 {
+					return fmt.Sprintf("%d/%d represents %d gold tiles out of %d.", num, den, num, den)
+				}
+				return fmt.Sprintf("%d/%d represents %d gold tiles out of %d, which simplifies to %d/%d.", num, den, num, den, num/g, den/g)
+			}(),
+			func() string {
+				g := gcdInt(num, den)
+				if g == 1 {
+					return fmt.Sprintf("%d/%d menyatakan %d ubin emas dari %d.", num, den, num, den)
+				}
+				return fmt.Sprintf("%d/%d menyatakan %d ubin emas dari %d, yang disederhanakan menjadi %d/%d.", num, den, num, den, num/g, den/g)
+			}(),
 		))
 	}
 
-	// measure-clock-5min (8)
-	for i := 0; i < 8; i++ {
-		hr := 1 + i
-		minTick := 1 + (i % 10)
-		mins := minTick * 5
-		if mins == 30 {
-			minTick = 7
-			mins = 35
-		}
-		qs = append(qs, mcqQ(2, "measure-clock-5min", 2,
-			fmt.Sprintf("The hour hand is just past %d and the minute hand points to %d on the clock face. What time does it show?", hr, minTick),
-			fmt.Sprintf("Jarum jam sedikit melewati angka %d dan jarum menit menunjuk angka %d pada jam dinding. Pukul berapakah itu?", hr, minTick),
-			[]CuratedOption{
-				opt("A", fmt.Sprintf("%d:%02d", hr, mins), fmt.Sprintf("%02d.%02d", hr, mins)),
-				opt("B", fmt.Sprintf("%d:%02d", hr, minTick), fmt.Sprintf("%02d.%02d", hr, minTick)),
-				opt("C", fmt.Sprintf("%d:%02d", hr, (mins+5)%60), fmt.Sprintf("%02d.%02d", hr, (mins+5)%60)),
-				opt("D", fmt.Sprintf("%d:%02d", hr+1, mins), fmt.Sprintf("%02d.%02d", hr+1, mins)),
-			}, "A",
-			"Multiply the minute-hand number by 5.",
-			"Kalikan angka yang ditunjuk jarum menit dengan 5.",
-			fmt.Sprintf("%d × 5 = %d minutes, so the time is %d:%02d.", minTick, mins, hr, mins),
-			fmt.Sprintf("%d × 5 = %d menit, sehingga pukul %02d.%02d.", minTick, mins, hr, mins),
-		))
+	// measure-clock-5min (8) — real clock diagram, varied times (including
+	// :00/:30/:45), correct option letter rotated across A-D.
+	clockTimes := [][2]int{{3, 0}, {7, 30}, {9, 45}, {12, 15}, {5, 50}, {10, 5}, {6, 35}, {11, 55}}
+	clockPlacesEN := []string{"classroom", "station", "kitchen", "library", "gym", "market", "garden", "office"}
+	clockPlacesID := []string{"kelas", "stasiun", "dapur", "perpustakaan", "aula olahraga", "pasar", "taman", "kantor"}
+	for i, ct := range clockTimes {
+		hr, mins := ct[0], ct[1]
+		nextHr := hr%12 + 1
+		opts, ansID := rotateOptions([]CuratedOption{
+			opt("A", fmt.Sprintf("%d:%02d", hr, mins), fmt.Sprintf("%02d.%02d", hr, mins)),
+			opt("B", fmt.Sprintf("%d:%02d", hr, (mins+5)%60), fmt.Sprintf("%02d.%02d", hr, (mins+5)%60)),
+			opt("C", fmt.Sprintf("%d:%02d", nextHr, mins), fmt.Sprintf("%02d.%02d", nextHr, mins)),
+			opt("D", fmt.Sprintf("%d:%02d", hr, (mins+30)%60), fmt.Sprintf("%02d.%02d", hr, (mins+30)%60)),
+		}, "A", i%4)
+		q := mcqQ(2, "measure-clock-5min", 2,
+			fmt.Sprintf("Look at the %s clock. What time does it show?", clockPlacesEN[i]),
+			fmt.Sprintf("Perhatikan jam di %s. Pukul berapakah yang ditunjukkan?", clockPlacesID[i]),
+			opts, ansID,
+			"The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+			"Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya.",
+			fmt.Sprintf("The long hand points to %d, so it is %d minutes past %d: %d:%02d.", (mins/5+11)%12+1, mins, hr, hr, mins),
+			fmt.Sprintf("Jarum panjang menunjuk angka %d, jadi %d menit lewat pukul %d: %02d.%02d.", (mins/5+11)%12+1, mins, hr, hr, mins),
+		)
+		q.Diagram = &mathengine.DiagramSpec{Type: "clock", Params: map[string]any{"hour": hr, "minute": mins}}
+		q.DiagramNote = summarizeDiagram(q.Diagram)
+		qs = append(qs, q)
 	}
 
-	// measure-elapsed-minutes (6)
+	// measure-elapsed-minutes (6) — end time carries into the next hour.
 	for i := 0; i < 6; i++ {
 		m1 := 5 + i*5
 		dur := 15 + i*5
+		endTotal := 4*60 + m1 + dur
+		endHr, endMin := endTotal/60, endTotal%60
 		qs = append(qs, numQ(2, "measure-elapsed-minutes", 3,
-			fmt.Sprintf("A cartoon starts at 4:%02d PM and finishes at 4:%02d PM. How many minutes long is it?", m1, m1+dur),
-			fmt.Sprintf("Film kartun mulai pukul 16.%02d dan selesai pukul 16.%02d. Berapa menit durasinya?", m1, m1+dur),
+			fmt.Sprintf("A cartoon starts at 4:%02d PM and finishes at %d:%02d PM. How many minutes long is it?", m1, endHr, endMin),
+			fmt.Sprintf("Film kartun mulai pukul 16.%02d dan selesai pukul %d.%02d. Berapa menit durasinya?", m1, endHr+12, endMin),
 			dur,
-			"Subtract the start minutes from the end minutes.",
-			"Kurangi menit selesai dengan menit mulai.",
-			fmt.Sprintf("%d - %d = %d minutes.", m1+dur, m1, dur),
-			fmt.Sprintf("%d - %d = %d menit.", m1+dur, m1, dur),
+			"Count forward in minutes from the start time to the finish time.",
+			"Hitung maju dalam menit dari waktu mulai sampai waktu selesai.",
+			fmt.Sprintf("From 4:%02d PM to %d:%02d PM is %d minutes.", m1, endHr, endMin, dur),
+			fmt.Sprintf("Dari pukul 16.%02d sampai %d.%02d adalah %d menit.", m1, endHr+12, endMin, dur),
 		))
 	}
 
@@ -967,7 +1054,7 @@ func storiesG2() []CuratedQuestion {
 	for i := 0; i < 6; i++ {
 		m, cm := 1+i, 15+i*10
 		qs = append(qs, numQ(2, "measure-length-m-cm", 2,
-			fmt.Sprintf("A flagpole rope is %d m %d cm long. Express its length in centimeters.", m, cm),
+			fmt.Sprintf("A flagpole rope is %d m %d cm long. Express its length in centimetres.", m, cm),
 			fmt.Sprintf("Tali tiang bendera panjangnya %d m %d cm. Nyatakan panjangnya dalam sentimeter.", m, cm),
 			m*100+cm,
 			"Remember: 1 m = 100 cm.",

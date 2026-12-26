@@ -45,6 +45,16 @@ func gcd(a, b int) int {
 	return a
 }
 
+// simplifiedText writes num/den, followed by its simplest form only when that
+// is a different fraction ("4/8 = 1/2", but "5/6" rather than "5/6 = 5/6").
+func simplifiedText(num, den int) string {
+	g := gcd(num, den)
+	if g <= 1 {
+		return fmt.Sprintf("%d/%d", num, den)
+	}
+	return fmt.Sprintf("%d/%d = %d/%d", num, den, num/g, den/g)
+}
+
 // Registry returns all 180 deterministic procedural templates spanning Grades 1-6.
 func Registry() []TemplateMeta {
 	registryOnce.Do(func() {

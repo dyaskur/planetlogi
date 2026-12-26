@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/csv"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -176,5 +178,196 @@ func writeTestCSV(t *testing.T, path string, rows []map[string]string) {
 	}
 	if err := os.WriteFile(path, []byte(sb.String()), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestG2BlockerGuards locks in the Grade 2 QA blocker fixes: valid clock
+// times, balanced MCQ answer letters, clock diagrams, simplest-form
+// fraction answers whose solutions end at the answer, and zero-digit
+// place value.
+func TestG2BlockerGuards(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := buildPack(repoRoot)
+	if err != nil {
+		t.Fatalf("buildPack failed: %v", err)
+	}
+	mcqLetters := map[string]int{}
+	clockDiagrams := 0
+	zeroPlaceValue := false
+	for _, q := range pack.Questions {
+		if q.Grade != 2 {
+			continue
+		}
+		for _, txt := range []string{q.Stem.EN, q.Stem.ID, q.SolutionText.EN, q.SolutionText.ID} {
+			if invalidClockTime.MatchString(txt) {
+				t.Errorf("%s contains invalid clock time: %q", q.Code, txt)
+			}
+		}
+		if q.InputType == "mcq" {
+			mcqLetters[q.Answer]++
+		}
+		if q.SkillCode == "measure-clock-5min" {
+			if q.Diagram == nil || q.Diagram.Type != "clock" {
+				t.Errorf("%s clock item has no clock diagram", q.Code)
+			} else {
+				clockDiagrams++
+			}
+		}
+		if q.InputType == "fraction" {
+			parts := strings.Split(q.Answer, "/")
+			if len(parts) == 2 {
+				num, _ := strconv.Atoi(parts[0])
+				den, _ := strconv.Atoi(parts[1])
+				if gcdInt(num, den) != 1 {
+					t.Errorf("%s fraction answer %s is not in simplest form", q.Code, q.Answer)
+				}
+				if !strings.Contains(q.SolutionText.EN, q.Answer) {
+					t.Errorf("%s solution %q does not end at answer %s", q.Code, q.SolutionText.EN, q.Answer)
+				}
+			}
+		}
+		if q.SkillCode == "num-place-value-1000" && strings.Contains(q.Stem.EN, "0 tens") {
+			zeroPlaceValue = true
+		}
+	}
+	if clockDiagrams == 0 {
+		t.Error("no G2 clock items carry a clock diagram")
+	}
+	if !zeroPlaceValue {
+		t.Error("G2 place value set has no zero-digit item")
+	}
+	totalMCQ := 0
+	for _, c := range mcqLetters {
+		totalMCQ += c
+	}
+	if totalMCQ == 0 {
+		t.Fatal("no G2 MCQ items found")
+	}
+	for _, letter := range []string{"A", "B", "C", "D"} {
+		if mcqLetters[letter] == 0 {
+			t.Errorf("G2 MCQ answer letter %s never used (distribution %v)", letter, mcqLetters)
+		}
+	}
+	if mcqLetters["A"]*2 > totalMCQ {
+		t.Errorf("G2 MCQ answers still skewed to A: %v of %d", mcqLetters, totalMCQ)
+	}
+	fmt.Printf("G2 MCQ answer distribution: %v\n", mcqLetters)
+}
+
+func TestInvalidClockTime(t *testing.T) {
+	cases := map[string]bool{
+		"The show ends at 4:60 PM.":        true,
+		"Film selesai pukul 16.60.":        true,
+		"Istirahat dari pukul 09.70.":      true,
+		"Dari pukul 16.10 sampai 16.75.":   true,
+		"Film selesai pukul 16.40.":        false,
+		"The show ends at 5:00 PM.":        false,
+		"85 ÷ 100 = 0.85":                  false,
+		"Harga buku 1.600 rupiah.":         false,
+		"Bilangan dari 1 sampai 1.000.":    false,
+		"Lift naik sampai 12.750 kali ya.": false,
+	}
+	for txt, want := range cases {
+		if got := invalidClockTime.MatchString(txt); got != want {
+			t.Errorf("invalidClockTime(%q) = %v, want %v", txt, got, want)
+		}
+	}
+}
+
+// TestCommittedPackG2 checks the Grade 2 rows of the pack file that is really
+// seeded. TestG2BlockerGuards only sees freshly generated questions, and the
+// committed Grade 2 rows are hand-revised.
+func TestCommittedPackG2(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := readPack(repoRoot)
+	if err != nil {
+		t.Fatalf("readPack: %v", err)
+	}
+	doc, _, _, err := loadCurriculum(repoRoot)
+	if err != nil {
+		t.Fatalf("loadCurriculum: %v", err)
+	}
+	skillMap := make(map[string]curriculumSkill, len(doc.Skills))
+	for _, s := range doc.Skills {
+		skillMap[s.Code] = s
+	}
+	if err := validatePack(pack, skillMap, false); err != nil {
+		t.Fatalf("committed pack is invalid: %v", err)
+	}
+
+	// Skills that are about reading a picture need one on every question.
+	needsDiagram := map[string]string{
+		"frac-read-shaded":       "fraction_bar",
+		"data-pictograph-scaled": "pictograph",
+	}
+	count, totalMCQ := 0, 0
+	letters := map[string]int{}
+	for _, q := range pack.Questions {
+		if q.Grade != 2 {
+			continue
+		}
+		count++
+		if want, ok := needsDiagram[q.SkillCode]; ok && (q.Diagram == nil || q.Diagram.Type != want) {
+			t.Errorf("%s (%s) has no %s diagram", q.Code, q.SkillCode, want)
+		}
+		switch q.InputType {
+		case "mcq":
+			totalMCQ++
+			letters[q.Answer]++
+		case "fraction":
+			parts := strings.Split(q.Answer, "/")
+			if len(parts) != 2 {
+				t.Errorf("%s has fraction answer %q, want a/b", q.Code, q.Answer)
+				continue
+			}
+			num, _ := strconv.Atoi(parts[0])
+			den, _ := strconv.Atoi(parts[1])
+			if den == 0 || gcdInt(num, den) != 1 {
+				t.Errorf("%s fraction answer %s is not in simplest form", q.Code, q.Answer)
+			}
+		}
+	}
+	if count != TargetPerGrade {
+		t.Errorf("expected %d Grade 2 questions, got %d", TargetPerGrade, count)
+	}
+	for _, letter := range []string{"A", "B", "C", "D"} {
+		if n := letters[letter]; n*10 < totalMCQ || n*10 > totalMCQ*4 {
+			t.Errorf("Grade 2 MCQ answer letters are unbalanced: %v of %d", letters, totalMCQ)
+			break
+		}
+	}
+}
+
+// TestCommittedPackNumberLineEndMasked guards the number_line diagram: the
+// renderer prints params.end in the picture and in its screen-reader label,
+// so a committed question must keep end as "?" or it reveals its own answer.
+// (Worked solutions may pass a resolved end at render time; the pack may not.)
+func TestCommittedPackNumberLineEndMasked(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := readPack(repoRoot)
+	if err != nil {
+		t.Fatalf("readPack: %v", err)
+	}
+	seen := 0
+	for _, q := range pack.Questions {
+		if q.Diagram == nil || q.Diagram.Type != "number_line" {
+			continue
+		}
+		seen++
+		if end, ok := q.Diagram.Params["end"].(string); !ok || end != "?" {
+			t.Errorf("%s number_line end = %v, want \"?\" so the diagram does not reveal the answer", q.Code, q.Diagram.Params["end"])
+		}
+	}
+	if seen == 0 {
+		t.Error("no number_line diagrams in committed pack; guard is not exercising anything")
 	}
 }
