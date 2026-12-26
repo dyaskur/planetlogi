@@ -640,9 +640,16 @@ func TestPR107ReviewedLessonsMatchGenerators(t *testing.T) {
 			t.Errorf("expected g2_mul_tables_2_5_10 to generate table %d, got %v", want, seenTables)
 		}
 	}
-	for _, text := range []string{g2.title.EN, g2.title.ID, g2.selfCheck[0].text.EN, g2.selfCheck[0].text.ID} {
-		if !strings.Contains(text, "2") || !strings.Contains(text, "5") || !strings.Contains(text, "10") {
-			t.Errorf("g2-bm-l6 wording missing table range 2-5 and 10: %q", text)
+	numbers := regexp.MustCompile(`[0-9]+`)
+	for _, title := range []string{g2.title.EN, g2.title.ID} {
+		expanded := strings.NewReplacer("2–5", "2, 3, 4, 5", "2-5", "2, 3, 4, 5").Replace(title)
+		if strings.Join(numbers.FindAllString(expanded, -1), ",") != "2,3,4,5,10" {
+			t.Errorf("g2-bm-l6 title must cover tables 2–5 and 10: %q", title)
+		}
+	}
+	for _, check := range []string{g2.selfCheck[0].text.EN, g2.selfCheck[0].text.ID} {
+		if strings.Join(numbers.FindAllString(check, -1), ",") != "2,3,4,5,10" {
+			t.Errorf("g2-bm-l6 self-check must list all five tables: %q", check)
 		}
 	}
 
