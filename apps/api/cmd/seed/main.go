@@ -486,6 +486,7 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 				INSERT INTO questions (code, subject_id, skill_id, kind, grade, difficulty, input_type, translations, media, grading_rule, status)
 				VALUES ($1, $2::uuid, $3::uuid, 'STATIC', $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10)
 				ON CONFLICT (code) DO UPDATE SET
+					difficulty = EXCLUDED.difficulty,
 					input_type = EXCLUDED.input_type,
 					translations = EXCLUDED.translations,
 					media = EXCLUDED.media,
