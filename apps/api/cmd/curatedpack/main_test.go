@@ -3,8 +3,11 @@ package main
 import (
 	"encoding/csv"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -341,5 +344,161 @@ func TestCommittedPackG2(t *testing.T) {
 			t.Errorf("Grade 2 MCQ answer letters are unbalanced: %v of %d", letters, totalMCQ)
 			break
 		}
+	}
+}
+
+func TestCommittedPackG5(t *testing.T) {
+	root, err := resolveRoot("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack, err := readPack(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	enNumber := regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?`)
+	idNumber := regexp.MustCompile(`[0-9]+(?:,[0-9]+)?`)
+	invalidHour := regexp.MustCompile(`(?i)\b(?:[2-9][4-9]|[3-9][0-9]):[0-5][0-9]\b|\bpukul\s+(?:2[4-9]|[3-9][0-9])\.[0-5][0-9]\b`)
+	englishLeak := regexp.MustCompile(`(?i)\b(tax|battery|units?|coins?)\b`)
+	seenEN, seenID := map[string]bool{}, map[string]bool{}
+	levels := map[string]map[int]bool{}
+	letters := map[string]int{"A": 0, "B": 0, "C": 0, "D": 0}
+	diagramTypes := map[string]bool{}
+	count := 0
+
+	for _, q := range pack.Questions {
+		if q.Grade != 5 {
+			continue
+		}
+		count++
+		if want := fmt.Sprintf("PL-CUR-G5-%03d", count); q.Code != want {
+			t.Errorf("G5 code %s, want %s", q.Code, want)
+		}
+		en, id := strings.ToLower(strings.TrimSpace(q.Stem.EN)), strings.ToLower(strings.TrimSpace(q.Stem.ID))
+		if seenEN[en] || seenID[id] || en == "" || id == "" {
+			t.Errorf("%s has an empty or duplicate stem", q.Code)
+		}
+		seenEN[en], seenID[id] = true, true
+
+		if levels[q.SkillCode] == nil {
+			levels[q.SkillCode] = map[int]bool{}
+		}
+		levels[q.SkillCode][q.Difficulty] = true
+
+		checkText := func(en, id string) {
+			t.Helper()
+			if invalidClockTime.MatchString(en) || invalidClockTime.MatchString(id) ||
+				invalidHour.MatchString(en) || invalidHour.MatchString(id) {
+				t.Errorf("%s has an invalid time", q.Code)
+			}
+			if englishLeak.MatchString(id) {
+				t.Errorf("%s contains an English term in Indonesian text", q.Code)
+			}
+			enValues := enNumber.FindAllString(en, -1)
+			idValues := idNumber.FindAllString(id, -1)
+			for i := range idValues {
+				idValues[i] = strings.ReplaceAll(idValues[i], ",", ".")
+			}
+			if !slices.Equal(enValues, idValues) {
+				t.Errorf("%s bilingual numbers differ: %v vs %v", q.Code, enValues, idValues)
+			}
+		}
+		checkText(q.Stem.EN, q.Stem.ID)
+		checkText(q.Hint.EN, q.Hint.ID)
+		checkText(q.SolutionText.EN, q.SolutionText.ID)
+		for _, option := range q.Options {
+			checkText(option.Label.EN, option.Label.ID)
+		}
+		switch q.InputType {
+		case "mcq":
+			_, valid := letters[q.Answer]
+			if !valid || len(q.Options) != len(letters) {
+				t.Errorf("%s has invalid MCQ options or answer", q.Code)
+			}
+			letters[q.Answer]++
+		case "fraction":
+			num, den, ok := strings.Cut(q.Answer, "/")
+			n, nErr := strconv.Atoi(num)
+			d, dErr := strconv.Atoi(den)
+			if !ok || nErr != nil || dErr != nil || d <= 0 || gcdInt(n, d) != 1 {
+				t.Errorf("%s has invalid reduced fraction %q", q.Code, q.Answer)
+			}
+		}
+		if q.Diagram != nil {
+			diagramTypes[q.Diagram.Type] = true
+			checkG5Diagram(t, q)
+		}
+	}
+	if count != TargetPerGrade || len(levels) != 27 {
+		t.Errorf("G5 has %d questions and %d skills", count, len(levels))
+	}
+	for skill, found := range levels {
+		for level := 1; level <= 5; level++ {
+			if !found[level] {
+				t.Errorf("G5 skill %s is missing difficulty %d", skill, level)
+			}
+		}
+	}
+	for letter, n := range letters {
+		if n != 2 {
+			t.Errorf("G5 MCQ letter %s is used %d times, want 2", letter, n)
+		}
+	}
+	if len(diagramTypes) != 7 {
+		t.Errorf("G5 diagram coverage: %v", diagramTypes)
+	}
+}
+
+func checkG5Diagram(t *testing.T, q CuratedQuestion) {
+	t.Helper()
+	d := q.Diagram
+	positive := func(value any) bool {
+		n, ok := value.(float64)
+		return ok && n > 0
+	}
+	valid := false
+	switch d.Type {
+	case "fraction_bar":
+		num, _ := d.Params["numerator"].(float64)
+		den, _ := d.Params["denominator"].(float64)
+		valid = num > 0 && den > num && num == math.Trunc(num) && den == math.Trunc(den)
+	case "rectangle_grid":
+		valid = positive(d.Params["length"]) && positive(d.Params["width"]) && d.Params["unit"] == "cm"
+	case "shape_figure":
+		switch d.Params["shape"] {
+		case "triangle", "cube", "cuboid", "trapezium":
+			valid = true
+		}
+	case "angle_figure":
+		angles, _ := d.Params["angles"].([]any)
+		valid = d.Params["kind"] == "point_360" && len(angles) == 3 && angles[2] == "?"
+	case "bar_model", "bar_chart", "pie_chart":
+		key := "bars"
+		if d.Type == "pie_chart" {
+			key = "slices"
+		}
+		items, _ := d.Params[key].([]any)
+		valid = len(items) >= 2
+		totalPct := 0.0
+		for _, item := range items {
+			part, _ := item.(map[string]any)
+			label, _ := part["label"].(string)
+			valid = valid && label != ""
+			switch d.Type {
+			case "bar_model":
+				valid = valid && positive(part["units"]) && part["value"] == "?"
+			case "bar_chart":
+				valid = valid && positive(part["value"])
+			case "pie_chart":
+				pct, _ := part["pct"].(float64)
+				totalPct += pct
+				valid = valid && pct > 0 && pct < 100
+			}
+		}
+		valid = valid && (d.Type != "pie_chart" || totalPct == 100)
+	}
+	if !valid {
+		t.Errorf("%s has invalid %s parameters: %v", q.Code, d.Type, d.Params)
 	}
 }
