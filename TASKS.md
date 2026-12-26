@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 47 | 42 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **107** | **94** | **0** | **13** | **0** | **94/107 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 54 | 49 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **114** | **101** | **0** | **13** | **0** | **101/114 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G4-REVISION** `[CONTENT/BE/FE]` Rewrite all 260 Grade 4 curated questions with `composite_rect` diagrams, HOTS challenges, and parity guards *(Owner: agent-content-g4 | Done: 2026-12-26T06:55Z)*
+  - **Scope**: Grade 4 rows of `content/questions/g1-g6-curated-pack.json`, `content/questions/review/g4-curated-review.csv`, `content/questions/review/all-g1-g6-curated-review.csv`, `apps/api/cmd/curatedpack/main_test.go`, `apps/web/src/components/question-player/{DiagramRenderer.tsx,DiagramRenderer.test.tsx}`, `packages/i18n/locales/{en,id}/player.json`, `TASKS.md`.
+  - **Handoff**: Rewrote 260/260 Grade 4 questions across 29 skills (64→260 unique EN and 65→260 unique ID sentence patterns; difficulty ladder 1–5: `1:33, 2:63, 3:87, 4:50, 5:27` with ≥3 levels per skill; 40 MCQs balanced `A:10 B:10 C:10 D:10`; 68 diagrams across 9 `DiagramRenderer` types including new `composite_rect` `l_shape`/`t_step` polygons with hidden-side inference and zero leaks; 72 multi-step challenge questions tagged in `qa_notes`, including *Repeated Identity*, *External Unchanged*, *Equal Stage*, *Units × Value*, divisibility by 4, decimal patterns, 3-d.p. comparison, decimal rounding estimation, and 100k number patterns). Fixed all QA blockers (ambiguous repeated-digit place values, 21 ID dot-decimal solutions, fraction simplification mismatches/redundancies, `LCM`/`R`/`(PM)` leaks and night-time labels, grammar slips, artificial `Set`/`Case` prefixes, and non-Rupiah money). Pack is now `STORY_CURATED=1256`, `TEMPLATE_CURATED=304`; all 1,300 non-G4 rows and `g{1,2,3,5,6}` CSVs are byte-for-byte unchanged, all 1,560 rows remain `PENDING_HUMAN_QA`, `bilingualQaSignedOff: false`, and `P4-CNT-01` stays `[!]`. Added `TestCommittedPackG4` (now checking `composite_rect`). Do not run `make curated-generate` (overwrites revised grades).
+
 - [x] **CURATED-HEURISTIC-SEED** `[BE]` Store the strategy code of curated questions when seeding *(Owner: agent-g3-review | Done: 2026-12-26T08:30Z)*
   - **Handoff**: `apps/api/cmd/seed/main.go` writes `heuristicCode` from the curated pack to `questions.heuristic_code`. A reseed updates changed codes and clears removed ones. No migration, since the column exists already. No API reads curated rows from `questions` yet, so students see no change.
   - **Verification**: `TestSeedStoresCuratedHeuristicCodesPG` compares all 1,560 rows with the pack on PostgreSQL 16 and fails without the change. Full Go test suite, vet and build.

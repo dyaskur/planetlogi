@@ -656,3 +656,285 @@ func checkG3Diagram(t *testing.T, q CuratedQuestion) {
 		t.Errorf("%s: unsupported diagram type %q", q.Code, d.Type)
 	}
 }
+
+// TestCommittedPackG4 locks in the Grade 4 committed pack invariants: 260
+// unique bilingual rows, balanced MCQ letters, simplest-form fraction answers
+// without redundant equations, valid non-leaking diagrams across required
+// skills, EN/ID decimal and language parity, progressive difficulties 1..5,
+// and at least 30 multi-step challenge questions.
+func TestCommittedPackG4(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := readPack(repoRoot)
+	if err != nil {
+		t.Fatalf("readPack: %v", err)
+	}
+	doc, _, _, err := loadCurriculum(repoRoot)
+	if err != nil {
+		t.Fatalf("loadCurriculum: %v", err)
+	}
+	skillMap := make(map[string]curriculumSkill, len(doc.Skills))
+	for _, s := range doc.Skills {
+		skillMap[s.Code] = s
+	}
+	if pack.BilingualQaSignedOff {
+		t.Fatal("committed pack must keep bilingualQaSignedOff=false")
+	}
+	if err := validatePack(pack, skillMap, false); err != nil {
+		t.Fatalf("committed pack is invalid: %v", err)
+	}
+
+	allowedDiagrams := map[string]bool{
+		"bar_model":      true,
+		"fraction_bar":   true,
+		"rectangle_grid": true,
+		"bar_chart":      true,
+		"angle_figure":   true,
+		"shape_figure":   true,
+		"clock":          true,
+		"number_line":    true,
+		"composite_rect": true,
+	}
+	stripClockID := regexp.MustCompile(`(?i)\b(?:pukul|sampai|jam)\s+\d{1,2}\.\d{2}\b`)
+	stripClock24ID := regexp.MustCompile(`\b(?:[01]\d|2[0-3])\.\d{2}\b`)
+	stripThousandsDot := regexp.MustCompile(`\b\d{1,3}(?:\.\d{3})+\b`)
+	stripThousandsComma := regexp.MustCompile(`\b\d{1,3}(?:,\d{3})+\b`)
+	dotDecimal := regexp.MustCompile(`\b\d+\.\d{1,2}\b`)
+	commaDecimal := regexp.MustCompile(`\b\d+,\d{1,2}\b`)
+	enLeakID := regexp.MustCompile(`LCM\(|\((?:PM|AM)\)|\bR\s+\d`)
+	artificialTag := regexp.MustCompile(`^Set\s+\d+:|\(Set\s+\d+\)|\(Case\s+\d+\)|\(Kasus\s+\d+\)`)
+
+	// Guard against redundant equations without backreferences (RE2 compatible).
+	hasRedundantFrac := func(s string) bool {
+		re := regexp.MustCompile(`(\d+/\d+)\s*=\s*(\d+/\d+)`)
+		for _, m := range re.FindAllStringSubmatch(s, -1) {
+			if m[1] == m[2] {
+				return true
+			}
+		}
+		return false
+	}
+
+	count, totalMCQ, challengeCount := 0, 0, 0
+	letters := map[string]int{}
+	diffCounts := map[int]int{}
+	skillDiffs := map[string]map[int]bool{}
+	seenEN := map[string]bool{}
+	seenID := map[string]bool{}
+	diagByType := map[string]int{}
+	diagBySkillType := map[string]map[string]int{}
+	fracBarCount := 0
+
+	for _, q := range pack.Questions {
+		if q.Grade != 4 {
+			continue
+		}
+		count++
+		if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+			t.Errorf("%s must stay PENDING_HUMAN_QA with empty reviewer metadata", q.Code)
+		}
+
+		nEN := normalizeStem(q.Stem.EN)
+		nID := normalizeStem(q.Stem.ID)
+		if seenEN[nEN] || seenID[nID] {
+			t.Errorf("%s has duplicate normalized EN or ID stem within G4", q.Code)
+		}
+		seenEN[nEN] = true
+		seenID[nID] = true
+
+		diffCounts[q.Difficulty]++
+		if skillDiffs[q.SkillCode] == nil {
+			skillDiffs[q.SkillCode] = map[int]bool{}
+		}
+		skillDiffs[q.SkillCode][q.Difficulty] = true
+
+		if strings.HasPrefix(q.QaNotes, "Soal tantangan:") {
+			challengeCount++
+		}
+
+		enTexts := []string{q.Stem.EN, q.Hint.EN, q.SolutionText.EN}
+		idTexts := []string{q.Stem.ID, q.Hint.ID, q.SolutionText.ID}
+		for _, o := range q.Options {
+			enTexts = append(enTexts, o.Label.EN)
+			idTexts = append(idTexts, o.Label.ID)
+		}
+
+		for _, txt := range enTexts {
+			cleaned := stripThousandsComma.ReplaceAllString(txt, "")
+			if commaDecimal.MatchString(cleaned) {
+				t.Errorf("%s EN text contains comma decimal: %q", q.Code, txt)
+			}
+			if artificialTag.MatchString(txt) {
+				t.Errorf("%s EN text contains artificial tag: %q", q.Code, txt)
+			}
+		}
+		for _, txt := range idTexts {
+			if enLeakID.MatchString(txt) {
+				t.Errorf("%s ID text contains English leak: %q", q.Code, txt)
+			}
+			if artificialTag.MatchString(txt) {
+				t.Errorf("%s ID text contains artificial tag: %q", q.Code, txt)
+			}
+			cleaned := stripClockID.ReplaceAllString(txt, "")
+			if q.SkillCode == "measure-24h-clock" {
+				cleaned = stripClock24ID.ReplaceAllString(cleaned, "")
+			}
+			cleaned = stripThousandsDot.ReplaceAllString(cleaned, "")
+			if dotDecimal.MatchString(cleaned) {
+				t.Errorf("%s ID text contains dot decimal: %q", q.Code, txt)
+			}
+		}
+
+		if hasRedundantFrac(q.SolutionText.EN) || hasRedundantFrac(q.SolutionText.ID) {
+			t.Errorf("%s solution contains redundant fraction equation", q.Code)
+		}
+
+		switch q.InputType {
+		case "mcq":
+			totalMCQ++
+			letters[q.Answer]++
+		case "fraction":
+			parts := strings.Split(q.Answer, "/")
+			if len(parts) != 2 {
+				t.Errorf("%s has fraction answer %q, want a/b", q.Code, q.Answer)
+				continue
+			}
+			num, errN := strconv.Atoi(parts[0])
+			den, errD := strconv.Atoi(parts[1])
+			if errN != nil || errD != nil || den <= 1 || gcdInt(num, den) != 1 {
+				t.Errorf("%s fraction answer %s is not in simplest form", q.Code, q.Answer)
+			}
+			if !strings.Contains(q.SolutionText.EN, q.Answer) || !strings.Contains(q.SolutionText.ID, q.Answer) {
+				t.Errorf("%s fraction solutions must include canonical answer %s", q.Code, q.Answer)
+			}
+		}
+
+		if q.Diagram != nil {
+			dt := q.Diagram.Type
+			if !allowedDiagrams[dt] {
+				t.Errorf("%s uses unsupported diagram type %q", q.Code, dt)
+			}
+			diagByType[dt]++
+			if diagBySkillType[q.SkillCode] == nil {
+				diagBySkillType[q.SkillCode] = map[string]int{}
+			}
+			diagBySkillType[q.SkillCode][dt]++
+			if strings.HasPrefix(q.SkillCode, "frac-") && dt == "fraction_bar" {
+				fracBarCount++
+			}
+			switch dt {
+			case "number_line":
+				if fmt.Sprintf("%v", q.Diagram.Params["end"]) != "?" {
+					t.Errorf("%s number_line leaks end=%v", q.Code, q.Diagram.Params["end"])
+				}
+			case "bar_model":
+				rawBars, ok := q.Diagram.Params["bars"].([]any)
+				if !ok || len(rawBars) == 0 {
+					t.Errorf("%s bar_model missing bars", q.Code)
+					break
+				}
+				hasUnknown := false
+				for _, rb := range rawBars {
+					bar, ok := rb.(map[string]any)
+					if !ok {
+						continue
+					}
+					val := fmt.Sprintf("%v", bar["value"])
+					if val == "?" {
+						hasUnknown = true
+					}
+					if q.InputType == "single_numeric" && val == q.Answer {
+						t.Errorf("%s bar_model leaks answer %q", q.Code, q.Answer)
+					}
+				}
+				if !hasUnknown {
+					t.Errorf("%s bar_model has no '?' unknown bar", q.Code)
+				}
+			case "angle_figure":
+				rawAngles, ok := q.Diagram.Params["angles"].([]any)
+				if !ok || len(rawAngles) == 0 {
+					t.Errorf("%s angle_figure missing angles", q.Code)
+					break
+				}
+				hasUnknown := false
+				for _, ra := range rawAngles {
+					val := fmt.Sprintf("%v", ra)
+					if val == "?" || val == "x" {
+						hasUnknown = true
+					}
+					if q.InputType == "single_numeric" && val == q.Answer+"°" {
+						t.Errorf("%s angle_figure leaks answer %s", q.Code, val)
+					}
+				}
+				if !hasUnknown {
+					t.Errorf("%s angle_figure has no '?' or 'x' unknown", q.Code)
+				}
+			case "composite_rect":
+				shape := fmt.Sprintf("%v", q.Diagram.Params["shape"])
+				if shape != "l_shape" && shape != "t_step" {
+					t.Errorf("%s composite_rect has invalid shape %q", q.Code, shape)
+				}
+				for k, v := range q.Diagram.Params {
+					if k == "shape" || k == "unit" {
+						continue
+					}
+					if q.InputType == "single_numeric" && fmt.Sprintf("%v", v) == q.Answer {
+						t.Errorf("%s composite_rect leaks answer %q in %s", q.Code, q.Answer, k)
+					}
+				}
+			}
+		} else if q.SkillCode == "data-bar-chart-diff" {
+			t.Errorf("%s (data-bar-chart-diff) must carry a bar_chart diagram", q.Code)
+		}
+	}
+
+	if count != TargetPerGrade {
+		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade, count)
+	}
+	if totalMCQ < 20 {
+		t.Errorf("expected at least 20 G4 MCQs, got %d", totalMCQ)
+	}
+	for _, letter := range []string{"A", "B", "C", "D"} {
+		n := letters[letter]
+		if n*100 < totalMCQ*15 || n*100 > totalMCQ*35 {
+			t.Errorf("Grade 4 MCQ answer letters are unbalanced: %v of %d", letters, totalMCQ)
+			break
+		}
+	}
+	for d := 1; d <= 5; d++ {
+		if diffCounts[d] == 0 {
+			t.Errorf("Grade 4 missing difficulty level %d (dist=%v)", d, diffCounts)
+		}
+	}
+	for sk, ds := range skillDiffs {
+		if len(ds) < 2 {
+			t.Errorf("Grade 4 skill %s has fewer than 2 difficulty levels: %v", sk, ds)
+		}
+	}
+	if challengeCount < 30 {
+		t.Errorf("expected at least 30 G4 challenge items, got %d", challengeCount)
+	}
+	checks := []struct {
+		name string
+		got  int
+		min  int
+	}{
+		{"geo-line-symmetry shape_figure", diagBySkillType["geo-line-symmetry"]["shape_figure"], 5},
+		{"geo-right-angle-split angle_figure", diagBySkillType["geo-right-angle-split"]["angle_figure"], 5},
+		{"geo-straight-line-angle angle_figure", diagBySkillType["geo-straight-line-angle"]["angle_figure"], 5},
+		{"geo-triangle-angles angle_figure", diagBySkillType["geo-triangle-angles"]["angle_figure"], 5},
+		{"measure-24h-clock clock", diagBySkillType["measure-24h-clock"]["clock"], 3},
+		{"geo-composite-area rectangle_grid", diagBySkillType["geo-composite-area"]["rectangle_grid"], 3},
+		{"geo-composite-area composite_rect", diagBySkillType["geo-composite-area"]["composite_rect"], 3},
+		{"frac-* fraction_bar", fracBarCount, 6},
+		{"bar_model total", diagByType["bar_model"], 6},
+		{"data-bar-chart-diff bar_chart", diagBySkillType["data-bar-chart-diff"]["bar_chart"], 7},
+	}
+	for _, tc := range checks {
+		if tc.got < tc.min {
+			t.Errorf("G4 diagram guard %s: got %d, want >= %d", tc.name, tc.got, tc.min)
+		}
+	}
+}

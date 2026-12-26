@@ -64,6 +64,7 @@
     "barChartScaledHorizontal": "Horizontal bar chart, axis in steps of {{step}}. {{bars}}",
     "angle": "Angle diagram: {{angles}}",
     "circle": "Circle diagram {{label}}",
-    "pieChart": "Pie chart: {{slices}}"
+    "pieChart": "Pie chart: {{slices}}",
+    "compositeRect": "Composite figure ({{unit}}): {{sides}}"
   }
 }

@@ -64,6 +64,7 @@
     "barChartScaledHorizontal": "Diagram batang horizontal, skala sumbu {{step}} per garis. {{bars}}",
     "angle": "Diagram sudut: {{angles}}",
     "circle": "Diagram lingkaran {{label}}",
-    "pieChart": "Diagram lingkaran persentase: {{slices}}"
+    "pieChart": "Diagram lingkaran persentase: {{slices}}",
+    "compositeRect": "Bangun gabungan ({{unit}}): {{sides}}"
   }
 }
