@@ -3,7 +3,15 @@ package mathengine
 import (
 	"fmt"
 	"math/rand"
+	"strings"
 )
+
+func fmtDecLocale(s, locale string) string {
+	if locale == "id" {
+		return strings.ReplaceAll(s, ".", ",")
+	}
+	return s
+}
 
 func grade4ExpandedTemplates() []TemplateMeta {
 	return []TemplateMeta{
@@ -15,8 +23,14 @@ func grade4ExpandedTemplates() []TemplateMeta {
 			Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				tenTh := 1 + rng.Intn(8)
-				rest := 1234 + rng.Intn(7000)
-				num := tenTh*10000 + rest
+				pickOther := func() int {
+					d := rng.Intn(9)
+					if d >= tenTh {
+						return d + 1
+					}
+					return d
+				}
+				num := tenTh*10000 + pickOther()*1000 + pickOther()*100 + pickOther()*10 + pickOther()
 				ans := tenTh * 10000
 				stem := LocaleText{
 					EN: fmt.Sprintf("What is the value of the digit %d in %d?", tenTh, num),
@@ -266,7 +280,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Round Decimals to 1 d.p.", ID: "Membulatkan Desimal ke 1 Tempat"}, "CAMBRIDGE_0096", 3, "", LocaleText{},
 					locale, stem, ans, "",
 					[]string{LocaleText{EN: "Check the hundredths digit: 5 or more rounds up.", ID: "Lihat angka perseratusan: 5 atau lebih bulatkan ke atas."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%s → %s", inStr, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%s → %s", inStr, fmtDecLocale(ans, locale))}})
 			},
 		},
 		{
@@ -290,7 +304,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Subtracting Decimals", ID: "Pengurangan Desimal"}, "SINGAPORE_MOE", 3, "", LocaleText{},
 					locale, stem, ans, "",
 					[]string{LocaleText{EN: "Line up the decimal marks before subtracting.", ID: "Sejajarkan tanda koma sebelum mengurangkan."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%s − %s = %s", aStr, bStr, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%s − %s = %s", fmtDecLocale(aStr, locale), fmtDecLocale(bStr, locale), fmtDecLocale(ans, locale))}})
 			},
 		},
 		{
@@ -313,7 +327,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Divide Decimals by Whole Number", ID: "Pembagian Desimal dengan Bilangan Bulat"}, "EXPLORER_SERIES", 4, "", LocaleText{},
 					locale, stem, ans, "m",
 					[]string{LocaleText{EN: "Divide the total length by the number of equal pieces.", ID: "Bagi panjang total dengan banyak potongan."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%s ÷ %d = %s m", totStr, d, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%s ÷ %d = %s m", fmtDecLocale(totStr, locale), d, fmtDecLocale(ans, locale))}})
 			},
 		},
 		{

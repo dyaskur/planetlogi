@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { DiagramSpec } from "@planetlogi/api-client";
 
 const ICON_GLYPHS: Record<string, string> = {
@@ -11,6 +12,7 @@ const ICON_GLYPHS: Record<string, string> = {
 const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
 
 export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
+  const { t } = useTranslation("player");
   if (!diagram) return null;
 
   if (diagram.type === "number_line") {
@@ -26,7 +28,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         viewBox="0 0 360 90"
         className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Number line from ${start} jumping ${jump} to ${endLabel}`}
+        aria-label={t("diagram.numberLine", {
+          start,
+          jump,
+          end: endLabel,
+          defaultValue: `Number line from ${start} jumping ${jump} to ${endLabel}`,
+        })}
       >
         <line x1="30" y1="60" x2="330" y2="60" stroke="#334155" strokeWidth="3" />
         <path
@@ -78,7 +85,10 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       <div
         className="flex w-full max-w-xs gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Fraction bar showing ${num} of ${den} parts shaded`}
+        aria-label={t("diagram.fractionBar", {
+          den,
+          defaultValue: `Fraction bar divided into ${den} equal parts`,
+        })}
       >
         {Array.from({ length: den }).map((_, i) => (
           <div
@@ -101,7 +111,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         viewBox="0 0 260 130"
         className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Rectangle ${length} ${unit} by ${width} ${unit}`}
+        aria-label={t("diagram.rectangle", {
+          length,
+          width,
+          unit,
+          defaultValue: `Rectangle ${length} ${unit} by ${width} ${unit}`,
+        })}
       >
         <rect x="45" y="25" width="160" height="80" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
         <text x="125" y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
@@ -125,7 +140,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         <div
           className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
           role="img"
-          aria-label={`${groups} equal groups of ${perGroup} ${iconKey}s`}
+          aria-label={t("diagram.objectGroups", {
+            defaultValue: "Equal groups of objects to count",
+          })}
         >
           {Array.from({ length: groups }).map((_, g) => (
             <div
@@ -146,7 +163,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       <div
         className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
         role="img"
-        aria-label={`${count} ${iconKey} objects`}
+        aria-label={t("diagram.objectCount", {
+          defaultValue: "Objects to count",
+        })}
       >
         {Array.from({ length: count }).map((_, i) => (
           <span key={i} className="text-2xl leading-none text-amber-500" aria-hidden="true">
@@ -162,14 +181,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const minute = ((Number(diagram.params.minute ?? 0) % 60) + 60) % 60;
     const minAngle = minute * 6;
     const hrAngle = (hour + minute / 60) * 30;
-    const displayHr = hour === 0 ? 12 : hour;
-    const padMin = String(minute).padStart(2, "0");
     return (
       <svg
         viewBox="0 0 180 180"
         className="h-44 w-44 rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Analog clock showing ${displayHr}:${padMin}`}
+        aria-label={t("diagram.clock", { defaultValue: "Analog clock face" })}
       >
         <circle cx="90" cy="90" r="76" fill="#FFFFFF" stroke="#334155" strokeWidth="4" />
         {Array.from({ length: 12 }).map((_, i) => {
@@ -222,7 +239,11 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         viewBox="0 0 220 150"
         className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={label ? `${shape} diagram labeled ${label}` : `${shape} diagram`}
+        aria-label={
+          label
+            ? t("diagram.shapeLabeled", { label, defaultValue: `Geometric shape labeled ${label}` })
+            : t("diagram.shape", { defaultValue: "Geometric shape diagram" })
+        }
       >
         {shape === "triangle" ? (
           <polygon points="110,18 40,126 180,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
@@ -235,7 +256,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         ) : shape === "pentagon" ? (
           <polygon points="110,16 168,58 146,126 74,126 52,58" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
         ) : shape === "hexagon" ? (
-          <polygon points="75,24 145,24 176,75 145,126 75,126 44,75" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+          <polygon points="164,75 137,121.8 83,121.8 56,75 83,28.2 137,28.2" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
         ) : shape === "parallelogram" ? (
           <polygon points="62,32 182,32 158,118 38,118" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
         ) : shape === "trapezium" ? (
@@ -266,11 +287,18 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const rows = (diagram.params.rows as Array<{ label: string; count: number }>) ?? [];
     const scale = Number(diagram.params.scale ?? 1);
     const unit = String(diagram.params.unit ?? "★");
+    const rowSummary = rows
+      .map((row) => `${row.label}: ${Math.max(0, Math.min(12, Number(row.count ?? 0)))} ${unit}`)
+      .join(", ");
     return (
       <div
         className="w-full max-w-md space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
         role="img"
-        aria-label={`Picture graph with scale ${scale}`}
+        aria-label={t("diagram.pictograph", {
+          scale,
+          rows: rowSummary,
+          defaultValue: `Picture graph (1 symbol = ${scale}): ${rowSummary}`,
+        })}
       >
         {rows.map((row, i) => {
           const n = Math.max(0, Math.min(12, Number(row.count ?? 0)));
@@ -299,12 +327,24 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const yLabel = String(diagram.params.yLabel ?? "");
     const maxVal = Math.max(1, ...bars.map((b) => Number(b.value ?? 0)));
     const slotW = bars.length > 0 ? 220 / bars.length : 60;
+    const barSummary = bars.map((b) => `${b.label}: ${Math.max(0, Number(b.value ?? 0))}`).join(", ");
     return (
       <svg
         viewBox="0 0 300 175"
         className="w-full max-w-md rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Bar chart ${yLabel ? `for ${yLabel}` : ""}`.trim()}
+        aria-label={
+          yLabel
+            ? t("diagram.barChartLabeled", {
+                yLabel,
+                bars: barSummary,
+                defaultValue: `Bar chart (${yLabel}): ${barSummary}`,
+              })
+            : t("diagram.barChart", {
+                bars: barSummary,
+                defaultValue: `Bar chart: ${barSummary}`,
+              })
+        }
       >
         <line x1="42" y1="20" x2="42" y2="140" stroke="#334155" strokeWidth="2.5" />
         <line x1="42" y1="140" x2="282" y2="140" stroke="#334155" strokeWidth="2.5" />
@@ -348,12 +388,27 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const a0 = angles[0] ?? "?";
     const a1 = angles[1] ?? "?";
     const a2 = angles[2] ?? "?";
+    const parsedDeg = Number.parseFloat(a0.replace(/[^\d.-]/g, ""));
+    const classifyDeg = Number.isFinite(parsedDeg) ? Math.max(10, Math.min(170, parsedDeg)) : 40;
+    const vx = 140;
+    const vy = 120;
+    const rayLen = 90;
+    const classifyRad = (classifyDeg * Math.PI) / 180;
+    const rayX = vx + Math.cos(classifyRad) * rayLen;
+    const rayY = vy - Math.sin(classifyRad) * rayLen;
+    const bisRad = classifyRad / 2;
+    const labelX = vx + Math.cos(bisRad) * 42;
+    const labelY = vy - Math.sin(bisRad) * 42;
+    const angleSummary = angles.join(", ");
     return (
       <svg
         viewBox="0 0 280 155"
         className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Angle diagram (${kind}): ${angles.join(", ")}`}
+        aria-label={t("diagram.angle", {
+          angles: angleSummary,
+          defaultValue: `Angle diagram: ${angleSummary}`,
+        })}
       >
         {kind === "straight_line" ? (
           <g>
@@ -392,9 +447,15 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           </g>
         ) : (
           <g>
-            <line x1="70" y1="120" x2="220" y2="120" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="70" y1="120" x2="170" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
-            <text x="142" y="102" fontSize="15" fontWeight="800" fill="#4F46E5">{a0}</text>
+            <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#1E293B" strokeWidth="3.5" />
+            <line x1={vx} y1={vy} x2={rayX} y2={rayY} stroke="#4F46E5" strokeWidth="3.5" />
+            {Math.round(classifyDeg) === 90 ? (
+              <rect x={vx} y={vy - 16} width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
+            ) : null}
+            <circle cx={vx} cy={vy} r="4" fill="#F97316" />
+            <text x={labelX} y={labelY} textAnchor="middle" fontSize="14" fontWeight="800" fill="#4F46E5">
+              {a0}
+            </text>
           </g>
         )}
       </svg>
@@ -410,7 +471,10 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         viewBox="0 0 240 155"
         className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={`Circle figure (${mode}) ${radiusLabel || diameterLabel}`.trim()}
+        aria-label={t("diagram.circle", {
+          label: radiusLabel || diameterLabel,
+          defaultValue: `Circle diagram ${radiusLabel || diameterLabel}`,
+        }).trim()}
       >
         {mode === "semicircle" ? (
           <g>
@@ -479,11 +543,15 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       { deg: -90, paths: [] }
     );
 
+    const sliceSummary = slices.map((s) => `${s.label} ${s.pct}%`).join(", ");
     return (
       <div
         className="flex w-full max-w-md flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3"
         role="img"
-        aria-label={`Pie chart: ${slices.map((s) => `${s.label} ${s.pct}%`).join(", ")}`}
+        aria-label={t("diagram.pieChart", {
+          slices: sliceSummary,
+          defaultValue: `Pie chart: ${sliceSummary}`,
+        })}
       >
         <svg viewBox="0 0 156 156" className="h-36 w-36 shrink-0">
           {paths.map((p, i) => (

@@ -131,7 +131,7 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
 			Difficulty: 4, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
-				base := (2 + rng.Intn(6)) * 50
+				base := (1 + rng.Intn(5)) * 100
 				pcts := []int{10, 20, 25, 30, 50}
 				pct := pcts[rng.Intn(len(pcts))]
 				ans := base + (base*pct)/100
@@ -231,7 +231,10 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Two Objects Moving Toward Each Other", ID: "Waktu Berpapasan"}, "CHALLENGING_MATHS", 5, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", hrs), LocaleText{EN: "hours", ID: "jam"}.For(locale),
 					[]string{LocaleText{EN: "Meeting Time = Distance ÷ (Speed 1 + Speed 2).", ID: "Waktu berpapasan = Jarak ÷ (Kecepatan 1 + Kecepatan 2)."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ (%d + %d) = %d ÷ %d = %d hours", dist, v1, v2, dist, v1+v2, hrs)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d ÷ (%d + %d) = %d ÷ %d = %d hours", dist, v1, v2, dist, v1+v2, hrs),
+						ID: fmt.Sprintf("%d ÷ (%d + %d) = %d ÷ %d = %d jam", dist, v1, v2, dist, v1+v2, hrs),
+					}.For(locale)}})
 			},
 		},
 		{

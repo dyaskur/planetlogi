@@ -19,6 +19,9 @@ import {
 const PILLARS = ["challenges", "training", "academy", "fun"] as const;
 type PillarKey = (typeof PILLARS)[number];
 
+// Fallback when localStorage throws (e.g., restricted/private mode) so returning to the dashboard does not re-open the tour in the same session.
+const sessionDismissedAccounts = new Set<string>();
+
 export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["dashboard", "common", "training"]);
   const user = useAuthStore((s) => s.user);
@@ -26,7 +29,10 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const [pillar, setPillar] = useState<PillarKey>("challenges");
   const [manualTourOpen, setManualTourOpen] = useState(false);
   const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
-  const tourDismissed = Boolean(dismissedAccounts[account]) || isOnboardingDismissed(account);
+  const tourDismissed =
+    sessionDismissedAccounts.has(account) ||
+    Boolean(dismissedAccounts[account]) ||
+    isOnboardingDismissed(account);
   const shouldAutoOpenTour =
     user?.role === "STUDENT" &&
     (user.totalSp ?? 0) === 0 &&
@@ -35,6 +41,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const tourOpen = manualTourOpen || shouldAutoOpenTour;
 
   function handleCloseTour() {
+    sessionDismissedAccounts.add(account);
     setManualTourOpen(false);
     setDismissedAccounts((prev) => ({ ...prev, [account]: true }));
     markOnboardingDismissed(account);
