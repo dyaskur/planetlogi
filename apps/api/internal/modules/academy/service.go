@@ -82,6 +82,9 @@ type LessonDetail struct {
 	ScrollEarned     bool              `json:"scrollEarned"`
 	DoAndLearn       []DoLearnQuestion `json:"doAndLearn"`
 	SelfCheck        []SelfCheckItem   `json:"selfCheck"`
+	// TeachingBody is present only for lessons with authored teaching
+	// content; absent lessons keep the catalogue-only flow.
+	TeachingBody *TeachingBodyDTO `json:"teachingBody,omitempty"`
 }
 
 //go:embed media.json
@@ -821,6 +824,7 @@ func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale
 		ScrollEarned:       p.scrollEarned,
 		DoAndLearn:         qs,
 		SelfCheck:          checks,
+		TeachingBody:       teachingBodies[l.code].toDTO(locale),
 	}
 }
 
