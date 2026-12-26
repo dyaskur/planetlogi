@@ -33,8 +33,8 @@
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 7 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
 | Top-level | Top-level follow-up tasks (PR40-FIX) | 1 | 1 | 0 | 0 | 0 | Completed & CI-verified follow-up |
-| Section 7 | Handoff & Activity Log | 41 | 36 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **101** | **88** | **0** | **13** | **0** | **88/101 done; 13 blocked gates pending** |
+| Section 7 | Handoff & Activity Log | 42 | 37 | 0 | 5 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **102** | **89** | **0** | **13** | **0** | **89/102 done; 13 blocked gates pending** |
 
 ---
 
@@ -429,6 +429,12 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **ACADEMY-BAR-MODEL-MOVIE** `[FE]` Playable story movie for `g2-bm-l1`, Solving 'More Than' with Bar Models *(Owner: agent-academy-bar-model | Done: 2026-12-26T02:11Z)*
+  - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT` (PR #72)
+  - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `packages/i18n/locales/{en,id}/academy.json`, `scripts/ci/movie-shots.mjs`, `docs/02-features-student-portal.md`.
+  - **Acceptance Criteria**: Teaches Grade 2 learners *why* and *how* to solve "more than" word problems with comparison bar models — starting from countable numbered cards (`4` vs `4 + 2 = 6`) that bust the "2 more = only 2" misconception, wrapping 12 crowded cards into a bar, walking through the 3-step recipe one idea per cue with synchronized spotlights, and ending with three 1-tap bilingual challenges (`Shorter`/`Longer`, `14 + 6`/`14 − 6`, guided `25 + 8 = 33` with mental-math breakdown) plus concrete mistake hints.
+  - **Handoff**: Expanded `movie/BarModelMovie.tsx` to 16 unhurried teaching cues while keeping the calm 3-element layout (`StoryCard` with active-line spotlight, spacious comparison bar board, Miko) and 1-tap controls (`LengthChoices`, `OpChoices`, `NumberChoices`). Added `meaning`/`notJustExtra` numbered `4` vs `4 + 2 = 6` cards, one-idea-per-cue `demoWho`/`demoCopy`/`demoExtra`/`demoSolve` spotlights and bracket sweep, guided `storyFinal` setup, `25 + 5 = 30 + 3 = 33` mental-math tip, and concrete EN/ID hints in `academy.json`. Kept `conceptWalkthroughs.ts`, shared player files, and backend untouched; rebased onto `main` (`f73a604`, post-PR #77/#79) keeping `tapWrongBarChoice` in `scripts/ci/movie-shots.mjs`. Verified with i18n parity, web typecheck, lint, unit tests, full build, PWA check (60/60), Docker Chromium focus-mode checks (`360x512` & `640x300`, `error: 0`), and 21-frame phone/desktop contact sheet. Not checked: real phone/tablet hardware, audio, and human teacher review of EN/ID copy.
+
 - [x] **ACADEMY-CRYSTAL-CARGO-MOVIE** `[FE]` Playable story movie for `g3-md-l1`, Packing Star Crystals with Remainders *(Owner: agent-academy-crystals | Done: 2026-12-25T17:40Z)*
   - **Depends On**: `ACADEMY-MOVIE`, `ACADEMY-MOVIE-FIX`, `MIKO-ASTRONAUT` (PR #72)
   - **Scope**: `apps/web/src/routes/$locale/academy/movie/`, `packages/i18n/locales/{en,id}/academy.json`, `scripts/ci/movie-shots.mjs`, `docs/02-features-student-portal.md`.
@@ -608,6 +614,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-26T02:11Z | `agent-academy-bar-model` | `ACADEMY-BAR-MODEL-MOVIE` | `[x]` | Deepened Grade 2 explanations in `BarModelMovie.tsx` (`g2-bm-l1`): added concrete numbered `4` vs `4 + 2 = 6` cards busting "2 more ≠ only 2", one-idea-per-cue spotlight walkthrough (`demoWho`→`demoCopy`→`demoExtra`→`demoSolve`), guided `storyFinal`, `25 + 5 = 30 + 3 = 33` mental-math tip, and concrete EN/ID mistake hints; rebased onto `main` (`f73a604`, post-PR #77/#79). Preserved 1-tap UX, zero backend/shared-player changes. Count is now `102/89/0/13/0`. See Section 7 entry. |
 | 2026-12-25T17:40Z | `agent-academy-crystals` | `ACADEMY-CRYSTAL-CARGO-MOVIE` | `[x]` | Added playable division-with-remainders story movie (`CrystalCargoMovie.tsx`) for `g3-md-l1` with three bilingual challenges and mistake-specific hints; rebased onto `main` (`0f9d990`, post-PR #77) and added to `scripts/ci/movie-shots.mjs`. No backend changes. Count is now `101/88/0/13/0`. See Section 7 entry. |
 | 2026-12-25T17:32Z | `agent-academy-sticker` | `ACADEMY-STICKER-MOVIE` | `[x]` | Added playable subtraction story movie (`StickerMovie.tsx`) for `g1-sp-l1` with three bilingual challenges and mistake-specific hints; rebased onto `main` (`a6a6b3e`, focus mode) and added to `scripts/ci/movie-shots.mjs`. No backend changes. Count is now `100/87/0/13/0`. See Section 7 entry. |
 | 2026-12-25T13:37Z | `agent-academy-lift` | `ACADEMY-MOVIE-FOCUS` | `[x]` | Story movies now play in a focus mode that fills the screen, and the visual preview job checks them at phone, tablet and desktop sizes. Count is now `98/85/0/13/0`. See the Section 7 entry. |
