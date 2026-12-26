@@ -9,10 +9,10 @@ import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@plan
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
 import {
-  HOTS_CURRICULUM_CODE,
   buildAcademySearch,
   buildTrainingSearch,
   collectHotsWheelSkillCodes,
+  needsHotsWheelLookup,
   parseAcademySearch,
   parseValidGrade,
   pickSupportedCurriculum,
@@ -160,7 +160,12 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const needsHotsWheel = Boolean(
     activeLessonCode &&
       lessonQuery.data &&
-      lessonMatchedSkill?.curricula.includes(HOTS_CURRICULUM_CODE)
+      trainingCurriculaQuery.data &&
+      needsHotsWheelLookup({
+        skill: lessonMatchedSkill,
+        curricula: trainingCurriculaQuery.data.curricula,
+        requestedCurriculum: search.curriculum,
+      })
   );
   const hotsWheelQuery = useQuery({
     queryKey: ["training-hots", "ALL", locale],

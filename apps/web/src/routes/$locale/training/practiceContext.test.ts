@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CurriculumSummary, SkillView } from "@planetlogi/api-client";
 import {
+  buildAcademySearch,
+  buildTrainingSearch,
   collectHotsWheelSkillCodes,
   isSkillOnHotsWheel,
+  needsHotsWheelLookup,
   parseAcademySearch,
   parseTrainingSearch,
   parseValidGrade,
@@ -283,6 +286,71 @@ describe("practiceContext helpers", () => {
       reason: "noSupportedCurriculum",
       requestedSkill: "hots-only-skill",
       recoveryTarget: null,
+    });
+  });
+
+  it("omits null/undefined grade in search builders and skips unnecessary HOTS wheel lookups", () => {
+    expect(buildTrainingSearch({ grade: null })).toEqual({});
+    expect(buildAcademySearch({ grade: null, lesson: "g3-md-l1" })).toEqual({ lesson: "g3-md-l1" });
+    expect(buildTrainingSearch({ grade: undefined, curriculum: null, skill: null })).toEqual({});
+
+    const dualListed = SKILLS[2]!; // wp-sum-difference: HOTS_WHEEL, CHALLENGING_MATHS, SINGAPORE_MOE
+    const hotsOnly = SKILLS[1]!; // hots-only-skill: HOTS_WHEEL only
+
+    expect(
+      needsHotsWheelLookup({
+        skill: dualListed,
+        curricula: CURRICULA_WITH_CHALLENGING,
+        requestedCurriculum: "SINGAPORE_MOE",
+      })
+    ).toBe(false);
+    expect(
+      needsHotsWheelLookup({
+        skill: dualListed,
+        curricula: CURRICULA_WITH_CHALLENGING,
+      })
+    ).toBe(false);
+    expect(
+      needsHotsWheelLookup({
+        skill: dualListed,
+        curricula: CURRICULA_WITH_CHALLENGING,
+        requestedCurriculum: "HOTS_WHEEL",
+      })
+    ).toBe(true);
+    expect(
+      needsHotsWheelLookup({
+        skill: hotsOnly,
+        curricula: CURRICULA_WITH_CHALLENGING,
+      })
+    ).toBe(true);
+
+    // gradeMismatch without any supported curriculum returns noSupportedCurriculum (no blank actualGrade)
+    const orphan: SkillView = { ...dualListed, code: "orphan-skill", curricula: ["RETIRED"] };
+    expect(
+      resolveTrainingContext({
+        search: { grade: 1, skill: "orphan-skill" },
+        defaultGrade: 1,
+        curricula: CURRICULA_WITH_CHALLENGING,
+        allSkills: [orphan],
+      })
+    ).toMatchObject({
+      mode: "recovery",
+      reason: "noSupportedCurriculum",
+      requestedSkill: "orphan-skill",
+      recoveryTarget: null,
+    });
+    expect(
+      resolveTrainingContext({
+        search: { grade: 1, skill: "num-div-remainder" },
+        defaultGrade: 1,
+        curricula: CURRICULA_WITH_CHALLENGING,
+        allSkills: SKILLS,
+      })
+    ).toMatchObject({
+      mode: "recovery",
+      reason: "gradeMismatch",
+      actualGrade: 3,
+      recoveryTarget: { curriculum: "KURIKULUM_MERDEKA", grade: 3, skill: "num-div-remainder" },
     });
   });
 });

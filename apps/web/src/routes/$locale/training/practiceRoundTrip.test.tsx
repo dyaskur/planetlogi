@@ -957,4 +957,139 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       resources.en.training.recovery.noSupportedCurriculum.replace("{{skill}}", "orphan-skill")
     );
   });
+
+  it("resets sticky topic filters when navigating to bare /training or another grade", async () => {
+    const { router } = await mountAt("/en/training");
+
+    const g3Btn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Grade 3"
+    )!;
+    await act(async () => {
+      g3Btn.click();
+    });
+    await flush();
+
+    // Pick Grade 3 topic in sidebar
+    const topicBtn = Array.from(container.querySelectorAll("aside button")).find((b) =>
+      b.textContent?.includes("Multiplication & Division")
+    ) as HTMLButtonElement;
+    await act(async () => {
+      topicBtn.click();
+    });
+    await flush();
+    expect(container.querySelector('[data-skill-row="num-div-remainder"]')).not.toBeNull();
+
+    // Navigate to bare /en/training -> must show Grade 1 skills, NOT empty filter state
+    await act(async () => {
+      await router.navigate({ to: "/$locale/training", params: { locale: "en" } });
+    });
+    await flush();
+    expect(container.textContent).not.toContain(resources.en.training.emptySkills);
+    expect(container.querySelector('[data-skill-row="num-add-within-20"]')).not.toBeNull();
+  });
+
+  it("unlocks Practice immediately after switching locale while a prior start request is still pending", async () => {
+    const staleStartDef = makeDeferred<{
+      sessionId: string;
+      skillCode: string;
+      skillName: string;
+      questions: AcademyLessonDetail["doAndLearn"][number]["question"][];
+      answered: number;
+      correct: number;
+      starsEarned: number;
+    }>();
+    const sampleQ = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!
+      .question;
+    mocks.apiClient.startPracticeSession.mockReturnValueOnce(staleStartDef.promise);
+
+    const { i18n } = await mountAt(
+      "/en/training?curriculum=KURIKULUM_MERDEKA&grade=3&skill=num-div-remainder"
+    );
+    mocks.setAppLocale.mockImplementationOnce(async (next: Locale) => {
+      await i18n.changeLanguage(next);
+    });
+
+    const enPracticeBtn = Array.from(
+      container.querySelector('[data-focused-skill="true"]')!.querySelectorAll("button")
+    ).find((b) => b.textContent?.includes(resources.en.training.practiceBtn))!;
+    await act(async () => {
+      enPracticeBtn.click();
+    });
+
+    // Switch locale BEFORE staleStartDef settles
+    const switchBtn = container.querySelector('button[aria-label*="Bahasa Indonesia"]') as HTMLButtonElement;
+    await act(async () => {
+      switchBtn.click();
+    });
+    await flush();
+
+    // ID Practice button must be enabled immediately even though EN start is still pending!
+    const idPracticeBtn = Array.from(
+      container.querySelector('[data-focused-skill="true"]')!.querySelectorAll("button")
+    ).find((b) => b.textContent?.includes(resources.id.training.practiceBtn)) as HTMLButtonElement;
+    expect(idPracticeBtn.disabled).toBe(false);
+
+    mocks.apiClient.startPracticeSession.mockResolvedValueOnce({
+      sessionId: "fresh-id-session",
+      skillCode: "num-div-remainder",
+      skillName: "Pembagian dengan Sisa",
+      questions: [sampleQ],
+      answered: 0,
+      correct: 0,
+      starsEarned: 0,
+    });
+    await act(async () => {
+      idPracticeBtn.click();
+    });
+    await flush();
+
+    expect(container.textContent).toContain("Pembagian dengan Sisa");
+
+    // Late resolution of abandoned EN start request must NOT replace the active ID session
+    await act(async () => {
+      staleStartDef.resolve({
+        sessionId: "stale-en-session",
+        skillCode: "num-div-remainder",
+        skillName: "STALE_EN_SESSION",
+        questions: [sampleQ],
+        answered: 0,
+        correct: 0,
+        starsEarned: 0,
+      });
+    });
+    await flush();
+
+    expect(container.textContent).toContain("Pembagian dengan Sisa");
+    expect(container.textContent).not.toContain("STALE_EN_SESSION");
+  });
+
+  it("shows noSupportedCurriculum (never blank actualGrade) for orphan skill with mismatched grade", async () => {
+    for (const loc of ["en", "id"] as const) {
+      queryClient.clear();
+      await mountAt(`/${loc}/training?grade=1&skill=orphan-skill`, loc);
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        resources[loc].training.recovery.noSupportedCurriculum.replace("{{skill}}", "orphan-skill")
+      );
+    }
+  });
+
+  it("skips /api/v1/training/hots on standard tracks for dual-listed skills even when HOTS fails", async () => {
+    mocks.apiClient.getHotsWheel.mockClear();
+    mocks.apiClient.getHotsWheel.mockRejectedValue(new ApiError(503, "hots down"));
+
+    await mountAt("/en/training?curriculum=SINGAPORE_MOE&grade=3&skill=wp-sum-difference");
+    expect(mocks.apiClient.getHotsWheel).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-focused-skill="true"]')?.getAttribute("data-skill-row")).toBe(
+      "wp-sum-difference"
+    );
+
+    queryClient.clear();
+    await mountAt("/en/academy?curriculum=SINGAPORE_MOE&grade=3&lesson=g3-n10k-l6");
+    expect(mocks.apiClient.getHotsWheel).not.toHaveBeenCalled();
+    const extraLink = Array.from(container.querySelectorAll("a")).find((a) =>
+      a.textContent?.includes(resources.en.academy.extraPractice)
+    );
+    expect(extraLink?.getAttribute("href")).toContain("curriculum=SINGAPORE_MOE");
+    expect(extraLink?.getAttribute("href")).toContain("skill=wp-sum-difference");
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlayCircle } from "lucide-react";
@@ -20,9 +20,11 @@ import {
   buildAcademySearch,
   buildTrainingSearch,
   collectHotsWheelSkillCodes,
+  needsHotsWheelLookup,
   parseTrainingSearch,
   pickSupportedCurriculum,
   resolveTrainingContext,
+  type TrainingSearch,
 } from "./practiceContext";
 
 const QUADRANT_COLORS = ["#6366F1", "#10B981", "#F59E0B", "#0EA5E9"] as const;
@@ -35,64 +37,171 @@ interface TopicGroup {
   starsEarned: number;
 }
 
-export function TrainingPage({ locale }: { locale: Locale }) {
+/**
+ * Keyed by sessionId so exiting or starting a new session structurally discards
+ * any pending submitMutation and prevents stale answers or spinners from leaking.
+ */
+function ActivePracticeSession({
+  locale,
+  initialSession,
+  onExit,
+}: {
+  locale: Locale;
+  initialSession: PracticeSession;
+  onExit: () => void;
+}) {
   const { t } = useTranslation(["training", "common"]);
   const queryClient = useQueryClient();
+  const [session, setSession] = useState<PracticeSession>(initialSession);
+  const [qIdx, setQIdx] = useState(0);
+  const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const activeQuestionIdxRef = useRef(1);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    activeQuestionIdxRef.current = qIdx + 1;
+  }, [qIdx]);
+
+  const submitMutation = useMutation({
+    mutationFn: (vars: {
+      sessionId: string;
+      questionIndex: number;
+      answers: Record<string, string>;
+    }) =>
+      apiClient.submitPracticeAnswer(
+        vars.sessionId,
+        vars.questionIndex,
+        vars.answers,
+        locale
+      ),
+    onSuccess: (data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
+      void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
+      void queryClient.invalidateQueries({ queryKey: ["reports"] });
+      if (!mountedRef.current) return;
+      if (activeQuestionIdxRef.current !== vars.questionIndex) return;
+      setSubmitError(null);
+      setLastGrade(data.result);
+      setSession((prev) => {
+        if (prev.sessionId !== vars.sessionId) return prev;
+        return {
+          ...prev,
+          answered: data.session.answered,
+          correct: data.session.correct,
+          starsEarned: data.session.starsEarned,
+        };
+      });
+    },
+    onError: () => {
+      if (!mountedRef.current) return;
+      setSubmitError(t("training:startError"));
+    },
+  });
+
+  const currentQuestion = session.questions[qIdx]!;
+  return (
+    <div className="space-y-4">
+      <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase text-cyan-300">{session.skillName}</p>
+          <p className="text-sm font-semibold text-white">
+            {t("training:sessionProgress", {
+              current: qIdx + 1,
+              total: session.questions.length,
+            })}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
+          <GalaxyButton variant="secondary" onClick={onExit}>
+            {t("training:backToSkills")}
+          </GalaxyButton>
+        </div>
+      </GalaxyCard>
+
+      {submitError ? (
+        <GalaxyCard>
+          <p role="alert" className="text-sm font-bold text-red-300">
+            {submitError}
+          </p>
+        </GalaxyCard>
+      ) : null}
+
+      <QuestionPlayer
+        mode="GALAXY_TRAINING"
+        locale={locale}
+        question={currentQuestion}
+        locked={lastGrade !== null}
+        isCorrect={lastGrade ? lastGrade.isCorrect : null}
+        workedSolution={lastGrade?.workedSolution ?? null}
+        submitting={submitMutation.isPending}
+        onSubmit={async (answers) => {
+          await submitMutation.mutateAsync({
+            sessionId: session.sessionId,
+            questionIndex: qIdx + 1,
+            answers,
+          });
+        }}
+        onNext={() => {
+          if (qIdx + 1 < session.questions.length) {
+            activeQuestionIdxRef.current = qIdx + 2;
+            setQIdx(qIdx + 1);
+            setLastGrade(null);
+            setSubmitError(null);
+          } else {
+            onExit();
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Keyed by routeContextKey so curriculum, grade, skill, and locale changes
+ * structurally reset sticky filters, abandon in-flight startMutation/isPending
+ * lockouts, close any open practice session, and prevent stale callbacks.
+ */
+function TrainingPageContent({
+  locale,
+  search,
+}: {
+  locale: Locale;
+  search: TrainingSearch;
+}) {
+  const { t } = useTranslation(["training", "common"]);
   const navigate = useNavigate();
-  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
-  const search = parseTrainingSearch(rawSearch);
   const user = useAuthStore((s) => s.user);
   const defaultGrade = user?.grade ?? 1;
   const hasContextParams = Boolean(
     search.curriculum || search.grade !== undefined || search.skill
   );
-  const routeContextKey = `${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}`;
 
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
   const [ageBand, setAgeBand] = useState("ALL");
   const [startError, setStartError] = useState<string | null>(null);
-  const [lastTargetKey, setLastTargetKey] = useState<string | null>(null);
-  const [lastRouteContextKey, setLastRouteContextKey] = useState<string>(routeContextKey);
-  const [contextGen, setContextGen] = useState(0);
-
-  // Active 10-question practice session state
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
-  const [qIdx, setQIdx] = useState(0);
-  const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
 
-  // Guard against double-clicking Practice and stale async start/answer responses
-  const startingSkillRef = useRef(false);
-  const contextGenRef = useRef(0);
   const mountedRef = useRef(true);
-  const activeSessionIdRef = useRef<string | null>(null);
-  const activeQuestionIdxRef = useRef<number>(1);
+  const startingSkillRef = useRef(false);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const focusedTargetKeyRef = useRef<string | null>(null);
 
-  // Clear open session & transient errors when route context or locale changes
-  if (routeContextKey !== lastRouteContextKey) {
-    setLastRouteContextKey(routeContextKey);
-    setContextGen((g) => g + 1);
-    setActiveSession(null);
-    setQIdx(0);
-    setLastGrade(null);
-    setStartError(null);
-  }
-
   useEffect(() => {
     mountedRef.current = true;
-    contextGenRef.current = Math.max(contextGenRef.current, contextGen);
-    startingSkillRef.current = false;
     return () => {
       mountedRef.current = false;
     };
-  }, [contextGen]);
-
-  useEffect(() => {
-    activeSessionIdRef.current = activeSession?.sessionId ?? null;
-    activeQuestionIdxRef.current = qIdx + 1;
-  }, [activeSession, qIdx]);
+  }, []);
 
   const curriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
@@ -113,8 +222,13 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     : undefined;
   const needsHotsWheel = Boolean(
     search.skill &&
-      (search.curriculum === HOTS_CURRICULUM_CODE ||
-        matchedSearchSkill?.curricula.includes(HOTS_CURRICULUM_CODE))
+      curricula &&
+      matchedSearchSkill &&
+      needsHotsWheelLookup({
+        skill: matchedSearchSkill,
+        curricula,
+        requestedCurriculum: search.curriculum,
+      })
   );
 
   const hotsAllQuery = useQuery({
@@ -238,7 +352,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
       : topicGroups.filter((g) => g.code === selectedTopic);
   const totalSkillsCount = skillsList?.length ?? 0;
 
-  // Ensure focused skill isn't hidden by a prior filter and focus its row once per target.
   const targetKey = focusedSkillCode
     ? `${activeCurriculum}|${grade}|${focusedSkillCode}`
     : null;
@@ -273,8 +386,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     if (!targetMissingAfterLoad || !focusedSkillCode || !curricula || !matchedSearchSkill) {
       return null;
     }
-    const excludeCodes = new Set([activeCurriculum]);
-    const filteredCurricula = curricula.filter((c) => !excludeCodes.has(c.code));
+    const filteredCurricula = curricula.filter((c) => c.code !== activeCurriculum);
     const fallbackCode = pickSupportedCurriculum(
       matchedSearchSkill,
       filteredCurricula,
@@ -301,18 +413,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   const activeCurriculumName =
     curricula?.find((c) => c.code === activeCurriculum)?.name ?? activeCurriculum;
 
-  // Reset topic / age-band filters when navigating to a new focused skill target.
-  if (targetKey !== lastTargetKey) {
-    setLastTargetKey(targetKey);
-    if (targetKey) {
-      if (activeCurriculum === HOTS_CURRICULUM_CODE && ageBand !== "ALL") {
-        setAgeBand("ALL");
-      } else if (activeCurriculum !== HOTS_CURRICULUM_CODE && selectedTopic !== "ALL") {
-        setSelectedTopic("ALL");
-      }
-    }
-  }
-
   useEffect(() => {
     if (!targetKey || !focusedSkillCode) {
       focusedTargetKeyRef.current = null;
@@ -328,23 +428,18 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
 
   const startMutation = useMutation({
-    mutationFn: (vars: { skillCode: string; locale: Locale; generation: number }) =>
-      apiClient.startPracticeSession(vars.skillCode, vars.locale),
-    onSuccess: (sess, vars) => {
-      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
-      activeSessionIdRef.current = sess.sessionId;
-      activeQuestionIdxRef.current = 1;
+    mutationFn: (skillCode: string) => apiClient.startPracticeSession(skillCode, locale),
+    onSuccess: (sess) => {
+      if (!mountedRef.current) return;
       setStartError(null);
       setActiveSession(sess);
-      setQIdx(0);
-      setLastGrade(null);
     },
-    onError: (_err, vars) => {
-      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
+    onError: () => {
+      if (!mountedRef.current) return;
       setStartError(t("training:startError"));
     },
-    onSettled: (_data, _err, vars) => {
-      if (mountedRef.current && vars.generation === contextGenRef.current) {
+    onSettled: () => {
+      if (mountedRef.current) {
         startingSkillRef.current = false;
       }
     },
@@ -357,23 +452,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     };
   }
 
-  function invalidateSessionContext() {
-    const nextGen = contextGenRef.current + 1;
-    contextGenRef.current = nextGen;
-    setContextGen((g) => Math.max(g + 1, nextGen));
-    startingSkillRef.current = false;
-    activeSessionIdRef.current = null;
-    focusedTargetKeyRef.current = null;
-    setActiveSession(null);
-    setQIdx(0);
-    setLastGrade(null);
-    setStartError(null);
-  }
-
   function handleSelectCurriculum(curCode: string) {
-    invalidateSessionContext();
-    setSelectedTopic("ALL");
-    setAgeBand("ALL");
     void navigate({
       to: "/$locale/training",
       params: { locale },
@@ -386,8 +465,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
   }
 
   function handleSelectGrade(nextGrade: number) {
-    invalidateSessionContext();
-    setSelectedTopic("ALL");
     void navigate({
       to: "/$locale/training",
       params: { locale },
@@ -399,111 +476,17 @@ export function TrainingPage({ locale }: { locale: Locale }) {
     });
   }
 
-  const submitMutation = useMutation({
-    mutationFn: (vars: {
-      sessionId: string;
-      questionIndex: number;
-      answers: Record<string, string>;
-      locale: Locale;
-      generation: number;
-    }) =>
-      apiClient.submitPracticeAnswer(
-        vars.sessionId,
-        vars.questionIndex,
-        vars.answers,
-        vars.locale
-      ),
-    onSuccess: (data, vars) => {
-      void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
-      void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports"] });
-      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
-      if (activeSessionIdRef.current !== vars.sessionId) return;
-      if (activeQuestionIdxRef.current !== vars.questionIndex) return;
-      setLastGrade(data.result);
-      setActiveSession((prev) => {
-        if (!prev || prev.sessionId !== vars.sessionId) {
-          return prev;
-        }
-        return {
-          ...prev,
-          answered: data.session.answered,
-          correct: data.session.correct,
-          starsEarned: data.session.starsEarned,
-        };
-      });
-    },
-    onError: (_err, vars) => {
-      if (!mountedRef.current || vars.generation !== contextGenRef.current) return;
-      if (activeSessionIdRef.current !== vars.sessionId) return;
-      setStartError(t("training:startError"));
-    },
-  });
-
-  // Render Active 10-Question Practice Mode
   if (activeSession) {
-    const currentQuestion = activeSession.questions[qIdx]!;
     return (
-      <div className="space-y-4">
-        <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase text-cyan-300">{activeSession.skillName}</p>
-            <p className="text-sm font-semibold text-white">
-              {t("training:sessionProgress", {
-                current: qIdx + 1,
-                total: activeSession.questions.length,
-              })}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <StarRating stars={activeSession.starsEarned as 0 | 1 | 2 | 3} />
-            <GalaxyButton
-              variant="secondary"
-              onClick={() => {
-                invalidateSessionContext();
-              }}
-            >
-              {t("training:backToSkills")}
-            </GalaxyButton>
-          </div>
-        </GalaxyCard>
-
-        {startError ? (
-          <GalaxyCard>
-            <p role="alert" className="text-sm font-bold text-red-300">
-              {startError}
-            </p>
-          </GalaxyCard>
-        ) : null}
-
-        <QuestionPlayer
-          mode="GALAXY_TRAINING"
-          locale={locale}
-          question={currentQuestion}
-          locked={lastGrade !== null}
-          isCorrect={lastGrade ? lastGrade.isCorrect : null}
-          workedSolution={lastGrade?.workedSolution ?? null}
-          submitting={submitMutation.isPending}
-          onSubmit={async (answers) => {
-            await submitMutation.mutateAsync({
-              sessionId: activeSession.sessionId,
-              questionIndex: qIdx + 1,
-              answers,
-              locale,
-              generation: contextGen,
-            });
-          }}
-          onNext={() => {
-            if (qIdx + 1 < activeSession.questions.length) {
-              activeQuestionIdxRef.current = qIdx + 2;
-              setQIdx(qIdx + 1);
-              setLastGrade(null);
-            } else {
-              invalidateSessionContext();
-            }
-          }}
-        />
-      </div>
+      <ActivePracticeSession
+        key={activeSession.sessionId}
+        locale={locale}
+        initialSession={activeSession}
+        onExit={() => {
+          setActiveSession(null);
+          setStartError(null);
+        }}
+      />
     );
   }
 
@@ -605,7 +588,8 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                       })
                     : resolution.reason === "gradeMismatch"
                       ? t("training:recovery.gradeMismatch", {
-                          actualGrade: resolution.recoveryTarget?.grade ?? "",
+                          actualGrade:
+                            resolution.actualGrade ?? resolution.recoveryTarget?.grade ?? "",
                           requestedGrade: resolution.requestedGrade ?? "",
                         })
                       : t("training:recovery.curriculumMismatch", {
@@ -621,9 +605,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                 className="min-h-11"
                 onClick={() => {
                   const target = resolution.recoveryTarget!;
-                  invalidateSessionContext();
-                  setSelectedTopic("ALL");
-                  setAgeBand("ALL");
                   void navigate({
                     to: "/$locale/training",
                     params: { locale },
@@ -652,9 +633,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
               variant="secondary"
               className="min-h-11"
               onClick={() => {
-                invalidateSessionContext();
-                setSelectedTopic("ALL");
-                setAgeBand("ALL");
                 void navigate({
                   to: "/$locale/training",
                   params: { locale },
@@ -681,9 +659,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                 className="min-h-11"
                 onClick={() => {
                   const target = missingInTrackRecoveryTarget;
-                  invalidateSessionContext();
-                  setSelectedTopic("ALL");
-                  setAgeBand("ALL");
                   void navigate({
                     to: "/$locale/training",
                     params: { locale },
@@ -707,9 +682,6 @@ export function TrainingPage({ locale }: { locale: Locale }) {
               variant="secondary"
               className="min-h-11"
               onClick={() => {
-                invalidateSessionContext();
-                setSelectedTopic("ALL");
-                setAgeBand("ALL");
                 void navigate({
                   to: "/$locale/training",
                   params: { locale },
@@ -834,11 +806,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                                           if (startingSkillRef.current || startMutation.isPending) return;
                                           startingSkillRef.current = true;
                                           setStartError(null);
-                                          startMutation.mutate({
-                                            skillCode: sk.code,
-                                            locale,
-                                            generation: contextGen,
-                                          });
+                                          startMutation.mutate(sk.code);
                                         }}
                                         disabled={startMutation.isPending}
                                         className="min-h-11 shrink-0 rounded-lg bg-[#6366F1] px-3 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer disabled:opacity-60"
@@ -1049,11 +1017,7 @@ export function TrainingPage({ locale }: { locale: Locale }) {
                                   if (startingSkillRef.current || startMutation.isPending) return;
                                   startingSkillRef.current = true;
                                   setStartError(null);
-                                  startMutation.mutate({
-                                    skillCode: sk.code,
-                                    locale,
-                                    generation: contextGen,
-                                  });
+                                  startMutation.mutate(sk.code);
                                 }}
                                 disabled={startMutation.isPending}
                                 className="min-h-11"
@@ -1079,4 +1043,11 @@ export function TrainingPage({ locale }: { locale: Locale }) {
       )}
     </div>
   );
+}
+
+export function TrainingPage({ locale }: { locale: Locale }) {
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const search = parseTrainingSearch(rawSearch);
+  const routeContextKey = `${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}`;
+  return <TrainingPageContent key={routeContextKey} locale={locale} search={search} />;
 }

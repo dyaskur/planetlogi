@@ -104,8 +104,10 @@ export function buildTrainingSearch(params: {
 }): TrainingSearch {
   const out: TrainingSearch = {};
   if (params.curriculum?.trim()) out.curriculum = params.curriculum.trim();
-  const grade = readGradeParam(params.grade);
-  if (grade !== undefined) out.grade = grade;
+  if (params.grade !== undefined && params.grade !== null) {
+    const grade = readGradeParam(params.grade);
+    if (grade !== undefined) out.grade = grade;
+  }
   if (params.skill?.trim()) out.skill = params.skill.trim();
   return out;
 }
@@ -118,8 +120,10 @@ export function buildAcademySearch(params: {
 }): AcademySearch {
   const out: AcademySearch = {};
   if (params.curriculum?.trim()) out.curriculum = params.curriculum.trim();
-  const grade = readGradeParam(params.grade);
-  if (grade !== undefined) out.grade = grade;
+  if (params.grade !== undefined && params.grade !== null) {
+    const grade = readGradeParam(params.grade);
+    if (grade !== undefined) out.grade = grade;
+  }
   if (params.lesson?.trim()) out.lesson = params.lesson.trim();
   if (params.skill?.trim()) out.skill = params.skill.trim();
   return out;
@@ -167,6 +171,35 @@ function isSkillAvailableInCurriculum(
     return isSkillOnHotsWheel(skill, hotsWheelSkillCodes);
   }
   return true;
+}
+
+/**
+ * Returns true only when resolving the target curriculum genuinely requires
+ * live GET /api/v1/training/hots?ageBand=ALL membership. Standard-track visits
+ * and dual-listed skills that already have a supported non-HOTS curriculum do
+ * not need to fetch (or fail on) the HOTS wheel endpoint.
+ */
+export function needsHotsWheelLookup(input: {
+  skill?: Pick<SkillView, "curricula"> | null;
+  curricula?: readonly CurriculumSummary[];
+  requestedCurriculum?: string;
+}): boolean {
+  const { skill, curricula, requestedCurriculum } = input;
+  if (!skill || !skill.curricula.includes(HOTS_CURRICULUM_CODE)) return false;
+  if (requestedCurriculum === HOTS_CURRICULUM_CODE) return true;
+  const supportedCodes = new Set((curricula ?? []).map((c) => c.code));
+  if (
+    requestedCurriculum &&
+    requestedCurriculum !== HOTS_CURRICULUM_CODE &&
+    supportedCodes.has(requestedCurriculum) &&
+    skill.curricula.includes(requestedCurriculum)
+  ) {
+    return false;
+  }
+  const hasStandardTrack = skill.curricula.some(
+    (code) => code !== HOTS_CURRICULUM_CODE && supportedCodes.has(code)
+  );
+  return !hasStandardTrack;
 }
 
 /**
@@ -232,18 +265,19 @@ export type TrainingContextResolution =
       grade: number;
       focusedSkillCode: string | null;
     }
-  | {
-      mode: "recovery";
-      reason: TrainingContextReason;
-      curriculum: string;
-      grade: number;
-      focusedSkillCode: null;
-      requestedCurriculum?: string;
-      requestedCurriculumName?: string;
-      requestedGrade?: string;
-      requestedSkill?: string;
-      recoveryTarget: RecoveryTarget | null;
-    };
+    | {
+        mode: "recovery";
+        reason: TrainingContextReason;
+        curriculum: string;
+        grade: number;
+        focusedSkillCode: null;
+        requestedCurriculum?: string;
+        requestedCurriculumName?: string;
+        requestedGrade?: string;
+        requestedSkill?: string;
+        actualGrade?: number;
+        recoveryTarget: RecoveryTarget | null;
+      };
 
 export function resolveTrainingContext(input: {
   search: TrainingSearch;
@@ -368,6 +402,25 @@ export function resolveTrainingContext(input: {
     };
   }
 
+  const supportedCurriculum = pickSupportedCurriculum(
+    matchedSkill,
+    curricula,
+    undefined,
+    hotsWheelSkillCodes
+  );
+
+  if (!hasCurriculum && !supportedCurriculum) {
+    return {
+      mode: "recovery",
+      reason: "noSupportedCurriculum",
+      curriculum: defaultCurriculum,
+      grade: matchedSkill.grade,
+      focusedSkillCode: null,
+      requestedSkill: search.skill,
+      recoveryTarget: null,
+    };
+  }
+
   if (parsedGrade !== null && matchedSkill.grade !== parsedGrade) {
     return {
       mode: "recovery",
@@ -378,13 +431,12 @@ export function resolveTrainingContext(input: {
       requestedCurriculum: search.curriculum,
       requestedGrade: search.grade !== undefined ? String(search.grade) : undefined,
       requestedSkill: search.skill,
+      actualGrade: matchedSkill.grade,
       recoveryTarget: makeRecoveryTarget(matchedSkill),
     };
   }
 
-  const resolvedCurriculum = hasCurriculum
-    ? search.curriculum!
-    : pickSupportedCurriculum(matchedSkill, curricula, undefined, hotsWheelSkillCodes);
+  const resolvedCurriculum = hasCurriculum ? search.curriculum! : supportedCurriculum;
 
   if (!resolvedCurriculum) {
     return {
