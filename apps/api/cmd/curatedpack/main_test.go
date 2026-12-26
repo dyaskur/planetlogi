@@ -365,7 +365,19 @@ func TestCommittedPackG5(t *testing.T) {
 	levels := map[string]map[int]bool{}
 	letters := map[string]int{"A": 0, "B": 0, "C": 0, "D": 0}
 	diagramTypes := map[string]bool{}
-	count := 0
+	// These prompts use the figure as a source of given values.
+	requiredDiagrams := map[string]string{
+		"PL-CUR-G5-100": "bar_chart",
+		"PL-CUR-G5-109": "pie_chart",
+		"PL-CUR-G5-180": "angle_figure",
+		"PL-CUR-G5-189": "shape_figure",
+		"PL-CUR-G5-197": "angle_figure",
+		"PL-CUR-G5-205": "rectangle_grid",
+		"PL-CUR-G5-215": "angle_figure",
+		"PL-CUR-G5-224": "rectangle_grid",
+		"PL-CUR-G5-242": "bar_chart",
+	}
+	count, challenges := 0, 0
 
 	for _, q := range pack.Questions {
 		if q.Grade != 5 {
@@ -425,6 +437,16 @@ func TestCommittedPackG5(t *testing.T) {
 				t.Errorf("%s has invalid reduced fraction %q", q.Code, q.Answer)
 			}
 		}
+		if strings.HasPrefix(q.QaNotes, "Tantangan: ") {
+			challenges++
+			if q.Difficulty < 4 {
+				t.Errorf("%s tags a challenge at difficulty %d", q.Code, q.Difficulty)
+			}
+		}
+		if want, usesDiagram := requiredDiagrams[q.Code]; usesDiagram &&
+			(q.Diagram == nil || q.Diagram.Type != want) {
+			t.Errorf("%s prompt requires a %s diagram", q.Code, want)
+		}
 		if q.Diagram != nil {
 			diagramTypes[q.Diagram.Type] = true
 			checkG5Diagram(t, q)
@@ -447,6 +469,9 @@ func TestCommittedPackG5(t *testing.T) {
 	}
 	if len(diagramTypes) != 7 {
 		t.Errorf("G5 diagram coverage: %v", diagramTypes)
+	}
+	if challenges < 30 {
+		t.Errorf("G5 has %d tagged challenges, want at least 30", challenges)
 	}
 }
 
@@ -472,7 +497,8 @@ func checkG5Diagram(t *testing.T, q CuratedQuestion) {
 		}
 	case "angle_figure":
 		angles, _ := d.Params["angles"].([]any)
-		valid = d.Params["kind"] == "point_360" && len(angles) == 3 && angles[2] == "?"
+		kind, _ := d.Params["kind"].(string)
+		valid = validG5Angles(kind, angles)
 	case "bar_model", "bar_chart", "pie_chart":
 		key := "bars"
 		if d.Type == "pie_chart" {
@@ -501,4 +527,39 @@ func checkG5Diagram(t *testing.T, q CuratedQuestion) {
 	if !valid {
 		t.Errorf("%s has invalid %s parameters: %v", q.Code, d.Type, d.Params)
 	}
+}
+
+func validG5Angles(kind string, labels []any) bool {
+	var count, total int
+	switch kind {
+	case "point_360":
+		count, total = 3, 360
+	case "triangle":
+		count, total = 3, 180
+	case "straight_line":
+		count, total = 2, 180
+	default:
+		return false
+	}
+	if len(labels) != count {
+		return false
+	}
+	known, unknown := 0, 0
+	for _, label := range labels {
+		text, ok := label.(string)
+		if !ok {
+			return false
+		}
+		if text == "?" || (kind == "point_360" && (text == "A" || text == "B")) {
+			unknown++
+			continue
+		}
+		number, ok := strings.CutSuffix(text, "°")
+		degrees, err := strconv.Atoi(number)
+		if !ok || err != nil || degrees <= 0 {
+			return false
+		}
+		known += degrees
+	}
+	return known > 0 && known < total && unknown > 0
 }

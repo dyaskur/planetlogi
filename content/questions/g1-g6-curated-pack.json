@@ -45915,17 +45915,17 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A display reads 7082776. An update raises the millions digit by 1, then removes 6 ten-thousands from the value. What does it read?",
-        "id": "Layar menampilkan 7082776. Setelah diperbarui, angka jutaannya bertambah 1, lalu nilainya dikurangi 6 puluh ribu. Berapa yang tampil?"
+        "en": "A museum counter shows three million forty thousand twelve. Write the number in digits.",
+        "id": "Pencacah pengunjung museum menampilkan tiga juta empat puluh ribu dua belas. Tuliskan bilangan itu dengan angka."
       },
-      "answer": "8022776",
+      "answer": "3040012",
       "hint": {
-        "en": "Translate both changes into whole numbers first.",
-        "id": "Nyatakan kedua perubahan sebagai bilangan utuh dahulu."
+        "en": "Draw a place-value chart. Which groups need zeros between the digits you know?",
+        "id": "Buat tabel nilai tempat. Di bagian mana angka nol diperlukan di antara angka yang sudah kamu ketahui?"
       },
       "solutionText": {
-        "en": "Find the value of each change, then apply them in order. 1 × 1000000 = 1000000. 6 × 10000 = 60000. 7082776 + 1000000 − 60000 = 8022776.",
-        "id": "Tentukan nilai tiap perubahan, lalu terapkan secara berurutan. 1 × 1000000 = 1000000. 6 × 10000 = 60000. 7082776 + 1000000 − 60000 = 8022776."
+        "en": "Combine the millions, the ten-thousands and the last two places. 3000000 + 40000 + 12 = 3040012.",
+        "id": "Gabungkan bagian jutaan, puluh ribuan, dan dua tempat terakhir. 3000000 + 40000 + 12 = 3040012."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_millions_place_value",
@@ -46038,24 +46038,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A display reads 3113817. An update raises the millions digit by 1, then removes 9 ten-thousands from the value. What does it read?",
-        "id": "Layar menampilkan 3113817. Setelah diperbarui, angka jutaannya bertambah 1, lalu nilainya dikurangi 9 puluh ribu. Berapa yang tampil?"
+        "en": "A rally needs 4000000 points. The board shows 3670000. Teams earn points only in blocks of 10000. Another team has just earned 50000 points that are not on the board yet. How many blocks are still needed after that score is added?",
+        "id": "Sebuah reli membutuhkan 4000000 poin. Papan menunjukkan 3670000 poin. Poin hanya diberikan dalam kelompok 10000. Satu tim baru memperoleh 50000 poin yang belum tercatat. Berapa kelompok yang masih diperlukan setelah poin itu dicatat?"
       },
-      "answer": "4023817",
+      "answer": "28",
       "hint": {
-        "en": "Translate both changes into whole numbers first.",
-        "id": "Nyatakan kedua perubahan sebagai bilangan utuh dahulu."
+        "en": "Mark the target and the updated score on a number line. What does each jump represent?",
+        "id": "Tandai sasaran dan skor terbaru pada garis bilangan. Setiap lompatan mewakili apa?"
       },
       "solutionText": {
-        "en": "Find the value of each change, then apply them in order. 1 × 1000000 = 1000000. 9 × 10000 = 90000. 3113817 + 1000000 − 90000 = 4023817.",
-        "id": "Tentukan nilai tiap perubahan, lalu terapkan secara berurutan. 1 × 1000000 = 1000000. 9 × 10000 = 90000. 3113817 + 1000000 − 90000 = 4023817."
+        "en": "Update the score first. Find the missing points and count how many blocks of 10000 they represent. 3670000 + 50000 = 3720000. 4000000 − 3720000 = 280000. 280000 ÷ 10000 = 28.",
+        "id": "Perbarui skor, lalu cari kekurangannya. Hitung berapa kelompok 10000 yang membentuk kekurangan itu. 3670000 + 50000 = 3720000. 4000000 − 3720000 = 280000. 280000 ÷ 10000 = 28."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_millions_place_value",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Tandai nilai tempat pada garis bilangan."
     },
     {
       "code": "PL-CUR-G5-011",
@@ -46442,24 +46442,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "What is the value of (12 + 14) × (4 + 2) if you evaluate each bracket before multiplying?",
-        "id": "Berapa nilai (12 + 14) × (4 + 2) jika isi tiap kurung dihitung sebelum perkalian?"
+        "en": "A puzzle machine adds 7 to the number entered, multiplies the result by 4, then subtracts 18. The display reads 106. What number was entered?",
+        "id": "Mesin teka-teki menambah 7 pada bilangan yang dimasukkan, mengalikan hasilnya dengan 4, lalu mengurangi 18. Layar menunjukkan 106. Bilangan berapa yang dimasukkan?"
       },
-      "answer": "156",
+      "answer": "24",
       "hint": {
-        "en": "Mark each bracketed group. Ask which operation combines the groups.",
-        "id": "Tandai setiap kelompok dalam kurung. Operasi apa yang menggabungkan kelompok itu?"
+        "en": "Draw an arrow for each action. Start at the display and follow the arrows in reverse.",
+        "id": "Gambar satu panah untuk setiap tindakan. Mulai dari layar dan ikuti panah dari belakang."
       },
       "solutionText": {
-        "en": "Work inside the brackets, then multiply before any remaining addition or subtraction. (12 + 14) × (4 + 2) = 156.",
-        "id": "Kerjakan isi kurung, lalu lakukan perkalian sebelum penjumlahan atau pengurangan yang tersisa. (12 + 14) × (4 + 2) = 156."
+        "en": "Undo the subtraction, then the multiplication, then the original addition. Check the number using the forward order. 106 + 18 = 124. 124 ÷ 4 = 31. 31 − 7 = 24. (24 + 7) × 4 − 18 = 106.",
+        "id": "Balik pengurangan, kemudian perkalian, lalu penjumlahan awal. Periksa bilangan dengan urutan semula. 106 + 18 = 124. 124 ÷ 4 = 31. 31 − 7 = 24. (24 + 7) × 4 − 18 = 106."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_order_ops_brackets",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Bekerja mundur dan periksa urutan operasi."
     },
     {
       "code": "PL-CUR-G5-021",
@@ -46796,24 +46796,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A laboratory reading of 0.251 is split equally among 1000. Add a correction of 0.25 to the resulting reading. What is the corrected reading?",
-        "id": "Bacaan di laboratorium sebesar 0,251 dibagi rata menjadi 1000 bagian. Tambahkan koreksi sebesar 0,25 pada hasilnya. Berapa bacaan setelah dikoreksi?"
+        "en": "A mural is 280 cm wide. Its border takes 15 cm from each end. How many metres wide is the part inside the border?",
+        "id": "Lebar mural 280 cm. Bingkainya mengambil 15 cm di setiap ujung. Berapa meter lebar bagian di dalam bingkai?"
       },
-      "answer": "0.250251",
+      "answer": "2.5",
       "hint": {
-        "en": "Keep the scale change separate from the correction. Which happens first?",
-        "id": "Pisahkan perubahan skala dari koreksi. Mana yang dilakukan dahulu?"
+        "en": "Make a strip for the full width and mark both ends. Which lengths need the same measurement first?",
+        "id": "Gambar pita yang mewakili lebar seluruh mural dan tandai kedua ujungnya. Panjang mana yang perlu dinyatakan dalam satuan yang sama dahulu?"
       },
       "solutionText": {
-        "en": "Apply the scale factor to the starting reading before adding the correction. 0.251 ÷ 1000 = 0.000251. 0.000251 + 0.25 = 0.250251.",
-        "id": "Terapkan faktor skala pada bacaan awal sebelum menambahkan koreksi. 0,251 ÷ 1000 = 0,000251. 0,000251 + 0,25 = 0,250251."
+        "en": "Remove both border widths in centimetres, then divide by 100 to write the remaining width in metres. 280 − (2 × 15) = 250. 250 ÷ 100 = 2.5.",
+        "id": "Kurangi kedua sisi bingkai dalam sentimeter, lalu bagi dengan 100 untuk menyatakan sisanya dalam meter. 280 − (2 × 15) = 250. 250 ÷ 100 = 2,5."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_dec_div_pow10",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Gambar batas sebelum mengubah satuan panjang."
     },
     {
       "code": "PL-CUR-G5-030",
@@ -46836,24 +46836,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A laboratory reading of 26.8 is split equally among 10. Add a correction of 0.25 to the resulting reading. What is the corrected reading?",
-        "id": "Bacaan di laboratorium sebesar 26,8 dibagi rata menjadi 10 bagian. Tambahkan koreksi sebesar 0,25 pada hasilnya. Berapa bacaan setelah dikoreksi?"
+        "en": "A refill station pours 3 equal servings of 175 mL into a bottle that holds 0.8 L. How many litres of space are still empty?",
+        "id": "Tempat isi ulang menuangkan 3 takaran yang masing-masing berisi 175 mL ke dalam botol berkapasitas 0,8 L. Berapa liter ruang yang masih kosong?"
       },
-      "answer": "2.93",
+      "answer": "0.275",
       "hint": {
-        "en": "Keep the scale change separate from the correction. Which happens first?",
-        "id": "Pisahkan perubahan skala dari koreksi. Mana yang dilakukan dahulu?"
+        "en": "Name the full bottle, the amount poured, and the space left. Which two quantities must have the same measurement?",
+        "id": "Tandai kapasitas botol, volume yang dituang, dan ruang yang tersisa. Dua besaran mana yang harus memakai satuan yang sama?"
       },
       "solutionText": {
-        "en": "Apply the scale factor to the starting reading before adding the correction. 26.8 ÷ 10 = 2.68. 2.68 + 0.25 = 2.93.",
-        "id": "Terapkan faktor skala pada bacaan awal sebelum menambahkan koreksi. 26,8 ÷ 10 = 2,68. 2,68 + 0,25 = 2,93."
+        "en": "Combine the servings, convert their volume to litres, and subtract it from the capacity. 3 × 175 = 525. 525 ÷ 1000 = 0.525. 0.8 − 0.525 = 0.275.",
+        "id": "Gabungkan semua takaran, ubah volumenya ke liter, lalu kurangi kapasitas botol dengan volume itu. 3 × 175 = 525. 525 ÷ 1000 = 0,525. 0,8 − 0,525 = 0,275."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_dec_div_pow10",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Samakan satuan sebelum membandingkan bagian dan keseluruhan."
     },
     {
       "code": "PL-CUR-G5-031",
@@ -47199,24 +47199,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A laboratory reading of 0.251 is scaled up by a factor of 1000. Add a correction of 0.25 to the resulting reading. What is the corrected reading?",
-        "id": "Bacaan di laboratorium sebesar 0,251 diperbesar menjadi 1000 kali lipat. Tambahkan koreksi sebesar 0,25 pada hasilnya. Berapa bacaan setelah dikoreksi?"
+        "en": "A robot crawls 0.038 m per push. It must cross a strip 355 mm long. After 9 pushes in a straight line from one end, how many millimetres remain?",
+        "id": "Robot merayap 0,038 m setiap dorongan. Robot harus menyeberangi jalur sepanjang 355 mm. Setelah 9 dorongan lurus dari salah satu ujung, berapa milimeter lagi yang harus ditempuh?"
       },
-      "answer": "251.25",
+      "answer": "13",
       "hint": {
-        "en": "Keep the scale change separate from the correction. Which happens first?",
-        "id": "Pisahkan perubahan skala dari koreksi. Mana yang dilakukan dahulu?"
+        "en": "Choose one measurement for the robot’s move and the length of the strip.",
+        "id": "Pilih satu satuan untuk jarak gerak robot dan panjang jalur."
       },
       "solutionText": {
-        "en": "Apply the scale factor to the starting reading before adding the correction. 0.251 × 1000 = 251. 251.000 + 0.25 = 251.25.",
-        "id": "Terapkan faktor skala pada bacaan awal sebelum menambahkan koreksi. 0,251 × 1000 = 251. 251,000 + 0,25 = 251,25."
+        "en": "Convert one push to millimetres. Count all the pushes and compare the distance with the full strip. 0.038 × 1000 = 38. 38 × 9 = 342. 355 − 342 = 13.",
+        "id": "Ubah jarak sekali dorong ke milimeter. Hitung jarak semua dorongan lalu bandingkan dengan panjang jalur. 0,038 × 1000 = 38. 38 × 9 = 342. 355 − 342 = 13."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_dec_mul_pow10",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Ubah satuan dan periksa jarak yang tersisa."
     },
     {
       "code": "PL-CUR-G5-040",
@@ -47240,24 +47240,43 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A laboratory reading of 26.8 is scaled up by a factor of 10. Add a correction of 0.25 to the resulting reading. What is the corrected reading?",
-        "id": "Bacaan di laboratorium sebesar 26,8 diperbesar menjadi 10 kali lipat. Tambahkan koreksi sebesar 0,25 pada hasilnya. Berapa bacaan setelah dikoreksi?"
+        "en": "The chart shows the number of cups filled at three stations. Each cup holds 0.075 L. How many millilitres were used at stations A and B combined?",
+        "id": "Diagram menunjukkan jumlah gelas yang diisi di tiga tempat. Setiap gelas berisi 0,075 L. Berapa mililiter yang digunakan di tempat A dan B jika digabungkan?"
       },
-      "answer": "268.25",
+      "answer": "3825",
       "hint": {
-        "en": "Keep the scale change separate from the correction. Which happens first?",
-        "id": "Pisahkan perubahan skala dari koreksi. Mana yang dilakukan dahulu?"
+        "en": "Read only the two labelled bars that belong in your total. Convert the amount in one cup before finding the full volume.",
+        "id": "Baca dua batang yang perlu dijumlahkan. Ubah satuan untuk isi satu gelas sebelum mencari volume seluruhnya."
       },
       "solutionText": {
-        "en": "Apply the scale factor to the starting reading before adding the correction. 26.8 × 10 = 268. 268.0 + 0.25 = 268.25.",
-        "id": "Terapkan faktor skala pada bacaan awal sebelum menambahkan koreksi. 26,8 × 10 = 268. 268,0 + 0,25 = 268,25."
+        "en": "Read A and B separately. Convert the volume of one cup to millilitres, then scale it to the combined count. 27 + 24 = 51. 0.075 × 1000 = 75. 51 × 75 = 3825.",
+        "id": "Baca A dan B secara terpisah. Ubah isi satu gelas ke mililiter, lalu kalikan dengan jumlah gelas dari kedua tempat. 27 + 24 = 51. 0,075 × 1000 = 75. 51 × 75 = 3825."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 27
+            },
+            {
+              "label": "B",
+              "value": 24
+            },
+            {
+              "label": "C",
+              "value": 41
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_dec_mul_pow10",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Pilih data yang relevan lalu ubah satuan."
     },
     {
       "code": "PL-CUR-G5-041",
@@ -47617,17 +47636,17 @@
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
-        "en": "A jug holds 2/9 L. Nia pours in another 1/6 L. Share the resulting amount equally between two people. How much does each get?",
-        "id": "Teko berisi 2/9 L. Nia menambahkan 1/6 L. Bagikan hasilnya sama rata kepada dua orang. Berapa bagian yang diperoleh masing-masing?"
+        "en": "The workshop uses 1 3/4 L of blue paint and 2 5/12 L of white paint. How many litres does it use altogether? Give the total as a fraction.",
+        "id": "Bengkel memakai 1 3/4 L cat biru dan 2 5/12 L cat putih. Berapa liter cat yang dipakai seluruhnya? Tulis jumlahnya dalam bentuk pecahan."
       },
-      "answer": "7/36",
+      "answer": "25/6",
       "hint": {
-        "en": "Find cuts that divide each litre into the same size pieces. Find the amount to share first.",
-        "id": "Bayangkan setiap liter dibagi menjadi bagian yang sama besar. Tentukan jumlah yang akan dibagikan dahulu."
+        "en": "Combine the whole litres separately. Find the least common multiple of the two denominators for the remaining parts.",
+        "id": "Gabungkan liter utuh secara terpisah. Cari KPK kedua penyebut untuk bagian pecahannya."
       },
       "solutionText": {
-        "en": "Rename both fractions with a common denominator. Combine the numerators and reduce if possible. Then halve the result. 2/9 + 1/6 = 7/18. 7/18 ÷ 2 = 7/36.",
-        "id": "Samakan penyebut kedua pecahan. Gabungkan pembilang sesuai operasinya, lalu sederhanakan jika bisa. Lalu bagi hasilnya menjadi dua bagian sama besar. 2/9 + 1/6 = 7/18. 7/18 ÷ 2 = 7/36."
+        "en": "There are 3 whole litres to start. Rename the fractional parts in twelfths. They make another whole litre with some paint left over. 1 + 2 = 3. 3/4 = 9/12. 9/12 + 5/12 = 14/12. 3 + 14/12 = 25/6.",
+        "id": "Ada 3 liter utuh. Nyatakan bagian pecahan dalam per dua belas. Gabungannya menghasilkan satu liter utuh lagi dan masih ada sisa. 1 + 2 = 3. 3/4 = 9/12. 9/12 + 5/12 = 14/12. 3 + 14/12 = 25/6."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_fraction_add_unlike",
@@ -47658,24 +47677,24 @@
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
-        "en": "A jug holds 3/7 L. Nia pours in another 1/2 L. Share the resulting amount equally between two people. How much does each get?",
-        "id": "Teko berisi 3/7 L. Nia menambahkan 1/2 L. Bagikan hasilnya sama rata kepada dua orang. Berapa bagian yang diperoleh masing-masing?"
+        "en": "A route has 3 sections of equal length. On the first section, Hana has walked 3/4 of that section. On the second and third sections she has walked 1/3 and 5/6 of those sections. What fraction of the entire route has she walked?",
+        "id": "Suatu jalur memiliki 3 ruas yang sama panjang. Hana menempuh 3/4 dari ruas pertama, 1/3 dari ruas kedua, dan 5/6 dari ruas ketiga. Berapa bagian dari seluruh jalur yang telah ditempuh?"
       },
-      "answer": "13/28",
+      "answer": "23/36",
       "hint": {
-        "en": "Find cuts that divide each litre into the same size pieces. Find the amount to share first.",
-        "id": "Bayangkan setiap liter dibagi menjadi bagian yang sama besar. Tentukan jumlah yang akan dibagikan dahulu."
+        "en": "Use one whole strip for each section. Is the sum of the three fractions measured in sections or in full routes?",
+        "id": "Gunakan satu pita utuh untuk setiap ruas. Apakah jumlah ketiga pecahan itu diukur dalam ruas atau dalam jalur utuh?"
       },
       "solutionText": {
-        "en": "Rename both fractions with a common denominator. Combine the numerators and reduce if possible. Then halve the result. 3/7 + 1/2 = 13/14. 13/14 ÷ 2 = 13/28.",
-        "id": "Samakan penyebut kedua pecahan. Gabungkan pembilang sesuai operasinya, lalu sederhanakan jika bisa. Lalu bagi hasilnya menjadi dua bagian sama besar. 3/7 + 1/2 = 13/14. 13/14 ÷ 2 = 13/28."
+        "en": "Rename the three fractions with denominator twelve. Their sum is measured in sections. Divide by the number of sections for the share of the full route. 3/4 = 9/12. 1/3 = 4/12. 5/6 = 10/12. 9/12 + 4/12 + 10/12 = 23/12. 23/12 ÷ 3 = 23/36.",
+        "id": "Samakan penyebut ketiga pecahan menjadi dua belas. Jumlahnya masih diukur dalam ruas. Bagi dengan jumlah ruas untuk mendapatkan bagian dari jalur utuh. 3/4 = 9/12. 1/3 = 4/12. 5/6 = 10/12. 9/12 + 4/12 + 10/12 = 23/12. 23/12 ÷ 3 = 23/36."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_fraction_add_unlike",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Gambar ruas dan bedakan ruas utuh dari jalur utuh."
     },
     {
       "code": "PL-CUR-G5-051",
@@ -48035,24 +48054,31 @@
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
-        "en": "A strip is 2/9 m long. Rani cuts off 1/6 of the strip. Share the resulting amount equally between two people. How much does each get?",
-        "id": "Selembar pita panjangnya 2/9 m. Rani memotong 1/6 bagian dari pita itu. Bagikan hasilnya sama rata kepada dua orang. Berapa bagian yang diperoleh masing-masing?"
+        "en": "The strip represents one sheet of craft paper in 8 equal parts, 5 of them shaded. A student uses half of the shaded part for a patch. The student uses 1/3 of the unshaded part for another patch. What fraction of the whole sheet do the two patches use?",
+        "id": "Pita mewakili satu lembar kertas prakarya dalam 8 bagian sama besar, dengan 5 bagian berwarna. Seorang murid memakai setengah bagian berwarna untuk satu tambalan. Ia memakai 1/3 bagian tak berwarna untuk tambalan lain. Berapa bagian dari seluruh lembar yang dipakai kedua tambalan itu?"
       },
-      "answer": "1/54",
+      "answer": "7/16",
       "hint": {
-        "en": "Treat the given strip as one whole for the second fraction. Find the amount to share first.",
-        "id": "Anggap pita yang tersedia sebagai satu utuh untuk pecahan kedua. Tentukan jumlah yang akan dibagikan dahulu."
+        "en": "Treat the shaded and unshaded parts as different starting amounts. What fraction of the whole does each part represent?",
+        "id": "Jadikan bagian berwarna dan tak berwarna sebagai dua acuan yang berbeda. Pecahan berapa dari lembar utuh yang diwakili masing-masing?"
       },
       "solutionText": {
-        "en": "A fraction of a fraction multiplies the numerators and denominators. Reduce by a common factor if possible. Then halve the result. 2/9 × 1/6 = 1/27. 1/27 ÷ 2 = 1/54.",
-        "id": "Kalikan kedua pembilang dan kedua penyebut. Jika bisa, sederhanakan dengan faktor persekutuan. Lalu bagi hasilnya menjadi dua bagian sama besar. 2/9 × 1/6 = 1/27. 1/27 ÷ 2 = 1/54."
+        "en": "The bar has 5 pieces shaded and 3 left clear. Find the required share of each separate part, then combine both shares of the sheet. 5/8 × 1/2 = 5/16. 3/8 × 1/3 = 1/8. 5/16 + 1/8 = 7/16.",
+        "id": "Pita memiliki 5 bagian berwarna dan 3 bagian tak berwarna. Cari bagian yang diambil dari masing-masing, lalu gabungkan keduanya. 5/8 × 1/2 = 5/16. 3/8 × 1/3 = 1/8. 5/16 + 1/8 = 7/16."
+      },
+      "diagram": {
+        "type": "fraction_bar",
+        "params": {
+          "denominator": 8,
+          "numerator": 5
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_mul_two_fractions",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan: Pisahkan dua bagian pada model pecahan."
     },
     {
       "code": "PL-CUR-G5-060",
@@ -48076,24 +48102,24 @@
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
-        "en": "A strip is 3/7 m long. Rani cuts off 1/2 of the strip. Share the resulting amount equally between two people. How much does each get?",
-        "id": "Selembar pita panjangnya 3/7 m. Rani memotong 1/2 bagian dari pita itu. Bagikan hasilnya sama rata kepada dua orang. Berapa bagian yang diperoleh masing-masing?"
+        "en": "One repair uses 3/5 of a roll, and a second repair uses 1/4 of a full roll. Of the material left, 2/3 is kept for later. What fraction of the original roll is kept?",
+        "id": "Perbaikan pertama memakai 3/5 gulung dan perbaikan kedua memakai 1/4 gulung utuh. Dari bahan yang tersisa, 2/3 disimpan untuk nanti. Berapa bagian dari gulungan awal yang disimpan?"
       },
-      "answer": "3/28",
+      "answer": "1/10",
       "hint": {
-        "en": "Treat the given strip as one whole for the second fraction. Find the amount to share first.",
-        "id": "Anggap pita yang tersedia sebagai satu utuh untuk pecahan kedua. Tentukan jumlah yang akan dibagikan dahulu."
+        "en": "Mark which fractions refer to the full roll and which one refers to only what remains.",
+        "id": "Tandai pecahan yang mengacu pada gulungan utuh dan pecahan yang hanya mengacu pada sisanya."
       },
       "solutionText": {
-        "en": "A fraction of a fraction multiplies the numerators and denominators. Reduce by a common factor if possible. Then halve the result. 3/7 × 1/2 = 3/14. 3/14 ÷ 2 = 3/28.",
-        "id": "Kalikan kedua pembilang dan kedua penyebut. Jika bisa, sederhanakan dengan faktor persekutuan. Lalu bagi hasilnya menjadi dua bagian sama besar. 3/7 × 1/2 = 3/14. 3/14 ÷ 2 = 3/28."
+        "en": "Subtract both lengths from the whole roll before taking the fraction of what is left. 1 − 3/5 − 1/4 = 3/20. 3/20 × 2/3 = 1/10.",
+        "id": "Kurangi gulungan utuh dengan kedua bagian yang dipakai. Setelah itu, hitung pecahan dari bagian yang tersisa. 1 − 3/5 − 1/4 = 3/20. 3/20 × 2/3 = 1/10."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_mul_two_fractions",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Bedakan keseluruhan awal dari sisa."
     },
     {
       "code": "PL-CUR-G5-061",
@@ -48458,17 +48484,17 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A tray starts with 540 seeds. Sita plants 2/9 of them, then plants another 60 seeds from a second tray. How many seeds did Sita plant?",
-        "id": "Nampan berisi 540 benih. Sita menanam 2/9 bagian dari benih itu, lalu menanam 60 benih lagi dari nampan kedua. Berapa benih yang ditanam Sita?"
+        "en": "A team brings 84 reusable cups. The blue cups form 3/7 of the set and the red cups form 1/4 of the set. The cups not in either colour are green. How many green cups are there?",
+        "id": "Satu tim membawa 84 gelas pakai ulang. Gelas biru merupakan 3/7 bagian dan gelas merah 1/4 bagian. Gelas selain kedua warna itu berwarna hijau. Berapa gelas hijau?"
       },
-      "answer": "180",
+      "answer": "27",
       "hint": {
-        "en": "Separate the seeds from the two trays. Which tray needs an equal-group model?",
-        "id": "Pisahkan benih dari kedua nampan. Nampan mana yang perlu dimodelkan dengan kelompok sama besar?"
+        "en": "Sketch the whole collection. Which counts can you add without counting a cup twice?",
+        "id": "Gambar satu kumpulan gelas utuh. Jumlah mana yang dapat dijumlahkan tanpa menghitung satu gelas dua kali?"
       },
       "solutionText": {
-        "en": "Find the planted seeds from the first tray, then include the seeds from the second. 2/9 × 540 = 120. 120 + 60 = 180.",
-        "id": "Hitung benih yang ditanam dari nampan pertama, lalu tambahkan benih dari nampan kedua. 2/9 × 540 = 120. 120 + 60 = 180."
+        "en": "Use the original collection for both fractions. Subtract both colour counts from the total. 84 × 3/7 = 36. 84 × 1/4 = 21. 84 − 36 − 21 = 27.",
+        "id": "Gunakan jumlah awal sebagai acuan kedua pecahan. Kurangi jumlah seluruh gelas dengan jumlah gelas dari kedua warna itu. 84 × 3/7 = 36. 84 × 1/4 = 21. 84 − 36 − 21 = 27."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_mul_fraction_whole",
@@ -48498,24 +48524,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A tray starts with 154 seeds. Sita plants 3/7 of them, then plants another 33 seeds from a second tray. How many seeds did Sita plant?",
-        "id": "Nampan berisi 154 benih. Sita menanam 3/7 bagian dari benih itu, lalu menanam 33 benih lagi dari nampan kedua. Berapa benih yang ditanam Sita?"
+        "en": "A greenhouse has 72 young plants. Its first bed holds 1/3 of all the plants. The second bed holds 3/4 of the plants not in the first bed. The rest stay in pots. How many plants stay in pots?",
+        "id": "Rumah kaca memiliki 72 bibit. Petak pertama menampung 1/3 dari seluruh bibit. Petak kedua menampung 3/4 dari bibit di luar petak pertama. Sisanya tetap di pot. Berapa bibit yang tetap di pot?"
       },
-      "answer": "99",
+      "answer": "12",
       "hint": {
-        "en": "Separate the seeds from the two trays. Which tray needs an equal-group model?",
-        "id": "Pisahkan benih dari kedua nampan. Nampan mana yang perlu dimodelkan dengan kelompok sama besar?"
+        "en": "Point to the group that is divided into quarters. Is it the group before or after planting the first bed?",
+        "id": "Tunjuk kelompok yang dibagi menjadi empat bagian. Apakah itu jumlah bibit sebelum atau sesudah petak pertama ditanami?"
       },
       "solutionText": {
-        "en": "Find the planted seeds from the first tray, then include the seeds from the second. 3/7 × 154 = 66. 66 + 33 = 99.",
-        "id": "Hitung benih yang ditanam dari nampan pertama, lalu tambahkan benih dari nampan kedua. 3/7 × 154 = 66. 66 + 33 = 99."
+        "en": "Take away the first bed. Only the remaining plants are split into equal groups for the second bed and the pots. 72 × 1/3 = 24. 72 − 24 = 48. 48 × 3/4 = 36. 48 − 36 = 12.",
+        "id": "Pisahkan bibit untuk petak pertama. Hanya bibit yang tersisa yang dibagi rata untuk petak kedua dan pot. 72 × 1/3 = 24. 72 − 24 = 48. 48 × 3/4 = 36. 48 − 36 = 12."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_mul_fraction_whole",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Tandai pergantian acuan sebelum mengambil pecahan."
     },
     {
       "code": "PL-CUR-G5-071",
@@ -48875,17 +48901,17 @@
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
-        "en": "A jug holds 2/9 L. Nia uses 1/6 L. Share the resulting amount equally between two people. How much does each get?",
-        "id": "Teko berisi 2/9 L. Nia memakai 1/6 L. Bagikan hasilnya sama rata kepada dua orang. Berapa bagian yang diperoleh masing-masing?"
+        "en": "A spool carries 2 1/6 m of string. An art group cuts off 1 3/4 m. What length remains in metres? Write the answer as a fraction.",
+        "id": "Sebuah gulungan berisi 2 1/6 m tali. Kelompok seni memotong 1 3/4 m. Berapa meter tali yang tersisa? Tulis jawabannya dalam bentuk pecahan."
       },
-      "answer": "1/36",
+      "answer": "5/12",
       "hint": {
-        "en": "Find cuts that divide each litre into the same size pieces. Find the amount to share first.",
-        "id": "Bayangkan setiap liter dibagi menjadi bagian yang sama besar. Tentukan jumlah yang akan dibagikan dahulu."
+        "en": "Can you subtract the fractional parts as they are? Try renaming both lengths in twelfths first.",
+        "id": "Bisakah bagian pecahannya langsung dikurangkan? Coba nyatakan kedua panjang dalam per dua belas."
       },
       "solutionText": {
-        "en": "Rename both fractions with a common denominator. Combine the numerators and reduce if possible. Then halve the result. 2/9 − 1/6 = 1/18. 1/18 ÷ 2 = 1/36.",
-        "id": "Samakan penyebut kedua pecahan. Gabungkan pembilang sesuai operasinya, lalu sederhanakan jika bisa. Lalu bagi hasilnya menjadi dua bagian sama besar. 2/9 − 1/6 = 1/18. 1/18 ÷ 2 = 1/36."
+        "en": "Rewrite the mixed numbers in twelfths. Subtract the numerators and simplify the remaining length. 2 + 1/6 = 26/12. 1 + 3/4 = 21/12. 26/12 − 21/12 = 5/12.",
+        "id": "Nyatakan kedua pecahan campuran dalam per dua belas. Kurangkan pembilangnya, lalu sederhanakan panjang yang tersisa. 2 + 1/6 = 26/12. 1 + 3/4 = 21/12. 26/12 − 21/12 = 5/12."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_sub_unlike_fractions",
@@ -48916,24 +48942,24 @@
       "difficulty": 5,
       "inputType": "fraction",
       "stem": {
-        "en": "A jug holds 1/2 L. Nia uses 3/7 L. Share the resulting amount equally between two people. How much does each get?",
-        "id": "Teko berisi 1/2 L. Nia memakai 3/7 L. Bagikan hasilnya sama rata kepada dua orang. Berapa bagian yang diperoleh masing-masing?"
+        "en": "Two crews log a combined 11/12 km of riverbank. An audit finds that a 1/4 km stretch and a different 1/6 km stretch were each recorded twice. What length was covered if every stretch is counted just once?",
+        "id": "Dua regu mencatat total 11/12 km tepian sungai. Pemeriksaan menemukan satu ruas sepanjang 1/4 km dan satu ruas lain sepanjang 1/6 km yang masing-masing dicatat dua kali. Berapa kilometer tepian yang tercakup jika setiap ruas hanya dihitung sekali?"
       },
-      "answer": "1/28",
+      "answer": "1/2",
       "hint": {
-        "en": "Find cuts that divide each litre into the same size pieces. Find the amount to share first.",
-        "id": "Bayangkan setiap liter dibagi menjadi bagian yang sama besar. Tentukan jumlah yang akan dibagikan dahulu."
+        "en": "Draw one line for the recorded distance. Cross out only the extra copy of each repeated stretch.",
+        "id": "Gambar satu garis untuk panjang yang dicatat. Coret hanya catatan tambahan dari setiap ruas yang terulang."
       },
       "solutionText": {
-        "en": "Rename both fractions with a common denominator. Combine the numerators and reduce if possible. Then halve the result. 1/2 − 3/7 = 1/14. 1/14 ÷ 2 = 1/28.",
-        "id": "Samakan penyebut kedua pecahan. Gabungkan pembilang sesuai operasinya, lalu sederhanakan jika bisa. Lalu bagi hasilnya menjadi dua bagian sama besar. 1/2 − 3/7 = 1/14. 1/14 ÷ 2 = 1/28."
+        "en": "Both repeats must be removed from the recorded length. Express all three fractions in twelfths before subtracting. 1/4 + 1/6 = 5/12. 11/12 − 5/12 = 1/2.",
+        "id": "Kedua catatan yang terulang perlu dikeluarkan dari panjang tercatat. Nyatakan ketiga pecahan dalam per dua belas sebelum mengurangkan. 1/4 + 1/6 = 5/12. 11/12 − 5/12 = 1/2."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_sub_unlike_fractions",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Gambar ruas dan hapus hitungan ganda."
     },
     {
       "code": "PL-CUR-G5-081",
@@ -49279,17 +49305,17 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The listed price of a sketchpad is Rp11000. A 65% discount applies. Delivery costs another Rp1500. How many rupiah does the buyer pay, including delivery?",
-        "id": "Harga buku gambar yang tertera adalah Rp11000. Potongan harga sebesar 65% berlaku. Ongkos kirimnya Rp1500. Berapa rupiah yang dibayar pembeli, termasuk ongkos kirim?"
+        "en": "A shop sells two kits for Rp24000 each. Offer A takes 25% off both kits. Offer B takes Rp15000 off the order. How many rupiah less would the customer pay with the cheaper offer?",
+        "id": "Toko menjual dua paket dengan harga Rp24000 per paket. Penawaran A memberi potongan 25% untuk kedua paket. Penawaran B memberi potongan Rp15000 untuk seluruh pesanan. Berapa rupiah penghematan tambahan jika memilih penawaran yang lebih murah?"
       },
-      "answer": "5350",
+      "answer": "3000",
       "hint": {
-        "en": "Which price is the whole? Decide whether the adjustment increases or decreases it.",
-        "id": "Harga mana yang menjadi acuan? Tentukan apakah penyesuaian membuatnya naik atau turun."
+        "en": "Compare the two discounts on the same order. You can compare savings without finding both final prices.",
+        "id": "Bandingkan kedua potongan pada pesanan yang sama. Penghematannya bisa dibandingkan tanpa menghitung kedua harga akhir."
       },
       "solutionText": {
-        "en": "Find the percentage of the listed price and subtract the discount. Then add delivery. 11000 × 65/100 = 7150. 11000 − 7150 = 3850. 3850 + 1500 = 5350.",
-        "id": "Hitung persentase dari harga yang tertera, lalu kurangi dengan potongan harga. Setelah itu, tambahkan ongkos kirim. 11000 × 65/100 = 7150. 11000 − 7150 = 3850. 3850 + 1500 = 5350."
+        "en": "Find the value of the percentage discount from the full order. The gap between the discounts is also the gap between prices paid. 24000 × 2 = 48000. 48000 × 25/100 = 12000. 15000 − 12000 = 3000.",
+        "id": "Cari nilai potongan persen dari harga seluruh pesanan. Selisih kedua potongan sama dengan selisih harga yang dibayar. 24000 × 2 = 48000. 48000 × 25/100 = 12000. 15000 − 12000 = 3000."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_percentage_discount",
@@ -49320,24 +49346,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The listed price of a packet of clay is Rp12000. A 75% discount applies. Delivery costs another Rp1500. How many rupiah does the buyer pay, including delivery?",
-        "id": "Harga sebungkus tanah liat yang tertera adalah Rp12000. Potongan harga sebesar 75% berlaku. Ongkos kirimnya Rp1500. Berapa rupiah yang dibayar pembeli, termasuk ongkos kirim?"
+        "en": "A workshop ticket costs Rp80000. The organiser takes 25% off the listed price. A subscriber then gets 10% off the reduced price. Including Rp4000 for booking, how much does a subscriber pay in rupiah?",
+        "id": "Tiket lokakarya seharga Rp80000. Penyelenggara memberi potongan 25% dari harga tersebut. Pelanggan berlangganan lalu mendapat potongan 10% dari harga yang sudah turun. Jika biaya pemesanan Rp4000, berapa rupiah total yang dibayar?"
       },
-      "answer": "4500",
+      "answer": "58000",
       "hint": {
-        "en": "Which price is the whole? Decide whether the adjustment increases or decreases it.",
-        "id": "Harga mana yang menjadi acuan? Tentukan apakah penyesuaian membuatnya naik atau turun."
+        "en": "Draw boxes for the original price, the reduced price, and the final payment. Which box is the base for the second discount?",
+        "id": "Gambar kotak untuk harga awal, harga setelah potongan pertama, dan pembayaran akhir. Kotak mana yang menjadi acuan potongan kedua?"
       },
       "solutionText": {
-        "en": "Find the percentage of the listed price and subtract the discount. Then add delivery. 12000 × 75/100 = 9000. 12000 − 9000 = 3000. 3000 + 1500 = 4500.",
-        "id": "Hitung persentase dari harga yang tertera, lalu kurangi dengan potongan harga. Setelah itu, tambahkan ongkos kirim. 12000 × 75/100 = 9000. 12000 − 9000 = 3000. 3000 + 1500 = 4500."
+        "en": "At each discount, use the share of the current price that the customer still pays. Apply the two discounts in order, then add the booking fee. 80000 × 75/100 = 60000. 60000 × 90/100 = 54000. 54000 + 4000 = 58000.",
+        "id": "Pada setiap potongan, gunakan bagian harga yang tetap dibayar pelanggan. Terapkan kedua potongan secara berurutan, lalu tambahkan biaya pemesanan. 80000 × 75/100 = 60000. 60000 × 90/100 = 54000. 54000 + 4000 = 58000."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_percentage_discount",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Gambar urutan perubahan dan tentukan acuan setiap potongan."
     },
     {
       "code": "PL-CUR-G5-091",
@@ -49683,17 +49709,17 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A survey found that 13/20 of a class walks to school. What percent does not walk to school?",
-        "id": "Survei menunjukkan 13/20 bagian dari satu kelas berjalan kaki ke sekolah. Berapa persen yang tidak berjalan kaki ke sekolah?"
+        "en": "A spinner is divided into equal sectors. Of all spins, the theoretical chance of landing on A is 2/5 and on B is 1/4. What percentage represents the chance of landing on neither A nor B?",
+        "id": "Roda putar terbagi menjadi beberapa juring sama besar. Peluang teoretis jarum berhenti di A adalah 2/5 dan di B adalah 1/4. Berapa persen peluang jarum berhenti di luar A dan B?"
       },
       "answer": "35",
       "hint": {
-        "en": "Imagine the same share on a grid of one hundred squares.",
-        "id": "Bayangkan bagian yang sama pada petak berisi seratus kotak."
+        "en": "A spin can land in only one sector. Mark the parts for A and B before looking for what is left.",
+        "id": "Jarum hanya dapat berhenti di satu juring. Tandai bagian A dan B sebelum mencari sisanya."
       },
       "solutionText": {
-        "en": "Express the fraction as an equivalent share out of 100. Then find the rest of the class. 13/20 × 100 = 65. 100 − 65 = 35.",
-        "id": "Nyatakan pecahan itu sebagai bagian yang setara dari 100. Lalu cari bagian kelas yang tersisa. 13/20 × 100 = 65. 100 − 65 = 35."
+        "en": "Add the two separate chances. The leftover share is the chance of neither. Write that share out of a hundred. 2/5 + 1/4 = 13/20. 1 − 13/20 = 7/20. 7/20 × 100 = 35.",
+        "id": "Jumlahkan kedua peluang yang terpisah. Sisanya adalah peluang jarum berhenti di luar A dan B. Nyatakan bagian itu dalam perseratus. 2/5 + 1/4 = 13/20. 1 − 13/20 = 7/20. 7/20 × 100 = 35."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_frac_to_percent",
@@ -49724,24 +49750,43 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A survey found that 3/4 of a class walks to school. What percent does not walk to school?",
-        "id": "Survei menunjukkan 3/4 bagian dari satu kelas berjalan kaki ke sekolah. Berapa persen yang tidak berjalan kaki ke sekolah?"
+        "en": "The chart shows votes for plans A, B and C. Only plans A and C reach the final. What percentage of the votes for the finalists were cast for C?",
+        "id": "Diagram menunjukkan suara untuk rencana A, B, dan C. Hanya rencana A dan C yang masuk final. Berapa persen suara untuk finalis yang memilih C?"
       },
-      "answer": "25",
+      "answer": "45",
       "hint": {
-        "en": "Imagine the same share on a grid of one hundred squares.",
-        "id": "Bayangkan bagian yang sama pada petak berisi seratus kotak."
+        "en": "Cross out the plan that did not reach the final. What is the new whole?",
+        "id": "Coret rencana yang tidak masuk final. Jumlah mana yang sekarang menjadi keseluruhan?"
       },
       "solutionText": {
-        "en": "Express the fraction as an equivalent share out of 100. Then find the rest of the class. 3/4 × 100 = 75. 100 − 75 = 25.",
-        "id": "Nyatakan pecahan itu sebagai bagian yang setara dari 100. Lalu cari bagian kelas yang tersisa. 3/4 × 100 = 75. 100 − 75 = 25."
+        "en": "Read A and C from the graph. The denominator is their combined vote total, so compare the C votes with that total. 22 + 18 = 40. 18/40 × 100 = 45.",
+        "id": "Baca A dan C pada diagram. Penyebutnya adalah jumlah suara keduanya, jadi bandingkan suara C dengan jumlah itu. 22 + 18 = 40. 18/40 × 100 = 45."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 22
+            },
+            {
+              "label": "B",
+              "value": 30
+            },
+            {
+              "label": "C",
+              "value": 18
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_frac_to_percent",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Tentukan penyebut setelah satu kategori dikeluarkan."
     },
     {
       "code": "PL-CUR-G5-101",
@@ -49765,17 +49810,17 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Of 60 entries in an art show, 10% are paintings (sector A). How many paintings are there?",
-        "id": "Dari 60 karya di pameran seni, 10% berupa lukisan (juring A). Berapa banyak lukisan?"
+        "en": "The chart divides 90 entries into categories A and B. Category A is for songs. How many songs were entered?",
+        "id": "Diagram membagi 90 karya menjadi kategori A dan B. Kategori A berisi lagu. Berapa lagu yang dikirim?"
       },
-      "answer": "6",
+      "answer": "9",
       "hint": {
-        "en": "Start with the whole exhibition. How much is one hundredth of it?",
-        "id": "Mulai dari seluruh karya pameran. Berapa banyak karya yang mewakili satu perseratus?"
+        "en": "Find the percentage beside A. What count represents the full circle?",
+        "id": "Cari persen di samping A. Jumlah berapa yang mewakili seluruh lingkaran?"
       },
       "solutionText": {
-        "en": "Take the stated number of hundredths of all entries. 60 × 10/100 = 6.",
-        "id": "Ambil bagian dari seluruh karya sesuai persentase yang disebutkan. 60 × 10/100 = 6."
+        "en": "A represents ten out of each hundred entries. Apply that share to the total number of entries. 90 × 10/100 = 9.",
+        "id": "A mewakili sepuluh dari setiap seratus karya. Terapkan bagian itu pada jumlah seluruh karya. 90 × 10/100 = 9."
       },
       "diagram": {
         "type": "pie_chart",
@@ -49820,17 +49865,17 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Of 80 entries in an art show, 50% are paintings (sector A). How many paintings are there?",
-        "id": "Dari 80 karya di pameran seni, 50% berupa lukisan (juring A). Berapa banyak lukisan?"
+        "en": "The pie chart shows who borrowed the 76 books at a reading fair. The books in slice B went to visitors from outside the school. How many books did those visitors borrow?",
+        "id": "Diagram lingkaran menunjukkan peminjam 76 buku di pameran baca. Buku pada juring B dipinjam pengunjung dari luar sekolah. Berapa buku yang dipinjam pengunjung tersebut?"
       },
-      "answer": "40",
+      "answer": "38",
       "hint": {
-        "en": "Start with the whole exhibition. How much is one hundredth of it?",
-        "id": "Mulai dari seluruh karya pameran. Berapa banyak karya yang mewakili satu perseratus?"
+        "en": "Match the visitors to the correct slice. What share of the full circle does its label show?",
+        "id": "Cocokkan pengunjung dengan juring yang tepat. Berapa bagian dari lingkaran penuh menurut labelnya?"
       },
       "solutionText": {
-        "en": "Take the stated number of hundredths of all entries. 80 × 50/100 = 40.",
-        "id": "Ambil bagian dari seluruh karya sesuai persentase yang disebutkan. 80 × 50/100 = 40."
+        "en": "The label for B shows half of the whole. Take half of the full number of borrowed books. 76 × 50/100 = 38.",
+        "id": "Label B menunjukkan setengah dari keseluruhan. Ambil setengah dari jumlah semua buku yang dipinjam. 76 × 50/100 = 38."
       },
       "diagram": {
         "type": "pie_chart",
@@ -49955,17 +50000,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Of 140 entries in an art show, 15% are paintings (sector A). How many paintings are there?",
-        "id": "Dari 140 karya di pameran seni, 15% berupa lukisan (juring A). Berapa banyak lukisan?"
+        "en": "The chart shows how 180 children chose between stations A, B and C. How many children chose B or C?",
+        "id": "Diagram menunjukkan pilihan 180 anak antara pos A, B, dan C. Berapa anak yang memilih B atau C?"
       },
-      "answer": "21",
+      "answer": "108",
       "hint": {
-        "en": "Start with the whole exhibition. How much is one hundredth of it?",
-        "id": "Mulai dari seluruh karya pameran. Berapa banyak karya yang mewakili satu perseratus?"
+        "en": "Look for two slices. Add their shares before finding the number of children.",
+        "id": "Cari dua juring yang diperlukan. Jumlahkan bagiannya sebelum mencari jumlah anak."
       },
       "solutionText": {
-        "en": "Take the stated number of hundredths of all entries. 140 × 15/100 = 21.",
-        "id": "Ambil bagian dari seluruh karya sesuai persentase yang disebutkan. 140 × 15/100 = 21."
+        "en": "Read B and C and combine their percentages. Apply the combined share to the total. 35 + 25 = 60. 180 × 60/100 = 108.",
+        "id": "Baca B dan C lalu gabungkan persentasenya. Terapkan persentase gabungan itu pada jumlah anak. 35 + 25 = 60. 180 × 60/100 = 108."
       },
       "diagram": {
         "type": "pie_chart",
@@ -49973,11 +50018,15 @@
           "slices": [
             {
               "label": "A",
-              "pct": 15
+              "pct": 40
             },
             {
               "label": "B",
-              "pct": 85
+              "pct": 35
+            },
+            {
+              "label": "C",
+              "pct": 25
             }
           ]
         }
@@ -50010,17 +50059,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Of 160 entries in an art show, 30% are paintings (sector A). How many paintings are there?",
-        "id": "Dari 160 karya di pameran seni, 30% berupa lukisan (juring A). Berapa banyak lukisan?"
+        "en": "A nursery has 160 seedlings divided among gardens A, B and C as shown. How many more seedlings go to C than to B?",
+        "id": "Tempat pembibitan memiliki 160 bibit yang dibagi ke kebun A, B, dan C seperti pada diagram. Berapa selisih antara jumlah bibit yang masuk ke C dan yang masuk ke B?"
       },
-      "answer": "48",
+      "answer": "40",
       "hint": {
-        "en": "Start with the whole exhibition. How much is one hundredth of it?",
-        "id": "Mulai dari seluruh karya pameran. Berapa banyak karya yang mewakili satu perseratus?"
+        "en": "Compare the labels for C and B. The difference can be expressed as a share of all seedlings.",
+        "id": "Bandingkan label C dan B. Selisihnya dapat dinyatakan sebagai bagian dari seluruh bibit."
       },
       "solutionText": {
-        "en": "Take the stated number of hundredths of all entries. 160 × 30/100 = 48.",
-        "id": "Ambil bagian dari seluruh karya sesuai persentase yang disebutkan. 160 × 30/100 = 48."
+        "en": "Find the difference between the two percentages. Multiply that share by the total number of seedlings. 45 − 20 = 25. 160 × 25/100 = 40.",
+        "id": "Cari selisih kedua persentase. Kalikan bagian itu dengan jumlah seluruh bibit. 45 − 20 = 25. 160 × 25/100 = 40."
       },
       "diagram": {
         "type": "pie_chart",
@@ -50028,11 +50077,15 @@
           "slices": [
             {
               "label": "A",
-              "pct": 30
+              "pct": 35
             },
             {
               "label": "B",
-              "pct": 70
+              "pct": 20
+            },
+            {
+              "label": "C",
+              "pct": 45
             }
           ]
         }
@@ -50147,17 +50200,36 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Of 220 entries in an art show, 65% are paintings. How many entries are not paintings?",
-        "id": "Dari 220 karya di pameran seni, 65% berupa lukisan. Berapa banyak karya selain lukisan?"
+        "en": "The pie chart shows the share of seedlings in plots A, B and C. Plot A has 42 seedlings. How many seedlings are there in plots B and C combined?",
+        "id": "Diagram lingkaran menunjukkan bagian bibit di petak A, B, dan C. Petak A memiliki 42 bibit. Berapa jumlah bibit di petak B dan C?"
       },
-      "answer": "77",
+      "answer": "98",
       "hint": {
-        "en": "Start with the whole exhibition. How much is one hundredth of it?",
-        "id": "Mulai dari seluruh karya pameran. Berapa banyak karya yang mewakili satu perseratus?"
+        "en": "Read the percentage for plot A. Is the known count the whole garden or only one slice?",
+        "id": "Baca persentase petak A. Apakah jumlah yang diketahui mewakili seluruh kebun atau hanya satu juring?"
       },
       "solutionText": {
-        "en": "Take the stated number of hundredths of all entries. Subtract the paintings from the total. 220 × 65/100 = 143. 220 − 143 = 77.",
-        "id": "Ambil bagian dari seluruh karya sesuai persentase yang disebutkan. Kurangi jumlah seluruh karya dengan jumlah lukisan. 220 × 65/100 = 143. 220 − 143 = 77."
+        "en": "Work backward from the given share to find the total. Remove plot A to get the combined amount in B and C. 42 × 100 ÷ 30 = 140. 140 − 42 = 98.",
+        "id": "Hitung mundur dari bagian yang diketahui untuk mencari jumlah seluruh bibit. Kurangi bagian A untuk mendapatkan gabungan B dan C. 42 × 100 ÷ 30 = 140. 140 − 42 = 98."
+      },
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "label": "A",
+              "pct": 30
+            },
+            {
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "label": "C",
+              "pct": 45
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_percent_of_quantity",
@@ -50188,24 +50260,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Of 240 entries in an art show, 75% are paintings. How many entries are not paintings?",
-        "id": "Dari 240 karya di pameran seni, 75% berupa lukisan. Berapa banyak karya selain lukisan?"
+        "en": "A club keeps Rp160000 in a savings account. It earns 5% of its balance each year. No deposits or withdrawals occur, and each year’s interest is added to the balance. In rupiah, how much more interest does it earn in the second year than in the first?",
+        "id": "Sebuah klub menyimpan Rp160000 di rekening tabungan. Setiap tahun, tabungan memperoleh bunga 5% dari saldo. Tidak ada setoran atau penarikan, dan bunga tiap tahun ditambahkan ke saldo. Berapa rupiah selisih bunga tahun kedua dan tahun pertama?"
       },
-      "answer": "60",
+      "answer": "400",
       "hint": {
-        "en": "Start with the whole exhibition. How much is one hundredth of it?",
-        "id": "Mulai dari seluruh karya pameran. Berapa banyak karya yang mewakili satu perseratus?"
+        "en": "Consider what amount earns interest in each year. What extra amount earns interest only in the second year?",
+        "id": "Perhatikan jumlah yang menghasilkan bunga setiap tahun. Jumlah tambahan mana yang baru menghasilkan bunga pada tahun kedua?"
       },
       "solutionText": {
-        "en": "Take the stated number of hundredths of all entries. Subtract the paintings from the total. 240 × 75/100 = 180. 240 − 180 = 60.",
-        "id": "Ambil bagian dari seluruh karya sesuai persentase yang disebutkan. Kurangi jumlah seluruh karya dengan jumlah lukisan. 240 × 75/100 = 180. 240 − 180 = 60."
+        "en": "First find the interest added in the first year. In the second year that extra balance earns interest as well, so its interest is the difference asked for. 160000 × 5/100 = 8000. 8000 × 5/100 = 400.",
+        "id": "Cari bunga yang ditambahkan pada tahun pertama. Pada tahun kedua, saldo tambahan itu juga menghasilkan bunga. Itulah selisih yang ditanyakan. 160000 × 5/100 = 8000. 8000 × 5/100 = 400."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_percent_of_quantity",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Pisahkan tambahan saldo dari saldo awal."
     },
     {
       "code": "PL-CUR-G5-111",
@@ -50582,24 +50654,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The listed price of a packet of clay is Rp12000. A 75% tax is added. Delivery costs another Rp1500. How many rupiah are due?",
-        "id": "Harga sebungkus tanah liat yang tertera adalah Rp12000. Pajak sebesar 75% berlaku. Ongkos kirimnya Rp1500. Berapa rupiah yang harus dibayar?"
+        "en": "A stall sells a craft set for Rp60000. A coupon takes Rp12000 off. The stall charges 10% tax on the reduced price, and a separate Rp3000 delivery fee has no tax. What is the final payment in rupiah?",
+        "id": "Kios menjual perlengkapan prakarya seharga Rp60000. Kupon mengurangi harganya sebesar Rp12000. Pajak 10% dikenakan pada harga setelah potongan. Ongkos kirim Rp3000 tidak dikenai pajak. Berapa rupiah pembayaran akhirnya?"
       },
-      "answer": "22500",
+      "answer": "55800",
       "hint": {
-        "en": "Which price is the whole? Decide whether the adjustment increases or decreases it.",
-        "id": "Harga mana yang menjadi acuan? Tentukan apakah penyesuaian membuatnya naik atau turun."
+        "en": "Circle the amount that is taxable. Which adjustment happens before the tax and which one comes after it?",
+        "id": "Lingkari jumlah yang dikenai pajak. Penyesuaian mana yang dilakukan sebelum pajak dan mana yang sesudahnya?"
       },
       "solutionText": {
-        "en": "Find the percentage of the listed price and add the tax. Then add delivery. 12000 × 75/100 = 9000. 12000 + 9000 = 21000. 21000 + 1500 = 22500.",
-        "id": "Hitung persentase dari harga yang tertera, lalu tambahkan pajak. Setelah itu, tambahkan ongkos kirim. 12000 × 75/100 = 9000. 12000 + 9000 = 21000. 21000 + 1500 = 22500."
+        "en": "Remove the coupon value first. Tax only the reduced item price, then add the delivery charge. 60000 − 12000 = 48000. 48000 × 10/100 = 4800. 48000 + 4800 + 3000 = 55800.",
+        "id": "Kurangi harga dengan nilai kupon dahulu. Kenakan pajak hanya pada harga barang setelah potongan, lalu tambahkan ongkos kirim. 60000 − 12000 = 48000. 48000 × 10/100 = 4800. 48000 + 4800 + 3000 = 55800."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_percent_tax_total",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Pisahkan besaran kena pajak dari biaya lain."
     },
     {
       "code": "PL-CUR-G5-121",
@@ -50936,17 +51008,32 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "11 tiles cost Rp55000 The next purchase is 13 tiles. Return two of the tiles for a full refund. What is the final cost in rupiah?",
-        "id": "11 ubin harganya Rp55000 Pembelian kedua berisi 13 ubin. Dua ubin dikembalikan dan uangnya dikembalikan penuh. Berapa biaya akhirnya dalam rupiah?"
+        "en": "The bars show package prices in thousands of rupiah. Pack A has 6 markers and pack B has 8. How many rupiah less does one marker cost in the better deal?",
+        "id": "Batang menunjukkan harga paket dalam ribuan rupiah. Paket A berisi 6 spidol dan paket B berisi 8. Berapa rupiah lebih murah harga satu spidol pada paket yang lebih hemat?"
       },
-      "answer": "55000",
+      "answer": "500",
       "hint": {
-        "en": "Find a quantity both purchases have in common: one tile.",
-        "id": "Carilah acuan yang sama untuk kedua pembelian: satu ubin."
+        "en": "The packages contain different counts. Compare the price of just one marker from each package.",
+        "id": "Isi kedua paket berbeda jumlahnya. Bandingkan harga satu spidol dari tiap paket."
       },
       "solutionText": {
-        "en": "Use the first purchase to work out the price per tile, then scale it to the second purchase. Remove the amount represented by two tiles. 55000 ÷ 11 = 5000. 5000 × 13 = 65000. 5000 × 2 = 10000. 65000 − 10000 = 55000.",
-        "id": "Gunakan pembelian pertama untuk mencari harga per ubin, lalu hitung harga pembelian kedua. Kurangi harga dua ubin yang dikembalikan. 55000 ÷ 11 = 5000. 5000 × 13 = 65000. 5000 × 2 = 10000. 65000 − 10000 = 55000."
+        "en": "Read both prices from the chart, then turn each into a price per marker. The difference is asked for in rupiah. 24 × 1000 ÷ 6 = 4000. 28 × 1000 ÷ 8 = 3500. 4000 − 3500 = 500.",
+        "id": "Baca kedua harga pada diagram, lalu hitung harga per spidol untuk masing-masing paket. Nyatakan selisihnya dalam rupiah. 24 × 1000 ÷ 6 = 4000. 28 × 1000 ÷ 8 = 3500. 4000 − 3500 = 500."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 24
+            },
+            {
+              "label": "B",
+              "value": 28
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_unit_rate_cost",
@@ -50976,24 +51063,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "12 tiles cost Rp66000 The next purchase is 14 tiles. Return two of the tiles for a full refund. What is the final cost in rupiah?",
-        "id": "12 ubin harganya Rp66000 Pembelian kedua berisi 14 ubin. Dua ubin dikembalikan dan uangnya dikembalikan penuh. Berapa biaya akhirnya dalam rupiah?"
+        "en": "One type of bead costs Rp9000 for 3. Another costs Rp10000 for 5. A class buys 12 beads in all and pays Rp29000. How many of the more expensive beads did the class buy?",
+        "id": "Satu jenis manik-manik berharga Rp9000 untuk 3 butir. Jenis lain berharga Rp10000 untuk 5 butir. Kelas membeli 12 butir dan membayar Rp29000. Berapa butir manik-manik yang lebih mahal yang dibeli?"
       },
-      "answer": "66000",
+      "answer": "5",
       "hint": {
-        "en": "Find a quantity both purchases have in common: one tile.",
-        "id": "Carilah acuan yang sama untuk kedua pembelian: satu ubin."
+        "en": "Find each price per bead. If all the beads were the cheaper type, how much would the class have paid?",
+        "id": "Cari harga tiap jenis per butir. Jika semuanya dari jenis yang lebih murah, berapa rupiah yang akan dibayar kelas?"
       },
       "solutionText": {
-        "en": "Use the first purchase to work out the price per tile, then scale it to the second purchase. Remove the amount represented by two tiles. 66000 ÷ 12 = 5500. 5500 × 14 = 77000. 5500 × 2 = 11000. 77000 − 11000 = 66000.",
-        "id": "Gunakan pembelian pertama untuk mencari harga per ubin, lalu hitung harga pembelian kedua. Kurangi harga dua ubin yang dikembalikan. 66000 ÷ 12 = 5500. 5500 × 14 = 77000. 5500 × 2 = 11000. 77000 − 11000 = 66000."
+        "en": "Compare the actual bill with a bill made entirely of cheaper beads. Each replacement by an expensive bead adds the same amount. 9000 ÷ 3 = 3000. 10000 ÷ 5 = 2000. 12 × 2000 = 24000. 29000 − 24000 = 5000. 3000 − 2000 = 1000. 5000 ÷ 1000 = 5.",
+        "id": "Bandingkan pembayaran sebenarnya dengan harga jika semua butir berasal dari jenis yang lebih murah. Setiap penggantian dengan satu butir yang lebih mahal menambah biaya yang sama. 9000 ÷ 3 = 3000. 10000 ÷ 5 = 2000. 12 × 2000 = 24000. 29000 − 24000 = 5000. 3000 − 2000 = 1000. 5000 ÷ 1000 = 5."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_unit_rate_cost",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Buat pengandaian semua barang berharga lebih murah."
     },
     {
       "code": "PL-CUR-G5-131",
@@ -51330,17 +51417,32 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A pump fills a tank with 330 L in 11 minutes At the same pump rate, a second period lasts 13 minutes. The pump stops for 2 minutes during the second period. How many litres actually reach the tank?",
-        "id": "Pompa mengisi tangki dengan 330 L dalam 11 menit Dengan laju pompa tetap, periode kedua berlangsung 13 menit. Pompa berhenti 2 menit pada periode kedua. Berapa liter yang benar-benar masuk ke tangki?"
+        "en": "Two pumps deliver the flow rates in the chart, in litres per minute. Pump A runs for 7 minutes. Pump B runs during the final 3 minutes of that period only. How many litres enter the tank?",
+        "id": "Diagram menunjukkan laju dua pompa dalam liter per menit. Pompa A berjalan selama 7 menit. Pompa B hanya berjalan pada 3 menit terakhir. Berapa liter air yang masuk ke tangki?"
       },
-      "answer": "330",
+      "answer": "58",
       "hint": {
-        "en": "Compare the two durations using a single minute as a bridge.",
-        "id": "Gunakan satu menit sebagai acuan untuk menghubungkan kedua durasi."
+        "en": "Sketch a time line. Mark the part with just one pump and the part with both pumps.",
+        "id": "Gambar garis waktu. Tandai bagian saat hanya satu pompa bekerja dan bagian saat keduanya bekerja."
       },
       "solutionText": {
-        "en": "Find the amount delivered each minute, then scale it to the new duration. Remove the amount for the two inactive minutes. 330 ÷ 11 = 30. 30 × 13 = 390. 30 × 2 = 60. 390 − 60 = 330.",
-        "id": "Tentukan jumlah air yang dialirkan tiap menit, lalu sesuaikan dengan durasi baru. Kurangi volume yang seharusnya dialirkan selama dua menit saat pompa mati. 330 ÷ 11 = 30. 30 × 13 = 390. 30 × 2 = 60. 390 − 60 = 330."
+        "en": "Use the first bar for the full time and the second bar only for its shorter time. Add the volumes delivered by each pump. 7 × 4 = 28. 3 × 10 = 30. 28 + 30 = 58.",
+        "id": "Gunakan laju pada batang pertama untuk seluruh waktu dan laju pada batang kedua untuk waktu yang lebih singkat. Jumlahkan volume dari kedua pompa. 7 × 4 = 28. 3 × 10 = 30. 28 + 30 = 58."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 4
+            },
+            {
+              "label": "B",
+              "value": 10
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_unit_conversion_rate",
@@ -51370,24 +51472,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A pump fills a tank with 396 L in 12 minutes At the same pump rate, a second period lasts 14 minutes. The pump stops for 2 minutes during the second period. How many litres actually reach the tank?",
-        "id": "Pompa mengisi tangki dengan 396 L dalam 12 menit Dengan laju pompa tetap, periode kedua berlangsung 14 menit. Pompa berhenti 2 menit pada periode kedua. Berapa liter yang benar-benar masuk ke tangki?"
+        "en": "A tank holds 12 L. The inlet adds 1500 mL per minute, and a small outlet removes 300 mL per minute. Both run for the same length of time. Starting with an empty tank, how many minutes does it take to reach the full mark?",
+        "id": "Tangki berkapasitas 12 L. Saluran masuk menambah 1500 mL tiap menit dan saluran keluar membuang 300 mL tiap menit. Keduanya berjalan bersamaan. Jika tangki mula-mula kosong, berapa menit sampai air mencapai tanda penuh?"
       },
-      "answer": "396",
+      "answer": "10",
       "hint": {
-        "en": "Compare the two durations using a single minute as a bridge.",
-        "id": "Gunakan satu menit sebagai acuan untuk menghubungkan kedua durasi."
+        "en": "Think about one minute. How much water stays in the tank after both changes?",
+        "id": "Bayangkan satu menit. Berapa volume air yang tetap di dalam tangki setelah kedua perubahan?"
       },
       "solutionText": {
-        "en": "Find the amount delivered each minute, then scale it to the new duration. Remove the amount for the two inactive minutes. 396 ÷ 12 = 33. 33 × 14 = 462. 33 × 2 = 66. 462 − 66 = 396.",
-        "id": "Tentukan jumlah air yang dialirkan tiap menit, lalu sesuaikan dengan durasi baru. Kurangi volume yang seharusnya dialirkan selama dua menit saat pompa mati. 396 ÷ 12 = 33. 33 × 14 = 462. 33 × 2 = 66. 462 − 66 = 396."
+        "en": "Find the volume gained each minute. Convert the capacity to millilitres and count how many of those gains fit. 1500 − 300 = 1200. 12 × 1000 = 12000. 12000 ÷ 1200 = 10.",
+        "id": "Cari volume yang bertambah tiap menit. Ubah kapasitas ke mililiter, lalu hitung berapa kali penambahan itu diperlukan. 1500 − 300 = 1200. 12 × 1000 = 12000. 12000 ÷ 1200 = 10."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_unit_conversion_rate",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Sederhanakan menjadi perubahan bersih per menit."
     },
     {
       "code": "PL-CUR-G5-141",
@@ -51611,17 +51713,32 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 3 cups of oats for every 5 cups of flour. A larger batch uses 24 cups of oats. How many cups of flour keep the same ratio?",
-        "id": "Satu adonan kecil memakai 3 cangkir havermut untuk tiap 5 cangkir tepung. Adonan besar memakai 24 cangkir havermut. Berapa cangkir tepung agar perbandingannya tetap?"
+        "en": "A and B are the numbers of crates loaded at two stops. Read the chart. In the simplest equivalent ratio A : B, what number belongs in the second position?",
+        "id": "A dan B adalah jumlah peti yang dimuat pada dua pemberhentian. Baca diagram. Dalam perbandingan A : B yang paling sederhana, angka berapa yang menempati posisi kedua?"
       },
-      "answer": "40",
+      "answer": "5",
       "hint": {
-        "en": "Compare the oats across batches first. What happened to the number of cups?",
-        "id": "Bandingkan jumlah havermut pada kedua adonan dahulu. Bagaimana jumlah cangkirnya berubah?"
+        "en": "Find the greatest common factor of the two bar values. Both parts can be divided by that same number.",
+        "id": "Cari FPB kedua nilai pada diagram. Kedua bagian dapat dibagi dengan bilangan yang sama itu."
       },
       "solutionText": {
-        "en": "Find the scale factor from the oats and use it for the flour too. 24 ÷ 3 = 8. 5 × 8 = 40.",
-        "id": "Tentukan faktor pengali dari jumlah havermut dan gunakan juga untuk tepung. 24 ÷ 3 = 8. 5 × 8 = 40."
+        "en": "Read both counts, then divide both by their greatest common factor. Use the second result for B. 18 ÷ 6 = 3. 30 ÷ 6 = 5.",
+        "id": "Baca kedua jumlah, lalu bagi keduanya dengan FPB. Gunakan hasil pembagian kedua untuk B. 18 ÷ 6 = 3. 30 ÷ 6 = 5."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 18
+            },
+            {
+              "label": "B",
+              "value": 30
+            }
+          ]
+        }
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -51774,24 +51891,41 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A small batch uses 1 cup of oats for every 5 cups of flour. A larger batch uses 12 cups of oats. One extra small batch is made too. How many cups of flour are needed in all?",
-        "id": "Satu adonan kecil memakai 1 cangkir havermut untuk tiap 5 cangkir tepung. Adonan besar memakai 12 cangkir havermut. Dibuat juga satu adonan kecil lagi. Berapa cangkir tepung yang dibutuhkan semuanya?"
+        "en": "A and B are two groups of coloured tiles. The bar model shows their original ratio of 3 : 5. If the class adds 12 tiles to B and none to A, the new ratio is 1 : 3. How many tiles were in B at first?",
+        "id": "A dan B adalah dua kelompok ubin berwarna. Model batang menunjukkan perbandingan awal 3 : 5. Jika kelas menambah 12 ubin ke B dan tidak menambah A, perbandingannya menjadi 1 : 3. Berapa ubin mula-mula di B?"
       },
-      "answer": "65",
+      "answer": "15",
       "hint": {
-        "en": "Compare the oats across batches first. What happened to the number of cups?",
-        "id": "Bandingkan jumlah havermut pada kedua adonan dahulu. Bagaimana jumlah cangkirnya berubah?"
+        "en": "Which pile stays the same? Rewrite the new ratio so that pile A has the same number of parts as before.",
+        "id": "Kelompok mana yang tetap? Nyatakan perbandingan baru sehingga jumlah bagian A sama dengan semula."
       },
       "solutionText": {
-        "en": "Find the scale factor from the oats and use it for the flour too. Include the flour for the extra batch. 12 ÷ 1 = 12. 5 × 12 = 60. 60 + 5 = 65.",
-        "id": "Tentukan faktor pengali dari jumlah havermut dan gunakan juga untuk tepung. Tambahkan tepung untuk adonan tambahan. 12 ÷ 1 = 12. 5 × 12 = 60. 60 + 5 = 65."
+        "en": "Scale the new ratio so A still has 3 parts. The change in B gives the size of the extra parts, so you can recover the original amount. 1 × 3 = 3. 3 × 3 = 9. 9 − 5 = 4. 12 ÷ 4 = 3. 5 × 3 = 15.",
+        "id": "Samakan perbandingan baru sehingga A tetap memiliki 3 bagian. Perubahan B menunjukkan ukuran bagian tambahan sehingga jumlah awalnya dapat dihitung. 1 × 3 = 3. 3 × 3 = 9. 9 − 5 = 4. 12 ÷ 4 = 3. 5 × 3 = 15."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 3,
+              "value": "?"
+            },
+            {
+              "label": "B",
+              "units": 5,
+              "value": "?"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_equiv_ratio_missing",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Samakan bagian yang tidak berubah."
     },
     {
       "code": "PL-CUR-G5-151",
@@ -52278,24 +52412,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "187 seedlings are shared among beds A, B and C in the ratio 3 : 4 : 10. How many more seedlings does B receive than A?",
-        "id": "187 bibit dibagi ke petak A, B, dan C dengan perbandingan 3 : 4 : 10. Berapa selisih jumlah bibit antara petak B dan petak A?"
+        "en": "Teams A, B and C paint a total of 70 signs. The ratio A : B is 2 : 3, and B : C is 4 : 5. How many signs does C paint?",
+        "id": "Tim A, B, dan C mengecat total 70 papan. Perbandingan A : B adalah 2 : 3, dan B : C adalah 4 : 5. Berapa papan yang dicat C?"
       },
-      "answer": "11",
+      "answer": "30",
       "hint": {
-        "en": "Sketch one equal box for each ratio part. Which boxes belong to B?",
-        "id": "Gambar satu kotak berukuran sama untuk tiap bagian perbandingan. Kotak mana yang mewakili B?"
+        "en": "Team B appears in both comparisons. Find the least common multiple of its two part counts.",
+        "id": "Tim B muncul pada kedua perbandingan. Cari KPK dari dua bilangan yang menyatakan bagian B."
       },
       "solutionText": {
-        "en": "Find how many seedlings one box represents, then count the boxes for B. Compare that with the share in A. 187 ÷ 17 = 11. 4 × 11 = 44. 44 − 33 = 11.",
-        "id": "Tentukan banyak bibit yang diwakili satu kotak, lalu hitung kotak untuk B. Bandingkan dengan bagian petak A. 187 ÷ 17 = 11. 4 × 11 = 44. 44 − 33 = 11."
+        "en": "Give B twelve parts in both ratios. This makes A eight parts and C fifteen parts. Together the teams make thirty-five parts. 2 × 4 = 8. 3 × 5 = 15. 8 + 12 + 15 = 35. 70 ÷ 35 = 2. 15 × 2 = 30.",
+        "id": "Beri B dua belas bagian pada kedua perbandingan. Dengan demikian, A memiliki delapan bagian dan C lima belas bagian. Jumlahnya tiga puluh lima bagian. 2 × 4 = 8. 3 × 5 = 15. 8 + 12 + 15 = 35. 70 ÷ 35 = 2. 15 × 2 = 30."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_three_part_ratio",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Samakan bagian penghubung pada dua rasio."
     },
     {
       "code": "PL-CUR-G5-160",
@@ -52320,24 +52454,46 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "168 seedlings are shared among beds A, B and C in the ratio 1 : 5 : 8. How many more seedlings does B receive than A?",
-        "id": "168 bibit dibagi ke petak A, B, dan C dengan perbandingan 1 : 5 : 8. Berapa selisih jumlah bibit antara petak B dan petak A?"
+        "en": "The model shows the starting ratio 2 : 3 : 4 of packets in crates A, B and C. A volunteer moves 8 packets from C to A. The crates then contain the same number of packets. How many packets were in the three crates together?",
+        "id": "Model menunjukkan perbandingan awal paket dalam peti A, B, dan C, yaitu 2 : 3 : 4. Relawan memindahkan 8 paket dari C ke A. Setelah itu, ketiga peti berisi sama banyak. Berapa paket dalam ketiga peti jika digabungkan?"
       },
-      "answer": "48",
+      "answer": "72",
       "hint": {
-        "en": "Sketch one equal box for each ratio part. Which boxes belong to B?",
-        "id": "Gambar satu kotak berukuran sama untuk tiap bagian perbandingan. Kotak mana yang mewakili B?"
+        "en": "B does not change. On the model, how far is each of the other crates from having the same amount as B?",
+        "id": "Isi B tetap. Pada model, berapa bagian selisih isi masing-masing peti lain terhadap B?"
       },
       "solutionText": {
-        "en": "Find how many seedlings one box represents, then count the boxes for B. Compare that with the share in A. 168 ÷ 14 = 12. 5 × 12 = 60. 60 − 12 = 48.",
-        "id": "Tentukan banyak bibit yang diwakili satu kotak, lalu hitung kotak untuk B. Bandingkan dengan bagian petak A. 168 ÷ 14 = 12. 5 × 12 = 60. 60 − 12 = 48."
+        "en": "Moving the packets adds one bar part to A and removes one from C. So one part holds 8 packets. Count the full set of parts. 2 + 3 + 4 = 9. 9 × 8 = 72.",
+        "id": "Perpindahan menambah satu bagian pada A dan mengurangi satu bagian dari C. Jadi, satu bagian berisi 8 paket. Hitung jumlah seluruh bagian. 2 + 3 + 4 = 9. 9 × 8 = 72."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 2,
+              "value": "?"
+            },
+            {
+              "label": "B",
+              "units": 3,
+              "value": "?"
+            },
+            {
+              "label": "C",
+              "units": 4,
+              "value": "?"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_three_part_ratio",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Peragakan perpindahan dengan satu bagian tetap."
     },
     {
       "code": "PL-CUR-G5-161",
@@ -52794,24 +52950,41 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "77 seedlings are shared among beds A and B in the ratio 3 : 4. How many more seedlings does B receive than A?",
-        "id": "77 bibit dibagi ke petak A dan B dengan perbandingan 3 : 4. Berapa selisih jumlah bibit antara petak B dan petak A?"
+        "en": "Before a collection drive, boxes A and B contain counters in the ratio 2 : 3. The same number of counters is added to both boxes. The new ratio is 4 : 5 and box A now has 28 counters. How many counters were added to each box?",
+        "id": "Sebelum kegiatan pengumpulan, kotak A dan B berisi keping dengan perbandingan 2 : 3. Keping ditambahkan sama banyak ke kedua kotak. Perbandingan barunya 4 : 5 dan A kini berisi 28 keping. Berapa keping yang ditambahkan ke setiap kotak?"
       },
-      "answer": "11",
+      "answer": "14",
       "hint": {
-        "en": "Sketch one equal box for each ratio part. Which boxes belong to B?",
-        "id": "Gambar satu kotak berukuran sama untuk tiap bagian perbandingan. Kotak mana yang mewakili B?"
+        "en": "What stays the same when equal amounts are added to both boxes? Compare the gap between the parts before and after.",
+        "id": "Apa yang tetap jika kedua kotak mendapat tambahan sama banyak? Bandingkan selisih bagiannya sebelum dan sesudah."
       },
       "solutionText": {
-        "en": "Find how many seedlings one box represents, then count the boxes for B. Compare that with the share in A. 77 ÷ 7 = 11. 4 × 11 = 44. 44 − 33 = 11.",
-        "id": "Tentukan banyak bibit yang diwakili satu kotak, lalu hitung kotak untuk B. Bandingkan dengan bagian petak A. 77 ÷ 7 = 11. 4 × 11 = 44. 44 − 33 = 11."
+        "en": "The difference stays fixed and is one part in both ratios. Use the new amount in A to find one part, then use it to recover the change in A. 28 ÷ 4 = 7. (4 − 2) × 7 = 14.",
+        "id": "Selisihnya tetap dan setara satu bagian pada kedua perbandingan. Gunakan isi baru A untuk mencari nilai satu bagian, lalu cari kenaikan isi A. 28 ÷ 4 = 7. (4 − 2) × 7 = 14."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 4,
+              "value": "?"
+            },
+            {
+              "label": "B",
+              "units": 5,
+              "value": "?"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_ratio_word_problem",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Pertahankan selisih yang tetap."
     },
     {
       "code": "PL-CUR-G5-170",
@@ -52836,24 +53009,41 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "72 seedlings are shared among beds A and B in the ratio 1 : 5. How many more seedlings does B receive than A?",
-        "id": "72 bibit dibagi ke petak A dan B dengan perbandingan 1 : 5. Berapa selisih jumlah bibit antara petak B dan petak A?"
+        "en": "Boxes A and B start with counts in the ratio 5 : 3. Moving 9 counters from A to B makes their counts equal. How many counters were in A before the move?",
+        "id": "Kotak A dan B mula-mula berisi keping dengan perbandingan 5 : 3. Setelah 9 keping dipindah dari A ke B, isinya sama banyak. Berapa keping di A sebelum perpindahan?"
       },
-      "answer": "48",
+      "answer": "45",
       "hint": {
-        "en": "Sketch one equal box for each ratio part. Which boxes belong to B?",
-        "id": "Gambar satu kotak berukuran sama untuk tiap bagian perbandingan. Kotak mana yang mewakili B?"
+        "en": "Move a counter from one pile to the other. Does the difference shrink by one or by two?",
+        "id": "Pindahkan satu keping dari satu tumpukan ke tumpukan lain. Apakah selisih jumlahnya berkurang satu atau dua?"
       },
       "solutionText": {
-        "en": "Find how many seedlings one box represents, then count the boxes for B. Compare that with the share in A. 72 ÷ 6 = 12. 5 × 12 = 60. 60 − 12 = 48.",
-        "id": "Tentukan banyak bibit yang diwakili satu kotak, lalu hitung kotak untuk B. Bandingkan dengan bagian petak A. 72 ÷ 6 = 12. 5 × 12 = 60. 60 − 12 = 48."
+        "en": "Each counter moved closes the gap at both ends. The original gap therefore equals twice the transfer, and also equals the difference in the ratio parts. 9 × 2 = 18. 18 ÷ (5 − 3) = 9. 5 × 9 = 45.",
+        "id": "Setiap keping yang dipindah memperkecil selisih dari dua sisi. Jadi selisih awal adalah dua kali jumlah yang dipindah dan setara selisih bagian pada perbandingan. 9 × 2 = 18. 18 ÷ (5 − 3) = 9. 5 × 9 = 45."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 5,
+              "value": "?"
+            },
+            {
+              "label": "B",
+              "units": 3,
+              "value": "?"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_ratio_word_problem",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Gambar model batang."
+      "qaNotes": "Tantangan: Peragakan pengaruh perpindahan pada selisih."
     },
     {
       "code": "PL-CUR-G5-171",
@@ -53081,24 +53271,24 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Two of the three slices of a circular sign have central angles 97° and 107°. Label the third angle in degrees.",
-        "id": "Dua dari tiga potongan papan bundar memiliki sudut pusat 97° dan 107°. Berapa derajat sudut pusat potongan ketiga?"
+        "en": "The sketch shows three angles at a point. One marked angle is a right angle. How many degrees is the angle marked ?",
+        "id": "Sketsa menunjukkan tiga sudut di sekitar satu titik. Salah satu sudut yang ditandai adalah sudut siku-siku. Berapa derajat sudut bertanda ?"
       },
-      "answer": "156",
+      "answer": "132",
       "hint": {
-        "en": "Trace one complete turn and mark the angles you already know.",
-        "id": "Telusuri satu putaran penuh dan tandai sudut yang sudah diketahui."
+        "en": "Read the two marks before making a complete turn. A right angle is one quarter of that turn.",
+        "id": "Baca kedua tanda sebelum menelusuri satu putaran penuh. Sudut siku-siku adalah seperempat putaran penuh."
       },
       "solutionText": {
-        "en": "A full turn measures 360°. Find what remains after the known angles. 360 − (97 + 107) = 156.",
-        "id": "Satu putaran penuh berukuran 360°. Cari sisanya setelah sudut yang diketahui dikurangkan. 360 − (97 + 107) = 156."
+        "en": "Use the labels for the right angle and the known angle. Subtract those two measures from the full turn. 360 − 90 − 138 = 132.",
+        "id": "Gunakan label untuk sudut siku-siku dan sudut yang diketahui. Kurangi satu putaran penuh dengan kedua sudut itu. 360 − 90 − 138 = 132."
       },
       "diagram": {
         "type": "angle_figure",
         "params": {
           "angles": [
-            "97°",
-            "107°",
+            "90°",
+            "138°",
             "?"
           ],
           "kind": "point_360"
@@ -53267,17 +53457,28 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three angles surround a point. Two measure 109° and 111°. The remaining angle is split exactly in half. How many degrees is one half?",
-        "id": "Tiga sudut mengelilingi satu titik. Dua di antaranya berukuran 109° dan 111°. Sudut yang tersisa dibagi dua sama besar. Berapa derajat masing-masing sudut hasil pembagian?"
+        "en": "Three paths leave the same junction. One gap is marked in the sketch. The two unlabelled gaps have the same angle. How many degrees are in each unlabelled gap? The sketch is not to scale.",
+        "id": "Tiga jalur berawal dari satu persimpangan. Satu celah diberi ukuran pada sketsa. Kedua celah yang lain memiliki sudut sama besar. Berapa derajat tiap sudut yang belum diberi ukuran? Sketsa tidak mengikuti skala."
       },
-      "answer": "70",
+      "answer": "116",
       "hint": {
-        "en": "Trace one complete turn and mark the angles you already know.",
-        "id": "Telusuri satu putaran penuh dan tandai sudut yang sudah diketahui."
+        "en": "Mark off the given gap. The two matching gaps together complete the turn.",
+        "id": "Tandai celah yang sudah diketahui. Kedua celah yang sama besar melengkapi satu putaran."
       },
       "solutionText": {
-        "en": "A full turn measures 360°. Find what remains after the known angles. Divide the remainder in two. 360 − (109 + 111) = 140. 140 ÷ 2 = 70.",
-        "id": "Satu putaran penuh berukuran 360°. Cari sisanya setelah sudut yang diketahui dikurangkan. Bagi sisanya menjadi dua bagian sama besar. 360 − (109 + 111) = 140. 140 ÷ 2 = 70."
+        "en": "Read the known gap. Subtract it from the full turn, then share the remaining degrees equally. 360 − 128 = 232. 232 ÷ 2 = 116.",
+        "id": "Baca sudut yang diketahui. Kurangi satu putaran penuh dengan sudut itu, lalu bagikan sisa derajat secara merata. 360 − 128 = 232. 232 ÷ 2 = 116."
+      },
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "128°",
+            "?",
+            "?"
+          ],
+          "kind": "point_360"
+        }
       },
       "diagramNote": "angle_figure (angles=[136° 116° ?], kind=point_360)",
       "source": "TEMPLATE_CURATED",
@@ -53309,17 +53510,28 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three angles surround a point. Two measure 112° and 112°. The remaining angle is split exactly in half. How many degrees is one half?",
-        "id": "Tiga sudut mengelilingi satu titik. Dua di antaranya berukuran 112° dan 112°. Sudut yang tersisa dibagi dua sama besar. Berapa derajat masing-masing sudut hasil pembagian?"
+        "en": "The sketch shows three sectors from the same point. The angle marked A is twice the angle marked B. How many degrees is A? The sketch is not to scale.",
+        "id": "Sketsa menunjukkan tiga juring dari satu titik. Sudut bertanda A besarnya dua kali sudut bertanda B. Berapa derajat besar A? Sketsa tidak mengikuti skala."
       },
-      "answer": "68",
+      "answer": "164",
       "hint": {
-        "en": "Trace one complete turn and mark the angles you already know.",
-        "id": "Telusuri satu putaran penuh dan tandai sudut yang sudah diketahui."
+        "en": "Remove the known angle from a full turn. Think of B as one equal part and A as two.",
+        "id": "Keluarkan sudut yang diketahui dari satu putaran penuh. Anggap B satu bagian sama besar dan A dua bagian."
       },
       "solutionText": {
-        "en": "A full turn measures 360°. Find what remains after the known angles. Divide the remainder in two. 360 − (112 + 112) = 136. 136 ÷ 2 = 68.",
-        "id": "Satu putaran penuh berukuran 360°. Cari sisanya setelah sudut yang diketahui dikurangkan. Bagi sisanya menjadi dua bagian sama besar. 360 − (112 + 112) = 136. 136 ÷ 2 = 68."
+        "en": "The angle shown leaves a remainder for three equal parts. Two of them are in A. 360 − 114 = 246. 246 ÷ 3 = 82. 82 × 2 = 164.",
+        "id": "Sudut yang diketahui menyisakan tiga bagian sama besar. Dua bagian itu membentuk sudut A. 360 − 114 = 246. 246 ÷ 3 = 82. 82 × 2 = 164."
+      },
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "114°",
+            "A",
+            "B"
+          ],
+          "kind": "point_360"
+        }
       },
       "diagramNote": "angle_figure (angles=[139° 116° ?], kind=point_360)",
       "source": "TEMPLATE_CURATED",
@@ -53327,7 +53539,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Modelkan sudut yang tersisa sebagai bagian perbandingan."
     },
     {
       "code": "PL-CUR-G5-181",
@@ -53668,17 +53880,24 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A solid cube has edges of 10 cm. Take two identical copies and remove 500 cm³ from one. What is the total remaining volume in cm³?",
-        "id": "Kubus padat memiliki rusuk sepanjang 10 cm. Ambil dua benda sama persis, lalu buang bagian sebesar 500 cm³ dari salah satunya. Berapa volume gabungannya sekarang dalam cm³?"
+        "en": "The sketch labels the edge of a large solid cube. It is cut into small cubes with edges of 2 cm. How many small cubes have no part of the original outer surface?",
+        "id": "Sketsa mencantumkan panjang rusuk kubus padat besar. Kubus dipotong menjadi kubus-kubus kecil dengan rusuk 2 cm. Berapa kubus kecil yang tidak memiliki bagian dari permukaan luar semula?"
       },
-      "answer": "1500",
+      "answer": "27",
       "hint": {
-        "en": "Count small cubes in one layer, then imagine stacking equal layers.",
-        "id": "Hitung kubus kecil pada satu lapis, lalu bayangkan menumpuk lapisan yang sama."
+        "en": "Picture a row through the centre. Cross out the small cube at each end of the row, then do the same in every direction.",
+        "id": "Bayangkan satu deret yang melewati pusat kubus. Singkirkan kubus kecil di kedua ujung deret, lalu lakukan hal yang sama pada setiap arah."
       },
       "solutionText": {
-        "en": "Each layer covers a square and the height gives the number of layers. Double the result and subtract the removed part. 10 × 10 × 10 = 1000. 1000 × 2 − 500 = 1500.",
-        "id": "Setiap lapis menutupi bidang persegi dan tinggi menunjukkan jumlah lapisan. Gandakan hasilnya, lalu kurangi dengan bagian yang dibuang. 10 × 10 × 10 = 1000. 1000 × 2 − 500 = 1500."
+        "en": "Count the small cubes along each edge. Removing the two outside layers in every direction leaves a smaller cube at the centre. 10 ÷ 2 = 5. 5 − 2 = 3. 3 × 3 × 3 = 27.",
+        "id": "Hitung kubus kecil sepanjang setiap rusuk. Setelah dua lapisan luar di tiap arah dikeluarkan, yang tersisa adalah kubus lebih kecil di tengah. 10 ÷ 2 = 5. 5 − 2 = 3. 3 × 3 × 3 = 27."
+      },
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "label": "10 cm",
+          "shape": "cube"
+        }
       },
       "diagramNote": "shape_figure (label=7 cm, shape=cube)",
       "source": "TEMPLATE_CURATED",
@@ -53686,7 +53905,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan: Peragakan pengupasan lapisan luar kubus."
     },
     {
       "code": "PL-CUR-G5-189",
@@ -53710,17 +53929,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A solid cube has edges of 11 cm. Take two identical copies and remove 665 cm³ from one. What is the total remaining volume in cm³?",
-        "id": "Kubus padat memiliki rusuk sepanjang 11 cm. Ambil dua benda sama persis, lalu buang bagian sebesar 665 cm³ dari salah satunya. Berapa volume gabungannya sekarang dalam cm³?"
+        "en": "The label on the sketch gives the edge of the cube before a cut. The entire top layer, 2 cm thick, is sliced off. How many cubic centimetres of the original cube remain?",
+        "id": "Label pada sketsa menunjukkan panjang rusuk kubus sebelum dipotong. Seluruh lapisan atas setebal 2 cm dipotong. Berapa sentimeter kubik bagian kubus semula yang tersisa?"
       },
-      "answer": "1997",
+      "answer": "384",
       "hint": {
-        "en": "Count small cubes in one layer, then imagine stacking equal layers.",
-        "id": "Hitung kubus kecil pada satu lapis, lalu bayangkan menumpuk lapisan yang sama."
+        "en": "Which of the three dimensions changes when you remove a flat layer from the top?",
+        "id": "Ukuran yang mana berubah saat lapisan datar dikeluarkan dari bagian atas?"
       },
       "solutionText": {
-        "en": "Each layer covers a square and the height gives the number of layers. Double the result and subtract the removed part. 11 × 11 × 11 = 1331. 1331 × 2 − 665 = 1997.",
-        "id": "Setiap lapis menutupi bidang persegi dan tinggi menunjukkan jumlah lapisan. Gandakan hasilnya, lalu kurangi dengan bagian yang dibuang. 11 × 11 × 11 = 1331. 1331 × 2 − 665 = 1997."
+        "en": "Read the original edge length, then reduce only the height. The base is still a square with the original edge lengths. 8 − 2 = 6. 8 × 8 × 6 = 384.",
+        "id": "Baca panjang rusuk semula, lalu kurangi hanya tingginya. Alasnya tetap persegi dengan panjang sisi semula. 8 − 2 = 6. 8 × 8 × 6 = 384."
+      },
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "label": "8 cm",
+          "shape": "cube"
+        }
       },
       "diagramNote": "shape_figure (label=9 cm, shape=cube)",
       "source": "TEMPLATE_CURATED",
@@ -53728,7 +53954,7 @@
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Bedakan ukuran alas dari tinggi yang berubah."
     },
     {
       "code": "PL-CUR-G5-190",
@@ -54122,8 +54348,8 @@
       "difficulty": 3,
       "inputType": "mcq",
       "stem": {
-        "en": "A trapezium has three angles of 90°, 90° and 60°. How many degrees is the fourth?",
-        "id": "Tiga sudut sebuah trapesium berukuran 90°, 90°, dan 60°. Berapa derajat sudut keempat?"
+        "en": "The trapezium sketch lists three known angles and one unknown angle. How many degrees is the unknown angle? The sketch is not to scale.",
+        "id": "Sketsa trapesium mencantumkan tiga sudut yang diketahui dan satu sudut yang belum diketahui. Berapa derajat sudut yang belum diketahui? Sketsa tidak mengikuti skala."
       },
       "options": [
         {
@@ -54161,12 +54387,12 @@
         "id": "120°"
       },
       "hint": {
-        "en": "Draw a diagonal to split the trapezium in two. How many degrees are there in the two triangles together?",
-        "id": "Gambarlah diagonal untuk membagi trapesium menjadi dua. Berapa jumlah sudut kedua segitiga?"
+        "en": "Draw a diagonal to split the shape into two triangles. Read the three marked angles below the figure.",
+        "id": "Gambar diagonal untuk membagi bangun menjadi dua segitiga. Baca tiga sudut yang tercantum di bawah gambar."
       },
       "solutionText": {
-        "en": "The angles of the trapezium add to 360° because it splits into two triangles. 360 − (90 + 90 + 60) = 120.",
-        "id": "Jumlah sudut trapesium adalah 360° karena trapesium dapat dibagi menjadi dua segitiga. 360 − (90 + 90 + 60) = 120."
+        "en": "The two triangles account for the complete angle sum. Subtract all the marked angles from that sum. 2 × 180 = 360. 360 − (90 + 90 + 60) = 120.",
+        "id": "Kedua segitiga membentuk jumlah sudut keseluruhan. Kurangi jumlah itu dengan semua sudut yang dicantumkan. 2 × 180 = 360. 360 − (90 + 90 + 60) = 120."
       },
       "diagram": {
         "type": "shape_figure",
@@ -54277,57 +54503,68 @@
       "difficulty": 5,
       "inputType": "mcq",
       "stem": {
-        "en": "A parallelogram has equal diagonals and unequal adjacent sides. Which more specific name fits it?",
-        "id": "Jajar genjang memiliki diagonal sama panjang dan sisi berdekatan yang berbeda panjang. Apa nama yang lebih khusus?"
+        "en": "A diagonal divides a parallelogram into two triangles. The triangle shown has the diagonal as its bottom side. What is the complete interior angle of the parallelogram at either end of that diagonal? The sketch is not to scale.",
+        "id": "Sebuah diagonal membagi jajar genjang menjadi dua segitiga. Sisi bawah segitiga pada sketsa adalah diagonal itu. Berapa besar sudut dalam jajar genjang pada salah satu ujung diagonal tersebut? Sketsa tidak mengikuti skala."
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "Trapezium",
-            "id": "Trapesium"
+            "en": "64°",
+            "id": "64°"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "Square",
-            "id": "Persegi"
+            "en": "79°",
+            "id": "79°"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "Rectangle",
-            "id": "Persegi panjang"
+            "en": "101°",
+            "id": "101°"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "Rhombus",
-            "id": "Belah ketupat"
+            "en": "116°",
+            "id": "116°"
           }
         }
       ],
       "answer": "C",
       "answerDisplay": {
-        "en": "Rectangle",
-        "id": "Persegi panjang"
+        "en": "101°",
+        "id": "101°"
       },
       "hint": {
-        "en": "First connect equal diagonals to the corners, then compare side lengths.",
-        "id": "Hubungkan diagonal yang sama panjang dengan sudut, lalu bandingkan panjang sisinya."
+        "en": "Find the angle marked ? in the triangle. Then ask how neighbouring corners of a parallelogram are related.",
+        "id": "Cari sudut bertanda ? pada segitiga. Lalu pikirkan hubungan sudut pada pojok-pojok jajar genjang yang bersebelahan."
       },
       "solutionText": {
-        "en": "Equal diagonals in a parallelogram imply right angles. Unequal adjacent sides rule out a square.",
-        "id": "Pada jajar genjang, diagonal sama panjang menandakan sudut siku-siku. Sisi berdekatan yang tidak sama panjang menyingkirkan persegi."
+        "en": "The unknown angle in the triangle is an entire corner of the parallelogram. Its adjacent corner forms a straight angle with it because opposite sides are parallel. 180 − (37 + 64) = 79. 180 − 79 = 101.",
+        "id": "Sudut yang belum diketahui pada segitiga adalah satu sudut utuh jajar genjang. Jumlahnya dengan sudut di pojok sebelahnya adalah sudut lurus karena sisi-sisi yang berhadapan sejajar. 180 − (37 + 64) = 79. 180 − 79 = 101."
+      },
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "?",
+            "37°",
+            "64°"
+          ],
+          "kind": "triangle"
+        }
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan: Hubungkan jumlah sudut segitiga dengan sifat jajar genjang."
     },
     {
       "code": "PL-CUR-G5-198",
@@ -54667,24 +54904,32 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A triangular flag has a base of 10 cm and a perpendicular height of 13 cm. Take two identical copies and remove 32.0 cm² from one. What is the total remaining area in cm²?",
-        "id": "Bendera segitiga beralas 10 cm dan tinggi tegak lurus 13 cm. Ambil dua benda sama persis, lalu buang bagian sebesar 32,0 cm² dari salah satunya. Berapa luas gabungannya sekarang dalam cm²?"
+        "en": "The diagram shows a rectangular card. A corner is cut off by joining the midpoints of the two sides that meet there. How many square centimetres of card remain?",
+        "id": "Diagram menunjukkan kartu persegi panjang. Salah satu sudut kartu dipotong dengan menghubungkan titik tengah kedua sisi yang bertemu di sudut itu. Berapa sentimeter persegi kartu yang tersisa?"
       },
-      "answer": "98",
+      "answer": "84",
       "hint": {
-        "en": "Imagine two copies making a parallelogram. Where do the base and height go?",
-        "id": "Bayangkan dua salinan segitiga membentuk jajar genjang. Di mana alas dan tingginya?"
+        "en": "Sketch the cut. The removed piece is a triangle. Which lengths are half the dimensions on the drawing?",
+        "id": "Gambar garis potongnya. Potongan yang terlepas berbentuk segitiga. Panjang mana yang merupakan separuh ukuran pada diagram?"
       },
       "solutionText": {
-        "en": "The triangle takes up half of the parallelogram with that base and height. Double the result and subtract the removed part. 10 × 13 ÷ 2 = 65. 65.0 × 2 − 32.0 = 98.",
-        "id": "Luas segitiga adalah separuh luas jajar genjang dengan alas dan tinggi yang sama. Gandakan hasilnya, lalu kurangi dengan bagian yang dibuang. 10 × 13 ÷ 2 = 65. 65,0 × 2 − 32,0 = 98."
+        "en": "Read the rectangle dimensions. Use half of each as the perpendicular sides of the corner triangle. Subtract that triangle from the original card. 12 × 8 = 96. 12 ÷ 2 = 6. 8 ÷ 2 = 4. 6 × 4 ÷ 2 = 12. 96 − 12 = 84.",
+        "id": "Baca ukuran persegi panjang. Gunakan separuh dari masing-masing ukuran sebagai sisi tegak lurus segitiga di pojok. Kurangi luas kartu semula dengan luas segitiga itu. 12 × 8 = 96. 12 ÷ 2 = 6. 8 ÷ 2 = 4. 6 × 4 ÷ 2 = 12. 96 − 12 = 84."
+      },
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 12,
+          "unit": "cm",
+          "width": 8
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_triangle_area",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan: Gambar potongan dan hitung luas yang tersisa."
     },
     {
       "code": "PL-CUR-G5-206",
@@ -54708,24 +54953,41 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A triangular flag has a base of 11 cm and a perpendicular height of 14 cm. Take two identical copies and remove 38.0 cm² from one. What is the total remaining area in cm²?",
-        "id": "Bendera segitiga beralas 11 cm dan tinggi tegak lurus 14 cm. Ambil dua benda sama persis, lalu buang bagian sebesar 38,0 cm² dari salah satunya. Berapa luas gabungannya sekarang dalam cm²?"
+        "en": "Flags A and B are triangles with equal bases. The model shows the ratio of their perpendicular heights, 2 : 3. Their combined area is 75 cm². Flag A has a perpendicular height of 6 cm. What is the length of their common base in centimetres?",
+        "id": "Bendera A dan B berbentuk segitiga dengan alas sama panjang. Model menunjukkan perbandingan tinggi tegak lurusnya, yaitu 2 : 3. Luas gabungannya 75 cm². Bendera A memiliki tinggi tegak lurus 6 cm. Berapa sentimeter panjang alas keduanya?"
       },
-      "answer": "116",
+      "answer": "10",
       "hint": {
-        "en": "Imagine two copies making a parallelogram. Where do the base and height go?",
-        "id": "Bayangkan dua salinan segitiga membentuk jajar genjang. Di mana alas dan tingginya?"
+        "en": "With the same base, the taller triangle uses the same number of area parts as height parts. Which share of the total belongs to A?",
+        "id": "Dengan alas yang sama, banyak bagian luas setiap segitiga sebanding dengan bagian tingginya. Berapa bagian dari luas total yang dimiliki A?"
       },
       "solutionText": {
-        "en": "The triangle takes up half of the parallelogram with that base and height. Double the result and subtract the removed part. 11 × 14 ÷ 2 = 77. 77.0 × 2 − 38.0 = 116.",
-        "id": "Luas segitiga adalah separuh luas jajar genjang dengan alas dan tinggi yang sama. Gandakan hasilnya, lalu kurangi dengan bagian yang dibuang. 11 × 14 ÷ 2 = 77. 77,0 × 2 − 38,0 = 116."
+        "en": "The area ratio follows the height ratio. Find A’s area, then double it and divide by A’s height to recover the shared base. 2 + 3 = 5. 75 ÷ 5 × 2 = 30. 30 × 2 ÷ 6 = 10.",
+        "id": "Perbandingan luas mengikuti perbandingan tinggi. Cari luas A, gandakan, lalu bagi dengan tinggi A untuk mencari panjang alas. 2 + 3 = 5. 75 ÷ 5 × 2 = 30. 30 × 2 ÷ 6 = 10."
+      },
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "units": 2,
+              "value": "?"
+            },
+            {
+              "label": "B",
+              "units": 3,
+              "value": "?"
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_triangle_area",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Gunakan hubungan tinggi dan luas untuk bekerja mundur."
     },
     {
       "code": "PL-CUR-G5-207",
@@ -54982,17 +55244,27 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A builder crosses two rulers. The right-hand gap measures 61°. What is the size of the gap at the top, in degrees?",
-        "id": "Tukang menyilangkan dua penggaris. Celah di kanan membentuk sudut 61°. Berapa derajat celah di atas?"
+        "en": "The slanted ray in the drawing is extended through the vertex to form a second straight line. What is the measure in degrees of the angle vertically opposite the angle marked ?",
+        "id": "Sinar miring pada gambar diperpanjang melewati titik sudut hingga menjadi garis lurus kedua. Berapa derajat sudut yang bertolak belakang dengan sudut bertanda ?"
       },
-      "answer": "119",
+      "answer": "53",
       "hint": {
-        "en": "Find a straight line through the known angle first. Then pair up opposite angles.",
-        "id": "Temukan garis lurus yang memuat sudut yang diketahui. Lalu pasangkan sudut yang bertolak belakang."
+        "en": "First find the marked angle using the straight line. Then trace its opposite angle after extending the ray.",
+        "id": "Cari sudut yang ditandai menggunakan garis lurus. Lalu telusuri sudut yang bertolak belakang setelah sinar itu diperpanjang."
       },
       "solutionText": {
-        "en": "An adjacent pair makes a straight angle. Vertically opposite angles have the same measure. 180 − 61 = 119.",
-        "id": "Dua sudut bersebelahan membentuk sudut lurus. Sudut bertolak belakang sama besar. 180 − 61 = 119."
+        "en": "Read the given angle. Subtract it from a straight turn. The opposite angle has the same measure as the missing one. 180 − 127 = 53.",
+        "id": "Baca besar sudut yang diketahui. Kurangi sudut lurus dengan sudut itu. Sudut di seberangnya sama besar dengan sudut yang belum diketahui. 180 − 127 = 53."
+      },
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "127°",
+            "?"
+          ],
+          "kind": "straight_line"
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_vertically_opp_angle",
@@ -55062,24 +55334,34 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Nino draws two intersecting lines. The angle to the right of their crossing measures 69°. He says that the top angle is larger. By how many degrees is it larger?",
-        "id": "Nino menggambar dua garis berpotongan. Sudut di kanan perpotongan berukuran 69°. Ia mengatakan sudut atas lebih besar. Berapa derajat selisihnya?"
+        "en": "The slanted ray is extended through the vertex to make two crossing straight lines. What is the combined measure in degrees of angle ?, its vertically opposite angle, and the labelled angle?",
+        "id": "Sinar miring diperpanjang melewati titik sudut hingga membentuk dua garis lurus berpotongan. Berapa derajat jumlah sudut bertanda ?, sudut yang bertolak belakang dengannya, dan sudut yang sudah diberi ukuran?"
       },
-      "answer": "42",
+      "answer": "226",
       "hint": {
-        "en": "Find a straight line through the known angle first. Then pair up opposite angles.",
-        "id": "Temukan garis lurus yang memuat sudut yang diketahui. Lalu pasangkan sudut yang bertolak belakang."
+        "en": "Mark one pair of adjacent angles and one pair of vertically opposite angles. Which known relationship lets you find the unlabelled angle?",
+        "id": "Tandai satu pasang sudut bersebelahan dan satu pasang sudut bertolak belakang. Hubungan mana yang membantu mencari sudut tanpa ukuran?"
       },
       "solutionText": {
-        "en": "An adjacent pair makes a straight angle. Vertically opposite angles have the same measure. Subtract the angle on the right to find the difference. 180 − 69 = 111. 111 − 69 = 42.",
-        "id": "Dua sudut bersebelahan membentuk sudut lurus. Sudut bertolak belakang sama besar. Kurangi sudut atas dengan sudut di kanan untuk mencari selisihnya. 180 − 69 = 111. 111 − 69 = 42."
+        "en": "The labelled angle and the missing one add to a straight angle. The vertically opposite angle matches the missing one. Add the three measures. 180 − 134 = 46. 134 + 46 + 46 = 226.",
+        "id": "Jumlah sudut yang diketahui dan sudut yang dicari adalah sudut lurus. Sudut yang bertolak belakang sama besar dengan sudut yang dicari. Jumlahkan ketiganya. 180 − 134 = 46. 134 + 46 + 46 = 226."
+      },
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "134°",
+            "?"
+          ],
+          "kind": "straight_line"
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_vertically_opp_angle",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Gabungkan sudut bersebelahan dan sudut bertolak belakang."
     },
     {
       "code": "PL-CUR-G5-216",
@@ -55380,17 +55662,25 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A box holds 324 cm³. The bottom measures 9 cm by 12 cm. How high is the space inside in centimetres?",
-        "id": "Kotak menampung 324 cm³. Alasnya berukuran 9 cm kali 12 cm. Berapa sentimeter tinggi bagian dalamnya?"
+        "en": "The drawing shows the base of a rectangular tank. The tank contains 0.6 L of water. How many centimetres deep is the water? Use 1 L = 1000 cm³.",
+        "id": "Gambar menunjukkan alas tangki berbentuk balok. Tangki berisi 0,6 L air. Berapa sentimeter kedalaman air? Gunakan 1 L = 1000 cm³."
       },
-      "answer": "3",
+      "answer": "5",
       "hint": {
-        "en": "Use one layer as a measuring block. How many cubes fit in it?",
-        "id": "Gunakan satu lapisan sebagai acuan. Berapa kubus kecil yang muat di dalamnya?"
+        "en": "Find how much water fits in a layer one centimetre deep. Express the water volume in the same cubic measurement.",
+        "id": "Cari volume air yang muat pada satu lapisan setebal satu sentimeter. Nyatakan volume air dalam satuan kubik yang sama."
       },
       "solutionText": {
-        "en": "Divide the total volume by the area of a layer to recover the height. 324 ÷ (9 × 12) = 3.",
-        "id": "Bagi volume total dengan luas satu lapis untuk mendapatkan tinggi. 324 ÷ (9 × 12) = 3."
+        "en": "Read the base dimensions and multiply them. Convert the water volume to cubic centimetres and divide by the area of the base. 15 × 8 = 120. 0.6 × 1000 = 600. 600 ÷ 120 = 5.",
+        "id": "Baca ukuran alas dan kalikan. Ubah volume air ke sentimeter kubik, lalu bagi dengan luas alas. 15 × 8 = 120. 0,6 × 1000 = 600. 600 ÷ 120 = 5."
+      },
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 15,
+          "unit": "cm",
+          "width": 8
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_volume_cuboid",
@@ -55421,24 +55711,32 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A rectangular tank measures 10 cm long, 13 cm wide and 4 cm high inside. Take two identical copies and remove 260 cm³ from one. What is the total remaining volume in cm³?",
-        "id": "Bagian dalam tangki berbentuk balok memiliki panjang 10 cm, lebar 13 cm, dan tinggi 4 cm. Ambil dua benda sama persis, lalu buang bagian sebesar 260 cm³ dari salah satunya. Berapa volume gabungannya sekarang dalam cm³?"
+        "en": "The drawing shows the rectangular base of a drawer with an inside height of 10 cm. Solid cubes with 3 cm edges are packed into it in rows aligned with the sides. How many whole cubes fit?",
+        "id": "Gambar menunjukkan alas persegi panjang pada laci dengan tinggi bagian dalam 10 cm. Kubus padat berusuk 3 cm disusun dalam deretan sejajar dengan sisi laci. Berapa kubus utuh yang muat?"
       },
-      "answer": "780",
+      "answer": "24",
       "hint": {
-        "en": "Picture the first layer of centimetre cubes on the bottom. How many equal layers fit?",
-        "id": "Bayangkan lapisan pertama kubus satu sentimeter di dasar tangki. Berapa lapisan serupa yang muat?"
+        "en": "Count full cubes in each direction separately. Extra space along one side cannot be moved to the other side.",
+        "id": "Hitung kubus utuh pada tiap arah secara terpisah. Ruang sisa di satu sisi tidak dapat dipindah ke sisi lain."
       },
       "solutionText": {
-        "en": "Multiply the base dimensions to count cubes in one layer, then multiply by the height. Double the result and subtract the removed part. 10 × 13 × 4 = 520. 520 × 2 − 260 = 780.",
-        "id": "Kalikan ukuran alas untuk menghitung kubus per lapis, lalu kalikan dengan tinggi. Gandakan hasilnya, lalu kurangi dengan bagian yang dibuang. 10 × 13 × 4 = 520. 520 × 2 − 260 = 780."
+        "en": "Read the two base lengths. Fit four cubes along the longer side and two along the shorter side. The height fits three layers. 4 × 3 = 12. 2 × 3 = 6. 3 × 3 = 9. 4 × 2 × 3 = 24.",
+        "id": "Baca kedua panjang sisi alas. Sisi yang lebih panjang memuat empat kubus dan sisi yang lebih pendek memuat dua. Tingginya memuat tiga lapis. 4 × 3 = 12. 2 × 3 = 6. 3 × 3 = 9. 4 × 2 × 3 = 24."
+      },
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 13,
+          "unit": "cm",
+          "width": 8
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_volume_cuboid",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan: Hitung yang muat pada tiap arah sebelum mengalikan."
     },
     {
       "code": "PL-CUR-G5-224",
@@ -55462,24 +55760,32 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A rectangular tank measures 11 cm long, 14 cm wide and 5 cm high inside. Take two identical copies and remove 385 cm³ from one. What is the total remaining volume in cm³?",
-        "id": "Bagian dalam tangki berbentuk balok memiliki panjang 11 cm, lebar 14 cm, dan tinggi 5 cm. Ambil dua benda sama persis, lalu buang bagian sebesar 385 cm³ dari salah satunya. Berapa volume gabungannya sekarang dalam cm³?"
+        "en": "The drawing shows the base of a rectangular tank already holding 2 L of water. Its inside height is 20 cm. Water from a 1.8 L jug is poured in until the tank is full. How many millilitres stay in the jug? Use 1 L = 1000 cm³ and 1 cm³ = 1 mL.",
+        "id": "Gambar menunjukkan alas tangki berbentuk balok yang sudah berisi 2 L air. Tinggi bagian dalam tangki 20 cm. Air dari kendi berisi 1,8 L dituang sampai tangki penuh. Berapa mililiter yang tersisa di kendi? Gunakan 1 L = 1000 cm³ dan 1 cm³ = 1 mL."
       },
-      "answer": "1155",
+      "answer": "800",
       "hint": {
-        "en": "Picture the first layer of centimetre cubes on the bottom. How many equal layers fit?",
-        "id": "Bayangkan lapisan pertama kubus satu sentimeter di dasar tangki. Berapa lapisan serupa yang muat?"
+        "en": "Find the full capacity from the base and height. Compare the empty space, rather than the whole tank, with the water in the jug.",
+        "id": "Cari kapasitas penuh dari alas dan tinggi. Bandingkan air dalam kendi dengan ruang yang masih kosong di tangki."
       },
       "solutionText": {
-        "en": "Multiply the base dimensions to count cubes in one layer, then multiply by the height. Double the result and subtract the removed part. 11 × 14 × 5 = 770. 770 × 2 − 385 = 1155.",
-        "id": "Kalikan ukuran alas untuk menghitung kubus per lapis, lalu kalikan dengan tinggi. Gandakan hasilnya, lalu kurangi dengan bagian yang dibuang. 11 × 14 × 5 = 770. 770 × 2 − 385 = 1155."
+        "en": "Read the base dimensions. Calculate capacity, then find the empty volume before pouring. Subtract that volume from the jug’s starting amount. 15 × 10 × 20 = 3000. 2 × 1000 = 2000. 3000 − 2000 = 1000. 1.8 × 1000 = 1800. 1800 − 1000 = 800.",
+        "id": "Baca ukuran alas. Hitung kapasitas lalu cari ruang yang masih kosong sebelum dituang. Kurangi isi awal kendi dengan volume itu. 15 × 10 × 20 = 3000. 2 × 1000 = 2000. 3000 − 2000 = 1000. 1,8 × 1000 = 1800. 1800 − 1000 = 800."
+      },
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 15,
+          "unit": "cm",
+          "width": 10
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_volume_cuboid",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Gambar ruang kosong dan samakan satuan sebelum membandingkan."
     },
     {
       "code": "PL-CUR-G5-225",
@@ -55503,17 +55809,17 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three groups collect 5, 9 and 16 books. What is the mean number per group?",
-        "id": "Tiga kelompok mengumpulkan 5, 9, dan 16 buku. Berapa rata-rata buku per kelompok?"
+        "en": "The chart shows the number of library visitors on days A, B and C. How many visitors came per day on average?",
+        "id": "Diagram menunjukkan jumlah pengunjung perpustakaan pada hari A, B, dan C. Berapa rata-rata pengunjung per hari?"
       },
-      "answer": "10",
+      "answer": "17",
       "hint": {
-        "en": "Imagine moving books so all piles end up equal. What stays the same?",
-        "id": "Bayangkan buku dipindahkan sehingga ketiga tumpukan sama tinggi. Apa yang tidak berubah?"
+        "en": "Read each bar once. If the visitors were evenly spread across the days, what total would stay the same?",
+        "id": "Baca tiap batang sekali. Jika jumlah pengunjung diratakan, jumlah apa yang tetap?"
       },
       "solutionText": {
-        "en": "The total stays the same when the books are shared equally among the three groups. (5 + 9 + 16) ÷ 3 = 10.",
-        "id": "Jumlah seluruh buku tetap sama ketika dibagi rata kepada tiga kelompok. (5 + 9 + 16) ÷ 3 = 10."
+        "en": "Add the visits from the three bars. Share the total equally across the three days. (12 + 15 + 24) ÷ 3 = 17.",
+        "id": "Jumlahkan pengunjung dari ketiga batang. Bagi rata jumlah itu ke tiga hari. (12 + 15 + 24) ÷ 3 = 17."
       },
       "diagram": {
         "type": "bar_chart",
@@ -55521,15 +55827,15 @@
           "bars": [
             {
               "label": "A",
-              "value": 5
+              "value": 12
             },
             {
               "label": "B",
-              "value": 9
+              "value": 15
             },
             {
               "label": "C",
-              "value": 16
+              "value": 24
             }
           ]
         }
@@ -55680,17 +55986,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three groups collect 8, 12 and 19 books. What is the mean number per group?",
-        "id": "Tiga kelompok mengumpulkan 8, 12, dan 19 buku. Berapa rata-rata buku per kelompok?"
+        "en": "The graph records the mass in grams of samples A, B, C and D. Sample D fell off the scale before it settled, so it is excluded. Find the average mass in grams of the other samples.",
+        "id": "Diagram mencatat massa dalam gram untuk sampel A, B, C, dan D. Sampel D jatuh dari timbangan sebelum hasilnya stabil sehingga tidak dihitung. Berapa gram rata-rata massa sampel lain?"
       },
-      "answer": "13",
+      "answer": "47",
       "hint": {
-        "en": "Imagine moving books so all piles end up equal. What stays the same?",
-        "id": "Bayangkan buku dipindahkan sehingga ketiga tumpukan sama tinggi. Apa yang tidak berubah?"
+        "en": "Cross out the unreliable bar. How many measurements remain?",
+        "id": "Coret batang yang pengukurannya tidak sah. Berapa hasil ukur yang tersisa?"
       },
       "solutionText": {
-        "en": "The total stays the same when the books are shared equally among the three groups. (8 + 12 + 19) ÷ 3 = 13.",
-        "id": "Jumlah seluruh buku tetap sama ketika dibagi rata kepada tiga kelompok. (8 + 12 + 19) ÷ 3 = 13."
+        "en": "Use the three valid measurements. Add their masses and divide by the number of samples used. (36 + 45 + 60) ÷ 3 = 47.",
+        "id": "Gunakan ketiga hasil ukur yang sah. Jumlahkan massanya dan bagi dengan jumlah sampel yang digunakan. (36 + 45 + 60) ÷ 3 = 47."
       },
       "diagram": {
         "type": "bar_chart",
@@ -55698,15 +56004,19 @@
           "bars": [
             {
               "label": "A",
-              "value": 8
+              "value": 36
             },
             {
               "label": "B",
-              "value": 12
+              "value": 45
             },
             {
               "label": "C",
-              "value": 19
+              "value": 60
+            },
+            {
+              "label": "D",
+              "value": 18
             }
           ]
         }
@@ -55860,17 +56170,40 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three groups collect 12, 16 and 23 books. A fourth group brings 25 books. What is the new mean?",
-        "id": "Tiga kelompok mengumpulkan 12, 16, dan 23 buku. Kelompok keempat membawa 25 buku. Berapa rata-rata yang baru?"
+        "en": "The bars compare the numbers of pages read by four teams. Only teams that reached at least 20 pages continue. What is the average number of pages read by the teams that continue?",
+        "id": "Diagram membandingkan jumlah halaman yang dibaca empat tim. Hanya tim yang mencapai sedikitnya 20 halaman yang melanjutkan. Berapa rata-rata halaman yang dibaca tim yang melanjutkan?"
       },
-      "answer": "19",
+      "answer": "29",
       "hint": {
-        "en": "Imagine moving books so all piles end up equal. What stays the same?",
-        "id": "Bayangkan buku dipindahkan sehingga ketiga tumpukan sama tinggi. Apa yang tidak berubah?"
+        "en": "Which bars reach the cutoff? Use only those bars when you count the teams and add the pages.",
+        "id": "Batang mana yang mencapai batas? Gunakan hanya batang itu saat menghitung tim dan menjumlahkan halaman."
       },
       "solutionText": {
-        "en": "Share the new total equally among all four groups. (12 + 16 + 23 + 25) ÷ 4 = 19.",
-        "id": "Bagilah jumlah buku yang baru secara merata kepada keempat kelompok. (12 + 16 + 23 + 25) ÷ 4 = 19."
+        "en": "Read the qualifying bars. Add their values and divide by the number of qualifying teams. (20 + 25 + 42) ÷ 3 = 29.",
+        "id": "Baca batang yang memenuhi syarat. Jumlahkan nilainya, lalu bagi dengan banyak tim yang memenuhi syarat. (20 + 25 + 42) ÷ 3 = 29."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 20
+            },
+            {
+              "label": "B",
+              "value": 13
+            },
+            {
+              "label": "C",
+              "value": 25
+            },
+            {
+              "label": "D",
+              "value": 42
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_average_mean",
@@ -55901,24 +56234,47 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three groups collect 13, 17 and 24 books. A fourth group brings 26 books. What is the new mean?",
-        "id": "Tiga kelompok mengumpulkan 13, 17, dan 24 buku. Kelompok keempat membawa 26 buku. Berapa rata-rata yang baru?"
+        "en": "The chart records the number of children at activity stations A, B, C and D. Station D closes, and all children from D spread out among the other stations. There are then 3 open stations. What is their new average number of children per station?",
+        "id": "Diagram mencatat jumlah anak di pos kegiatan A, B, C, dan D. Pos D tutup dan semua anak dari D berpindah ke pos lain. Kini ada 3 pos yang buka. Berapa rata-rata baru jumlah anak per pos?"
       },
-      "answer": "20",
+      "answer": "21",
       "hint": {
-        "en": "Imagine moving books so all piles end up equal. What stays the same?",
-        "id": "Bayangkan buku dipindahkan sehingga ketiga tumpukan sama tinggi. Apa yang tidak berubah?"
+        "en": "The closing changes the number of stations. Do any children leave the whole activity?",
+        "id": "Penutupan pos mengubah banyak pos. Apakah ada anak yang meninggalkan kegiatan?"
       },
       "solutionText": {
-        "en": "Share the new total equally among all four groups. (13 + 17 + 24 + 26) ÷ 4 = 20.",
-        "id": "Bagilah jumlah buku yang baru secara merata kepada keempat kelompok. (13 + 17 + 24 + 26) ÷ 4 = 20."
+        "en": "Add all the chart values, including D. The total stays the same while the number of stations decreases. 9 + 18 + 12 + 24 = 63. 63 ÷ 3 = 21.",
+        "id": "Jumlahkan semua nilai pada diagram, termasuk D. Jumlah anak tetap sama, sedangkan banyak pos berkurang. 9 + 18 + 12 + 24 = 63. 63 ÷ 3 = 21."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 9
+            },
+            {
+              "label": "B",
+              "value": 18
+            },
+            {
+              "label": "C",
+              "value": 12
+            },
+            {
+              "label": "D",
+              "value": 24
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_average_mean",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Pisahkan total yang tetap dari jumlah kelompok yang berubah."
     },
     {
       "code": "PL-CUR-G5-234",
@@ -56223,17 +56579,36 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The mean of 4 quiz scores is 17. The known scores are 12, 23, 20. What score is missing?",
-        "id": "Rata-rata 4 nilai kuis adalah 17. Nilai yang diketahui: 12, 23, 20. Berapa nilai yang belum diketahui?"
+        "en": "The chart shows the numbers of books recycled by classes A, B and C. After class D is included, the mean across all 4 classes is 20 books. How many books did class D recycle?",
+        "id": "Diagram menunjukkan jumlah buku yang didaur ulang kelas A, B, dan C. Setelah kelas D ikut dihitung, rata-rata untuk 4 kelas adalah 20 buku. Berapa buku yang didaur ulang kelas D?"
       },
-      "answer": "13",
+      "answer": "27",
       "hint": {
-        "en": "Picture equal bars of height equal to the mean. How many bars make the total?",
-        "id": "Bayangkan batang-batang sama tinggi yang mewakili rata-rata. Berapa batang yang membentuk jumlah seluruh nilai?"
+        "en": "Represent all four classes as equal bars at the average. What must their real counts add up to?",
+        "id": "Bayangkan keempat kelas sebagai batang sama tinggi pada nilai rata-rata. Berapa jumlah yang harus dihasilkan jika semua nilai sebenarnya dijumlahkan?"
       },
       "solutionText": {
-        "en": "Recover the total using the mean and the number of scores. Subtract the known scores. 17 × 4 = 68. 68 − (12 + 23 + 20) = 13.",
-        "id": "Dapatkan jumlah seluruh nilai dari rata-rata dan banyaknya nilai. Kurangi dengan jumlah nilai yang diketahui. 17 × 4 = 68. 68 − (12 + 23 + 20) = 13."
+        "en": "Recover the total across all classes from the mean. Read the three reported counts and subtract them. 4 × 20 = 80. 80 − (11 + 24 + 18) = 27.",
+        "id": "Cari total seluruh kelas dari rata-ratanya. Baca tiga jumlah yang dilaporkan, lalu kurangi total dengan jumlah itu. 4 × 20 = 80. 80 − (11 + 24 + 18) = 27."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 11
+            },
+            {
+              "label": "B",
+              "value": 24
+            },
+            {
+              "label": "C",
+              "value": 18
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_average_find_missing",
@@ -56264,24 +56639,43 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The mean of 4 quiz scores is 18. The known scores are 13, 24, 21. What score is missing?",
-        "id": "Rata-rata 4 nilai kuis adalah 18. Nilai yang diketahui: 13, 24, 21. Berapa nilai yang belum diketahui?"
+        "en": "The chart shows the original scores of groups A, B and C. Group D is missing from the chart. The mean of all 4 scores was 32. Later 6 points were added to C after a review, and the mean increased by 2. D’s score was also corrected. How many points were added to D?",
+        "id": "Diagram menunjukkan skor semula kelompok A, B, dan C. Skor D tidak ditampilkan. Rata-rata semua 4 skor semula adalah 32. Pada pemeriksaan ulang, skor C bertambah 6 poin dan rata-rata naik 2 poin. Skor D juga diperbaiki. Berapa poin yang ditambahkan ke D?"
       },
-      "answer": "14",
+      "answer": "2",
       "hint": {
-        "en": "Picture equal bars of height equal to the mean. How many bars make the total?",
-        "id": "Bayangkan batang-batang sama tinggi yang mewakili rata-rata. Berapa batang yang membentuk jumlah seluruh nilai?"
+        "en": "Find how much a rise in the average changes the total. Which group already explains part of that rise?",
+        "id": "Tentukan berapa kenaikan jumlah skor akibat kenaikan rata-rata. Kelompok mana yang sudah menyumbang sebagian kenaikan itu?"
       },
       "solutionText": {
-        "en": "Recover the total using the mean and the number of scores. Subtract the known scores. 18 × 4 = 72. 72 − (13 + 24 + 21) = 14.",
-        "id": "Dapatkan jumlah seluruh nilai dari rata-rata dan banyaknya nilai. Kurangi dengan jumlah nilai yang diketahui. 18 × 4 = 72. 72 − (13 + 24 + 21) = 14."
+        "en": "The chart gives the starting subtotal. Use the initial mean to recover D’s initial score. Use the new total and C’s correction to recover D’s updated score. Compare the two. 28 + 31 + 30 = 89. 4 × 32 − 89 = 39. 32 + 2 = 34. 4 × 34 − (89 + 6) = 41. 41 − 39 = 2.",
+        "id": "Diagram memberi jumlah awal yang diketahui. Gunakan rata-rata awal untuk mencari skor semula D. Gunakan total baru dan koreksi C untuk mencari skor terbaru D. Bandingkan keduanya. 28 + 31 + 30 = 89. 4 × 32 − 89 = 39. 32 + 2 = 34. 4 × 34 − (89 + 6) = 41. 41 − 39 = 2."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 28
+            },
+            {
+              "label": "B",
+              "value": 31
+            },
+            {
+              "label": "C",
+              "value": 30
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_average_find_missing",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Pisahkan masalah menjadi beberapa bagian."
+      "qaNotes": "Tantangan: Telusuri dampak koreksi pada jumlah dan rata-rata."
     },
     {
       "code": "PL-CUR-G5-243",
@@ -56586,24 +56980,24 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Mira and Dani each start with 29 paper stars. Mira hands 11 of hers to Dani. By how many does Dani now lead?",
-        "id": "Mira dan Dani masing-masing punya 29 bintang kertas. Mira menyerahkan 11 bintangnya kepada Dani. Berapa selisih bintang Dani dan Mira sekarang?"
+        "en": "Four counters sit in box A and 10 in B. One move shifts a counter from B to A. The next move shifts two counters from A to B. These two moves repeat in order. How many counters are in A after 5 moves?",
+        "id": "Kotak A berisi empat keping dan B berisi 10 keping. Pada langkah pertama, satu keping dipindah dari B ke A. Pada langkah berikutnya, dua keping dipindah dari A ke B. Kedua langkah ini terus berulang secara berurutan. Berapa keping di A setelah 5 langkah?"
       },
-      "answer": "22",
+      "answer": "3",
       "hint": {
-        "en": "Use two piles. Watch both piles during the same transfer.",
-        "id": "Gunakan dua tumpukan. Amati keduanya saat bintang dipindahkan."
+        "en": "Act out one pair of moves. Record what changes in A after the pair, and check whether the last move finishes a pair.",
+        "id": "Peragakan satu pasang langkah. Catat perubahan di A setelah sepasang langkah, lalu periksa apakah langkah terakhir menutup satu pasangan."
       },
       "solutionText": {
-        "en": "Dani gains the same number that Mira loses. Compare the two new totals. (29 + 11) − (29 − 11) = 22.",
-        "id": "Bintang Dani bertambah sebanyak bintang yang berkurang dari Mira. Bandingkan jumlah baru mereka. (29 + 11) − (29 − 11) = 22."
+        "en": "Each complete pair of moves reduces A by one counter. After two complete pairs, there is one extra move from B to A. 4 − 2 = 2. 2 + 1 = 3.",
+        "id": "Setiap pasangan langkah mengurangi isi A satu keping. Setelah dua pasang lengkap, masih ada satu langkah dari B ke A. 4 − 2 = 2. 2 + 1 = 3."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_act_it_out",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Tantangan: Peragakan dua langkah dan cari pola pengulangan."
     },
     {
       "code": "PL-CUR-G5-251",
@@ -56627,24 +57021,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Mira and Dani each start with 31 paper stars. Mira hands 12 of hers to Dani. By how many does Dani now lead?",
-        "id": "Mira dan Dani masing-masing punya 31 bintang kertas. Mira menyerahkan 12 bintangnya kepada Dani. Berapa selisih bintang Dani dan Mira sekarang?"
+        "en": "Three trays A, B and C begin with 42 counters altogether. First 4 counters move from A to B. Then 7 move from C to A. Finally 3 move from B to C. All three trays then contain the same number. How many counters did A have at the start?",
+        "id": "Tiga wadah A, B, dan C mula-mula berisi total 42 keping. Pertama, 4 keping dipindah dari A ke B. Lalu, 7 dipindah dari C ke A. Terakhir, 3 dipindah dari B ke C. Kini ketiga wadah berisi sama banyak. Berapa keping di A semula?"
       },
-      "answer": "24",
+      "answer": "11",
       "hint": {
-        "en": "Use two piles. Watch both piles during the same transfer.",
-        "id": "Gunakan dua tumpukan. Amati keduanya saat bintang dipindahkan."
+        "en": "Set up three equal piles for the final state. Undo the transfers one at a time, starting with the last.",
+        "id": "Susun tiga tumpukan sama besar untuk keadaan akhir. Balik perpindahan satu demi satu, mulai dari yang terakhir."
       },
       "solutionText": {
-        "en": "Dani gains the same number that Mira loses. Compare the two new totals. (31 + 12) − (31 − 12) = 24.",
-        "id": "Bintang Dani bertambah sebanyak bintang yang berkurang dari Mira. Bandingkan jumlah baru mereka. (31 + 12) − (31 − 12) = 24."
+        "en": "The total stays fixed, so divide it equally for the ending state. The last transfer leaves A unchanged. Undo the transfer from C and then the transfer from A. 42 ÷ 3 = 14. 14 − 7 + 4 = 11.",
+        "id": "Jumlah seluruh keping tetap, jadi bagi rata untuk mendapatkan keadaan akhir. Perpindahan terakhir tidak mengubah isi A. Balik perpindahan dari C lalu perpindahan dari A. 42 ÷ 3 = 14. 14 − 7 + 4 = 11."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_act_it_out",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Peragakan perpindahan."
+      "qaNotes": "Tantangan: Peragakan tiga perpindahan secara terbalik."
     },
     {
       "code": "PL-CUR-G5-252",
@@ -56915,17 +57309,17 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A camera takes one picture for each handshake when 10 players each greet every other player exactly once. How many pictures will the camera take?",
-        "id": "Kamera mengambil satu foto per jabat tangan saat masing-masing dari 10 pemain berjabat tangan tepat sekali dengan setiap pemain lain. Berapa foto yang diambil?"
+        "en": "A club has 11 players. Each pair must shake hands once. Before lunch, only 7 players have arrived, and each pair among them has already shaken hands. How many handshakes are still needed when all 11 arrive?",
+        "id": "Klub beranggotakan 11 pemain. Setiap pasangan harus berjabat tangan sekali. Sebelum makan siang baru 7 pemain yang datang, dan setiap pasangan di antara mereka sudah berjabat tangan. Berapa jabat tangan yang masih perlu dilakukan ketika semua 11 pemain tiba?"
       },
-      "answer": "45",
+      "answer": "34",
       "hint": {
-        "en": "Try three members first. Make a list in which each pair appears only once.",
-        "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
+        "en": "Mark who has already shaken hands. Separate pairs with two early arrivals from every other pair.",
+        "id": "Tandai siapa yang sudah berjabat tangan. Pisahkan pasangan yang keduanya datang lebih awal dari pasangan lain."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 10 × (10 − 1) ÷ 2 = 45.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 10 × (10 − 1) ÷ 2 = 45."
+        "en": "Count all pairs in the full group. Subtract the pairs who already shook hands before lunch. 11 × 10 ÷ 2 = 55. 7 × 6 ÷ 2 = 21. 55 − 21 = 34.",
+        "id": "Hitung semua pasangan dalam kelompok lengkap. Kurangi pasangan yang sudah berjabat tangan sebelum makan siang. 11 × 10 ÷ 2 = 55. 7 × 6 ÷ 2 = 21. 55 − 21 = 34."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_simplify",
@@ -56957,17 +57351,32 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 11 players. One keeps score and shakes no hands. Each other pair shakes hands once. How many handshakes happen?",
-        "id": "Ada 11 pemain. Satu menjadi pencatat skor dan tidak berjabat tangan. Setiap pasangan pemain lainnya berjabat tangan sekali. Ada berapa jabat tangan?"
+        "en": "Teams A and B meet after a game. The chart shows the number of children on each team. Each child shakes hands once with every child on the other team. Two pairs meet again and each shakes hands one extra time. Count all the handshakes.",
+        "id": "Tim A dan B bertemu setelah pertandingan. Diagram menunjukkan jumlah anak pada tiap tim. Setiap anak berjabat tangan sekali dengan setiap anak dari tim lawan. Dua pasangan bertemu kembali dan masing-masing berjabat tangan sekali lagi. Hitung seluruh jabat tangan."
       },
-      "answer": "45",
+      "answer": "37",
       "hint": {
-        "en": "Start with all pairs. Which pairs disappear when the scorekeeper steps aside?",
-        "id": "Mulai dari semua pasangan. Pasangan mana yang hilang saat pencatat skor tidak ikut?"
+        "en": "Make a small table for opposite-team pairs. What extra entries are needed after every ordinary pair is listed?",
+        "id": "Buat tabel kecil untuk pasangan antartim. Catatan apa yang perlu ditambahkan setelah setiap pasangan biasa dicatat?"
       },
       "solutionText": {
-        "en": "Count all pairs once, then remove the pairs involving the scorekeeper. 11 × (11 − 1) ÷ 2 − (11 − 1) = 45.",
-        "id": "Hitung semua pasangan satu kali, lalu kurangi pasangan yang melibatkan pencatat skor. 11 × (11 − 1) ÷ 2 − (11 − 1) = 45."
+        "en": "Read the two team sizes. Count the cross-team pairs once, then add the two extra handshakes. 5 × 7 = 35. 35 + 2 = 37.",
+        "id": "Baca jumlah anak di kedua tim. Hitung pasangan antartim satu kali, lalu tambahkan dua jabat tangan ekstra. 5 × 7 = 35. 35 + 2 = 37."
+      },
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 5
+            },
+            {
+              "label": "B",
+              "value": 7
+            }
+          ]
+        }
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_simplify",
@@ -56999,24 +57408,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 12 players. One keeps score and shakes no hands. Each other pair shakes hands once. How many handshakes happen?",
-        "id": "Ada 12 pemain. Satu menjadi pencatat skor dan tidak berjabat tangan. Setiap pasangan pemain lainnya berjabat tangan sekali. Ada berapa jabat tangan?"
+        "en": "A group of children shakes hands once per pair. The list records 36 handshakes. A late arrival then shakes hands with everyone already there. How many handshakes are on the completed list?",
+        "id": "Sekelompok anak berjabat tangan sekali untuk setiap pasangan. Daftar mencatat 36 jabat tangan. Seorang anak yang datang belakangan lalu berjabat tangan dengan semua anak yang sudah hadir. Berapa jabat tangan yang tercatat pada daftar akhir?"
       },
-      "answer": "55",
+      "answer": "45",
       "hint": {
-        "en": "Start with all pairs. Which pairs disappear when the scorekeeper steps aside?",
-        "id": "Mulai dari semua pasangan. Pasangan mana yang hilang saat pencatat skor tidak ikut?"
+        "en": "Try a smaller group and see what happens whenever one child joins. Use the pattern to recover the original group size.",
+        "id": "Coba kelompok lebih kecil dan perhatikan perubahan setiap kali satu anak bergabung. Gunakan polanya untuk mencari banyak anak yang hadir semula."
       },
       "solutionText": {
-        "en": "Count all pairs once, then remove the pairs involving the scorekeeper. 12 × (12 − 1) ÷ 2 − (12 − 1) = 55.",
-        "id": "Hitung semua pasangan satu kali, lalu kurangi pasangan yang melibatkan pencatat skor. 12 × (12 − 1) ÷ 2 − (12 − 1) = 55."
+        "en": "Build the pair counts by adding one fewer handshake than the new group size each time. This reaches the given total with nine children. The late arrival makes one handshake with each of them. 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 = 36. 36 + 9 = 45.",
+        "id": "Susun jumlah pasangan dengan menambahkan jabat tangan sebanyak satu kurang dari jumlah anggota baru pada setiap langkah. Jumlah yang diketahui tercapai saat ada sembilan anak. Anak yang datang belakangan berjabat tangan dengan masing-masing anak itu. 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 = 36. 36 + 9 = 45."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_simplify",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Tantangan: Buat daftar sistematis."
+      "qaNotes": "Tantangan: Sederhanakan ke kelompok kecil dan cari pola penambahan pasangan."
     },
     {
       "code": "PL-CUR-G6-001",

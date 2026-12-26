@@ -430,6 +430,9 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- [x] **CURATED-G5-REASONING** Improve diagram reading and multi-step reasoning in the Grade 5 curated pack *(Owner: agent-content-g5 | Done: 2026-12-26T06:46Z)*
+  - **Handoff**: Revised 61 Grade 5 entries, bringing the bank to 80 diagram items and 36 tagged challenges. Added diagram-input checks and verified all 417 equations per locale, the Go checks, and two byte-identical curated syncs. Human bilingual QA remains pending.
+
 - [!] **CURATED-G5-REVISION** Rewrite the Grade 5 curated pack *(Owner: agent-content-g5 | Blocked: pending human bilingual QA)*
   - **Handoff**: Rewrote all 260 Grade 5 JSON/CSV entries across 27 skills, with 52 diagrams, 30 tagged challenges, and committed-pack regression checks. The arithmetic audit evaluated 373 equalities per locale and two CSV syncs preserved non-G5 bytes. All 1,560 questions remain pending human QA.
   - **Follow-up**: Clarified 11 discount and ratio questions, including whether delivery is part of the total. Verified the Grade 5 regression test, exact arithmetic, and sync idempotence.
