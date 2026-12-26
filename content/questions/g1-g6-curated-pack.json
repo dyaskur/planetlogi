@@ -11485,8 +11485,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Planet Station A logged 323 signals and Station B logged 345 signals. Which count is greater?",
-        "id": "Stasiun A mencatat 323 sinyal dan Stasiun B mencatat 345 sinyal. Jumlah manakah yang lebih besar?"
+        "en": "Planet Station A logged 345 signals and Station B logged 323 signals. Which count is greater?",
+        "id": "Stasiun A mencatat 345 sinyal dan Stasiun B mencatat 323 sinyal. Jumlah manakah yang lebih besar?"
       },
       "answer": "345",
       "hint": {
@@ -11525,17 +11525,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Planet Station A logged 406 signals and Station B logged 435 signals. Which count is greater?",
-        "id": "Stasiun A mencatat 406 sinyal dan Stasiun B mencatat 435 sinyal. Jumlah manakah yang lebih besar?"
+        "en": "Planet Station A logged 406 signals and Station B logged 435 signals. Which count is smaller?",
+        "id": "Stasiun A mencatat 406 sinyal dan Stasiun B mencatat 435 sinyal. Jumlah manakah yang lebih kecil?"
       },
-      "answer": "435",
+      "answer": "406",
       "hint": {
         "en": "Compare hundreds first, then tens and ones.",
         "id": "Bandingkan ratusan dulu, lalu puluhan dan satuan."
       },
       "solutionText": {
-        "en": "435 \u003e 406, so 435 is greater.",
-        "id": "435 \u003e 406, sehingga 435 lebih besar."
+        "en": "406 \u003c 435, so 406 is smaller.",
+        "id": "406 \u003c 435, sehingga 406 lebih kecil."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -11565,8 +11565,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Planet Station A logged 489 signals and Station B logged 525 signals. Which count is greater?",
-        "id": "Stasiun A mencatat 489 sinyal dan Stasiun B mencatat 525 sinyal. Jumlah manakah yang lebih besar?"
+        "en": "Planet Station A logged 525 signals and Station B logged 489 signals. Which count is greater?",
+        "id": "Stasiun A mencatat 525 sinyal dan Stasiun B mencatat 489 sinyal. Jumlah manakah yang lebih besar?"
       },
       "answer": "525",
       "hint": {
@@ -11645,17 +11645,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Planet Station A logged 655 signals and Station B logged 705 signals. Which count is greater?",
-        "id": "Stasiun A mencatat 655 sinyal dan Stasiun B mencatat 705 sinyal. Jumlah manakah yang lebih besar?"
+        "en": "Planet Station A logged 705 signals and Station B logged 655 signals. Which count is smaller?",
+        "id": "Stasiun A mencatat 705 sinyal dan Stasiun B mencatat 655 sinyal. Jumlah manakah yang lebih kecil?"
       },
-      "answer": "705",
+      "answer": "655",
       "hint": {
         "en": "Compare hundreds first, then tens and ones.",
         "id": "Bandingkan ratusan dulu, lalu puluhan dan satuan."
       },
       "solutionText": {
-        "en": "705 \u003e 655, so 705 is greater.",
-        "id": "705 \u003e 655, sehingga 705 lebih besar."
+        "en": "655 \u003c 705, so 655 is smaller.",
+        "id": "655 \u003c 705, sehingga 655 lebih kecil."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -11685,8 +11685,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "Alya draws ticket number 11. Is 11 even or odd?",
-        "id": "Alya mengambil tiket bernomor 11. Apakah 11 bilangan genap atau ganjil?"
+        "en": "Alya draws ticket number 27. Is 27 even or odd?",
+        "id": "Alya mengambil tiket bernomor 27. Apakah 27 bilangan genap atau ganjil?"
       },
       "options": [
         {
@@ -11714,8 +11714,8 @@
         "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
       },
       "solutionText": {
-        "en": "11 ends in 1, so it is odd.",
-        "id": "11 berakhir dengan angka 1, jadi merupakan bilangan ganjil."
+        "en": "27 ends in 7, so it is odd.",
+        "id": "27 berakhir dengan angka 7, jadi merupakan bilangan ganjil."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -11745,8 +11745,128 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "Budi draws ticket number 18. Is 18 even or odd?",
-        "id": "Budi mengambil tiket bernomor 18. Apakah 18 bilangan genap atau ganjil?"
+        "en": "Budi draws ticket number 36. Is 36 even or odd?",
+        "id": "Budi mengambil tiket bernomor 36. Apakah 36 bilangan genap atau ganjil?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "Even",
+            "id": "Genap"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "Odd",
+            "id": "Ganjil"
+          }
+        }
+      ],
+      "answer": "A",
+      "answerDisplay": {
+        "en": "Even",
+        "id": "Genap"
+      },
+      "hint": {
+        "en": "Check the last digit: 0, 2, 4, 6, 8 are even.",
+        "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
+      },
+      "solutionText": {
+        "en": "36 ends in 6, so it is even.",
+        "id": "36 berakhir dengan angka 6, jadi merupakan bilangan genap."
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G2-009",
+      "grade": 2,
+      "topicCode": "g2-numbers-1000",
+      "topicName": {
+        "en": "Numbers to 1,000",
+        "id": "Bilangan sampai 1.000"
+      },
+      "skillCode": "num-odd-even",
+      "skillName": {
+        "en": "Odd and Even Numbers",
+        "id": "Bilangan Ganjil \u0026 Genap"
+      },
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "inputType": "mcq",
+      "stem": {
+        "en": "Citra draws ticket number 61. Is 61 even or odd?",
+        "id": "Citra mengambil tiket bernomor 61. Apakah 61 bilangan genap atau ganjil?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "Even",
+            "id": "Genap"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "Odd",
+            "id": "Ganjil"
+          }
+        }
+      ],
+      "answer": "B",
+      "answerDisplay": {
+        "en": "Odd",
+        "id": "Ganjil"
+      },
+      "hint": {
+        "en": "Check the last digit: 0, 2, 4, 6, 8 are even.",
+        "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
+      },
+      "solutionText": {
+        "en": "61 ends in 1, so it is odd.",
+        "id": "61 berakhir dengan angka 1, jadi merupakan bilangan ganjil."
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G2-010",
+      "grade": 2,
+      "topicCode": "g2-numbers-1000",
+      "topicName": {
+        "en": "Numbers to 1,000",
+        "id": "Bilangan sampai 1.000"
+      },
+      "skillCode": "num-odd-even",
+      "skillName": {
+        "en": "Odd and Even Numbers",
+        "id": "Bilangan Ganjil \u0026 Genap"
+      },
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "inputType": "mcq",
+      "stem": {
+        "en": "Dani draws ticket number 18. Is 18 even or odd?",
+        "id": "Dani mengambil tiket bernomor 18. Apakah 18 bilangan genap atau ganjil?"
       },
       "options": [
         {
@@ -11784,126 +11904,6 @@
       "qaNotes": ""
     },
     {
-      "code": "PL-CUR-G2-009",
-      "grade": 2,
-      "topicCode": "g2-numbers-1000",
-      "topicName": {
-        "en": "Numbers to 1,000",
-        "id": "Bilangan sampai 1.000"
-      },
-      "skillCode": "num-odd-even",
-      "skillName": {
-        "en": "Odd and Even Numbers",
-        "id": "Bilangan Ganjil \u0026 Genap"
-      },
-      "curricula": [
-        "CAMBRIDGE_0096",
-        "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA"
-      ],
-      "category": "CORE",
-      "difficulty": 1,
-      "inputType": "mcq",
-      "stem": {
-        "en": "Citra draws ticket number 25. Is 25 even or odd?",
-        "id": "Citra mengambil tiket bernomor 25. Apakah 25 bilangan genap atau ganjil?"
-      },
-      "options": [
-        {
-          "id": "A",
-          "label": {
-            "en": "Even",
-            "id": "Genap"
-          }
-        },
-        {
-          "id": "B",
-          "label": {
-            "en": "Odd",
-            "id": "Ganjil"
-          }
-        }
-      ],
-      "answer": "B",
-      "answerDisplay": {
-        "en": "Odd",
-        "id": "Ganjil"
-      },
-      "hint": {
-        "en": "Check the last digit: 0, 2, 4, 6, 8 are even.",
-        "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
-      },
-      "solutionText": {
-        "en": "25 ends in 5, so it is odd.",
-        "id": "25 berakhir dengan angka 5, jadi merupakan bilangan ganjil."
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": ""
-    },
-    {
-      "code": "PL-CUR-G2-010",
-      "grade": 2,
-      "topicCode": "g2-numbers-1000",
-      "topicName": {
-        "en": "Numbers to 1,000",
-        "id": "Bilangan sampai 1.000"
-      },
-      "skillCode": "num-odd-even",
-      "skillName": {
-        "en": "Odd and Even Numbers",
-        "id": "Bilangan Ganjil \u0026 Genap"
-      },
-      "curricula": [
-        "CAMBRIDGE_0096",
-        "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA"
-      ],
-      "category": "CORE",
-      "difficulty": 1,
-      "inputType": "mcq",
-      "stem": {
-        "en": "Dani draws ticket number 32. Is 32 even or odd?",
-        "id": "Dani mengambil tiket bernomor 32. Apakah 32 bilangan genap atau ganjil?"
-      },
-      "options": [
-        {
-          "id": "A",
-          "label": {
-            "en": "Even",
-            "id": "Genap"
-          }
-        },
-        {
-          "id": "B",
-          "label": {
-            "en": "Odd",
-            "id": "Ganjil"
-          }
-        }
-      ],
-      "answer": "A",
-      "answerDisplay": {
-        "en": "Even",
-        "id": "Genap"
-      },
-      "hint": {
-        "en": "Check the last digit: 0, 2, 4, 6, 8 are even.",
-        "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
-      },
-      "solutionText": {
-        "en": "32 ends in 2, so it is even.",
-        "id": "32 berakhir dengan angka 2, jadi merupakan bilangan genap."
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": ""
-    },
-    {
       "code": "PL-CUR-G2-011",
       "grade": 2,
       "topicCode": "g2-numbers-1000",
@@ -11925,8 +11925,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "Eka draws ticket number 39. Is 39 even or odd?",
-        "id": "Eka mengambil tiket bernomor 39. Apakah 39 bilangan genap atau ganjil?"
+        "en": "Eka draws ticket number 89. Is 89 even or odd?",
+        "id": "Eka mengambil tiket bernomor 89. Apakah 89 bilangan genap atau ganjil?"
       },
       "options": [
         {
@@ -11954,8 +11954,8 @@
         "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
       },
       "solutionText": {
-        "en": "39 ends in 9, so it is odd.",
-        "id": "39 berakhir dengan angka 9, jadi merupakan bilangan ganjil."
+        "en": "89 ends in 9, so it is odd.",
+        "id": "89 berakhir dengan angka 9, jadi merupakan bilangan ganjil."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -11985,8 +11985,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "Farah draws ticket number 46. Is 46 even or odd?",
-        "id": "Farah mengambil tiket bernomor 46. Apakah 46 bilangan genap atau ganjil?"
+        "en": "Farah draws ticket number 45. Is 45 even or odd?",
+        "id": "Farah mengambil tiket bernomor 45. Apakah 45 bilangan genap atau ganjil?"
       },
       "options": [
         {
@@ -12004,18 +12004,18 @@
           }
         }
       ],
-      "answer": "A",
+      "answer": "B",
       "answerDisplay": {
-        "en": "Even",
-        "id": "Genap"
+        "en": "Odd",
+        "id": "Ganjil"
       },
       "hint": {
         "en": "Check the last digit: 0, 2, 4, 6, 8 are even.",
         "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
       },
       "solutionText": {
-        "en": "46 ends in 6, so it is even.",
-        "id": "46 berakhir dengan angka 6, jadi merupakan bilangan genap."
+        "en": "45 ends in 5, so it is odd.",
+        "id": "45 berakhir dengan angka 5, jadi merupakan bilangan ganjil."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -12045,8 +12045,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "Gilang draws ticket number 53. Is 53 even or odd?",
-        "id": "Gilang mengambil tiket bernomor 53. Apakah 53 bilangan genap atau ganjil?"
+        "en": "Gilang draws ticket number 52. Is 52 even or odd?",
+        "id": "Gilang mengambil tiket bernomor 52. Apakah 52 bilangan genap atau ganjil?"
       },
       "options": [
         {
@@ -12064,18 +12064,18 @@
           }
         }
       ],
-      "answer": "B",
+      "answer": "A",
       "answerDisplay": {
-        "en": "Odd",
-        "id": "Ganjil"
+        "en": "Even",
+        "id": "Genap"
       },
       "hint": {
         "en": "Check the last digit: 0, 2, 4, 6, 8 are even.",
         "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
       },
       "solutionText": {
-        "en": "53 ends in 3, so it is odd.",
-        "id": "53 berakhir dengan angka 3, jadi merupakan bilangan ganjil."
+        "en": "52 ends in 2, so it is even.",
+        "id": "52 berakhir dengan angka 2, jadi merupakan bilangan genap."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -12105,8 +12105,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "Hana draws ticket number 60. Is 60 even or odd?",
-        "id": "Hana mengambil tiket bernomor 60. Apakah 60 bilangan genap atau ganjil?"
+        "en": "Hana draws ticket number 74. Is 74 even or odd?",
+        "id": "Hana mengambil tiket bernomor 74. Apakah 74 bilangan genap atau ganjil?"
       },
       "options": [
         {
@@ -12134,8 +12134,8 @@
         "id": "Lihat angka terakhir: 0, 2, 4, 6, 8 adalah genap."
       },
       "solutionText": {
-        "en": "60 ends in 0, so it is even.",
-        "id": "60 berakhir dengan angka 0, jadi merupakan bilangan genap."
+        "en": "74 ends in 4, so it is even.",
+        "id": "74 berakhir dengan angka 4, jadi merupakan bilangan genap."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -12165,7 +12165,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A crate has 2 hundreds, 3 tens, and 1 ones of star chips. What number is that?",
+        "en": "A crate has 2 hundreds, 3 tens, and 1 one of star chips. What number is that?",
         "id": "Sebuah peti berisi 2 ratusan, 3 puluhan, dan 1 satuan keping bintang. Bilangan berapakah itu?"
       },
       "answer": "231",
@@ -12205,17 +12205,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A crate has 3 hundreds, 4 tens, and 3 ones of star chips. What number is that?",
-        "id": "Sebuah peti berisi 3 ratusan, 4 puluhan, dan 3 satuan keping bintang. Bilangan berapakah itu?"
+        "en": "A crate has 3 hundreds, 0 tens, and 5 ones of star chips. What number is that?",
+        "id": "Sebuah peti berisi 3 ratusan, 0 puluhan, dan 5 satuan keping bintang. Bilangan berapakah itu?"
       },
-      "answer": "343",
+      "answer": "305",
       "hint": {
         "en": "Combine hundreds, tens, and ones.",
         "id": "Gabungkan nilai ratusan, puluhan, dan satuan."
       },
       "solutionText": {
-        "en": "300 + 40 + 3 = 343.",
-        "id": "300 + 40 + 3 = 343."
+        "en": "300 + 0 + 5 = 305.",
+        "id": "300 + 0 + 5 = 305."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -12245,17 +12245,17 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A crate has 4 hundreds, 5 tens, and 5 ones of star chips. What number is that?",
-        "id": "Sebuah peti berisi 4 ratusan, 5 puluhan, dan 5 satuan keping bintang. Bilangan berapakah itu?"
+        "en": "A crate has 4 hundreds, 5 tens, and 0 ones of star chips. What number is that?",
+        "id": "Sebuah peti berisi 4 ratusan, 5 puluhan, dan 0 satuan keping bintang. Bilangan berapakah itu?"
       },
-      "answer": "455",
+      "answer": "450",
       "hint": {
         "en": "Combine hundreds, tens, and ones.",
         "id": "Gabungkan nilai ratusan, puluhan, dan satuan."
       },
       "solutionText": {
-        "en": "400 + 50 + 5 = 455.",
-        "id": "400 + 50 + 5 = 455."
+        "en": "400 + 50 + 0 = 450.",
+        "id": "400 + 50 + 0 = 450."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -12325,7 +12325,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A crate has 6 hundreds, 7 tens, and 1 ones of star chips. What number is that?",
+        "en": "A crate has 6 hundreds, 7 tens, and 1 one of star chips. What number is that?",
         "id": "Sebuah peti berisi 6 ratusan, 7 puluhan, dan 1 satuan keping bintang. Bilangan berapakah itu?"
       },
       "answer": "671",
@@ -17006,8 +17006,8 @@
         "id": "Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu."
       },
       "solutionText": {
-        "en": "1/6 + 2/6 = 3/6 (simplified if needed).",
-        "id": "1/6 + 2/6 = 3/6 (sederhanakan bila perlu)."
+        "en": "1/6 + 2/6 = 3/6 = 1/2.",
+        "id": "1/6 + 2/6 = 3/6 = 1/2."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17045,8 +17045,8 @@
         "id": "Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu."
       },
       "solutionText": {
-        "en": "2/7 + 3/7 = 5/7 (simplified if needed).",
-        "id": "2/7 + 3/7 = 5/7 (sederhanakan bila perlu)."
+        "en": "2/7 + 3/7 = 5/7.",
+        "id": "2/7 + 3/7 = 5/7."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17084,8 +17084,8 @@
         "id": "Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu."
       },
       "solutionText": {
-        "en": "1/8 + 4/8 = 5/8 (simplified if needed).",
-        "id": "1/8 + 4/8 = 5/8 (sederhanakan bila perlu)."
+        "en": "1/8 + 4/8 = 5/8.",
+        "id": "1/8 + 4/8 = 5/8."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17123,8 +17123,8 @@
         "id": "Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu."
       },
       "solutionText": {
-        "en": "2/9 + 2/9 = 4/9 (simplified if needed).",
-        "id": "2/9 + 2/9 = 4/9 (sederhanakan bila perlu)."
+        "en": "2/9 + 2/9 = 4/9.",
+        "id": "2/9 + 2/9 = 4/9."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17162,8 +17162,8 @@
         "id": "Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu."
       },
       "solutionText": {
-        "en": "1/10 + 3/10 = 4/10 (simplified if needed).",
-        "id": "1/10 + 3/10 = 4/10 (sederhanakan bila perlu)."
+        "en": "1/10 + 3/10 = 4/10 = 2/5.",
+        "id": "1/10 + 3/10 = 4/10 = 2/5."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17201,8 +17201,8 @@
         "id": "Jumlahkan pembilang dan biarkan penyebut sama, lalu sederhanakan bila perlu."
       },
       "solutionText": {
-        "en": "2/11 + 4/11 = 6/11 (simplified if needed).",
-        "id": "2/11 + 4/11 = 6/11 (sederhanakan bila perlu)."
+        "en": "2/11 + 4/11 = 6/11.",
+        "id": "2/11 + 4/11 = 6/11."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17231,17 +17231,17 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "Add the fractions: 1/6 + 1/6 = ?",
-        "id": "Jumlahkan pecahan: 1/6 + 1/6 = ?"
+        "en": "Add the fractions: 1/6 + 1/6 = ? (simplest form)",
+        "id": "Jumlahkan pecahan: 1/6 + 1/6 = ? (paling sederhana)"
       },
-      "answer": "2/6",
+      "answer": "1/3",
       "hint": {
-        "en": "Keep the denominator and add the numerators.",
-        "id": "Penyebut tetap, jumlahkan pembilangnya."
+        "en": "Keep the denominator and add the numerators, then simplify.",
+        "id": "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."
       },
       "solutionText": {
-        "en": "(1 + 1) / 6 = 2/6",
-        "id": "(1 + 1) / 6 = 2/6"
+        "en": "(1 + 1) / 6 = 2/6 = 1/3",
+        "id": "(1 + 1) / 6 = 2/6 = 1/3"
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_add_like_fractions",
@@ -17271,17 +17271,17 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "Add the fractions: 1/6 + 4/6 = ?",
-        "id": "Jumlahkan pecahan: 1/6 + 4/6 = ?"
+        "en": "Add the fractions: 1/6 + 4/6 = ? (simplest form)",
+        "id": "Jumlahkan pecahan: 1/6 + 4/6 = ? (paling sederhana)"
       },
       "answer": "5/6",
       "hint": {
-        "en": "Keep the denominator and add the numerators.",
-        "id": "Penyebut tetap, jumlahkan pembilangnya."
+        "en": "Keep the denominator and add the numerators, then simplify.",
+        "id": "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."
       },
       "solutionText": {
-        "en": "(1 + 4) / 6 = 5/6",
-        "id": "(1 + 4) / 6 = 5/6"
+        "en": "(1 + 4) / 6 = 5/6 = 5/6",
+        "id": "(1 + 4) / 6 = 5/6 = 5/6"
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_add_like_fractions",
@@ -17311,17 +17311,17 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "Add the fractions: 2/8 + 2/8 = ?",
-        "id": "Jumlahkan pecahan: 2/8 + 2/8 = ?"
+        "en": "Add the fractions: 2/8 + 2/8 = ? (simplest form)",
+        "id": "Jumlahkan pecahan: 2/8 + 2/8 = ? (paling sederhana)"
       },
-      "answer": "4/8",
+      "answer": "1/2",
       "hint": {
-        "en": "Keep the denominator and add the numerators.",
-        "id": "Penyebut tetap, jumlahkan pembilangnya."
+        "en": "Keep the denominator and add the numerators, then simplify.",
+        "id": "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."
       },
       "solutionText": {
-        "en": "(2 + 2) / 8 = 4/8",
-        "id": "(2 + 2) / 8 = 4/8"
+        "en": "(2 + 2) / 8 = 4/8 = 1/2",
+        "id": "(2 + 2) / 8 = 4/8 = 1/2"
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_add_like_fractions",
@@ -17352,8 +17352,68 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 1: Two identical pizzas are cut equally. Pizza A is cut into 2 slices and Pizza B into 4 slices. Which slice is larger?",
-        "id": "Set 1: Dua pizza identik dipotong sama besar. Pizza A dipotong 2 bagian dan Pizza B 4 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 10 slices and Pizza B into 8 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 10 bagian dan Pizza B 8 bagian. Potongan mana yang lebih besar?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "1/10 from Pizza A",
+            "id": "1/10 dari Pizza A"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "1/8 from Pizza B",
+            "id": "1/8 dari Pizza B"
+          }
+        }
+      ],
+      "answer": "B",
+      "answerDisplay": {
+        "en": "1/8 from Pizza B",
+        "id": "1/8 dari Pizza B"
+      },
+      "hint": {
+        "en": "With the same numerator (1), a smaller denominator means a bigger piece.",
+        "id": "Jika pembilang sama (1), penyebut lebih kecil berarti potongan lebih besar."
+      },
+      "solutionText": {
+        "en": "1/8 \u003e 1/10 because fewer equal cuts make bigger slices.",
+        "id": "1/8 \u003e 1/10 karena potongan lebih sedikit membuat tiap bagian lebih besar."
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G2-142",
+      "grade": 2,
+      "topicCode": "g2-fractions",
+      "topicName": {
+        "en": "Introduction to Fractions",
+        "id": "Pengenalan Pecahan"
+      },
+      "skillCode": "frac-intro-compare",
+      "skillName": {
+        "en": "Comparing Unit Fractions",
+        "id": "Membandingkan Pecahan Satuan"
+      },
+      "curricula": [
+        "CAMBRIDGE_0096",
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "inputType": "mcq",
+      "stem": {
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 2 slices and Pizza B into 4 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 2 bagian dan Pizza B 4 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
@@ -17391,66 +17451,6 @@
       "qaNotes": ""
     },
     {
-      "code": "PL-CUR-G2-142",
-      "grade": 2,
-      "topicCode": "g2-fractions",
-      "topicName": {
-        "en": "Introduction to Fractions",
-        "id": "Pengenalan Pecahan"
-      },
-      "skillCode": "frac-intro-compare",
-      "skillName": {
-        "en": "Comparing Unit Fractions",
-        "id": "Membandingkan Pecahan Satuan"
-      },
-      "curricula": [
-        "CAMBRIDGE_0096",
-        "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA"
-      ],
-      "category": "CORE",
-      "difficulty": 2,
-      "inputType": "mcq",
-      "stem": {
-        "en": "Set 2: Two identical pizzas are cut equally. Pizza A is cut into 3 slices and Pizza B into 5 slices. Which slice is larger?",
-        "id": "Set 2: Dua pizza identik dipotong sama besar. Pizza A dipotong 3 bagian dan Pizza B 5 bagian. Potongan mana yang lebih besar?"
-      },
-      "options": [
-        {
-          "id": "A",
-          "label": {
-            "en": "1/3 from Pizza A",
-            "id": "1/3 dari Pizza A"
-          }
-        },
-        {
-          "id": "B",
-          "label": {
-            "en": "1/5 from Pizza B",
-            "id": "1/5 dari Pizza B"
-          }
-        }
-      ],
-      "answer": "A",
-      "answerDisplay": {
-        "en": "1/3 from Pizza A",
-        "id": "1/3 dari Pizza A"
-      },
-      "hint": {
-        "en": "With the same numerator (1), a smaller denominator means a bigger piece.",
-        "id": "Jika pembilang sama (1), penyebut lebih kecil berarti potongan lebih besar."
-      },
-      "solutionText": {
-        "en": "1/3 \u003e 1/5 because fewer equal cuts make bigger slices.",
-        "id": "1/3 \u003e 1/5 karena potongan lebih sedikit membuat tiap bagian lebih besar."
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": ""
-    },
-    {
       "code": "PL-CUR-G2-143",
       "grade": 2,
       "topicCode": "g2-fractions",
@@ -17472,37 +17472,37 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 3: Two identical pizzas are cut equally. Pizza A is cut into 4 slices and Pizza B into 6 slices. Which slice is larger?",
-        "id": "Set 3: Dua pizza identik dipotong sama besar. Pizza A dipotong 4 bagian dan Pizza B 6 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 3 slices and Pizza B into 5 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 3 bagian dan Pizza B 5 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "1/4 from Pizza A",
-            "id": "1/4 dari Pizza A"
+            "en": "1/5 from Pizza B",
+            "id": "1/5 dari Pizza B"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "1/6 from Pizza B",
-            "id": "1/6 dari Pizza B"
+            "en": "1/3 from Pizza A",
+            "id": "1/3 dari Pizza A"
           }
         }
       ],
-      "answer": "A",
+      "answer": "B",
       "answerDisplay": {
-        "en": "1/4 from Pizza A",
-        "id": "1/4 dari Pizza A"
+        "en": "1/3 from Pizza A",
+        "id": "1/3 dari Pizza A"
       },
       "hint": {
         "en": "With the same numerator (1), a smaller denominator means a bigger piece.",
         "id": "Jika pembilang sama (1), penyebut lebih kecil berarti potongan lebih besar."
       },
       "solutionText": {
-        "en": "1/4 \u003e 1/6 because fewer equal cuts make bigger slices.",
-        "id": "1/4 \u003e 1/6 karena potongan lebih sedikit membuat tiap bagian lebih besar."
+        "en": "1/3 \u003e 1/5 because fewer equal cuts make bigger slices.",
+        "id": "1/3 \u003e 1/5 karena potongan lebih sedikit membuat tiap bagian lebih besar."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17532,26 +17532,26 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 4: Two identical pizzas are cut equally. Pizza A is cut into 5 slices and Pizza B into 7 slices. Which slice is larger?",
-        "id": "Set 4: Dua pizza identik dipotong sama besar. Pizza A dipotong 5 bagian dan Pizza B 7 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 5 slices and Pizza B into 7 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 5 bagian dan Pizza B 7 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "1/5 from Pizza A",
-            "id": "1/5 dari Pizza A"
+            "en": "1/7 from Pizza B",
+            "id": "1/7 dari Pizza B"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "1/7 from Pizza B",
-            "id": "1/7 dari Pizza B"
+            "en": "1/5 from Pizza A",
+            "id": "1/5 dari Pizza A"
           }
         }
       ],
-      "answer": "A",
+      "answer": "B",
       "answerDisplay": {
         "en": "1/5 from Pizza A",
         "id": "1/5 dari Pizza A"
@@ -17592,37 +17592,37 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 5: Two identical pizzas are cut equally. Pizza A is cut into 6 slices and Pizza B into 8 slices. Which slice is larger?",
-        "id": "Set 5: Dua pizza identik dipotong sama besar. Pizza A dipotong 6 bagian dan Pizza B 8 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 6 slices and Pizza B into 4 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 6 bagian dan Pizza B 4 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "1/6 from Pizza A",
-            "id": "1/6 dari Pizza A"
+            "en": "1/4 from Pizza B",
+            "id": "1/4 dari Pizza B"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "1/8 from Pizza B",
-            "id": "1/8 dari Pizza B"
+            "en": "1/6 from Pizza A",
+            "id": "1/6 dari Pizza A"
           }
         }
       ],
       "answer": "A",
       "answerDisplay": {
-        "en": "1/6 from Pizza A",
-        "id": "1/6 dari Pizza A"
+        "en": "1/4 from Pizza B",
+        "id": "1/4 dari Pizza B"
       },
       "hint": {
         "en": "With the same numerator (1), a smaller denominator means a bigger piece.",
         "id": "Jika pembilang sama (1), penyebut lebih kecil berarti potongan lebih besar."
       },
       "solutionText": {
-        "en": "1/6 \u003e 1/8 because fewer equal cuts make bigger slices.",
-        "id": "1/6 \u003e 1/8 karena potongan lebih sedikit membuat tiap bagian lebih besar."
+        "en": "1/4 \u003e 1/6 because fewer equal cuts make bigger slices.",
+        "id": "1/4 \u003e 1/6 karena potongan lebih sedikit membuat tiap bagian lebih besar."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17652,8 +17652,8 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 6: Two identical pizzas are cut equally. Pizza A is cut into 7 slices and Pizza B into 9 slices. Which slice is larger?",
-        "id": "Set 6: Dua pizza identik dipotong sama besar. Pizza A dipotong 7 bagian dan Pizza B 9 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 7 slices and Pizza B into 9 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 7 bagian dan Pizza B 9 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
@@ -17712,8 +17712,8 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 7: Two identical pizzas are cut equally. Pizza A is cut into 8 slices and Pizza B into 10 slices. Which slice is larger?",
-        "id": "Set 7: Dua pizza identik dipotong sama besar. Pizza A dipotong 8 bagian dan Pizza B 10 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 8 slices and Pizza B into 6 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 8 bagian dan Pizza B 6 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
@@ -17726,23 +17726,23 @@
         {
           "id": "B",
           "label": {
-            "en": "1/10 from Pizza B",
-            "id": "1/10 dari Pizza B"
+            "en": "1/6 from Pizza B",
+            "id": "1/6 dari Pizza B"
           }
         }
       ],
-      "answer": "A",
+      "answer": "B",
       "answerDisplay": {
-        "en": "1/8 from Pizza A",
-        "id": "1/8 dari Pizza A"
+        "en": "1/6 from Pizza B",
+        "id": "1/6 dari Pizza B"
       },
       "hint": {
         "en": "With the same numerator (1), a smaller denominator means a bigger piece.",
         "id": "Jika pembilang sama (1), penyebut lebih kecil berarti potongan lebih besar."
       },
       "solutionText": {
-        "en": "1/8 \u003e 1/10 because fewer equal cuts make bigger slices.",
-        "id": "1/8 \u003e 1/10 karena potongan lebih sedikit membuat tiap bagian lebih besar."
+        "en": "1/6 \u003e 1/8 because fewer equal cuts make bigger slices.",
+        "id": "1/6 \u003e 1/8 karena potongan lebih sedikit membuat tiap bagian lebih besar."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -17772,8 +17772,8 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Set 8: Two identical pizzas are cut equally. Pizza A is cut into 9 slices and Pizza B into 11 slices. Which slice is larger?",
-        "id": "Set 8: Dua pizza identik dipotong sama besar. Pizza A dipotong 9 bagian dan Pizza B 11 bagian. Potongan mana yang lebih besar?"
+        "en": "Two identical pizzas are cut equally. Pizza A is cut into 9 slices and Pizza B into 11 slices. Which slice is larger?",
+        "id": "Dua pizza identik dipotong sama besar. Pizza A dipotong 9 bagian dan Pizza B 11 bagian. Potongan mana yang lebih besar?"
       },
       "options": [
         {
@@ -17832,7 +17832,7 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "A chocolate bar is divided into 4 equal pieces and 1 pieces are eaten. What fraction was eaten? (simplest form)",
+        "en": "A chocolate bar is divided into 4 equal pieces and 1 piece is eaten. What fraction was eaten? (simplest form)",
         "id": "Sebatang cokelat dibagi menjadi 4 potong sama besar dan 1 potong dimakan. Berapa pecahan cokelat yang dimakan? (paling sederhana)"
       },
       "answer": "1/4",
@@ -17921,8 +17921,8 @@
         "id": "Tulis bagian yang dimakan per total bagian sama besar."
       },
       "solutionText": {
-        "en": "3 out of 6 equal pieces is 3/6.",
-        "id": "3 dari 6 potong sama besar adalah 3/6."
+        "en": "3 out of 6 equal pieces is 3/6 = 1/2.",
+        "id": "3 dari 6 potong sama besar adalah 3/6 = 1/2."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18041,8 +18041,8 @@
         "id": "Tulis bagian yang dimakan per total bagian sama besar."
       },
       "solutionText": {
-        "en": "6 out of 9 equal pieces is 6/9.",
-        "id": "6 dari 9 potong sama besar adalah 6/9."
+        "en": "6 out of 9 equal pieces is 6/9 = 2/3.",
+        "id": "6 dari 9 potong sama besar adalah 6/9 = 2/3."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18072,8 +18072,8 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "What fraction of the bar is shaded?",
-        "id": "Berapa pecahan bagian yang diarsir pada batang berikut?"
+        "en": "What fraction of the bar is shaded? (simplest form)",
+        "id": "Berapa pecahan bagian yang diarsir pada batang berikut? (paling sederhana)"
       },
       "answer": "4/5",
       "hint": {
@@ -18081,8 +18081,8 @@
         "id": "Pembilang = bagian diarsir; Penyebut = total bagian sama besar."
       },
       "solutionText": {
-        "en": "4 / 5",
-        "id": "4 / 5"
+        "en": "4/5 = 4/5",
+        "id": "4/5 = 4/5"
       },
       "diagram": {
         "type": "fraction_bar",
@@ -18130,8 +18130,8 @@
         "id": "Kurangi pembilang dengan penyebut tetap sama."
       },
       "solutionText": {
-        "en": "4/10 - 2/10 = 2/10.",
-        "id": "4/10 - 2/10 = 2/10."
+        "en": "4/10 - 2/10 = 2/10 = 1/5.",
+        "id": "4/10 - 2/10 = 2/10 = 1/5."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18290,8 +18290,8 @@
         "id": "Kurangi pembilang dengan penyebut tetap sama."
       },
       "solutionText": {
-        "en": "6/12 - 2/12 = 4/12.",
-        "id": "6/12 - 2/12 = 4/12."
+        "en": "6/12 - 2/12 = 4/12 = 1/3.",
+        "id": "6/12 - 2/12 = 4/12 = 1/3."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18361,17 +18361,17 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "Subtract the fractions: 4/7 − 3/7 = ?",
-        "id": "Kurangkan pecahan: 4/7 − 3/7 = ?"
+        "en": "Subtract the fractions: 4/7 − 3/7 = ? (simplest form)",
+        "id": "Kurangkan pecahan: 4/7 − 3/7 = ? (paling sederhana)"
       },
       "answer": "1/7",
       "hint": {
-        "en": "Keep the denominator and subtract the numerators.",
-        "id": "Penyebut tetap, kurangkan pembilangnya."
+        "en": "Keep the denominator and subtract the numerators, then simplify.",
+        "id": "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."
       },
       "solutionText": {
-        "en": "(4 − 3) / 7 = 1/7",
-        "id": "(4 − 3) / 7 = 1/7"
+        "en": "(4 − 3) / 7 = 1/7 = 1/7",
+        "id": "(4 − 3) / 7 = 1/7 = 1/7"
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_sub_like_fractions",
@@ -18402,17 +18402,17 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "Subtract the fractions: 5/6 − 1/6 = ?",
-        "id": "Kurangkan pecahan: 5/6 − 1/6 = ?"
+        "en": "Subtract the fractions: 5/6 − 1/6 = ? (simplest form)",
+        "id": "Kurangkan pecahan: 5/6 − 1/6 = ? (paling sederhana)"
       },
-      "answer": "4/6",
+      "answer": "2/3",
       "hint": {
-        "en": "Keep the denominator and subtract the numerators.",
-        "id": "Penyebut tetap, kurangkan pembilangnya."
+        "en": "Keep the denominator and subtract the numerators, then simplify.",
+        "id": "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."
       },
       "solutionText": {
-        "en": "(5 − 1) / 6 = 4/6",
-        "id": "(5 − 1) / 6 = 4/6"
+        "en": "(5 − 1) / 6 = 4/6 = 2/3",
+        "id": "(5 − 1) / 6 = 4/6 = 2/3"
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_sub_like_fractions",
@@ -18443,17 +18443,17 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "Subtract the fractions: 6/8 − 3/8 = ?",
-        "id": "Kurangkan pecahan: 6/8 − 3/8 = ?"
+        "en": "Subtract the fractions: 6/8 − 3/8 = ? (simplest form)",
+        "id": "Kurangkan pecahan: 6/8 − 3/8 = ? (paling sederhana)"
       },
       "answer": "3/8",
       "hint": {
-        "en": "Keep the denominator and subtract the numerators.",
-        "id": "Penyebut tetap, kurangkan pembilangnya."
+        "en": "Keep the denominator and subtract the numerators, then simplify.",
+        "id": "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."
       },
       "solutionText": {
-        "en": "(6 − 3) / 8 = 3/8",
-        "id": "(6 − 3) / 8 = 3/8"
+        "en": "(6 − 3) / 8 = 3/8 = 3/8",
+        "id": "(6 − 3) / 8 = 3/8 = 3/8"
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_sub_like_fractions",
@@ -18492,8 +18492,8 @@
         "id": "Pembilang = ubin emas; penyebut = total ubin."
       },
       "solutionText": {
-        "en": "4/10 represents 4 gold tiles out of 10.",
-        "id": "4/10 menyatakan 4 ubin emas dari 10."
+        "en": "4/10 represents 4 gold tiles out of 10, which simplifies to 2/5.",
+        "id": "4/10 menyatakan 4 ubin emas dari 10, yang disederhanakan menjadi 2/5."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18570,8 +18570,8 @@
         "id": "Pembilang = ubin emas; penyebut = total ubin."
       },
       "solutionText": {
-        "en": "3/6 represents 3 gold tiles out of 6.",
-        "id": "3/6 menyatakan 3 ubin emas dari 6."
+        "en": "3/6 represents 3 gold tiles out of 6, which simplifies to 1/2.",
+        "id": "3/6 menyatakan 3 ubin emas dari 6, yang disederhanakan menjadi 1/2."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18648,8 +18648,8 @@
         "id": "Pembilang = ubin emas; penyebut = total ubin."
       },
       "solutionText": {
-        "en": "2/8 represents 2 gold tiles out of 8.",
-        "id": "2/8 menyatakan 2 ubin emas dari 8."
+        "en": "2/8 represents 2 gold tiles out of 8, which simplifies to 1/4.",
+        "id": "2/8 menyatakan 2 ubin emas dari 8, yang disederhanakan menjadi 1/4."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18687,8 +18687,8 @@
         "id": "Pembilang = ubin emas; penyebut = total ubin."
       },
       "solutionText": {
-        "en": "3/9 represents 3 gold tiles out of 9.",
-        "id": "3/9 menyatakan 3 ubin emas dari 9."
+        "en": "3/9 represents 3 gold tiles out of 9, which simplifies to 1/3.",
+        "id": "3/9 menyatakan 3 ubin emas dari 9, yang disederhanakan menjadi 1/3."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -18717,7 +18717,7 @@
       "difficulty": 2,
       "inputType": "fraction",
       "stem": {
-        "en": "A cosmic pie is cut into 4 equal slices. 1 slices are eaten. What fraction of the pie is eaten?",
+        "en": "A cosmic pie is cut into 4 equal slices. 1 slice is eaten. What fraction of the pie is eaten?",
         "id": "Sebuah pai kosmik dipotong menjadi 4 bagian sama besar. 1 bagian dimakan. Berapa pecahan pai yang dimakan?"
       },
       "answer": "1/4",
@@ -18838,52 +18838,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 1 and the minute hand points to 1 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 1 dan jarum menit menunjuk angka 1 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the classroom clock. What time does it show?",
+        "id": "Perhatikan jam di kelas. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "1:05",
-            "id": "01.05"
+            "en": "3:00",
+            "id": "03.00"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "1:01",
-            "id": "01.01"
+            "en": "3:05",
+            "id": "03.05"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "1:10",
-            "id": "01.10"
+            "en": "4:00",
+            "id": "04.00"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "2:05",
-            "id": "02.05"
+            "en": "3:30",
+            "id": "03.30"
           }
         }
       ],
       "answer": "A",
       "answerDisplay": {
-        "en": "1:05",
-        "id": "01.05"
+        "en": "3:00",
+        "id": "03.00"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "1 × 5 = 5 minutes, so the time is 1:05.",
-        "id": "1 × 5 = 5 menit, sehingga pukul 01.05."
+        "en": "The long hand points to 12, so it is 0 minutes past 3: 3:00.",
+        "id": "Jarum panjang menunjuk angka 12, jadi 0 menit lewat pukul 3: 03.00."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 3,
+          "minute": 0
+        }
+      },
+      "diagramNote": "clock (hour=3, minute=0)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -18912,52 +18920,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 2 and the minute hand points to 2 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 2 dan jarum menit menunjuk angka 2 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the garden clock. What time does it show?",
+        "id": "Perhatikan jam di taman. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "2:10",
-            "id": "02.10"
+            "en": "7:35",
+            "id": "07.35"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "2:02",
-            "id": "02.02"
+            "en": "6:05",
+            "id": "06.05"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "2:15",
-            "id": "02.15"
+            "en": "6:35",
+            "id": "06.35"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "3:10",
-            "id": "03.10"
+            "en": "6:40",
+            "id": "06.40"
           }
         }
       ],
-      "answer": "A",
+      "answer": "C",
       "answerDisplay": {
-        "en": "2:10",
-        "id": "02.10"
+        "en": "6:35",
+        "id": "06.35"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "2 × 5 = 10 minutes, so the time is 2:10.",
-        "id": "2 × 5 = 10 menit, sehingga pukul 02.10."
+        "en": "The long hand points to 7, so it is 35 minutes past 6: 6:35.",
+        "id": "Jarum panjang menunjuk angka 7, jadi 35 menit lewat pukul 6: 06.35."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 6,
+          "minute": 35
+        }
+      },
+      "diagramNote": "clock (hour=6, minute=35)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -18986,52 +19002,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 3 and the minute hand points to 3 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 3 dan jarum menit menunjuk angka 3 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the gym clock. What time does it show?",
+        "id": "Perhatikan jam di aula olahraga. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "3:15",
-            "id": "03.15"
+            "en": "5:50",
+            "id": "05.50"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "3:03",
-            "id": "03.03"
+            "en": "5:55",
+            "id": "05.55"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "3:20",
-            "id": "03.20"
+            "en": "6:50",
+            "id": "06.50"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "4:15",
-            "id": "04.15"
+            "en": "5:20",
+            "id": "05.20"
           }
         }
       ],
       "answer": "A",
       "answerDisplay": {
-        "en": "3:15",
-        "id": "03.15"
+        "en": "5:50",
+        "id": "05.50"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "3 × 5 = 15 minutes, so the time is 3:15.",
-        "id": "3 × 5 = 15 menit, sehingga pukul 03.15."
+        "en": "The long hand points to 10, so it is 50 minutes past 5: 5:50.",
+        "id": "Jarum panjang menunjuk angka 10, jadi 50 menit lewat pukul 5: 05.50."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 5,
+          "minute": 50
+        }
+      },
+      "diagramNote": "clock (hour=5, minute=50)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19060,52 +19084,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 4 and the minute hand points to 4 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 4 dan jarum menit menunjuk angka 4 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the kitchen clock. What time does it show?",
+        "id": "Perhatikan jam di dapur. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "4:20",
-            "id": "04.20"
+            "en": "10:45",
+            "id": "10.45"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "4:04",
-            "id": "04.04"
+            "en": "9:15",
+            "id": "09.15"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "4:25",
-            "id": "04.25"
+            "en": "9:45",
+            "id": "09.45"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "5:20",
-            "id": "05.20"
+            "en": "9:50",
+            "id": "09.50"
           }
         }
       ],
-      "answer": "A",
+      "answer": "C",
       "answerDisplay": {
-        "en": "4:20",
-        "id": "04.20"
+        "en": "9:45",
+        "id": "09.45"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "4 × 5 = 20 minutes, so the time is 4:20.",
-        "id": "4 × 5 = 20 menit, sehingga pukul 04.20."
+        "en": "The long hand points to 9, so it is 45 minutes past 9: 9:45.",
+        "id": "Jarum panjang menunjuk angka 9, jadi 45 menit lewat pukul 9: 09.45."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 9,
+          "minute": 45
+        }
+      },
+      "diagramNote": "clock (hour=9, minute=45)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19134,52 +19166,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 5 and the minute hand points to 5 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 5 dan jarum menit menunjuk angka 5 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the library clock. What time does it show?",
+        "id": "Perhatikan jam di perpustakaan. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "5:25",
-            "id": "05.25"
+            "en": "12:20",
+            "id": "12.20"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "5:05",
-            "id": "05.05"
+            "en": "1:15",
+            "id": "01.15"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "5:30",
-            "id": "05.30"
+            "en": "12:45",
+            "id": "12.45"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "6:25",
-            "id": "06.25"
+            "en": "12:15",
+            "id": "12.15"
           }
         }
       ],
-      "answer": "A",
+      "answer": "D",
       "answerDisplay": {
-        "en": "5:25",
-        "id": "05.25"
+        "en": "12:15",
+        "id": "12.15"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "5 × 5 = 25 minutes, so the time is 5:25.",
-        "id": "5 × 5 = 25 menit, sehingga pukul 05.25."
+        "en": "The long hand points to 3, so it is 15 minutes past 12: 12:15.",
+        "id": "Jarum panjang menunjuk angka 3, jadi 15 menit lewat pukul 12: 12.15."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 12,
+          "minute": 15
+        }
+      },
+      "diagramNote": "clock (hour=12, minute=15)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19208,52 +19248,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 6 and the minute hand points to 7 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 6 dan jarum menit menunjuk angka 7 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the market clock. What time does it show?",
+        "id": "Perhatikan jam di pasar. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "6:35",
-            "id": "06.35"
+            "en": "10:35",
+            "id": "10.35"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "6:07",
-            "id": "06.07"
+            "en": "10:05",
+            "id": "10.05"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "6:40",
-            "id": "06.40"
+            "en": "10:10",
+            "id": "10.10"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "7:35",
-            "id": "07.35"
+            "en": "11:05",
+            "id": "11.05"
           }
         }
       ],
-      "answer": "A",
+      "answer": "B",
       "answerDisplay": {
-        "en": "6:35",
-        "id": "06.35"
+        "en": "10:05",
+        "id": "10.05"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "7 × 5 = 35 minutes, so the time is 6:35.",
-        "id": "7 × 5 = 35 menit, sehingga pukul 06.35."
+        "en": "The long hand points to 1, so it is 5 minutes past 10: 10:05.",
+        "id": "Jarum panjang menunjuk angka 1, jadi 5 menit lewat pukul 10: 10.05."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 10,
+          "minute": 5
+        }
+      },
+      "diagramNote": "clock (hour=10, minute=5)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19282,52 +19330,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 7 and the minute hand points to 7 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 7 dan jarum menit menunjuk angka 7 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the office clock. What time does it show?",
+        "id": "Perhatikan jam di kantor. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "7:35",
-            "id": "07.35"
+            "en": "11:00",
+            "id": "11.00"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "7:07",
-            "id": "07.07"
+            "en": "12:55",
+            "id": "12.55"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "7:40",
-            "id": "07.40"
+            "en": "11:25",
+            "id": "11.25"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "8:35",
-            "id": "08.35"
+            "en": "11:55",
+            "id": "11.55"
           }
         }
       ],
-      "answer": "A",
+      "answer": "D",
       "answerDisplay": {
-        "en": "7:35",
-        "id": "07.35"
+        "en": "11:55",
+        "id": "11.55"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "7 × 5 = 35 minutes, so the time is 7:35.",
-        "id": "7 × 5 = 35 menit, sehingga pukul 07.35."
+        "en": "The long hand points to 11, so it is 55 minutes past 11: 11:55.",
+        "id": "Jarum panjang menunjuk angka 11, jadi 55 menit lewat pukul 11: 11.55."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 11,
+          "minute": 55
+        }
+      },
+      "diagramNote": "clock (hour=11, minute=55)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19356,52 +19412,60 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "The hour hand is just past 8 and the minute hand points to 8 on the clock face. What time does it show?",
-        "id": "Jarum jam sedikit melewati angka 8 dan jarum menit menunjuk angka 8 pada jam dinding. Pukul berapakah itu?"
+        "en": "Look at the station clock. What time does it show?",
+        "id": "Perhatikan jam di stasiun. Pukul berapakah yang ditunjukkan?"
       },
       "options": [
         {
           "id": "A",
           "label": {
-            "en": "8:40",
-            "id": "08.40"
+            "en": "7:00",
+            "id": "07.00"
           }
         },
         {
           "id": "B",
           "label": {
-            "en": "8:08",
-            "id": "08.08"
+            "en": "7:30",
+            "id": "07.30"
           }
         },
         {
           "id": "C",
           "label": {
-            "en": "8:45",
-            "id": "08.45"
+            "en": "7:35",
+            "id": "07.35"
           }
         },
         {
           "id": "D",
           "label": {
-            "en": "9:40",
-            "id": "09.40"
+            "en": "8:30",
+            "id": "08.30"
           }
         }
       ],
-      "answer": "A",
+      "answer": "B",
       "answerDisplay": {
-        "en": "8:40",
-        "id": "08.40"
+        "en": "7:30",
+        "id": "07.30"
       },
       "hint": {
-        "en": "Multiply the minute-hand number by 5.",
-        "id": "Kalikan angka yang ditunjuk jarum menit dengan 5."
+        "en": "The short hand shows the hour. Multiply the number the long hand points to by 5 to get the minutes.",
+        "id": "Jarum pendek menunjukkan jam. Kalikan angka yang ditunjuk jarum panjang dengan 5 untuk mendapatkan menitnya."
       },
       "solutionText": {
-        "en": "8 × 5 = 40 minutes, so the time is 8:40.",
-        "id": "8 × 5 = 40 menit, sehingga pukul 08.40."
+        "en": "The long hand points to 6, so it is 30 minutes past 7: 7:30.",
+        "id": "Jarum panjang menunjuk angka 6, jadi 30 menit lewat pukul 7: 07.30."
       },
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 7,
+          "minute": 30
+        }
+      },
+      "diagramNote": "clock (hour=7, minute=30)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19435,12 +19499,12 @@
       },
       "answer": "15",
       "hint": {
-        "en": "Subtract the start minutes from the end minutes.",
-        "id": "Kurangi menit selesai dengan menit mulai."
+        "en": "Count forward in minutes from the start time to the finish time.",
+        "id": "Hitung maju dalam menit dari waktu mulai sampai waktu selesai."
       },
       "solutionText": {
-        "en": "20 - 5 = 15 minutes.",
-        "id": "20 - 5 = 15 menit."
+        "en": "From 4:05 PM to 4:20 PM is 15 minutes.",
+        "id": "Dari pukul 16.05 sampai 16.20 adalah 15 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -19475,12 +19539,12 @@
       },
       "answer": "20",
       "hint": {
-        "en": "Subtract the start minutes from the end minutes.",
-        "id": "Kurangi menit selesai dengan menit mulai."
+        "en": "Count forward in minutes from the start time to the finish time.",
+        "id": "Hitung maju dalam menit dari waktu mulai sampai waktu selesai."
       },
       "solutionText": {
-        "en": "30 - 10 = 20 minutes.",
-        "id": "30 - 10 = 20 menit."
+        "en": "From 4:10 PM to 4:30 PM is 20 minutes.",
+        "id": "Dari pukul 16.10 sampai 16.30 adalah 20 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -19515,12 +19579,12 @@
       },
       "answer": "25",
       "hint": {
-        "en": "Subtract the start minutes from the end minutes.",
-        "id": "Kurangi menit selesai dengan menit mulai."
+        "en": "Count forward in minutes from the start time to the finish time.",
+        "id": "Hitung maju dalam menit dari waktu mulai sampai waktu selesai."
       },
       "solutionText": {
-        "en": "40 - 15 = 25 minutes.",
-        "id": "40 - 15 = 25 menit."
+        "en": "From 4:15 PM to 4:40 PM is 25 minutes.",
+        "id": "Dari pukul 16.15 sampai 16.40 adalah 25 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -19555,12 +19619,12 @@
       },
       "answer": "30",
       "hint": {
-        "en": "Subtract the start minutes from the end minutes.",
-        "id": "Kurangi menit selesai dengan menit mulai."
+        "en": "Count forward in minutes from the start time to the finish time.",
+        "id": "Hitung maju dalam menit dari waktu mulai sampai waktu selesai."
       },
       "solutionText": {
-        "en": "50 - 20 = 30 minutes.",
-        "id": "50 - 20 = 30 menit."
+        "en": "From 4:20 PM to 4:50 PM is 30 minutes.",
+        "id": "Dari pukul 16.20 sampai 16.50 adalah 30 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -19590,17 +19654,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A cartoon starts at 4:25 PM and finishes at 4:60 PM. How many minutes long is it?",
-        "id": "Film kartun mulai pukul 16.25 dan selesai pukul 16.60. Berapa menit durasinya?"
+        "en": "A cartoon starts at 4:25 PM and finishes at 5:00 PM. How many minutes long is it?",
+        "id": "Film kartun mulai pukul 16.25 dan selesai pukul 17.00. Berapa menit durasinya?"
       },
       "answer": "35",
       "hint": {
-        "en": "Subtract the start minutes from the end minutes.",
-        "id": "Kurangi menit selesai dengan menit mulai."
+        "en": "Count forward in minutes from the start time to the finish time.",
+        "id": "Hitung maju dalam menit dari waktu mulai sampai waktu selesai."
       },
       "solutionText": {
-        "en": "60 - 25 = 35 minutes.",
-        "id": "60 - 25 = 35 menit."
+        "en": "From 4:25 PM to 5:00 PM is 35 minutes.",
+        "id": "Dari pukul 16.25 sampai 17.00 adalah 35 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -19630,17 +19694,17 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A cartoon starts at 4:30 PM and finishes at 4:70 PM. How many minutes long is it?",
-        "id": "Film kartun mulai pukul 16.30 dan selesai pukul 16.70. Berapa menit durasinya?"
+        "en": "A cartoon starts at 4:30 PM and finishes at 5:10 PM. How many minutes long is it?",
+        "id": "Film kartun mulai pukul 16.30 dan selesai pukul 17.10. Berapa menit durasinya?"
       },
       "answer": "40",
       "hint": {
-        "en": "Subtract the start minutes from the end minutes.",
-        "id": "Kurangi menit selesai dengan menit mulai."
+        "en": "Count forward in minutes from the start time to the finish time.",
+        "id": "Hitung maju dalam menit dari waktu mulai sampai waktu selesai."
       },
       "solutionText": {
-        "en": "70 - 30 = 40 minutes.",
-        "id": "70 - 30 = 40 menit."
+        "en": "From 4:30 PM to 5:10 PM is 40 minutes.",
+        "id": "Dari pukul 16.30 sampai 17.10 adalah 40 menit."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -19793,7 +19857,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A flagpole rope is 1 m 15 cm long. Express its length in centimeters.",
+        "en": "A flagpole rope is 1 m 15 cm long. Express its length in centimetres.",
         "id": "Tali tiang bendera panjangnya 1 m 15 cm. Nyatakan panjangnya dalam sentimeter."
       },
       "answer": "115",
@@ -19833,7 +19897,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A flagpole rope is 2 m 25 cm long. Express its length in centimeters.",
+        "en": "A flagpole rope is 2 m 25 cm long. Express its length in centimetres.",
         "id": "Tali tiang bendera panjangnya 2 m 25 cm. Nyatakan panjangnya dalam sentimeter."
       },
       "answer": "225",
@@ -19873,7 +19937,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A flagpole rope is 3 m 35 cm long. Express its length in centimeters.",
+        "en": "A flagpole rope is 3 m 35 cm long. Express its length in centimetres.",
         "id": "Tali tiang bendera panjangnya 3 m 35 cm. Nyatakan panjangnya dalam sentimeter."
       },
       "answer": "335",
@@ -19913,7 +19977,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A flagpole rope is 4 m 45 cm long. Express its length in centimeters.",
+        "en": "A flagpole rope is 4 m 45 cm long. Express its length in centimetres.",
         "id": "Tali tiang bendera panjangnya 4 m 45 cm. Nyatakan panjangnya dalam sentimeter."
       },
       "answer": "445",
@@ -19953,7 +20017,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A flagpole rope is 5 m 55 cm long. Express its length in centimeters.",
+        "en": "A flagpole rope is 5 m 55 cm long. Express its length in centimetres.",
         "id": "Tali tiang bendera panjangnya 5 m 55 cm. Nyatakan panjangnya dalam sentimeter."
       },
       "answer": "555",
@@ -19993,7 +20057,7 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A flagpole rope is 6 m 65 cm long. Express its length in centimeters.",
+        "en": "A flagpole rope is 6 m 65 cm long. Express its length in centimetres.",
         "id": "Tali tiang bendera panjangnya 6 m 65 cm. Nyatakan panjangnya dalam sentimeter."
       },
       "answer": "665",
@@ -20033,12 +20097,12 @@
       "difficulty": 2,
       "inputType": "multi_numeric",
       "stem": {
-        "en": "A solar cable is 327 cm long. Express its length in meters and centimeters.",
+        "en": "A solar cable is 327 cm long. Express its length in metres and centimetres.",
         "id": "Panjang kabel surya adalah 327 cm. Nyatakan panjangnya dalam meter dan sentimeter."
       },
       "answer": "cm=27; m=3",
       "hint": {
-        "en": "1 meter = 100 centimeters.",
+        "en": "1 metre = 100 centimetres.",
         "id": "1 meter = 100 sentimeter."
       },
       "solutionText": {
@@ -20074,12 +20138,12 @@
       "difficulty": 2,
       "inputType": "multi_numeric",
       "stem": {
-        "en": "A solar cable is 351 cm long. Express its length in meters and centimeters.",
+        "en": "A solar cable is 351 cm long. Express its length in metres and centimetres.",
         "id": "Panjang kabel surya adalah 351 cm. Nyatakan panjangnya dalam meter dan sentimeter."
       },
       "answer": "cm=51; m=3",
       "hint": {
-        "en": "1 meter = 100 centimeters.",
+        "en": "1 metre = 100 centimetres.",
         "id": "1 meter = 100 sentimeter."
       },
       "solutionText": {
@@ -20115,12 +20179,12 @@
       "difficulty": 2,
       "inputType": "multi_numeric",
       "stem": {
-        "en": "A solar cable is 517 cm long. Express its length in meters and centimeters.",
+        "en": "A solar cable is 517 cm long. Express its length in metres and centimetres.",
         "id": "Panjang kabel surya adalah 517 cm. Nyatakan panjangnya dalam meter dan sentimeter."
       },
       "answer": "cm=17; m=5",
       "hint": {
-        "en": "1 meter = 100 centimeters.",
+        "en": "1 metre = 100 centimetres.",
         "id": "1 meter = 100 sentimeter."
       },
       "solutionText": {

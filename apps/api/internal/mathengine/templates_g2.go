@@ -262,16 +262,18 @@ func grade2ExpandedTemplates() []TemplateMeta {
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				den := 4 + rng.Intn(5)
 				num := 1 + rng.Intn(den-1)
+				g := gcd(num, den)
+				sNum, sDen := num/g, den/g
 				diag := &DiagramSpec{Type: "fraction_bar", Params: map[string]any{"numerator": num, "denominator": den}}
 				stem := LocaleText{
-					EN: "What fraction of the bar is shaded?",
-					ID: "Berapa pecahan bagian yang diarsir pada batang berikut?",
+					EN: "What fraction of the bar is shaded? (simplest form)",
+					ID: "Berapa pecahan bagian yang diarsir pada batang berikut? (paling sederhana)",
 				}.For(locale)
 				return buildFractionWithDiagram("g2_fraction_shaded", seed, 2, "frac-read-shaded",
-					LocaleText{EN: "Read Shaded Fraction Bars", ID: "Membaca Pecahan pada Gambar"}, "SINGAPORE_MOE", 2, locale, stem, num, den,
+					LocaleText{EN: "Read Shaded Fraction Bars", ID: "Membaca Pecahan pada Gambar"}, "SINGAPORE_MOE", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Top = shaded parts; Bottom = total equal parts.", ID: "Pembilang = bagian diarsir; Penyebut = total bagian sama besar."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d / %d", num, den)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d = %d/%d", num, den, sNum, sDen)}})
 			},
 		},
 		{
@@ -288,14 +290,16 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					b = 1
 				}
 				ans := a + b
+				g := gcd(ans, den)
+				sNum, sDen := ans/g, den/g
 				stem := LocaleText{
-					EN: fmt.Sprintf("Add the fractions: %d/%d + %d/%d = ?", a, den, b, den),
-					ID: fmt.Sprintf("Jumlahkan pecahan: %d/%d + %d/%d = ?", a, den, b, den),
+					EN: fmt.Sprintf("Add the fractions: %d/%d + %d/%d = ? (simplest form)", a, den, b, den),
+					ID: fmt.Sprintf("Jumlahkan pecahan: %d/%d + %d/%d = ? (paling sederhana)", a, den, b, den),
 				}.For(locale)
 				return buildFraction("g2_add_like_fractions", seed, 2, "frac-add-like-g2",
-					LocaleText{EN: "Add Like Fractions", ID: "Penjumlahan Pecahan Berpenyebut Sama"}, "SINGAPORE_MOE", 2, locale, stem, ans, den,
-					[]string{LocaleText{EN: "Keep the denominator and add the numerators.", ID: "Penyebut tetap, jumlahkan pembilangnya."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %d/%d", a, b, den, ans, den)}})
+					LocaleText{EN: "Add Like Fractions", ID: "Penjumlahan Pecahan Berpenyebut Sama"}, "SINGAPORE_MOE", 2, locale, stem, sNum, sDen,
+					[]string{LocaleText{EN: "Keep the denominator and add the numerators, then simplify.", ID: "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %d/%d = %d/%d", a, b, den, ans, den, sNum, sDen)}})
 			},
 		},
 		{
@@ -309,14 +313,16 @@ func grade2ExpandedTemplates() []TemplateMeta {
 				a := 4 + rng.Intn(den-4)
 				b := 1 + rng.Intn(a-1)
 				ans := a - b
+				g := gcd(ans, den)
+				sNum, sDen := ans/g, den/g
 				stem := LocaleText{
-					EN: fmt.Sprintf("Subtract the fractions: %d/%d − %d/%d = ?", a, den, b, den),
-					ID: fmt.Sprintf("Kurangkan pecahan: %d/%d − %d/%d = ?", a, den, b, den),
+					EN: fmt.Sprintf("Subtract the fractions: %d/%d − %d/%d = ? (simplest form)", a, den, b, den),
+					ID: fmt.Sprintf("Kurangkan pecahan: %d/%d − %d/%d = ? (paling sederhana)", a, den, b, den),
 				}.For(locale)
 				return buildFraction("g2_sub_like_fractions", seed, 2, "frac-sub-like-g2",
-					LocaleText{EN: "Subtract Like Fractions", ID: "Pengurangan Pecahan Berpenyebut Sama"}, "CAMBRIDGE_0096", 2, locale, stem, ans, den,
-					[]string{LocaleText{EN: "Keep the denominator and subtract the numerators.", ID: "Penyebut tetap, kurangkan pembilangnya."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %d/%d", a, b, den, ans, den)}})
+					LocaleText{EN: "Subtract Like Fractions", ID: "Pengurangan Pecahan Berpenyebut Sama"}, "CAMBRIDGE_0096", 2, locale, stem, sNum, sDen,
+					[]string{LocaleText{EN: "Keep the denominator and subtract the numerators, then simplify.", ID: "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %d/%d = %d/%d", a, b, den, ans, den, sNum, sDen)}})
 			},
 		},
 		{

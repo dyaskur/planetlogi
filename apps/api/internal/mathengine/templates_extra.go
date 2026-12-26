@@ -297,7 +297,7 @@ func extraTemplates() []TemplateMeta {
 				cm := 15 + rng.Intn(75)
 				totalCM := m*100 + cm
 				stem := LocaleText{
-					EN: fmt.Sprintf("A solar cable is %d cm long. Express its length in meters and centimeters.", totalCM),
+					EN: fmt.Sprintf("A solar cable is %d cm long. Express its length in metres and centimetres.", totalCM),
 					ID: fmt.Sprintf("Panjang kabel surya adalah %d cm. Nyatakan panjangnya dalam meter dan sentimeter.", totalCM),
 				}.For(locale)
 				return buildMultiNumeric("g2_length_meters_cm", seed, 2, "measure-length-m-cm",
@@ -307,7 +307,7 @@ func extraTemplates() []TemplateMeta {
 						{Key: "cm", Label: "cm"},
 					},
 					map[string]string{"m": fmt.Sprintf("%d", m), "cm": fmt.Sprintf("%d", cm)},
-					[]string{LocaleText{EN: "1 meter = 100 centimeters.", ID: "1 meter = 100 sentimeter."}.For(locale)},
+					[]string{LocaleText{EN: "1 metre = 100 centimetres.", ID: "1 meter = 100 sentimeter."}.For(locale)},
 					[]SolutionStep{{Text: fmt.Sprintf("%d cm = %d m %d cm", totalCM, m, cm)}})
 			},
 		},
@@ -321,7 +321,7 @@ func extraTemplates() []TemplateMeta {
 				g := gcd(num, den)
 				sNum, sDen := num/g, den/g
 				stem := LocaleText{
-					EN: fmt.Sprintf("A cosmic pie is cut into %d equal slices. %d slices are eaten. What fraction of the pie is eaten?", den, num),
+					EN: fmt.Sprintf("A cosmic pie is cut into %d equal slices. %d %s eaten. What fraction of the pie is eaten?", den, num, map[bool]string{true: "slice is", false: "slices are"}[num == 1]),
 					ID: fmt.Sprintf("Sebuah pai kosmik dipotong menjadi %d bagian sama besar. %d bagian dimakan. Berapa pecahan pai yang dimakan?", den, num),
 				}.For(locale)
 				return buildFraction("g2_fraction_build", seed, 2, "frac-write",

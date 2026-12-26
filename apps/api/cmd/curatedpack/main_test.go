@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/csv"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -177,4 +179,80 @@ func writeTestCSV(t *testing.T, path string, rows []map[string]string) {
 	if err := os.WriteFile(path, []byte(sb.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// TestG2BlockerGuards locks in the Grade 2 QA blocker fixes: valid clock
+// times, balanced MCQ answer letters, clock diagrams, simplest-form
+// fraction answers whose solutions end at the answer, and zero-digit
+// place value.
+func TestG2BlockerGuards(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	pack, err := buildPack(repoRoot)
+	if err != nil {
+		t.Fatalf("buildPack failed: %v", err)
+	}
+	mcqLetters := map[string]int{}
+	clockDiagrams := 0
+	zeroPlaceValue := false
+	for _, q := range pack.Questions {
+		if q.Grade != 2 {
+			continue
+		}
+		for _, txt := range []string{q.Stem.EN, q.Stem.ID, q.SolutionText.EN, q.SolutionText.ID} {
+			if invalidClockTime.MatchString(txt) {
+				t.Errorf("%s contains invalid clock time: %q", q.Code, txt)
+			}
+		}
+		if q.InputType == "mcq" {
+			mcqLetters[q.Answer]++
+		}
+		if q.SkillCode == "measure-clock-5min" {
+			if q.Diagram == nil || q.Diagram.Type != "clock" {
+				t.Errorf("%s clock item has no clock diagram", q.Code)
+			} else {
+				clockDiagrams++
+			}
+		}
+		if q.InputType == "fraction" {
+			parts := strings.Split(q.Answer, "/")
+			if len(parts) == 2 {
+				num, _ := strconv.Atoi(parts[0])
+				den, _ := strconv.Atoi(parts[1])
+				if gcdInt(num, den) != 1 {
+					t.Errorf("%s fraction answer %s is not in simplest form", q.Code, q.Answer)
+				}
+				if !strings.Contains(q.SolutionText.EN, q.Answer) {
+					t.Errorf("%s solution %q does not end at answer %s", q.Code, q.SolutionText.EN, q.Answer)
+				}
+			}
+		}
+		if q.SkillCode == "num-place-value-1000" && strings.Contains(q.Stem.EN, "0 tens") {
+			zeroPlaceValue = true
+		}
+	}
+	if clockDiagrams == 0 {
+		t.Error("no G2 clock items carry a clock diagram")
+	}
+	if !zeroPlaceValue {
+		t.Error("G2 place value set has no zero-digit item")
+	}
+	totalMCQ := 0
+	for _, c := range mcqLetters {
+		totalMCQ += c
+	}
+	if totalMCQ == 0 {
+		t.Fatal("no G2 MCQ items found")
+	}
+	for _, letter := range []string{"A", "B", "C", "D"} {
+		if mcqLetters[letter] == 0 {
+			t.Errorf("G2 MCQ answer letter %s never used (distribution %v)", letter, mcqLetters)
+		}
+	}
+	if mcqLetters["A"]*2 > totalMCQ {
+		t.Errorf("G2 MCQ answers still skewed to A: %v of %d", mcqLetters, totalMCQ)
+	}
+	fmt.Printf("G2 MCQ answer distribution: %v\n", mcqLetters)
 }
