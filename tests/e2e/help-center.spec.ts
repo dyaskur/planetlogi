@@ -6,6 +6,28 @@ const VIEWPORTS = [
   { name: "desktop-1440", width: 1440, height: 900 },
 ] as const;
 
+async function findSmallTargets(page: Page) {
+  return page.evaluate(() => {
+    const main = document.querySelector("main") ?? document.body;
+    const items = Array.from(main.querySelectorAll("button, a, input, select, textarea"));
+    return items
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      })
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          tag: el.tagName,
+          text: el.textContent?.trim().slice(0, 30),
+          w: r.width,
+          h: r.height,
+        };
+      })
+      .filter((item) => item.h < 43.5 || item.w < 43.5);
+  });
+}
+
 async function mockAuthAndShell(
   page: Page,
   user: { id: string; role: string; displayName: string; grade?: number } | null
@@ -97,22 +119,13 @@ test.describe("Help Center (#102)", () => {
         );
         expect(overflow).toBeLessThanOrEqual(1);
 
-        // Verify >=44px touch targets inside main Help Center
-        const smallTargets = await page.evaluate(() => {
-          const main = document.querySelector("main") ?? document.body;
-          const items = Array.from(main.querySelectorAll("button, a, input, select, textarea"));
-          return items
-            .filter((el) => {
-              const r = el.getBoundingClientRect();
-              return r.width > 0 && r.height > 0;
-            })
-            .map((el) => {
-              const r = el.getBoundingClientRect();
-              return { tag: el.tagName, text: el.textContent?.trim().slice(0, 30), h: r.height };
-            })
-            .filter((item) => item.h < 43.5);
-        });
-        expect(smallTargets).toEqual([]);
+        // Collapsed FAQ buttons must not have dangling aria-controls
+        const collapsedBtn = page.locator("#faq-question-spAcRewards");
+        await expect(collapsedBtn).toHaveAttribute("aria-expanded", "false");
+        expect(await collapsedBtn.getAttribute("aria-controls")).toBeNull();
+
+        // Check >=44px width AND height on initial render
+        expect(await findSmallTargets(page)).toEqual([]);
 
         // Student sees privacy reminder + minimal feedback form (no staff question-code input)
         await expect(page.getByTestId("help-privacy-notice")).toBeVisible();
@@ -125,12 +138,13 @@ test.describe("Help Center (#102)", () => {
         await page.keyboard.press("ArrowRight");
         await expect(page.locator("#help-tab-student")).toHaveAttribute("aria-selected", "true");
 
-        // Return to All and test keyword search
+        // Return to All and test keyword search + Clear Search touch target
         await page.keyboard.press("Home");
         const search = page.locator("#help-search");
         await search.fill(locale === "en" ? "print" : "cetak");
         await expect(page.locator("#faq-question-parentPrintQuizzes")).toBeVisible();
         await expect(page.locator("#faq-question-teacherPrintQuizzes")).toBeVisible();
+        expect(await findSmallTargets(page)).toEqual([]);
 
         // Toggle accordion via keyboard
         await page.locator("#faq-question-parentPrintQuizzes").focus();
@@ -155,6 +169,39 @@ test.describe("Help Center (#102)", () => {
     }
   }
 
+  test("auth hydration failure shows retryable session error instead of hanging", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    let shouldFail = true;
+    await page.route("**/api/v1/auth/me", (route) => {
+      if (shouldFail) {
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: "temporary outage" }),
+        });
+      }
+      return route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "authentication required" }),
+      });
+    });
+    await page.route("**/api/v1/auth/refresh", (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "authentication required" }),
+      })
+    );
+
+    await page.goto("/en/help");
+    const errBox = page.getByTestId("help-feedback-session-error");
+    await expect(errBox).toBeVisible();
+    shouldFail = false;
+    await errBox.getByRole("button", { name: /try again/i }).click();
+    await expect(page.getByTestId("help-feedback-guest")).toBeVisible();
+  });
+
   test("non-staff rate limit (429) preserves typed draft", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await mockAuthAndShell(page, { id: "par-1", role: "PARENT", displayName: "Parent" });
@@ -177,7 +224,7 @@ test.describe("Help Center (#102)", () => {
     );
   });
 
-  test("CONTENT_EDITOR creates a trackable feedback ticket with double-submit protection and error retry", async ({
+  test("CONTENT_EDITOR creates a trackable feedback ticket with payload check, double-submit protection, and error retry", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -188,6 +235,11 @@ test.describe("Help Center (#102)", () => {
     await page.route("**/api/v1/admin/cms/feedback", async (route) => {
       if (route.request().method() !== "POST") return route.continue();
       postCount += 1;
+      expect(route.request().postDataJSON()).toEqual({
+        questionCode: "g3-fr-01",
+        locale: "en",
+        message: "Check fraction label alignment.",
+      });
       await new Promise((r) => setTimeout(r, 150));
       if (shouldFail) {
         shouldFail = false;
@@ -212,6 +264,8 @@ test.describe("Help Center (#102)", () => {
     });
 
     await page.goto("/en/help");
+    expect(await findSmallTargets(page)).toEqual([]);
+
     await page.locator("#help-feedback-code").fill("g3-fr-01");
     await page.locator("#help-feedback-message").fill("Check fraction label alignment.");
 

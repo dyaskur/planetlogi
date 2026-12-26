@@ -80,6 +80,7 @@ const FEEDBACK_CATEGORIES: readonly { key: FeedbackCategoryKey; defaultCode: str
 ];
 
 const MAX_FEEDBACK_LENGTH = 1000;
+const MAX_CODE_LENGTH = 64;
 
 interface CreatedTicketSummary {
   id: string;
@@ -114,7 +115,7 @@ interface FeedbackSectionProps {
 }
 
 function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
-  const { t } = useTranslation("portals");
+  const { t } = useTranslation(["portals", "common"]);
   const queryClient = useQueryClient();
   const [category, setCategory] = useState<FeedbackCategoryKey>("general");
   const [customCode, setCustomCode] = useState("");
@@ -126,12 +127,24 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
 
   const submitInFlightRef = useRef(false);
   const mountedRef = useRef(true);
+  const messageInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const successRef = useRef<HTMLDivElement | null>(null);
+  const shouldFocusMessageRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (createdTicket) {
+      successRef.current?.focus();
+    } else if (shouldFocusMessageRef.current) {
+      shouldFocusMessageRef.current = false;
+      messageInputRef.current?.focus();
+    }
+  }, [createdTicket]);
 
   const selectedLocale: "en" | "id" = localeOverride ?? locale;
   const defaultCode =
@@ -182,11 +195,13 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
     if (trimmedMessage.length === 0) {
       setSubmitErrorKey(null);
       setValidationError(t("help.feedback.validationMessageRequired"));
+      messageInputRef.current?.focus();
       return;
     }
     if (trimmedMessage.length > MAX_FEEDBACK_LENGTH) {
       setSubmitErrorKey(null);
       setValidationError(t("help.feedback.validationMessageTooLong", { max: MAX_FEEDBACK_LENGTH }));
+      messageInputRef.current?.focus();
       return;
     }
 
@@ -206,9 +221,11 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
     });
     return (
       <div
+        ref={successRef}
+        tabIndex={-1}
         role="status"
         data-testid="help-feedback-success"
-        className="space-y-4 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4"
+        className="space-y-4 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]"
       >
         <div className="space-y-1">
           <h3 className="text-base font-extrabold text-emerald-200">
@@ -240,6 +257,7 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
           <GalaxyButton
             variant="secondary"
             onClick={() => {
+              shouldFocusMessageRef.current = true;
               setCreatedTicket(null);
               setSubmitErrorKey(null);
               setValidationError(null);
@@ -272,7 +290,10 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
                   id="help-feedback-category"
                   value={category}
                   disabled={isSubmitting}
-                  onChange={(e) => setCategory(e.target.value as FeedbackCategoryKey)}
+                  onChange={(e) => {
+                    setCategory(e.target.value as FeedbackCategoryKey);
+                    if (submitErrorKey) setSubmitErrorKey(null);
+                  }}
                   className="h-11 w-full appearance-none rounded-xl border border-indigo-400/35 bg-[#0B1026] pl-3 pr-10 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
                 >
                   {FEEDBACK_CATEGORIES.map((cat) => (
@@ -300,11 +321,14 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
                   id="help-feedback-locale"
                   value={selectedLocale}
                   disabled={isSubmitting}
-                  onChange={(e) => setLocaleOverride(e.target.value === "id" ? "id" : "en")}
+                  onChange={(e) => {
+                    setLocaleOverride(e.target.value === "id" ? "id" : "en");
+                    if (submitErrorKey) setSubmitErrorKey(null);
+                  }}
                   className="h-11 w-full appearance-none rounded-xl border border-indigo-400/35 bg-[#0B1026] pl-3 pr-10 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
                 >
-                  <option value="en">English (EN)</option>
-                  <option value="id">Bahasa Indonesia (ID)</option>
+                  <option value="en">{t("common:language.en")}</option>
+                  <option value="id">{t("common:language.id")}</option>
                 </select>
                 <ChevronDown
                   className="pointer-events-none absolute right-3 h-4 w-4 text-slate-400"
@@ -324,9 +348,14 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
             <input
               id="help-feedback-code"
               type="text"
+              maxLength={MAX_CODE_LENGTH}
+              autoComplete="off"
               value={customCode}
               disabled={isSubmitting}
-              onChange={(e) => setCustomCode(e.target.value)}
+              onChange={(e) => {
+                setCustomCode(e.target.value);
+                if (submitErrorKey) setSubmitErrorKey(null);
+              }}
               placeholder={t("help.feedback.questionCodePlaceholder")}
               aria-describedby="help-feedback-code-hint"
               className="min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
@@ -349,11 +378,14 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
               id="help-feedback-locale"
               value={selectedLocale}
               disabled={isSubmitting}
-              onChange={(e) => setLocaleOverride(e.target.value === "id" ? "id" : "en")}
+              onChange={(e) => {
+                setLocaleOverride(e.target.value === "id" ? "id" : "en");
+                if (submitErrorKey) setSubmitErrorKey(null);
+              }}
               className="h-11 w-full appearance-none rounded-xl border border-indigo-400/35 bg-[#0B1026] pl-3 pr-10 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] disabled:opacity-60"
             >
-              <option value="en">English (EN)</option>
-              <option value="id">Bahasa Indonesia (ID)</option>
+              <option value="en">{t("common:language.en")}</option>
+              <option value="id">{t("common:language.id")}</option>
             </select>
             <ChevronDown
               className="pointer-events-none absolute right-3 h-4 w-4 text-slate-400"
@@ -371,14 +403,17 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
           {t("help.feedback.messageLabel")}
         </label>
         <textarea
+          ref={messageInputRef}
           id="help-feedback-message"
           rows={4}
           maxLength={MAX_FEEDBACK_LENGTH}
+          autoComplete="off"
           value={message}
           disabled={isSubmitting}
           onChange={(e) => {
             setMessage(e.target.value);
             if (validationError) setValidationError(null);
+            if (submitErrorKey) setSubmitErrorKey(null);
           }}
           placeholder={t("help.feedback.messagePlaceholder")}
           aria-invalid={validationError ? true : undefined}
@@ -421,11 +456,13 @@ export interface HelpPageProps {
 }
 
 export function HelpPage({ locale }: HelpPageProps = {}) {
-  const { t, i18n } = useTranslation("portals");
+  const { t, i18n } = useTranslation(["portals", "common"]);
   const activeLocale = locale ?? normalizeLocale(i18n.language);
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
   const hydrationError = useAuthStore((s) => s.hydrationError);
+  const hydrate = useAuthStore((s) => s.hydrate);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<FaqCategoryTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -551,7 +588,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
           </div>
           <a
             href="#feedback"
-            className={galaxyButtonClass("secondary", "md", "shrink-0 whitespace-nowrap")}
+            className={galaxyButtonClass("secondary", "md", "shrink-0 sm:whitespace-nowrap text-center")}
           >
             <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t("help.jumpToFeedback")}</span>
@@ -569,6 +606,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
               aria-hidden="true"
             />
             <input
+              ref={searchInputRef}
               id="help-search"
               type="search"
               value={searchQuery}
@@ -585,7 +623,10 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
               <button
                 type="button"
                 aria-label={t("help.clearSearch")}
-                onClick={() => updateSearch("")}
+                onClick={() => {
+                  updateSearch("");
+                  searchInputRef.current?.focus();
+                }}
                 className="absolute right-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -656,6 +697,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
                 onClick={() => {
                   updateSearch("");
                   setActiveTab("all");
+                  searchInputRef.current?.focus();
                 }}
               >
                 {t("help.clearFilters")}
@@ -697,7 +739,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
                           id={buttonId}
                           type="button"
                           aria-expanded={isOpen}
-                          aria-controls={panelId}
+                          aria-controls={isOpen ? panelId : undefined}
                           onClick={() => toggleFaq(item.id)}
                           className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-left text-sm font-bold text-white transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] sm:text-base cursor-pointer"
                         >
@@ -761,7 +803,19 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
             <p className="min-w-0 break-words">{t("help.feedback.privacyNotice")}</p>
           </div>
 
-          {!hydrated && !hydrationError ? (
+          {!hydrated && hydrationError ? (
+            <div
+              data-testid="help-feedback-session-error"
+              className="space-y-3 rounded-xl border border-rose-400/40 bg-rose-500/10 p-4"
+            >
+              <p role="alert" className="text-sm font-semibold text-rose-200">
+                {t("common:sessionError")}
+              </p>
+              <GalaxyButton variant="secondary" onClick={() => void hydrate()}>
+                {t("common:sessionRetry")}
+              </GalaxyButton>
+            </div>
+          ) : !hydrated ? (
             <p className="text-sm text-slate-300">{t("help.feedback.loadingSession")}</p>
           ) : !user ? (
             <div

@@ -134,7 +134,7 @@
       },
       "brainGalaxyCap": {
         "q": "How do Brain Galaxy daily limits and operating hours work?",
-        "a": "Brain Galaxy has a healthy default cap of 25 minutes per day and each mini-game entry costs 1 AC per game per day. Default hours are 08:00 – 20:00 local time for individual accounts (08:00 – 18:00 for school accounts). Parents can lower the daily cap (0–25 min) or narrow the window in Family Settings.",
+        "a": "Brain Galaxy has a healthy default cap of 25 minutes per day and each mini-game entry costs 1 AC per game per day. Default hours are 08:00 – 20:00 local time for individual accounts (08:00 – 18:00 for school accounts). Parents can lower the daily cap (0–25 min) in Profile & Family Settings.",
         "keywords": "brain galaxy mini games cap 25 minutes limit screen time 08:00 18:00 20:00 ac parent"
       },
       "languageSwitch": {
@@ -149,7 +149,7 @@
       },
       "parentPrintQuizzes": {
         "q": "How do we print AstroQuiz worksheets?",
-        "a": "Open any paper in AstroQuiz and choose Print Worksheet for an ink-friendly A4 layout with working space. Answer keys stay locked for students before they submit, while linked parents can toggle the answer key when marking printed sheets.",
+        "a": "Open any paper in AstroQuiz and choose Print A4 for an ink-friendly A4 layout with working space. Answer keys stay locked for students before they submit, while linked parents can toggle the answer key when marking printed sheets.",
         "keywords": "print quiz astroquiz worksheet a4 answer key pdf paper parent"
       },
       "parentPrivacy": {
@@ -159,7 +159,7 @@
       },
       "teacherPrintQuizzes": {
         "q": "How can teachers print AstroQuiz papers with answer keys?",
-        "a": "Open AstroQuiz and select Print Worksheet to render a clean A4 page with Student Name, Class, Date, Score Box, and working space. Teacher accounts can toggle the answer key for classroom marking.",
+        "a": "Open AstroQuiz and select Print A4 to render a clean A4 page with Student Name, Class, Date, Score box, and working space. Teacher accounts can toggle the answer key for classroom marking.",
         "keywords": "teacher print quiz astroquiz worksheet a4 answer key class marking"
       },
       "teacherCsvSlips": {
@@ -174,7 +174,7 @@
       },
       "teacherRollover": {
         "q": "Who can view classrooms and run academic year rollover?",
-        "a": "Teachers only see and manage classrooms assigned to them—colleague classrooms and other schools are blocked. Annual academic grade rollover runs per school calendar and is restricted to platform Admin permissions (teachers cannot trigger rollover manually).",
+        "a": "Teachers only see and manage classrooms assigned to them—colleague classrooms and other schools are blocked. Annual academic grade rollover runs per school calendar and is restricted to School Admin or platform Admin permissions (teachers cannot trigger rollover manually).",
         "keywords": "rollover academic year promotion classroom scope permissions admin teacher"
       }
     },

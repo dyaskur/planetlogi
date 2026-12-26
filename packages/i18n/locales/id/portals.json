@@ -134,7 +134,7 @@
       },
       "brainGalaxyCap": {
         "q": "Bagaimana batas harian dan jam buka Galaksi Otak bekerja?",
-        "a": "Galaksi Otak memiliki batas sehat bawaan 25 menit per hari dan setiap permainan berbiaya 1 AC per game per hari. Jam buka bawaan adalah 08.00 – 20.00 waktu lokal untuk akun individu (08.00 – 18.00 untuk akun sekolah). Orang tua dapat menurunkan batas harian (0–25 menit) atau mempersempit jam buka di Pengaturan Keluarga.",
+        "a": "Galaksi Otak memiliki batas sehat bawaan 25 menit per hari dan setiap permainan berbiaya 1 AC per game per hari. Jam buka bawaan adalah 08.00 – 20.00 waktu lokal untuk akun individu (08.00 – 18.00 untuk akun sekolah). Orang tua dapat menurunkan batas harian (0–25 menit) di Profil & Pengaturan Keluarga.",
         "keywords": "galaksi otak brain galaxy mini game batas 25 menit waktu layar 08:00 18:00 20:00 ac orang tua"
       },
       "languageSwitch": {
@@ -149,7 +149,7 @@
       },
       "parentPrintQuizzes": {
         "q": "Bagaimana cara mencetak lembar kerja AstroQuiz?",
-        "a": "Buka paket soal di AstroQuiz lalu pilih Cetak Lembar Kerja untuk tata letak A4 hemat tinta dengan ruang coretan. Kunci jawaban tetap terkunci bagi siswa sebelum mengirim jawaban, sedangkan orang tua yang terhubung dapat menyertakan kunci jawaban untuk koreksi.",
+        "a": "Buka paket soal di AstroQuiz lalu pilih Cetak A4 untuk tata letak A4 hemat tinta dengan ruang coretan. Kunci jawaban tetap terkunci bagi siswa sebelum mengirim jawaban, sedangkan orang tua yang terhubung dapat menyertakan kunci jawaban untuk koreksi.",
         "keywords": "cetak kuis astroquiz lembar kerja a4 kunci jawaban pdf orang tua"
       },
       "parentPrivacy": {
@@ -159,7 +159,7 @@
       },
       "teacherPrintQuizzes": {
         "q": "Bagaimana guru mencetak paket AstroQuiz beserta kunci jawaban?",
-        "a": "Buka AstroQuiz lalu pilih Cetak Lembar Kerja untuk menampilkan halaman A4 rapi berisi kolom Nama Siswa, Kelas, Tanggal, Kotak Skor, dan ruang coretan. Akun guru dapat menampilkan kunci jawaban untuk koreksi kelas.",
+        "a": "Buka AstroQuiz lalu pilih Cetak A4 untuk menampilkan halaman A4 rapi berisi kolom Nama Siswa, Kelas, Tanggal, kotak Nilai, dan ruang coretan. Akun guru dapat menampilkan kunci jawaban untuk koreksi kelas.",
         "keywords": "guru cetak kuis astroquiz lembar kerja a4 kunci jawaban koreksi kelas"
       },
       "teacherCsvSlips": {
@@ -174,7 +174,7 @@
       },
       "teacherRollover": {
         "q": "Siapa yang dapat melihat kelas dan menjalankan kenaikan tahun ajaran?",
-        "a": "Guru hanya dapat melihat dan mengelola kelas yang ditugaskan kepada mereka—kelas rekan maupun sekolah lain diblokir. Kenaikan kelas tahunan mengikuti kalender sekolah dan dibatasi hanya untuk izin Admin platform (guru tidak dapat menjalankannya secara manual).",
+        "a": "Guru hanya dapat melihat dan mengelola kelas yang ditugaskan kepada mereka—kelas rekan maupun sekolah lain diblokir. Kenaikan kelas tahunan mengikuti kalender sekolah dan dibatasi hanya untuk izin Admin Sekolah atau Admin platform (guru tidak dapat menjalankannya secara manual).",
         "keywords": "kenaikan kelas tahun ajaran rollover cakupan kelas izin admin guru"
       }
     },

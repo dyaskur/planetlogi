@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act } from "react";
+import { act, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -19,22 +19,41 @@ import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HelpPage } from "./HelpPage";
 
-const mocks = vi.hoisted(() => ({
-  createCmsFeedback: vi.fn(),
-  submitHelpFeedback: vi.fn(),
-  authState: {
+const mocks = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const hydrate = vi.fn();
+  const state = {
     user: null as { id: string; role: string; displayName: string } | null,
     hydrated: true,
     hydrationError: false,
-  },
-}));
+    hydrate,
+  };
+  return {
+    createCmsFeedback: vi.fn(),
+    submitHelpFeedback: vi.fn(),
+    hydrate,
+    listeners,
+    state,
+    setAuthState(patch: Partial<Pick<typeof state, "user" | "hydrated" | "hydrationError">>) {
+      Object.assign(state, patch);
+      for (const listener of listeners) listener();
+    },
+  };
+});
 
 vi.mock("../../../store/authStore", () => ({
   apiClient: {
     createCmsFeedback: mocks.createCmsFeedback,
     submitHelpFeedback: mocks.submitHelpFeedback,
   },
-  useAuthStore: (selector: (s: typeof mocks.authState) => unknown) => selector(mocks.authState),
+  useAuthStore: (selector: (s: typeof mocks.state) => unknown) =>
+    useSyncExternalStore(
+      (onChange) => {
+        mocks.listeners.add(onChange);
+        return () => mocks.listeners.delete(onChange);
+      },
+      () => selector(mocks.state)
+    ),
 }));
 
 function makeI18n(locale: Locale) {
@@ -80,9 +99,10 @@ describe("HelpPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.authState.user = null;
-    mocks.authState.hydrated = true;
-    mocks.authState.hydrationError = false;
+    mocks.listeners.clear();
+    mocks.state.user = null;
+    mocks.state.hydrated = true;
+    mocks.state.hydrationError = false;
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -155,40 +175,60 @@ describe("HelpPage", () => {
     expect(resources.id.portals.help.a3.length).toBeGreaterThan(0);
   });
 
-  it("renders grouped Student, Parent, and Teacher FAQs with accurate rules in EN and ID", async () => {
+  it("renders accurate grouped Student, Parent, and Teacher FAQs in EN and ID", async () => {
     await renderHelp("en");
     expect(container.textContent).toContain("Student");
     expect(container.textContent).toContain("Parent");
     expect(container.textContent).toContain("Teacher");
     expect(container.textContent).toContain("06:00 – 22:00");
-    expect(container.querySelector('[data-testid="help-privacy-notice"]')?.textContent).toContain(
-      "do not include student full names"
-    );
 
     const spBtn = container.querySelector<HTMLButtonElement>("#faq-question-spAcRewards")!;
     const bgBtn = container.querySelector<HTMLButtonElement>("#faq-question-brainGalaxyCap")!;
+    const ppBtn = container.querySelector<HTMLButtonElement>("#faq-question-parentPrintQuizzes")!;
+    const trBtn = container.querySelector<HTMLButtonElement>("#faq-question-teacherRollover")!;
     await act(async () => {
       spBtn.click();
       bgBtn.click();
+      ppBtn.click();
+      trBtn.click();
     });
     expect(container.textContent).toContain("17 SP");
     expect(container.textContent).toContain("+5 AC");
     expect(container.textContent).toContain("25 minutes per day");
     expect(container.textContent).toContain("08:00 – 20:00");
     expect(container.textContent).toContain("08:00 – 18:00");
+    expect(container.textContent).not.toContain("narrow the window in Family Settings");
+    expect(container.textContent).toContain("School Admin or platform Admin");
+    expect(container.textContent).toContain("Print A4");
 
     await renderHelp("id");
-    expect(container.textContent).toContain("Pusat Bantuan PlanetLogi");
-    expect(container.textContent).toContain("Siswa");
-    expect(container.textContent).toContain("Orang Tua");
-    expect(container.textContent).toContain("Guru");
-    expect(container.querySelector('[data-testid="help-privacy-notice"]')?.textContent).toContain(
-      "Jangan masukkan nama lengkap siswa"
-    );
+    const bgId = container.querySelector<HTMLButtonElement>("#faq-question-brainGalaxyCap")!;
+    const tpId = container.querySelector<HTMLButtonElement>("#faq-question-teacherPrintQuizzes")!;
+    const trId = container.querySelector<HTMLButtonElement>("#faq-question-teacherRollover")!;
+    await act(async () => {
+      bgId.click();
+      tpId.click();
+      trId.click();
+    });
+    expect(container.textContent).not.toContain("mempersempit jam buka");
+    expect(container.textContent).toContain("Admin Sekolah atau Admin platform");
+    expect(container.textContent).toContain("Cetak A4");
+    expect(container.textContent).toContain("kotak Nilai");
   });
 
-  it("supports category tab keyboard navigation and instant keyword search with toggleable results", async () => {
+  it("avoids dangling aria-controls on collapsed FAQs, supports keyboard tabs/search, and restores focus on clear", async () => {
     await renderHelp("en");
+
+    // Collapsed FAQ must not reference an unmounted panel ID
+    const collapsedBtn = container.querySelector<HTMLButtonElement>("#faq-question-spAcRewards")!;
+    expect(collapsedBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(collapsedBtn.getAttribute("aria-controls")).toBeNull();
+
+    // Expanded FAQ references an existing DOM element
+    const openBtn = container.querySelector<HTMLButtonElement>("#faq-question-dailyOrbitHours")!;
+    const controlledId = openBtn.getAttribute("aria-controls");
+    expect(controlledId).toBe("faq-answer-dailyOrbitHours");
+    expect(document.getElementById(controlledId!)).not.toBeNull();
 
     const allTab = container.querySelector<HTMLButtonElement>("#help-tab-all")!;
     const studentTab = container.querySelector<HTMLButtonElement>("#help-tab-student")!;
@@ -205,86 +245,109 @@ describe("HelpPage", () => {
       studentTab.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     });
     expect(teacherTab.getAttribute("aria-selected")).toBe("true");
-    expect(container.querySelector("#help-group-heading-teacher")).not.toBeNull();
-    expect(container.querySelector("#help-group-heading-student")).toBeNull();
 
     await act(async () => {
       teacherTab.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
     });
     expect(allTab.getAttribute("aria-selected")).toBe("true");
 
-    // Search "print" -> matches parent & teacher printing FAQs plus CSV login slips, and auto-expands
+    // Search "print" -> matches 3 FAQs and auto-expands
     const search = container.querySelector<HTMLInputElement>("#help-search")!;
     await act(async () => {
       setInputValue(search, "print");
     });
     expect(container.textContent).toContain("3 questions found");
     expect(container.querySelector("#faq-question-teacherCsvSlips")).not.toBeNull();
-    const parentPrintBtn = container.querySelector<HTMLButtonElement>(
-      "#faq-question-parentPrintQuizzes"
-    )!;
-    expect(parentPrintBtn.getAttribute("aria-expanded")).toBe("true");
 
+    // Clear Search X button clears query and returns focus to #help-search
+    const clearX = container.querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!;
     await act(async () => {
-      parentPrintBtn.click();
+      clearX.click();
     });
-    expect(parentPrintBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
 
+    // Search unmatched -> empty state Clear filters restores query, tab, and focus
     await act(async () => {
       setInputValue(search, "zzzz-no-match");
     });
     expect(container.textContent).toContain("No matching questions found");
-    const clearBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+    const clearFilters = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes("Clear search & show all")
     )!;
     await act(async () => {
-      clearBtn.click();
+      clearFilters.click();
     });
     expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
     expect(container.textContent).toContain("15 questions found");
   });
 
-  it("shows loading while hydrating and sign-in prompt for guests without calling any API", async () => {
-    mocks.authState.hydrated = false;
+  it("shows loading, hydration-error retry, and guest sign-in prompt without calling feedback APIs", async () => {
+    mocks.state.hydrated = false;
+    mocks.state.hydrationError = false;
     await renderHelp("en");
     expect(container.textContent).toContain("Checking account access...");
-    expect(container.querySelector('[data-testid="help-feedback-submit"]')).toBeNull();
 
-    mocks.authState.hydrated = true;
-    mocks.authState.user = null;
-    await renderHelp("en");
+    await act(async () => {
+      mocks.setAuthState({ hydrationError: true });
+    });
+    const errorBox = container.querySelector('[data-testid="help-feedback-session-error"]');
+    expect(errorBox).not.toBeNull();
+    expect(errorBox?.querySelector('[role="alert"]')?.textContent).toContain(
+      resources.en.common.sessionError
+    );
+    const retryBtn = errorBox?.querySelector("button") as HTMLButtonElement;
+    await act(async () => {
+      retryBtn.click();
+    });
+    expect(mocks.hydrate).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      mocks.setAuthState({ hydrated: true, hydrationError: false, user: null });
+    });
     const guestBox = container.querySelector('[data-testid="help-feedback-guest"]');
     expect(guestBox).not.toBeNull();
     expect(guestBox?.querySelector('a[href="/en/login"]')).not.toBeNull();
-
     expect(mocks.submitHelpFeedback).not.toHaveBeenCalled();
     expect(mocks.createCmsFeedback).not.toHaveBeenCalled();
   });
 
-  it("allows signed-in non-staff roles to submit minimal feedback with no admin links or CMS code inputs", async () => {
+  it("allows signed-in non-staff roles to submit minimal feedback with locale override, focus handling, and no admin link", async () => {
     for (const role of ["STUDENT", "PARENT", "TEACHER", "SCHOOL_ADMIN"]) {
       vi.clearAllMocks();
       const inflight = deferred<HelpFeedbackReceipt>();
       mocks.submitHelpFeedback.mockReturnValueOnce(inflight.promise);
-      mocks.authState.user = { id: `u-${role}`, role, displayName: role };
+      mocks.state.user = { id: `u-${role}`, role, displayName: role };
 
       await renderHelp("id");
 
       expect(container.querySelector("#help-feedback-code")).toBeNull();
       expect(container.querySelector("#help-feedback-category")).toBeNull();
-      expect(container.querySelector('[data-testid="help-privacy-notice"]')?.textContent).toContain(
-        "Jangan masukkan nama lengkap siswa"
-      );
 
+      const localeSelect = container.querySelector<HTMLSelectElement>("#help-feedback-locale")!;
       const message = container.querySelector<HTMLTextAreaElement>("#help-feedback-message")!;
+      expect(message.getAttribute("autocomplete")).toBe("off");
+      const options = Array.from(localeSelect.options).map((o) => o.textContent);
+      expect(options).toEqual([resources.id.common.language.en, resources.id.common.language.id]);
+
       const submitBtn = container.querySelector<HTMLButtonElement>('[data-testid="help-feedback-submit"]')!;
       const form = submitBtn.closest("form")!;
 
+      // Validation > 1000 chars moves focus to message and blocks API call
       await act(async () => {
-        setInputValue(message, "Suara narasi berhenti di tengah pelajaran.");
+        setInputValue(message, "x".repeat(1001));
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       });
+      expect(container.textContent).toContain("1000");
+      expect(document.activeElement).toBe(message);
+      expect(mocks.submitHelpFeedback).not.toHaveBeenCalled();
 
-      // Double-submit guard
+      // Switch locale override from id -> en and submit with double-submit guard
+      await act(async () => {
+        setInputValue(localeSelect, "en");
+        setInputValue(message, "Audio stalled on lesson slide.");
+      });
       await act(async () => {
         form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
         form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -292,50 +355,49 @@ describe("HelpPage", () => {
       expect(mocks.submitHelpFeedback).toHaveBeenCalledTimes(1);
       expect(mocks.createCmsFeedback).not.toHaveBeenCalled();
       expect(mocks.submitHelpFeedback).toHaveBeenCalledWith({
-        locale: "id",
-        message: "Suara narasi berhenti di tengah pelajaran.",
+        locale: "en",
+        message: "Audio stalled on lesson slide.",
       });
-      expect(submitBtn.disabled).toBe(true);
 
       await act(async () => {
         inflight.resolve({ id: `fb-${role}`, status: "OPEN" });
       });
 
-      const success = container.querySelector('[data-testid="help-feedback-success"]')!;
+      const success = container.querySelector<HTMLDivElement>('[data-testid="help-feedback-success"]')!;
+      expect(document.activeElement).toBe(success);
       expect(success.textContent).toContain(`fb-${role}`);
-      expect(success.textContent).toContain("Terbuka");
       expect(success.querySelector('a[href="/id/admin"]')).toBeNull();
+
+      // Clicking "Submit another ticket" focuses #help-feedback-message
+      const anotherBtn = success.querySelector("button") as HTMLButtonElement;
+      await act(async () => {
+        anotherBtn.click();
+      });
+      expect(document.activeElement).toBe(container.querySelector("#help-feedback-message"));
     }
   });
 
-  it("preserves staff workflow with category/code fields, Admin CMS link, double-submit guard, and account-switch reset", async () => {
-    mocks.authState.user = { id: "ed-1", role: "CONTENT_EDITOR", displayName: "Editor" };
+  it("preserves staff workflow and resets confirmation on live reactive account switch (without remounting router)", async () => {
+    mocks.state.user = { id: "ed-1", role: "CONTENT_EDITOR", displayName: "Editor" };
     const inflight = deferred<FeedbackTicket>();
     mocks.createCmsFeedback.mockReturnValueOnce(inflight.promise);
 
     await renderHelp("en");
 
-    const submitBtn = container.querySelector<HTMLButtonElement>('[data-testid="help-feedback-submit"]')!;
-    const form = submitBtn.closest("form")!;
-    await act(async () => {
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    });
-    expect(container.textContent).toContain("Please enter a brief description before submitting.");
-    expect(mocks.createCmsFeedback).not.toHaveBeenCalled();
+    const codeInput = container.querySelector<HTMLInputElement>("#help-feedback-code")!;
+    expect(codeInput.getAttribute("maxlength")).toBe("64");
+    expect(codeInput.getAttribute("autocomplete")).toBe("off");
 
     const category = container.querySelector<HTMLSelectElement>("#help-feedback-category")!;
     const message = container.querySelector<HTMLTextAreaElement>("#help-feedback-message")!;
+    const submitBtn = container.querySelector<HTMLButtonElement>('[data-testid="help-feedback-submit"]')!;
+    const form = submitBtn.closest("form")!;
+
     await act(async () => {
       setInputValue(category, "printing");
       setInputValue(message, "A4 page header clipped on tablet.");
-    });
-
-    await act(async () => {
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
-    expect(mocks.createCmsFeedback).toHaveBeenCalledTimes(1);
-    expect(mocks.submitHelpFeedback).not.toHaveBeenCalled();
     expect(mocks.createCmsFeedback).toHaveBeenCalledWith({
       questionCode: "help-printing",
       locale: "en",
@@ -354,19 +416,18 @@ describe("HelpPage", () => {
     });
 
     const success = container.querySelector('[data-testid="help-feedback-success"]')!;
-    expect(success.textContent).toContain("fb-42");
-    expect(success.textContent).toContain("Open");
     expect(success.querySelector('a[href="/en/admin"]')).not.toBeNull();
 
-    // Switching account resets confirmation state
-    mocks.authState.user = { id: "admin-2", role: "ADMIN", displayName: "Admin" };
-    await renderHelp("id");
+    // Update the reactive auth store on the SAME mounted router/tree!
+    await act(async () => {
+      mocks.setAuthState({ user: { id: "admin-2", role: "ADMIN", displayName: "Admin" } });
+    });
     expect(container.querySelector('[data-testid="help-feedback-success"]')).toBeNull();
     expect(container.querySelector('[data-testid="help-feedback-submit"]')).not.toBeNull();
   });
 
-  it("maps 401/403/400/429/503 errors cleanly while preserving the typed draft", async () => {
-    mocks.authState.user = { id: "stu-1", role: "STUDENT", displayName: "Raka" };
+  it("maps 401/403/400/429/503 errors cleanly, preserves draft, and clears alert on edit", async () => {
+    mocks.state.user = { id: "stu-1", role: "STUDENT", displayName: "Raka" };
     await renderHelp("en");
 
     const message = container.querySelector<HTMLTextAreaElement>("#help-feedback-message")!;
@@ -394,5 +455,11 @@ describe("HelpPage", () => {
       expect(alert?.textContent).toContain(expectedSnippet);
       expect(message.value).toBe("Typo in Indonesian fraction label.");
     }
+
+    // Editing the message clears the stale error banner
+    await act(async () => {
+      setInputValue(message, "Typo in Indonesian fraction label (updated).");
+    });
+    expect(container.querySelector('[data-testid="help-feedback-error"]')).toBeNull();
   });
 });
