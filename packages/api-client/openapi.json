@@ -3777,6 +3777,9 @@
           "storyYoutubeId": {
             "type": "string"
           },
+          "teachingBody": {
+            "$ref": "#/components/schemas/TeachingBodyDTO"
+          },
           "title": {
             "type": "string"
           },
@@ -4011,6 +4014,22 @@
           "entryCostAc",
           "unlockedToday",
           "bestScore"
+        ],
+        "type": "object"
+      },
+      "MisconceptionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "correction": {
+            "type": "string"
+          },
+          "mistake": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mistake",
+          "correction"
         ],
         "type": "object"
       },
@@ -4906,6 +4925,29 @@
           "stem",
           "ttsText",
           "hints"
+        ],
+        "type": "object"
+      },
+      "RepresentationDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "diagram": {
+            "$ref": "#/components/schemas/DiagramSpec"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "text"
         ],
         "type": "object"
       },
@@ -6414,6 +6456,71 @@
         ],
         "type": "object"
       },
+      "TeachingBodyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "concept": {
+            "type": "string"
+          },
+          "handsOn": {
+            "type": "string"
+          },
+          "misconception": {
+            "$ref": "#/components/schemas/MisconceptionDTO"
+          },
+          "objective": {
+            "type": "string"
+          },
+          "prerequisite": {
+            "type": "string"
+          },
+          "prerequisiteSkillCode": {
+            "type": "string"
+          },
+          "representations": {
+            "items": {
+              "$ref": "#/components/schemas/RepresentationDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "talkPrompt": {
+            "type": "string"
+          },
+          "tryIt": {
+            "items": {
+              "$ref": "#/components/schemas/TryItDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "workedExamples": {
+            "items": {
+              "$ref": "#/components/schemas/WorkedExampleDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "objective",
+          "prerequisite",
+          "concept",
+          "representations",
+          "workedExamples",
+          "misconception",
+          "tryIt",
+          "talkPrompt",
+          "handsOn"
+        ],
+        "type": "object"
+      },
       "TopicHeatmapCell": {
         "additionalProperties": false,
         "properties": {
@@ -6664,6 +6771,39 @@
         ],
         "type": "object"
       },
+      "TryItDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "answer": {
+            "type": "string"
+          },
+          "feedbackWrong": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "hint",
+          "feedbackWrong"
+        ],
+        "type": "object"
+      },
       "Tts-synthesizeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6830,6 +6970,32 @@
         "required": [
           "index",
           "question"
+        ],
+        "type": "object"
+      },
+      "WorkedExampleDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "prompt",
+          "steps",
+          "answer"
         ],
         "type": "object"
       },

@@ -10,6 +10,7 @@ import { apiClient, currentSessionGeneration, useAuthStore } from "../../../stor
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
+import { TeachingBodySection } from "./TeachingBodySection";
 import { isMovieLesson } from "./movie/lessonMovies";
 
 type LessonMutationVars = {
@@ -277,6 +278,9 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             />
           </div>
         ) : null}
+
+        {/* Teaching body: authored concept teaching before practice, when present. */}
+        {lesson.teachingBody ? <TeachingBodySection body={lesson.teachingBody} /> : null}
 
         {/* Stage 3: Do & Learn Guided Drills (with Save & Try Again!) */}
         <div ref={practiceRef} className="scroll-mt-24" />

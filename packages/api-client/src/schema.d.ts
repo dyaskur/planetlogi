@@ -3036,6 +3036,7 @@ export interface components {
             storyVideoTitle: string;
             storyVideoUrl?: string;
             storyYoutubeId?: string;
+            teachingBody?: components["schemas"]["TeachingBodyDTO"];
             title: string;
             topicCode: string;
         };
@@ -3108,6 +3109,10 @@ export interface components {
             title: string;
             unlockedToday: boolean;
             zone: string;
+        };
+        MisconceptionDTO: {
+            correction: string;
+            mistake: string;
         };
         NotificationItem: {
             body: string;
@@ -3388,6 +3393,12 @@ export interface components {
             templateCode: string;
             ttsText: string;
             videoTutorialId?: string;
+        };
+        RepresentationDTO: {
+            diagram?: components["schemas"]["DiagramSpec"];
+            kind: string;
+            text: string;
+            title: string;
         };
         RolloverResult: {
             /**
@@ -3911,6 +3922,18 @@ export interface components {
             readonly $schema?: string;
             classes: components["schemas"]["Classroom"][] | null;
         };
+        TeachingBodyDTO: {
+            concept: string;
+            handsOn: string;
+            misconception: components["schemas"]["MisconceptionDTO"];
+            objective: string;
+            prerequisite: string;
+            prerequisiteSkillCode?: string;
+            representations: components["schemas"]["RepresentationDTO"][] | null;
+            talkPrompt: string;
+            tryIt: components["schemas"]["TryItDTO"][] | null;
+            workedExamples: components["schemas"]["WorkedExampleDTO"][] | null;
+        };
         TopicHeatmapCell: {
             /** Format: int64 */
             attemptedCount: number;
@@ -3997,6 +4020,13 @@ export interface components {
             result: components["schemas"]["GradeResult"];
             session: components["schemas"]["PracticeSession"];
         };
+        TryItDTO: {
+            accepted?: string[] | null;
+            answer: string;
+            feedbackWrong: string;
+            hint: string;
+            question: string;
+        };
         "Tts-synthesizeRequest": {
             /**
              * Format: uri
@@ -4048,6 +4078,11 @@ export interface components {
             /** Format: int64 */
             index: number;
             question: components["schemas"]["RenderedQuestion"];
+        };
+        WorkedExampleDTO: {
+            answer: string;
+            prompt: string;
+            steps: string[] | null;
         };
         WorkedSolution: {
             correctAnswers: {
