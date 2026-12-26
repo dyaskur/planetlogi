@@ -23831,8 +23831,8 @@
         "id": "Pasangkan yang terkecil dengan yang terbesar. Bandingkan jumlahnya dengan pasangan berikutnya."
       },
       "solutionText": {
-        "en": "Pair numbers with the same sum, then account for anything left or changed. 3 + 10 = 13. 8/2 = 4. 4 × 13 = 52.",
-        "id": "Kelompokkan pasangan yang jumlahnya sama, lalu perhitungkan bilangan yang tersisa atau berubah. 3 + 10 = 13. 8/2 = 4. 4 × 13 = 52."
+        "en": "Pair numbers with the same sum, then account for anything left or changed. 3 + 10 = 13. 8 ÷ 2 = 4. 4 × 13 = 52.",
+        "id": "Kelompokkan pasangan yang jumlahnya sama, lalu perhitungkan bilangan yang tersisa atau berubah. 3 + 10 = 13. 8 ÷ 2 = 4. 4 × 13 = 52."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -23911,8 +23911,8 @@
         "id": "Pasangkan yang terkecil dengan yang terbesar. Bandingkan jumlahnya dengan pasangan berikutnya."
       },
       "solutionText": {
-        "en": "Pair numbers with the same sum, then account for anything left or changed. 5 + 16 = 21. 12/2 = 6. 6 × 21 − 11 = 115.",
-        "id": "Kelompokkan pasangan yang jumlahnya sama, lalu perhitungkan bilangan yang tersisa atau berubah. 5 + 16 = 21. 12/2 = 6. 6 × 21 − 11 = 115."
+        "en": "Pair numbers with the same sum, then account for anything left or changed. 5 + 16 = 21. 12 ÷ 2 = 6. 6 × 21 − 11 = 115.",
+        "id": "Kelompokkan pasangan yang jumlahnya sama, lalu perhitungkan bilangan yang tersisa atau berubah. 5 + 16 = 21. 12 ÷ 2 = 6. 6 × 21 − 11 = 115."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_hots_simplify",
@@ -25718,8 +25718,8 @@
         "id": "Gambar dua batang dari titik awal yang sama. Mana yang punya bagian tambahan?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 10 − 2 = 8. 8/2 = 4.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 10 − 2 = 8. 8/2 = 4."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 10 − 2 = 8. 8 ÷ 2 = 4.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 10 − 2 = 8. 8 ÷ 2 = 4."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -25758,8 +25758,8 @@
         "id": "Gambar dua batang dari titik awal yang sama. Mana yang punya bagian tambahan?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 16 − 4 = 12. 12/2 = 6. 6 + 4 = 10.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 16 − 4 = 12. 12/2 = 6. 6 + 4 = 10."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 16 − 4 = 12. 12 ÷ 2 = 6. 6 + 4 = 10.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 16 − 4 = 12. 12 ÷ 2 = 6. 6 + 4 = 10."
       },
       "diagram": {
         "type": "bar_model",
@@ -25816,8 +25816,8 @@
         "id": "Gambar dua batang dari titik awal yang sama. Mana yang punya bagian tambahan?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 27 − 5 = 22. 22/2 = 11.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 27 − 5 = 22. 22/2 = 11."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 27 − 5 = 22. 22 ÷ 2 = 11.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 27 − 5 = 22. 22 ÷ 2 = 11."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -25856,8 +25856,8 @@
         "id": "Gambar dua batang dari titik awal yang sama. Mana yang punya bagian tambahan?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 38 − 6 = 32. 32/2 = 16. 16 + 6 = 22.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 38 − 6 = 32. 32/2 = 16. 16 + 6 = 22."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 38 − 6 = 32. 32 ÷ 2 = 16. 16 + 6 = 22.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 38 − 6 = 32. 32 ÷ 2 = 16. 16 + 6 = 22."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -25896,8 +25896,8 @@
         "id": "Tutup bagian tambahan dengan jari. Berapa bagian sama besar yang tersisa?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 55 − 9 = 46. 46/2 = 23. 23 + 9 = 32.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 55 − 9 = 46. 46/2 = 23. 23 + 9 = 32."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 55 − 9 = 46. 46 ÷ 2 = 23. 23 + 9 = 32.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 55 − 9 = 46. 46 ÷ 2 = 23. 23 + 9 = 32."
       },
       "diagram": {
         "type": "bar_model",
@@ -25954,8 +25954,8 @@
         "id": "Tutup bagian tambahan dengan jari. Berapa bagian sama besar yang tersisa?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 64 − 12 = 52. 52/2 = 26. 26 + 4 = 30.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 64 − 12 = 52. 52/2 = 26. 26 + 4 = 30."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 64 − 12 = 52. 52 ÷ 2 = 26. 26 + 4 = 30.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 64 − 12 = 52. 52 ÷ 2 = 26. 26 + 4 = 30."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -25994,8 +25994,8 @@
         "id": "Tutup bagian tambahan dengan jari. Berapa bagian sama besar yang tersisa?"
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 83 − 15 = 68. 68/2 = 34. 34 + 15 − 6 = 43.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 83 − 15 = 68. 68/2 = 34. 34 + 15 − 6 = 43."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 83 − 15 = 68. 68 ÷ 2 = 34. 34 + 15 − 6 = 43.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 83 − 15 = 68. 68 ÷ 2 = 34. 34 + 15 − 6 = 43."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_hots_sum_diff",
@@ -26035,8 +26035,8 @@
         "id": "Gambar kedua batang untuk waktu yang sama. Balik atau lakukan perpindahan pada langkah yang tepat."
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 94 − 18 = 76. 76/2 = 38. 38 + 18 = 56. 56 − 5 = 51. 38 + 5 = 43. 51 − 43 = 8.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 94 − 18 = 76. 76/2 = 38. 38 + 18 = 56. 56 − 5 = 51. 38 + 5 = 43. 51 − 43 = 8."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 94 − 18 = 76. 76 ÷ 2 = 38. 38 + 18 = 56. 56 − 5 = 51. 38 + 5 = 43. 51 − 43 = 8.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 94 − 18 = 76. 76 ÷ 2 = 38. 38 + 18 = 56. 56 − 5 = 51. 38 + 5 = 43. 51 − 43 = 8."
       },
       "diagram": {
         "type": "bar_model",
@@ -26094,8 +26094,8 @@
         "id": "Gambar kedua batang untuk waktu yang sama. Balik atau lakukan perpindahan pada langkah yang tepat."
       },
       "solutionText": {
-        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 96 − 24 = 72. 72/2 = 36. 36 − 8 = 28.",
-        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 96 − 24 = 72. 72/2 = 36. 36 − 8 = 28."
+        "en": "Set aside the extra part so the two bars are equal. Then use what the question tells you about each bar. 96 − 24 = 72. 72 ÷ 2 = 36. 36 − 8 = 28.",
+        "id": "Sisihkan bagian tambahan agar kedua batang sama besar. Lalu ikuti keterangan soal untuk tiap batang. 96 − 24 = 72. 72 ÷ 2 = 36. 36 − 8 = 28."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_hots_sum_diff",
@@ -26135,8 +26135,8 @@
         "id": "Gambar kedua batang untuk waktu yang sama. Balik atau lakukan perpindahan pada langkah yang tepat."
       },
       "solutionText": {
-        "en": "Remove the extra seedlings first. Then remove the difference to get twice the original count for A. 48 − 12 = 36. 36 − 6 = 30. 30/2 = 15.",
-        "id": "Kurangi tambahan bibit dahulu. Lalu kurangi selisih dan hasilnya adalah dua kali jumlah awal kelas A. 48 − 12 = 36. 36 − 6 = 30. 30/2 = 15."
+        "en": "Remove the extra seedlings first. Then remove the difference to get twice the original count for A. 48 − 12 = 36. 36 − 6 = 30. 30 ÷ 2 = 15.",
+        "id": "Kurangi tambahan bibit dahulu. Lalu kurangi selisih dan hasilnya adalah dua kali jumlah awal kelas A. 48 − 12 = 36. 36 − 6 = 30. 30 ÷ 2 = 15."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_hots_sum_diff",
@@ -26175,8 +26175,8 @@
         "id": "Bagikan ratusan dulu, lalu lanjutkan ke puluhan dan satuan."
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 246/2 = 123.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 246/2 = 123."
+        "en": "Use equal shares and keep track of each change. 246 ÷ 2 = 123.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 246 ÷ 2 = 123."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -26214,8 +26214,8 @@
         "id": "Bagikan ratusan dulu, lalu lanjutkan ke puluhan dan satuan."
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 369/3 = 123.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 369/3 = 123."
+        "en": "Use equal shares and keep track of each change. 369 ÷ 3 = 123.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 369 ÷ 3 = 123."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -26253,8 +26253,8 @@
         "id": "Bagikan ratusan dulu, lalu lanjutkan ke puluhan dan satuan."
       },
       "solutionText": {
-        "en": "Share the eight hundreds, then share the forty liters. 800/4 = 200. 40/4 = 10. 200 + 10 = 210.",
-        "id": "Bagikan delapan ratusan, lalu bagikan empat puluh liter. 800/4 = 200. 40/4 = 10. 200 + 10 = 210."
+        "en": "Share the eight hundreds, then share the forty liters. 800 ÷ 4 = 200. 40 ÷ 4 = 10. 200 + 10 = 210.",
+        "id": "Bagikan delapan ratusan, lalu bagikan empat puluh liter. 800 ÷ 4 = 200. 40 ÷ 4 = 10. 200 + 10 = 210."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -26292,8 +26292,8 @@
         "id": "Bagikan ratusan dulu, lalu lanjutkan ke puluhan dan satuan."
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 612/6 = 102.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 612/6 = 102."
+        "en": "Use equal shares and keep track of each change. 612 ÷ 6 = 102.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 612 ÷ 6 = 102."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -26331,8 +26331,8 @@
         "id": "Coba uraikan jumlahnya menjadi bagian yang bisa dibagi habis."
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 700/7 = 100. 63/7 = 9. 100 + 9 = 109.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 700/7 = 100. 63/7 = 9. 100 + 9 = 109."
+        "en": "Use equal shares and keep track of each change. 700 ÷ 7 = 100. 63 ÷ 7 = 9. 100 + 9 = 109.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 700 ÷ 7 = 100. 63 ÷ 7 = 9. 100 + 9 = 109."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -26370,8 +26370,8 @@
         "id": "Coba uraikan jumlahnya menjadi bagian yang bisa dibagi habis."
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 952/7 = 136.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 952/7 = 136."
+        "en": "Use equal shares and keep track of each change. 952 ÷ 7 = 136.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 952 ÷ 7 = 136."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -26409,8 +26409,8 @@
         "id": "Coba uraikan jumlahnya menjadi bagian yang bisa dibagi habis."
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 936/8 = 117. 117 − 19 = 98.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 936/8 = 117. 117 − 19 = 98."
+        "en": "Use equal shares and keep track of each change. 936 ÷ 8 = 117. 117 − 19 = 98.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 936 ÷ 8 = 117. 117 − 19 = 98."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_div_exact_3x1",
@@ -26449,8 +26449,8 @@
         "id": "Gambar satu kotak untuk tiap kelompok. Bilangan mana yang dibagikan ke semua kotak? Perubahan mana yang hanya berlaku untuk satu kotak?"
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 825/5 = 165. 165/3 = 55.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 825/5 = 165. 165/3 = 55."
+        "en": "Use equal shares and keep track of each change. 825 ÷ 5 = 165. 165 ÷ 3 = 55.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 825 ÷ 5 = 165. 165 ÷ 3 = 55."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_div_exact_3x1",
@@ -26489,8 +26489,8 @@
         "id": "Gambar satu kotak untuk tiap kelompok. Bilangan mana yang dibagikan ke semua kotak? Perubahan mana yang hanya berlaku untuk satu kotak?"
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 964 − 112 = 852. 852/6 = 142.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 964 − 112 = 852. 852/6 = 142."
+        "en": "Use equal shares and keep track of each change. 964 − 112 = 852. 852 ÷ 6 = 142.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 964 − 112 = 852. 852 ÷ 6 = 142."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_div_exact_3x1",
@@ -26529,8 +26529,8 @@
         "id": "Gambar satu kotak untuk tiap kelompok. Bilangan mana yang dibagikan ke semua kotak? Perubahan mana yang hanya berlaku untuk satu kotak?"
       },
       "solutionText": {
-        "en": "Use equal shares and keep track of each change. 756/7 = 108. 108 − 24 = 84. 84 × 3 = 252.",
-        "id": "Bagi sama rata dan catat setiap perubahan. 756/7 = 108. 108 − 24 = 84. 84 × 3 = 252."
+        "en": "Use equal shares and keep track of each change. 756 ÷ 7 = 108. 108 − 24 = 84. 84 × 3 = 252.",
+        "id": "Bagi sama rata dan catat setiap perubahan. 756 ÷ 7 = 108. 108 − 24 = 84. 84 × 3 = 252."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_div_exact_3x1",
@@ -27905,8 +27905,8 @@
         "id": "Gunakan isi satu kelompok untuk menghitung seluruh kelompok yang sama besar."
       },
       "solutionText": {
-        "en": "Use the facts for equal groups. 48/8 = 6.",
-        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 48/8 = 6."
+        "en": "Use the facts for equal groups. 48 ÷ 8 = 6.",
+        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 48 ÷ 8 = 6."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -27985,8 +27985,8 @@
         "id": "Ingat perkalian yang berhubungan dengan soal."
       },
       "solutionText": {
-        "en": "Use the facts for equal groups. 63/7 = 9.",
-        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 63/7 = 9."
+        "en": "Use the facts for equal groups. 63 ÷ 7 = 9.",
+        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 63 ÷ 7 = 9."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28147,8 +28147,8 @@
         "id": "Bedakan banyak baris dan isi tiap baris. Mana yang tetap?"
       },
       "solutionText": {
-        "en": "Use the facts for equal groups. 72/9 = 8. 8 × 7 = 56. 72 − 56 = 16.",
-        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 72/9 = 8. 8 × 7 = 56. 72 − 56 = 16."
+        "en": "Use the facts for equal groups. 72 ÷ 9 = 8. 8 × 7 = 56. 72 − 56 = 16.",
+        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 72 ÷ 9 = 8. 8 × 7 = 56. 72 − 56 = 16."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_mul_6_to_9",
@@ -28188,8 +28188,8 @@
         "id": "Bedakan banyak baris dan isi tiap baris. Mana yang tetap?"
       },
       "solutionText": {
-        "en": "Use the facts for equal groups. 48/6 = 8. 8 × 8 = 64. 64 − 48 = 16.",
-        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 48/6 = 8. 8 × 8 = 64. 64 − 48 = 16."
+        "en": "Use the facts for equal groups. 48 ÷ 6 = 8. 8 × 8 = 64. 64 − 48 = 16.",
+        "id": "Gunakan perkalian dan pembagian untuk kelompok sama besar. 48 ÷ 6 = 8. 8 × 8 = 64. 64 − 48 = 16."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_mul_6_to_9",
@@ -28229,8 +28229,8 @@
         "id": "Gambar kelompok awal dan kelompok yang akan dibuat. Apakah keduanya sama?"
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 2 × 6 = 12. 12/3 = 4.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 2 × 6 = 12. 12/3 = 4."
+        "en": "Follow the total through each change in grouping. 2 × 6 = 12. 12 ÷ 3 = 4.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 2 × 6 = 12. 12 ÷ 3 = 4."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28269,8 +28269,8 @@
         "id": "Gambar kelompok awal dan kelompok yang akan dibuat. Apakah keduanya sama?"
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 4 × 5 = 20. 20/2 = 10.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 4 × 5 = 20. 20/2 = 10."
+        "en": "Follow the total through each change in grouping. 4 × 5 = 20. 20 ÷ 2 = 10.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 4 × 5 = 20. 20 ÷ 2 = 10."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28309,8 +28309,8 @@
         "id": "Gambar kelompok awal dan kelompok yang akan dibuat. Apakah keduanya sama?"
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 3 × 12 = 36. 36/6 = 6.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 3 × 12 = 36. 36/6 = 6."
+        "en": "Follow the total through each change in grouping. 3 × 12 = 36. 36 ÷ 6 = 6.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 3 × 12 = 36. 36 ÷ 6 = 6."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28349,8 +28349,8 @@
         "id": "Gambar kelompok awal dan kelompok yang akan dibuat. Apakah keduanya sama?"
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 56/7 = 8. 8 × 4 = 32.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 56/7 = 8. 8 × 4 = 32."
+        "en": "Follow the total through each change in grouping. 56 ÷ 7 = 8. 8 × 4 = 32.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 56 ÷ 7 = 8. 8 × 4 = 32."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28389,8 +28389,8 @@
         "id": "Catat dulu jumlah seluruhnya atau isi satu bagian, sesuai informasi yang kamu punya."
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 8 × 15 = 120. 120/6 = 20.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 8 × 15 = 120. 120/6 = 20."
+        "en": "Follow the total through each change in grouping. 8 × 15 = 120. 120 ÷ 6 = 20.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 8 × 15 = 120. 120 ÷ 6 = 20."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28429,8 +28429,8 @@
         "id": "Catat dulu jumlah seluruhnya atau isi satu bagian, sesuai informasi yang kamu punya."
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 84/4 = 21. 21 × 3 = 63.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 84/4 = 21. 21 × 3 = 63."
+        "en": "Follow the total through each change in grouping. 84 ÷ 4 = 21. 21 × 3 = 63.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 84 ÷ 4 = 21. 21 × 3 = 63."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -28469,8 +28469,8 @@
         "id": "Catat dulu jumlah seluruhnya atau isi satu bagian, sesuai informasi yang kamu punya."
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 7 × 12 = 84. 84 − 12 = 72. 72/8 = 9.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 7 × 12 = 84. 84 − 12 = 72. 72/8 = 9."
+        "en": "Follow the total through each change in grouping. 7 × 12 = 84. 84 − 12 = 72. 72 ÷ 8 = 9.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 7 × 12 = 84. 84 − 12 = 72. 72 ÷ 8 = 9."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_two_step_mul_div",
@@ -28510,8 +28510,8 @@
         "id": "Catat jumlah sebelum dan sesudah ada yang diambil. Periksa kelompok mana yang ditanyakan."
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 54/6 = 9. 9 × 4 = 36. 36 − 6 = 30.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 54/6 = 9. 9 × 4 = 36. 36 − 6 = 30."
+        "en": "Follow the total through each change in grouping. 54 ÷ 6 = 9. 9 × 4 = 36. 36 − 6 = 30.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 54 ÷ 6 = 9. 9 × 4 = 36. 36 − 6 = 30."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_two_step_mul_div",
@@ -28551,8 +28551,8 @@
         "id": "Catat jumlah sebelum dan sesudah ada yang diambil. Periksa kelompok mana yang ditanyakan."
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 9 × 8 = 72. 72 + 12 = 84. 84/7 = 12.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 9 × 8 = 72. 72 + 12 = 84. 84/7 = 12."
+        "en": "Follow the total through each change in grouping. 9 × 8 = 72. 72 + 12 = 84. 84 ÷ 7 = 12.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 9 × 8 = 72. 72 + 12 = 84. 84 ÷ 7 = 12."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_two_step_mul_div",
@@ -28592,8 +28592,8 @@
         "id": "Catat jumlah sebelum dan sesudah ada yang diambil. Periksa kelompok mana yang ditanyakan."
       },
       "solutionText": {
-        "en": "Follow the total through each change in grouping. 6 × 16 = 96. 96 − 12 = 84. 84/7 = 12. 12 × 3 = 36.",
-        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 6 × 16 = 96. 96 − 12 = 84. 84/7 = 12. 12 × 3 = 36."
+        "en": "Follow the total through each change in grouping. 6 × 16 = 96. 96 − 12 = 84. 84 ÷ 7 = 12. 12 × 3 = 36.",
+        "id": "Ikuti perubahan jumlah saat kelompok dibentuk ulang. 6 × 16 = 96. 96 − 12 = 84. 84 ÷ 7 = 12. 12 × 3 = 36."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_two_step_mul_div",
@@ -31690,8 +31690,8 @@
         "id": "Gambar wadah dan tandai bagian untuk tiap keperluan. Bagian mana yang harus digabung?"
       },
       "solutionText": {
-        "en": "Express the given volumes in milliliters before using them. 2 × 1,000 + 600 = 2,600. 2,600 + 900 = 3,500. 3500/5 = 700.",
-        "id": "Nyatakan volume yang diketahui dalam mililiter sebelum menghitung. 2 × 1.000 + 600 = 2.600. 2.600 + 900 = 3.500. 3500/5 = 700."
+        "en": "Express the given volumes in milliliters before using them. 2 × 1,000 + 600 = 2,600. 2,600 + 900 = 3,500. 3,500 ÷ 5 = 700.",
+        "id": "Nyatakan volume yang diketahui dalam mililiter sebelum menghitung. 2 × 1.000 + 600 = 2.600. 2.600 + 900 = 3.500. 3.500 ÷ 5 = 700."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_litres_ml_convert",
@@ -32183,8 +32183,8 @@
         "id": "Tulis harga dengan nilai tempat yang sejajar."
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 2,000 + 3,000 = 5,000.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 2.000 + 3.000 = 5.000."
+        "en": "Add the price of each item. 2,000 + 3,000 = 5,000.",
+        "id": "Jumlahkan harga setiap barang. 2.000 + 3.000 = 5.000."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -32223,8 +32223,8 @@
         "id": "Tulis harga dengan nilai tempat yang sejajar."
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 4,500 + 1,500 = 6,000.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 4.500 + 1.500 = 6.000."
+        "en": "Add the two prices. 4,500 + 1,500 = 6,000.",
+        "id": "Jumlahkan kedua harga. 4.500 + 1.500 = 6.000."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -32254,8 +32254,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A folder is Rp7000, paper is Rp5,500 and a label sheet is Rp2,000. What is the total bill in rupiah?",
-        "id": "Map berharga Rp7000, kertas Rp5500, dan selembar label Rp2.000. Berapa rupiah jumlah tagihannya?"
+        "en": "A folder is Rp7,000, paper is Rp5,500 and a label sheet is Rp2,000. What is the total bill in rupiah?",
+        "id": "Map berharga Rp7.000, kertas Rp5.500, dan selembar label Rp2.000. Berapa rupiah jumlah tagihannya?"
       },
       "answer": "14500",
       "hint": {
@@ -32263,8 +32263,8 @@
         "id": "Tulis harga dengan nilai tempat yang sejajar."
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 7,000 + 5,500 + 2,000 = 14,500.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 7.000 + 5.500 + 2.000 = 14.500."
+        "en": "Add all three prices, lining up the place values. 7,000 + 5,500 + 2,000 = 14,500.",
+        "id": "Jumlahkan ketiga harga dengan nilai tempat yang sejajar. 7.000 + 5.500 + 2.000 = 14.500."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -32343,8 +32343,8 @@
         "id": "Tentukan apakah yang dicari jumlah tagihan atau bagian yang tersisa setelah membayar."
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 3 × 3,500 = 10,500. 10,500 + 6,000 = 16,500.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 3 × 3.500 = 10.500. 10.500 + 6.000 = 16.500."
+        "en": "Find the cost of the ribbons first, then add the thread. 3 × 3,500 = 10,500. 10,500 + 6,000 = 16,500.",
+        "id": "Cari dahulu harga pita, lalu tambahkan harga benang. 3 × 3.500 = 10.500. 10.500 + 6.000 = 16.500."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -32374,8 +32374,8 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "From Rp23000, Tia buys a cup for Rp9,500 and fruit for Rp7,000. How much money does she have left in rupiah?",
-        "id": "Dengan uang Rp23000, Tia membeli gelas seharga Rp9.500 dan buah seharga Rp7.000. Berapa rupiah sisa uang Tia?"
+        "en": "From Rp23,000, Tia buys a cup for Rp9,500 and fruit for Rp7,000. How much money does she have left in rupiah?",
+        "id": "Dengan uang Rp23.000, Tia membeli gelas seharga Rp9.500 dan buah seharga Rp7.000. Berapa rupiah sisa uang Tia?"
       },
       "answer": "6500",
       "hint": {
@@ -32383,8 +32383,8 @@
         "id": "Tentukan apakah yang dicari jumlah tagihan atau bagian yang tersisa setelah membayar."
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 23,000 − 9,500 = 13,500. 13,500 − 7,000 = 6,500.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 23.000 − 9.500 = 13.500. 13.500 − 7.000 = 6.500."
+        "en": "Take away each purchase from the money she started with. 23,000 − 9,500 = 13,500. 13,500 − 7,000 = 6,500.",
+        "id": "Kurangi uang awal dengan setiap pembelian. 23.000 − 9.500 = 13.500. 13.500 − 7.000 = 6.500."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -32423,8 +32423,8 @@
         "id": "Gambar satu bagian untuk tiap harga dan satu bagian untuk uang yang tersisa. Bagian mana yang sudah diketahui?"
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 8,500 + 6,500 = 15,000. 2 × 7,200 = 14,400. 15,000 − 14,400 = 600.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 8.500 + 6.500 = 15.000. 2 × 7.200 = 14.400. 15.000 − 14.400 = 600."
+        "en": "Find the cost of each bundle, then compare them. 8,500 + 6,500 = 15,000. 2 × 7,200 = 14,400. 15,000 − 14,400 = 600.",
+        "id": "Cari harga tiap paket, lalu bandingkan. 8.500 + 6.500 = 15.000. 2 × 7.200 = 14.400. 15.000 − 14.400 = 600."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_money_add_sub",
@@ -32464,8 +32464,8 @@
         "id": "Gambar satu bagian untuk tiap harga dan satu bagian untuk uang yang tersisa. Bagian mana yang sudah diketahui?"
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 50,000 − 17,500 = 32,500. 3 × 8,500 = 25,500. 32,500 − 25,500 = 7,000.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 50.000 − 17.500 = 32.500. 3 × 8.500 = 25.500. 32.500 − 25.500 = 7.000."
+        "en": "Remove the saved money, then take away the cost of the plants. 50,000 − 17,500 = 32,500. 3 × 8,500 = 25,500. 32,500 − 25,500 = 7,000.",
+        "id": "Kurangi uang yang disisihkan, lalu kurangi harga tanaman. 50.000 − 17.500 = 32.500. 3 × 8.500 = 25.500. 32.500 − 25.500 = 7.000."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_money_add_sub",
@@ -32505,8 +32505,8 @@
         "id": "Gambar satu bagian untuk tiap harga dan satu bagian untuk uang yang tersisa. Bagian mana yang sudah diketahui?"
       },
       "solutionText": {
-        "en": "Track the price, payment and remaining rupiah in the order given. 35,000 − 12,500 = 22,500. 22,500 − 7,500 = 15,000. 15000/3 = 5,000.",
-        "id": "Catat harga, pembayaran, dan sisa rupiah sesuai urutan soal. 35.000 − 12.500 = 22.500. 22.500 − 7.500 = 15.000. 15000/3 = 5.000."
+        "en": "Work out how much was spent on the pens, then share it equally. 35,000 − 12,500 = 22,500. 22,500 − 7,500 = 15,000. 15,000 ÷ 3 = 5,000.",
+        "id": "Cari uang yang dipakai untuk pena, lalu bagi sama rata. 35.000 − 12.500 = 22.500. 22.500 − 7.500 = 15.000. 15.000 ÷ 3 = 5.000."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_money_add_sub",
@@ -33178,8 +33178,8 @@
         "id": "Keempat sisinya sama panjang. Gunakan panjang sisi untuk mencari banyak ubin persegi atau panjang tepi."
       },
       "solutionText": {
-        "en": "Find one side from the perimeter first. 32/4 = 8. 8 × 8 = 64.",
-        "id": "Cari panjang satu sisi dari kelilingnya lebih dahulu. 32/4 = 8. 8 × 8 = 64."
+        "en": "Find one side from the perimeter first. 32 ÷ 4 = 8. 8 × 8 = 64.",
+        "id": "Cari panjang satu sisi dari kelilingnya lebih dahulu. 32 ÷ 4 = 8. 8 × 8 = 64."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33401,8 +33401,8 @@
         "id": "Bayangkan baris petak satuan. Jika tahu isi tiap baris, bagaimana menentukan banyak baris?"
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 12/4 = 3. 2 × (4 + 3) = 14.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 12/4 = 3. 2 × (4 + 3) = 14."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 12 ÷ 4 = 3. 2 × (4 + 3) = 14.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 12 ÷ 4 = 3. 2 × (4 + 3) = 14."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33447,8 +33447,8 @@
         "id": "Bayangkan baris petak satuan. Jika tahu isi tiap baris, bagaimana menentukan banyak baris?"
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 10/5 = 2. 5 + 2 + 5 + 2 = 14.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 10/5 = 2. 5 + 2 + 5 + 2 = 14."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 10 ÷ 5 = 2. 5 + 2 + 5 + 2 = 14.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 10 ÷ 5 = 2. 5 + 2 + 5 + 2 = 14."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33493,8 +33493,8 @@
         "id": "Bayangkan baris petak satuan. Jika tahu isi tiap baris, bagaimana menentukan banyak baris?"
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 42/7 = 6. 2 × (7 + 6) = 26.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 42/7 = 6. 2 × (7 + 6) = 26."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 42 ÷ 7 = 6. 2 × (7 + 6) = 26.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 42 ÷ 7 = 6. 2 × (7 + 6) = 26."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33539,8 +33539,8 @@
         "id": "Cari dulu panjang sisi yang belum diketahui dari luasnya. Setelah itu, telusuri tepi bangun."
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 48/8 = 6. 8 + 6 + 8 + 6 = 28.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 48/8 = 6. 8 + 6 + 8 + 6 = 28."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 48 ÷ 8 = 6. 8 + 6 + 8 + 6 = 28.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 48 ÷ 8 = 6. 8 + 6 + 8 + 6 = 28."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33585,8 +33585,8 @@
         "id": "Cari dulu panjang sisi yang belum diketahui dari luasnya. Setelah itu, telusuri tepi bangun."
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 75/15 = 5. 2 × (15 + 5) = 40.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 75/15 = 5. 2 × (15 + 5) = 40."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 75 ÷ 15 = 5. 2 × (15 + 5) = 40.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 75 ÷ 15 = 5. 2 × (15 + 5) = 40."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33631,8 +33631,8 @@
         "id": "Cari dulu panjang sisi yang belum diketahui dari luasnya. Setelah itu, telusuri tepi bangun."
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 54/9 = 6. 2 × (9 + 6) − 2 = 28.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 54/9 = 6. 2 × (9 + 6) − 2 = 28."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 54 ÷ 9 = 6. 2 × (9 + 6) − 2 = 28.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 54 ÷ 9 = 6. 2 × (9 + 6) − 2 = 28."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33677,8 +33677,8 @@
         "id": "Buat sketsa setiap bangun atau tahap. Tandai sisi yang diketahui dan cari sisi yang belum diketahui sebelum menelusuri tepi."
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 72/12 = 6. 2 × (12 + 6) = 36. 36 × 2 = 72.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 72/12 = 6. 2 × (12 + 6) = 36. 36 × 2 = 72."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 72 ÷ 12 = 6. 2 × (12 + 6) = 36. 36 × 2 = 72.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 72 ÷ 12 = 6. 2 × (12 + 6) = 36. 36 × 2 = 72."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33724,8 +33724,8 @@
         "id": "Buat sketsa setiap bangun atau tahap. Tandai sisi yang diketahui dan cari sisi yang belum diketahui sebelum menelusuri tepi."
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 36/9 = 4. 36/6 = 6. 2 × (9 + 4) = 26. 2 × (6 + 6) = 24. 26 − 24 = 2.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 36/9 = 4. 36/6 = 6. 2 × (9 + 4) = 26. 2 × (6 + 6) = 24. 26 − 24 = 2."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 36 ÷ 9 = 4. 36 ÷ 6 = 6. 2 × (9 + 4) = 26. 2 × (6 + 6) = 24. 26 − 24 = 2.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 36 ÷ 9 = 4. 36 ÷ 6 = 6. 2 × (9 + 4) = 26. 2 × (6 + 6) = 24. 26 − 24 = 2."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_perimeter_from_area",
@@ -33764,8 +33764,8 @@
         "id": "Buat sketsa setiap bangun atau tahap. Tandai sisi yang diketahui dan cari sisi yang belum diketahui sebelum menelusuri tepi."
       },
       "solutionText": {
-        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 60/10 = 6. 10 − 2 = 8. 2 × (8 + 6) = 28.",
-        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 60/10 = 6. 10 − 2 = 8. 2 × (8 + 6) = 28."
+        "en": "Find the missing width using the area. Then use both side lengths to find the outer distance. 60 ÷ 10 = 6. 10 − 2 = 8. 2 × (8 + 6) = 28.",
+        "id": "Cari lebar yang belum diketahui dengan menggunakan luas. Lalu gunakan kedua ukuran sisi untuk menghitung panjang tepi. 60 ÷ 10 = 6. 10 − 2 = 8. 2 × (8 + 6) = 28."
       },
       "diagram": {
         "type": "shape_figure",
@@ -33901,8 +33901,8 @@
         "id": "Gambar tiap penanda sebagai titik. Tunjuk ruang di antara dua titik."
       },
       "solutionText": {
-        "en": "Follow the gaps between neighboring markers. 28/4 = 7. 7 + 1 = 8.",
-        "id": "Ikuti selang di antara penanda yang berdekatan. 28/4 = 7. 7 + 1 = 8."
+        "en": "Follow the gaps between neighboring markers. 28 ÷ 4 = 7. 7 + 1 = 8.",
+        "id": "Ikuti selang di antara penanda yang berdekatan. 28 ÷ 4 = 7. 7 + 1 = 8."
       },
       "diagram": {
         "type": "number_line",
@@ -33999,8 +33999,8 @@
         "id": "Gambar kedua ujung. Periksa apakah yang dihitung benda, selang, atau hanya bagian di antara ujung."
       },
       "solutionText": {
-        "en": "Follow the gaps between neighboring markers. 24/6 = 4. 4 + 1 = 5. 5 − 2 = 3.",
-        "id": "Ikuti selang di antara penanda yang berdekatan. 24/6 = 4. 4 + 1 = 5. 5 − 2 = 3."
+        "en": "Follow the gaps between neighboring markers. 24 ÷ 6 = 4. 4 + 1 = 5. 5 − 2 = 3.",
+        "id": "Ikuti selang di antara penanda yang berdekatan. 24 ÷ 6 = 4. 4 + 1 = 5. 5 − 2 = 3."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -34039,8 +34039,8 @@
         "id": "Gambar kedua ujung. Periksa apakah yang dihitung benda, selang, atau hanya bagian di antara ujung."
       },
       "solutionText": {
-        "en": "Find the distance around the loop. Each gap ends at one lamp, including the gap back to the first lamp. 2 × (8 + 4) = 24. 24/4 = 6.",
-        "id": "Hitung panjang jalur tertutup. Tiap selang berakhir di satu lampu, termasuk selang yang kembali ke lampu pertama. 2 × (8 + 4) = 24. 24/4 = 6."
+        "en": "Find the distance around the loop. Each gap ends at one lamp, including the gap back to the first lamp. 2 × (8 + 4) = 24. 24 ÷ 4 = 6.",
+        "id": "Hitung panjang jalur tertutup. Tiap selang berakhir di satu lampu, termasuk selang yang kembali ke lampu pertama. 2 × (8 + 4) = 24. 24 ÷ 4 = 6."
       },
       "diagram": {
         "type": "rectangle_grid",
@@ -34088,8 +34088,8 @@
         "id": "Perhatikan titik yang dipakai bersama atau selang yang berubah. Hitung hanya penanda atau selang yang masih ada."
       },
       "solutionText": {
-        "en": "Follow the gaps between neighboring markers. 32/4 = 8. 24/4 = 6. 8 + 6 + 1 = 15.",
-        "id": "Ikuti selang di antara penanda yang berdekatan. 32/4 = 8. 24/4 = 6. 8 + 6 + 1 = 15."
+        "en": "Follow the gaps between neighboring markers. 32 ÷ 4 = 8. 24 ÷ 4 = 6. 8 + 6 + 1 = 15.",
+        "id": "Ikuti selang di antara penanda yang berdekatan. 32 ÷ 4 = 8. 24 ÷ 4 = 6. 8 + 6 + 1 = 15."
       },
       "diagram": {
         "type": "number_line",
@@ -34138,8 +34138,8 @@
         "id": "Perhatikan titik yang dipakai bersama atau selang yang berubah. Hitung hanya penanda atau selang yang masih ada."
       },
       "solutionText": {
-        "en": "Count the gaps before and after. Both arrangements have the same two endpoints. 36/6 = 6. 36/3 = 12. 12 − 6 = 6.",
-        "id": "Hitung banyak selang sebelum dan sesudah. Kedua susunan memakai titik awal dan akhir yang sama. 36/6 = 6. 36/3 = 12. 12 − 6 = 6."
+        "en": "Count the gaps before and after. Both arrangements have the same two endpoints. 36 ÷ 6 = 6. 36 ÷ 3 = 12. 12 − 6 = 6.",
+        "id": "Hitung banyak selang sebelum dan sesudah. Kedua susunan memakai titik awal dan akhir yang sama. 36 ÷ 6 = 6. 36 ÷ 3 = 12. 12 − 6 = 6."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g3_hots_draw_diagram",
@@ -34706,8 +34706,8 @@
         "id": "Cari jumlah seluruhnya dari batang dahulu. Kerang mana yang akan dibagi?"
       },
       "solutionText": {
-        "en": "Read the values, then use the requested comparison or grouping. 12 + 8 + 16 = 36. 36 − 6 = 30. 30/6 = 5.",
-        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 12 + 8 + 16 = 36. 36 − 6 = 30. 30/6 = 5."
+        "en": "Read the values, then use the requested comparison or grouping. 12 + 8 + 16 = 36. 36 − 6 = 30. 30 ÷ 6 = 5.",
+        "id": "Baca nilainya, lalu bandingkan atau kelompokkan sesuai soal. 12 + 8 + 16 = 36. 36 − 6 = 30. 30 ÷ 6 = 5."
       },
       "diagram": {
         "type": "bar_chart",

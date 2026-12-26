@@ -429,6 +429,10 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- [x] **CURATED-G3-POLISH** `[CONTENT]` Polish Grade 3 solution notation, number separators and money explanations *(Owner: agent-g3-review | Done: 2026-12-26T07:37Z)*
+  - **Handoff**: Polished 61 G3 rows: division now written with the division sign, thousands separators fixed in rupiah prices, and money solutions open with steps that match each problem. Statuses still await human QA.
+  - **Verification**: Rechecked 260 keys and 1,004 equation instances, two byte-identical syncs, non-G3 rows unchanged, Go vet and race tests for curatedpack and mathengine.
+
 - [x] **CURATED-G3-SUBSKILLS** `[CONTENT]` Add progressive practice for thin Grade 3 subskills *(Owner: agent-g3-review | Done: 2026-12-26T06:52Z)*
   - **Handoff**: Revised 19 G3 questions in eight existing skills. Added practice on number forms and ordering, mental calculation, missing equivalent-fraction terms, tally and picture-graph conversion, line construction, start times and seconds, and liters to milliliters. Subskills are noted in the review CSV. All statuses still await human QA.
   - **Verification**: Rechecked 260 keys and 1,004 bilingual equation instances. Passed Go vet, build, and race tests for curatedpack and mathengine. Two sync runs were byte-identical, as were all non-G3 rows against the base.
