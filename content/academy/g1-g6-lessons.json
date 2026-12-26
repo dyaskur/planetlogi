@@ -608,12 +608,12 @@
           "templateCode": "g2_mul_tables_2_5_10",
           "skillCode": "num-mul-2-3-4-5-10",
           "translations": {
-            "en": "Multiplication Tables (2, 5, 10)",
-            "id": "Perkalian 2, 5, dan 10"
+            "en": "Multiplication Tables (2–5, 10)",
+            "id": "Perkalian 2–5 dan 10"
           },
           "storyVideo": {
-            "en": "Counting Twin Wings & Five-Star Badges",
-            "id": "Menghitung Sayap Kembar & Lencana 5 Bintang"
+            "en": "Counting Rocket Pods in 2s, 3s, 4s, 5s & 10s",
+            "id": "Menghitung Kapsul Roket Kelipatan 2, 3, 4, 5 & 10"
           },
           "conceptVideo": {
             "en": "Skip Counting to Master Times Tables",
@@ -622,8 +622,8 @@
           "selfCheck": [
             {
               "key": "g2_mul_2510",
-              "en": "I can recall multiplication facts for 2, 5, and 10.",
-              "id": "Saya bisa mengingat tabel perkalian 2, 5, dan 10."
+              "en": "I can recall multiplication facts for 2, 3, 4, 5, and 10.",
+              "id": "Saya bisa mengingat tabel perkalian 2, 3, 4, 5, dan 10."
             }
           ]
         },
@@ -2655,22 +2655,22 @@
           "templateCode": "g3_equiv_fraction",
           "skillCode": "frac-add-like",
           "translations": {
-            "en": "Adding Related Fractions",
-            "id": "Penjumlahan Pecahan Terkait"
+            "en": "Adding & Simplifying Like Fractions",
+            "id": "Menjumlahkan & Menyederhanakan Pecahan Berpenyebut Sama"
           },
           "storyVideo": {
             "en": "Combining Fuel Tanks",
             "id": "Menggabungkan Tangki Bahan Bakar"
           },
           "conceptVideo": {
-            "en": "Converting to a Common Denominator First",
-            "id": "Samakan Penyebut Terlebih Dahulu"
+            "en": "Add Numerators, Keep the Denominator & Simplify",
+            "id": "Jumlahkan Pembilang, Tetapkan Penyebut & Sederhanakan"
           },
           "selfCheck": [
             {
               "key": "g3_add_rel",
-              "en": "I can add related fractions using equivalent forms.",
-              "id": "Saya bisa menjumlahkan pecahan dengan menyamakan penyebut."
+              "en": "I can add fractions with the same denominator and simplify the answer.",
+              "id": "Saya bisa menjumlahkan pecahan berpenyebut sama dan menyederhanakan hasilnya."
             }
           ]
         },
@@ -3161,8 +3161,8 @@
             "id": "Menyelaraskan Jadwal Misi"
           },
           "conceptVideo": {
-            "en": "Add 12 Hours for PM Times After Noon",
-            "id": "Tambah 12 Jam untuk Waktu Siang/Malam"
+            "en": "Add 12 Hours Only for 1–11 PM (Not 12 Noon)",
+            "id": "Tambah 12 Jam Hanya untuk 1–11 PM (Bukan 12 Siang)"
           },
           "selfCheck": [
             {
@@ -3277,22 +3277,22 @@
           "templateCode": "g5_dec_div_pow10",
           "skillCode": "dec-div-pow10",
           "translations": {
-            "en": "Divide Decimals by 10 or 100",
-            "id": "Pembagian Desimal dengan 10 atau 100"
+            "en": "Divide Whole Numbers by 10 or 100",
+            "id": "Membagi Bilangan Bulat dengan 10 atau 100"
           },
           "storyVideo": {
             "en": "Shrinking Blueprint Measurements",
             "id": "Memperkecil Ukuran Denah"
           },
           "conceptVideo": {
-            "en": "Shifting the Decimal Point Left",
-            "id": "Menggeser Tanda Desimal ke Kiri"
+            "en": "Shifting the Decimal Point Left for Decimal Results",
+            "id": "Geser Tanda Desimal ke Kiri untuk Hasil Desimal"
           },
           "selfCheck": [
             {
               "key": "g5_dec_div10",
-              "en": "I can divide decimals by 10 and 100 accurately.",
-              "id": "Saya bisa membagi desimal dengan 10 dan 100."
+              "en": "I can divide whole numbers by 10 or 100 to get decimal results.",
+              "id": "Saya bisa membagi bilangan bulat dengan 10 atau 100 untuk mendapat hasil desimal."
             }
           ]
         },
@@ -4497,22 +4497,22 @@
           "templateCode": "g3_money_add_sub",
           "skillCode": "measure-money-total-g3",
           "translations": {
-            "en": "Adding & Subtracting Prices",
-            "id": "Menjumlahkan & Mengurangi Harga"
+            "en": "Adding Prices",
+            "id": "Menjumlahkan Harga"
           },
           "storyVideo": {
             "en": "Receipt at the Gear Shop",
             "id": "Struk Belanja di Toko Alat"
           },
           "conceptVideo": {
-            "en": "Aligning Units and Cents When Adding Prices",
-            "id": "Sejajarkan Nilai Uang Saat Menjumlah Harga"
+            "en": "Aligning Place Values When Adding Prices",
+            "id": "Sejajarkan Nilai Tempat Saat Menjumlah Harga"
           },
           "selfCheck": [
             {
               "key": "g3_prices",
-              "en": "I can add and subtract prices accurately.",
-              "id": "Saya bisa menjumlahkan dan mengurangkan harga."
+              "en": "I can add prices accurately.",
+              "id": "Saya bisa menjumlahkan harga dengan tepat."
             }
           ]
         }

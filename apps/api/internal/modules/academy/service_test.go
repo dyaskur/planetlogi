@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"regexp"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -603,5 +606,141 @@ func TestAllGradesAcademyCoversAllSkills(t *testing.T) {
 				t.Errorf("lesson %s template %s (%s) produced empty stem", l.code, l.templateCode, locale)
 			}
 		}
+	}
+}
+
+func TestPR107ReviewedLessonsMatchGenerators(t *testing.T) {
+	_, lessons := buildCatalog()
+	byCode := make(map[string]lessonDef, len(lessons))
+	for _, l := range lessons {
+		byCode[l.code] = l
+	}
+
+	// g2-bm-l6: generator covers tables 2, 3, 4, 5, and 10.
+	g2 := byCode["g2-bm-l6"]
+	if g2.templateCode != "g2_mul_tables_2_5_10" || g2.selfCheck[0].key != "g2_mul_2510" {
+		t.Fatalf("g2-bm-l6 IDs changed unexpectedly: %+v", g2)
+	}
+	seenTables := map[int]bool{}
+	reG2 := regexp.MustCompile(`Each pod carries (\d+) astronauts`)
+	for seed := int64(1); seed <= 100; seed++ {
+		prob, ok := mathengine.GenerateByCode(g2.templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("g2-bm-l6 seed %d failed", seed)
+		}
+		m := reG2.FindStringSubmatch(prob.Question.Stem)
+		if len(m) != 2 {
+			t.Fatalf("unexpected g2-bm-l6 stem: %q", prob.Question.Stem)
+		}
+		v, _ := strconv.Atoi(m[1])
+		seenTables[v] = true
+	}
+	for _, want := range []int{2, 3, 4, 5, 10} {
+		if !seenTables[want] {
+			t.Errorf("expected g2_mul_tables_2_5_10 to generate table %d, got %v", want, seenTables)
+		}
+	}
+	for _, text := range []string{g2.title.EN, g2.title.ID, g2.selfCheck[0].text.EN, g2.selfCheck[0].text.ID} {
+		if !strings.Contains(text, "2") || !strings.Contains(text, "5") || !strings.Contains(text, "10") {
+			t.Errorf("g2-bm-l6 wording missing table range 2-5 and 10: %q", text)
+		}
+	}
+
+	// g3-fr-l3: generator adds like-denominator fractions with simplification, no conversion.
+	g3fr := byCode["g3-fr-l3"]
+	if g3fr.templateCode != "g3_equiv_fraction" || g3fr.selfCheck[0].key != "g3_add_rel" {
+		t.Fatalf("g3-fr-l3 IDs changed unexpectedly: %+v", g3fr)
+	}
+	reG3Fr := regexp.MustCompile(`(\d+)/(\d+) \+ (\d+)/(\d+)`)
+	for seed := int64(1); seed <= 60; seed++ {
+		prob, ok := mathengine.GenerateByCode(g3fr.templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("g3-fr-l3 seed %d failed", seed)
+		}
+		m := reG3Fr.FindStringSubmatch(prob.Question.Stem)
+		if len(m) != 5 || m[2] != m[4] {
+			t.Fatalf("expected like-denominator addition for g3-fr-l3, got %q", prob.Question.Stem)
+		}
+	}
+	for _, forbidden := range []string{"related", "terkait", "common denominator", "menyamakan penyebut", "equivalent"} {
+		for _, text := range []string{g3fr.title.EN, g3fr.title.ID, g3fr.conceptVideo.EN, g3fr.conceptVideo.ID, g3fr.selfCheck[0].text.EN, g3fr.selfCheck[0].text.ID} {
+			if strings.Contains(strings.ToLower(text), forbidden) {
+				t.Errorf("g3-fr-l3 text %q still mentions %q", text, forbidden)
+			}
+		}
+	}
+
+	// g3-mt-l5: generator only adds whole-number prices.
+	g3mt := byCode["g3-mt-l5"]
+	if g3mt.templateCode != "g3_money_add_sub" || g3mt.selfCheck[0].key != "g3_prices" {
+		t.Fatalf("g3-mt-l5 IDs changed unexpectedly: %+v", g3mt)
+	}
+	for seed := int64(1); seed <= 60; seed++ {
+		prob, ok := mathengine.GenerateByCode(g3mt.templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("g3-mt-l5 seed %d failed", seed)
+		}
+		if len(prob.Solution.Steps) == 0 || !strings.Contains(prob.Solution.Steps[0].Text, "+") || strings.Contains(prob.Solution.Steps[0].Text, "−") {
+			t.Fatalf("expected addition-only step for g3-mt-l5, got %+v", prob.Solution.Steps)
+		}
+	}
+	for _, forbidden := range []string{"subtract", "mengurang", "cents"} {
+		for _, text := range []string{g3mt.title.EN, g3mt.title.ID, g3mt.conceptVideo.EN, g3mt.conceptVideo.ID, g3mt.selfCheck[0].text.EN, g3mt.selfCheck[0].text.ID} {
+			if strings.Contains(strings.ToLower(text), forbidden) {
+				t.Errorf("g3-mt-l5 text %q still mentions %q", text, forbidden)
+			}
+		}
+	}
+
+	// g4-ga-l6: EN and ID concept rules explicitly exclude 12 noon and add 12 only for 1-11 PM.
+	g4 := byCode["g4-ga-l6"]
+	if g4.templateCode != "g4_24hour_clock" || g4.selfCheck[0].key != "g4_24h" {
+		t.Fatalf("g4-ga-l6 IDs changed unexpectedly: %+v", g4)
+	}
+	if !strings.Contains(g4.conceptVideo.EN, "1–11 PM") || !strings.Contains(strings.ToLower(g4.conceptVideo.EN), "not 12 noon") {
+		t.Errorf("g4-ga-l6 EN conceptVideo missing noon exclusion: %q", g4.conceptVideo.EN)
+	}
+	if !strings.Contains(g4.conceptVideo.ID, "1–11 PM") || !strings.Contains(strings.ToLower(g4.conceptVideo.ID), "bukan 12 siang") {
+		t.Errorf("g4-ga-l6 ID conceptVideo missing noon exclusion: %q", g4.conceptVideo.ID)
+	}
+	reG4 := regexp.MustCompile(`Write (\d+):\d{2} PM`)
+	for seed := int64(1); seed <= 60; seed++ {
+		prob, ok := mathengine.GenerateByCode(g4.templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("g4-ga-l6 seed %d failed", seed)
+		}
+		m := reG4.FindStringSubmatch(prob.Question.Stem)
+		if len(m) != 2 {
+			t.Fatalf("unexpected g4-ga-l6 stem: %q", prob.Question.Stem)
+		}
+		h, _ := strconv.Atoi(m[1])
+		if h < 1 || h > 11 {
+			t.Fatalf("expected 1..11 PM for g4-ga-l6, got %d", h)
+		}
+	}
+
+	// g5-fo-l2: generator divides whole numbers by 10 or 100 to obtain decimal results.
+	g5 := byCode["g5-fo-l2"]
+	if g5.templateCode != "g5_dec_div_pow10" || g5.selfCheck[0].key != "g5_dec_div10" {
+		t.Fatalf("g5-fo-l2 IDs changed unexpectedly: %+v", g5)
+	}
+	reG5 := regexp.MustCompile(`Calculate (\d+) ÷ (10|100) = \?`)
+	for seed := int64(1); seed <= 60; seed++ {
+		prob, ok := mathengine.GenerateByCode(g5.templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("g5-fo-l2 seed %d failed", seed)
+		}
+		if !reG5.MatchString(prob.Question.Stem) {
+			t.Fatalf("expected whole number divided by 10 or 100 for g5-fo-l2, got %q", prob.Question.Stem)
+		}
+		if !strings.Contains(prob.Solution.CorrectAnswers["answer"], ".") {
+			t.Fatalf("expected decimal result for g5-fo-l2, got %q", prob.Solution.CorrectAnswers["answer"])
+		}
+	}
+	if !strings.Contains(strings.ToLower(g5.title.EN), "whole numbers") || !strings.Contains(strings.ToLower(g5.title.ID), "bilangan bulat") {
+		t.Errorf("g5-fo-l2 titles should specify whole numbers: %+v", g5.title)
+	}
+	if !strings.Contains(strings.ToLower(g5.selfCheck[0].text.EN), "decimal") || !strings.Contains(strings.ToLower(g5.selfCheck[0].text.ID), "desimal") {
+		t.Errorf("g5-fo-l2 self-check should specify decimal results: %+v", g5.selfCheck[0].text)
 	}
 }

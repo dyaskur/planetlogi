@@ -2075,14 +2075,14 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{
 			code: "g2-bm-l6", topicCode: "g2-bar-models", grade: 2, ageBand: "7-9",
 			templateCode: "g2_mul_tables_2_5_10", skillCode: "num-mul-2-3-4-5-10",
-			title:        mathengine.LocaleText{EN: "Multiplication Tables (2, 5, 10)", ID: "Perkalian 2, 5, dan 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Counting Twin Wings & Five-Star Badges", ID: "Menghitung Sayap Kembar & Lencana 5 Bintang"},
+			title:        mathengine.LocaleText{EN: "Multiplication Tables (2–5, 10)", ID: "Perkalian 2–5 dan 10"},
+			storyVideo:   mathengine.LocaleText{EN: "Counting Rocket Pods in 2s, 3s, 4s, 5s & 10s", ID: "Menghitung Kapsul Roket Kelipatan 2, 3, 4, 5 & 10"},
 			conceptVideo: mathengine.LocaleText{EN: "Skip Counting to Master Times Tables", ID: "Hitung Loncat untuk Menguasai Tabel Perkalian"},
 			selfCheck: []struct {
 				key  string
 				text mathengine.LocaleText
 			}{
-				{key: "g2_mul_2510", text: mathengine.LocaleText{EN: "I can recall multiplication facts for 2, 5, and 10.", ID: "Saya bisa mengingat tabel perkalian 2, 5, dan 10."}},
+				{key: "g2_mul_2510", text: mathengine.LocaleText{EN: "I can recall multiplication facts for 2, 3, 4, 5, and 10.", ID: "Saya bisa mengingat tabel perkalian 2, 3, 4, 5, dan 10."}},
 			},
 		},
 		{
@@ -2387,14 +2387,14 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{
 			code: "g3-fr-l3", topicCode: "g3-fractions", grade: 3, ageBand: "8-10",
 			templateCode: "g3_equiv_fraction", skillCode: "frac-add-like",
-			title:        mathengine.LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan Terkait"},
+			title:        mathengine.LocaleText{EN: "Adding & Simplifying Like Fractions", ID: "Menjumlahkan & Menyederhanakan Pecahan Berpenyebut Sama"},
 			storyVideo:   mathengine.LocaleText{EN: "Combining Fuel Tanks", ID: "Menggabungkan Tangki Bahan Bakar"},
-			conceptVideo: mathengine.LocaleText{EN: "Converting to a Common Denominator First", ID: "Samakan Penyebut Terlebih Dahulu"},
+			conceptVideo: mathengine.LocaleText{EN: "Add Numerators, Keep the Denominator & Simplify", ID: "Jumlahkan Pembilang, Tetapkan Penyebut & Sederhanakan"},
 			selfCheck: []struct {
 				key  string
 				text mathengine.LocaleText
 			}{
-				{key: "g3_add_rel", text: mathengine.LocaleText{EN: "I can add related fractions using equivalent forms.", ID: "Saya bisa menjumlahkan pecahan dengan menyamakan penyebut."}},
+				{key: "g3_add_rel", text: mathengine.LocaleText{EN: "I can add fractions with the same denominator and simplify the answer.", ID: "Saya bisa menjumlahkan pecahan berpenyebut sama dan menyederhanakan hasilnya."}},
 			},
 		},
 		{
@@ -2465,14 +2465,14 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{
 			code: "g3-mt-l5", topicCode: "g3-measurement-time", grade: 3, ageBand: "8-10",
 			templateCode: "g3_money_add_sub", skillCode: "measure-money-total-g3",
-			title:        mathengine.LocaleText{EN: "Adding & Subtracting Prices", ID: "Menjumlahkan & Mengurangi Harga"},
+			title:        mathengine.LocaleText{EN: "Adding Prices", ID: "Menjumlahkan Harga"},
 			storyVideo:   mathengine.LocaleText{EN: "Receipt at the Gear Shop", ID: "Struk Belanja di Toko Alat"},
-			conceptVideo: mathengine.LocaleText{EN: "Aligning Units and Cents When Adding Prices", ID: "Sejajarkan Nilai Uang Saat Menjumlah Harga"},
+			conceptVideo: mathengine.LocaleText{EN: "Aligning Place Values When Adding Prices", ID: "Sejajarkan Nilai Tempat Saat Menjumlah Harga"},
 			selfCheck: []struct {
 				key  string
 				text mathengine.LocaleText
 			}{
-				{key: "g3_prices", text: mathengine.LocaleText{EN: "I can add and subtract prices accurately.", ID: "Saya bisa menjumlahkan dan mengurangkan harga."}},
+				{key: "g3_prices", text: mathengine.LocaleText{EN: "I can add prices accurately.", ID: "Saya bisa menjumlahkan harga dengan tepat."}},
 			},
 		},
 		{
@@ -2779,7 +2779,7 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 			templateCode: "g4_24hour_clock", skillCode: "measure-24h-clock",
 			title:        mathengine.LocaleText{EN: "24-Hour Clock Conversion", ID: "Konversi Waktu 24 Jam"},
 			storyVideo:   mathengine.LocaleText{EN: "Syncing Mission Timetables", ID: "Menyelaraskan Jadwal Misi"},
-			conceptVideo: mathengine.LocaleText{EN: "Add 12 Hours for PM Times After Noon", ID: "Tambah 12 Jam untuk Waktu Siang/Malam"},
+			conceptVideo: mathengine.LocaleText{EN: "Add 12 Hours Only for 1–11 PM (Not 12 Noon)", ID: "Tambah 12 Jam Hanya untuk 1–11 PM (Bukan 12 Siang)"},
 			selfCheck: []struct {
 				key  string
 				text mathengine.LocaleText
@@ -2855,14 +2855,14 @@ func buildCatalog() ([]topicDef, []lessonDef) {
 		{
 			code: "g5-fo-l2", topicCode: "g5-fractions-ops", grade: 5, ageBand: "10-12",
 			templateCode: "g5_dec_div_pow10", skillCode: "dec-div-pow10",
-			title:        mathengine.LocaleText{EN: "Divide Decimals by 10 or 100", ID: "Pembagian Desimal dengan 10 atau 100"},
+			title:        mathengine.LocaleText{EN: "Divide Whole Numbers by 10 or 100", ID: "Membagi Bilangan Bulat dengan 10 atau 100"},
 			storyVideo:   mathengine.LocaleText{EN: "Shrinking Blueprint Measurements", ID: "Memperkecil Ukuran Denah"},
-			conceptVideo: mathengine.LocaleText{EN: "Shifting the Decimal Point Left", ID: "Menggeser Tanda Desimal ke Kiri"},
+			conceptVideo: mathengine.LocaleText{EN: "Shifting the Decimal Point Left for Decimal Results", ID: "Geser Tanda Desimal ke Kiri untuk Hasil Desimal"},
 			selfCheck: []struct {
 				key  string
 				text mathengine.LocaleText
 			}{
-				{key: "g5_dec_div10", text: mathengine.LocaleText{EN: "I can divide decimals by 10 and 100 accurately.", ID: "Saya bisa membagi desimal dengan 10 dan 100."}},
+				{key: "g5_dec_div10", text: mathengine.LocaleText{EN: "I can divide whole numbers by 10 or 100 to get decimal results.", ID: "Saya bisa membagi bilangan bulat dengan 10 atau 100 untuk mendapat hasil desimal."}},
 			},
 		},
 		{
