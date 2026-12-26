@@ -486,5 +486,229 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) ÷ 3 = %d ÷ 3 = %d", final, add, final-add, start)}})
 			},
 		},
+		{
+			Code: "g6_composite_circle", Grade: 6, SkillCode: "geo-composite-circles",
+			SkillName: LocaleText{EN: "Composite Circle Figures", ID: "Bangun Gabungan Lingkaran"},
+			TopicCode: "g6-circles", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "CHALLENGING_MATHS", "HOTS_WHEEL"}, Category: "CHALLENGING", AgeBand: "10-13",
+			HeuristicCode: "SIMPLIFY_PROBLEM", HeuristicName: LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
+			Difficulty: 5, InputType: InputMultiNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				side := 14 * (1 + rng.Intn(4)) // 14, 28, 42, 56
+				variant := "square_minus_quadrant"
+				if rng.Intn(2) == 1 {
+					variant = "rugby_ball"
+				}
+				contexts := []LocaleText{
+					{EN: "square tile", ID: "ubin persegi"},
+					{EN: "square garden plot", ID: "petak kebun persegi"},
+					{EN: "square cardboard sheet", ID: "lembar karton persegi"},
+				}
+				ctx := contexts[rng.Intn(len(contexts))]
+				diag := &DiagramSpec{
+					Type: "composite_circle",
+					Params: map[string]any{
+						"variant":   variant,
+						"sideLabel": fmt.Sprintf("%d cm", side),
+					},
+				}
+				parts := []InputPart{
+					{Key: "area", Label: LocaleText{EN: "Area", ID: "Luas"}.For(locale), Suffix: "cm²"},
+					{Key: "perimeter", Label: LocaleText{EN: "Perimeter", ID: "Keliling"}.For(locale), Suffix: "cm"},
+				}
+				if variant == "square_minus_quadrant" {
+					sq := side * side
+					qArea := 11 * sq / 14
+					area := sq - qArea
+					arc := 11 * side / 7
+					perim := 2*side + arc
+					stem := LocaleText{
+						EN: fmt.Sprintf("A %s has side %d cm with one quarter circle of radius %d cm removed. Using π = 22/7, find the shaded area and perimeter.", ctx.EN, side, side),
+						ID: fmt.Sprintf("Sebuah %s bersisi %d cm memiliki satu seperempat lingkaran berjari-jari %d cm yang dihilangkan. Dengan π = 22/7, hitung luas dan keliling daerah yang diarsir.", ctx.ID, side, side),
+					}.For(locale)
+					hint := LocaleText{
+						EN: "Subtract the quarter circle from the square for area; add two straight sides and the quarter arc for perimeter.",
+						ID: "Kurangi luas persegi dengan seperempat lingkaran untuk luas; jumlahkan dua sisi lurus dan busur seperempat untuk keliling.",
+					}.For(locale)
+					step := LocaleText{
+						EN: fmt.Sprintf("Area = %d − %d = %d cm²; Perimeter = 2 × %d + %d = %d cm.", sq, qArea, area, side, arc, perim),
+						ID: fmt.Sprintf("Luas = %d − %d = %d cm²; Keliling = 2 × %d + %d = %d cm.", sq, qArea, area, side, arc, perim),
+					}.For(locale)
+					return buildMultiNumericWithDiagram("g6_composite_circle", seed, 6, "geo-composite-circles",
+						LocaleText{EN: "Composite Circle Figures", ID: "Bangun Gabungan Lingkaran"}, "SINGAPORE_MOE", 5, locale, stem,
+						parts, map[string]string{"area": fmt.Sprintf("%d", area), "perimeter": fmt.Sprintf("%d", perim)},
+						[]string{hint}, diag, []SolutionStep{{Text: step}})
+				}
+				// rugby_ball: 2 * (quarter - right triangle)
+				sq := side * side
+				qArea := 11 * sq / 14
+				triArea := sq / 2
+				area := 2 * (qArea - triArea)
+				arc := 11 * side / 7
+				perim := 2 * arc
+				stem := LocaleText{
+					EN: fmt.Sprintf("A shaded leaf sits inside a %s of side %d cm between two opposite quarter-circle arcs. Using π = 22/7, find the shaded area and perimeter.", ctx.EN, side),
+					ID: fmt.Sprintf("Daerah daun terarsir berada di dalam %s bersisi %d cm di antara dua busur seperempat lingkaran berhadapan. Dengan π = 22/7, hitung luas dan keliling daerah yang diarsir.", ctx.ID, side),
+				}.For(locale)
+				hint := LocaleText{
+					EN: "Split the leaf diagonally into 2 identical segments: each equals quarter circle minus right triangle.",
+					ID: "Bagi daun secara diagonal menjadi 2 tembereng sama: masing-masing sama dengan seperempat lingkaran dikurangi segitiga siku-siku.",
+				}.For(locale)
+				step := LocaleText{
+					EN: fmt.Sprintf("Area = 2 × (%d − %d) = %d cm²; Perimeter = 2 × %d = %d cm.", qArea, triArea, area, arc, perim),
+					ID: fmt.Sprintf("Luas = 2 × (%d − %d) = %d cm²; Keliling = 2 × %d = %d cm.", qArea, triArea, area, arc, perim),
+				}.For(locale)
+				return buildMultiNumericWithDiagram("g6_composite_circle", seed, 6, "geo-composite-circles",
+					LocaleText{EN: "Composite Circle Figures", ID: "Bangun Gabungan Lingkaran"}, "SINGAPORE_MOE", 5, locale, stem,
+					parts, map[string]string{"area": fmt.Sprintf("%d", area), "perimeter": fmt.Sprintf("%d", perim)},
+					[]string{hint}, diag, []SolutionStep{{Text: step}})
+			},
+		},
+		{
+			Code: "g6_quad_angles", Grade: 6, SkillCode: "geo-quad-angles",
+			SkillName: LocaleText{EN: "Angles in Quadrilaterals", ID: "Sudut pada Segi Empat"},
+			TopicCode: "g6-geometry-volume", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 4, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				shapes := []struct {
+					key string
+					en  string
+					id  string
+				}{
+					{"parallelogram", "parallelogram", "jajar genjang"},
+					{"rhombus", "rhombus", "belah ketupat"},
+					{"trapezium", "trapezium", "trapesium"},
+				}
+				sh := shapes[rng.Intn(len(shapes))]
+				given := 52 + rng.Intn(35) // 52..86 (never 90, so ans != given)
+				ans := 180 - given
+				var angles []any
+				if sh.key == "trapezium" {
+					angles = []any{"", "", fmt.Sprintf("%d°", given), "?"}
+				} else {
+					angles = []any{"", "", fmt.Sprintf("%d°", given), "?"}
+				}
+				diag := &DiagramSpec{
+					Type: "quad_angle_figure",
+					Params: map[string]any{
+						"shape":  sh.key,
+						"angles": angles,
+					},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("The diagram shows a %s with one interior angle of %d°. Find the adjacent angle marked ? (in degrees).", sh.en, given),
+					ID: fmt.Sprintf("Gambar menunjukkan %s dengan salah satu sudut dalam sebesar %d°. Tentukan sudut bersebelahan yang bertanda ? (dalam derajat).", sh.id, given),
+				}.For(locale)
+				hint := LocaleText{
+					EN: "Angles between a pair of parallel sides always add up to 180°.",
+					ID: "Dua sudut di antara sepasang sisi sejajar selalu berjumlah 180°.",
+				}.For(locale)
+				step := fmt.Sprintf("180° − %d° = %d°", given, ans)
+				return buildSingleNumeric("g6_quad_angles", seed, 6, "geo-quad-angles",
+					LocaleText{EN: "Angles in Quadrilaterals", ID: "Sudut pada Segi Empat"}, "SINGAPORE_MOE", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), "°", []string{hint}, diag, []SolutionStep{{Text: step}})
+			},
+		},
+		{
+			Code: "g6_coord_grid", Grade: 6, SkillCode: "geo-coord-grid",
+			SkillName: LocaleText{EN: "Coordinates & Grid Routes", ID: "Koordinat & Rute pada Bidang"},
+			TopicCode: "g6-geometry-volume", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 3, InputType: InputMultiNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				labels := []string{"A", "B", "P", "Q"}
+				lbl := labels[rng.Intn(len(labels))]
+				x := 1 + rng.Intn(6)
+				y := 1 + rng.Intn(6)
+				diag := &DiagramSpec{
+					Type: "coord_grid",
+					Params: map[string]any{
+						"maxX":   6,
+						"maxY":   6,
+						"points": []map[string]any{{"label": lbl, "x": x, "y": y}},
+					},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Read the position of point %s on the coordinate grid. Enter its x-coordinate and y-coordinate.", lbl),
+					ID: fmt.Sprintf("Baca posisi titik %s pada bidang koordinat. Masukkan nilai koordinat x dan koordinat y.", lbl),
+				}.For(locale)
+				hint := LocaleText{
+					EN: "Move right along the horizontal x-axis first, then go up along the vertical y-axis.",
+					ID: "Geser ke kanan sepanjang sumbu x mendatar terlebih dahulu, lalu naik sepanjang sumbu y tegak.",
+				}.For(locale)
+				step := LocaleText{
+					EN: fmt.Sprintf("Point %s is at (%d, %d), so x = %d and y = %d.", lbl, x, y, x, y),
+					ID: fmt.Sprintf("Titik %s berada di (%d, %d), jadi x = %d dan y = %d.", lbl, x, y, x, y),
+				}.For(locale)
+				return buildMultiNumericWithDiagram("g6_coord_grid", seed, 6, "geo-coord-grid",
+					LocaleText{EN: "Coordinates & Grid Routes", ID: "Koordinat & Rute pada Bidang"}, "KURIKULUM_MERDEKA", 3, locale, stem,
+					[]InputPart{{Key: "x", Label: "x"}, {Key: "y", Label: "y"}},
+					map[string]string{"x": fmt.Sprintf("%d", x), "y": fmt.Sprintf("%d", y)},
+					[]string{hint}, diag, []SolutionStep{{Text: step}})
+			},
+		},
+		{
+			Code: "g6_average_word_problem", Grade: 6, SkillCode: "data-average-g6",
+			SkillName: LocaleText{EN: "Average & Missing Data", ID: "Rata-rata & Data Hilang"},
+			TopicCode: "g6-pie-hots", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "CHALLENGING_MATHS"}, Category: "WORD_PROBLEM",
+			Difficulty: 4, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				avg := 70 + rng.Intn(16) // 70..85
+				total := 4 * avg
+				s1 := avg - 6 + rng.Intn(12)
+				s2 := avg - 8 + rng.Intn(14)
+				s3 := avg - 5 + rng.Intn(10)
+				s4 := total - (s1 + s2 + s3)
+				if s4 < 40 {
+					s1 -= 10
+					s4 += 10
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("The average of 4 test scores is %d. If three of the scores are %d, %d, and %d, what is the fourth score?", avg, s1, s2, s3),
+					ID: fmt.Sprintf("Rata-rata dari 4 nilai ujian adalah %d. Jika tiga nilainya adalah %d, %d, dan %d, berapa nilai keempat?", avg, s1, s2, s3),
+				}.For(locale)
+				hint := LocaleText{
+					EN: "Multiply the average by 4 to find the total sum of all four scores first.",
+					ID: "Kalikan rata-rata dengan 4 terlebih dahulu untuk mencari jumlah total keempat nilai.",
+				}.For(locale)
+				sum3 := s1 + s2 + s3
+				step := LocaleText{
+					EN: fmt.Sprintf("Total = 4 × %d = %d. Fourth score = %d − (%d + %d + %d) = %d − %d = %d.", avg, total, total, s1, s2, s3, total, sum3, s4),
+					ID: fmt.Sprintf("Total = 4 × %d = %d. Nilai keempat = %d − (%d + %d + %d) = %d − %d = %d.", avg, total, total, s1, s2, s3, total, sum3, s4),
+				}.For(locale)
+				return buildSingleNumeric("g6_average_word_problem", seed, 6, "data-average-g6",
+					LocaleText{EN: "Average & Missing Data", ID: "Rata-rata & Data Hilang"}, "SINGAPORE_MOE", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", s4), "", []string{hint}, nil, []SolutionStep{{Text: step}})
+			},
+		},
+		{
+			Code: "g6_probability_g6", Grade: 6, SkillCode: "data-probability-g6",
+			SkillName: LocaleText{EN: "Probability of Events", ID: "Peluang Suatu Kejadian"},
+			TopicCode: "g6-pie-hots", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 3, InputType: InputFraction,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				red := 2 + rng.Intn(7)  // 2..8
+				blue := 2 + rng.Intn(9) // 2..10
+				total := red + blue
+				g := gcd(red, total)
+				num := red / g
+				den := total / g
+				stem := LocaleText{
+					EN: fmt.Sprintf("A pouch holds %d red marbles and %d blue marbles. One marble is picked at random. What is the probability of picking a red marble? Write in simplest form.", red, blue),
+					ID: fmt.Sprintf("Sebuah kantong berisi %d kelereng merah dan %d kelereng biru. Satu kelereng diambil secara acak. Berapa peluang terambil kelereng merah? Tuliskan dalam bentuk paling sederhana.", red, blue),
+				}.For(locale)
+				hint := LocaleText{
+					EN: "Find the total number of marbles first, then write red ÷ total as a simplified fraction.",
+					ID: "Hitung total seluruh kelereng terlebih dahulu, lalu tulis merah ÷ total dalam pecahan paling sederhana.",
+				}.For(locale)
+				step := fmt.Sprintf("%d ÷ %d = %d/%d", red, total, num, den)
+				return buildFraction("g6_probability_g6", seed, 6, "data-probability-g6",
+					LocaleText{EN: "Probability of Events", ID: "Peluang Suatu Kejadian"}, "KURIKULUM_MERDEKA", 3,
+					locale, stem, num, den, []string{hint}, []SolutionStep{{Text: step}})
+			},
+		},
 	}
 }

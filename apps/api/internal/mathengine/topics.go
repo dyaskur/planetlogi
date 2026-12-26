@@ -56,8 +56,8 @@ var topicCatalog = []TopicMeta{
 	{Code: "g6-fractions-ratio-pct", Grade: 6, Order: 2, Name: LocaleText{EN: "Fractions, Ratio & Percentage", ID: "Pecahan, Rasio & Persentase"}},
 	{Code: "g6-speed-rate", Grade: 6, Order: 3, Name: LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"}},
 	{Code: "g6-circles", Grade: 6, Order: 4, Name: LocaleText{EN: "Circles", ID: "Lingkaran"}},
-	{Code: "g6-geometry-volume", Grade: 6, Order: 5, Name: LocaleText{EN: "Angles, Nets & Water Volume", ID: "Sudut, Jaring-Jaring & Volume Air"}},
-	{Code: "g6-pie-hots", Grade: 6, Order: 6, Name: LocaleText{EN: "Pie Charts & HOTS", ID: "Diagram Lingkaran & HOTS"}},
+	{Code: "g6-geometry-volume", Grade: 6, Order: 5, Name: LocaleText{EN: "Angles, Nets, Coordinates & Volume", ID: "Sudut, Jaring-Jaring, Koordinat & Volume"}},
+	{Code: "g6-pie-hots", Grade: 6, Order: 6, Name: LocaleText{EN: "Pie Charts, Average, Probability & HOTS", ID: "Diagram Lingkaran, Rata-rata, Peluang & HOTS"}},
 }
 
 var topicByCode = func() map[string]TopicMeta {

@@ -576,5 +576,238 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     );
   }
 
+  if (diagram.type === "composite_circle") {
+    const variant = String(diagram.params.variant ?? "square_minus_quadrant");
+    const sideLabel = diagram.params.sideLabel ? String(diagram.params.sideLabel) : "";
+    return (
+      <svg
+        viewBox="0 0 240 160"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={t("diagram.compositeCircle", {
+          side: sideLabel,
+          defaultValue: `Composite circle figure with side ${sideLabel}`,
+        }).trim()}
+      >
+        {variant === "rugby_ball" ? (
+          <g>
+            <rect x="60" y="14" width="120" height="120" fill="#FFFFFF" stroke="#4F46E5" strokeWidth="3" />
+            <path
+              d="M 60 14 A 120 120 0 0 1 180 134 A 120 120 0 0 1 60 14 Z"
+              fill="#A5B4FC"
+              stroke="#4F46E5"
+              strokeWidth="2.5"
+            />
+            {sideLabel ? (
+              <text x="120" y="152" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+                {sideLabel}
+              </text>
+            ) : null}
+          </g>
+        ) : variant === "two_quadrants_rect" ? (
+          <g>
+            <rect x="20" y="24" width="200" height="100" fill="#A5B4FC" stroke="#4F46E5" strokeWidth="3" />
+            <path d="M 20 124 L 20 24 A 100 100 0 0 1 120 124 Z" fill="#FFFFFF" stroke="#4F46E5" strokeWidth="2.5" />
+            <path d="M 220 124 L 120 124 A 100 100 0 0 1 220 24 Z" fill="#FFFFFF" stroke="#4F46E5" strokeWidth="2.5" />
+            <line x1="120" y1="24" x2="120" y2="124" stroke="#64748B" strokeWidth="2" strokeDasharray="5 4" />
+            <rect x="20" y="24" width="200" height="100" fill="none" stroke="#4F46E5" strokeWidth="3" />
+            {sideLabel ? (
+              <>
+                <text x="70" y="146" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0F172A">
+                  {sideLabel}
+                </text>
+                <text x="170" y="146" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0F172A">
+                  {sideLabel}
+                </text>
+              </>
+            ) : null}
+          </g>
+        ) : (
+          <g>
+            <rect x="60" y="14" width="120" height="120" fill="#A5B4FC" stroke="#4F46E5" strokeWidth="3" />
+            <path d="M 60 134 L 60 14 A 120 120 0 0 1 180 134 Z" fill="#FFFFFF" stroke="#4F46E5" strokeWidth="2.5" />
+            <rect x="60" y="14" width="120" height="120" fill="none" stroke="#4F46E5" strokeWidth="3" />
+            {sideLabel ? (
+              <text x="120" y="152" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0F172A">
+                {sideLabel}
+              </text>
+            ) : null}
+          </g>
+        )}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "cube_net") {
+    const layout = String(diagram.params.layout ?? "cross_141");
+    const labels = (diagram.params.labels as Array<string>) ?? [];
+    const layouts: Record<string, Array<[number, number]>> = {
+      cross_141: [[0, 1], [1, 1], [2, 1], [3, 1], [1, 0], [1, 2]],
+      stair_222: [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]],
+      offset_132: [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2], [3, 2]],
+      strip_16: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]],
+    };
+    const cells = layouts[layout] ?? layouts.cross_141!;
+    const maxCol = Math.max(...cells.map((c) => c[0])) + 1;
+    const maxRow = Math.max(...cells.map((c) => c[1])) + 1;
+    const cell = maxCol > 4 ? 32 : 38;
+    const totalW = maxCol * cell;
+    const totalH = maxRow * cell;
+    const offX = (240 - totalW) / 2;
+    const offY = (146 - totalH) / 2;
+    return (
+      <svg
+        viewBox="0 0 240 146"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={t("diagram.cubeNet", { defaultValue: "Unfolded 2D net diagram" })}
+      >
+        {cells.map(([cx, cy], i) => (
+          <g key={i}>
+            <rect
+              x={offX + cx * cell}
+              y={offY + cy * cell}
+              width={cell}
+              height={cell}
+              fill={i % 2 === 0 ? "#E0E7FF" : "#C7D2FE"}
+              stroke="#4F46E5"
+              strokeWidth="2.5"
+            />
+            {labels[i] ? (
+              <text
+                x={offX + cx * cell + cell / 2}
+                y={offY + cy * cell + cell / 2 + 5}
+                textAnchor="middle"
+                fontSize="14"
+                fontWeight="800"
+                fill="#0F172A"
+              >
+                {labels[i]}
+              </text>
+            ) : null}
+          </g>
+        ))}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "quad_angle_figure") {
+    const shape = String(diagram.params.shape ?? "parallelogram");
+    const angles = ((diagram.params.angles as Array<string | number>) ?? []).map((a) => String(a));
+    const a0 = angles[0] ?? "";
+    const a1 = angles[1] ?? "";
+    const a2 = angles[2] ?? "";
+    const a3 = angles[3] ?? "";
+    const summary = angles.filter(Boolean).join(", ");
+    return (
+      <svg
+        viewBox="0 0 260 156"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={t("diagram.quadAngle", {
+          angles: summary,
+          defaultValue: `Quadrilateral angle diagram: ${summary}`,
+        })}
+      >
+        {shape === "rhombus" ? (
+          <g>
+            <polygon points="82,26 198,26 178,126 62,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+            <line x1="138" y1="20" x2="142" y2="32" stroke="#1E293B" strokeWidth="2" />
+            <line x1="118" y1="120" x2="122" y2="132" stroke="#1E293B" strokeWidth="2" />
+            <line x1="66" y1="74" x2="78" y2="78" stroke="#1E293B" strokeWidth="2" />
+            <line x1="182" y1="74" x2="194" y2="78" stroke="#1E293B" strokeWidth="2" />
+            {a0 ? <text x="98" y="48" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text> : null}
+            {a1 ? <text x="172" y="48" textAnchor="end" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text> : null}
+            {a2 ? <text x="86" y="116" fontSize="13" fontWeight="800" fill="#0F172A">{a2}</text> : null}
+            {a3 ? <text x="164" y="116" textAnchor="end" fontSize="13" fontWeight="800" fill="#4F46E5">{a3}</text> : null}
+          </g>
+        ) : shape === "trapezium" ? (
+          <g>
+            <polygon points="78,26 182,26 220,126 40,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+            <polyline points="126,21 134,26 126,31" fill="none" stroke="#1E293B" strokeWidth="2" />
+            <polyline points="126,121 134,126 126,131" fill="none" stroke="#1E293B" strokeWidth="2" />
+            {a0 ? <text x="88" y="49" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text> : null}
+            {a1 ? <text x="172" y="49" textAnchor="end" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text> : null}
+            {a2 ? <text x="68" y="116" fontSize="13" fontWeight="800" fill="#0F172A">{a2}</text> : null}
+            {a3 ? <text x="192" y="116" textAnchor="end" fontSize="13" fontWeight="800" fill="#4F46E5">{a3}</text> : null}
+          </g>
+        ) : (
+          <g>
+            <polygon points="68,26 220,26 192,126 40,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+            <polyline points="140,21 148,26 140,31" fill="none" stroke="#1E293B" strokeWidth="2" />
+            <polyline points="112,121 120,126 112,131" fill="none" stroke="#1E293B" strokeWidth="2" />
+            {a0 ? <text x="84" y="49" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text> : null}
+            {a1 ? <text x="196" y="49" textAnchor="end" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text> : null}
+            {a2 ? <text x="66" y="116" fontSize="13" fontWeight="800" fill="#0F172A">{a2}</text> : null}
+            {a3 ? <text x="178" y="116" textAnchor="end" fontSize="13" fontWeight="800" fill="#4F46E5">{a3}</text> : null}
+          </g>
+        )}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "coord_grid") {
+    const maxX = Math.max(2, Math.min(10, Number(diagram.params.maxX ?? 6)));
+    const maxY = Math.max(2, Math.min(10, Number(diagram.params.maxY ?? 6)));
+    const points = (diagram.params.points as Array<{ label: string; x: number; y: number }>) ?? [];
+    const left = 36;
+    const right = 232;
+    const top = 18;
+    const bottom = 188;
+    const stepX = (right - left) / maxX;
+    const stepY = (bottom - top) / maxY;
+    const ptLabels = points.map((p) => p.label).join(", ");
+    return (
+      <svg
+        viewBox="0 0 260 220"
+        className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+        role="img"
+        aria-label={t("diagram.coordGrid", {
+          points: ptLabels,
+          defaultValue: `Coordinate grid showing points ${ptLabels}`,
+        })}
+      >
+        {Array.from({ length: maxX + 1 }).map((_, i) => {
+          const x = left + i * stepX;
+          return (
+            <g key={`vx-${i}`}>
+              <line x1={x} y1={top} x2={x} y2={bottom} stroke={i === 0 ? "#1E293B" : "#CBD5E1"} strokeWidth={i === 0 ? 2.5 : 1} />
+              <text x={x} y={bottom + 15} textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">
+                {i}
+              </text>
+            </g>
+          );
+        })}
+        {Array.from({ length: maxY + 1 }).map((_, j) => {
+          const y = bottom - j * stepY;
+          return (
+            <g key={`hy-${j}`}>
+              <line x1={left} y1={y} x2={right} y2={y} stroke={j === 0 ? "#1E293B" : "#CBD5E1"} strokeWidth={j === 0 ? 2.5 : 1} />
+              {j > 0 ? (
+                <text x={left - 8} y={y + 4} textAnchor="end" fontSize="10" fontWeight="700" fill="#334155">
+                  {j}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+        <text x={right + 12} y={bottom + 4} fontSize="12" fontWeight="800" fill="#0F172A">x</text>
+        <text x={left} y={top - 6} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">y</text>
+        {points.map((p, i) => {
+          const px = left + Number(p.x) * stepX;
+          const py = bottom - Number(p.y) * stepY;
+          return (
+            <g key={i}>
+              <circle cx={px} cy={py} r="5.5" fill="#F97316" stroke="#FFFFFF" strokeWidth="1.5" />
+              <text x={px + 8} y={py - 7} fontSize="12" fontWeight="800" fill="#4F46E5">
+                {p.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  }
+
   return null;
 }

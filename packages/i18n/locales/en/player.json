@@ -54,6 +54,10 @@
     "barChartLabeled": "Bar chart ({{yLabel}}): {{bars}}",
     "angle": "Angle diagram: {{angles}}",
     "circle": "Circle diagram {{label}}",
-    "pieChart": "Pie chart: {{slices}}"
+    "pieChart": "Pie chart: {{slices}}",
+    "compositeCircle": "Composite circle figure with side {{side}}",
+    "cubeNet": "Unfolded 2D net diagram",
+    "quadAngle": "Quadrilateral angle diagram: {{angles}}",
+    "coordGrid": "Coordinate grid showing points {{points}}"
   }
 }

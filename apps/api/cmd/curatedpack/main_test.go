@@ -345,11 +345,11 @@ func TestCommittedPackG2(t *testing.T) {
 	}
 }
 
-// TestCommittedPackG6 locks in the Grade 6 curated-pack rewrite invariants:
-// 260 unique bilingual questions across all 28 skills, balanced MCQ keys,
-// reduced non-integer fractions, all 8 diagram types without answer leaks,
-// progressive 1–5 difficulty with HOTS challenges, Rupiah-only currency, and
-// strict EN/ID decimal & language hygiene.
+// TestCommittedPackG6 locks in the Grade 6 curated-pack revision invariants:
+// 260 unique bilingual questions across all 33 skills, balanced MCQ keys,
+// reduced non-integer fractions, multi-numeric answers, all 12 diagram types
+// without answer leaks, progressive 1–5 difficulty with HOTS challenges,
+// Rupiah-only currency, and strict EN/ID decimal & language hygiene.
 func TestCommittedPackG6(t *testing.T) {
 	repoRoot, err := resolveRoot("")
 	if err != nil {
@@ -381,13 +381,15 @@ func TestCommittedPackG6(t *testing.T) {
 	digitsRe := regexp.MustCompile(`\d+(?:[.,]\d+)?`)
 	redundantFracRe := regexp.MustCompile(`\b(\d+/\d+)\s*=\s*(\d+/\d+)\b`)
 	foreignCurrencyRe := regexp.MustCompile(`(?i)\$|\b(?:USD|SGD|dollars?|cents?|astro\s+coins?|coins?|koin)\b`)
-	enLeakIDRe := regexp.MustCompile(`(?i)\b(?:hours?|years?|units?|km/h|m/s|m/min|rovers?|wheels?|if\s+all|extra\s+wheels)\b|Diff\s*=`)
+	enLeakIDRe := regexp.MustCompile(`(?i)\b(?:hours?|years?|units?|km/h|m/s|m/min|cm/s|rovers?|wheels?|if\s+all|extra\s+wheels)\b|Diff\s*=`)
 	dotDecimalRe := regexp.MustCompile(`\b\d+\.\d+\b`)
 	timePrefixRe := regexp.MustCompile(`(?i)(?:pukul|sampai)\s*$`)
 
 	count := 0
 	totalMCQ := 0
+	totalMultiNumeric := 0
 	totalDiagrams := 0
+	cubeNetCount := 0
 	challengeCount := 0
 	seenSkills := map[string]bool{}
 	letters := map[string]int{}
@@ -478,6 +480,22 @@ func TestCommittedPackG6(t *testing.T) {
 			if err1 != nil || err2 != nil || den < 2 || gcdInt(num, den) != 1 {
 				t.Errorf("%s fraction answer %q must be reduced with denominator >= 2", q.Code, q.Answer)
 			}
+		case "multi_numeric":
+			totalMultiNumeric++
+			segs := strings.Split(q.Answer, ";")
+			if len(segs) < 2 {
+				t.Errorf("%s multi_numeric answer %q must contain at least 2 ';'-separated fields", q.Code, q.Answer)
+			}
+			for _, seg := range segs {
+				kv := strings.SplitN(strings.TrimSpace(seg), "=", 2)
+				if len(kv) != 2 || strings.TrimSpace(kv[0]) == "" {
+					t.Errorf("%s multi_numeric segment %q must be key=value", q.Code, seg)
+					continue
+				}
+				if _, err := strconv.ParseFloat(strings.TrimSpace(kv[1]), 64); err != nil {
+					t.Errorf("%s multi_numeric value %q is not a valid number", q.Code, kv[1])
+				}
+			}
 		}
 
 		if q.Diagram != nil {
@@ -529,6 +547,68 @@ func TestCommittedPackG6(t *testing.T) {
 				if !hasUnknown {
 					t.Errorf("%s bar_model must contain at least one '?' unknown", q.Code)
 				}
+			case "quad_angle_figure":
+				rawAngles, _ := q.Diagram.Params["angles"].([]any)
+				ansVals := []string{q.Answer}
+				if q.InputType == "multi_numeric" {
+					ansVals = nil
+					for _, seg := range strings.Split(q.Answer, ";") {
+						kv := strings.SplitN(strings.TrimSpace(seg), "=", 2)
+						if len(kv) == 2 {
+							ansVals = append(ansVals, strings.TrimSpace(kv[1]))
+						}
+					}
+				}
+				for _, ra := range rawAngles {
+					lbl := fmt.Sprintf("%v", ra)
+					for _, v := range ansVals {
+						if lbl == v || lbl == v+"°" {
+							t.Errorf("%s quad_angle_figure leaks answer %q via %q", q.Code, v, lbl)
+						}
+					}
+				}
+			case "composite_circle":
+				variant := fmt.Sprintf("%v", q.Diagram.Params["variant"])
+				switch variant {
+				case "square_minus_quadrant", "rugby_ball", "two_quadrants_rect":
+				default:
+					t.Errorf("%s composite_circle has unsupported variant %q", q.Code, variant)
+				}
+			case "cube_net":
+				if q.SkillCode == "geo-3d-nets" {
+					cubeNetCount++
+				}
+				layout := fmt.Sprintf("%v", q.Diagram.Params["layout"])
+				switch layout {
+				case "cross_141", "stair_222", "offset_132", "strip_16":
+				default:
+					t.Errorf("%s cube_net has unsupported layout %q", q.Code, layout)
+				}
+			case "coord_grid":
+				maxX := 6.0
+				maxY := 6.0
+				if v, ok := q.Diagram.Params["maxX"].(float64); ok && v > 0 {
+					maxX = v
+				}
+				if v, ok := q.Diagram.Params["maxY"].(float64); ok && v > 0 {
+					maxY = v
+				}
+				rawPts, _ := q.Diagram.Params["points"].([]any)
+				if len(rawPts) == 0 {
+					t.Errorf("%s coord_grid must define at least one point", q.Code)
+				}
+				for _, rp := range rawPts {
+					m, ok := rp.(map[string]any)
+					if !ok {
+						continue
+					}
+					lbl := strings.TrimSpace(fmt.Sprintf("%v", m["label"]))
+					x, okX := m["x"].(float64)
+					y, okY := m["y"].(float64)
+					if lbl == "" || !okX || !okY || x < 0 || x > maxX || y < 0 || y > maxY {
+						t.Errorf("%s coord_grid point %v is out of bounds [0,%v]x[0,%v]", q.Code, m, maxX, maxY)
+					}
+				}
 			}
 		}
 
@@ -538,13 +618,31 @@ func TestCommittedPackG6(t *testing.T) {
 		if q.SkillCode == "geo-isosceles-angle" && (q.Diagram == nil || q.Diagram.Type != "angle_figure") {
 			t.Errorf("%s (geo-isosceles-angle) requires an angle_figure diagram", q.Code)
 		}
+		if q.SkillCode == "geo-composite-circles" && (q.Diagram == nil || q.Diagram.Type != "composite_circle") {
+			t.Errorf("%s (geo-composite-circles) requires a composite_circle diagram", q.Code)
+		}
+		if q.SkillCode == "geo-quad-angles" && (q.Diagram == nil || q.Diagram.Type != "quad_angle_figure") {
+			t.Errorf("%s (geo-quad-angles) requires a quad_angle_figure diagram", q.Code)
+		}
+		if q.SkillCode == "geo-coord-grid" && (q.Diagram == nil || q.Diagram.Type != "coord_grid") {
+			t.Errorf("%s (geo-coord-grid) requires a coord_grid diagram", q.Code)
+		}
 	}
 
 	if count != TargetPerGrade {
 		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade, count)
 	}
+	if len(g6Skills) != 33 {
+		t.Errorf("expected 33 Grade 6 skills in curriculum, got %d", len(g6Skills))
+	}
 	if len(seenSkills) != len(g6Skills) {
 		t.Errorf("expected %d Grade 6 skills covered, got %d", len(g6Skills), len(seenSkills))
+	}
+	if totalMultiNumeric < 10 {
+		t.Errorf("Grade 6 expected >=10 multi_numeric items, got %d", totalMultiNumeric)
+	}
+	if cubeNetCount < 4 {
+		t.Errorf("Grade 6 expected >=4 cube_net diagrams in geo-3d-nets, got %d", cubeNetCount)
 	}
 	if totalMCQ == 0 {
 		t.Fatal("expected Grade 6 MCQ questions")
@@ -556,21 +654,21 @@ func TestCommittedPackG6(t *testing.T) {
 			break
 		}
 	}
-	if len(patsEN) < 240 || len(patsID) < 240 {
-		t.Errorf("Grade 6 unique sentence patterns too low: EN=%d ID=%d (want >=240)", len(patsEN), len(patsID))
+	if len(patsEN) < 245 || len(patsID) < 245 {
+		t.Errorf("Grade 6 unique sentence patterns too low: EN=%d ID=%d (want >=245)", len(patsEN), len(patsID))
 	}
 	for d := 1; d <= 5; d++ {
 		if diffs[d] == 0 {
 			t.Errorf("Grade 6 difficulty level %d has 0 questions (dist=%v)", d, diffs)
 		}
 	}
-	if challengeCount < 28 {
-		t.Errorf("Grade 6 expected >=28 challenge items tagged in qaNotes, got %d", challengeCount)
+	if challengeCount < 30 {
+		t.Errorf("Grade 6 expected >=30 challenge items tagged in qaNotes, got %d", challengeCount)
 	}
-	if totalDiagrams < 60 {
-		t.Errorf("Grade 6 expected >=60 diagrams, got %d", totalDiagrams)
+	if totalDiagrams < 90 {
+		t.Errorf("Grade 6 expected >=90 diagrams, got %d", totalDiagrams)
 	}
-	for _, dt := range []string{"bar_model", "circle_figure", "pie_chart", "angle_figure", "shape_figure", "bar_chart", "fraction_bar", "rectangle_grid"} {
+	for _, dt := range []string{"bar_model", "circle_figure", "pie_chart", "angle_figure", "shape_figure", "bar_chart", "fraction_bar", "rectangle_grid", "composite_circle", "cube_net", "quad_angle_figure", "coord_grid"} {
 		if diagTypes[dt] == 0 {
 			t.Errorf("Grade 6 missing diagram type %q (counts=%v)", dt, diagTypes)
 		}

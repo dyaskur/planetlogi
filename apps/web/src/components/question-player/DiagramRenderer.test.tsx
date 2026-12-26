@@ -197,4 +197,47 @@ describe("DiagramRenderer", () => {
     expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tampilan jam analog");
     act(() => root.unmount());
   });
+
+  it("renders Grade 6 composite, net, quadrilateral, and coordinate diagrams without answer leaks", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "composite_circle", params: { variant: "rugby_ball", sideLabel: "14 cm" } }} />
+        </I18nextProvider>
+      );
+    });
+    expect(container.textContent).toContain("14 cm");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Bangun gabungan lingkaran");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "cube_net", params: { layout: "cross_141", labels: ["A", "B", "C", "D", "E", "F"] } }} />
+      );
+    });
+    expect(container.querySelectorAll("rect")).toHaveLength(6);
+    expect(container.textContent).toContain("F");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "quad_angle_figure", params: { shape: "trapezium", angles: ["", "", "65°", "?"] } }} />
+      );
+    });
+    expect(container.textContent).toContain("65°");
+    expect(container.textContent).toContain("?");
+    expect(container.textContent).not.toContain("115");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer diagram={{ type: "coord_grid", params: { maxX: 6, maxY: 6, points: [{ label: "P", x: 4, y: 2 }] } }} />
+      );
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("P");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("4");
+    expect(container.textContent).toContain("P");
+    expect(container.textContent).not.toContain("(4, 2)");
+    act(() => root.unmount());
+  });
 });

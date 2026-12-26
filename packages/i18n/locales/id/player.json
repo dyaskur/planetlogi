@@ -54,6 +54,10 @@
     "barChartLabeled": "Diagram batang ({{yLabel}}): {{bars}}",
     "angle": "Diagram sudut: {{angles}}",
     "circle": "Diagram lingkaran {{label}}",
-    "pieChart": "Diagram lingkaran persentase: {{slices}}"
+    "pieChart": "Diagram lingkaran persentase: {{slices}}",
+    "compositeCircle": "Bangun gabungan lingkaran dengan sisi {{side}}",
+    "cubeNet": "Diagram jaring-jaring 2D terbuka",
+    "quadAngle": "Diagram sudut segi empat: {{angles}}",
+    "coordGrid": "Bidang koordinat menampilkan titik {{points}}"
   }
 }
