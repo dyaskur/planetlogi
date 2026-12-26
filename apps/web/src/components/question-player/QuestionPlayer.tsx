@@ -1,9 +1,18 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Flag, HelpCircle, PlayCircle, Sparkles, Volume2 } from "lucide-react";
 import type { RenderedQuestion, WorkedSolution } from "@planetlogi/api-client";
 import { DifficultyMeter, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { takeSpeechTurn } from "../speechTurn";
+import { endSpeechTurn, takeSpeechTurn } from "../speechTurn";
+import {
+  isNeuralTtsReady,
+  playAudioUrl,
+  prefetchTts,
+  speakWebSpeech,
+  stopSharedAudio,
+  unlockSharedAudio,
+  warmTtsCapability,
+} from "../ttsAudio";
 import { DiagramRenderer } from "./DiagramRenderer";
 import { MathToolsDrawer } from "./tools/MathToolsDrawer";
 
@@ -28,7 +37,12 @@ export interface QuestionPlayerProps {
   extraHeaderActions?: React.ReactNode;
 }
 
-const stopReading = () => window.speechSynthesis.cancel();
+const stopReading = () => {
+  stopSharedAudio();
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+};
 
 export function QuestionPlayer(props: QuestionPlayerProps) {
   return <QuestionPlayerInner key={props.question.id} {...props} />;
@@ -61,19 +75,53 @@ function QuestionPlayerInner({
   const [savedNotice, setSavedNotice] = useState(false);
   const [retryUnlocked, setRetryUnlocked] = useState(false);
   const draftRevision = useRef(0);
+  const speechGenRef = useRef(0);
+
+  useEffect(() => {
+    void warmTtsCapability();
+    const stopSelf = () => {
+      speechGenRef.current += 1;
+      stopReading();
+    };
+    return () => {
+      stopSelf();
+      endSpeechTurn(stopSelf);
+    };
+  }, []);
 
   const effectiveLocked =
     (locked && !(mode === "SPACE_ACADEMY" && retryUnlocked && isCorrect === false)) || submitting;
   const answers = (effectiveLocked ? submittedAnswer : draftAnswers ?? submittedAnswer) ?? {};
 
   function speakQuestion() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    takeSpeechTurn(stopReading);
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(question.ttsText || question.stem);
-    utter.lang = locale === "id" ? "id-ID" : "en-US";
-    utter.rate = question.grade <= 2 ? 0.92 : 1.0;
-    window.speechSynthesis.speak(utter);
+    if (typeof window === "undefined") return;
+    unlockSharedAudio();
+    const text = question.ttsText || question.stem;
+    const rate = question.grade <= 2 ? 0.92 : 1.0;
+    const stopSelf = () => {
+      speechGenRef.current += 1;
+      stopReading();
+    };
+    const gen = ++speechGenRef.current;
+    takeSpeechTurn(stopSelf);
+    stopReading();
+    if (isNeuralTtsReady()) {
+      void prefetchTts(text, locale).then((url) => {
+        if (speechGenRef.current !== gen) return;
+        if (url) {
+          playAudioUrl(url, {
+            onError: () => {
+              if (speechGenRef.current !== gen) return;
+              speakWebSpeech(text, locale, { rate });
+            },
+          });
+        } else {
+          speakWebSpeech(text, locale, { rate });
+        }
+      });
+      return;
+    }
+    speakWebSpeech(text, locale, { rate });
   }
 
   function handleFieldChange(key: string, val: string) {

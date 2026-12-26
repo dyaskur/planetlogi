@@ -1,6 +1,7 @@
 package tts
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -24,9 +25,25 @@ const (
 )
 
 // AudioBackend represents an optional real neural TTS synthesizer and durable
-// CDN uploader. When nil, the service honestly exposes FALLBACK_ONLY status.
+// audio storage uploader. When nil, the service honestly exposes FALLBACK_ONLY status.
 type AudioBackend interface {
 	SynthesizeAndStore(ctx context.Context, locale, voiceID, verbalized, hash string) (audioURL string, err error)
+}
+
+// VoiceResolver lets a backend supply locale-specific voice IDs and cache salts.
+type VoiceResolver interface {
+	ResolveVoice(locale string) (voiceID, cacheSalt string)
+}
+
+// AudioReader lets the HTTP handler stream cached synthesized MP3 bytes with Range support.
+type AudioReader interface {
+	GetAudio(ctx context.Context, hash string) (*AudioBlob, error)
+}
+
+// StorageDescriptor lets a backend accurately advertise durability and cache scope.
+type StorageDescriptor interface {
+	DurableStorage() bool
+	StorageScope() string
 }
 
 type SynthesizeResult struct {
@@ -156,8 +173,8 @@ func VerbalizeMath(text, locale string) string {
 			" × ", " dikali ",
 			" * ", " dikali ",
 			" ÷ ", " dibagi ",
+			" = ?", " sama dengan berapa",
 			" = ", " sama dengan ",
-			"?", " tanda tanya",
 		)
 		return strings.TrimSpace(replacer.Replace(out))
 	}
@@ -206,10 +223,24 @@ func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) Sy
 		voiceID = "planetlogi-child-id-v1"
 	}
 
-	sum := sha256.Sum256([]byte(locale + "|" + voiceID + "|" + verbalized))
+	s.mu.Lock()
+	backend := s.backend
+	generation := s.generation
+	hashInput := locale + "|" + voiceID + "|" + verbalized
+	if vr, ok := backend.(VoiceResolver); ok {
+		resolvedVoice, cacheSalt := vr.ResolveVoice(locale)
+		if strings.TrimSpace(resolvedVoice) != "" {
+			voiceID = strings.TrimSpace(resolvedVoice)
+		}
+		if cacheSalt != "" {
+			hashInput = locale + "|" + voiceID + "|" + cacheSalt + "|" + verbalized
+		} else {
+			hashInput = locale + "|" + voiceID + "|" + verbalized
+		}
+	}
+	sum := sha256.Sum256([]byte(hashInput))
 	hash := hex.EncodeToString(sum[:])
 
-	s.mu.Lock()
 	s.totalReq++
 	if cached, ok := s.cache[hash]; ok {
 		s.cacheHits++
@@ -217,8 +248,6 @@ func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) Sy
 		s.mu.Unlock()
 		return cached
 	}
-	backend := s.backend
-	generation := s.generation
 	s.mu.Unlock()
 
 	res := SynthesizeResult{
@@ -241,12 +270,16 @@ func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) Sy
 	if backend != nil {
 		audioURL, err := backend.SynthesizeAndStore(ctx, locale, voiceID, verbalized, hash)
 		if err == nil && strings.TrimSpace(audioURL) != "" {
+			scope := StorageScopeExternal
+			if sd, ok := backend.(StorageDescriptor); ok && sd.StorageScope() != "" {
+				scope = sd.StorageScope()
+			}
 			res.AudioURL = strings.TrimSpace(audioURL)
 			res.AudioAvailable = true
 			res.Status = StatusReady
 			res.ProviderConfigured = true
 			res.CDNUploadConfigured = true
-			res.StorageScope = StorageScopeExternal
+			res.StorageScope = scope
 			res.FallbackReason = ""
 			res.CacheControl = "public, max-age=31536000, immutable"
 			res.FallbackMode = "NEURAL_CDN"
@@ -275,17 +308,42 @@ func (s *Service) SynthesizeContext(ctx context.Context, text, locale string) Sy
 	return res
 }
 
+func (s *Service) GetAudio(ctx context.Context, hash string) (*AudioBlob, error) {
+	s.mu.Lock()
+	backend := s.backend
+	s.mu.Unlock()
+	reader, ok := backend.(AudioReader)
+	if !ok {
+		return nil, nil
+	}
+	return reader.GetAudio(ctx, hash)
+}
+
+func backendStorageInfo(backend AudioBackend) (durable bool, scope string) {
+	if backend == nil {
+		return false, StorageScopeMemory
+	}
+	durable = true
+	scope = StorageScopeExternal
+	if sd, ok := backend.(StorageDescriptor); ok {
+		durable = sd.DurableStorage()
+		if sd.StorageScope() != "" {
+			scope = sd.StorageScope()
+		}
+	}
+	return durable, scope
+}
+
 func (s *Service) Status() CapabilityStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	configured := s.backend != nil
 	status := StatusFallbackOnly
-	scope := StorageScopeMemory
+	durable, scope := backendStorageInfo(s.backend)
 	fallbackMode := FallbackWebSpeechAPI
 	notice := unconfiguredTTSNotice
 	if configured {
 		status = StatusReady
-		scope = StorageScopeExternal
 		fallbackMode = "NEURAL_CDN"
 		notice = "External TTS audio backend is attached."
 	}
@@ -294,7 +352,7 @@ func (s *Service) Status() CapabilityStatus {
 		ProviderConfigured:  configured,
 		CDNUploadConfigured: configured,
 		AudioAvailable:      configured,
-		DurableStorage:      configured,
+		DurableStorage:      durable,
 		CacheScope:          scope,
 		FallbackMode:        fallbackMode,
 		Notice:              notice,
@@ -310,12 +368,11 @@ func (s *Service) Metrics() CacheMetrics {
 	}
 	configured := s.backend != nil
 	status := StatusFallbackOnly
-	scope := StorageScopeMemory
+	durable, scope := backendStorageInfo(s.backend)
 	fallbackMode := FallbackWebSpeechAPI
 	notice := unconfiguredTTSNotice
 	if configured {
 		status = StatusReady
-		scope = StorageScopeExternal
 		fallbackMode = "NEURAL_CDN"
 		notice = "External TTS audio backend is attached."
 	}
@@ -326,7 +383,7 @@ func (s *Service) Metrics() CacheMetrics {
 		CachedObjects:       len(s.cache),
 		MaxCachedObjects:    maxCachedObjects,
 		CacheScope:          scope,
-		DurableStorage:      configured,
+		DurableStorage:      durable,
 		Status:              status,
 		ProviderConfigured:  configured,
 		CDNUploadConfigured: configured,
@@ -344,7 +401,35 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
+var sha256HexRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func (h *Handler) serveAudio(w http.ResponseWriter, req *http.Request) {
+	filename := chi.URLParam(req, "filename")
+	hash, ok := strings.CutSuffix(filename, ".mp3")
+	if !ok || !sha256HexRe.MatchString(hash) {
+		http.NotFound(w, req)
+		return
+	}
+	blob, err := h.svc.GetAudio(req.Context(), hash)
+	if err != nil || blob == nil || len(blob.Data) == 0 {
+		http.NotFound(w, req)
+		return
+	}
+	ct := blob.ContentType
+	if ct == "" {
+		ct = "audio/mpeg"
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	http.ServeContent(w, req, hash+".mp3", blob.CreatedAt, bytes.NewReader(blob.Data))
+}
+
+func (h *Handler) RegisterRoutes(r chi.Router, api huma.API) {
+	if r != nil {
+		r.Get("/api/v1/tts/audio/{filename}", h.serveAudio)
+		r.Head("/api/v1/tts/audio/{filename}", h.serveAudio)
+	}
 	huma.Register(api, huma.Operation{
 		OperationID: "tts-synthesize",
 		Method:      http.MethodPost,

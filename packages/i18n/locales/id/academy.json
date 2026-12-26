@@ -69,7 +69,7 @@
       "whichStart": "Mulai dari lantai mana supaya cepat sampai? Pilih satu!",
       "goUp": "Sekarang naik, lalu tekan Buka kalau sudah sampai!",
       "pressOpen": "Sampai di lantai {{floor}}! Tekan Buka untuk mengambil baterainya!",
-      "notMoved": "Miko masih di lantai {{start}}. Naik dulu, ya!",
+      "notMoved": "Ali masih di lantai {{start}}. Naik dulu, ya!",
       "startNotCounted": "Hampir! Lantai {{start}} itu tempat mulai, jadi tidak dihitung. Naik satu lagi!",
       "tooFew_one": "Baru naik {{count}} lantai dari {{start}}. Kita butuh {{need}}.",
       "tooFew": "Baru naik {{count}} lantai dari {{start}}. Kita butuh {{need}}.",

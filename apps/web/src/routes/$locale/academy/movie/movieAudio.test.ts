@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { apiClient } from "../../../../store/authStore";
+import { resetTtsAudioForTest, setTtsCapabilityForTest } from "../../../../components/ttsAudio";
 import { MovieAudio } from "./movieAudio";
 
 class FakeNode {
@@ -44,6 +46,8 @@ describe("MovieAudio", () => {
     });
   });
   afterEach(() => {
+    resetTtsAudioForTest();
+    vi.restoreAllMocks();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -78,6 +82,91 @@ describe("MovieAudio", () => {
     audio.sfx("pop");
     audio.stopMusic();
     expect(audible()).toBe(1);
+    audio.dispose();
+  });
+
+  it("resumes a suspended or interrupted AudioContext on subsequent unlock calls", () => {
+    const resume = vi.fn(async () => {});
+    const node = () => new FakeNode();
+    vi.stubGlobal("AudioContext", class {
+      state = "interrupted";
+      currentTime = 0;
+      sampleRate = 10;
+      destination = speakers;
+      createGain = node;
+      createOscillator = node;
+      createBiquadFilter = node;
+      createBufferSource = node;
+      createBuffer = (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
+      resume = resume;
+      close = async () => {};
+    });
+    const audio = new MovieAudio();
+    audio.unlock();
+    expect(resume).toHaveBeenCalledTimes(1);
+    audio.unlock();
+    expect(resume).toHaveBeenCalledTimes(2);
+    audio.dispose();
+  });
+
+  it("uses neural TTS when ready and falls back to Web Speech API if synthesis fails", async () => {
+    vi.useRealTimers();
+    const spoken: string[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      constructor(readonly text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", {
+      speaking: false,
+      pending: false,
+      getVoices: () => [],
+      speak: (u: { text: string }) => spoken.push(u.text),
+      cancel: () => {},
+    });
+
+    class FakeAudio {
+      src = "";
+      preload = "";
+      playsInline = false;
+      currentTime = 0;
+      duration = 1;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onloadedmetadata: (() => void) | null = null;
+      setAttribute() {}
+      play() {
+        return Promise.resolve();
+      }
+      pause() {}
+    }
+    vi.stubGlobal("Audio", FakeAudio);
+    setTtsCapabilityForTest("ready");
+
+    const synthSpy = vi.spyOn(apiClient, "synthesizeTts").mockResolvedValueOnce({
+      hash: "h1",
+      locale: "id",
+      voiceId: "ali-voice",
+      verbalized: "Halo, aku Ali!",
+      audioUrl: "/api/v1/tts/audio/h1.mp3",
+      audioAvailable: true,
+      status: "READY",
+      providerConfigured: true,
+      cdnUploadConfigured: true,
+      storageScope: "POSTGRES_AUDIO_CACHE",
+      cacheHit: false,
+      cacheControl: "public, max-age=31536000, immutable",
+      fallbackMode: "NEURAL_CDN",
+    }).mockRejectedValueOnce(new Error("network down"));
+
+    const audio = new MovieAudio();
+    audio.say("Halo, aku Ali!", "id");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(synthSpy).toHaveBeenCalledWith("Halo, aku Ali!", "id");
+    expect(spoken).toHaveLength(0);
+
+    audio.say("Gagal sintesis", "id");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(spoken).toEqual(["Gagal sintesis"]);
     audio.dispose();
   });
 });

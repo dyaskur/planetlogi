@@ -9,6 +9,14 @@ const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
   (typeof window !== "undefined" ? "" : "http://localhost:8080");
 
+export function resolveApiUrl(path: string): string {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = API_BASE.replace(/\/+$/, "");
+  if (!base) return path;
+  return path.startsWith("/") ? `${base}${path}` : `${base}/${path}`;
+}
+
 export const apiClient = createApiClient(API_BASE, {
   captureSessionToken: () => authEpoch,
   canRefresh: () => {

@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronLeft, ChevronRight, Lock, Volume2, VolumeX } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import type { StoryChapterViewer } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { endSpeechTurn, takeSpeechTurn } from "../../../components/speechTurn";
+import {
+  isNeuralTtsReady,
+  playAudioUrl,
+  prefetchTts,
+  speakWebSpeech,
+  stopSharedAudio,
+  unlockSharedAudio,
+  warmTtsCapability,
+} from "../../../components/ttsAudio";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
 export function PlanetStoriesPage({ locale }: { locale: Locale }) {
@@ -16,6 +26,52 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   const [pageIdx, setPageIdx] = useState(0);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const speechGenRef = useRef(0);
+
+  const stopNarration = useCallback(() => {
+    speechGenRef.current += 1;
+    stopSharedAudio();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  const readPage = useCallback(
+    (text: string | undefined, nextText?: string) => {
+      if (!text || typeof window === "undefined") return;
+      unlockSharedAudio();
+      takeSpeechTurn(stopNarration);
+      stopNarration();
+      const gen = speechGenRef.current;
+      if (isNeuralTtsReady()) {
+        if (nextText) void prefetchTts(nextText, locale);
+        void prefetchTts(text, locale).then((url) => {
+          if (speechGenRef.current !== gen) return;
+          if (url) {
+            playAudioUrl(url, {
+              onError: () => {
+                if (speechGenRef.current !== gen) return;
+                speakWebSpeech(text, locale, { rate: 0.95 });
+              },
+            });
+          } else {
+            speakWebSpeech(text, locale, { rate: 0.95 });
+          }
+        });
+        return;
+      }
+      speakWebSpeech(text, locale, { rate: 0.95 });
+    },
+    [locale, stopNarration]
+  );
+
+  useEffect(() => {
+    void warmTtsCapability();
+    return () => {
+      stopNarration();
+      endSpeechTurn(stopNarration);
+    };
+  }, [stopNarration]);
 
   const planetsQuery = useQuery({
     queryKey: ["story-planets", locale],
@@ -53,6 +109,20 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     const bounded = Math.max(0, Math.min(viewer.pages.length - 1, nextIdx));
     setPageIdx(bounded);
     bookmarkMut.mutate({ code: viewer.chapterCode, page: bounded + 1 });
+    if (ttsEnabled) {
+      readPage(viewer.pages[bounded]?.text, viewer.pages[bounded + 1]?.text);
+    }
+  }
+
+  function toggleTts() {
+    if (!viewer) return;
+    if (ttsEnabled) {
+      setTtsEnabled(false);
+      stopNarration();
+      return;
+    }
+    setTtsEnabled(true);
+    readPage(viewer.pages[pageIdx]?.text, viewer.pages[pageIdx + 1]?.text);
   }
 
   // Keyboard navigation in storybook viewer
@@ -65,21 +135,6 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
-  // Web Speech TTS narration when enabled
-  useEffect(() => {
-    if (!viewer || !ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
-    const text = viewer.pages[pageIdx]?.text;
-    if (!text) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = locale === "id" ? "id-ID" : "en-US";
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
-    return () => window.speechSynthesis.cancel();
-  }, [viewer, pageIdx, ttsEnabled, locale]);
 
   // 20-Page Digital Storybook Viewer
   if (viewer) {
@@ -94,7 +149,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setTtsEnabled((v) => !v)}
+              onClick={toggleTts}
               className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold cursor-pointer ${
                 ttsEnabled ? "bg-cyan-500 text-slate-950" : "bg-white/10 text-slate-200"
               }`}
@@ -102,7 +157,14 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
               {ttsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
               {ttsEnabled ? t("stories.ttsOn") : t("stories.ttsOff")}
             </button>
-            <GalaxyButton variant="secondary" onClick={() => setViewer(null)}>
+            <GalaxyButton
+              variant="secondary"
+              onClick={() => {
+                stopNarration();
+                setTtsEnabled(false);
+                setViewer(null);
+              }}
+            >
               {t("stories.backToWorlds")}
             </GalaxyButton>
           </div>

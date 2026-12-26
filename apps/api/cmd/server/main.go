@@ -96,6 +96,21 @@ func main() {
 
 	cmsSvc := admincms.NewServiceWithPG(pool)
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
+	if cfg.ElevenLabsAPIKey != "" && (cfg.ElevenLabsVoiceID != "" || cfg.ElevenLabsVoiceIDEn != "" || cfg.ElevenLabsVoiceIDId != "") {
+		ttsStore := tts.NewPGAudioStore(pool, logger)
+		ttsBackend := tts.NewElevenLabsBackend(tts.ElevenLabsConfig{
+			APIKey:         cfg.ElevenLabsAPIKey,
+			DefaultVoiceID: cfg.ElevenLabsVoiceID,
+			VoiceIDEn:      cfg.ElevenLabsVoiceIDEn,
+			VoiceIDId:      cfg.ElevenLabsVoiceIDId,
+			ModelID:        cfg.ElevenLabsModelID,
+			OutputFormat:   cfg.ElevenLabsOutputFormat,
+			BaseURL:        cfg.ElevenLabsBaseURL,
+			PublicBaseURL:  cfg.TTSPublicBaseURL,
+		}, ttsStore, logger)
+		ttsSvc.SetBackend(ttsBackend)
+		logger.Info("elevenlabs neural tts backend enabled", "model", cfg.ElevenLabsModelID, "format", cfg.ElevenLabsOutputFormat, "durableCache", ttsStore.Durable())
+	}
 	billingSvc := billing.NewServiceWithPG(pool, rdb, cfg.BillingEnabled)
 
 	app := server.New(server.Dependencies{

@@ -2,11 +2,11 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus } from "lucide-react";
-import type { MikoPose } from "./Miko";
+import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, HintHand, Tag } from "./props";
 import {
-  AnswerBubbles, cameraAt, GROUND, IdeaBulb, localPoint, MikoActor, PALETTES, PuzzledMarks, sceneClock, SpaceStage,
+  AnswerBubbles, cameraAt, GROUND, IdeaBulb, localPoint, AliActor, PALETTES, PuzzledMarks, sceneClock, SpaceStage,
   type CameraShot, type QuizState,
 } from "./stage";
 import { backOut, clamp01, easeInOut, lerp, type MovieCue } from "./timeline";
@@ -24,7 +24,7 @@ const ANSWER_FROM = 1.4;
 const ANSWER_STEP = 0.9;
 
 const CUES: MovieCue[] = [
-  { id: "hello", say: { en: "Hi, it's Miko! Welcome to planet Aquaris!", id: "Halo, ini Miko! Selamat datang di planet Akuaris!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "hello", say: { en: "Hi, it's Ali! Welcome to planet Aquaris!", id: "Halo, ini Ali! Selamat datang di planet Akuaris!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   { id: "dark", say: { en: "Oh no, my house went dark! It needs electricity.", id: "Aduh, rumahku jadi gelap! Lampunya butuh listrik." }, sfx: [{ at: 0.3, kind: "oops" }] },
   { id: "idea", say: { en: "I have an idea! Let's build a solar panel.", id: "Aku punya ide! Kita pasang panel surya." }, sfx: [{ at: 0.2, kind: "idea" }, { at: 1.6, kind: "whoosh" }] },
   {
@@ -74,7 +74,7 @@ const CAMERA: Record<string, CameraShot> = {
   size: [1, 200, 220],
 };
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   dark: { left: 150, right: 60, mood: "puzzled", look: { x: 1, y: 0.8 } },
   idea: { right: 155, mood: "wow", look: { x: 0.7, y: -0.5 } },
   area: { right: 95, look: { x: 1, y: -0.4 } },
@@ -386,10 +386,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, c
         <House power={power} wall={wall} />
       </g>
 
-      <MikoActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
         {now === "dark" ? <PuzzledMarks e={at("dark")} wall={wall} /> : null}
         {now === "idea" ? <IdeaBulb e={at("idea")} wall={wall} /> : null}
-      </MikoActor>
+      </AliActor>
 
       {resizing && controls ? createPortal(<SizeButtons size={size} onResize={resize} onCheck={check} />, controls) : null}
       {resizing ? (

@@ -2,14 +2,14 @@ import { useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
-import type { MikoPose } from "./Miko";
+import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Confetti, HintHand, SceneButton, Tag } from "./props";
 import {
   AnswerBubbles,
   cameraAt,
   flight,
-  MikoActor,
+  AliActor,
   PuzzledMarks,
   sceneClock,
   SpaceStage,
@@ -66,8 +66,8 @@ const CUES: MovieCue[] = [
   {
     id: "hello",
     say: {
-      en: "Hi, it's Miko! Look at my shiny space sticker board.",
-      id: "Halo, ini Miko! Lihat papan stiker antariksaku yang berkilau.",
+      en: "Hi, it's Ali! Look at my shiny space sticker board.",
+      id: "Halo, ini Ali! Lihat papan stiker antariksaku yang berkilau.",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },
@@ -166,7 +166,7 @@ const CAMERA: Record<string, CameraShot> = {
   peel: [1, 200, 220],
 };
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   show: { right: 105, look: { x: 1, y: -0.5 } },
   demo: { right: 85, look: { x: 1, y: -0.3 } },
   peel: { right: 70, look: { x: 1, y: -0.2 } },
@@ -586,10 +586,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         <Tag x={X(220)} y={210} text={t("movie.stickers.recap")} color="#FBBF24" scale={1.15 * backOut(since("bye", 0.5, 0.45))} />
       ) : null}
 
-      {/* Miko */}
-      <MikoActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+      {/* Ali */}
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
         {now === "quiz" ? <PuzzledMarks e={at("quiz")} wall={wall} /> : null}
-      </MikoActor>
+      </AliActor>
 
       {/* Number track (6..16) during quiz & hopBack & finale */}
       {showTrack ? (

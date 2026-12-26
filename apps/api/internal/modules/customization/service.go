@@ -177,7 +177,7 @@ func AvatarPacks(locale string) []AvatarPack {
 		{ID: "frost_explorers", Name: mathengine.LocaleText{EN: "Frost Explorers", ID: "Penjelajah Es"}.For(locale), Items: []string{"cryo_penguin", "polar_bear", "snow_owl"}},
 		{ID: "star_royals", Name: mathengine.LocaleText{EN: "Star Royals", ID: "Bangsawan Bintang"}.For(locale), Items: []string{"comet_princess", "solar_prince", "aurora_knight"}},
 		{ID: "astro_dinos", Name: mathengine.LocaleText{EN: "Astro Dinos", ID: "Dino Astro"}.For(locale), Items: []string{"cosmic_rex", "tri_star", "stego_nova"}},
-		{ID: "logi_crew", Name: mathengine.LocaleText{EN: "Logi Crew", ID: "Kru Logi"}.For(locale), Items: []string{"captain_logi", "engineer_miko", "scout_zara"}},
+		{ID: "logi_crew", Name: mathengine.LocaleText{EN: "Logi Crew", ID: "Kru Logi"}.For(locale), Items: []string{"captain_logi", "engineer_ali", "scout_zara"}},
 		{ID: "mini_bots", Name: mathengine.LocaleText{EN: "Mini Bots", ID: "Robot Mini"}.For(locale), Items: []string{"beep_bot", "spark_drone", "cube_ai"}},
 		{ID: "mecha_pilots", Name: mathengine.LocaleText{EN: "Mecha Pilots", ID: "Pilot Mecha"}.For(locale), Items: []string{"mecha_alpha", "mecha_nova", "mecha_solaris"}},
 	}

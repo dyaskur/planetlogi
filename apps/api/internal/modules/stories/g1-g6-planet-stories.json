@@ -15,23 +15,23 @@
           "code": "terra_pebble-ch0",
           "unlockCostAc": 0,
           "translations": {
-            "en": "Opening Chapter — Miko the Star Explorer",
-            "id": "Bab Pembuka — Miko si Penjelajah Bintang"
+            "en": "Opening Chapter — Ali the Star Explorer",
+            "id": "Bab Pembuka — Ali si Penjelajah Bintang"
           },
           "pages": [
             {
               "page": 1,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Miko woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
-                "id": "Miko terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil."
+                "en": "Ali woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
+                "id": "Ali terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil."
               }
             },
             {
               "page": 2,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Beside her cozy burrow lay a basket with 3 glowing pebbles, and her friend Pip rolled over 2 more.",
+                "en": "Beside his cozy burrow lay a basket with 3 glowing pebbles, and his friend Pip rolled over 2 more.",
                 "id": "Di samping liangnya yang hangat ada keranjang berisi 3 kerikil bercahaya, lalu sahabatnya Pip menggelindingkan 2 lagi."
               }
             },
@@ -63,23 +63,23 @@
               "page": 6,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "Miko tucked 4 Dew Stars into her left satchel and set off down the sparkling pebble path.",
-                "id": "Miko memasukkan 4 Bintang Embun ke tas kirinya lalu melangkah menyusuri jalan kerikil yang berkilau."
+                "en": "Ali tucked 4 Dew Stars into his left satchel and set off down the sparkling pebble path.",
+                "id": "Ali memasukkan 4 Bintang Embun ke tas kirinya lalu melangkah menyusuri jalan kerikil yang berkilau."
               }
             },
             {
               "page": 7,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "At the Silver Brook, jumping frogs arranged lily pads in pairs until Miko counted 6 pads across the water.",
-                "id": "Di Sungai Perak, katak-katak melompat menata daun teratai hingga Miko menghitung ada 6 daun melintasi air."
+                "en": "At the Silver Brook, jumping frogs arranged lily pads in pairs until Ali counted 6 pads across the water.",
+                "id": "Di Sungai Perak, katak-katak melompat menata daun teratai hingga Ali menghitung ada 6 daun melintasi air."
               }
             },
             {
               "page": 8,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "She hopped cleanly from pad 1 to pad 6 and discovered 2 more Dew Stars winking beneath a fern leaf.",
+                "en": "He hopped cleanly from pad 1 to pad 6 and discovered 2 more Dew Stars winking beneath a fern leaf.",
                 "id": "Ia melompat ringan dari daun 1 ke daun 6 dan menemukan 2 Bintang Embun lagi berkedip di bawah daun pakis."
               }
             },
@@ -87,8 +87,8 @@
               "page": 9,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Four stars plus 2 stars made 6 Dew Stars, so Miko still needed 4 more to fill her ten-frame pouch.",
-                "id": "Empat bintang ditambah 2 bintang menjadi 6 Bintang Embun, jadi Miko masih butuh 4 lagi untuk memenuhi kantong sepuluhnya."
+                "en": "Four stars plus 2 stars made 6 Dew Stars, so Ali still needed 4 more to fill his ten-frame pouch.",
+                "id": "Empat bintang ditambah 2 bintang menjadi 6 Bintang Embun, jadi Ali masih butuh 4 lagi untuk memenuhi kantong sepuluhnya."
               }
             },
             {
@@ -111,23 +111,23 @@
               "page": 12,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "In return for the tidy stack, the grateful badger handed Miko 3 warm Dew Stars from his pocket.",
-                "id": "Sebagai ucapan terima kasih, musang itu memberi Miko 3 Bintang Embun hangat dari saku mantelnya."
+                "en": "In return for the tidy stack, the grateful badger handed Ali 3 warm Dew Stars from his pocket.",
+                "id": "Sebagai ucapan terima kasih, musang itu memberi Ali 3 Bintang Embun hangat dari saku mantelnya."
               }
             },
             {
               "page": 13,
               "sceneTheme": "terra_pebble_scene_2",
               "text": {
-                "en": "Now Miko counted 6 and 3 together, nodding happily when her pouch glowed with 9 Dew Stars.",
-                "id": "Kini Miko menggabungkan 6 dan 3, lalu mengangguk senang saat kantongnya berpendar dengan 9 Bintang Embun."
+                "en": "Now Ali counted 6 and 3 together, nodding happily when his pouch glowed with 9 Dew Stars.",
+                "id": "Kini Ali menggabungkan 6 dan 3, lalu mengangguk senang saat kantongnya berpendar dengan 9 Bintang Embun."
               }
             },
             {
               "page": 14,
               "sceneTheme": "terra_pebble_scene_2",
               "text": {
-                "en": "Only 1 empty slot remained in her ten-frame, and dusk clouds drifted slowly past the twin moons.",
+                "en": "Only 1 empty slot remained in his ten-frame, and dusk clouds drifted slowly past the twin moons.",
                 "id": "Hanya tersisa 1 ruang kosong di bingkai sepuluhnya, sementara awan senja melayang pelan melewati bulan kembar."
               }
             },
@@ -143,15 +143,15 @@
               "page": 16,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "Miko helped count backward from 11—ten, nine, eight—so the firefly knew 8 lanterns stayed outside to guide travelers.",
-                "id": "Miko membantu menghitung mundur dari 11—sepuluh, sembilan, delapan—hingga kunang-kunang tahu 8 lentera tetap di luar."
+                "en": "Ali helped count backward from 11—ten, nine, eight—so the firefly knew 8 lanterns stayed outside to guide travelers.",
+                "id": "Ali membantu menghitung mundur dari 11—sepuluh, sembilan, delapan—hingga kunang-kunang tahu 8 lentera tetap di luar."
               }
             },
             {
               "page": 17,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Cheering in tiny gold sparks, the fireflies gifted Miko the final Dew Star to complete her set of 10.",
+                "en": "Cheering in tiny gold sparks, the fireflies gifted Ali the final Dew Star to complete his set of 10.",
                 "id": "Bersorak dalam percikan emas kecil, kawanan kunang-kunang menghadiahkan Bintang Embun terakhir untuk melengkapi 10 bintang."
               }
             },
@@ -159,8 +159,8 @@
               "page": 18,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "At the hillcrest archway, Miko poured all 10 Dew Stars into the carved stone bowl.",
-                "id": "Di lengkungan puncak bukit, Miko menuangkan seluruh 10 Bintang Embun ke dalam mangkuk batu berukir."
+                "en": "At the hillcrest archway, Ali poured all 10 Dew Stars into the carved stone bowl.",
+                "id": "Di lengkungan puncak bukit, Ali menuangkan seluruh 10 Bintang Embun ke dalam mangkuk batu berukir."
               }
             },
             {
@@ -175,8 +175,8 @@
               "page": 20,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Miko grinned at Pip, ready for tomorrow's bigger secret—a hidden ring circling above the meadow.",
-                "id": "Miko tersenyum lebar pada Pip, siap menyambut rahasia esok hari—sebuah cincin tersembunyi di atas padang."
+                "en": "Ali grinned at Pip, ready for tomorrow's bigger secret—a hidden ring circling above the meadow.",
+                "id": "Ali tersenyum lebar pada Pip, siap menyambut rahasia esok hari—sebuah cincin tersembunyi di atas padang."
               }
             }
           ]
@@ -194,8 +194,8 @@
               "page": 1,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "The next morning, Miko spotted a silver telescope resting beside the newly lit moon lanterns.",
-                "id": "Keesokan paginya, Miko menemukan teleskop perak tergeletak di samping lentera bulan yang baru menyala."
+                "en": "The next morning, Ali spotted a silver telescope resting beside the newly lit moon lanterns.",
+                "id": "Keesokan paginya, Ali menemukan teleskop perak tergeletak di samping lentera bulan yang baru menyala."
               }
             },
             {
@@ -226,8 +226,8 @@
               "page": 5,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "Along the trail, Miko compared a short twig beside a long bamboo pole to pick the sturdier walking stick.",
-                "id": "Di sepanjang jalan, Miko membandingkan ranting pendek dan batang bambu panjang untuk memilih tongkat terkuat."
+                "en": "Along the trail, Ali compared a short twig beside a long bamboo pole to pick the sturdier walking stick.",
+                "id": "Di sepanjang jalan, Ali membandingkan ranting pendek dan batang bambu panjang untuk memilih tongkat terkuat."
               }
             },
             {
@@ -242,8 +242,8 @@
               "page": 7,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Miko stepped gently across each pair, landing safely on the far mossy bank without wetting her boots.",
-                "id": "Miko melangkah hati-hati melewati tiap pasangan dan mendarat aman di tepi berlumut tanpa membasahi sepatu botnya."
+                "en": "Ali stepped gently across each pair, landing safely on the far mossy bank without wetting his boots.",
+                "id": "Ali melangkah hati-hati melewati tiap pasangan dan mendarat aman di tepi berlumut tanpa membasahi sepatu botnya."
               }
             },
             {
@@ -266,8 +266,8 @@
               "page": 10,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Miko traced the 3 corners of the triangular gate, and it swung open with a musical chime.",
-                "id": "Miko menelusuri 3 sudut gerbang segitiga, lalu pintu itu berayun terbuka dengan denting merdu."
+                "en": "Ali traced the 3 corners of the triangular gate, and it swung open with a musical chime.",
+                "id": "Ali menelusuri 3 sudut gerbang segitiga, lalu pintu itu berayun terbuka dengan denting merdu."
               }
             },
             {
@@ -298,8 +298,8 @@
               "page": 14,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "Because 14 is fewer than 18, Miko chose the shorter left stairway and reached the balcony first.",
-                "id": "Karena 14 lebih sedikit daripada 18, Miko memilih tangga kiri yang lebih pendek dan tiba di balkon lebih dulu."
+                "en": "Because 14 is fewer than 18, Ali chose the shorter left stairway and reached the balcony first.",
+                "id": "Karena 14 lebih sedikit daripada 18, Ali memilih tangga kiri yang lebih pendek dan tiba di balkon lebih dulu."
               }
             },
             {
@@ -346,8 +346,8 @@
               "page": 20,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Holding their lanterns high, Miko and Pip realized the faint ring was calling them down to the Star Core.",
-                "id": "Sambil mengangkat lentera tinggi-tinggi, Miko dan Pip sadar cincin redup itu memanggil mereka ke Inti Bintang."
+                "en": "Holding their lanterns high, Ali and Pip realized the faint ring was calling them down to the Star Core.",
+                "id": "Sambil mengangkat lentera tinggi-tinggi, Ali dan Pip sadar cincin redup itu memanggil mereka ke Inti Bintang."
               }
             }
           ]
@@ -365,8 +365,8 @@
               "page": 1,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Down the root tunnel, warm quartz walls showed how close Miko and Pip were to Terra Pebble's heart.",
-                "id": "Di terowongan akar, dinding kuarsa hangat menandakan Miko dan Pip semakin dekat dengan jantung Planet Kerikil."
+                "en": "Down the root tunnel, warm quartz walls showed how close Ali and Pip were to Terra Pebble's heart.",
+                "id": "Di terowongan akar, dinding kuarsa hangat menandakan Ali dan Pip semakin dekat dengan jantung Planet Kerikil."
               }
             },
             {
@@ -397,8 +397,8 @@
               "page": 5,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "One tray held 1 bundle of ten golden beads and 6 loose beads, which Miko recognized right away as 16.",
-                "id": "Satu baki berisi 1 ikat sepuluh manik emas dan 6 manik lepas, yang langsung dikenali Miko sebagai 16."
+                "en": "One tray held 1 bundle of ten golden beads and 6 loose beads, which Ali recognized right away as 16.",
+                "id": "Satu baki berisi 1 ikat sepuluh manik emas dan 6 manik lepas, yang langsung dikenali Ali sebagai 16."
               }
             },
             {
@@ -429,8 +429,8 @@
               "page": 9,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Miko bundled 10 seeds in a leaf cup and another 10 in a second cup—two tens made 20 with zero leftovers.",
-                "id": "Miko mengikat 10 biji di cangkir daun dan 10 lagi di cangkir kedua—dua puluhan menjadi 20 tanpa sisa."
+                "en": "Ali bundled 10 seeds in a leaf cup and another 10 in a second cup—two tens made 20 with zero leftovers.",
+                "id": "Ali mengikat 10 biji di cangkir daun dan 10 lagi di cangkir kedua—dua puluhan menjadi 20 tanpa sisa."
               }
             },
             {
@@ -469,8 +469,8 @@
               "page": 14,
               "sceneTheme": "terra_pebble_scene_3",
               "text": {
-                "en": "Miko found the crack along the pedestal measured 9 pebbles wide, and picked a sparkling patch of equal width.",
-                "id": "Miko mendapati celah di alas inti selebar 9 kerikil, lalu memilih lempeng kilau dengan lebar yang sama."
+                "en": "Ali found the crack along the pedestal measured 9 pebbles wide, and picked a sparkling patch of equal width.",
+                "id": "Ali mendapati celah di alas inti selebar 9 kerikil, lalu memilih lempeng kilau dengan lebar yang sama."
               }
             },
             {
@@ -493,8 +493,8 @@
               "page": 17,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Miko tapped the carving for 19, and beams of green light bounced joyfully between all four walls.",
-                "id": "Miko mengetuk ukiran angka 19, lalu berkas cahaya hijau memantul riang di antara keempat dinding."
+                "en": "Ali tapped the carving for 19, and beams of green light bounced joyfully between all four walls.",
+                "id": "Ali mengetuk ukiran angka 19, lalu berkas cahaya hijau memantul riang di antara keempat dinding."
               }
             },
             {
@@ -517,8 +517,8 @@
               "page": 20,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Miko waved to the distant teal dot of Planet Tropica, knowing another cosmic friend awaited nearby.",
-                "id": "Miko melambai ke titik biru kehijauan Planet Tropika, tahu ada sahabat kosmik lain yang menanti."
+                "en": "Ali waved to the distant teal dot of Planet Tropica, knowing another cosmic friend awaited nearby.",
+                "id": "Ali melambai ke titik biru kehijauan Planet Tropika, tahu ada sahabat kosmik lain yang menanti."
               }
             }
           ]
@@ -3129,8 +3129,8 @@
               "page": 19,
               "sceneTheme": "solaris_scene_3",
               "text": {
-                "en": "All six heroes waved across the starry sky—Miko, Kiki, Nori, Zara, Taro, and Aria united in the galaxy.",
-                "id": "Keenam pahlawan melambai melintasi langit berbintang—Miko, Kiki, Nori, Zara, Taro, dan Aria bersatu di galaksi."
+                "en": "All six heroes waved across the starry sky—Ali, Kiki, Nori, Zara, Taro, and Aria united in the galaxy.",
+                "id": "Keenam pahlawan melambai melintasi langit berbintang—Ali, Kiki, Nori, Zara, Taro, dan Aria bersatu di galaksi."
               }
             },
             {

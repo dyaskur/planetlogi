@@ -1,9 +1,9 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { MikoPose } from "./Miko";
+import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import {
-  AnswerBubbles, cameraAt, Countdown, flight, GROUND, IdeaBulb, LiftoffSmoke, localPoint, MikoActor, PALETTES, PuzzledMarks,
+  AnswerBubbles, cameraAt, Countdown, flight, GROUND, IdeaBulb, LiftoffSmoke, localPoint, AliActor, PALETTES, PuzzledMarks,
   Rocket, sceneClock, SpaceStage, type CameraShot, type QuizState,
 } from "./stage";
 import { BigText, Confetti, HintHand, noise, Pouch, SceneButton, StarRock, Tag, TAP_SLOP } from "./props";
@@ -18,7 +18,7 @@ const FILL_STEP = 0.75;
 const LIFTOFF = 3.4;
 
 const CUES: MovieCue[] = [
-  { id: "hello", say: { en: "Hi! I'm Miko, the star explorer!", id: "Halo! Aku Miko, si penjelajah bintang!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "hello", say: { en: "Hi! I'm Ali, the star explorer!", id: "Halo! Aku Ali, si penjelajah bintang!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   {
     id: "rain",
     say: { en: "Whoa, look up! It's raining star rocks!", id: "Wah, lihat ke atas! Hujan batu bintang!" },
@@ -103,13 +103,13 @@ const ROCKS = Array.from({ length: 24 }, (_, i) => ({
   y: 318 + Math.floor(i / 8) * 39 + (noise(i, 2) - 0.5) * 13,
   spin: noise(i, 5) * 72,
 }));
-/** Miko packs these ten. The learner packs ten of the others. */
-const MIKO_ROCKS = [1, 3, 6, 8, 10, 13, 15, 17, 20, 22];
-const LEARNER_ROCKS = ROCKS.map((_, i) => i).filter((i) => !MIKO_ROCKS.includes(i));
+/** Ali packs these ten. The learner packs ten of the others. */
+const ALI_ROCKS = [1, 3, 6, 8, 10, 13, 15, 17, 20, 22];
+const LEARNER_ROCKS = ROCKS.map((_, i) => i).filter((i) => !ALI_ROCKS.includes(i));
 const COUNTED = [0, 8, 1, 9];
 const OPTIONS = [42, 24, 6];
 
-const POSES: Record<string, MikoPose> = {
+const POSES: Record<string, AliPose> = {
   rain: { left: 120, right: 120, mood: "wow", look: { x: 0.4, y: -1 } },
   count: { right: 62, look: { x: 0.6, y: 1 } },
   lost: { left: 150, right: 20, mood: "puzzled", look: { x: 0, y: -0.6 } },
@@ -216,7 +216,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
 
   // --- Bags -------------------------------------------------------------
   const bagHome = X(312);
-  const flown = MIKO_ROCKS.map((_, i) => since("fill", FILL_FROM - 0.6 + i * FILL_STEP, 0.6));
+  const flown = ALI_ROCKS.map((_, i) => since("fill", FILL_FROM - 0.6 + i * FILL_STEP, 0.6));
   const inFirst = flown.filter((k) => k >= 1).length;
   const leaving = easeInOut(since("order", 0, 0.7));
   const firstX = lerp(lerp(bagHome, X(204), easeInOut(since("sweep", 0, 0.8))), X(166), easeInOut(since("line", 0, 0.9)));
@@ -308,11 +308,11 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         ) : null}
         <LiftoffSmoke e={at("launch") - LIFTOFF} x={rocketX} y={GROUND} />
 
-        {/* Miko */}
-        <MikoActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+        {/* Ali */}
+        <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
           {now === "lost" ? <PuzzledMarks e={at("lost")} wall={wall} /> : null}
           {now === "idea" ? <IdeaBulb e={at("idea")} wall={wall} /> : null}
-        </MikoActor>
+        </AliActor>
 
         {/* Bags */}
         {at("idea") > 1.4 && leaving < 1 ? (
@@ -339,7 +339,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           let x = home.x;
           let y = lerp(view.y - 60, home.y, calm ? 1 : bounce(fall));
           let r = 14;
-          const mine = MIKO_ROCKS.indexOf(i);
+          const mine = ALI_ROCKS.indexOf(i);
           const picked = picks.find((p) => p.rock === i);
           const k = mine >= 0 ? flown[mine]! : picked ? clamp01((wall - picked.at) / 0.45) : 0;
           if (k >= 1) return null;

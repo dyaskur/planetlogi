@@ -13,6 +13,15 @@ import {
 import type { Locale } from "@planetlogi/i18n";
 import { takeSpeechTurn, endSpeechTurn } from "../../../components/speechTurn";
 import {
+  isNeuralTtsReady,
+  playAudioUrl,
+  prefetchTts,
+  speakWebSpeech,
+  unlockSharedAudio,
+  unlockSharedAudioContext,
+  warmTtsCapability,
+} from "../../../components/ttsAudio";
+import {
   pickText,
   spokenText,
   type BarModelStepVisual,
@@ -50,22 +59,16 @@ function playTone(
 }
 
 function playStepSfx(kind: "step" | "reveal") {
-  if (typeof window === "undefined") return;
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
+  const ctx = unlockSharedAudioContext();
+  if (!ctx) return;
   try {
-    const ctx = new AudioCtx();
     if (kind === "reveal") {
       playTone(ctx, 523.25, 0, 0.18, 0.08);
       playTone(ctx, 659.25, 0.09, 0.2, 0.08);
       playTone(ctx, 783.99, 0.18, 0.28, 0.09);
-      window.setTimeout(() => void ctx.close().catch(() => {}), 700);
     } else {
       playTone(ctx, 440, 0, 0.11, 0.06);
       playTone(ctx, 587.33, 0.06, 0.14, 0.05);
-      window.setTimeout(() => void ctx.close().catch(() => {}), 400);
     }
   } catch {
     // Ignore autoplay/audio-device errors silently.
@@ -312,11 +315,15 @@ export function ConceptWalkthroughPlayer({
 
   const playGenRef = useRef(0);
   const timerRef = useRef<number | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCancelRef = useRef<(() => void) | null>(null);
   /** Our line in the speech queue, so we never cancel another reader's speech. */
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const startStepRef = useRef<(idx: number, autoAdvance: boolean) => void>(() => {});
+
+  useEffect(() => {
+    void warmTtsCapability();
+  }, []);
 
   const total = walkthrough.steps.length;
   const step = walkthrough.steps[stepIdx] ?? walkthrough.steps[0]!;
@@ -332,14 +339,16 @@ export function ConceptWalkthroughPlayer({
   const stopMediaOnly = useCallback(() => {
     playGenRef.current += 1;
     clearTimer();
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
+    if (audioCancelRef.current) {
+      const cancel = audioCancelRef.current;
+      audioCancelRef.current = null;
+      cancel();
     }
     if (utteranceRef.current) {
       utteranceRef.current = null;
-      window.speechSynthesis.cancel();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
     }
   }, [clearTimer]);
 
@@ -354,42 +363,71 @@ export function ConceptWalkthroughPlayer({
     (targetStep: WalkthroughStep, gen: number, onFinished: (heard: boolean) => void) => {
       const finish = (heard: boolean) => {
         if (playGenRef.current !== gen) return;
-        audioRef.current = null;
+        audioCancelRef.current = null;
         utteranceRef.current = null;
         setIsSpeaking(false);
         onFinished(heard);
       };
 
+      const speakFallback = () => {
+        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+          setTtsNotice(false);
+          const text = spokenText(
+            `${pickText(targetStep.title, locale)}. ${pickText(targetStep.caption, locale)}`,
+            locale
+          );
+          takeSpeechTurn(stopAll);
+          setIsSpeaking(true);
+          utteranceRef.current = speakWebSpeech(text, locale, {
+            rate: 0.92,
+            interrupt: false,
+            onEnd: () => finish(true),
+            onError: () => finish(false),
+          });
+          if (!utteranceRef.current) {
+            setTtsNotice(true);
+            finish(false);
+          }
+          return;
+        }
+        setTtsNotice(true);
+        onFinished(false);
+      };
+
       const audioSrc = targetStep.audioUrl?.[locale];
       if (audioSrc && typeof Audio !== "undefined") {
         takeSpeechTurn(stopAll);
-        const audio = new Audio(audioSrc);
-        audioRef.current = audio;
         setIsSpeaking(true);
-        audio.onended = () => finish(true);
-        audio.onerror = () => finish(false);
-        audio.play().catch(() => finish(false));
+        audioCancelRef.current = playAudioUrl(audioSrc, {
+          onEnd: () => finish(true),
+          onError: () => finish(false),
+        });
         return;
       }
 
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      if (isNeuralTtsReady() && typeof Audio !== "undefined") {
         setTtsNotice(false);
-        const utterance = new SpeechSynthesisUtterance(
-          spokenText(`${pickText(targetStep.title, locale)}. ${pickText(targetStep.caption, locale)}`, locale)
-        );
-        utterance.lang = locale === "id" ? "id-ID" : "en-US";
-        utterance.rate = 0.92;
-        utterance.onend = () => finish(true);
-        utterance.onerror = () => finish(false);
         takeSpeechTurn(stopAll);
-        utteranceRef.current = utterance;
         setIsSpeaking(true);
-        window.speechSynthesis.speak(utterance);
+        const text = spokenText(
+          `${pickText(targetStep.title, locale)}. ${pickText(targetStep.caption, locale)}`,
+          locale
+        );
+        void prefetchTts(text, locale).then((url) => {
+          if (playGenRef.current !== gen) return;
+          if (url) {
+            audioCancelRef.current = playAudioUrl(url, {
+              onEnd: () => finish(true),
+              onError: () => speakFallback(),
+            });
+          } else {
+            speakFallback();
+          }
+        });
         return;
       }
 
-      setTtsNotice(true);
-      onFinished(false);
+      speakFallback();
     },
     [locale, stopAll]
   );
@@ -414,6 +452,17 @@ export function ConceptWalkthroughPlayer({
         return;
       }
 
+      if (soundEnabled && !reachedEnd && isNeuralTtsReady()) {
+        const nextStep = walkthrough.steps[clamped + 1];
+        if (nextStep) {
+          const nextText = spokenText(
+            `${pickText(nextStep.title, locale)}. ${pickText(nextStep.caption, locale)}`,
+            locale
+          );
+          void prefetchTts(nextText, locale);
+        }
+      }
+
       const next = (heard: boolean) => {
         if (reachedEnd) {
           setIsPlaying(false);
@@ -429,7 +478,7 @@ export function ConceptWalkthroughPlayer({
       if (soundEnabled) speakStep(targetStep, gen, next);
       else next(false);
     },
-    [soundEnabled, speakStep, stopMediaOnly, total, walkthrough.steps]
+    [locale, soundEnabled, speakStep, stopMediaOnly, total, walkthrough.steps]
   );
 
   useEffect(() => {
@@ -448,8 +497,11 @@ export function ConceptWalkthroughPlayer({
       stopAll();
       return;
     }
+    unlockSharedAudio();
+    unlockSharedAudioContext();
     if (!soundEnabled) setSoundEnabled(true);
-    const hasAudio = Boolean(step.audioUrl?.[locale]) && typeof Audio !== "undefined";
+    const hasAudio =
+      (Boolean(step.audioUrl?.[locale]) || isNeuralTtsReady()) && typeof Audio !== "undefined";
     const hasTts = typeof window !== "undefined" && "speechSynthesis" in window;
     if (!hasAudio && !hasTts) {
       setTtsNotice(true);
@@ -466,6 +518,8 @@ export function ConceptWalkthroughPlayer({
       stopAll();
       return;
     }
+    unlockSharedAudio();
+    unlockSharedAudioContext();
     playStep(isLast ? 0 : stepIdx, true);
   };
 

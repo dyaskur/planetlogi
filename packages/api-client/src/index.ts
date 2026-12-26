@@ -869,6 +869,17 @@ export interface AdminCmsOverviewDTO {
   auditLogs: AuditLogEntry[];
 }
 
+export interface TTSStatusDTO {
+  status: string;
+  providerConfigured: boolean;
+  cdnUploadConfigured: boolean;
+  audioAvailable: boolean;
+  durableStorage: boolean;
+  cacheScope: string;
+  fallbackMode: string;
+  notice: string;
+}
+
 export interface TTSMetricsDTO {
   totalRequests: number;
   cacheHits: number;
@@ -1766,6 +1777,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
 
     // Phase 4: TTS Pipeline
+    getTtsStatus() {
+      return request<TTSStatusDTO>("/api/v1/tts/status");
+    },
     getTtsMetrics() {
       return request<TTSMetricsDTO>("/api/v1/tts/metrics");
     },
