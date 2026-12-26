@@ -3,16 +3,56 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
-import type { SkillView } from "@planetlogi/api-client";
-import { GalaxyCard, ProficiencyPill, StarRating } from "@planetlogi/ui";
-import { apiClient, useAuthStore } from "../../../store/authStore";
+import { Download, Printer } from "lucide-react";
+import { ApiError, type SkillView } from "@planetlogi/api-client";
+import { GalaxyButton, GalaxyCard, ProficiencyPill, StarRating, galaxyButtonClass } from "@planetlogi/ui";
+import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
+import { triggerCsvDownload } from "./downloadCsv";
 
 export function ReportPage({ locale }: { locale: Locale }) {
-  const { t } = useTranslation(["training", "common"]);
-  const userId = useAuthStore((s) => s.user?.id ?? "guest");
+  const { t } = useTranslation(["training", "common", "reports", "portals"]);
+  const user = useAuthStore((s) => s.user);
+  const userId = user?.id ?? "guest";
+  const account = useAccountScope();
+  const isParent = user?.role === "PARENT";
+  const canExportPersonal = user?.role === "STUDENT" || isParent;
   const [tab, setTab] = useState<"PROFICIENCY" | "HIGH_SCORE">("PROFICIENCY");
   const [curriculum, setCurriculum] = useState("ALL");
   const [grade, setGrade] = useState(0);
+  const [childId, setChildId] = useState("");
+  const [downloadingCsv, setDownloadingCsv] = useState(false);
+  const [exportStatus, setExportStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
+
+  const childrenQuery = useQuery({
+    queryKey: ["profile-children", account],
+    queryFn: apiClient.getProfileChildren,
+    enabled: isParent,
+  });
+  const children = childrenQuery.data?.children ?? [];
+  const selectedChildId = isParent ? (childId || children[0]?.studentId || undefined) : undefined;
+
+  async function handleExportCsv() {
+    setExportStatus(null);
+    setDownloadingCsv(true);
+    try {
+      const result = await apiClient.downloadStudentReportCsv({
+        curriculum,
+        grade,
+        locale,
+        childId: selectedChildId,
+      });
+      triggerCsvDownload(result);
+      setExportStatus({ kind: "ok", msg: t("reports:actions.csvReady") });
+    } catch (err) {
+      const msg =
+        err instanceof ApiError && (err.status === 401 || err.status === 403)
+          ? t("reports:actions.unauthorized")
+          : t("reports:actions.exportError");
+      setExportStatus({ kind: "err", msg });
+    } finally {
+      setDownloadingCsv(false);
+    }
+  }
 
   const profQuery = useQuery({
     queryKey: ["reports", "proficiency", userId, curriculum, grade, locale],
@@ -97,7 +137,61 @@ export function ReportPage({ locale }: { locale: Locale }) {
               </option>
             ))}
           </select>
+
+          {isParent && children.length > 1 ? (
+            <select
+              value={selectedChildId ?? ""}
+              onChange={(e) => setChildId(e.target.value)}
+              aria-label={t("portals:assignments.childLabel")}
+              className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
+            >
+              {children.map((child) => (
+                <option key={child.studentId} value={child.studentId}>
+                  {t("portals:assignments.childOption", { name: child.firstName, grade: child.grade })}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          {canExportPersonal ? (
+            <div className="flex flex-wrap gap-2 sm:ml-auto">
+              <GalaxyButton
+                variant="secondary"
+                disabled={downloadingCsv}
+                onClick={() => void handleExportCsv()}
+              >
+                <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                {downloadingCsv
+                  ? t("reports:actions.downloadingCsv")
+                  : t("reports:actions.downloadCsv")}
+              </GalaxyButton>
+              <Link
+                to="/$locale/report/print"
+                params={{ locale }}
+                search={{
+                  curriculum,
+                  grade,
+                  childId: selectedChildId,
+                  from: "report",
+                }}
+                className={galaxyButtonClass("primary", "md")}
+              >
+                <Printer className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                {t("reports:actions.printReportCard")}
+              </Link>
+            </div>
+          ) : null}
         </div>
+        {exportStatus ? (
+          <p
+            role={exportStatus.kind === "err" ? "alert" : "status"}
+            className={`text-xs font-bold ${
+              exportStatus.kind === "err" ? "text-rose-300" : "text-emerald-300"
+            }`}
+          >
+            {exportStatus.msg}
+          </p>
+        ) : null}
       </GalaxyCard>
 
       {tab === "PROFICIENCY" && prof ? (

@@ -2,13 +2,21 @@ package reports
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 type ProficiencySummary struct {
@@ -30,10 +38,35 @@ type HighScoreBuckets struct {
 type Handler struct {
 	trainingSvc *training.Service
 	authSvc     *auth.Service
+	pool        *pgxpool.Pool
+	schoolSvc   *school.Service
+	academySvc  *academy.Service
+	streakSvc   *streak.Service
+	nowFn       func() time.Time
 }
 
 func NewHandler(trainingSvc *training.Service, authSvc *auth.Service) *Handler {
 	return &Handler{trainingSvc: trainingSvc, authSvc: authSvc}
+}
+
+func (h *Handler) SetPool(pool *pgxpool.Pool) {
+	h.pool = pool
+}
+
+func (h *Handler) SetSchoolService(svc *school.Service) {
+	h.schoolSvc = svc
+}
+
+func (h *Handler) SetAcademyService(svc *academy.Service) {
+	h.academySvc = svc
+}
+
+func (h *Handler) SetStreakService(svc *streak.Service) {
+	h.streakSvc = svc
+}
+
+func (h *Handler) SetNowFunc(fn func() time.Time) {
+	h.nowFn = fn
 }
 
 type reportQuery struct {
@@ -44,16 +77,28 @@ type reportQuery struct {
 	Locale        string `query:"locale" default:"en"`
 }
 
+type scopedReportQuery struct {
+	CookieAccess  string `cookie:"pl_access"`
+	Authorization string `header:"Authorization"`
+	Curriculum    string `query:"curriculum" default:"ALL"`
+	Grade         int    `query:"grade" default:"0"`
+	Locale        string `query:"locale" default:"en"`
+	ChildID       string `query:"childId,omitempty" doc:"Optional linked child ID for parent accounts; must match the caller's linked child"`
+}
+
+type classReportQuery struct {
+	CookieAccess  string `cookie:"pl_access"`
+	Authorization string `header:"Authorization"`
+	ClassID       string `path:"classId"`
+	Locale        string `query:"locale" default:"en"`
+}
+
+var authSecurity = []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}}
+
 func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, string, error) {
-	locale := in.Locale
-	if locale != "id" {
-		locale = "en"
-	}
+	locale := normalizeLocale(in.Locale)
 	if h.authSvc != nil {
-		tok := in.CookieAccess
-		if tok == "" && len(in.Authorization) > 7 {
-			tok = in.Authorization[7:]
-		}
+		tok := reqguard.Token(in.CookieAccess, in.Authorization)
 		if tok != "" {
 			p, err := h.authSvc.ResolvePrincipal(ctx, tok)
 			if err != nil {
@@ -63,6 +108,33 @@ func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, s
 		}
 	}
 	return "demo-pilot1", locale, nil
+}
+
+func (h *Handler) requirePrincipal(ctx context.Context, cookieAccess, authHeader string) (auth.Principal, error) {
+	tok := reqguard.Token(cookieAccess, authHeader)
+	if h.authSvc == nil || tok == "" {
+		return auth.Principal{}, huma.Error401Unauthorized("authentication required")
+	}
+	p, err := h.authSvc.ResolvePrincipal(ctx, tok)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return auth.Principal{}, huma.Error401Unauthorized("authentication required")
+		}
+		return auth.Principal{}, huma.Error503ServiceUnavailable("unable to verify session")
+	}
+	return *p, nil
+}
+
+func mapReportError(ctx context.Context, err error, logMsg string) error {
+	switch {
+	case errors.Is(err, ErrForbidden), errors.Is(err, school.ErrForbiddenClass), errors.Is(err, school.ErrForbiddenSchool):
+		return huma.Error403Forbidden("not authorized to access this report")
+	case errors.Is(err, ErrNoLinkedChild), errors.Is(err, school.ErrClassNotFound), errors.Is(err, school.ErrSchoolNotFound):
+		return huma.Error404NotFound("report target not found")
+	default:
+		slog.ErrorContext(ctx, logMsg, "err", err)
+		return huma.Error503ServiceUnavailable("report unavailable")
+	}
 }
 
 func (h *Handler) BuildProficiency(studentID, curriculum string, grade int, locale string) (ProficiencySummary, error) {
@@ -150,5 +222,115 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, huma.Error503ServiceUnavailable("report unavailable")
 		}
 		return &struct{ Body HighScoreBuckets }{Body: report}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "reports-student-card",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/reports/report-card",
+		Summary:     "Get bilingual printable report card data for the authenticated student or a parent's linked child",
+		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *scopedReportQuery) (*struct{ Body StudentReportCard }, error) {
+		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			return nil, err
+		}
+		targetID, err := h.authorizePersonalReport(ctx, actor, in.ChildID)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "authorize student report card failed")
+		}
+		card, err := h.BuildStudentReportCard(ctx, actor, targetID, in.Curriculum, in.Grade, in.Locale)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "build student report card failed")
+		}
+		return &struct{ Body StudentReportCard }{Body: card}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "reports-student-export-csv",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/reports/export/csv",
+		Summary:     "Download UTF-8 BOM formula-safe CSV proficiency report for the authenticated student or a parent's linked child",
+		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *scopedReportQuery) (*huma.StreamResponse, error) {
+		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			return nil, err
+		}
+		targetID, err := h.authorizePersonalReport(ctx, actor, in.ChildID)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "authorize student csv export failed")
+		}
+		card, err := h.BuildStudentReportCard(ctx, actor, targetID, in.Curriculum, in.Grade, in.Locale)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "build student csv report failed")
+		}
+		data, err := RenderStudentProgressCSV(card)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "render student csv failed")
+		}
+		filename := safeCSVFilename("student-progress", card.Grade, card.Locale, card.LocalDate)
+		return &huma.StreamResponse{
+			Body: func(hc huma.Context) {
+				setCSVHeaders(hc, filename)
+				_, _ = hc.BodyWriter().Write(data)
+			},
+		}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "reports-class-card",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/reports/classes/{classId}/report-card",
+		Summary:     "Get bilingual printable class progress report card for an authorized teacher, school admin, or admin",
+		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *classReportQuery) (*struct{ Body ClassReportCard }, error) {
+		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			return nil, err
+		}
+		if actor.Role != auth.RoleTeacher && actor.Role != auth.RoleSchoolAdmin && actor.Role != auth.RoleAdmin {
+			return nil, huma.Error403Forbidden("teacher, school admin, or admin required")
+		}
+		card, err := h.BuildClassReportCard(ctx, actor, in.ClassID, in.Locale)
+		if err != nil {
+			return nil, mapReportError(ctx, mapClassError(err), "build class report card failed")
+		}
+		return &struct{ Body ClassReportCard }{Body: card}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "reports-class-export-csv",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/reports/classes/{classId}/export/csv",
+		Summary:     "Download UTF-8 BOM formula-safe CSV class progress report for an authorized teacher, school admin, or admin",
+		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *classReportQuery) (*huma.StreamResponse, error) {
+		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			return nil, err
+		}
+		if actor.Role != auth.RoleTeacher && actor.Role != auth.RoleSchoolAdmin && actor.Role != auth.RoleAdmin {
+			return nil, huma.Error403Forbidden("teacher, school admin, or admin required")
+		}
+		card, err := h.BuildClassReportCard(ctx, actor, in.ClassID, in.Locale)
+		if err != nil {
+			return nil, mapReportError(ctx, mapClassError(err), "build class csv report failed")
+		}
+		data, err := RenderClassProgressCSV(card)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "render class csv failed")
+		}
+		filename := safeCSVFilename("class-progress", card.Grade, card.Locale, card.LocalDate)
+		return &huma.StreamResponse{
+			Body: func(hc huma.Context) {
+				setCSVHeaders(hc, filename)
+				_, _ = hc.BodyWriter().Write(data)
+			},
+		}, nil
 	})
 }

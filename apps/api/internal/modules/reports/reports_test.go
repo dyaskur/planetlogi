@@ -1,0 +1,310 @@
+package reports
+
+import (
+	"bytes"
+	"context"
+	"encoding/csv"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
+	"github.com/dyaskur/planetlogi/apps/api/internal/server"
+)
+
+const testJWTSecret = "test-secret-for-reports-1234567890"
+
+func mintTestToken(t *testing.T, id, role, _ string, _ int) string {
+	t.Helper()
+	claims := auth.TokenClaims{
+		Role:      auth.Role(role),
+		TokenType: "access",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   id,
+			IssuedAt:  jwt.NewNumericDate(time.Now().Add(-time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	signed, err := tok.SignedString([]byte(testJWTSecret))
+	if err != nil {
+		t.Fatalf("sign token: %v", err)
+	}
+	return signed
+}
+
+func newTestServer(t *testing.T) (*httptest.Server, *training.Service, *school.Service) {
+	t.Helper()
+	cfg := config.Config{
+		AppEnv:          "test",
+		JWTAccessSecret: testJWTSecret,
+		AllowedOrigins:  []string{"http://localhost:5173"},
+	}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	trn := training.NewService(nil)
+	acad := academy.NewService(nil)
+	sch := school.NewService()
+	sch.AssignSchoolAdmin("school-demo-1", "admin-demo")
+	sch.AssignSchoolAdmin("school-other-2", "admin-other")
+	sch.SetClockForTest(func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) })
+
+	h := NewHandler(trn, authSvc)
+	h.SetAcademyService(acad)
+	h.SetSchoolService(sch)
+	h.SetNowFunc(func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) })
+
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{h.RegisterRoutes},
+	})
+	ts := httptest.NewServer(app.Router)
+	t.Cleanup(ts.Close)
+	return ts, trn, sch
+}
+
+func doAuthGet(t *testing.T, ts *httptest.Server, path, token string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, ts.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+func TestCSVFormulaSafetyEscapingBOMAndFilenames(t *testing.T) {
+	payloads := []struct {
+		in   string
+		want string
+	}{
+		{"=SUM(A1:A2)", "'=SUM(A1:A2)"},
+		{"+cmd|' /C calc'!A0", "'+cmd|' /C calc'!A0"},
+		{"-2+3", "'-2+3"},
+		{"@HYPERLINK(\"http://evil\")", "'@HYPERLINK(\"http://evil\")"},
+		{"\t=1+1", "'\t=1+1"},
+		{"\r=1+1", "'\r=1+1"},
+		{"\n=1+1", "'\n=1+1"},
+		{"   =SUM(1,2)", "'   =SUM(1,2)"},
+		{"\u00A0+1", "'\u00A0+1"},
+		{"Raka, \"Pilot\" Pratama", "Raka, \"Pilot\" Pratama"},
+		{"Penjumlahan sampai 20", "Penjumlahan sampai 20"},
+	}
+
+	rows := make([][]string, 0, len(payloads))
+	for _, tc := range payloads {
+		rows = append(rows, []string{tc.in, "ok"})
+	}
+	raw, err := writeCSV([]string{"Value", "Status"}, rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(raw, []byte(utf8BOM)) {
+		t.Fatalf("expected UTF-8 BOM prefix, got %q", raw[:min(6, len(raw))])
+	}
+	if !bytes.Contains(raw, []byte("\r\n")) {
+		t.Fatal("expected CRLF line endings for spreadsheet compatibility")
+	}
+
+	parsed, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(raw, []byte(utf8BOM)))).ReadAll()
+	if err != nil {
+		t.Fatalf("parse generated CSV: %v", err)
+	}
+	if len(parsed) != len(payloads)+1 {
+		t.Fatalf("expected %d rows, got %d", len(payloads)+1, len(parsed))
+	}
+	for i, tc := range payloads {
+		if tc.in == "\r=1+1" {
+			// Go's encoding/csv strips bare \r with UseCRLF=true; verify the formula is still neutralized with "'".
+			if parsed[i+1][0] != "'=1+1" && parsed[i+1][0] != "'\r=1+1" {
+				t.Fatalf("row %d: got %q, want formula-neutralized value", i, parsed[i+1][0])
+			}
+			continue
+		}
+		if parsed[i+1][0] != tc.want {
+			t.Fatalf("row %d: got %q, want %q", i, parsed[i+1][0], tc.want)
+		}
+	}
+
+	fn := safeCSVFilename("class-progress", 3, "id", "2026-12-26")
+	if fn != "planetlogi-class-progress-g3-id-2026-12-26.csv" {
+		t.Fatalf("unexpected filename: %q", fn)
+	}
+	evil := safeCSVFilename("raka@evil.local\r\nSet-Cookie:x", 99, "fr", "not-a-date-at-all")
+	if strings.ContainsAny(evil, "\r\n\"/\\@ ") || !strings.HasSuffix(evil, ".csv") {
+		t.Fatalf("unsafe filename produced: %q", evil)
+	}
+}
+
+func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
+	ts, trn, sch := newTestServer(t)
+
+	// Record real practice data for demo-pilot1 so we verify non-invented real numbers.
+	sess, err := trn.StartPracticeSession("demo-pilot1", "num-add-within-20", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, q := range sess.Questions {
+		prob, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+		if _, _, err := trn.SubmitPracticeAnswer(context.Background(), "demo-pilot1", sess.SessionID, i+1, "en", prob.Solution.CorrectAnswers); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sch.RecordStudentProgressForTest("stu-3a-1", "num-mul-6-7-8-9", 90)
+	sch.RecordStudentProgressForTest("stu-3a-2", "num-mul-6-7-8-9", 40)
+
+	studentTok := mintTestToken(t, "demo-pilot1", string(auth.RoleStudent), "Raka Pratama", 1)
+	otherStudentTok := mintTestToken(t, "other-student", string(auth.RoleStudent), "Other Kid", 2)
+	parentTok := mintTestToken(t, "demo-parent", string(auth.RoleParent), "Budi Parent", 0)
+	otherParentTok := mintTestToken(t, "other-parent", string(auth.RoleParent), "Other Parent", 0)
+	teacher1Tok := mintTestToken(t, "teacher-1", string(auth.RoleTeacher), "Teacher One", 0)
+	teacher2Tok := mintTestToken(t, "teacher-2", string(auth.RoleTeacher), "Teacher Two", 0)
+	adminDemoTok := mintTestToken(t, "admin-demo", string(auth.RoleSchoolAdmin), "School Admin A", 0)
+	unassignedAdminTok := mintTestToken(t, "admin-none", string(auth.RoleSchoolAdmin), "Unassigned Admin", 0)
+
+	// 1. Unauthenticated & invalid token -> 401
+	for _, p := range []string{
+		"/api/v1/reports/report-card",
+		"/api/v1/reports/export/csv",
+		"/api/v1/reports/classes/cls-3a/report-card",
+		"/api/v1/reports/classes/cls-3a/export/csv",
+	} {
+		resp := doAuthGet(t, ts, p, "")
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("GET %s without auth: got %d, want 401", p, resp.StatusCode)
+		}
+		resp = doAuthGet(t, ts, p, "invalid-jwt")
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("GET %s invalid auth: got %d, want 401", p, resp.StatusCode)
+		}
+	}
+
+	// 2. Cross-family / cross-role denials -> 403
+	denials := []struct {
+		name  string
+		path  string
+		token string
+	}{
+		{"student requests other student report", "/api/v1/reports/report-card?childId=demo-pilot1", otherStudentTok},
+		{"student requests other student csv", "/api/v1/reports/export/csv?childId=demo-pilot1", otherStudentTok},
+		{"student requests class report", "/api/v1/reports/classes/cls-3a/report-card", studentTok},
+		{"student requests class csv", "/api/v1/reports/classes/cls-3a/export/csv", studentTok},
+		{"other parent requests family A child report", "/api/v1/reports/report-card?childId=demo-pilot1", otherParentTok},
+		{"other parent requests family A child csv", "/api/v1/reports/export/csv?childId=demo-pilot1", otherParentTok},
+		{"parent requests class csv", "/api/v1/reports/classes/cls-3a/export/csv", parentTok},
+		{"teacher 1 requests colleague/other school class report", "/api/v1/reports/classes/cls-other/report-card", teacher1Tok},
+		{"teacher 1 requests colleague/other school class csv", "/api/v1/reports/classes/cls-other/export/csv", teacher1Tok},
+		{"teacher 2 requests teacher 1 class csv", "/api/v1/reports/classes/cls-3a/export/csv", teacher2Tok},
+		{"teacher requests personal report card", "/api/v1/reports/report-card", teacher1Tok},
+		{"school admin A requests school B class csv", "/api/v1/reports/classes/cls-other/export/csv", adminDemoTok},
+		{"unassigned school admin requests class report", "/api/v1/reports/classes/cls-3a/report-card", unassignedAdminTok},
+	}
+	for _, tc := range denials {
+		resp := doAuthGet(t, ts, tc.path, tc.token)
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("%s: got %d, want 403", tc.name, resp.StatusCode)
+		}
+	}
+
+	// 3. Authorized student report card (real data + recommendations)
+	resp := doAuthGet(t, ts, "/api/v1/reports/report-card?curriculum=SINGAPORE_MOE&grade=1&locale=id", studentTok)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("student report card: got %d, want 200", resp.StatusCode)
+	}
+	var sc StudentReportCard
+	if err := json.NewDecoder(resp.Body).Decode(&sc); err != nil {
+		t.Fatal(err)
+	}
+	if sc.MasteryCount != 1 || len(sc.Strengths) != 1 {
+		t.Fatalf("expected 1 mastery skill in strengths, got %+v", sc)
+	}
+	if sc.Locale != "id" || sc.StudentName != "Pilot" {
+		t.Fatalf("expected masked Indonesian report, got locale=%s name=%q", sc.Locale, sc.StudentName)
+	}
+	if len(sc.RecommendedLessons) == 0 {
+		t.Fatal("expected recommended Space Academy lessons for non-mastered skills")
+	}
+
+	// 4. Authorized parent per-child CSV export (BOM, headers, ID locale, safe filename)
+	resp = doAuthGet(t, ts, "/api/v1/reports/export/csv?curriculum=SINGAPORE_MOE&grade=1&locale=id&childId=demo-pilot1", parentTok)
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("parent csv export: got %d, want 200", resp.StatusCode)
+	}
+	if !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/csv") {
+		t.Fatalf("unexpected content-type: %q", resp.Header.Get("Content-Type"))
+	}
+	if disp := resp.Header.Get("Content-Disposition"); disp != `attachment; filename="planetlogi-student-progress-g1-id-2026-12-26.csv"` {
+		t.Fatalf("unexpected content-disposition: %q", disp)
+	}
+	if resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("missing nosniff header")
+	}
+	if !bytes.HasPrefix(body, []byte(utf8BOM)) {
+		t.Fatalf("missing UTF-8 BOM in student CSV")
+	}
+	if !bytes.Contains(body, []byte("Dikuasai")) || !bytes.Contains(body, []byte("Rekomendasi Pelajaran Academy")) {
+		t.Fatalf("expected Indonesian headers & tier labels in CSV")
+	}
+
+	// 5. Authorized teacher class CSV export (masked names only; zero username/password/PII leaks)
+	resp = doAuthGet(t, ts, "/api/v1/reports/classes/cls-3a/export/csv?locale=en", teacher1Tok)
+	classCSV, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("teacher csv export: got %d, want 200", resp.StatusCode)
+	}
+	if disp := resp.Header.Get("Content-Disposition"); disp != `attachment; filename="planetlogi-class-progress-g3-en-2026-12-26.csv"` {
+		t.Fatalf("unexpected class content-disposition: %q", disp)
+	}
+	if !bytes.HasPrefix(classCSV, []byte(utf8BOM)) {
+		t.Fatalf("missing UTF-8 BOM in class CSV")
+	}
+	csvStr := string(classCSV)
+	if !strings.Contains(csvStr, "Raka P.") {
+		t.Fatalf("expected masked student name in class CSV, got %s", csvStr)
+	}
+	for _, forbidden := range []string{"raka3a", "maya3a", "budi3a", "Raka Pratama", "stu-3a-1"} {
+		if strings.Contains(csvStr, forbidden) {
+			t.Fatalf("PII/identifier leak %q found in class CSV", forbidden)
+		}
+	}
+
+	// 6. School admin A can fetch own class report card
+	resp = doAuthGet(t, ts, "/api/v1/reports/classes/cls-3a/report-card?locale=en", adminDemoTok)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("school admin A class report card: got %d, want 200", resp.StatusCode)
+	}
+	var cc ClassReportCard
+	if err := json.NewDecoder(resp.Body).Decode(&cc); err != nil {
+		t.Fatal(err)
+	}
+	if cc.Summary.ActiveStudents != 3 || cc.Summary.AvgMasteryPct != 65 {
+		t.Fatalf("expected 3 active students & avg mastery 65%% (90,40), got %+v", cc.Summary)
+	}
+	if len(cc.FocusTopics) != 1 || cc.FocusTopics[0].SkillCode != "num-mul-6-7-8-9" {
+		t.Fatalf("expected focus topic num-mul-6-7-8-9, got %+v", cc.FocusTopics)
+	}
+}

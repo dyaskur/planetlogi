@@ -1262,6 +1262,57 @@ export interface paths {
         patch: operations["profile-update-settings"];
         trace?: never;
     };
+    "/api/v1/reports/classes/{classId}/export/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download UTF-8 BOM formula-safe CSV class progress report for an authorized teacher, school admin, or admin */
+        get: operations["reports-class-export-csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/classes/{classId}/report-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get bilingual printable class progress report card for an authorized teacher, school admin, or admin */
+        get: operations["reports-class-card"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/export/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download UTF-8 BOM formula-safe CSV proficiency report for the authenticated student or a parent's linked child */
+        get: operations["reports-student-export-csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/high-score": {
         parameters: {
             query?: never;
@@ -1288,6 +1339,23 @@ export interface paths {
         };
         /** Get student Proficiency % report across all 6 curricula and Grades 1-6 */
         get: operations["reports-proficiency"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/report-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get bilingual printable report card data for the authenticated student or a parent's linked child */
+        get: operations["reports-student-card"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2341,6 +2409,69 @@ export interface components {
             schoolName: string;
             studentId: string;
         };
+        ClassReportCard: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ClassReportCard.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            academicYear: number;
+            className: string;
+            focusTopics: components["schemas"]["TopicHeatmapCell"][] | null;
+            generatedAt: string;
+            /** Format: int64 */
+            grade: number;
+            heatmap: components["schemas"]["TopicHeatmapCell"][] | null;
+            localDate: string;
+            locale: string;
+            recommendedLessons: components["schemas"]["RecommendedLesson"][] | null;
+            schoolName: string;
+            strengthTopics: components["schemas"]["TopicHeatmapCell"][] | null;
+            students: components["schemas"]["ClassStudentReportRow"][] | null;
+            summary: components["schemas"]["ClassReportSummary"];
+            timezone: string;
+        };
+        ClassReportSummary: {
+            /** Format: int64 */
+            activeStudents: number;
+            /** Format: int64 */
+            alumniStudents: number;
+            /** Format: int64 */
+            attemptedSkillCells: number;
+            /** Format: int64 */
+            avgMasteryPct: number;
+            /** Format: double */
+            avgWeeklyActiveDays: number;
+            hasWeeklyHistory: boolean;
+            /** Format: int64 */
+            totalFocusTopics: number;
+            /** Format: int64 */
+            totalSkillCells: number;
+        };
+        ClassStudentReportRow: {
+            alumni: boolean;
+            /** Format: int64 */
+            attemptedSkills: number;
+            /** Format: int64 */
+            avgMasteryPct: number;
+            /** Format: int64 */
+            beginningCount: number;
+            /** Format: int64 */
+            competentCount: number;
+            /** Format: int64 */
+            currentStreak: number;
+            /** Format: int64 */
+            grade: number;
+            maskedName: string;
+            /** Format: int64 */
+            masteryCount: number;
+            /** Format: int64 */
+            starPoints: number;
+            /** Format: int64 */
+            weeklyActiveDays: number;
+        };
         Classroom: {
             /**
              * Format: uri
@@ -3365,6 +3496,22 @@ export interface components {
             parent: components["schemas"]["ParentProfile"];
             settings: components["schemas"]["FamilySettings"];
         };
+        RecommendedLesson: {
+            /** Format: int64 */
+            completionPct: number;
+            /** Format: int64 */
+            grade: number;
+            lessonCode: string;
+            /** Format: int64 */
+            proficiencyPct: number;
+            proficiencyTier: string;
+            scrollEarned: boolean;
+            skillCode: string;
+            skillName: string;
+            title: string;
+            topicCode: string;
+            topicTitle: string;
+        };
         RenderedQuestion: {
             curriculumCode: string;
             diagram?: components["schemas"]["DiagramSpec"];
@@ -3636,6 +3783,21 @@ export interface components {
             enabled: boolean;
             timeLocal?: string;
         };
+        StreakSnapshot: {
+            /** Format: int64 */
+            cryoShields: number;
+            /** Format: int64 */
+            currentStreak: number;
+            /** Format: int64 */
+            dailyMilestoneTarget: number;
+            hasRecord: boolean;
+            /** Format: int64 */
+            longestStreak: number;
+            /** Format: int64 */
+            maxCryoShields: number;
+            /** Format: int64 */
+            todayCorrectCount: number;
+        };
         StudentCredentialResult: {
             /**
              * Format: uri
@@ -3656,6 +3818,43 @@ export interface components {
             studentId: string;
             tempPassword: string;
             username: string;
+        };
+        StudentReportCard: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StudentReportCard.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            attemptedSkills: number;
+            /** Format: int64 */
+            beginningCount: number;
+            /** Format: int64 */
+            competentCount: number;
+            curriculum: string;
+            focusAreas: components["schemas"]["SkillView"][] | null;
+            generatedAt: string;
+            /** Format: int64 */
+            grade: number;
+            /** Format: int64 */
+            incompleteCount: number;
+            localDate: string;
+            locale: string;
+            /** Format: int64 */
+            masteryCount: number;
+            /** Format: int64 */
+            overallProficiencyPct: number;
+            recommendedLessons: components["schemas"]["RecommendedLesson"][] | null;
+            schoolName?: string;
+            skills: components["schemas"]["SkillView"][] | null;
+            streak: components["schemas"]["StreakSnapshot"];
+            strengths: components["schemas"]["SkillView"][] | null;
+            studentName: string;
+            timezone: string;
+            /** Format: int64 */
+            totalSkills: number;
+            weeklyConsistency: components["schemas"]["WeeklyConsistency"];
         };
         StudentRosterItem: {
             accountProvisioned: boolean;
@@ -4048,6 +4247,23 @@ export interface components {
             /** Format: int64 */
             index: number;
             question: components["schemas"]["RenderedQuestion"];
+        };
+        WeeklyConsistency: {
+            /** Format: int64 */
+            activeDays: number;
+            days: components["schemas"]["WeeklyDayEntry"][] | null;
+            /** Format: int64 */
+            frozenDays: number;
+            hasRecordedHistory: boolean;
+            /** Format: int64 */
+            orbitCompletedDays: number;
+            /** Format: int64 */
+            windowDays: number;
+        };
+        WeeklyDayEntry: {
+            date: string;
+            orbitCompleted: boolean;
+            status: string;
         };
         WorkedSolution: {
             correctAnswers: {
@@ -7292,6 +7508,115 @@ export interface operations {
             };
         };
     };
+    "reports-class-export-csv": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                classId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "reports-class-card": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                classId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassReportCard"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "reports-student-export-csv": {
+        parameters: {
+            query?: {
+                curriculum?: string;
+                grade?: number;
+                locale?: string;
+                /** @description Optional linked child ID for parent accounts; must match the caller's linked child */
+                childId?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "reports-high-score": {
         parameters: {
             query?: {
@@ -7353,6 +7678,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProficiencySummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "reports-student-card": {
+        parameters: {
+            query?: {
+                curriculum?: string;
+                grade?: number;
+                locale?: string;
+                /** @description Optional linked child ID for parent accounts; must match the caller's linked child */
+                childId?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentReportCard"];
                 };
             };
             /** @description Error */

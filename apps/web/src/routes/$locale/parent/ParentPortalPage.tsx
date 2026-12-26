@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Download, Printer } from "lucide-react";
+import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
+import { triggerCsvDownload } from "../report/downloadCsv";
 
 export function ParentPortalPage({ locale }: { locale: Locale }) {
-  const { t } = useTranslation(["portals", "common", "dashboard"]);
+  const { t } = useTranslation(["portals", "common", "dashboard", "reports"]);
 
   // The overview API is parent-only; don't fire a request that can only 403 for students.
   const isParent = useAuthStore((s) => s.user?.role === "PARENT");
@@ -15,6 +18,8 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
 
   // The overview and its stats follow the selected child; empty keeps the server default.
   const [childId, setChildId] = useState<string>("");
+  const [downloadingCsv, setDownloadingCsv] = useState(false);
+  const [exportStatus, setExportStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
   const childrenQuery = useQuery({
     queryKey: ["profile-children", account],
     queryFn: apiClient.getProfileChildren,
@@ -29,6 +34,31 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
   });
 
   const ov = overviewQuery.data;
+  const activeChildId = childId || ov?.child.studentId || children[0]?.studentId || "";
+  const activeChildGrade = ov?.child.grade ?? children.find((c) => c.studentId === activeChildId)?.grade ?? 0;
+
+  async function handleExportCsv() {
+    setExportStatus(null);
+    setDownloadingCsv(true);
+    try {
+      const result = await apiClient.downloadStudentReportCsv({
+        curriculum: "ALL",
+        grade: activeChildGrade,
+        locale,
+        childId: activeChildId || undefined,
+      });
+      triggerCsvDownload(result);
+      setExportStatus({ kind: "ok", msg: t("reports:actions.csvReady") });
+    } catch (err) {
+      const msg =
+        err instanceof ApiError && (err.status === 401 || err.status === 403)
+          ? t("reports:actions.unauthorized")
+          : t("reports:actions.exportError");
+      setExportStatus({ kind: "err", msg });
+    } finally {
+      setDownloadingCsv(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -37,14 +67,57 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
           <h1 className="text-2xl font-extrabold text-white">🛰️ {t("portals:parentPortal.title")}</h1>
           <p className="text-sm text-slate-300">{t("portals:parentPortal.subtitle")}</p>
         </div>
-        <Link
-          to="/$locale/assignments"
-          params={{ locale }}
-          className={galaxyButtonClass("gold")}
-        >
-          {t("portals:parentPortal.quickAssignFocus")} →
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {isParent && ov ? (
+            <>
+              <GalaxyButton
+                variant="secondary"
+                disabled={downloadingCsv}
+                onClick={() => void handleExportCsv()}
+              >
+                <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                {downloadingCsv
+                  ? t("reports:actions.downloadingCsv")
+                  : t("reports:actions.downloadCsv")}
+              </GalaxyButton>
+              <Link
+                to="/$locale/report/print"
+                params={{ locale }}
+                search={{
+                  curriculum: "ALL",
+                  grade: activeChildGrade,
+                  childId: activeChildId || undefined,
+                  from: "parent",
+                }}
+                className={galaxyButtonClass("primary", "md")}
+              >
+                <Printer className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                {t("reports:actions.printReportCard")}
+              </Link>
+            </>
+          ) : null}
+          <Link
+            to="/$locale/assignments"
+            params={{ locale }}
+            className={galaxyButtonClass("gold")}
+          >
+            {t("portals:parentPortal.quickAssignFocus")} →
+          </Link>
+        </div>
       </GalaxyCard>
+
+      {exportStatus ? (
+        <p
+          role={exportStatus.kind === "err" ? "alert" : "status"}
+          className={`rounded-xl px-4 py-2 text-xs font-bold ${
+            exportStatus.kind === "err"
+              ? "bg-red-500/20 text-red-200"
+              : "bg-emerald-500/20 text-emerald-200"
+          }`}
+        >
+          {exportStatus.msg}
+        </p>
+      ) : null}
 
       {isParent && children.length > 1 ? (
         <div className="max-w-xs">
@@ -54,7 +127,10 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
           <select
             id="parent-portal-child"
             value={childId || children[0]?.studentId || ""}
-            onChange={(e) => setChildId(e.target.value)}
+            onChange={(e) => {
+              setChildId(e.target.value);
+              setExportStatus(null);
+            }}
             className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
           >
             {children.map((child) => (
