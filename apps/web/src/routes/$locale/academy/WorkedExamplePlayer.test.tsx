@@ -118,16 +118,16 @@ describe("WorkedExamplePlayer", () => {
     expect(onPractice).toHaveBeenCalledTimes(1);
   });
 
-  it("renders Indonesian supplemental G6 quarter circle with neutral badge and ID thousands separator", async () => {
+  it("renders Indonesian supplemental G3 parallel/perpendicular lines with neutral badge and SVG diagram", async () => {
     const i18n = await makeI18n("id");
 
     await act(async () => {
       root.render(
         <I18nextProvider i18n={i18n}>
           <WorkedExamplePlayer
-            lessonCode="g6-ch-l5"
+            lessonCode="g3-ag-l3"
             locale="id"
-            title="Luas Seperempat Lingkaran"
+            title="Garis Sejajar & Tegak Lurus"
           />
         </I18nextProvider>
       );
@@ -146,7 +146,38 @@ describe("WorkedExamplePlayer", () => {
     await act(async () => {
       tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     });
-    expect(container.textContent).toContain("1.386 cm²");
+    expect(container.textContent).toContain("B. Garis tegak lurus");
+  });
+
+  it("renders Indonesian mathengine G5 cube volume with ID thousands separator", async () => {
+    const i18n = await makeI18n("id");
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <WorkedExamplePlayer
+            lessonCode="g5-rv-l4"
+            locale="id"
+            title="Volume Kubus"
+          />
+        </I18nextProvider>
+      );
+    });
+    await flush();
+
+    const player = container.querySelector('[data-testid="worked-example-player"]') as HTMLElement;
+    expect(player).not.toBeNull();
+    expect(player.getAttribute("data-source")).toBe("mathengine");
+    expect(container.textContent).toContain(resources.id.academy.workedExample.badge);
+    expect(container.textContent).not.toContain("Terkurasi");
+    expect(container.textContent).not.toContain("Reviewed");
+    expect(container.querySelector("svg")).not.toBeNull();
+
+    const tablist = player.querySelector('[role="tablist"]') as HTMLElement;
+    await act(async () => {
+      tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    });
+    expect(container.textContent).toContain("2.744 m³");
   });
 
   it("notifies parent and renders no placeholder when lesson code has no example", async () => {

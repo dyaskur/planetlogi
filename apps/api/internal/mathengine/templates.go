@@ -535,7 +535,10 @@ func buildBaseTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", lcm), LocaleText{EN: "seconds", ID: "detik"}.For(locale),
 					[]string{LocaleText{EN: "Find the Lowest Common Multiple (LCM).", ID: "Cari Kelipatan Persekutuan Terkecil (KPK)."}.For(locale)},
 					nil,
-					[]SolutionStep{{Text: fmt.Sprintf("LCM(%d, %d) = %d", p[0], p[1], lcm)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("LCM(%d, %d) = %d", p[0], p[1], lcm),
+						ID: fmt.Sprintf("KPK(%d, %d) = %d", p[0], p[1], lcm),
+					}.For(locale)}})
 			},
 		},
 		{

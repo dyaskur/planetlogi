@@ -566,12 +566,19 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("How many lines of symmetry does a %s have?", s.name.EN),
 					ID: fmt.Sprintf("Berapa banyak sumbu simetri lipat pada %s?", s.name.ID),
 				}.For(locale)
+				lineWordEN := "lines"
+				if s.lines == 1 {
+					lineWordEN = "line"
+				}
 				return buildMCQWithDiagram("g4_symmetry_lines_mcq", seed, 4, "geo-line-symmetry",
 					LocaleText{EN: "Lines of Symmetry", ID: "Simetri Lipat"}, "CAMBRIDGE_0096", 3, "", LocaleText{},
 					locale, stem, opts, correctKey,
 					[]string{LocaleText{EN: "Count all folds where both halves match exactly.", ID: "Hitung lipatan di mana kedua sisi saling menutupi sempurna."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d", s.lines)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("A %s has %d %s of symmetry.", s.name.EN, s.lines, lineWordEN),
+						ID: fmt.Sprintf("Bangun %s memiliki %d sumbu simetri lipat.", s.name.ID, s.lines),
+					}.For(locale)}})
 			},
 		},
 		{

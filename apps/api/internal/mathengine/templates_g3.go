@@ -568,6 +568,10 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					{false, LocaleText{EN: "Two neighboring edges of a square frame meet at a 90° corner. What kind of lines are they?", ID: "Dua tepi berdekatan pada bingkai persegi bertemu di sudut 90°. Disebut garis apakah keduanya?"}},
 				}
 				sc := scenarios[rng.Intn(len(scenarios))]
+				neutralHint := LocaleText{
+					EN: "Check whether the lines stay the same distance apart without meeting, or meet at a 90° right-angle corner.",
+					ID: "Periksa apakah kedua garis selalu berjarak sama tanpa bertemu, atau bertemu membentuk sudut siku-siku 90°.",
+				}.For(locale)
 				if sc.parallel {
 					opts := []MCQOption{
 						{Key: "A", Label: LocaleText{EN: "Parallel lines", ID: "Garis sejajar"}.For(locale)},
@@ -577,7 +581,7 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					}
 					return buildMCQ("g3_parallel_perp_mcq", seed, 3, "geo-parallel-perp",
 						LocaleText{EN: "Parallel & Perpendicular Lines", ID: "Garis Sejajar & Tegak Lurus"}, "SINGAPORE_MOE", 2, locale, sc.stem.For(locale), opts, "A",
-						[]string{LocaleText{EN: "Lines that never meet and stay the same distance apart are parallel.", ID: "Garis yang tidak pernah berpotongan dan berjarak sama adalah garis sejajar."}.For(locale)},
+						[]string{neutralHint},
 						[]SolutionStep{{Text: LocaleText{EN: "They are parallel lines.", ID: "Keduanya adalah garis sejajar."}.For(locale)}})
 				}
 				opts := []MCQOption{
@@ -588,7 +592,7 @@ func grade3ExpandedTemplates() []TemplateMeta {
 				}
 				return buildMCQ("g3_parallel_perp_mcq", seed, 3, "geo-parallel-perp",
 					LocaleText{EN: "Parallel & Perpendicular Lines", ID: "Garis Sejajar & Tegak Lurus"}, "SINGAPORE_MOE", 2, locale, sc.stem.For(locale), opts, "B",
-					[]string{LocaleText{EN: "Lines forming a 90° corner are perpendicular.", ID: "Garis yang membentuk sudut 90° saling tegak lurus."}.For(locale)},
+					[]string{neutralHint},
 					[]SolutionStep{{Text: LocaleText{EN: "They are perpendicular lines.", ID: "Keduanya adalah garis tegak lurus."}.For(locale)}})
 			},
 		},
@@ -682,7 +686,7 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					"SIMPLIFY_PROBLEM", LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
 					locale, stem, fmt.Sprintf("%d", sum), "",
 					[]string{LocaleText{EN: fmt.Sprintf("Pair 1 + %d, 2 + %d, and so on.", n, n-1), ID: fmt.Sprintf("Pasangkan 1 + %d, 2 + %d, dan seterusnya.", n, n-1)}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d ÷ 2) × (1 + %d) = %d × %d = %d", n, n, n/2, n+1, sum)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d ÷ 2) × (1 + %d) = %d × %d = %s", n, n, n/2, n+1, formatLocaleInt(sum, locale))}})
 			},
 		},
 	}

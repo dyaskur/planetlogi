@@ -969,7 +969,7 @@ func extraTemplates() []TemplateMeta {
 						LocaleText{EN: "Area of a Circle", ID: "Luas Lingkaran"}, "KURIKULUM_MERDEKA", 4, "", LocaleText{},
 						locale, stem, fmt.Sprintf("%d", area), "cm²",
 						[]string{LocaleText{EN: "Area = π × r × r.", ID: "Luas = π × r × r."}.For(locale)}, nil,
-						[]SolutionStep{{Text: fmt.Sprintf("(22/7) × %d × %d = %d cm²", r, r, area)}})
+						[]SolutionStep{{Text: fmt.Sprintf("(22/7) × %d × %d = %s cm²", r, r, formatLocaleInt(area, locale))}})
 				}
 				r := 7 * (1 + rng.Intn(10)) // 7..70 cm
 				d := 2 * r
@@ -982,7 +982,7 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Area of a Circle", ID: "Luas Lingkaran"}, "KURIKULUM_MERDEKA", 4, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", area), "cm²",
 					[]string{LocaleText{EN: "First find radius r = diameter ÷ 2, then Area = π × r × r.", ID: "Cari jari-jari r = diameter ÷ 2 dulu, lalu Luas = π × r × r."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("r = %d ÷ 2 = %d cm → (22/7) × %d × %d = %d cm²", d, r, r, r, area)}})
+					[]SolutionStep{{Text: fmt.Sprintf("r = %d ÷ 2 = %d cm → (22/7) × %d × %d = %s cm²", d, r, r, r, formatLocaleInt(area, locale))}})
 			},
 		},
 		{
@@ -1092,7 +1092,10 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Constant Age Difference", ID: "Selisih Umur Tetap"}, "CHALLENGING_MATHS", 5, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "years", ID: "tahun"}.For(locale),
 					[]string{hint}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("Diff = %d − %d = %d → %d ÷ %d = %d → %d − %d = %d years", parent, child, diff, diff, sp.unitParts, futureChild, futureChild, child, ans)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("Diff = %d − %d = %d → %d ÷ %d = %d → %d − %d = %d years", parent, child, diff, diff, sp.unitParts, futureChild, futureChild, child, ans),
+						ID: fmt.Sprintf("Selisih = %d − %d = %d → %d ÷ %d = %d → %d − %d = %d tahun", parent, child, diff, diff, sp.unitParts, futureChild, futureChild, child, ans),
+					}.For(locale)}})
 			},
 		},
 	}

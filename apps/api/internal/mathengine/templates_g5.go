@@ -445,7 +445,7 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", vol), unit+"³",
 					[]string{LocaleText{EN: "Volume of a cube = edge × edge × edge.", ID: "Volume kubus = rusuk × rusuk × rusuk."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × %d × %d = %d %s³", e, e, e, vol, unit)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d × %d = %s %s³", e, e, e, formatLocaleInt(vol, locale), unit)}})
 			},
 		},
 		{
@@ -546,7 +546,7 @@ func grade5ExpandedTemplates() []TemplateMeta {
 						[4]LocaleText{{EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Square", ID: "Persegi"}}, "B"},
 					{"trapezium", "", LocaleText{EN: "Isosceles trapezium", ID: "Trapesium sama kaki"},
 						LocaleText{EN: "Which quadrilateral has exactly one pair of parallel sides and equal non-parallel legs?", ID: "Segi empat manakah yang memiliki tepat satu pasang sisi sejajar dan kaki yang sama panjang?"},
-						LocaleText{EN: "Think of a trapezium that is symmetric left to right.", ID: "Bayangkan trapesium yang simetris kiri dan kanan."},
+						LocaleText{EN: "Look for a 4-sided shape with one parallel pair that is symmetric left to right.", ID: "Cari bangun segi empat dengan satu pasang sisi sejajar yang simetris kiri dan kanan."},
 						[4]LocaleText{{EN: "Isosceles trapezium", ID: "Trapesium sama kaki"}, {EN: "Rhombus", ID: "Belah ketupat"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Kite", ID: "Layang-layang"}}, "A"},
 					{"parallelogram", "parallelogram", LocaleText{EN: "Parallelogram", ID: "Jajar genjang"},
 						LocaleText{EN: "Which 4-sided figure has two pairs of parallel opposite sides (slanted)?", ID: "Bangun segi empat manakah yang memiliki dua pasang sisi berhadapan sejajar dan miring?"},

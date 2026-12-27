@@ -138,6 +138,10 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("The ratio of blue to gold tokens was %d : %d. After %d more blue tokens were added, the ratio became %d : %d. How many gold tokens were there?", a1, b, added, a2, b),
 					ID: fmt.Sprintf("Rasio token biru dan emas mula-mula %d : %d. Setelah ditambah %d token biru, rasionya menjadi %d : %d. Berapa banyak token emas?", a1, b, added, a2, b),
 				}.For(locale)
+				diffUnitEN := "units"
+				if diffUnits == 1 {
+					diffUnitEN = "unit"
+				}
 				return buildSingleNumeric("g6_ratio_before_after", seed, 6, "ratio-before-after",
 					LocaleText{EN: "Before-After Ratio Problems", ID: "Soal Rasio Sebelum-Sesudah"}, "CHALLENGING_MATHS", 5,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
@@ -146,7 +150,10 @@ func grade6ExpandedTemplates() []TemplateMeta {
 						EN: fmt.Sprintf("Gold units stayed unchanged (%d units). Blue grew from %d units to %d units.", b, a1, a2),
 						ID: fmt.Sprintf("Unit emas tetap (%d unit). Unit biru naik dari %d ke %d unit.", b, a1, a2),
 					}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d units = %d → 1 unit = %d → %d units = %d", diffUnits, added, u, b, bFinal)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d %s = %d → 1 unit = %d → %d units = %d", diffUnits, diffUnitEN, added, u, b, bFinal),
+						ID: fmt.Sprintf("%d unit = %d → 1 unit = %d → %d unit = %d", diffUnits, added, u, b, bFinal),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -263,11 +270,12 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A rover travels %d km in %d hours, then %d km in %d hours. Find its average speed for the whole trip.", d1, t1, d2, t2),
 					ID: fmt.Sprintf("Rover menempuh %d km dalam %d jam, lalu %d km dalam %d jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.", d1, t1, d2, t2),
 				}.For(locale)
+				speedUnit := LocaleText{EN: "km/h", ID: "km/jam"}.For(locale)
 				return buildSingleNumeric("g6_speed_average_trip", seed, 6, "rate-avg-speed",
 					LocaleText{EN: "Average Speed of a Journey", ID: "Kecepatan Rata-rata Perjalanan"}, "SINGAPORE_MOE", 4, "", LocaleText{},
-					locale, stem, fmt.Sprintf("%d", avg), "km/h",
+					locale, stem, fmt.Sprintf("%d", avg), speedUnit,
 					[]string{LocaleText{EN: "Average Speed = Total Distance ÷ Total Time.", ID: "Kecepatan rata-rata = Total Jarak ÷ Total Waktu."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) ÷ (%d + %d) = %d ÷ %d = %d km/h", d1, d2, t1, t2, totalDist, t1+t2, avg)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) ÷ (%d + %d) = %d ÷ %d = %d %s", d1, d2, t1, t2, totalDist, t1+t2, avg, speedUnit)}})
 			},
 		},
 		{
@@ -414,7 +422,7 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", area), "cm²",
 					[]string{LocaleText{EN: "Quarter circle area = (1/4) × π × r × r.", ID: "Luas seperempat lingkaran = (1/4) × π × r × r."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("(1/4) × (22/7) × %d × %d = %d cm²", r, r, area)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(1/4) × (22/7) × %d × %d = %s cm²", r, r, formatLocaleInt(area, locale))}})
 			},
 		},
 		{

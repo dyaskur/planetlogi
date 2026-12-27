@@ -235,3 +235,197 @@ func TestWidenedTemplatesVersioningParityGradingAndSafety(t *testing.T) {
 		})
 	}
 }
+
+func correctOptionLabel(p GeneratedProblem) string {
+	key := p.Solution.CorrectAnswers["choice"]
+	for _, opt := range p.Question.Options {
+		if opt.Key == key {
+			return opt.Label
+		}
+	}
+	return ""
+}
+
+func TestWidenedTemplatesSpoilerFreeHints(t *testing.T) {
+	t.Run("g3_parallel_perp_mcq", func(t *testing.T) {
+		forbidden := []string{"parallel", "perpendicular", "sejajar", "tegak lurus"}
+		seenHints := map[string]map[string]bool{"en": {}, "id": {}}
+		for seed := int64(1); seed <= 200; seed++ {
+			for _, locale := range []string{"en", "id"} {
+				p, ok := GenerateByCode("g3_parallel_perp_mcq", seed, locale)
+				if !ok {
+					t.Fatalf("GenerateByCode failed for seed %d (%s)", seed, locale)
+				}
+				ans := strings.ToLower(correctOptionLabel(p))
+				if ans == "" {
+					t.Fatalf("missing correct option label for seed %d (%s)", seed, locale)
+				}
+				for _, h := range p.Question.Hints {
+					seenHints[locale][h] = true
+					hl := strings.ToLower(h)
+					if strings.Contains(hl, ans) {
+						t.Fatalf("g3_parallel_perp_mcq seed %d (%s): hint %q discloses answer %q", seed, locale, h, ans)
+					}
+					for _, word := range forbidden {
+						if strings.Contains(hl, word) {
+							t.Fatalf("g3_parallel_perp_mcq seed %d (%s): hint %q leaks forbidden term %q", seed, locale, h, word)
+						}
+					}
+				}
+			}
+		}
+		for _, locale := range []string{"en", "id"} {
+			if len(seenHints[locale]) != 1 {
+				t.Fatalf("g3_parallel_perp_mcq (%s): expected 1 neutral hint across all seeds, got %d: %v", locale, len(seenHints[locale]), seenHints[locale])
+			}
+		}
+	})
+
+	t.Run("g5_quad_properties_mcq", func(t *testing.T) {
+		for seed := int64(1); seed <= 300; seed++ {
+			for _, locale := range []string{"en", "id"} {
+				p, ok := GenerateByCode("g5_quad_properties_mcq", seed, locale)
+				if !ok {
+					t.Fatalf("GenerateByCode failed for seed %d (%s)", seed, locale)
+				}
+				ans := strings.ToLower(correctOptionLabel(p))
+				if ans == "" {
+					t.Fatalf("missing correct option label for seed %d (%s)", seed, locale)
+				}
+				for _, h := range p.Question.Hints {
+					hl := strings.ToLower(h)
+					if strings.Contains(hl, ans) {
+						t.Fatalf("g5_quad_properties_mcq seed %d (%s): hint %q discloses answer %q", seed, locale, h, ans)
+					}
+					// Also ensure the base noun of "Isosceles trapezium" / "Trapesium sama kaki" is not leaked.
+					if strings.Contains(ans, "trapezium") && strings.Contains(hl, "trapezium") {
+						t.Fatalf("g5_quad_properties_mcq seed %d (%s): hint %q discloses trapezium", seed, locale, h)
+					}
+					if strings.Contains(ans, "trapesium") && strings.Contains(hl, "trapesium") {
+						t.Fatalf("g5_quad_properties_mcq seed %d (%s): hint %q discloses trapesium", seed, locale, h)
+					}
+				}
+			}
+		}
+	})
+}
+
+func TestWidenedTemplatesLocalizationAndFormatting(t *testing.T) {
+	t.Run("g4_lcm_gcf", func(t *testing.T) {
+		for seed := int64(1); seed <= 50; seed++ {
+			en, _ := GenerateByCode("g4_lcm_gcf", seed, "en")
+			id, _ := GenerateByCode("g4_lcm_gcf", seed, "id")
+			if !strings.Contains(en.Solution.Steps[0].Text, "LCM(") || strings.Contains(en.Solution.Steps[0].Text, "KPK(") {
+				t.Fatalf("seed %d EN step unexpected: %q", seed, en.Solution.Steps[0].Text)
+			}
+			if !strings.Contains(id.Solution.Steps[0].Text, "KPK(") || strings.Contains(id.Solution.Steps[0].Text, "LCM(") {
+				t.Fatalf("seed %d ID step unexpected: %q", seed, id.Solution.Steps[0].Text)
+			}
+		}
+	})
+
+	t.Run("g6_ratio_age_diff", func(t *testing.T) {
+		for seed := int64(1); seed <= 50; seed++ {
+			en, _ := GenerateByCode("g6_ratio_age_diff", seed, "en")
+			id, _ := GenerateByCode("g6_ratio_age_diff", seed, "id")
+			enStep := en.Solution.Steps[0].Text
+			idStep := id.Solution.Steps[0].Text
+			if !strings.Contains(enStep, "Diff") || !strings.Contains(enStep, "years") {
+				t.Fatalf("seed %d EN step unexpected: %q", seed, enStep)
+			}
+			if !strings.Contains(idStep, "Selisih") || !strings.Contains(idStep, "tahun") ||
+				strings.Contains(idStep, "Diff") || strings.Contains(idStep, "years") {
+				t.Fatalf("seed %d ID step unexpected: %q", seed, idStep)
+			}
+		}
+	})
+
+	t.Run("g6_ratio_before_after", func(t *testing.T) {
+		sawSingular := false
+		for seed := int64(1); seed <= 200; seed++ {
+			en, _ := GenerateByCode("g6_ratio_before_after", seed, "en")
+			id, _ := GenerateByCode("g6_ratio_before_after", seed, "id")
+			enStep := en.Solution.Steps[0].Text
+			idStep := id.Solution.Steps[0].Text
+			if strings.Contains(idStep, "units") {
+				t.Fatalf("seed %d ID step leaked EN 'units': %q", seed, idStep)
+			}
+			if strings.Contains(enStep, "1 units") {
+				t.Fatalf("seed %d EN step used plural '1 units': %q", seed, enStep)
+			}
+			if strings.HasPrefix(enStep, "1 unit = ") {
+				sawSingular = true
+			}
+		}
+		if !sawSingular {
+			t.Fatal("expected at least one seed with diffUnits == 1")
+		}
+	})
+
+	t.Run("g6_speed_average_trip", func(t *testing.T) {
+		for seed := int64(1); seed <= 50; seed++ {
+			en, _ := GenerateByCode("g6_speed_average_trip", seed, "en")
+			id, _ := GenerateByCode("g6_speed_average_trip", seed, "id")
+			enUnit := en.Question.Parts[0].Suffix
+			idUnit := id.Question.Parts[0].Suffix
+			if enUnit != "km/h" || !strings.Contains(en.Solution.Steps[0].Text, "km/h") {
+				t.Fatalf("seed %d EN speed unit mismatch: unit=%q step=%q", seed, enUnit, en.Solution.Steps[0].Text)
+			}
+			if idUnit != "km/jam" || strings.Contains(idUnit, "km/h") ||
+				!strings.Contains(id.Solution.Steps[0].Text, "km/jam") || strings.Contains(id.Solution.Steps[0].Text, "km/h") {
+				t.Fatalf("seed %d ID speed unit mismatch: unit=%q step=%q", seed, idUnit, id.Solution.Steps[0].Text)
+			}
+		}
+	})
+
+	t.Run("thousands_separators_in_solution_steps", func(t *testing.T) {
+		templates := []string{"g6_circle_area", "g5_cube_volume", "g6_quarter_circle_area", "g3_hots_simplify"}
+		for _, code := range templates {
+			code := code
+			t.Run(code, func(t *testing.T) {
+				sawLarge := false
+				for seed := int64(1); seed <= 300; seed++ {
+					en, _ := GenerateByCode(code, seed, "en")
+					id, _ := GenerateByCode(code, seed, "id")
+					rawAns := en.Solution.CorrectAnswers["answer"]
+					if strings.ContainsAny(rawAns, ",.") || strings.ContainsAny(id.Solution.CorrectAnswers["answer"], ",.") {
+						t.Fatalf("%s seed %d: CorrectAnswers[answer] must stay unformatted, got en=%q id=%q", code, seed, rawAns, id.Solution.CorrectAnswers["answer"])
+					}
+					val, err := strconv.Atoi(rawAns)
+					if err != nil {
+						t.Fatalf("%s seed %d: non-integer answer %q", code, seed, rawAns)
+					}
+					if val >= 1000 {
+						sawLarge = true
+						wantEN := formatLocaleInt(val, "en")
+						wantID := formatLocaleInt(val, "id")
+						if !strings.Contains(en.Solution.Steps[0].Text, wantEN) {
+							t.Fatalf("%s seed %d EN step %q missing formatted %q", code, seed, en.Solution.Steps[0].Text, wantEN)
+						}
+						if !strings.Contains(id.Solution.Steps[0].Text, wantID) {
+							t.Fatalf("%s seed %d ID step %q missing formatted %q", code, seed, id.Solution.Steps[0].Text, wantID)
+						}
+					}
+				}
+				if !sawLarge {
+					t.Fatalf("%s: expected at least one seed with answer >= 1000", code)
+				}
+			})
+		}
+	})
+
+	t.Run("g4_symmetry_lines_mcq_non_bare_step", func(t *testing.T) {
+		for seed := int64(1); seed <= 50; seed++ {
+			for _, locale := range []string{"en", "id"} {
+				p, _ := GenerateByCode("g4_symmetry_lines_mcq", seed, locale)
+				step := strings.TrimSpace(p.Solution.Steps[0].Text)
+				if len(step) < 25 {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d (%s): step too short/bare: %q", seed, locale, step)
+				}
+				if locale == "en" && strings.Contains(step, "1 lines") {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d EN used plural '1 lines': %q", seed, step)
+				}
+			}
+		}
+	})
+}
