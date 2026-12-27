@@ -191,3 +191,51 @@ func TestSetTierAndSetCurriculaPreserveLegacyVersionWhenTemplateStays(t *testing
 		return svc.SetCurricula(context.Background(), studentID, 3, "UTC", "en", curricula)
 	})
 }
+
+func mcqSeedWithDistinctVersions(t *testing.T, code string) (int64, map[string]string, map[string]string) {
+	t.Helper()
+	for seed := int64(1); seed <= 500; seed++ {
+		v1, ok1 := mathengine.GenerateByCodeVersion(code, 0, seed, "en")
+		v2, ok2 := mathengine.GenerateByCodeVersion(code, 2, seed, "en")
+		if !ok1 || !ok2 {
+			t.Fatalf("%s: missing generator versions", code)
+		}
+		k1 := v1.Solution.CorrectAnswers["choice"]
+		k2 := v2.Solution.CorrectAnswers["choice"]
+		if k1 != "" && k2 != "" && k1 != k2 {
+			return seed, map[string]string{"choice": k1}, map[string]string{"choice": k2}
+		}
+	}
+	t.Fatalf("%s: no seed with distinct v1/v2 MCQ choice keys", code)
+	return 0, nil, nil
+}
+
+func TestLegacyAndCurrentMCQSlotsGradeVersionedChoice(t *testing.T) {
+	code := "g3_compare_unlike_frac_mcq"
+	seed, v1, v2 := mcqSeedWithDistinctVersions(t, code)
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	localDate := timewindow.LocalDateString(now, "UTC")
+
+	if got := mathengine.CurrentTemplateVersion(code); got != 2 {
+		t.Fatalf("%s CurrentTemplateVersion = %d, want 2", code, got)
+	}
+
+	run := func(studentID string, version int, answer map[string]string, want SlotStatus) {
+		t.Helper()
+		svc := NewService(nil, nil)
+		svc.nowClock = func() time.Time { return now }
+		svc.sessions[studentID+":"+localDate] = newTestDailyOrbitSession(localDate, code, seed, version)
+		view, _, err := svc.SubmitAnswer(context.Background(), studentID, 3, "UTC", "en", 1, answer, code, seed)
+		if err != nil {
+			t.Fatalf("SubmitAnswer(%s): %v", studentID, err)
+		}
+		if view.Status != want {
+			t.Fatalf("%s: status %q, want %q (submitted=%v)", studentID, view.Status, want, answer)
+		}
+	}
+
+	run("mcq-legacy-v1-correct", 0, v1, SlotCorrect)
+	run("mcq-legacy-v2-rejected", 0, v2, SlotWrong)
+	run("mcq-new-v2-correct", mathengine.CurrentTemplateVersion(code), v2, SlotCorrect)
+	run("mcq-new-v1-rejected", mathengine.CurrentTemplateVersion(code), v1, SlotWrong)
+}

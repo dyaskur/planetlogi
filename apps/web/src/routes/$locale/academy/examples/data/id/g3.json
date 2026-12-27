@@ -28,19 +28,19 @@
       "options": [
         {
           "key": "A",
-          "label": "Sudut lancip"
-        },
-        {
-          "key": "B",
           "label": "Sudut siku-siku"
         },
         {
+          "key": "B",
+          "label": "Sudut lancip"
+        },
+        {
           "key": "C",
-          "label": "Sudut tumpul"
+          "label": "Sudut lurus"
         },
         {
           "key": "D",
-          "label": "Sudut lurus"
+          "label": "Sudut tumpul"
         }
       ],
       "steps": [
@@ -48,7 +48,7 @@
           "text": "141° berada di antara 90° dan 180°, jadi termasuk sudut tumpul."
         }
       ],
-      "answer": "C. Sudut tumpul",
+      "answer": "D. Sudut tumpul",
       "recap": "Sekarang coba soal serupa untuk Sudut Lancip, Siku-siku \u0026 Tumpul di Latihan Terbimbing."
     },
     "g3-ag-l2": {
@@ -417,19 +417,19 @@
       "options": [
         {
           "key": "A",
-          "label": "44"
-        },
-        {
-          "key": "B",
-          "label": "47"
-        },
-        {
-          "key": "C",
           "label": "45"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "44"
+        },
+        {
+          "key": "C",
           "label": "46"
+        },
+        {
+          "key": "D",
+          "label": "47"
         }
       ],
       "steps": [
@@ -437,7 +437,7 @@
           "text": "45 ÷ 9 = 5 (tanpa sisa)"
         }
       ],
-      "answer": "C. 45",
+      "answer": "A. 45",
       "recap": "Sekarang coba soal serupa untuk Mengenal Kelipatan di Latihan Terbimbing."
     },
     "g3-md-l4": {

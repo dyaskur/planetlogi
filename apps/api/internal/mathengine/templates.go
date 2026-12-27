@@ -791,27 +791,25 @@ func GenerateByCodeVersion(code string, version int, seed int64, locale string) 
 	for _, tmpl := range Registry() {
 		if tmpl.Code == code {
 			rng := rand.New(rand.NewSource(seed))
+			var prob GeneratedProblem
 			if version <= 1 && tmpl.LegacyGenerate != nil {
-				return tmpl.LegacyGenerate(rng, locale, seed), true
+				prob = tmpl.LegacyGenerate(rng, locale, seed)
+			} else {
+				prob = tmpl.Generate(rng, locale, seed)
 			}
-			return tmpl.Generate(rng, locale, seed), true
+			if version >= mcqShuffleVersion {
+				prob = shuffleMCQOptions(prob, code, seed)
+			}
+			return prob, true
 		}
 	}
 	return GeneratedProblem{}, false
 }
 
-// GenerateByCode deterministically constructs a problem from (templateCode, seed, locale).
+// GenerateByCode deterministically constructs a problem from (templateCode, seed, locale)
+// using the template's current generator version.
 func GenerateByCode(code string, seed int64, locale string) (GeneratedProblem, bool) {
-	if locale != "id" {
-		locale = "en"
-	}
-	for _, tmpl := range Registry() {
-		if tmpl.Code == code {
-			rng := rand.New(rand.NewSource(seed))
-			return tmpl.Generate(rng, locale, seed), true
-		}
-	}
-	return GeneratedProblem{}, false
+	return GenerateByCodeVersion(code, CurrentTemplateVersion(code), seed, locale)
 }
 
 // TemplatesForGrade returns templates matching the given elementary grade (1..6).

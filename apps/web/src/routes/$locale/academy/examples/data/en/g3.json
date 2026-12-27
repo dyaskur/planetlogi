@@ -28,19 +28,19 @@
       "options": [
         {
           "key": "A",
-          "label": "Acute angle"
-        },
-        {
-          "key": "B",
           "label": "Right angle"
         },
         {
+          "key": "B",
+          "label": "Acute angle"
+        },
+        {
           "key": "C",
-          "label": "Obtuse angle"
+          "label": "Straight angle"
         },
         {
           "key": "D",
-          "label": "Straight angle"
+          "label": "Obtuse angle"
         }
       ],
       "steps": [
@@ -48,7 +48,7 @@
           "text": "141° is between 90° and 180°, so it is an obtuse angle."
         }
       ],
-      "answer": "C. Obtuse angle",
+      "answer": "D. Obtuse angle",
       "recap": "Now try similar problems for Acute, Right \u0026 Obtuse Angles in Guided Practice."
     },
     "g3-ag-l2": {
@@ -417,19 +417,19 @@
       "options": [
         {
           "key": "A",
-          "label": "44"
-        },
-        {
-          "key": "B",
-          "label": "47"
-        },
-        {
-          "key": "C",
           "label": "45"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "44"
+        },
+        {
+          "key": "C",
           "label": "46"
+        },
+        {
+          "key": "D",
+          "label": "47"
         }
       ],
       "steps": [
@@ -437,7 +437,7 @@
           "text": "45 ÷ 9 = 5 (no remainder)"
         }
       ],
-      "answer": "C. 45",
+      "answer": "A. 45",
       "recap": "Now try similar problems for Multiples Check in Guided Practice."
     },
     "g3-md-l4": {
