@@ -1598,9 +1598,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
 
     // Space Academy
-    getAcademyTopics(grade: number, locale: string) {
+    getAcademyTopics(grade: number, locale: string, curriculum?: string) {
+      const params = new URLSearchParams({
+        grade: String(grade),
+        locale,
+      });
+      const trimmed = curriculum?.trim();
+      if (trimmed && trimmed !== "ALL") {
+        params.set("curriculum", trimmed);
+      }
       return request<{ topics: AcademyTopicSummary[] }>(
-        `/api/v1/academy/topics?grade=${grade}&locale=${locale}`
+        `/api/v1/academy/topics?${params.toString()}`
       );
     },
     getAcademyLesson(code: string, locale: string) {

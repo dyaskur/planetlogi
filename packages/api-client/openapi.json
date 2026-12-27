@@ -8032,6 +8032,14 @@
               "format": "int64",
               "type": "integer"
             }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "curriculum",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
