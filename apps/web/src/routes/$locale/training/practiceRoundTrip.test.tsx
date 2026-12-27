@@ -103,7 +103,7 @@ const SKILLS: SkillView[] = [
     category: "CORE",
     difficulty: 1,
     templateCode: "g1_add_within_20",
-    nationalAvgPct: 82,
+    nationalAvgPct: null,
     attemptsCount: 0,
     correctCount: 0,
     proficiencyPct: 0,
@@ -121,7 +121,7 @@ const SKILLS: SkillView[] = [
     category: "CORE",
     difficulty: 3,
     templateCode: "g3_div_with_remainder",
-    nationalAvgPct: 64,
+    nationalAvgPct: null,
     attemptsCount: 10,
     correctCount: 8,
     proficiencyPct: 80,
@@ -139,7 +139,7 @@ const SKILLS: SkillView[] = [
     category: "CORE",
     difficulty: 3,
     templateCode: "g3_area_perimeter_rect",
-    nationalAvgPct: 69,
+    nationalAvgPct: null,
     attemptsCount: 0,
     correctCount: 0,
     proficiencyPct: 0,
@@ -159,7 +159,7 @@ const SKILLS: SkillView[] = [
     heuristicCode: "WORK_BACKWARDS",
     ageBand: "8-11",
     templateCode: "g4_work_backwards_hots",
-    nationalAvgPct: 58,
+    nationalAvgPct: null,
     attemptsCount: 0,
     correctCount: 0,
     proficiencyPct: 0,
@@ -177,7 +177,7 @@ const SKILLS: SkillView[] = [
     category: "HOTS",
     difficulty: 4,
     templateCode: "g3_hots_sum_diff",
-    nationalAvgPct: 55,
+    nationalAvgPct: null,
     attemptsCount: 0,
     correctCount: 0,
     proficiencyPct: 0,
@@ -195,7 +195,7 @@ const SKILLS: SkillView[] = [
     category: "CORE",
     difficulty: 2,
     templateCode: "g3_orphan",
-    nationalAvgPct: 50,
+    nationalAvgPct: null,
     attemptsCount: 0,
     correctCount: 0,
     proficiencyPct: 0,
@@ -1475,4 +1475,54 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(router.state.location.pathname).toBe("/id/training");
   });
+
+  it.each(["en", "id"] as const)(
+    "hides National Avg when null and renders it when a numeric value is provided (%s)",
+    async (locale) => {
+      const nullSkill: SkillView = {
+        ...SKILLS[1]!, // num-div-remainder: 8/10 (80% MASTERY)
+        nationalAvgPct: null,
+      };
+      const numericSkill: SkillView = {
+        ...SKILLS[2]!, // geo-area-perimeter-rect: 0/0 (0% INCOMPLETE)
+        nationalAvgPct: 76,
+      };
+      mocks.apiClient.getSkills.mockResolvedValue({ skills: [nullSkill, numericSkill] });
+
+      const { router } = await mountAt(
+        `/${locale}/training?curriculum=SINGAPORE_MOE&grade=3`,
+        locale
+      );
+      expect(router.state.location.pathname).toBe(`/${locale}/training`);
+
+      const profBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(resources[locale].training.modeProficiency)
+      );
+      expect(profBtn).toBeTruthy();
+      await act(async () => {
+        profBtn!.click();
+      });
+      await flush();
+
+      const nullRow = container.querySelector('[data-skill-row="num-div-remainder"]');
+      const numericRow = container.querySelector('[data-skill-row="geo-area-perimeter-rect"]');
+      expect(nullRow).toBeTruthy();
+      expect(numericRow).toBeTruthy();
+
+      const expectedPrefix =
+        locale === "en" ? "National Avg:" : "Rata-rata Nasional:";
+      const expectedOwnPrefix =
+        locale === "en" ? "Your Proficiency: 80% (8/10)" : "Kemahiranmu: 80% (8/10)";
+
+      expect(nullRow!.textContent).not.toContain(expectedPrefix);
+      expect(nullRow!.textContent).not.toContain("•");
+      expect(nullRow!.textContent).toContain(expectedOwnPrefix);
+
+      expect(numericRow!.textContent).toContain(`${expectedPrefix} 76%`);
+      expect(numericRow!.textContent).toContain("•");
+      expect(numericRow!.textContent).toContain(
+        locale === "en" ? "Your Proficiency: 0% (0/0)" : "Kemahiranmu: 0% (0/0)"
+      );
+    }
+  );
 });
