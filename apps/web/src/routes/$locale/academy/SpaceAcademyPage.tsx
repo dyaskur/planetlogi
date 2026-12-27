@@ -888,15 +888,18 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const activeCurriculumName = effectiveCurriculum
     ? (curricula?.find((c) => c.code === effectiveCurriculum)?.name ?? effectiveCurriculum)
     : t("academy:curriculumFilter.allTracks");
+  const waitingForUrlCurriculumValidation =
+    hasExplicitUrlCurriculum &&
+    rawUrlCurriculum !== ACADEMY_ALL_CURRICULA &&
+    hubCurriculaQuery.isPending;
+  const preservedUrlCurriculum =
+    hubCurriculaQuery.isError && hasExplicitUrlCurriculum ? rawUrlCurriculum : undefined;
   const urlCurriculumForNav =
-    effectiveCurriculum ?? (preserveAllOverrideInUrl ? ACADEMY_ALL_CURRICULA : undefined);
+    effectiveCurriculum ??
+    (preserveAllOverrideInUrl ? ACADEMY_ALL_CURRICULA : preservedUrlCurriculum);
   const urlCurriculumForGradeNav =
     effectiveCurriculum ??
-    (preserveAllOverrideInUrl
-      ? ACADEMY_ALL_CURRICULA
-      : hubCurriculaQuery.isError && hasExplicitUrlCurriculum
-        ? rawUrlCurriculum
-        : undefined);
+    (preserveAllOverrideInUrl ? ACADEMY_ALL_CURRICULA : preservedUrlCurriculum);
 
   const topicsQuery = useQuery({
     queryKey: ["academy-topics", sessionKey, grade, activeCurriculumKey, locale],
@@ -1113,7 +1116,9 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             </GalaxyCard>
           );
         })()
-      ) : waitingForSavedPrefValidation || topicsQuery.isPending ? (
+      ) : waitingForSavedPrefValidation ||
+        waitingForUrlCurriculumValidation ||
+        topicsQuery.isPending ? (
         <GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>
       ) : topicsList.length === 0 && effectiveCurriculum ? (
         <GalaxyCard className="space-y-3 text-center">

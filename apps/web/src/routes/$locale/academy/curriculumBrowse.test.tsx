@@ -229,6 +229,23 @@ describe("SpaceAcademyPage curriculum browsing (#113)", () => {
     expect(findButton("Cambridge Primary 0096")?.getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("renders safely and falls back to grade-only when localStorage.getItem throws", async () => {
+    const getItemSpy = vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ topics: [] });
+
+    try {
+      await renderAt("/id/academy?grade=4", "id");
+      expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledWith(4, "id");
+      expect(
+        findButton(resources.id.academy.curriculumFilter.allTracks)?.getAttribute("aria-pressed")
+      ).toBe("true");
+    } finally {
+      getItemSpy.mockRestore();
+    }
+  });
+
   it("keeps valid curriculum when switching grades and renders localized names in ID", async () => {
     mocks.apiClient.getAcademyTopics.mockImplementation(
       async (grade: number, locale: string, curriculum?: string) => ({
@@ -676,6 +693,13 @@ describe("SpaceAcademyPage curriculum browsing (#113)", () => {
     expect(kmBtn?.getAttribute("type")).toBe("button");
     expect(kmBtn?.className).toContain("min-h-11");
     expect(kmBtn?.className).toContain("focus-visible:ring-2");
+    expect(kmBtn!.tabIndex).toBe(0);
+
+    for (const key of ["Enter", " "]) {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      kmBtn!.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
 
     await act(async () => {
       kmBtn!.focus();
