@@ -8,12 +8,12 @@
         "category": "content",
         "route": "academy",
         "title": {
-          "en": "Learn from an example, then try it yourself",
-          "id": "Belajar dari contoh, lalu coba sendiri"
+          "en": "Learn with an example, then try it yourself",
+          "id": "Pahami contohnya dulu, baru coba sendiri"
         },
         "summary": {
-          "en": "Space Academy now covers 172 maths topics for grades 1–6. Each lesson gives you a step-by-step example, then four practice questions to solve on your own. The question bank is also more varied, so practice stays fresh when you come back.",
-          "id": "Space Academy kini mencakup 172 materi matematika untuk kelas 1–6. Setiap materi punya contoh penyelesaian langkah demi langkah, lalu empat soal latihan yang bisa kamu kerjakan sendiri. Bank soalnya juga lebih bervariasi, jadi latihan tidak cepat terasa berulang."
+          "en": "Space Academy now covers 172 maths topics across grades 1–6. Each lesson walks through a clear step-by-step example before offering four practice questions to solve independently. With a wider mix of questions, coming back to practise stays fresh.",
+          "id": "Space Academy kini hadir dengan 172 materi matematika untuk kelas 1–6. Setiap pelajaran diawali contoh langkah demi langkah yang mudah diikuti, dilanjutkan empat soal latihan mandiri. Variasi soalnya pun makin kaya, jadi belajar terasa segar setiap kali kembali."
         },
         "media": {
           "src": "academy",
@@ -27,12 +27,12 @@
         "category": "feature",
         "route": "academy",
         "title": {
-          "en": "Move the clock hand to continue the story",
-          "id": "Putar jarum jam untuk melanjutkan cerita"
+          "en": "Turn the clock hands to move the story forward",
+          "id": "Putar jarum jam, lanjutkan ceritanya"
         },
         "summary": {
-          "en": "Seven interactive movies for grades 1–3 pause when it’s your turn to solve a challenge. Set the rocket launch clock in grade 2, or resize a solar panel to compare area and perimeter in grade 3. You can pause or replay the narration at any time.",
-          "id": "Ada tujuh film interaktif untuk kelas 1–3. Cerita berhenti sejenak dan menunggu kamu menyelesaikan tantangan, misalnya mengatur jam peluncuran roket di kelas 2 atau mengubah ukuran panel surya untuk membandingkan luas dan keliling di kelas 3. Kamu bisa menjeda dan mengulang narasi kapan saja."
+          "en": "Seven interactive movies for grades 1–3 pause right when it’s your turn to step in—like setting the rocket launch clock in grade 2 or resizing a solar panel to compare area and perimeter in grade 3. You can pause or replay the narration whenever you need.",
+          "id": "Tujuh film interaktif untuk kelas 1–3 kini mengajakmu ikut menyelesaikan misi di tengah cerita. Atur jam peluncuran roket di kelas 2, atau ubah ukuran panel surya untuk membandingkan luas dan keliling di kelas 3. Narasinya bisa dijeda dan diputar ulang kapan saja."
         },
         "media": {
           "src": "clock",
@@ -46,12 +46,12 @@
         "category": "feature",
         "route": "report",
         "title": {
-          "en": "See what to practise next",
-          "id": "Lihat apa yang sudah dikuasai dan apa yang perlu dilatih"
+          "en": "See what’s clicking—and what to practise next",
+          "id": "Tahu persis materi mana yang perlu dilatih"
         },
         "summary": {
-          "en": "Open Reports to see your progress for each topic. If multiplication is going well but division needs more practice, you can start practising right from the report. Students and parents can also print the report, save it as a PDF, or download the data as a CSV.",
-          "id": "Buka Laporan untuk melihat perkembangan setiap materi. Kalau perkalian sudah lancar tetapi pembagian masih perlu dilatih, kamu bisa langsung mulai latihan dari halaman itu. Siswa dan orang tua juga bisa mencetak laporan, menyimpannya sebagai PDF, atau mengunduh datanya dalam format CSV."
+          "en": "Open Reports for a clear snapshot of progress across every topic. If multiplication is going smoothly while division needs a boost, you can jump straight into practice from the report. Students and parents can also print it, save a PDF, or download a CSV.",
+          "id": "Halaman Laporan merangkum perkembanganmu di setiap topik. Jika perkalian sudah mantap tapi pembagian masih butuh latihan, kamu bisa langsung mulai berlatih dari sana. Laporan juga bisa dicetak, disimpan sebagai PDF, atau diunduh dalam format CSV."
         },
         "media": {
           "src": "report",
@@ -65,12 +65,12 @@
         "category": "improvement",
         "route": "brain-galaxy",
         "title": {
-          "en": "Keep track of your remaining play time",
-          "id": "Sisa waktu bermain tetap tercatat"
+          "en": "Your play time and unlocks stay saved",
+          "id": "Sisa waktu main & akses game tetap aman"
         },
         "summary": {
-          "en": "Your play time in Brain Galaxy still counts towards the daily limit when you reload the page. Games you unlocked today also stay open, so you won’t spend Astro Coins twice.",
-          "id": "Waktu bermain di Brain Galaxy tetap dihitung meskipun kamu memuat ulang halaman. Permainan yang sudah dibuka hari ini juga tetap terbuka, jadi Astro Coins-mu tidak terpotong dua kali."
+          "en": "Reloading the page won’t reset your daily play timer in Brain Galaxy. Games you’ve already unlocked for the day stay open too, so your Astro Coins are never spent twice.",
+          "id": "Walaupun halaman dimuat ulang, sisa waktu bermain di Brain Galaxy tetap tercatat sesuai batas harian. Permainan yang sudah dibuka hari ini juga tetap aktif, jadi Astro Coins tidak akan terpotong dua kali."
         },
         "media": {
           "src": "games",
@@ -84,12 +84,12 @@
         "category": "improvement",
         "route": "help",
         "title": {
-          "en": "Find answers in the Help Center",
-          "id": "Temukan jawaban di Pusat Bantuan"
+          "en": "Quick answers in the Help Center",
+          "id": "Jawaban cepat di Pusat Bantuan"
         },
         "summary": {
-          "en": "Search common questions from students, parents, and teachers. If you still need help, you can send feedback from the same page.",
-          "id": "Cari jawaban atas pertanyaan umum untuk siswa, orang tua, dan guru. Kalau belum ketemu, kamu bisa mengirim masukan langsung dari halaman yang sama."
+          "en": "Browse searchable FAQs tailored for students, parents, and teachers. Still stuck? You can send feedback right from the same page.",
+          "id": "Punya pertanyaan? Cari jawabannya lewat kumpulan FAQ khusus siswa, orang tua, dan guru. Kalau masih butuh bantuan, kirim masukan langsung dari halaman yang sama."
         },
         "media": {
           "src": "help",
@@ -103,24 +103,24 @@
         "category": "content",
         "route": "stories",
         "title": {
-          "en": "Pick up Ali’s story where you left off",
-          "id": "Lanjutkan cerita Ali dari halaman terakhirmu"
+          "en": "Pick up Ali’s story right where you left off",
+          "id": "Lanjutkan kisah Ali tanpa kehilangan halaman"
         },
         "summary": {
-          "en": "Read Planet Stories in English or Indonesian. A bookmark remembers the page where you stopped, so you can continue whenever you like.",
-          "id": "Baca Planet Stories dalam bahasa Indonesia atau Inggris. Penanda buku menyimpan halaman terakhirmu, jadi kamu bisa melanjutkan bacaan kapan saja."
+          "en": "Read Planet Stories in English or Indonesian. A built-in bookmark saves your last page so it’s easy to jump back in later.",
+          "id": "Nikmati Planet Stories dalam bahasa Indonesia maupun Inggris. Penanda halaman otomatis menyimpan titik terakhirmu agar nyaman dilanjutkan kapan saja."
         }
       },
       {
         "category": "feature",
         "route": "teacher",
         "title": {
-          "en": "Assign practice to a whole class",
-          "id": "Bagikan latihan ke satu kelas"
+          "en": "Assign practice to the whole class in one go",
+          "id": "Beri latihan serentak untuk satu kelas"
         },
         "summary": {
-          "en": "Teachers can pick a class and the topics to practise, then assign the same practice to everyone at once. The class report shows which topics are worth revisiting.",
-          "id": "Guru bisa memilih kelas dan materi yang ingin dilatih, lalu memberikan latihan yang sama ke seluruh kelas sekaligus. Laporan kelas membantu melihat materi yang perlu dibahas lagi."
+          "en": "Teachers can choose a class and pick the topics to cover, then send the same practice to everyone at once. The class report highlights which topics are worth revisiting together.",
+          "id": "Guru cukup memilih kelas dan materi untuk membagikan latihan yang sama ke seluruh siswa sekaligus. Setelah selesai, laporan kelas memudahkan untuk melihat topik yang perlu dibahas kembali."
         }
       },
       {
@@ -128,59 +128,59 @@
         "route": "showcase",
         "title": {
           "en": "Show off your Astro Buddy",
-          "id": "Tampilkan Astro Buddy buatanmu"
+          "id": "Pajang kreasi Astro Buddy-mu"
         },
         "summary": {
-          "en": "Save your Astro Buddy, then open Galaxy Showcase to see your design. Other students appear with shortened names.",
-          "id": "Simpan perubahan Astro Buddy-mu, lalu buka Galaxy Showcase untuk melihat hasilnya. Nama siswa lain ditampilkan dalam bentuk singkat."
+          "en": "Save your latest Astro Buddy look and spot it in Galaxy Showcase. For privacy, other students appear with shortened names.",
+          "id": "Setelah menyimpan perubahan Astro Buddy, lihat tampilannya langsung di Galaxy Showcase. Demi privasi, nama siswa lain ditampilkan secara singkat."
         }
       },
       {
         "category": "fix",
         "route": "star-duels",
         "title": {
-          "en": "Resume a Star Duel",
+          "en": "Resume unfinished Star Duels",
           "id": "Star Duel bisa dilanjutkan"
         },
         "summary": {
-          "en": "If sending your answers fails, reload and return to the lobby to continue the unfinished duel.",
-          "id": "Kalau pengiriman jawaban gagal, muat ulang halaman dan buka lobi untuk melanjutkan duel yang belum selesai."
+          "en": "If sending answers fails, reload and return to the lobby to pick up where you left off.",
+          "id": "Jika pengiriman jawaban gagal, muat ulang dan buka lobi untuk meneruskan duel."
         }
       },
       {
         "category": "fix",
         "route": "training",
         "title": {
-          "en": "Answer choices are shuffled",
-          "id": "Pilihan jawaban diacak"
+          "en": "Shuffled answer choices",
+          "id": "Pilihan jawaban kini diacak"
         },
         "summary": {
-          "en": "Answer options now appear in different positions. In place-value questions, the digit you need to find only appears once.",
-          "id": "Posisi pilihan jawaban kini bervariasi. Pada soal nilai tempat, angka yang dicari hanya muncul satu kali."
+          "en": "Options now rotate positions, and place-value questions show the target digit only once.",
+          "id": "Posisi opsi bervariasi, dan angka yang dicari di soal nilai tempat hanya muncul sekali."
         }
       },
       {
         "category": "fix",
         "route": "daily-orbit",
         "title": {
-          "en": "Diagrams don’t give away the answer",
+          "en": "Hidden answers on diagrams",
           "id": "Diagram tidak membocorkan jawaban"
         },
         "summary": {
-          "en": "The value you need to find stays hidden in the diagram until you submit your answer.",
-          "id": "Nilai yang perlu dicari pada diagram baru muncul setelah jawaban dikirim."
+          "en": "The missing value stays hidden until you submit your answer.",
+          "id": "Angka yang ditanyakan tetap tersembunyi sampai kamu mengirim jawaban."
         }
       },
       {
         "category": "fix",
         "route": "super-nova",
         "title": {
-          "en": "Super Warp keeps your answers on retry",
-          "id": "Jawaban Super Warp aman saat koneksi putus"
+          "en": "Super Warp retries safely",
+          "id": "Jawaban Super Warp tetap tersimpan"
         },
         "summary": {
-          "en": "If the connection drops while sending your results, retry with the same answers instead of starting over.",
-          "id": "Kalau koneksi terputus saat mengirim hasil, cukup coba lagi dengan jawaban yang sama tanpa mengulang dari awal."
+          "en": "If your connection drops, resend the same answers instead of starting over.",
+          "id": "Saat koneksi putus, cukup kirim ulang jawaban yang sama tanpa mengulang sesi."
         }
       }
     ]

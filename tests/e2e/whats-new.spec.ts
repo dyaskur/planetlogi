@@ -9,7 +9,7 @@ for (const locale of ["en", "id"]) {
       const digest = page.locator("#update-2026-12-27");
       await expect(page.getByRole("heading", { name: locale === "id" ? "Apa yang Baru" : "What's New" })).toBeVisible();
       await expect(digest.locator("h2")).toHaveText(locale === "id" ? "27 Desember 2026" : "27 December 2026");
-      await expect(digest).toContainText(locale === "id" ? "Pembaruan · 12 pembaruan" : "Update · 12 updates");
+      await expect(digest).toContainText(locale === "id" ? "Pembaruan · 12 perubahan" : "Update · 12 changes");
       await expect(digest.getByRole("article")).toHaveCount(5);
       await expect(digest.getByRole("img")).toHaveCount(5);
       await expect(digest.getByRole("listitem")).toHaveCount(3);
@@ -25,7 +25,7 @@ for (const locale of ["en", "id"]) {
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await page.getByRole("button", { name: locale === "id" ? "Fitur Baru" : "New Feature" }).click();
+      await page.getByRole("button", { name: locale === "id" ? "Fitur Baru" : "New Features" }).click();
       await expect(digest.getByRole("article")).toHaveCount(2);
       await expect(digest.locator('a[href="/' + locale + '/report"]')).toBeVisible();
       await page.getByRole("button", { name: locale === "id" ? "Perbaikan" : "Fixes", exact: true }).click();

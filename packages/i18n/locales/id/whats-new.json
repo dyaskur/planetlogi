@@ -1,12 +1,12 @@
 {
   "title": "Apa yang Baru",
-  "subtitle": "Pembaruan terbaru, pelajaran baru, dan peningkatan untuk siswa, orang tua, dan guru.",
-  "cadenceNote": "Pembaruan hanya kami terbitkan bila perubahannya sudah cukup banyak dan penting untuk dibagikan.",
-  "filterLabel": "Saring pembaruan",
+  "subtitle": "Kabar terbaru seputar fitur, materi belajar, dan penyempurnaan di PlanetLogi untuk siswa, orang tua, dan guru.",
+  "cadenceNote": "Halaman ini kami perbarui setiap kali ada perubahan besar yang siap digunakan.",
+  "filterLabel": "Pilih kategori",
   "filters": {
     "all": "Semua",
     "feature": "Fitur Baru",
-    "content": "Pelajaran & Konten",
+    "content": "Materi & Konten",
     "improvement": "Peningkatan",
     "fix": "Perbaikan"
   },
@@ -29,8 +29,8 @@
     "copied": "Tautan disalin!"
   },
   "footerHelpLink": "Buka Pusat Bantuan →",
-  "more": "Pembaruan lainnya",
+  "more": "Lainnya di edisi ini",
   "fixes": "Perbaikan ({{count}})",
-  "count": "{{count}} pembaruan",
-  "count_one": "{{count}} pembaruan"
+  "count": "{{count}} perubahan",
+  "count_one": "{{count}} perubahan"
 }

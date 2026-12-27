@@ -8,6 +8,8 @@
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
 
+- [x] **WHATS-NEW-5** Refine editorial tone and remove label repetition on What's New *(Owner: agent-fe-news | Done: 2026-12-27T13:55Z)*
+  - Scope: apps/web, packages/i18n, tests/e2e, TASKS.md. Spec: docs/07.
 - [x] **WHATS-NEW-4** Make changelog event-based and remove weekly digest framing *(Owner: agent-fe-news | Done: 2026-12-27T13:42Z)*
   - Scope: apps/web, packages/i18n, scripts, tests/e2e, docs, TASKS.md. Spec: docs/07.
 - [x] **WHATS-NEW-3** Polish weekly changelog copy and simplify fixes section *(Owner: agent-fe-news | Done: 2026-12-27T13:25Z)*
@@ -815,6 +817,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-27T13:55Z | `agent-fe-news` | `WHATS-NEW-5` | `[x]` | Refined EN/ID What's New titles, summaries, and UI labels for warmer, clearer editorial tone, removed "Pembaruan · 12 pembaruan"/"Update · 12 updates" repetition (`perubahan`/`changes`), aligned plural filter labels, and updated E2E assertions. No API, DB, or env changes. |
 | 2026-12-27T13:42Z | `agent-fe-news` | `WHATS-NEW-4` | `[x]` | Renamed `weekly` kind to event-based `update` (single publish date, no weekly cadence), renamed entry/anchor/assets to `update-2026-12-27`, and updated EN/ID labels, cadence note, docs, validation script, and E2E assertions. Passed `pnpm i18n:check`, `typecheck`, `lint`, `WhatsNewPage.test.tsx`, and `pnpm --filter @planetlogi/web build`. |
 | 2026-12-27T13:25Z | `agent-fe-news` | `WHATS-NEW-3` | `[x]` | Rewrote all EN/ID weekly digest copy for clarity and natural tone, simplified the fixes section to concise single-line bullet items with a plain "Fixes"/"Perbaikan" label, and kept routing/media unchanged. Passed `pnpm i18n:check`, `typecheck`, `lint`, and `WhatsNewPage.test.tsx`. No env, API, or DB changes. |
 | 2026-12-27T12:46Z | `agent-fe-news` | `WHATS-NEW-2` | `[x]` | Expanded /whats-new to 12 updates and 5 illustrated highlights in each language, with compact fixes and docs/07. Passed build, lint, i18n, 343 web tests and 8 Chromium tests. No env or API changes. |
