@@ -251,6 +251,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/reports/proficiency",
 		Summary:     "Get student Proficiency % report across all 6 curricula and Grades 1-6",
 		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *reportQuery) (*struct{ Body ProficiencySummary }, error) {
 		studentID, locale, err := h.resolveStudent(ctx, *in)
 		if err != nil {
@@ -269,6 +271,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/reports/high-score",
 		Summary:     "Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3)",
 		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *reportQuery) (*struct{ Body HighScoreBuckets }, error) {
 		studentID, locale, err := h.resolveStudent(ctx, *in)
 		if err != nil {

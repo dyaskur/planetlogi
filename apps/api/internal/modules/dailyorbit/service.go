@@ -899,6 +899,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/daily-orbit/today",
 		Summary:     "Get today's 10-question Daily Orbit progression path",
 		Tags:        []string{"DailyOrbit"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *CommonIn) (*struct{ Body SessionView }, error) {
 		id, grade, tz, locale, err := h.resolveUser(ctx, *in)
 		if err != nil {

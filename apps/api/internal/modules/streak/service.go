@@ -410,6 +410,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/streak/status",
 		Summary:     "Get student's Orbit Streak, Nova Pet stage, and Cryo Shields",
 		Tags:        []string{"Streak"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *AuthHeaders) (*struct{ Body Status }, error) {
 		studentID, tz, err := h.resolveStudent(ctx, *in)
 		if err != nil {
@@ -428,6 +430,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/streak/calendar",
 		Summary:     "Get monthly Orbit Streak calendar days",
 		Tags:        []string{"Streak"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthHeaders
 		Month string `query:"month" doc:"YYYY-MM filter"`

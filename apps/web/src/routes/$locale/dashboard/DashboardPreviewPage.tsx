@@ -90,7 +90,8 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   // never add todaySp on top of it (use Math.max in case wallet hydration lags behind).
   const totalSp = Math.max(user?.totalSp ?? 0, todaySp);
   const astroCoins = user?.astroCoins ?? 0;
-  const cryoShields = streakQuery.data?.cryoShields ?? 0;
+  // Show a dash until the streak request returns: zero must only mean a real zero balance.
+  const cryoShields = streakQuery.data?.cryoShields;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -317,7 +318,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
             className="block rounded-xl bg-[#1E2A55]/70 p-3 text-xs text-slate-300 hover:bg-[#2A3A73]"
           >
             ❄️ {t("dashboard:wallet.cryoShields")}:{" "}
-            <strong className="text-cyan-200">{cryoShields} / 3</strong>
+            <strong className="text-cyan-200">{cryoShields ?? "–"} / 3</strong>
           </Link>
         </GalaxyCard>
 

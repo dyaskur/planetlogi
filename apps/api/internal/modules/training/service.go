@@ -1201,6 +1201,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/training/skills",
 		Summary:     "List skills for a curriculum and grade with High Score stars and Proficiency %",
 		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Curriculum string `query:"curriculum" default:"SINGAPORE_MOE"`
@@ -1258,6 +1260,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/training/hots",
 		Summary:     "Get the 4-Quadrant / 9-Heuristic HOTS Constellation Wheel",
 		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		AgeBand    string `query:"ageBand" default:"ALL"`
