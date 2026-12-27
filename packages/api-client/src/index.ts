@@ -161,7 +161,7 @@ export interface SkillView {
   heuristicCode?: string;
   ageBand?: string;
   templateCode: string;
-  nationalAvgPct: number;
+  nationalAvgPct: number | null;
   attemptsCount: number;
   correctCount: number;
   proficiencyPct: number;

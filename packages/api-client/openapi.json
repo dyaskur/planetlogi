@@ -1814,6 +1814,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "attemptedStudents": {
+            "format": "int64",
+            "type": "integer"
+          },
           "avgMasteryPct": {
             "format": "int64",
             "type": "integer"
@@ -1837,6 +1841,7 @@
         "required": [
           "activeStudents",
           "alumniStudents",
+          "attemptedStudents",
           "totalSkillCells",
           "attemptedSkillCells",
           "avgMasteryPct",
@@ -5557,7 +5562,10 @@
           },
           "nationalAvgPct": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "proficiencyPct": {
             "format": "int64",

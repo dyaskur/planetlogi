@@ -180,7 +180,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_count_to_zero",
       "translations": {
         "en": "Understand Zero",
@@ -198,7 +197,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_count_objects_10",
       "translations": {
         "en": "Count Objects up to 10",
@@ -216,7 +214,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_one_more_less",
       "translations": {
         "en": "1 More and 1 Less",
@@ -234,7 +231,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_ordinal_position",
       "translations": {
         "en": "Counting Positions",
@@ -252,7 +248,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_number_words_10",
       "translations": {
         "en": "Numbers to 10 in Words",
@@ -269,7 +264,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_before_after_20",
       "translations": {
         "en": "Number Just Before & After",
@@ -287,7 +281,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_order_numbers_20",
       "translations": {
         "en": "Greatest & Smallest within 20",
@@ -305,7 +298,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_place_value_tens_ones",
       "translations": {
         "en": "Place Value (Tens & Ones)",
@@ -322,7 +314,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_add_three_numbers",
       "translations": {
         "en": "Adding 3 Numbers",
@@ -340,7 +331,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_add_within_100_no_regroup",
       "translations": {
         "en": "Addition within 100",
@@ -358,7 +348,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_add_within_20",
       "translations": {
         "en": "Addition within 20",
@@ -375,7 +364,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_make_10_add",
       "translations": {
         "en": "Making 10 to Add",
@@ -392,7 +380,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_sub_within_100_no_regroup",
       "translations": {
         "en": "Subtraction within 100",
@@ -410,7 +397,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_sub_within_20",
       "translations": {
         "en": "Subtraction within 20",
@@ -428,7 +414,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g1_missing_addend_20",
       "translations": {
         "en": "Missing Addend within 20",
@@ -446,7 +431,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g1_shapes_identify",
       "translations": {
         "en": "Identify 2D Shapes",
@@ -463,7 +447,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_shapes_sides_corners",
       "translations": {
         "en": "Sides of 2D Shapes",
@@ -482,7 +465,6 @@
       "heuristicCode": "DRAW_DIAGRAMS",
       "ageBand": "6-9",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g1_hots_draw_diagram",
       "translations": {
         "en": "Line Queue Position (Draw Diagram)",
@@ -502,7 +484,6 @@
       "heuristicCode": "LOOK_FOR_PATTERNS",
       "ageBand": "6-9",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_pattern_hots",
       "translations": {
         "en": "Number Patterns",
@@ -520,7 +501,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_clock_oclock_half",
       "translations": {
         "en": "Telling Time (O'Clock & Half Past)",
@@ -538,7 +518,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_length_units",
       "translations": {
         "en": "Measure Length in Units",
@@ -556,7 +535,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_money_coins_total",
       "translations": {
         "en": "Counting Coins Total",
@@ -574,7 +552,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_pictograph_read",
       "translations": {
         "en": "Read Picture Graphs",
@@ -593,7 +570,6 @@
       "heuristicCode": "ACT_IT_OUT",
       "ageBand": "6-9",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g1_hots_act_it_out",
       "translations": {
         "en": "Trading Tokens (Act It Out)",
@@ -611,7 +587,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g1_equal_groups_mul",
       "translations": {
         "en": "Equal Groups & Repeated Addition",
@@ -629,7 +604,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_compare_order_1000",
       "translations": {
         "en": "Comparing Numbers up to 1,000",
@@ -647,7 +621,6 @@
       ],
       "category": "CORE",
       "difficulty": 1,
-      "nationalAvgPct": 82,
       "templateCode": "g2_odd_even_mcq",
       "translations": {
         "en": "Odd and Even Numbers",
@@ -665,7 +638,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_place_value_1000",
       "translations": {
         "en": "Place Value (Hundreds, Tens & Ones)",
@@ -682,7 +654,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_round_nearest_10",
       "translations": {
         "en": "Round to Nearest 10",
@@ -700,7 +671,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_add_within_1000",
       "translations": {
         "en": "Addition within 1,000",
@@ -717,7 +687,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_mental_add_tens",
       "translations": {
         "en": "Mental Addition of Tens",
@@ -735,7 +704,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_sub_within_1000",
       "translations": {
         "en": "Subtraction within 1,000",
@@ -755,7 +723,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "6-9",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g2_bar_model_compare",
       "translations": {
         "en": "Comparison Word Problems",
@@ -775,7 +742,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "6-9",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_bar_model_part_whole",
       "translations": {
         "en": "Part-Whole Bar Model",
@@ -793,7 +759,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_div_by_2_5_10",
       "translations": {
         "en": "Division Facts (2, 5, 10)",
@@ -811,7 +776,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_equal_sharing_div",
       "translations": {
         "en": "Equal Sharing Division",
@@ -828,7 +792,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g2_missing_factor",
       "translations": {
         "en": "Missing Factor in Multiplication",
@@ -846,7 +809,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_mul_tables_2_5_10",
       "translations": {
         "en": "Multiplication Tables (2–5, 10)",
@@ -864,7 +826,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_mul_table_3_4",
       "translations": {
         "en": "Multiplication Tables of 3 and 4",
@@ -882,7 +843,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_mul_word_problem",
       "translations": {
         "en": "Multiplication Word Problems",
@@ -899,7 +859,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_add_like_fractions",
       "translations": {
         "en": "Add Like Fractions",
@@ -917,7 +876,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_unit_fraction_mcq",
       "translations": {
         "en": "Comparing Unit Fractions",
@@ -935,7 +893,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_fraction_shaded",
       "translations": {
         "en": "Read Shaded Fraction Bars",
@@ -953,7 +910,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_sub_like_fractions",
       "translations": {
         "en": "Subtract Like Fractions",
@@ -970,7 +926,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_fraction_build",
       "translations": {
         "en": "Writing Fractions",
@@ -988,7 +943,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_clock_five_min",
       "translations": {
         "en": "Read Clocks to 5 Minutes",
@@ -1006,7 +960,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g2_clock_minutes",
       "translations": {
         "en": "Elapsed Minutes",
@@ -1024,7 +977,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_length_meters_cm",
       "translations": {
         "en": "Meters & Centimeters",
@@ -1041,7 +993,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_mass_compare_kg",
       "translations": {
         "en": "Mass in Kilograms",
@@ -1059,7 +1010,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g2_money_change",
       "translations": {
         "en": "Making Change with Money",
@@ -1077,7 +1027,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_volume_litres",
       "translations": {
         "en": "Volume in Litres",
@@ -1095,7 +1044,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g2_two_step_coins",
       "translations": {
         "en": "Two-Step Word Problem",
@@ -1112,7 +1060,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g2_scaled_pictograph",
       "translations": {
         "en": "Scaled Picture Graphs",
@@ -1130,7 +1077,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g2_3d_shapes_faces",
       "translations": {
         "en": "3D Shapes & Flat Faces",
@@ -1149,7 +1095,6 @@
       "heuristicCode": "MAKE_A_LIST",
       "ageBand": "6-9",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g2_hots_make_list",
       "translations": {
         "en": "Count Combinations (Make a List)",
@@ -1168,7 +1113,6 @@
       "heuristicCode": "SIMPLIFY_PROBLEM",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g3_hots_simplify",
       "translations": {
         "en": "Sum Pairing (Simplify the Problem)",
@@ -1186,7 +1130,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_add_sub_4digit",
       "translations": {
         "en": "4-Digit Addition",
@@ -1204,7 +1147,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_place_value_10000",
       "translations": {
         "en": "Place Value up to 10,000",
@@ -1222,7 +1164,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_round_nearest_100",
       "translations": {
         "en": "Round to Nearest 100",
@@ -1240,7 +1181,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_sub_4digit",
       "translations": {
         "en": "4-Digit Subtraction",
@@ -1260,7 +1200,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g3_hots_sum_diff",
       "translations": {
         "en": "Sum & Difference Model",
@@ -1277,7 +1216,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_div_exact_3x1",
       "translations": {
         "en": "Divide 3-Digit by 1-Digit",
@@ -1295,7 +1233,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_div_with_remainder",
       "translations": {
         "en": "Division with Remainders",
@@ -1312,7 +1249,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_multiple_mcq",
       "translations": {
         "en": "Multiples Check",
@@ -1330,7 +1266,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_mul_3x1",
       "translations": {
         "en": "Multiply 3-Digit by 1-Digit",
@@ -1348,7 +1283,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_mul_6_to_9",
       "translations": {
         "en": "Multiplication Tables (6–9)",
@@ -1366,7 +1300,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_two_step_mul_div",
       "translations": {
         "en": "2-Step Multiply & Share",
@@ -1384,7 +1317,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_equiv_fraction",
       "translations": {
         "en": "Adding Related Fractions",
@@ -1401,7 +1333,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_compare_unlike_frac_mcq",
       "translations": {
         "en": "Compare Fractions",
@@ -1419,7 +1350,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_simplify_fraction",
       "translations": {
         "en": "Simplify Fractions",
@@ -1436,7 +1366,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_sub_related_fractions",
       "translations": {
         "en": "Subtract Related Fractions",
@@ -1454,7 +1383,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_elapsed_hours_mins",
       "translations": {
         "en": "Duration in Hours & Minutes",
@@ -1472,7 +1400,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_km_to_m",
       "translations": {
         "en": "Convert km & m to Meters",
@@ -1489,7 +1416,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_litres_ml_convert",
       "translations": {
         "en": "Convert Litres & Millilitres",
@@ -1507,7 +1433,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_mass_kg_g",
       "translations": {
         "en": "Mass in kg & g",
@@ -1525,7 +1450,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_money_add_sub",
       "translations": {
         "en": "Adding Prices",
@@ -1543,7 +1467,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g3_area_perimeter_rect",
       "translations": {
         "en": "Area & Perimeter of Rectangles",
@@ -1561,7 +1484,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_area_square",
       "translations": {
         "en": "Area of a Square",
@@ -1578,7 +1500,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g3_perimeter_from_area",
       "translations": {
         "en": "Perimeter from Area & Length",
@@ -1597,7 +1518,6 @@
       "heuristicCode": "DRAW_DIAGRAMS",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g3_hots_draw_diagram",
       "translations": {
         "en": "Lamp Posts & Intervals (Draw Diagram)",
@@ -1615,7 +1535,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_bar_chart_read",
       "translations": {
         "en": "Read Bar Graphs",
@@ -1633,7 +1552,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_angle_types_mcq",
       "translations": {
         "en": "Acute, Right & Obtuse Angles",
@@ -1651,7 +1569,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g3_parallel_perp_mcq",
       "translations": {
         "en": "Parallel & Perpendicular Lines",
@@ -1669,7 +1586,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_common_factors_count",
       "translations": {
         "en": "Counting Factors of a Number",
@@ -1687,7 +1603,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_lcm_gcf",
       "translations": {
         "en": "Factors & Multiples (GCF/LCM)",
@@ -1705,7 +1620,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g4_place_value_100k",
       "translations": {
         "en": "Place Value up to 100,000",
@@ -1723,7 +1637,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_prime_composite_mcq",
       "translations": {
         "en": "Identify Prime Numbers",
@@ -1741,7 +1654,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g4_round_nearest_1000",
       "translations": {
         "en": "Round to Nearest 1,000",
@@ -1758,7 +1670,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g4_challenging_remainder",
       "translations": {
         "en": "Quotient & Remainder",
@@ -1776,7 +1687,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_mul_2digit",
       "translations": {
         "en": "2-Digit Multiplication",
@@ -1793,7 +1703,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_mul_4x1",
       "translations": {
         "en": "Multiply 4-Digit by 1-Digit",
@@ -1811,7 +1720,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_order_ops_basic",
       "translations": {
         "en": "Order of Operations (× before +/−)",
@@ -1828,7 +1736,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_add_mixed_numbers",
       "translations": {
         "en": "Add Mixed Numbers (Like Denom)",
@@ -1846,7 +1753,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_improper_to_mixed",
       "translations": {
         "en": "Improper Fraction to Mixed Number",
@@ -1864,7 +1770,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_mixed_to_improper",
       "translations": {
         "en": "Mixed to Improper Fraction",
@@ -1882,7 +1787,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_fraction_of_set",
       "translations": {
         "en": "Fraction of a Set",
@@ -1900,7 +1804,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_decimal_add_sub",
       "translations": {
         "en": "Adding Decimals",
@@ -1917,7 +1820,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g4_decimal_div_whole",
       "translations": {
         "en": "Divide Decimals by Whole Number",
@@ -1935,7 +1837,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g4_decimal_mul_10",
       "translations": {
         "en": "Multiplying Decimals",
@@ -1953,7 +1854,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g4_decimal_place_value",
       "translations": {
         "en": "Decimal Place Value (Tenths/Hundredths)",
@@ -1970,7 +1870,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_decimal_round_tenth",
       "translations": {
         "en": "Round Decimals to 1 d.p.",
@@ -1987,7 +1886,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_decimal_sub",
       "translations": {
         "en": "Subtracting Decimals",
@@ -2004,7 +1902,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_composite_rect_area",
       "translations": {
         "en": "Area of Two Joined Rectangles",
@@ -2022,7 +1919,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_symmetry_lines_mcq",
       "translations": {
         "en": "Lines of Symmetry",
@@ -2039,7 +1935,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_right_angle_missing",
       "translations": {
         "en": "Angles Inside a Right Angle",
@@ -2057,7 +1952,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_straight_line_angle",
       "translations": {
         "en": "Angles on a Straight Line",
@@ -2075,7 +1969,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_angles_triangle_mcq",
       "translations": {
         "en": "Angles in a Triangle",
@@ -2093,7 +1986,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g4_24hour_clock",
       "translations": {
         "en": "24-Hour Clock Conversion",
@@ -2111,7 +2003,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g4_bar_chart_diff",
       "translations": {
         "en": "Compare Bar Graph Data",
@@ -2130,7 +2021,6 @@
       "heuristicCode": "GUESS_AND_CHECK",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g4_hots_guess_check",
       "translations": {
         "en": "Quiz Scoring (Guess & Check)",
@@ -2149,7 +2039,6 @@
       "heuristicCode": "MAKE_A_LIST",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g4_hots_make_list",
       "translations": {
         "en": "2-Digit Codes (Make a List)",
@@ -2168,7 +2057,6 @@
       "heuristicCode": "WORK_BACKWARDS",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g4_work_backwards_hots",
       "translations": {
         "en": "Working Backwards",
@@ -2186,7 +2074,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g5_millions_place_value",
       "translations": {
         "en": "Numbers up to 10 Million",
@@ -2204,7 +2091,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_order_ops_brackets",
       "translations": {
         "en": "Order of Operations with Brackets",
@@ -2221,7 +2107,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_dec_div_pow10",
       "translations": {
         "en": "Divide Decimals by 10 or 100",
@@ -2239,7 +2124,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g5_dec_mul_pow10",
       "translations": {
         "en": "Multiply Decimals by 10/100/1000",
@@ -2257,7 +2141,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_fraction_add_unlike",
       "translations": {
         "en": "Unlike Fraction Addition",
@@ -2275,7 +2158,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_mul_two_fractions",
       "translations": {
         "en": "Multiply Two Fractions",
@@ -2292,7 +2174,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_mul_fraction_whole",
       "translations": {
         "en": "Multiply Fraction by Whole Number",
@@ -2310,7 +2191,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_sub_unlike_fractions",
       "translations": {
         "en": "Subtract Unlike Fractions",
@@ -2328,7 +2208,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_percentage_discount",
       "translations": {
         "en": "Percentage & Discounts",
@@ -2346,7 +2225,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_frac_to_percent",
       "translations": {
         "en": "Convert Fraction to Percentage",
@@ -2364,7 +2242,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_percent_of_quantity",
       "translations": {
         "en": "Percentage of a Quantity",
@@ -2381,7 +2258,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g5_percent_tax_total",
       "translations": {
         "en": "Price Including Tax",
@@ -2398,7 +2274,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_unit_rate_cost",
       "translations": {
         "en": "Finding Unit Rate",
@@ -2415,7 +2290,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g5_unit_conversion_rate",
       "translations": {
         "en": "Water Tank Rate",
@@ -2433,7 +2307,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_equiv_ratio_missing",
       "translations": {
         "en": "Equivalent Ratios (Find Missing)",
@@ -2453,7 +2326,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g5_three_part_ratio",
       "translations": {
         "en": "Three-Quantity Ratio Sharing",
@@ -2473,7 +2345,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "8-11",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g5_ratio_word_problem",
       "translations": {
         "en": "Ratio Word Problems",
@@ -2491,7 +2362,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_angles_at_point",
       "translations": {
         "en": "Angles at a Point (360°)",
@@ -2509,7 +2379,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_cube_volume",
       "translations": {
         "en": "Volume of a Cube",
@@ -2527,7 +2396,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_quad_properties_mcq",
       "translations": {
         "en": "Properties of Quadrilaterals",
@@ -2545,7 +2413,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_triangle_area",
       "translations": {
         "en": "Area of a Triangle",
@@ -2562,7 +2429,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_vertically_opp_angle",
       "translations": {
         "en": "Vertically Opposite Angles",
@@ -2580,7 +2446,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_volume_cuboid",
       "translations": {
         "en": "Volume of Cuboids",
@@ -2598,7 +2463,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g5_average_mean",
       "translations": {
         "en": "Average (Mean)",
@@ -2616,7 +2480,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g5_average_find_missing",
       "translations": {
         "en": "Find Missing Value from Average",
@@ -2635,7 +2498,6 @@
       "heuristicCode": "ACT_IT_OUT",
       "ageBand": "10-13",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g5_hots_act_it_out",
       "translations": {
         "en": "Sequential Transfers (Act It Out)",
@@ -2655,7 +2517,6 @@
       "heuristicCode": "SIMPLIFY_PROBLEM",
       "ageBand": "10-13",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g5_hots_simplify",
       "translations": {
         "en": "Handshake Count (Simplify)",
@@ -2673,7 +2534,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_algebra_evaluate",
       "translations": {
         "en": "Evaluate Algebraic Expressions",
@@ -2691,7 +2551,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_algebra_linear",
       "translations": {
         "en": "Solving Simple Algebra",
@@ -2709,7 +2568,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_algebra_simplify_mcq",
       "translations": {
         "en": "Simplify Algebraic Expressions",
@@ -2726,7 +2584,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_algebra_word_problem",
       "translations": {
         "en": "Algebra Word Problems",
@@ -2743,7 +2600,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_div_whole_by_frac",
       "translations": {
         "en": "Divide Whole Number by Fraction",
@@ -2761,7 +2617,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_fraction_divide",
       "translations": {
         "en": "Dividing Fractions",
@@ -2779,7 +2634,6 @@
       ],
       "category": "EXPLORER",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_percent_change",
       "translations": {
         "en": "Find Percentage Change",
@@ -2797,7 +2651,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_percent_increase",
       "translations": {
         "en": "Percentage Increase",
@@ -2817,7 +2670,6 @@
       "heuristicCode": "WORK_BACKWARDS",
       "ageBand": "10-13",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_percent_discount_orig",
       "translations": {
         "en": "Finding Original Price",
@@ -2837,7 +2689,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "10-13",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_ratio_before_after",
       "translations": {
         "en": "Before-After Ratio Problems",
@@ -2854,7 +2705,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_speed_average_trip",
       "translations": {
         "en": "Average Speed of a Journey",
@@ -2872,7 +2722,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_speed_find_distance",
       "translations": {
         "en": "Find Distance from Speed & Time",
@@ -2890,7 +2739,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_speed_distance_time",
       "translations": {
         "en": "Speed, Distance & Time",
@@ -2908,7 +2756,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_speed_meeting_time",
       "translations": {
         "en": "Two Objects Moving Toward Each Other",
@@ -2926,7 +2773,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_circle_area",
       "translations": {
         "en": "Area of a Circle",
@@ -2944,7 +2790,6 @@
       ],
       "category": "CORE",
       "difficulty": 2,
-      "nationalAvgPct": 76,
       "templateCode": "g6_circle_diameter_radius",
       "translations": {
         "en": "Radius & Diameter of a Circle",
@@ -2962,7 +2807,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_circle_circumference",
       "translations": {
         "en": "Circumference of a Circle",
@@ -2979,7 +2823,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_quarter_circle_area",
       "translations": {
         "en": "Area of a Quarter Circle",
@@ -2996,7 +2839,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_semicircle_perimeter",
       "translations": {
         "en": "Perimeter of a Semicircle",
@@ -3014,7 +2856,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_3d_nets_mcq",
       "translations": {
         "en": "Nets of 3D Solids",
@@ -3031,7 +2872,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_composite_angles",
       "translations": {
         "en": "Angles in an Isosceles Triangle",
@@ -3048,7 +2888,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_water_tank_height",
       "translations": {
         "en": "Water Height in Rectangular Tank",
@@ -3066,7 +2905,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_pie_chart_read",
       "translations": {
         "en": "Read Pie Charts",
@@ -3086,7 +2924,6 @@
       "heuristicCode": "DRAW_MODELS",
       "ageBand": "10-13",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_hots_draw_models",
       "translations": {
         "en": "Remaining Fraction Model (Draw Models)",
@@ -3106,7 +2943,6 @@
       "heuristicCode": "LOOK_FOR_PATTERNS",
       "ageBand": "10-13",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_hots_look_patterns",
       "translations": {
         "en": "Growing Patterns (Look for Patterns)",
@@ -3126,7 +2962,6 @@
       "heuristicCode": "MAKE_SUPPOSITION",
       "ageBand": "10-13",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_supposition_hots",
       "translations": {
         "en": "Make Supposition (Chickens & Rabbits)",
@@ -3145,7 +2980,6 @@
       "heuristicCode": "WORK_BACKWARDS",
       "ageBand": "10-13",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_hots_work_backwards",
       "translations": {
         "en": "Reverse Operations (Work Backwards)",
@@ -3163,7 +2997,6 @@
       ],
       "category": "CHALLENGING",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_ratio_age_diff",
       "translations": {
         "en": "Constant Age Difference",
@@ -3183,7 +3016,6 @@
       "heuristicCode": "SIMPLIFY_PROBLEM",
       "ageBand": "10-13",
       "difficulty": 5,
-      "nationalAvgPct": 55,
       "templateCode": "g6_composite_circle",
       "translations": {
         "en": "Composite Circle Figures",
@@ -3200,7 +3032,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_coord_grid",
       "translations": {
         "en": "Coordinates & Grid Routes",
@@ -3218,7 +3049,6 @@
       ],
       "category": "CORE",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_quad_angles",
       "translations": {
         "en": "Angles in Quadrilaterals",
@@ -3236,7 +3066,6 @@
       ],
       "category": "WORD_PROBLEM",
       "difficulty": 4,
-      "nationalAvgPct": 62,
       "templateCode": "g6_average_word_problem",
       "translations": {
         "en": "Average & Missing Data",
@@ -3253,7 +3082,6 @@
       ],
       "category": "CORE",
       "difficulty": 3,
-      "nationalAvgPct": 70,
       "templateCode": "g6_probability_g6",
       "translations": {
         "en": "Probability of Events",

@@ -62,6 +62,55 @@ func TestTrainingCurriculaProficiencyAndStars(t *testing.T) {
 	if found.ProficiencyPct != 90 || found.ProficiencyTier != TierMastery || found.BestStars != 3 {
 		t.Fatalf("expected 90%% Mastery 3 stars, got %+v", found)
 	}
+	if found.NationalAvgPct != nil {
+		t.Fatalf("expected nil NationalAvgPct without real cohort data, got %v", *found.NationalAvgPct)
+	}
+}
+
+func TestAllSkillsHaveNilNationalAvgPctWithoutRealData(t *testing.T) {
+	svc := NewService(nil)
+	for _, locale := range []string{"en", "id"} {
+		skills, err := svc.ListSkills("stu-empty", "ALL", 0, locale)
+		if err != nil {
+			t.Fatalf("ListSkills(ALL, %s): %v", locale, err)
+		}
+		if len(skills) == 0 {
+			t.Fatalf("locale %s: expected non-empty skill catalog", locale)
+		}
+		for _, sk := range skills {
+			if sk.NationalAvgPct != nil {
+				t.Errorf("locale %s skill %q: expected nil NationalAvgPct, got %d", locale, sk.Code, *sk.NationalAvgPct)
+			}
+			raw, err := json.Marshal(sk)
+			if err != nil {
+				t.Fatalf("marshal skill %q: %v", sk.Code, err)
+			}
+			var decoded map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &decoded); err != nil {
+				t.Fatalf("unmarshal skill %q: %v", sk.Code, err)
+			}
+			val, present := decoded["nationalAvgPct"]
+			if !present {
+				t.Errorf("locale %s skill %q: nationalAvgPct must be present as JSON null, not omitted", locale, sk.Code)
+			} else if string(val) != "null" {
+				t.Errorf("locale %s skill %q: expected nationalAvgPct=null in JSON, got %s", locale, sk.Code, string(val))
+			}
+		}
+
+		wheel, err := svc.GetHOTSWheel("stu-empty", "ALL", locale)
+		if err != nil {
+			t.Fatalf("GetHOTSWheel(ALL, %s): %v", locale, err)
+		}
+		for _, q := range wheel {
+			for _, h := range q.Heuristics {
+				for _, sk := range h.Skills {
+					if sk.NationalAvgPct != nil {
+						t.Errorf("locale %s HOTS skill %q: expected nil NationalAvgPct, got %d", locale, sk.Code, *sk.NationalAvgPct)
+					}
+				}
+			}
+		}
+	}
 }
 
 func TestRemappedSkillsArePlayableInTraining(t *testing.T) {

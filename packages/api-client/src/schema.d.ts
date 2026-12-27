@@ -2441,6 +2441,8 @@ export interface components {
             /** Format: int64 */
             attemptedSkillCells: number;
             /** Format: int64 */
+            attemptedStudents: number;
+            /** Format: int64 */
             avgMasteryPct: number;
             /** Format: double */
             avgWeeklyActiveDays: number;
@@ -3663,7 +3665,7 @@ export interface components {
             heuristicCode?: string;
             name: string;
             /** Format: int64 */
-            nationalAvgPct: number;
+            nationalAvgPct: number | null;
             /** Format: int64 */
             proficiencyPct: number;
             proficiencyTier: string;
