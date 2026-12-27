@@ -483,6 +483,45 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		}
 	})
 
+	// 8. PG reads and attempt writes do not acquire s.mu.
+	t.Run("pg reads and writes bypass mutex", func(t *testing.T) {
+		writerID := createStudentWithWindow(makeBoolWindow(1, 2), 2, 1, 50)
+		svc.mu.Lock()
+		defer svc.mu.Unlock()
+
+		done := make(chan error, 3)
+		go func() {
+			_, err := svc.ListSkillsContext(ctx, reporterID, testCurriculum, testGrade, "en")
+			done <- err
+		}()
+		go func() {
+			_, err := svc.GetHOTSWheelContext(ctx, reporterID, testAgeBand, "en")
+			done <- err
+		}()
+		go func() {
+			done <- svc.RecordSkillAttempt(ctx, writerID, "mu-bypass-"+suffix, testSkill, true)
+		}()
+		for i := 0; i < 3; i++ {
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Fatalf("PG call failed while svc.mu held: %v", err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatalf("PG call blocked on svc.mu")
+			}
+		}
+
+		canceledCtx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if _, err := svc.ListSkillsContext(canceledCtx, reporterID, testCurriculum, testGrade, "en"); !errors.Is(err, context.Canceled) {
+			t.Fatalf("ListSkillsContext(canceledCtx) err=%v, want context.Canceled", err)
+		}
+		if _, err := svc.GetHOTSWheelContext(canceledCtx, reporterID, testAgeBand, "en"); !errors.Is(err, context.Canceled) {
+			t.Fatalf("GetHOTSWheelContext(canceledCtx) err=%v, want context.Canceled", err)
+		}
+	})
+
 	// 6. Missing optional benchmark table degrades gracefully: no error, full personal stats, nil NationalAvgPct.
 	t.Run("missing benchmark table degrades gracefully", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `DROP TABLE training_skill_averages`); err != nil {

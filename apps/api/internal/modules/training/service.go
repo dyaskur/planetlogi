@@ -238,17 +238,48 @@ func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale
 	return s.ListSkillsContext(context.Background(), studentID, curriculumCode, grade, locale)
 }
 
-func (s *Service) ListSkillsContext(ctx context.Context, studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
+func (s *Service) loadSkillStatsForRead(ctx context.Context, studentID string) (map[string]*skillStat, map[string]int, error) {
 	pgStats, avgMap, err := s.loadStatsAndAveragesOutsideLock(ctx, studentID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if s.pool != nil && isUUID(studentID) {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+		return pgStats, avgMap, nil
+	}
+
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	s.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		s.mu.Unlock()
+		return nil, nil, err
+	}
+	raw := s.ensureMemoryStatsLocked(studentID)
+	cloned := make(map[string]*skillStat, len(raw))
+	for code, st := range raw {
+		win := make([]bool, len(st.recentWindow))
+		copy(win, st.recentWindow)
+		cloned[code] = &skillStat{
+			recentWindow:     win,
+			bestSessionScore: st.bestSessionScore,
+			bestStars:        st.bestStars,
+		}
+	}
+	s.mu.Unlock()
+	return cloned, avgMap, nil
+}
+
+func (s *Service) ListSkillsContext(ctx context.Context, studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
+	stMap, avgMap, err := s.loadSkillStatsForRead(ctx, studentID)
 	if err != nil {
 		return nil, err
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	stMap := pgStats
-	if s.pool == nil || !isUUID(studentID) {
-		stMap = s.ensureMemoryStatsLocked(studentID)
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 
 	out := make([]SkillView, 0)
@@ -357,16 +388,12 @@ func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadran
 }
 
 func (s *Service) GetHOTSWheelContext(ctx context.Context, studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
-	pgStats, avgMap, err := s.loadStatsAndAveragesOutsideLock(ctx, studentID)
+	stMap, avgMap, err := s.loadSkillStatsForRead(ctx, studentID)
 	if err != nil {
 		return nil, err
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	stMap := pgStats
-	if s.pool == nil || !isUUID(studentID) {
-		stMap = s.ensureMemoryStatsLocked(studentID)
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 
 	type hDef struct {
@@ -724,6 +751,9 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 
 // RecordSkillAttempt adds an external attempt to Proficiency once per student and attempt ID.
 func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, skillCode string, isCorrect bool) error {
+	if s.pool != nil && isUUID(studentID) {
+		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, 0)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0)

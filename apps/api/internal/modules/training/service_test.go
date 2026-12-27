@@ -892,3 +892,36 @@ func TestRefreshSkillAveragesWithoutPool(t *testing.T) {
 		t.Fatalf("GetHOTSWheelContext(canceled) err=%v, want context.Canceled", err)
 	}
 }
+
+func TestInMemoryReadsCheckContextAfterWaitingOnMutex(t *testing.T) {
+	svc := NewService(nil)
+	ctx, cancel := context.WithCancel(context.Background())
+
+	svc.mu.Lock()
+	started := make(chan struct{}, 2)
+	listErrCh := make(chan error, 1)
+	wheelErrCh := make(chan error, 1)
+	go func() {
+		started <- struct{}{}
+		_, err := svc.ListSkillsContext(ctx, "stu-wait", "ALL", 0, "en")
+		listErrCh <- err
+	}()
+	go func() {
+		started <- struct{}{}
+		_, err := svc.GetHOTSWheelContext(ctx, "stu-wait", "ALL", "en")
+		wheelErrCh <- err
+	}()
+	<-started
+	<-started
+	time.Sleep(15 * time.Millisecond)
+
+	cancel()
+	svc.mu.Unlock()
+
+	if err := <-listErrCh; !errors.Is(err, context.Canceled) {
+		t.Fatalf("ListSkillsContext canceled while waiting on mu: err=%v, want context.Canceled", err)
+	}
+	if err := <-wheelErrCh; !errors.Is(err, context.Canceled) {
+		t.Fatalf("GetHOTSWheelContext canceled while waiting on mu: err=%v, want context.Canceled", err)
+	}
+}
