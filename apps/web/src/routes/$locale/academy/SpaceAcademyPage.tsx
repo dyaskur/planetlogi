@@ -690,6 +690,7 @@ function SpaceAcademyLessonView({
             question={activeQ.question}
             locked={activeQ.solved || activeQ.lastWrong}
             isCorrect={activeQ.solved ? true : activeQ.lastWrong ? false : null}
+            initialRetryUnlocked={activeQ.lastWrong}
             submittedAnswer={activeQ.draftAnswer}
             workedSolution={activeQ.workedSolution ?? null}
             submitting={checkMutation.isPending}
