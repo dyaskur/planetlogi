@@ -304,17 +304,17 @@
       "conceptTitle": "Ten-Thousands, Thousands, Hundreds, Tens, Ones",
       "source": "mathengine",
       "seed": 847952,
-      "stem": "What is the value of the digit 4 in 43956?",
-      "conceptSummary": "Count the digits to the right to see the place value.",
+      "stem": "What is the value of the digit 4 in 76459?",
+      "conceptSummary": "The digit 4 is in the hundreds place, so its value is 4 × 100 = 400.",
       "hints": [
-        "Count the digits to the right to see the place value."
+        "The digit 4 is in the hundreds place, so its value is 4 × 100 = 400."
       ],
       "steps": [
         {
-          "text": "4 × 10,000 = 40,000"
+          "text": "The digit 4 is in the hundreds place: 4 × 100 = 400."
         }
       ],
-      "answer": "40,000",
+      "answer": "400",
       "recap": "Now try similar problems for Place Value up to 100,000 in Guided Practice."
     },
     "g4-fm-l4": {

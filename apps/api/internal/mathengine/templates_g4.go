@@ -22,25 +22,16 @@ func grade4ExpandedTemplates() []TemplateMeta {
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
 			Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
-				tenTh := 1 + rng.Intn(8)
-				pickOther := func() int {
-					d := rng.Intn(9)
-					if d >= tenTh {
-						return d + 1
-					}
-					return d
-				}
-				num := tenTh*10000 + pickOther()*1000 + pickOther()*100 + pickOther()*10 + pickOther()
-				ans := tenTh * 10000
+				spec := generatePlaceValueSpec(rng, 5)
 				stem := LocaleText{
-					EN: fmt.Sprintf("What is the value of the digit %d in %d?", tenTh, num),
-					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %d?", tenTh, num),
+					EN: fmt.Sprintf("What is the value of the digit %d in %d?", spec.Digit, spec.Number),
+					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %d?", spec.Digit, spec.Number),
 				}.For(locale)
 				return buildSingleNumeric("g4_place_value_100k", seed, 4, "num-place-value-100k",
 					LocaleText{EN: "Place Value up to 100,000", ID: "Nilai Tempat sampai 100.000"}, "SINGAPORE_MOE", 2, "", LocaleText{},
-					locale, stem, fmt.Sprintf("%d", ans), "",
-					[]string{LocaleText{EN: "Count the digits to the right to see the place value.", ID: "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × 10000 = %d", tenTh, ans)}})
+					locale, stem, fmt.Sprintf("%d", spec.Answer), "",
+					[]string{spec.Hint().For(locale)}, nil,
+					[]SolutionStep{{Text: spec.Step().For(locale)}})
 			},
 		},
 		{

@@ -14,31 +14,16 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
 			Difficulty: 2, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
-				th := 1 + rng.Intn(8)
-				pickOther := func() int {
-					d := rng.Intn(9)
-					if d >= th {
-						return d + 1
-					}
-					return d
-				}
-				h := pickOther()
-				if h == 0 {
-					h = pickOther()
-				}
-				t := pickOther()
-				o := pickOther()
-				num := th*1000 + h*100 + t*10 + o
-				ans := th * 1000
+				spec := generatePlaceValueSpec(rng, 4)
 				stem := LocaleText{
-					EN: fmt.Sprintf("What is the value of the digit %d in the number %d?", th, num),
-					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %d?", th, num),
+					EN: fmt.Sprintf("What is the value of the digit %d in the number %d?", spec.Digit, spec.Number),
+					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %d?", spec.Digit, spec.Number),
 				}.For(locale)
 				return buildSingleNumeric("g3_place_value_10000", seed, 3, "num-place-value-10000",
 					LocaleText{EN: "Place Value up to 10,000", ID: "Nilai Tempat sampai 10.000"}, "SINGAPORE_MOE", 2, "", LocaleText{},
-					locale, stem, fmt.Sprintf("%d", ans), "",
-					[]string{LocaleText{EN: "The first digit of a 4-digit number stands for thousands.", ID: "Angka paling depan pada bilangan 4 angka menempati ribuan."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × 1000 = %d", th, ans)}})
+					locale, stem, fmt.Sprintf("%d", spec.Answer), "",
+					[]string{spec.Hint().For(locale)}, nil,
+					[]SolutionStep{{Text: spec.Step().For(locale)}})
 			},
 		},
 		{
