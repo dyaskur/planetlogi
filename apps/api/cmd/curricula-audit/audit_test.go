@@ -207,6 +207,52 @@ func TestParseWalkthroughCoveragePreservesFieldPairing(t *testing.T) {
 	}
 }
 
+func TestParseWalkthroughCoverageSkipsOptionalSingleLocaleAudioURL(t *testing.T) {
+	dir := t.TempDir()
+	wtPath := filepath.Join(dir, "conceptWalkthroughs.ts")
+	wtSrc := `export const CONCEPT_WALKTHROUGHS: Record<string, any> = {
+  "g1-n10-l1": {
+    problem: { en: "Valid problem", id: "Soal valid" },
+    steps: [{
+      title: { en: "Valid title", id: "Judul valid" },
+      audioUrl: { id: "/audio/x.mp3" },
+    }],
+  },
+  "g2-bm-l1": {
+    problem: { en: "Only EN", id: "" },
+    steps: [{
+      title: { en: "", id: "Hanya ID" },
+      audioUrl: { en: "/audio/en.mp3" },
+    }],
+  },
+};`
+	if err := os.WriteFile(wtPath, []byte(wtSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wts, err := ParseWalkthroughCoverage(wtPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := wts["g1-n10-l1"]
+	if valid.ENCount != 2 || valid.IDCount != 2 || !valid.HasEN || !valid.HasID || valid.IncompletePairs != 0 {
+		t.Fatalf("single-locale audioUrl must not count as incomplete text pair, got %+v", valid)
+	}
+	invalid := wts["g2-bm-l1"]
+	if invalid.IncompletePairs != 2 {
+		t.Fatalf("symmetric missing mandatory text pairs must still be incomplete, got %+v", invalid)
+	}
+
+	in := baseValidInputs()
+	in.Walkthroughs = wts
+	report := RunAudit(in)
+	if hasFinding(report, FindingMissingTranslation, `walkthrough "g1-n10-l1" has unbalanced EN/ID strings`) {
+		t.Fatalf("valid single-locale audioUrl should not emit MISSING_TRANSLATION, got %+v", report.Findings)
+	}
+	if !hasFinding(report, FindingMissingTranslation, `walkthrough "g2-bm-l1" has unbalanced EN/ID strings`) {
+		t.Fatalf("symmetric missing mandatory text pairs should emit MISSING_TRANSLATION, got %+v", report.Findings)
+	}
+}
+
 func TestScanRecordedAudioPropagatesIOErrorsButAllowsAbsentDirs(t *testing.T) {
 	missingRoot := filepath.Join(t.TempDir(), "missing")
 	got, err := scanRecordedAudio(missingRoot)
