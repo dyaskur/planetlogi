@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
@@ -116,14 +117,15 @@ type AuditLogEntry struct {
 }
 
 type Service struct {
-	mu        sync.Mutex
-	pool      *pgxpool.Pool
-	questions map[string]*CMSQuestion
-	qOrder    []string
-	feedback  map[string]*FeedbackTicket
-	fbOrder   []string
-	auditLogs []AuditLogEntry
-	seq       int
+	mu                 sync.Mutex
+	pool               *pgxpool.Pool
+	questions          map[string]*CMSQuestion
+	qOrder             []string
+	feedback           map[string]*FeedbackTicket
+	fbOrder            []string
+	auditLogs          []AuditLogEntry
+	seq                int
+	feedbackCreateHook func(context.Context, string, string, FeedbackCreateInput) (FeedbackTicket, error)
 }
 
 // NewServiceWithPG creates a PostgreSQL-backed CMS service where every read
@@ -138,6 +140,13 @@ func NewServiceWithPG(pool *pgxpool.Pool) *Service {
 		questions: make(map[string]*CMSQuestion),
 		feedback:  make(map[string]*FeedbackTicket),
 	}
+}
+
+// SetFeedbackCreateHookForTest overrides feedback creation for deterministic failure injection in tests.
+func (s *Service) SetFeedbackCreateHookForTest(fn func(context.Context, string, string, FeedbackCreateInput) (FeedbackTicket, error)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.feedbackCreateHook = fn
 }
 
 // NewService creates an in-memory CMS service for isolated unit tests.
@@ -900,6 +909,12 @@ func (s *Service) ListFeedbackContext(ctx context.Context) ([]FeedbackTicket, er
 }
 
 func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole string, input FeedbackCreateInput) (FeedbackTicket, error) {
+	s.mu.Lock()
+	hook := s.feedbackCreateHook
+	s.mu.Unlock()
+	if hook != nil {
+		return hook(ctx, actorID, actorRole, input)
+	}
 	qCode := strings.TrimSpace(input.QuestionCode)
 	loc := strings.ToLower(strings.TrimSpace(input.Locale))
 	msg := strings.TrimSpace(input.Message)
@@ -1085,12 +1100,28 @@ func (s *Service) ListAuditLogsContext(ctx context.Context) ([]AuditLogEntry, er
 // --- Huma HTTP Handler ---
 
 type Handler struct {
-	svc     *Service
-	authSvc *auth.Service
+	svc           *Service
+	authSvc       *auth.Service
+	helpLimiterMu sync.Mutex
+	helpLimiter   HelpFeedbackRateLimiter
 }
 
 func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
-	return &Handler{svc: svc, authSvc: authSvc}
+	return &Handler{
+		svc:         svc,
+		authSvc:     authSvc,
+		helpLimiter: newMemoryHelpFeedbackLimiter(MaxHelpFeedbackPerWindow, HelpFeedbackWindow),
+	}
+}
+
+// NewHandlerWithRedis constructs an AdminCMS/Help handler using Redis for shared per-actor
+// help-feedback rate limiting across replicas; falls back to bounded memory when rdb is nil.
+func NewHandlerWithRedis(svc *Service, authSvc *auth.Service, rdb *redis.Client) *Handler {
+	h := NewHandler(svc, authSvc)
+	if rdb != nil {
+		h.helpLimiter = NewRedisHelpFeedbackLimiter(rdb, MaxHelpFeedbackPerWindow, HelpFeedbackWindow)
+	}
+	return h
 }
 
 type authIn struct {
@@ -1424,4 +1455,6 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out.Body.AuditLogs = logs
 		return out, nil
 	})
+
+	h.registerHelpFeedbackRoute(api)
 }

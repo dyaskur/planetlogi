@@ -850,6 +850,11 @@ export interface FeedbackTicket {
   updatedAt?: string;
 }
 
+export interface HelpFeedbackReceipt {
+  id: string;
+  status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+}
+
 export interface AuditLogEntry {
   id: string;
   actorId: string;
@@ -1191,8 +1196,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
             options?.onSessionExpired?.(reqToken);
             throw await parseApiError(res, true);
           } else {
-            // Transient refresh failure (503 / network / abort): never flag confirmed session expiry.
-            throw await parseApiError(res, false);
+            // Transient refresh failure (503 / network / abort): propagate the refresh failure
+            // instead of reporting the original 401, and never flag confirmed session expiry.
+            throw outcome.error;
           }
         } else {
           // Retry after a successful refresh still returned 401: treat session as expired.
@@ -1762,6 +1768,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<{ en: RenderedQuestion; id: RenderedQuestion }>(
         `/api/v1/admin/cms/generator/preview?templateCode=${encodeURIComponent(templateCode)}&seed=${seed}`
       );
+    },
+    submitHelpFeedback(input: { locale: "en" | "id"; message: string }) {
+      return request<HelpFeedbackReceipt>("/api/v1/help/feedback", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
     },
     createCmsFeedback(input: { questionCode: string; locale: "en" | "id"; message: string }) {
       return request<FeedbackTicket>("/api/v1/admin/cms/feedback", {
