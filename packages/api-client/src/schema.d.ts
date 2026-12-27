@@ -5056,6 +5056,7 @@ export interface operations {
             query?: {
                 locale?: string;
                 grade?: number;
+                curriculum?: string;
             };
             header?: {
                 Authorization?: string;
