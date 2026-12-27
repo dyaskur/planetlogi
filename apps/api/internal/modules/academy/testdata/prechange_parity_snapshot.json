@@ -3679,11 +3679,11 @@
             "skillCode": "num-order-within-20"
           },
           {
-            "stem": "Which is the smallest number among 9, 12, 3, and 6?",
+            "stem": "Which is the smallest number among 15, 18, 9, and 12?",
             "index": 4,
-            "questionId": "PL-G1-g1_order_numbers_20-88820",
+            "questionId": "PL-G1-g1_order_numbers_20-88819",
             "templateCode": "g1_order_numbers_20",
-            "seed": 88820,
+            "seed": 88819,
             "grade": 1,
             "skillCode": "num-order-within-20"
           }
@@ -4633,11 +4633,11 @@
             "skillCode": "num-missing-factor-g2"
           },
           {
-            "stem": "Find the missing number: 10 × ? = 20",
+            "stem": "Find the missing number: 10 × ? = 30",
             "index": 4,
-            "questionId": "PL-G2-g2_missing_factor-68770",
+            "questionId": "PL-G2-g2_missing_factor-68769",
             "templateCode": "g2_missing_factor",
-            "seed": 68770,
+            "seed": 68769,
             "grade": 2,
             "skillCode": "num-missing-factor-g2"
           }
@@ -5220,11 +5220,11 @@
             "skillCode": "wp-two-step-mul-div"
           },
           {
-            "stem": "There are 4 crates with 6 apples in each crate. If the apples are shared equally among 3 teams, how many apples does each team get?",
+            "stem": "There are 6 crates with 18 apples in each crate. If the apples are shared equally among 3 teams, how many apples does each team get?",
             "index": 4,
-            "questionId": "PL-G3-g3_two_step_mul_div-63064",
+            "questionId": "PL-G3-g3_two_step_mul_div-63063",
             "templateCode": "g3_two_step_mul_div",
-            "seed": 63064,
+            "seed": 63063,
             "grade": 3,
             "skillCode": "wp-two-step-mul-div"
           }
@@ -5299,7 +5299,7 @@
         "conceptVideoTitle": "Side × Side Equals Area",
         "doAndLearn": [
           {
-            "stem": "Find the area of a square solar panel with side 7 m.",
+            "stem": "Find the area of a square tile with side 5 cm.",
             "index": 1,
             "questionId": "PL-G3-g3_area_square-38248",
             "templateCode": "g3_area_square",
@@ -5308,7 +5308,7 @@
             "skillCode": "geo-area-square"
           },
           {
-            "stem": "Find the area of a square solar panel with side 4 m.",
+            "stem": "Find the area of a square tile with side 8 cm.",
             "index": 2,
             "questionId": "PL-G3-g3_area_square-38265",
             "templateCode": "g3_area_square",
@@ -5317,7 +5317,7 @@
             "skillCode": "geo-area-square"
           },
           {
-            "stem": "Find the area of a square garden plot with side 9 m.",
+            "stem": "Find the area of a square tile with side 12 cm.",
             "index": 3,
             "questionId": "PL-G3-g3_area_square-38282",
             "templateCode": "g3_area_square",
@@ -5326,7 +5326,7 @@
             "skillCode": "geo-area-square"
           },
           {
-            "stem": "Find the area of a square garden plot with side 6 cm.",
+            "stem": "Find the area of a square tile with side 12 cm.",
             "index": 4,
             "questionId": "PL-G3-g3_area_square-38299",
             "templateCode": "g3_area_square",
@@ -5379,11 +5379,11 @@
             "skillCode": "geo-perimeter-from-area"
           },
           {
-            "stem": "A rectangular solar deck has area 36 m² and length 9 m. What is its perimeter?",
+            "stem": "A rectangular solar deck has area 21 m² and length 7 m. What is its perimeter?",
             "index": 4,
-            "questionId": "PL-G3-g3_perimeter_from_area-38301",
+            "questionId": "PL-G3-g3_perimeter_from_area-38300",
             "templateCode": "g3_perimeter_from_area",
-            "seed": 38301,
+            "seed": 38300,
             "grade": 3,
             "skillCode": "geo-perimeter-from-area"
           }
@@ -5414,11 +5414,11 @@
             "skillCode": "hots-fence-posts-g3"
           },
           {
-            "stem": "6 space beacons are placed in a straight line, 8 m apart from each other. What is the distance from the first beacon to the last beacon?",
+            "stem": "6 space beacons are placed in a straight line, 7 m apart from each other. What is the distance from the first beacon to the last beacon?",
             "index": 2,
-            "questionId": "PL-G3-g3_hots_draw_diagram-38268",
+            "questionId": "PL-G3-g3_hots_draw_diagram-38267",
             "templateCode": "g3_hots_draw_diagram",
-            "seed": 38268,
+            "seed": 38267,
             "grade": 3,
             "skillCode": "hots-fence-posts-g3"
           },
@@ -5458,7 +5458,7 @@
         "conceptVideoTitle": "Finding the Lowest Common Multiple",
         "doAndLearn": [
           {
-            "stem": "Beacon A flashes every 3 seconds and Beacon B flashes every 5 seconds. If both flash together now, after how many seconds will they next flash together?",
+            "stem": "Beacon A flashes every 6 seconds and Beacon B flashes every 8 seconds. If both flash together now, after how many seconds will they next flash together?",
             "index": 1,
             "questionId": "PL-G4-g4_lcm_gcf-70160",
             "templateCode": "g4_lcm_gcf",
@@ -5467,7 +5467,7 @@
             "skillCode": "num-factors-multiples"
           },
           {
-            "stem": "Beacon A flashes every 4 seconds and Beacon B flashes every 5 seconds. If both flash together now, after how many seconds will they next flash together?",
+            "stem": "Beacon A flashes every 5 seconds and Beacon B flashes every 8 seconds. If both flash together now, after how many seconds will they next flash together?",
             "index": 2,
             "questionId": "PL-G4-g4_lcm_gcf-70177",
             "templateCode": "g4_lcm_gcf",
@@ -5476,7 +5476,7 @@
             "skillCode": "num-factors-multiples"
           },
           {
-            "stem": "Beacon A flashes every 5 seconds and Beacon B flashes every 6 seconds. If both flash together now, after how many seconds will they next flash together?",
+            "stem": "Beacon A flashes every 8 seconds and Beacon B flashes every 12 seconds. If both flash together now, after how many seconds will they next flash together?",
             "index": 3,
             "questionId": "PL-G4-g4_lcm_gcf-70194",
             "templateCode": "g4_lcm_gcf",
@@ -5485,7 +5485,7 @@
             "skillCode": "num-factors-multiples"
           },
           {
-            "stem": "Beacon A flashes every 3 seconds and Beacon B flashes every 4 seconds. If both flash together now, after how many seconds will they next flash together?",
+            "stem": "Beacon A flashes every 4 seconds and Beacon B flashes every 6 seconds. If both flash together now, after how many seconds will they next flash together?",
             "index": 4,
             "questionId": "PL-G4-g4_lcm_gcf-70211",
             "templateCode": "g4_lcm_gcf",
@@ -5511,7 +5511,7 @@
         "conceptVideoTitle": "Listing Factor Pairs Systematically",
         "doAndLearn": [
           {
-            "stem": "How many positive whole-number factors does 45 have in total?",
+            "stem": "How many positive whole-number factors does 18 have in total?",
             "index": 1,
             "questionId": "PL-G4-g4_common_factors_count-70161",
             "templateCode": "g4_common_factors_count",
@@ -5520,7 +5520,7 @@
             "skillCode": "num-count-factors"
           },
           {
-            "stem": "How many positive whole-number factors does 40 have in total?",
+            "stem": "How many positive whole-number factors does 20 have in total?",
             "index": 2,
             "questionId": "PL-G4-g4_common_factors_count-70178",
             "templateCode": "g4_common_factors_count",
@@ -5529,7 +5529,7 @@
             "skillCode": "num-count-factors"
           },
           {
-            "stem": "How many positive whole-number factors does 48 have in total?",
+            "stem": "How many positive whole-number factors does 20 have in total?",
             "index": 3,
             "questionId": "PL-G4-g4_common_factors_count-70195",
             "templateCode": "g4_common_factors_count",
@@ -5538,7 +5538,7 @@
             "skillCode": "num-count-factors"
           },
           {
-            "stem": "How many positive whole-number factors does 28 have in total?",
+            "stem": "How many positive whole-number factors does 18 have in total?",
             "index": 4,
             "questionId": "PL-G4-g4_common_factors_count-70212",
             "templateCode": "g4_common_factors_count",
@@ -6359,7 +6359,7 @@
         "conceptVideoTitle": "Summing All Ratio Units First",
         "doAndLearn": [
           {
-            "stem": "88 gems are shared among three teams in the ratio 1 : 3 : 4. How many gems does the largest share receive?",
+            "stem": "70 stars are shared among three teams in the ratio 2 : 3 : 5. How many stars does the largest share receive?",
             "index": 1,
             "questionId": "PL-G5-g5_three_part_ratio-24214",
             "templateCode": "g5_three_part_ratio",
@@ -6368,7 +6368,7 @@
             "skillCode": "ratio-three-quantities"
           },
           {
-            "stem": "72 stars are shared among three teams in the ratio 3 : 4 : 5. How many stars does the largest share receive?",
+            "stem": "40 stars are shared among three teams in the ratio 2 : 3 : 5. How many stars does the largest share receive?",
             "index": 2,
             "questionId": "PL-G5-g5_three_part_ratio-24231",
             "templateCode": "g5_three_part_ratio",
@@ -6377,7 +6377,7 @@
             "skillCode": "ratio-three-quantities"
           },
           {
-            "stem": "64 stars are shared among three teams in the ratio 1 : 3 : 4. How many stars does the largest share receive?",
+            "stem": "100 stars are shared among three teams in the ratio 2 : 3 : 5. How many stars does the largest share receive?",
             "index": 3,
             "questionId": "PL-G5-g5_three_part_ratio-24248",
             "templateCode": "g5_three_part_ratio",
@@ -6386,7 +6386,7 @@
             "skillCode": "ratio-three-quantities"
           },
           {
-            "stem": "24 marbles are shared among three teams in the ratio 3 : 4 : 5. How many marbles does the largest share receive?",
+            "stem": "90 stars are shared among three teams in the ratio 2 : 3 : 5. How many stars does the largest share receive?",
             "index": 4,
             "questionId": "PL-G5-g5_three_part_ratio-24265",
             "templateCode": "g5_three_part_ratio",
@@ -6412,7 +6412,7 @@
         "conceptVideoTitle": "Edge × Edge × Edge",
         "doAndLearn": [
           {
-            "stem": "Find the volume of a cube with edge length 10 m.",
+            "stem": "Find the volume of a cube with edge length 4 cm.",
             "index": 1,
             "questionId": "PL-G5-g5_cube_volume-24215",
             "templateCode": "g5_cube_volume",
@@ -6421,7 +6421,7 @@
             "skillCode": "geo-cube-volume"
           },
           {
-            "stem": "Find the volume of a cube with edge length 4 m.",
+            "stem": "Find the volume of a cube with edge length 5 cm.",
             "index": 2,
             "questionId": "PL-G5-g5_cube_volume-24232",
             "templateCode": "g5_cube_volume",
@@ -6430,7 +6430,7 @@
             "skillCode": "geo-cube-volume"
           },
           {
-            "stem": "Find the volume of a cube with edge length 8 cm.",
+            "stem": "Find the volume of a cube with edge length 9 cm.",
             "index": 3,
             "questionId": "PL-G5-g5_cube_volume-24249",
             "templateCode": "g5_cube_volume",
@@ -6439,7 +6439,7 @@
             "skillCode": "geo-cube-volume"
           },
           {
-            "stem": "Find the volume of a cube with edge length 15 m.",
+            "stem": "Find the volume of a cube with edge length 9 cm.",
             "index": 4,
             "questionId": "PL-G5-g5_cube_volume-24266",
             "templateCode": "g5_cube_volume",
@@ -6730,7 +6730,7 @@
         "conceptVideoTitle": "Using π = 22/7 to Find Circumference",
         "doAndLearn": [
           {
-            "stem": "A circular orbit ring has a diameter of 14 cm. Take π = 22/7. Find its circumference.",
+            "stem": "A circular orbit ring has a radius of 28 cm. Take π = 22/7. Find its circumference.",
             "index": 1,
             "questionId": "PL-G6-g6_circle_circumference-58004",
             "templateCode": "g6_circle_circumference",
@@ -6739,7 +6739,7 @@
             "skillCode": "geo-circles"
           },
           {
-            "stem": "A circular orbit ring has a diameter of 77 cm. Take π = 22/7. Find its circumference.",
+            "stem": "A circular orbit ring has a radius of 14 cm. Take π = 22/7. Find its circumference.",
             "index": 2,
             "questionId": "PL-G6-g6_circle_circumference-58021",
             "templateCode": "g6_circle_circumference",
@@ -6748,7 +6748,7 @@
             "skillCode": "geo-circles"
           },
           {
-            "stem": "A circular orbit ring has a radius of 70 cm. Take π = 22/7. Find its circumference.",
+            "stem": "A circular orbit ring has a radius of 7 cm. Take π = 22/7. Find its circumference.",
             "index": 3,
             "questionId": "PL-G6-g6_circle_circumference-58038",
             "templateCode": "g6_circle_circumference",
@@ -6757,7 +6757,7 @@
             "skillCode": "geo-circles"
           },
           {
-            "stem": "A circular orbit ring has a diameter of 63 cm. Take π = 22/7. Find its circumference.",
+            "stem": "A circular orbit ring has a radius of 28 cm. Take π = 22/7. Find its circumference.",
             "index": 4,
             "questionId": "PL-G6-g6_circle_circumference-58055",
             "templateCode": "g6_circle_circumference",
@@ -6810,11 +6810,11 @@
             "skillCode": "geo-circle-radius-diameter"
           },
           {
-            "stem": "A circle has a radius of 7 cm. What is its diameter?",
+            "stem": "A circle has a radius of 18 cm. What is its diameter?",
             "index": 4,
-            "questionId": "PL-G6-g6_circle_diameter_radius-58057",
+            "questionId": "PL-G6-g6_circle_diameter_radius-58056",
             "templateCode": "g6_circle_diameter_radius",
-            "seed": 58057,
+            "seed": 58056,
             "grade": 6,
             "skillCode": "geo-circle-radius-diameter"
           }
@@ -6836,7 +6836,7 @@
         "conceptVideoTitle": "Using Area = π × r × r",
         "doAndLearn": [
           {
-            "stem": "A circular radar dish has diameter 28 cm. Using π = 22/7, find its area in cm².",
+            "stem": "A circular radar dish has radius 7 cm. Using π = 22/7, find its area in cm².",
             "index": 1,
             "questionId": "PL-G6-g6_circle_area-58006",
             "templateCode": "g6_circle_area",
@@ -6854,7 +6854,7 @@
             "skillCode": "geo-circle-area"
           },
           {
-            "stem": "A circular radar dish has diameter 98 cm. Using π = 22/7, find its area in cm².",
+            "stem": "A circular radar dish has radius 14 cm. Using π = 22/7, find its area in cm².",
             "index": 3,
             "questionId": "PL-G6-g6_circle_area-58040",
             "templateCode": "g6_circle_area",
@@ -6863,7 +6863,7 @@
             "skillCode": "geo-circle-area"
           },
           {
-            "stem": "A circular radar dish has radius 14 cm. Using π = 22/7, find its area in cm².",
+            "stem": "A circular radar dish has radius 7 cm. Using π = 22/7, find its area in cm².",
             "index": 4,
             "questionId": "PL-G6-g6_circle_area-58057",
             "templateCode": "g6_circle_area",
@@ -6889,7 +6889,7 @@
         "conceptVideoTitle": "Curved Arc Plus the Straight Diameter",
         "doAndLearn": [
           {
-            "stem": "Find the perimeter of a semicircle of diameter 70 cm. (Use π = 22/7.)",
+            "stem": "Find the perimeter of a semicircle of diameter 28 cm. (Use π = 22/7.)",
             "index": 1,
             "questionId": "PL-G6-g6_semicircle_perimeter-58007",
             "templateCode": "g6_semicircle_perimeter",
@@ -6907,7 +6907,7 @@
             "skillCode": "geo-semicircle-perimeter"
           },
           {
-            "stem": "Find the perimeter of a semicircle of diameter 84 cm. (Use π = 22/7.)",
+            "stem": "Find the perimeter of a semicircle of diameter 42 cm. (Use π = 22/7.)",
             "index": 3,
             "questionId": "PL-G6-g6_semicircle_perimeter-58041",
             "templateCode": "g6_semicircle_perimeter",
@@ -6916,7 +6916,7 @@
             "skillCode": "geo-semicircle-perimeter"
           },
           {
-            "stem": "Find the perimeter of a semicircle of diameter 126 cm. (Use π = 22/7.)",
+            "stem": "Find the perimeter of a semicircle of diameter 42 cm. (Use π = 22/7.)",
             "index": 4,
             "questionId": "PL-G6-g6_semicircle_perimeter-58058",
             "templateCode": "g6_semicircle_perimeter",
@@ -6942,7 +6942,7 @@
         "conceptVideoTitle": "Taking One-Quarter of π × r²",
         "doAndLearn": [
           {
-            "stem": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
+            "stem": "Find the area of a quarter circle with radius 14 cm. (Use π = 22/7.)",
             "index": 1,
             "questionId": "PL-G6-g6_quarter_circle_area-58008",
             "templateCode": "g6_quarter_circle_area",
@@ -6951,7 +6951,7 @@
             "skillCode": "geo-quarter-circle-area"
           },
           {
-            "stem": "Find the area of a quarter circle with radius 56 cm. (Use π = 22/7.)",
+            "stem": "Find the area of a quarter circle with radius 28 cm. (Use π = 22/7.)",
             "index": 2,
             "questionId": "PL-G6-g6_quarter_circle_area-58025",
             "templateCode": "g6_quarter_circle_area",
@@ -6960,7 +6960,7 @@
             "skillCode": "geo-quarter-circle-area"
           },
           {
-            "stem": "Find the area of a quarter circle with radius 112 cm. (Use π = 22/7.)",
+            "stem": "Find the area of a quarter circle with radius 28 cm. (Use π = 22/7.)",
             "index": 3,
             "questionId": "PL-G6-g6_quarter_circle_area-58042",
             "templateCode": "g6_quarter_circle_area",
@@ -6969,7 +6969,7 @@
             "skillCode": "geo-quarter-circle-area"
           },
           {
-            "stem": "Find the area of a quarter circle with radius 84 cm. (Use π = 22/7.)",
+            "stem": "Find the area of a quarter circle with radius 28 cm. (Use π = 22/7.)",
             "index": 4,
             "questionId": "PL-G6-g6_quarter_circle_area-58059",
             "templateCode": "g6_quarter_circle_area",
@@ -7181,11 +7181,11 @@
             "skillCode": "num-one-more-less"
           },
           {
-            "stem": "Write the number that is 1 less than 4 and the number that is 1 more than 4.",
+            "stem": "Write the number that is 1 less than 11 and the number that is 1 more than 11.",
             "index": 4,
-            "questionId": "PL-G1-g1_one_more_less-84827",
+            "questionId": "PL-G1-g1_one_more_less-84826",
             "templateCode": "g1_one_more_less",
-            "seed": 84827,
+            "seed": 84826,
             "grade": 1,
             "skillCode": "num-one-more-less"
           }
@@ -7287,11 +7287,11 @@
             "skillCode": "num-words-10"
           },
           {
-            "stem": "Which word matches the numeral 7?",
+            "stem": "Which word matches the numeral 5?",
             "index": 4,
-            "questionId": "PL-G1-g1_number_words_10-84829",
+            "questionId": "PL-G1-g1_number_words_10-84828",
             "templateCode": "g1_number_words_10",
-            "seed": 84829,
+            "seed": 84828,
             "grade": 1,
             "skillCode": "num-words-10"
           }
@@ -7313,7 +7313,7 @@
         "conceptVideoTitle": "Counting Straight Sides on Polygons",
         "doAndLearn": [
           {
-            "stem": "How many corners does the shape shown below have?",
+            "stem": "How many straight sides does the shape shown below have?",
             "index": 1,
             "questionId": "PL-G1-g1_shapes_sides_corners-15935",
             "templateCode": "g1_shapes_sides_corners",
@@ -7340,11 +7340,11 @@
             "skillCode": "geo-2d-sides-corners"
           },
           {
-            "stem": "How many corners does the shape shown below have?",
+            "stem": "How many straight sides does the shape shown below have?",
             "index": 4,
-            "questionId": "PL-G1-g1_shapes_sides_corners-15987",
+            "questionId": "PL-G1-g1_shapes_sides_corners-15986",
             "templateCode": "g1_shapes_sides_corners",
-            "seed": 15987,
+            "seed": 15986,
             "grade": 1,
             "skillCode": "geo-2d-sides-corners"
           }
@@ -7366,7 +7366,7 @@
         "conceptVideoTitle": "Spotting Circles, Triangles, Squares and Rectangles",
         "doAndLearn": [
           {
-            "stem": "Which 2D shape is shown in the figure below?",
+            "stem": "What is the name of the 2D shape shown below?",
             "index": 1,
             "questionId": "PL-G1-g1_shapes_identify-15936",
             "templateCode": "g1_shapes_identify",
@@ -7631,7 +7631,7 @@
         "conceptVideoTitle": "Counting Equal Groups by Adding Again",
         "doAndLearn": [
           {
-            "stem": "There are 4 equal pods with 2 gems in each pod. How many gems are there altogether?",
+            "stem": "There are 3 equal pods with 2 stars in each pod. How many stars are there altogether?",
             "index": 1,
             "questionId": "PL-G1-g1_equal_groups_mul-9667",
             "templateCode": "g1_equal_groups_mul",
@@ -7640,7 +7640,7 @@
             "skillCode": "num-equal-groups"
           },
           {
-            "stem": "There are 5 equal pods with 4 planets in each pod. How many planets are there altogether?",
+            "stem": "There are 2 equal pods with 2 stars in each pod. How many stars are there altogether?",
             "index": 2,
             "questionId": "PL-G1-g1_equal_groups_mul-9684",
             "templateCode": "g1_equal_groups_mul",
@@ -7649,7 +7649,7 @@
             "skillCode": "num-equal-groups"
           },
           {
-            "stem": "There are 2 equal pods with 4 cubes in each pod. How many cubes are there altogether?",
+            "stem": "There are 4 equal pods with 4 stars in each pod. How many stars are there altogether?",
             "index": 3,
             "questionId": "PL-G1-g1_equal_groups_mul-9701",
             "templateCode": "g1_equal_groups_mul",
@@ -7658,7 +7658,7 @@
             "skillCode": "num-equal-groups"
           },
           {
-            "stem": "There are 6 equal pods with 5 cubes in each pod. How many cubes are there altogether?",
+            "stem": "There are 3 equal pods with 4 stars in each pod. How many stars are there altogether?",
             "index": 4,
             "questionId": "PL-G1-g1_equal_groups_mul-9718",
             "templateCode": "g1_equal_groups_mul",
@@ -7713,9 +7713,9 @@
           {
             "stem": "What fraction of the bar is shaded? (simplest form)",
             "index": 4,
-            "questionId": "PL-G2-g2_fraction_shaded-11805",
+            "questionId": "PL-G2-g2_fraction_shaded-11804",
             "templateCode": "g2_fraction_shaded",
-            "seed": 11805,
+            "seed": 11804,
             "grade": 2,
             "skillCode": "frac-read-shaded"
           }
@@ -7790,7 +7790,7 @@
         "conceptVideoTitle": "More Equal Parts Means Smaller Slices",
         "doAndLearn": [
           {
-            "stem": "Which fraction is the SMALLEST: 1/9, 1/8, or 1/12?",
+            "stem": "Which fraction is the GREATEST: 1/5, 1/3, or 1/7?",
             "index": 1,
             "questionId": "PL-G2-FRAC-11755",
             "templateCode": "g2_unit_fraction_mcq",
@@ -7799,7 +7799,7 @@
             "skillCode": "frac-intro-compare"
           },
           {
-            "stem": "Which fraction is the GREATEST: 1/7, 1/5, or 1/9?",
+            "stem": "Which fraction is the GREATEST: 1/6, 1/4, or 1/8?",
             "index": 2,
             "questionId": "PL-G2-FRAC-11772",
             "templateCode": "g2_unit_fraction_mcq",
@@ -7808,7 +7808,7 @@
             "skillCode": "frac-intro-compare"
           },
           {
-            "stem": "Which fraction is the SMALLEST: 1/5, 1/4, or 1/12?",
+            "stem": "Which fraction is the GREATEST: 1/5, 1/3, or 1/7?",
             "index": 3,
             "questionId": "PL-G2-FRAC-11789",
             "templateCode": "g2_unit_fraction_mcq",
@@ -7817,7 +7817,7 @@
             "skillCode": "frac-intro-compare"
           },
           {
-            "stem": "Which fraction is the SMALLEST: 1/10, 1/3, or 1/11?",
+            "stem": "Which fraction is the GREATEST: 1/6, 1/4, or 1/8?",
             "index": 4,
             "questionId": "PL-G2-FRAC-11806",
             "templateCode": "g2_unit_fraction_mcq",
@@ -7861,11 +7861,11 @@
             "skillCode": "frac-sub-like-g2"
           },
           {
-            "stem": "Subtract the fractions: 6/7 − 2/7 = ? (simplest form)",
+            "stem": "Subtract the fractions: 5/6 − 2/6 = ? (simplest form)",
             "index": 3,
-            "questionId": "PL-G2-g2_sub_like_fractions-11791",
+            "questionId": "PL-G2-g2_sub_like_fractions-11790",
             "templateCode": "g2_sub_like_fractions",
-            "seed": 11791,
+            "seed": 11790,
             "grade": 2,
             "skillCode": "frac-sub-like-g2"
           },
@@ -7978,9 +7978,9 @@
           {
             "stem": "Each ★ represents 5 stars collected. How many stars were collected on Monday and Tuesday combined?",
             "index": 4,
-            "questionId": "PL-G2-g2_scaled_pictograph-48751",
+            "questionId": "PL-G2-g2_scaled_pictograph-48750",
             "templateCode": "g2_scaled_pictograph",
-            "seed": 48751,
+            "seed": 48750,
             "grade": 2,
             "skillCode": "data-pictograph-scaled"
           }
@@ -8108,7 +8108,7 @@
         "conceptVideoTitle": "Listing Every Pair Without Skipping or Repeating",
         "doAndLearn": [
           {
-            "stem": "A pilot has 4 helmets and 6 space suits. How many different helmet-and-suit outfits can be made?",
+            "stem": "A pilot has 4 helmets and 3 space suits. How many different helmet-and-suit outfits can be made?",
             "index": 1,
             "questionId": "PL-G2-g2_hots_make_list-48702",
             "templateCode": "g2_hots_make_list",
@@ -8117,7 +8117,7 @@
             "skillCode": "hots-make-list-g2"
           },
           {
-            "stem": "There are 5 shirts and 4 hats. How many different shirt-and-hat outfits can be made?",
+            "stem": "A pilot has 3 helmets and 4 space suits. How many different helmet-and-suit outfits can be made?",
             "index": 2,
             "questionId": "PL-G2-g2_hots_make_list-48719",
             "templateCode": "g2_hots_make_list",
@@ -8126,7 +8126,7 @@
             "skillCode": "hots-make-list-g2"
           },
           {
-            "stem": "A space cafe offers 2 drinks and 3 snacks. How many different drink-and-snack pairs can you order?",
+            "stem": "A pilot has 4 helmets and 4 space suits. How many different helmet-and-suit outfits can be made?",
             "index": 3,
             "questionId": "PL-G2-g2_hots_make_list-48736",
             "templateCode": "g2_hots_make_list",
@@ -8135,7 +8135,7 @@
             "skillCode": "hots-make-list-g2"
           },
           {
-            "stem": "There are 4 shirts and 2 hats. How many different shirt-and-hat outfits can be made?",
+            "stem": "A pilot has 4 helmets and 4 space suits. How many different helmet-and-suit outfits can be made?",
             "index": 4,
             "questionId": "PL-G2-g2_hots_make_list-48753",
             "templateCode": "g2_hots_make_list",
@@ -8214,7 +8214,7 @@
         "conceptVideoTitle": "Pairing Numbers That Make 10, 50, or 100",
         "doAndLearn": [
           {
-            "stem": "Find the sum of all whole numbers from 1 to 22.",
+            "stem": "Find the sum of all whole numbers from 1 to 10.",
             "index": 1,
             "questionId": "PL-G3-g3_hots_simplify-90713",
             "templateCode": "g3_hots_simplify",
@@ -8223,7 +8223,7 @@
             "skillCode": "hots-simplify-sum-g3"
           },
           {
-            "stem": "Find the sum of all whole numbers from 1 to 20.",
+            "stem": "Find the sum of all whole numbers from 1 to 10.",
             "index": 2,
             "questionId": "PL-G3-g3_hots_simplify-90730",
             "templateCode": "g3_hots_simplify",
@@ -8232,7 +8232,7 @@
             "skillCode": "hots-simplify-sum-g3"
           },
           {
-            "stem": "Find the sum of all whole numbers from 1 to 18.",
+            "stem": "Find the sum of all whole numbers from 1 to 12.",
             "index": 3,
             "questionId": "PL-G3-g3_hots_simplify-90747",
             "templateCode": "g3_hots_simplify",
@@ -8241,7 +8241,7 @@
             "skillCode": "hots-simplify-sum-g3"
           },
           {
-            "stem": "Find the sum of all whole numbers from 1 to 6.",
+            "stem": "Find the sum of all whole numbers from 1 to 10.",
             "index": 4,
             "questionId": "PL-G3-g3_hots_simplify-90764",
             "templateCode": "g3_hots_simplify",
@@ -8656,7 +8656,7 @@
             "skillCode": "frac-compare-unlike"
           },
           {
-            "stem": "Which of the following fractions is the smallest?",
+            "stem": "Which of the following fractions is the greatest?",
             "index": 3,
             "questionId": "PL-G3-g3_compare_unlike_frac_mcq-15471",
             "templateCode": "g3_compare_unlike_frac_mcq",
@@ -8665,7 +8665,7 @@
             "skillCode": "frac-compare-unlike"
           },
           {
-            "stem": "Which of the following fractions is the smallest?",
+            "stem": "Which of the following fractions is the greatest?",
             "index": 4,
             "questionId": "PL-G3-g3_compare_unlike_frac_mcq-15488",
             "templateCode": "g3_compare_unlike_frac_mcq",
@@ -8797,7 +8797,7 @@
         "conceptVideoTitle": "Never Meeting vs Right-Angle Crossings",
         "doAndLearn": [
           {
-            "stem": "The two straight strokes of a plus sign (+) cross at a 90° right angle. What kind of lines are they?",
+            "stem": "Two straight lines meet to form a right angle (90°). What kind of lines are they?",
             "index": 1,
             "questionId": "PL-G3-g3_parallel_perp_mcq-70130",
             "templateCode": "g3_parallel_perp_mcq",
@@ -8806,7 +8806,7 @@
             "skillCode": "geo-parallel-perp"
           },
           {
-            "stem": "The horizontal rungs of a straight ladder stay the same distance apart. What kind of lines are they?",
+            "stem": "Two straight railway tracks stay the same distance apart and never meet. What kind of lines are they?",
             "index": 2,
             "questionId": "PL-G3-g3_parallel_perp_mcq-70147",
             "templateCode": "g3_parallel_perp_mcq",
@@ -8824,7 +8824,7 @@
             "skillCode": "geo-parallel-perp"
           },
           {
-            "stem": "Two straight roads cross at an intersection forming four 90° right angles. What kind of lines are they?",
+            "stem": "Two straight railway tracks stay the same distance apart and never meet. What kind of lines are they?",
             "index": 4,
             "questionId": "PL-G3-g3_parallel_perp_mcq-70181",
             "templateCode": "g3_parallel_perp_mcq",
@@ -9195,11 +9195,11 @@
             "skillCode": "frac-mixed-to-improper"
           },
           {
-            "stem": "Convert the mixed number 2 2/4 into an improper fraction.",
+            "stem": "Convert the mixed number 4 3/4 into an improper fraction.",
             "index": 4,
-            "questionId": "PL-G4-g4_mixed_to_improper-19169",
+            "questionId": "PL-G4-g4_mixed_to_improper-19168",
             "templateCode": "g4_mixed_to_improper",
-            "seed": 19169,
+            "seed": 19168,
             "grade": 4,
             "skillCode": "frac-mixed-to-improper"
           }
@@ -9248,11 +9248,11 @@
             "skillCode": "frac-of-set"
           },
           {
-            "stem": "There are 30 moons in a star chart. 4/5 of them are icy moons. How many icy moons are there?",
+            "stem": "There are 24 moons in a star chart. 2/3 of them are icy moons. How many icy moons are there?",
             "index": 4,
-            "questionId": "PL-G4-g4_fraction_of_set-19170",
+            "questionId": "PL-G4-g4_fraction_of_set-19169",
             "templateCode": "g4_fraction_of_set",
-            "seed": 19170,
+            "seed": 19169,
             "grade": 4,
             "skillCode": "frac-of-set"
           }
@@ -9327,7 +9327,7 @@
         "conceptVideoTitle": "Folding Shapes to Check Symmetry",
         "doAndLearn": [
           {
-            "stem": "How many lines of symmetry does a equilateral triangle have?",
+            "stem": "How many lines of symmetry does a regular hexagon have?",
             "index": 1,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36190",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -9336,7 +9336,7 @@
             "skillCode": "geo-line-symmetry"
           },
           {
-            "stem": "How many lines of symmetry does a regular heptagon have?",
+            "stem": "How many lines of symmetry does a rectangle (non-square) have?",
             "index": 2,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36207",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -9345,7 +9345,7 @@
             "skillCode": "geo-line-symmetry"
           },
           {
-            "stem": "How many lines of symmetry does a rhombus (non-square) have?",
+            "stem": "How many lines of symmetry does a rectangle (non-square) have?",
             "index": 3,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36224",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -9354,7 +9354,7 @@
             "skillCode": "geo-line-symmetry"
           },
           {
-            "stem": "How many lines of symmetry does a parallelogram (non-rectangle) have?",
+            "stem": "How many lines of symmetry does a square have?",
             "index": 4,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36241",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -9857,7 +9857,7 @@
         "conceptVideoTitle": "Finding the Least Common Denominator",
         "doAndLearn": [
           {
-            "stem": "Write 1/4 + 5/6 as a fraction.",
+            "stem": "Write 2/3 + 2/4 as a fraction.",
             "index": 1,
             "questionId": "PL-G5-g5_fraction_add_unlike-33426",
             "templateCode": "g5_fraction_add_unlike",
@@ -9866,7 +9866,7 @@
             "skillCode": "frac-add-unlike"
           },
           {
-            "stem": "Write 1/5 + 1/6 as a fraction.",
+            "stem": "Write 1/3 + 2/4 as a fraction.",
             "index": 2,
             "questionId": "PL-G5-g5_fraction_add_unlike-33443",
             "templateCode": "g5_fraction_add_unlike",
@@ -9875,7 +9875,7 @@
             "skillCode": "frac-add-unlike"
           },
           {
-            "stem": "Write 1/3 + 3/4 as a fraction.",
+            "stem": "Write 2/3 + 3/4 as a fraction.",
             "index": 3,
             "questionId": "PL-G5-g5_fraction_add_unlike-33460",
             "templateCode": "g5_fraction_add_unlike",
@@ -9884,7 +9884,7 @@
             "skillCode": "frac-add-unlike"
           },
           {
-            "stem": "Write 1/3 + 1/8 as a fraction.",
+            "stem": "Write 2/3 + 1/4 as a fraction.",
             "index": 4,
             "questionId": "PL-G5-g5_fraction_add_unlike-33477",
             "templateCode": "g5_fraction_add_unlike",
@@ -9963,7 +9963,7 @@
         "conceptVideoTitle": "Converting Both Fractions Before Subtracting",
         "doAndLearn": [
           {
-            "stem": "Subtract: 2/3 − 1/2 = ?",
+            "stem": "Subtract: 7/8 − 1/3 = ?",
             "index": 1,
             "questionId": "PL-G5-g5_sub_unlike_fractions-33428",
             "templateCode": "g5_sub_unlike_fractions",
@@ -9981,7 +9981,7 @@
             "skillCode": "frac-sub-unlike"
           },
           {
-            "stem": "Subtract: 1/2 − 2/9 = ?",
+            "stem": "Subtract: 5/6 − 1/4 = ?",
             "index": 3,
             "questionId": "PL-G5-g5_sub_unlike_fractions-33462",
             "templateCode": "g5_sub_unlike_fractions",
@@ -9990,7 +9990,7 @@
             "skillCode": "frac-sub-unlike"
           },
           {
-            "stem": "Subtract: 2/3 − 3/5 = ?",
+            "stem": "Subtract: 7/8 − 1/3 = ?",
             "index": 4,
             "questionId": "PL-G5-g5_sub_unlike_fractions-33479",
             "templateCode": "g5_sub_unlike_fractions",
@@ -10122,7 +10122,7 @@
         "conceptVideoTitle": "Comparing Sides, Parallel Pairs \u0026 Angles",
         "doAndLearn": [
           {
-            "stem": "Which quadrilateral has two pairs of parallel sides, four right angles, and longer length than width?",
+            "stem": "Which 4-sided figure has two pairs of parallel opposite sides (slanted)?",
             "index": 1,
             "questionId": "PL-G5-g5_quad_properties_mcq-98746",
             "templateCode": "g5_quad_properties_mcq",
@@ -10131,7 +10131,7 @@
             "skillCode": "geo-quadrilaterals"
           },
           {
-            "stem": "Which quadrilateral has two pairs of equal adjacent sides and no parallel opposite sides?",
+            "stem": "Which 4-sided figure has EXACTLY one pair of parallel sides?",
             "index": 2,
             "questionId": "PL-G5-g5_quad_properties_mcq-98763",
             "templateCode": "g5_quad_properties_mcq",
@@ -10140,20 +10140,20 @@
             "skillCode": "geo-quadrilaterals"
           },
           {
-            "stem": "A slanted 4-sided figure has opposite angles equal and opposite sides parallel. What is it?",
+            "stem": "Which 4-sided figure has EXACTLY one pair of parallel sides?",
             "index": 3,
-            "questionId": "PL-G5-g5_quad_properties_mcq-98781",
+            "questionId": "PL-G5-g5_quad_properties_mcq-98780",
             "templateCode": "g5_quad_properties_mcq",
-            "seed": 98781,
+            "seed": 98780,
             "grade": 5,
             "skillCode": "geo-quadrilaterals"
           },
           {
-            "stem": "Which quadrilateral has exactly one pair of parallel sides and equal non-parallel legs?",
+            "stem": "Which 4-sided figure has two pairs of parallel opposite sides (slanted)?",
             "index": 4,
-            "questionId": "PL-G5-g5_quad_properties_mcq-98798",
+            "questionId": "PL-G5-g5_quad_properties_mcq-98797",
             "templateCode": "g5_quad_properties_mcq",
-            "seed": 98798,
+            "seed": 98797,
             "grade": 5,
             "skillCode": "geo-quadrilaterals"
           }
@@ -10334,7 +10334,7 @@
         "conceptVideoTitle": "Keep, Flip \u0026 Multiply",
         "doAndLearn": [
           {
-            "stem": "Write (4/7) ÷ (7/9) as a fraction.",
+            "stem": "Write (3/5) ÷ (2/3) as a fraction.",
             "index": 1,
             "questionId": "PL-G6-g6_fraction_divide-70149",
             "templateCode": "g6_fraction_divide",
@@ -10343,7 +10343,7 @@
             "skillCode": "frac-divide"
           },
           {
-            "stem": "Write (7/8) ÷ (4/5) as a fraction.",
+            "stem": "Write (3/5) ÷ (1/3) as a fraction.",
             "index": 2,
             "questionId": "PL-G6-g6_fraction_divide-70166",
             "templateCode": "g6_fraction_divide",
@@ -10352,7 +10352,7 @@
             "skillCode": "frac-divide"
           },
           {
-            "stem": "Write (5/7) ÷ (3/5) as a fraction.",
+            "stem": "Write (3/5) ÷ (1/3) as a fraction.",
             "index": 3,
             "questionId": "PL-G6-g6_fraction_divide-70183",
             "templateCode": "g6_fraction_divide",
@@ -10361,7 +10361,7 @@
             "skillCode": "frac-divide"
           },
           {
-            "stem": "Write (1/4) ÷ (4/7) as a fraction.",
+            "stem": "Write (4/5) ÷ (2/3) as a fraction.",
             "index": 4,
             "questionId": "PL-G6-g6_fraction_divide-70200",
             "templateCode": "g6_fraction_divide",
@@ -10493,7 +10493,7 @@
         "conceptVideoTitle": "Change Divided by Original Times 100%",
         "doAndLearn": [
           {
-            "stem": "Energy output rose from 200 units to 270 units. What was the percentage increase?",
+            "stem": "Energy output rose from 200 units to 260 units. What was the percentage increase?",
             "index": 1,
             "questionId": "PL-G6-g6_percent_change-70152",
             "templateCode": "g6_percent_change",
@@ -10502,7 +10502,7 @@
             "skillCode": "pct-change-rate"
           },
           {
-            "stem": "Energy output rose from 200 units to 220 units. What was the percentage increase?",
+            "stem": "Energy output rose from 200 units to 260 units. What was the percentage increase?",
             "index": 2,
             "questionId": "PL-G6-g6_percent_change-70169",
             "templateCode": "g6_percent_change",
@@ -10511,7 +10511,7 @@
             "skillCode": "pct-change-rate"
           },
           {
-            "stem": "Energy output rose from 100 units to 140 units. What was the percentage increase?",
+            "stem": "Energy output rose from 200 units to 220 units. What was the percentage increase?",
             "index": 3,
             "questionId": "PL-G6-g6_percent_change-70186",
             "templateCode": "g6_percent_change",
@@ -10520,7 +10520,7 @@
             "skillCode": "pct-change-rate"
           },
           {
-            "stem": "Energy output rose from 400 units to 500 units. What was the percentage increase?",
+            "stem": "Energy output rose from 200 units to 230 units. What was the percentage increase?",
             "index": 4,
             "questionId": "PL-G6-g6_percent_change-70203",
             "templateCode": "g6_percent_change",
@@ -10599,7 +10599,7 @@
         "conceptVideoTitle": "Tracking What Stays Unchanged in Ratios",
         "doAndLearn": [
           {
-            "stem": "The ratio of blue to gold tokens was 3 : 5. After 8 more blue tokens were added, the ratio became 4 : 5. How many gold tokens were there?",
+            "stem": "The ratio of blue to gold tokens was 2 : 3. After 16 more blue tokens were added, the ratio became 4 : 3. How many gold tokens were there?",
             "index": 1,
             "questionId": "PL-G6-g6_ratio_before_after-70154",
             "templateCode": "g6_ratio_before_after",
@@ -10608,7 +10608,7 @@
             "skillCode": "ratio-before-after"
           },
           {
-            "stem": "The ratio of blue to gold tokens was 2 : 5. After 12 more blue tokens were added, the ratio became 3 : 5. How many gold tokens were there?",
+            "stem": "The ratio of blue to gold tokens was 2 : 3. After 20 more blue tokens were added, the ratio became 4 : 3. How many gold tokens were there?",
             "index": 2,
             "questionId": "PL-G6-g6_ratio_before_after-70171",
             "templateCode": "g6_ratio_before_after",
@@ -10617,7 +10617,7 @@
             "skillCode": "ratio-before-after"
           },
           {
-            "stem": "The ratio of blue to gold tokens was 3 : 4. After 22 more blue tokens were added, the ratio became 5 : 4. How many gold tokens were there?",
+            "stem": "The ratio of blue to gold tokens was 2 : 3. After 16 more blue tokens were added, the ratio became 4 : 3. How many gold tokens were there?",
             "index": 3,
             "questionId": "PL-G6-g6_ratio_before_after-70188",
             "templateCode": "g6_ratio_before_after",
@@ -10626,7 +10626,7 @@
             "skillCode": "ratio-before-after"
           },
           {
-            "stem": "The ratio of blue to gold tokens was 2 : 5. After 10 more blue tokens were added, the ratio became 4 : 5. How many gold tokens were there?",
+            "stem": "The ratio of blue to gold tokens was 2 : 3. After 22 more blue tokens were added, the ratio became 4 : 3. How many gold tokens were there?",
             "index": 4,
             "questionId": "PL-G6-g6_ratio_before_after-70205",
             "templateCode": "g6_ratio_before_after",
@@ -10785,11 +10785,11 @@
             "skillCode": "rate-speed-dst"
           },
           {
-            "stem": "A star shuttle travels 240 km in 4 hours at a constant speed. What is its speed in km/h?",
+            "stem": "A star shuttle travels 400 km in 5 hours at a constant speed. What is its speed in km/h?",
             "index": 4,
-            "questionId": "PL-G6-g6_speed_distance_time-83349",
+            "questionId": "PL-G6-g6_speed_distance_time-83348",
             "templateCode": "g6_speed_distance_time",
-            "seed": 83349,
+            "seed": 83348,
             "grade": 6,
             "skillCode": "rate-speed-dst"
           }
@@ -10811,7 +10811,7 @@
         "conceptVideoTitle": "Total Distance Divided by Total Time",
         "doAndLearn": [
           {
-            "stem": "A rover travels 180 km in 3 hours, then 310 km in 4 hours. Find its average speed for the whole trip.",
+            "stem": "A rover travels 80 km in 2 hours, then 170 km in 3 hours. Find its average speed for the whole trip.",
             "index": 1,
             "questionId": "PL-G6-g6_speed_average_trip-83298",
             "templateCode": "g6_speed_average_trip",
@@ -10820,7 +10820,7 @@
             "skillCode": "rate-avg-speed"
           },
           {
-            "stem": "A rover travels 30 km in 1 hours, then 170 km in 4 hours. Find its average speed for the whole trip.",
+            "stem": "A rover travels 100 km in 2 hours, then 200 km in 3 hours. Find its average speed for the whole trip.",
             "index": 2,
             "questionId": "PL-G6-g6_speed_average_trip-83315",
             "templateCode": "g6_speed_average_trip",
@@ -10829,16 +10829,16 @@
             "skillCode": "rate-avg-speed"
           },
           {
-            "stem": "A rover travels 240 km in 3 hours, then 390 km in 4 hours. Find its average speed for the whole trip.",
+            "stem": "A rover travels 80 km in 2 hours, then 170 km in 3 hours. Find its average speed for the whole trip.",
             "index": 3,
-            "questionId": "PL-G6-g6_speed_average_trip-83333",
+            "questionId": "PL-G6-g6_speed_average_trip-83332",
             "templateCode": "g6_speed_average_trip",
-            "seed": 83333,
+            "seed": 83332,
             "grade": 6,
             "skillCode": "rate-avg-speed"
           },
           {
-            "stem": "A rover travels 80 km in 2 hours, then 120 km in 2 hours. Find its average speed for the whole trip.",
+            "stem": "A rover travels 140 km in 2 hours, then 260 km in 3 hours. Find its average speed for the whole trip.",
             "index": 4,
             "questionId": "PL-G6-g6_speed_average_trip-83349",
             "templateCode": "g6_speed_average_trip",
@@ -10864,7 +10864,7 @@
         "conceptVideoTitle": "Converting Slice Percentages to Counts",
         "doAndLearn": [
           {
-            "stem": "A survey of 300 students is shown in the pie chart. How many students chose Math (45%)?",
+            "stem": "A survey of 400 students is shown in the pie chart. How many students chose Math (35%)?",
             "index": 1,
             "questionId": "PL-G6-g6_pie_chart_read-19853",
             "templateCode": "g6_pie_chart_read",
@@ -10873,7 +10873,7 @@
             "skillCode": "data-pie-chart"
           },
           {
-            "stem": "A survey of 1000 students is shown in the pie chart. How many students chose Math (30%)?",
+            "stem": "A survey of 500 students is shown in the pie chart. How many students chose Math (35%)?",
             "index": 2,
             "questionId": "PL-G6-g6_pie_chart_read-19870",
             "templateCode": "g6_pie_chart_read",
@@ -10882,16 +10882,16 @@
             "skillCode": "data-pie-chart"
           },
           {
-            "stem": "A survey of 200 students is shown in the pie chart. How many students chose Math (25%)?",
+            "stem": "A survey of 500 students is shown in the pie chart. How many students chose Math (35%)?",
             "index": 3,
-            "questionId": "PL-G6-g6_pie_chart_read-19888",
+            "questionId": "PL-G6-g6_pie_chart_read-19887",
             "templateCode": "g6_pie_chart_read",
-            "seed": 19888,
+            "seed": 19887,
             "grade": 6,
             "skillCode": "data-pie-chart"
           },
           {
-            "stem": "A survey of 500 students is shown in the pie chart. How many students chose Math (50%)?",
+            "stem": "A survey of 200 students is shown in the pie chart. How many students chose Math (35%)?",
             "index": 4,
             "questionId": "PL-G6-g6_pie_chart_read-19904",
             "templateCode": "g6_pie_chart_read",
@@ -11147,11 +11147,11 @@
             "skillCode": "hots-make-supposition"
           },
           {
-            "stem": "In a lunar garage there are 11 vehicles made up of 2-wheel moon bikes and 4-wheel moon rovers. There are 32 wheels altogether. How many 4-wheel moon rovers are there?",
+            "stem": "In a lunar garage there are 14 vehicles made up of 2-wheel moon bikes and 4-wheel moon rovers. There are 40 wheels altogether. How many 4-wheel moon rovers are there?",
             "index": 3,
-            "questionId": "PL-G6-g6_supposition_hots-19893",
+            "questionId": "PL-G6-g6_supposition_hots-19892",
             "templateCode": "g6_supposition_hots",
-            "seed": 19893,
+            "seed": 19892,
             "grade": 6,
             "skillCode": "hots-make-supposition"
           },
@@ -11235,7 +11235,7 @@
         "conceptVideoTitle": "Why Age Difference Never Changes",
         "doAndLearn": [
           {
-            "stem": "Coach Nadia is 75 years old and Ethan is 12 years old. In how many years will Coach Nadia's age be 4 times Ethan's age?",
+            "stem": "Commander Nova is 20 years old and Pilot Raka is 8 years old. In how many years will Commander Nova's age be twice Pilot Raka's age?",
             "index": 1,
             "questionId": "PL-G6-g6_ratio_age_diff-19860",
             "templateCode": "g6_ratio_age_diff",
@@ -11244,7 +11244,7 @@
             "skillCode": "wp-constant-age-diff"
           },
           {
-            "stem": "Commander Nova is 25 years old and Pilot Raka is 3 years old. In how many years will Commander Nova's age be 3 times Pilot Raka's age?",
+            "stem": "Commander Nova is 15 years old and Pilot Raka is 6 years old. In how many years will Commander Nova's age be twice Pilot Raka's age?",
             "index": 2,
             "questionId": "PL-G6-g6_ratio_age_diff-19877",
             "templateCode": "g6_ratio_age_diff",
@@ -11253,7 +11253,7 @@
             "skillCode": "wp-constant-age-diff"
           },
           {
-            "stem": "Captain Maya is 48 years old and Cadet Budi is 6 years old. In how many years will Captain Maya's age be 4 times Cadet Budi's age?",
+            "stem": "Commander Nova is 30 years old and Pilot Raka is 12 years old. In how many years will Commander Nova's age be twice Pilot Raka's age?",
             "index": 3,
             "questionId": "PL-G6-g6_ratio_age_diff-19894",
             "templateCode": "g6_ratio_age_diff",
@@ -11262,7 +11262,7 @@
             "skillCode": "wp-constant-age-diff"
           },
           {
-            "stem": "Coach Nadia is 61 years old and Ethan is 13 years old. In how many years will Coach Nadia's age be 4 times Ethan's age?",
+            "stem": "Commander Nova is 15 years old and Pilot Raka is 6 years old. In how many years will Commander Nova's age be twice Pilot Raka's age?",
             "index": 4,
             "questionId": "PL-G6-g6_ratio_age_diff-19911",
             "templateCode": "g6_ratio_age_diff",
@@ -11288,7 +11288,7 @@
         "conceptVideoTitle": "Equal Base Angles \u0026 180° Triangle Sum",
         "doAndLearn": [
           {
-            "stem": "An isosceles triangle has a top angle of 78°. What is the size of each equal base angle?",
+            "stem": "An isosceles triangle has a top angle of 70°. What is the size of each equal base angle?",
             "index": 1,
             "questionId": "PL-G6-g6_composite_angles-93561",
             "templateCode": "g6_composite_angles",
@@ -11297,7 +11297,7 @@
             "skillCode": "geo-isosceles-angle"
           },
           {
-            "stem": "An isosceles triangle has a top angle of 40°. What is the size of each equal base angle?",
+            "stem": "An isosceles triangle has a top angle of 60°. What is the size of each equal base angle?",
             "index": 2,
             "questionId": "PL-G6-g6_composite_angles-93578",
             "templateCode": "g6_composite_angles",
@@ -11306,7 +11306,7 @@
             "skillCode": "geo-isosceles-angle"
           },
           {
-            "stem": "An isosceles triangle has a top angle of 32°. What is the size of each equal base angle?",
+            "stem": "An isosceles triangle has a top angle of 20°. What is the size of each equal base angle?",
             "index": 3,
             "questionId": "PL-G6-g6_composite_angles-93595",
             "templateCode": "g6_composite_angles",
@@ -11315,7 +11315,7 @@
             "skillCode": "geo-isosceles-angle"
           },
           {
-            "stem": "An isosceles triangle has a top angle of 38°. What is the size of each equal base angle?",
+            "stem": "An isosceles triangle has a top angle of 50°. What is the size of each equal base angle?",
             "index": 4,
             "questionId": "PL-G6-g6_composite_angles-93612",
             "templateCode": "g6_composite_angles",
@@ -11394,7 +11394,7 @@
         "conceptVideoTitle": "Visualizing Opposite Faces \u0026 Valid Nets",
         "doAndLearn": [
           {
-            "stem": "How many triangular faces make up the net of a square pyramid?",
+            "stem": "How many congruent square faces make up the net of a cube?",
             "index": 1,
             "questionId": "PL-G6-g6_3d_nets_mcq-93563",
             "templateCode": "g6_3d_nets_mcq",
@@ -11403,7 +11403,7 @@
             "skillCode": "geo-3d-nets"
           },
           {
-            "stem": "How many flat faces in total make up the net of a triangular prism?",
+            "stem": "How many triangular faces make up the net of a square pyramid?",
             "index": 2,
             "questionId": "PL-G6-g6_3d_nets_mcq-93580",
             "templateCode": "g6_3d_nets_mcq",
@@ -11412,7 +11412,7 @@
             "skillCode": "geo-3d-nets"
           },
           {
-            "stem": "How many triangular faces are in the net of a triangular prism?",
+            "stem": "How many triangular faces make up the net of a square pyramid?",
             "index": 3,
             "questionId": "PL-G6-g6_3d_nets_mcq-93597",
             "templateCode": "g6_3d_nets_mcq",
@@ -11518,11 +11518,11 @@
             "skillCode": "geo-water-level"
           },
           {
-            "stem": "A rectangular tank has base 20 cm × 10 cm and holds 1400 cm³ of water. What is the height of the water?",
+            "stem": "A rectangular tank has base 10 cm × 10 cm and holds 900 cm³ of water. What is the height of the water?",
             "index": 3,
-            "questionId": "PL-G6-g6_water_tank_height-93600",
+            "questionId": "PL-G6-g6_water_tank_height-93599",
             "templateCode": "g6_water_tank_height",
-            "seed": 93600,
+            "seed": 93599,
             "grade": 6,
             "skillCode": "geo-water-level"
           },
@@ -11871,7 +11871,7 @@
         "conceptVideoTitle": "Counting Flat Faces, Edges \u0026 Corners",
         "doAndLearn": [
           {
-            "stem": "How many flat circular faces does a cylinder have?",
+            "stem": "How many flat square faces does a cube have?",
             "index": 1,
             "questionId": "PL-G2-g2_3d_shapes_faces-6194",
             "templateCode": "g2_3d_shapes_faces",
@@ -11880,7 +11880,7 @@
             "skillCode": "geo-3d-shapes-faces"
           },
           {
-            "stem": "How many curved surfaces does a cone have?",
+            "stem": "How many flat rectangular faces does a cuboid have?",
             "index": 2,
             "questionId": "PL-G2-g2_3d_shapes_faces-6211",
             "templateCode": "g2_3d_shapes_faces",
@@ -11889,7 +11889,7 @@
             "skillCode": "geo-3d-shapes-faces"
           },
           {
-            "stem": "How many flat circular faces does a cone have?",
+            "stem": "How many flat square faces does a cube have?",
             "index": 3,
             "questionId": "PL-G2-g2_3d_shapes_faces-6228",
             "templateCode": "g2_3d_shapes_faces",
@@ -11898,7 +11898,7 @@
             "skillCode": "geo-3d-shapes-faces"
           },
           {
-            "stem": "How many flat faces does a triangular prism have in total?",
+            "stem": "How many flat square faces does a cube have?",
             "index": 4,
             "questionId": "PL-G2-g2_3d_shapes_faces-6245",
             "templateCode": "g2_3d_shapes_faces",
@@ -12295,7 +12295,7 @@
         "conceptVideoTitle": "Systematically Listing Every Valid Code",
         "doAndLearn": [
           {
-            "stem": "Using 6 distinct non-zero digits where repetition is allowed, how many different 2-digit lock codes can be formed?",
+            "stem": "Using 4 distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?",
             "index": 1,
             "questionId": "PL-G4-g4_hots_make_list-74165",
             "templateCode": "g4_hots_make_list",
@@ -12304,7 +12304,7 @@
             "skillCode": "hots-make-list-g4"
           },
           {
-            "stem": "Using 8 distinct non-zero digits where repetition is allowed, how many different 2-digit lock codes can be formed?",
+            "stem": "Using 4 distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?",
             "index": 2,
             "questionId": "PL-G4-g4_hots_make_list-74182",
             "templateCode": "g4_hots_make_list",
@@ -12322,11 +12322,11 @@
             "skillCode": "hots-make-list-g4"
           },
           {
-            "stem": "Using 3 distinct non-zero digits without repetition, how many different 3-digit lock codes can be formed?",
+            "stem": "Using 4 distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?",
             "index": 4,
-            "questionId": "PL-G4-g4_hots_make_list-74217",
+            "questionId": "PL-G4-g4_hots_make_list-74216",
             "templateCode": "g4_hots_make_list",
-            "seed": 74217,
+            "seed": 74216,
             "grade": 4,
             "skillCode": "hots-make-list-g4"
           }
@@ -12560,7 +12560,7 @@
         "conceptVideoTitle": "Testing Small Groups to Spot the n×(n−1)÷2 Rule",
         "doAndLearn": [
           {
-            "stem": "In a chess club, 7 players each play one match against every other player. How many matches are played in total?",
+            "stem": "At a space summit, 6 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
             "index": 1,
             "questionId": "PL-G5-g5_hots_simplify-7141",
             "templateCode": "g5_hots_simplify",
@@ -12569,7 +12569,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 15 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 10 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
             "index": 2,
             "questionId": "PL-G5-g5_hots_simplify-7158",
             "templateCode": "g5_hots_simplify",
@@ -12578,7 +12578,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a galaxy tournament, 13 teams each play every other team once. How many games are played in total?",
+            "stem": "At a space summit, 8 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
             "index": 3,
             "questionId": "PL-G5-g5_hots_simplify-7175",
             "templateCode": "g5_hots_simplify",
@@ -12587,7 +12587,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "In a chess club, 11 players each play one match against every other player. How many matches are played in total?",
+            "stem": "At a space summit, 10 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
             "index": 4,
             "questionId": "PL-G5-g5_hots_simplify-7192",
             "templateCode": "g5_hots_simplify",
@@ -12805,11 +12805,11 @@
             "skillCode": "num-order-within-20"
           },
           {
-            "stem": "Manakah bilangan terkecil dari 9, 12, 3, dan 6?",
+            "stem": "Manakah bilangan terkecil dari 15, 18, 9, dan 12?",
             "index": 4,
-            "questionId": "PL-G1-g1_order_numbers_20-88820",
+            "questionId": "PL-G1-g1_order_numbers_20-88819",
             "templateCode": "g1_order_numbers_20",
-            "seed": 88820,
+            "seed": 88819,
             "grade": 1,
             "skillCode": "num-order-within-20"
           }
@@ -13759,11 +13759,11 @@
             "skillCode": "num-missing-factor-g2"
           },
           {
-            "stem": "Temukan bilangan yang hilang: 10 × ? = 20",
+            "stem": "Temukan bilangan yang hilang: 10 × ? = 30",
             "index": 4,
-            "questionId": "PL-G2-g2_missing_factor-68770",
+            "questionId": "PL-G2-g2_missing_factor-68769",
             "templateCode": "g2_missing_factor",
-            "seed": 68770,
+            "seed": 68769,
             "grade": 2,
             "skillCode": "num-missing-factor-g2"
           }
@@ -14346,11 +14346,11 @@
             "skillCode": "wp-two-step-mul-div"
           },
           {
-            "stem": "Ada 4 peti berisi masing-masing 6 apel. Jika semua apel dibagi rata kepada 3 tim, berapa apel yang diterima tiap tim?",
+            "stem": "Ada 6 peti berisi masing-masing 18 apel. Jika semua apel dibagi rata kepada 3 tim, berapa apel yang diterima tiap tim?",
             "index": 4,
-            "questionId": "PL-G3-g3_two_step_mul_div-63064",
+            "questionId": "PL-G3-g3_two_step_mul_div-63063",
             "templateCode": "g3_two_step_mul_div",
-            "seed": 63064,
+            "seed": 63063,
             "grade": 3,
             "skillCode": "wp-two-step-mul-div"
           }
@@ -14425,7 +14425,7 @@
         "conceptVideoTitle": "Sisi × Sisi Sama dengan Luas",
         "doAndLearn": [
           {
-            "stem": "Hitung luas panel surya persegi dengan panjang sisi 7 m.",
+            "stem": "Hitung luas ubin persegi dengan panjang sisi 5 cm.",
             "index": 1,
             "questionId": "PL-G3-g3_area_square-38248",
             "templateCode": "g3_area_square",
@@ -14434,7 +14434,7 @@
             "skillCode": "geo-area-square"
           },
           {
-            "stem": "Hitung luas panel surya persegi dengan panjang sisi 4 m.",
+            "stem": "Hitung luas ubin persegi dengan panjang sisi 8 cm.",
             "index": 2,
             "questionId": "PL-G3-g3_area_square-38265",
             "templateCode": "g3_area_square",
@@ -14443,7 +14443,7 @@
             "skillCode": "geo-area-square"
           },
           {
-            "stem": "Hitung luas taman persegi dengan panjang sisi 9 m.",
+            "stem": "Hitung luas ubin persegi dengan panjang sisi 12 cm.",
             "index": 3,
             "questionId": "PL-G3-g3_area_square-38282",
             "templateCode": "g3_area_square",
@@ -14452,7 +14452,7 @@
             "skillCode": "geo-area-square"
           },
           {
-            "stem": "Hitung luas taman persegi dengan panjang sisi 6 cm.",
+            "stem": "Hitung luas ubin persegi dengan panjang sisi 12 cm.",
             "index": 4,
             "questionId": "PL-G3-g3_area_square-38299",
             "templateCode": "g3_area_square",
@@ -14505,11 +14505,11 @@
             "skillCode": "geo-perimeter-from-area"
           },
           {
-            "stem": "Dek surya persegi panjang memiliki luas 36 m² dan panjang 9 m. Berapa kelilingnya?",
+            "stem": "Dek surya persegi panjang memiliki luas 21 m² dan panjang 7 m. Berapa kelilingnya?",
             "index": 4,
-            "questionId": "PL-G3-g3_perimeter_from_area-38301",
+            "questionId": "PL-G3-g3_perimeter_from_area-38300",
             "templateCode": "g3_perimeter_from_area",
-            "seed": 38301,
+            "seed": 38300,
             "grade": 3,
             "skillCode": "geo-perimeter-from-area"
           }
@@ -14540,11 +14540,11 @@
             "skillCode": "hots-fence-posts-g3"
           },
           {
-            "stem": "6 suar antariksa dipasang berjajar lurus dengan jarak 8 m antar suar. Berapa jarak dari suar pertama ke suar terakhir?",
+            "stem": "6 suar antariksa dipasang berjajar lurus dengan jarak 7 m antar suar. Berapa jarak dari suar pertama ke suar terakhir?",
             "index": 2,
-            "questionId": "PL-G3-g3_hots_draw_diagram-38268",
+            "questionId": "PL-G3-g3_hots_draw_diagram-38267",
             "templateCode": "g3_hots_draw_diagram",
-            "seed": 38268,
+            "seed": 38267,
             "grade": 3,
             "skillCode": "hots-fence-posts-g3"
           },
@@ -14584,7 +14584,7 @@
         "conceptVideoTitle": "Menentukan Kelipatan Persekutuan Terkecil",
         "doAndLearn": [
           {
-            "stem": "Mercusuar A menyala tiap 3 detik dan Mercusuar B tiap 5 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
+            "stem": "Mercusuar A menyala tiap 6 detik dan Mercusuar B tiap 8 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
             "index": 1,
             "questionId": "PL-G4-g4_lcm_gcf-70160",
             "templateCode": "g4_lcm_gcf",
@@ -14593,7 +14593,7 @@
             "skillCode": "num-factors-multiples"
           },
           {
-            "stem": "Mercusuar A menyala tiap 4 detik dan Mercusuar B tiap 5 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
+            "stem": "Mercusuar A menyala tiap 5 detik dan Mercusuar B tiap 8 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
             "index": 2,
             "questionId": "PL-G4-g4_lcm_gcf-70177",
             "templateCode": "g4_lcm_gcf",
@@ -14602,7 +14602,7 @@
             "skillCode": "num-factors-multiples"
           },
           {
-            "stem": "Mercusuar A menyala tiap 5 detik dan Mercusuar B tiap 6 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
+            "stem": "Mercusuar A menyala tiap 8 detik dan Mercusuar B tiap 12 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
             "index": 3,
             "questionId": "PL-G4-g4_lcm_gcf-70194",
             "templateCode": "g4_lcm_gcf",
@@ -14611,7 +14611,7 @@
             "skillCode": "num-factors-multiples"
           },
           {
-            "stem": "Mercusuar A menyala tiap 3 detik dan Mercusuar B tiap 4 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
+            "stem": "Mercusuar A menyala tiap 4 detik dan Mercusuar B tiap 6 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
             "index": 4,
             "questionId": "PL-G4-g4_lcm_gcf-70211",
             "templateCode": "g4_lcm_gcf",
@@ -14637,7 +14637,7 @@
         "conceptVideoTitle": "Mendaftar Pasangan Faktor Secara Teratur",
         "doAndLearn": [
           {
-            "stem": "Berapa banyak faktor bulat positif dari bilangan 45 seluruhnya?",
+            "stem": "Berapa banyak faktor bulat positif dari bilangan 18 seluruhnya?",
             "index": 1,
             "questionId": "PL-G4-g4_common_factors_count-70161",
             "templateCode": "g4_common_factors_count",
@@ -14646,7 +14646,7 @@
             "skillCode": "num-count-factors"
           },
           {
-            "stem": "Berapa banyak faktor bulat positif dari bilangan 40 seluruhnya?",
+            "stem": "Berapa banyak faktor bulat positif dari bilangan 20 seluruhnya?",
             "index": 2,
             "questionId": "PL-G4-g4_common_factors_count-70178",
             "templateCode": "g4_common_factors_count",
@@ -14655,7 +14655,7 @@
             "skillCode": "num-count-factors"
           },
           {
-            "stem": "Berapa banyak faktor bulat positif dari bilangan 48 seluruhnya?",
+            "stem": "Berapa banyak faktor bulat positif dari bilangan 20 seluruhnya?",
             "index": 3,
             "questionId": "PL-G4-g4_common_factors_count-70195",
             "templateCode": "g4_common_factors_count",
@@ -14664,7 +14664,7 @@
             "skillCode": "num-count-factors"
           },
           {
-            "stem": "Berapa banyak faktor bulat positif dari bilangan 28 seluruhnya?",
+            "stem": "Berapa banyak faktor bulat positif dari bilangan 18 seluruhnya?",
             "index": 4,
             "questionId": "PL-G4-g4_common_factors_count-70212",
             "templateCode": "g4_common_factors_count",
@@ -15485,7 +15485,7 @@
         "conceptVideoTitle": "Jumlahkan Seluruh Unit Rasio Lebih Dulu",
         "doAndLearn": [
           {
-            "stem": "88 permata dibagi ke tiga tim dengan rasio 1 : 3 : 4. Berapa banyak permata yang diterima bagian terbesar?",
+            "stem": "70 bintang dibagi ke tiga tim dengan rasio 2 : 3 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
             "index": 1,
             "questionId": "PL-G5-g5_three_part_ratio-24214",
             "templateCode": "g5_three_part_ratio",
@@ -15494,7 +15494,7 @@
             "skillCode": "ratio-three-quantities"
           },
           {
-            "stem": "72 bintang dibagi ke tiga tim dengan rasio 3 : 4 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
+            "stem": "40 bintang dibagi ke tiga tim dengan rasio 2 : 3 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
             "index": 2,
             "questionId": "PL-G5-g5_three_part_ratio-24231",
             "templateCode": "g5_three_part_ratio",
@@ -15503,7 +15503,7 @@
             "skillCode": "ratio-three-quantities"
           },
           {
-            "stem": "64 bintang dibagi ke tiga tim dengan rasio 1 : 3 : 4. Berapa banyak bintang yang diterima bagian terbesar?",
+            "stem": "100 bintang dibagi ke tiga tim dengan rasio 2 : 3 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
             "index": 3,
             "questionId": "PL-G5-g5_three_part_ratio-24248",
             "templateCode": "g5_three_part_ratio",
@@ -15512,7 +15512,7 @@
             "skillCode": "ratio-three-quantities"
           },
           {
-            "stem": "24 kelereng dibagi ke tiga tim dengan rasio 3 : 4 : 5. Berapa banyak kelereng yang diterima bagian terbesar?",
+            "stem": "90 bintang dibagi ke tiga tim dengan rasio 2 : 3 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
             "index": 4,
             "questionId": "PL-G5-g5_three_part_ratio-24265",
             "templateCode": "g5_three_part_ratio",
@@ -15538,7 +15538,7 @@
         "conceptVideoTitle": "Rusuk × Rusuk × Rusuk",
         "doAndLearn": [
           {
-            "stem": "Hitung volume kubus dengan panjang rusuk 10 m.",
+            "stem": "Hitung volume kubus dengan panjang rusuk 4 cm.",
             "index": 1,
             "questionId": "PL-G5-g5_cube_volume-24215",
             "templateCode": "g5_cube_volume",
@@ -15547,7 +15547,7 @@
             "skillCode": "geo-cube-volume"
           },
           {
-            "stem": "Hitung volume kubus dengan panjang rusuk 4 m.",
+            "stem": "Hitung volume kubus dengan panjang rusuk 5 cm.",
             "index": 2,
             "questionId": "PL-G5-g5_cube_volume-24232",
             "templateCode": "g5_cube_volume",
@@ -15556,7 +15556,7 @@
             "skillCode": "geo-cube-volume"
           },
           {
-            "stem": "Hitung volume kubus dengan panjang rusuk 8 cm.",
+            "stem": "Hitung volume kubus dengan panjang rusuk 9 cm.",
             "index": 3,
             "questionId": "PL-G5-g5_cube_volume-24249",
             "templateCode": "g5_cube_volume",
@@ -15565,7 +15565,7 @@
             "skillCode": "geo-cube-volume"
           },
           {
-            "stem": "Hitung volume kubus dengan panjang rusuk 15 m.",
+            "stem": "Hitung volume kubus dengan panjang rusuk 9 cm.",
             "index": 4,
             "questionId": "PL-G5-g5_cube_volume-24266",
             "templateCode": "g5_cube_volume",
@@ -15856,7 +15856,7 @@
         "conceptVideoTitle": "Menggunakan π = 22/7 untuk Keliling Lingkaran",
         "doAndLearn": [
           {
-            "stem": "Sebuah cincin orbit berbentuk lingkaran berdiameter 14 cm. Gunakan π = 22/7. Hitung kelilingnya.",
+            "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 28 cm. Gunakan π = 22/7. Hitung kelilingnya.",
             "index": 1,
             "questionId": "PL-G6-g6_circle_circumference-58004",
             "templateCode": "g6_circle_circumference",
@@ -15865,7 +15865,7 @@
             "skillCode": "geo-circles"
           },
           {
-            "stem": "Sebuah cincin orbit berbentuk lingkaran berdiameter 77 cm. Gunakan π = 22/7. Hitung kelilingnya.",
+            "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 14 cm. Gunakan π = 22/7. Hitung kelilingnya.",
             "index": 2,
             "questionId": "PL-G6-g6_circle_circumference-58021",
             "templateCode": "g6_circle_circumference",
@@ -15874,7 +15874,7 @@
             "skillCode": "geo-circles"
           },
           {
-            "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 70 cm. Gunakan π = 22/7. Hitung kelilingnya.",
+            "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 7 cm. Gunakan π = 22/7. Hitung kelilingnya.",
             "index": 3,
             "questionId": "PL-G6-g6_circle_circumference-58038",
             "templateCode": "g6_circle_circumference",
@@ -15883,7 +15883,7 @@
             "skillCode": "geo-circles"
           },
           {
-            "stem": "Sebuah cincin orbit berbentuk lingkaran berdiameter 63 cm. Gunakan π = 22/7. Hitung kelilingnya.",
+            "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 28 cm. Gunakan π = 22/7. Hitung kelilingnya.",
             "index": 4,
             "questionId": "PL-G6-g6_circle_circumference-58055",
             "templateCode": "g6_circle_circumference",
@@ -15936,11 +15936,11 @@
             "skillCode": "geo-circle-radius-diameter"
           },
           {
-            "stem": "Sebuah lingkaran memiliki jari-jari 7 cm. Berapa panjang diameternya?",
+            "stem": "Sebuah lingkaran memiliki jari-jari 18 cm. Berapa panjang diameternya?",
             "index": 4,
-            "questionId": "PL-G6-g6_circle_diameter_radius-58057",
+            "questionId": "PL-G6-g6_circle_diameter_radius-58056",
             "templateCode": "g6_circle_diameter_radius",
-            "seed": 58057,
+            "seed": 58056,
             "grade": 6,
             "skillCode": "geo-circle-radius-diameter"
           }
@@ -15962,7 +15962,7 @@
         "conceptVideoTitle": "Menggunakan Rumus Luas = π × r × r",
         "doAndLearn": [
           {
-            "stem": "Antena radar berbentuk lingkaran memiliki diameter 28 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
+            "stem": "Antena radar berbentuk lingkaran memiliki jari-jari 7 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
             "index": 1,
             "questionId": "PL-G6-g6_circle_area-58006",
             "templateCode": "g6_circle_area",
@@ -15980,7 +15980,7 @@
             "skillCode": "geo-circle-area"
           },
           {
-            "stem": "Antena radar berbentuk lingkaran memiliki diameter 98 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
+            "stem": "Antena radar berbentuk lingkaran memiliki jari-jari 14 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
             "index": 3,
             "questionId": "PL-G6-g6_circle_area-58040",
             "templateCode": "g6_circle_area",
@@ -15989,7 +15989,7 @@
             "skillCode": "geo-circle-area"
           },
           {
-            "stem": "Antena radar berbentuk lingkaran memiliki jari-jari 14 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
+            "stem": "Antena radar berbentuk lingkaran memiliki jari-jari 7 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
             "index": 4,
             "questionId": "PL-G6-g6_circle_area-58057",
             "templateCode": "g6_circle_area",
@@ -16015,7 +16015,7 @@
         "conceptVideoTitle": "Busur Lengkung Ditambah Diameter Lurus",
         "doAndLearn": [
           {
-            "stem": "Hitung keliling setengah lingkaran dengan diameter 70 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung keliling setengah lingkaran dengan diameter 28 cm. (Gunakan π = 22/7.)",
             "index": 1,
             "questionId": "PL-G6-g6_semicircle_perimeter-58007",
             "templateCode": "g6_semicircle_perimeter",
@@ -16033,7 +16033,7 @@
             "skillCode": "geo-semicircle-perimeter"
           },
           {
-            "stem": "Hitung keliling setengah lingkaran dengan diameter 84 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung keliling setengah lingkaran dengan diameter 42 cm. (Gunakan π = 22/7.)",
             "index": 3,
             "questionId": "PL-G6-g6_semicircle_perimeter-58041",
             "templateCode": "g6_semicircle_perimeter",
@@ -16042,7 +16042,7 @@
             "skillCode": "geo-semicircle-perimeter"
           },
           {
-            "stem": "Hitung keliling setengah lingkaran dengan diameter 126 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung keliling setengah lingkaran dengan diameter 42 cm. (Gunakan π = 22/7.)",
             "index": 4,
             "questionId": "PL-G6-g6_semicircle_perimeter-58058",
             "templateCode": "g6_semicircle_perimeter",
@@ -16068,7 +16068,7 @@
         "conceptVideoTitle": "Menghitung Seperempat dari π × r²",
         "doAndLearn": [
           {
-            "stem": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung luas seperempat lingkaran berjari-jari 14 cm. (Gunakan π = 22/7.)",
             "index": 1,
             "questionId": "PL-G6-g6_quarter_circle_area-58008",
             "templateCode": "g6_quarter_circle_area",
@@ -16077,7 +16077,7 @@
             "skillCode": "geo-quarter-circle-area"
           },
           {
-            "stem": "Hitung luas seperempat lingkaran berjari-jari 56 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung luas seperempat lingkaran berjari-jari 28 cm. (Gunakan π = 22/7.)",
             "index": 2,
             "questionId": "PL-G6-g6_quarter_circle_area-58025",
             "templateCode": "g6_quarter_circle_area",
@@ -16086,7 +16086,7 @@
             "skillCode": "geo-quarter-circle-area"
           },
           {
-            "stem": "Hitung luas seperempat lingkaran berjari-jari 112 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung luas seperempat lingkaran berjari-jari 28 cm. (Gunakan π = 22/7.)",
             "index": 3,
             "questionId": "PL-G6-g6_quarter_circle_area-58042",
             "templateCode": "g6_quarter_circle_area",
@@ -16095,7 +16095,7 @@
             "skillCode": "geo-quarter-circle-area"
           },
           {
-            "stem": "Hitung luas seperempat lingkaran berjari-jari 84 cm. (Gunakan π = 22/7.)",
+            "stem": "Hitung luas seperempat lingkaran berjari-jari 28 cm. (Gunakan π = 22/7.)",
             "index": 4,
             "questionId": "PL-G6-g6_quarter_circle_area-58059",
             "templateCode": "g6_quarter_circle_area",
@@ -16307,11 +16307,11 @@
             "skillCode": "num-one-more-less"
           },
           {
-            "stem": "Tulis bilangan yang 1 kurang dari 4 dan 1 lebih dari 4.",
+            "stem": "Tulis bilangan yang 1 kurang dari 11 dan 1 lebih dari 11.",
             "index": 4,
-            "questionId": "PL-G1-g1_one_more_less-84827",
+            "questionId": "PL-G1-g1_one_more_less-84826",
             "templateCode": "g1_one_more_less",
-            "seed": 84827,
+            "seed": 84826,
             "grade": 1,
             "skillCode": "num-one-more-less"
           }
@@ -16413,11 +16413,11 @@
             "skillCode": "num-words-10"
           },
           {
-            "stem": "Kata manakah yang sesuai dengan angka 7?",
+            "stem": "Kata manakah yang sesuai dengan angka 5?",
             "index": 4,
-            "questionId": "PL-G1-g1_number_words_10-84829",
+            "questionId": "PL-G1-g1_number_words_10-84828",
             "templateCode": "g1_number_words_10",
-            "seed": 84829,
+            "seed": 84828,
             "grade": 1,
             "skillCode": "num-words-10"
           }
@@ -16439,7 +16439,7 @@
         "conceptVideoTitle": "Menghitung Sisi Lurus pada Bangun Datar",
         "doAndLearn": [
           {
-            "stem": "Berapa banyak sudut (pojok) pada bangun datar di bawah ini?",
+            "stem": "Berapa banyak sisi lurus pada bangun datar di bawah ini?",
             "index": 1,
             "questionId": "PL-G1-g1_shapes_sides_corners-15935",
             "templateCode": "g1_shapes_sides_corners",
@@ -16466,11 +16466,11 @@
             "skillCode": "geo-2d-sides-corners"
           },
           {
-            "stem": "Berapa banyak sudut (pojok) pada bangun datar di bawah ini?",
+            "stem": "Berapa banyak sisi lurus pada bangun datar di bawah ini?",
             "index": 4,
-            "questionId": "PL-G1-g1_shapes_sides_corners-15987",
+            "questionId": "PL-G1-g1_shapes_sides_corners-15986",
             "templateCode": "g1_shapes_sides_corners",
-            "seed": 15987,
+            "seed": 15986,
             "grade": 1,
             "skillCode": "geo-2d-sides-corners"
           }
@@ -16492,7 +16492,7 @@
         "conceptVideoTitle": "Mengenali Lingkaran, Segitiga, Persegi \u0026 Persegi Panjang",
         "doAndLearn": [
           {
-            "stem": "Bangun datar manakah yang ditunjukkan gambar di bawah ini?",
+            "stem": "Apa nama bangun datar yang ditampilkan di bawah ini?",
             "index": 1,
             "questionId": "PL-G1-g1_shapes_identify-15936",
             "templateCode": "g1_shapes_identify",
@@ -16757,7 +16757,7 @@
         "conceptVideoTitle": "Menghitung Kelompok Sama dengan Menjumlah Berulang",
         "doAndLearn": [
           {
-            "stem": "Ada 4 kapsul sama besar yang masing-masing berisi 2 permata. Berapa jumlah permata seluruhnya?",
+            "stem": "Ada 3 kapsul sama besar yang masing-masing berisi 2 bintang. Berapa jumlah bintang seluruhnya?",
             "index": 1,
             "questionId": "PL-G1-g1_equal_groups_mul-9667",
             "templateCode": "g1_equal_groups_mul",
@@ -16766,7 +16766,7 @@
             "skillCode": "num-equal-groups"
           },
           {
-            "stem": "Ada 5 kapsul sama besar yang masing-masing berisi 4 planet. Berapa jumlah planet seluruhnya?",
+            "stem": "Ada 2 kapsul sama besar yang masing-masing berisi 2 bintang. Berapa jumlah bintang seluruhnya?",
             "index": 2,
             "questionId": "PL-G1-g1_equal_groups_mul-9684",
             "templateCode": "g1_equal_groups_mul",
@@ -16775,7 +16775,7 @@
             "skillCode": "num-equal-groups"
           },
           {
-            "stem": "Ada 2 kapsul sama besar yang masing-masing berisi 4 kubus. Berapa jumlah kubus seluruhnya?",
+            "stem": "Ada 4 kapsul sama besar yang masing-masing berisi 4 bintang. Berapa jumlah bintang seluruhnya?",
             "index": 3,
             "questionId": "PL-G1-g1_equal_groups_mul-9701",
             "templateCode": "g1_equal_groups_mul",
@@ -16784,7 +16784,7 @@
             "skillCode": "num-equal-groups"
           },
           {
-            "stem": "Ada 6 kapsul sama besar yang masing-masing berisi 5 kubus. Berapa jumlah kubus seluruhnya?",
+            "stem": "Ada 3 kapsul sama besar yang masing-masing berisi 4 bintang. Berapa jumlah bintang seluruhnya?",
             "index": 4,
             "questionId": "PL-G1-g1_equal_groups_mul-9718",
             "templateCode": "g1_equal_groups_mul",
@@ -16839,9 +16839,9 @@
           {
             "stem": "Berapa pecahan bagian yang diarsir pada batang berikut? (paling sederhana)",
             "index": 4,
-            "questionId": "PL-G2-g2_fraction_shaded-11805",
+            "questionId": "PL-G2-g2_fraction_shaded-11804",
             "templateCode": "g2_fraction_shaded",
-            "seed": 11805,
+            "seed": 11804,
             "grade": 2,
             "skillCode": "frac-read-shaded"
           }
@@ -16916,7 +16916,7 @@
         "conceptVideoTitle": "Makin Banyak Bagian Sama, Makin Kecil Potongannya",
         "doAndLearn": [
           {
-            "stem": "Pecahan manakah yang PALING KECIL: 1/9, 1/8, atau 1/12?",
+            "stem": "Pecahan manakah yang PALING BESAR: 1/5, 1/3, atau 1/7?",
             "index": 1,
             "questionId": "PL-G2-FRAC-11755",
             "templateCode": "g2_unit_fraction_mcq",
@@ -16925,7 +16925,7 @@
             "skillCode": "frac-intro-compare"
           },
           {
-            "stem": "Pecahan manakah yang PALING BESAR: 1/7, 1/5, atau 1/9?",
+            "stem": "Pecahan manakah yang PALING BESAR: 1/6, 1/4, atau 1/8?",
             "index": 2,
             "questionId": "PL-G2-FRAC-11772",
             "templateCode": "g2_unit_fraction_mcq",
@@ -16934,7 +16934,7 @@
             "skillCode": "frac-intro-compare"
           },
           {
-            "stem": "Pecahan manakah yang PALING KECIL: 1/5, 1/4, atau 1/12?",
+            "stem": "Pecahan manakah yang PALING BESAR: 1/5, 1/3, atau 1/7?",
             "index": 3,
             "questionId": "PL-G2-FRAC-11789",
             "templateCode": "g2_unit_fraction_mcq",
@@ -16943,7 +16943,7 @@
             "skillCode": "frac-intro-compare"
           },
           {
-            "stem": "Pecahan manakah yang PALING KECIL: 1/10, 1/3, atau 1/11?",
+            "stem": "Pecahan manakah yang PALING BESAR: 1/6, 1/4, atau 1/8?",
             "index": 4,
             "questionId": "PL-G2-FRAC-11806",
             "templateCode": "g2_unit_fraction_mcq",
@@ -16987,11 +16987,11 @@
             "skillCode": "frac-sub-like-g2"
           },
           {
-            "stem": "Kurangkan pecahan: 6/7 − 2/7 = ? (paling sederhana)",
+            "stem": "Kurangkan pecahan: 5/6 − 2/6 = ? (paling sederhana)",
             "index": 3,
-            "questionId": "PL-G2-g2_sub_like_fractions-11791",
+            "questionId": "PL-G2-g2_sub_like_fractions-11790",
             "templateCode": "g2_sub_like_fractions",
-            "seed": 11791,
+            "seed": 11790,
             "grade": 2,
             "skillCode": "frac-sub-like-g2"
           },
@@ -17104,9 +17104,9 @@
           {
             "stem": "Setiap ★ mewakili 5 bintang. Berapa jumlah bintang yang terkumpul pada Senin dan Selasa?",
             "index": 4,
-            "questionId": "PL-G2-g2_scaled_pictograph-48751",
+            "questionId": "PL-G2-g2_scaled_pictograph-48750",
             "templateCode": "g2_scaled_pictograph",
-            "seed": 48751,
+            "seed": 48750,
             "grade": 2,
             "skillCode": "data-pictograph-scaled"
           }
@@ -17234,7 +17234,7 @@
         "conceptVideoTitle": "Mendaftar Semua Pasangan Tanpa Terlewat",
         "doAndLearn": [
           {
-            "stem": "Seorang pilot memiliki 4 helm dan 6 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
+            "stem": "Seorang pilot memiliki 4 helm dan 3 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
             "index": 1,
             "questionId": "PL-G2-g2_hots_make_list-48702",
             "templateCode": "g2_hots_make_list",
@@ -17243,7 +17243,7 @@
             "skillCode": "hots-make-list-g2"
           },
           {
-            "stem": "Ada 5 kemeja dan 4 topi. Berapa banyak kombinasi kemeja dan topi berbeda yang bisa dibuat?",
+            "stem": "Seorang pilot memiliki 3 helm dan 4 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
             "index": 2,
             "questionId": "PL-G2-g2_hots_make_list-48719",
             "templateCode": "g2_hots_make_list",
@@ -17252,7 +17252,7 @@
             "skillCode": "hots-make-list-g2"
           },
           {
-            "stem": "Kafe antariksa menawarkan 2 minuman dan 3 camilan. Berapa banyak pasangan minuman dan camilan berbeda yang bisa dipilih?",
+            "stem": "Seorang pilot memiliki 4 helm dan 4 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
             "index": 3,
             "questionId": "PL-G2-g2_hots_make_list-48736",
             "templateCode": "g2_hots_make_list",
@@ -17261,7 +17261,7 @@
             "skillCode": "hots-make-list-g2"
           },
           {
-            "stem": "Ada 4 kemeja dan 2 topi. Berapa banyak kombinasi kemeja dan topi berbeda yang bisa dibuat?",
+            "stem": "Seorang pilot memiliki 4 helm dan 4 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
             "index": 4,
             "questionId": "PL-G2-g2_hots_make_list-48753",
             "templateCode": "g2_hots_make_list",
@@ -17340,7 +17340,7 @@
         "conceptVideoTitle": "Memasangkan Angka yang Berjumlah Bulat",
         "doAndLearn": [
           {
-            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 22.",
+            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 10.",
             "index": 1,
             "questionId": "PL-G3-g3_hots_simplify-90713",
             "templateCode": "g3_hots_simplify",
@@ -17349,7 +17349,7 @@
             "skillCode": "hots-simplify-sum-g3"
           },
           {
-            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 20.",
+            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 10.",
             "index": 2,
             "questionId": "PL-G3-g3_hots_simplify-90730",
             "templateCode": "g3_hots_simplify",
@@ -17358,7 +17358,7 @@
             "skillCode": "hots-simplify-sum-g3"
           },
           {
-            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 18.",
+            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 12.",
             "index": 3,
             "questionId": "PL-G3-g3_hots_simplify-90747",
             "templateCode": "g3_hots_simplify",
@@ -17367,7 +17367,7 @@
             "skillCode": "hots-simplify-sum-g3"
           },
           {
-            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 6.",
+            "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 10.",
             "index": 4,
             "questionId": "PL-G3-g3_hots_simplify-90764",
             "templateCode": "g3_hots_simplify",
@@ -17782,7 +17782,7 @@
             "skillCode": "frac-compare-unlike"
           },
           {
-            "stem": "Pecahan manakah yang nilainya paling kecil?",
+            "stem": "Pecahan manakah yang nilainya paling besar?",
             "index": 3,
             "questionId": "PL-G3-g3_compare_unlike_frac_mcq-15471",
             "templateCode": "g3_compare_unlike_frac_mcq",
@@ -17791,7 +17791,7 @@
             "skillCode": "frac-compare-unlike"
           },
           {
-            "stem": "Pecahan manakah yang nilainya paling kecil?",
+            "stem": "Pecahan manakah yang nilainya paling besar?",
             "index": 4,
             "questionId": "PL-G3-g3_compare_unlike_frac_mcq-15488",
             "templateCode": "g3_compare_unlike_frac_mcq",
@@ -17923,7 +17923,7 @@
         "conceptVideoTitle": "Tak Pernah Bertemu vs Berpotongan Siku-Siku",
         "doAndLearn": [
           {
-            "stem": "Dua garis lurus pada tanda tambah (+) berpotongan membentuk sudut siku-siku 90°. Disebut garis apakah keduanya?",
+            "stem": "Dua garis lurus bertemu membentuk sudut siku-siku (90°). Disebut garis apakah keduanya?",
             "index": 1,
             "questionId": "PL-G3-g3_parallel_perp_mcq-70130",
             "templateCode": "g3_parallel_perp_mcq",
@@ -17932,7 +17932,7 @@
             "skillCode": "geo-parallel-perp"
           },
           {
-            "stem": "Anak tangga mendatar pada sebuah tangga lurus selalu berjarak sama. Disebut garis apakah semuanya?",
+            "stem": "Dua rel lurus selalu berjarak sama dan tidak pernah bertemu. Disebut garis apakah keduanya?",
             "index": 2,
             "questionId": "PL-G3-g3_parallel_perp_mcq-70147",
             "templateCode": "g3_parallel_perp_mcq",
@@ -17950,7 +17950,7 @@
             "skillCode": "geo-parallel-perp"
           },
           {
-            "stem": "Dua jalan lurus berpotongan di persimpangan membentuk empat sudut siku-siku 90°. Disebut garis apakah keduanya?",
+            "stem": "Dua rel lurus selalu berjarak sama dan tidak pernah bertemu. Disebut garis apakah keduanya?",
             "index": 4,
             "questionId": "PL-G3-g3_parallel_perp_mcq-70181",
             "templateCode": "g3_parallel_perp_mcq",
@@ -18321,11 +18321,11 @@
             "skillCode": "frac-mixed-to-improper"
           },
           {
-            "stem": "Ubahlah pecahan campuran 2 2/4 menjadi pecahan biasa.",
+            "stem": "Ubahlah pecahan campuran 4 3/4 menjadi pecahan biasa.",
             "index": 4,
-            "questionId": "PL-G4-g4_mixed_to_improper-19169",
+            "questionId": "PL-G4-g4_mixed_to_improper-19168",
             "templateCode": "g4_mixed_to_improper",
-            "seed": 19169,
+            "seed": 19168,
             "grade": 4,
             "skillCode": "frac-mixed-to-improper"
           }
@@ -18374,11 +18374,11 @@
             "skillCode": "frac-of-set"
           },
           {
-            "stem": "Ada 30 bulan di peta bintang. Sebanyak 4/5 di antaranya adalah bulan es. Berapa jumlah bulan es?",
+            "stem": "Ada 24 bulan di peta bintang. Sebanyak 2/3 di antaranya adalah bulan es. Berapa jumlah bulan es?",
             "index": 4,
-            "questionId": "PL-G4-g4_fraction_of_set-19170",
+            "questionId": "PL-G4-g4_fraction_of_set-19169",
             "templateCode": "g4_fraction_of_set",
-            "seed": 19170,
+            "seed": 19169,
             "grade": 4,
             "skillCode": "frac-of-set"
           }
@@ -18453,7 +18453,7 @@
         "conceptVideoTitle": "Melipat Bangun untuk Cek Simetri",
         "doAndLearn": [
           {
-            "stem": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?",
+            "stem": "Berapa banyak sumbu simetri lipat pada segi enam beraturan?",
             "index": 1,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36190",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -18462,7 +18462,7 @@
             "skillCode": "geo-line-symmetry"
           },
           {
-            "stem": "Berapa banyak sumbu simetri lipat pada segi tujuh beraturan?",
+            "stem": "Berapa banyak sumbu simetri lipat pada persegi panjang?",
             "index": 2,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36207",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -18471,7 +18471,7 @@
             "skillCode": "geo-line-symmetry"
           },
           {
-            "stem": "Berapa banyak sumbu simetri lipat pada belah ketupat (bukan persegi)?",
+            "stem": "Berapa banyak sumbu simetri lipat pada persegi panjang?",
             "index": 3,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36224",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -18480,7 +18480,7 @@
             "skillCode": "geo-line-symmetry"
           },
           {
-            "stem": "Berapa banyak sumbu simetri lipat pada jajar genjang (bukan persegi panjang)?",
+            "stem": "Berapa banyak sumbu simetri lipat pada persegi?",
             "index": 4,
             "questionId": "PL-G4-g4_symmetry_lines_mcq-36241",
             "templateCode": "g4_symmetry_lines_mcq",
@@ -18983,7 +18983,7 @@
         "conceptVideoTitle": "Mencari Penyebut Persekutuan Terkecil",
         "doAndLearn": [
           {
-            "stem": "Tuliskan hasil 1/4 + 5/6 dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil 2/3 + 2/4 dalam bentuk pecahan.",
             "index": 1,
             "questionId": "PL-G5-g5_fraction_add_unlike-33426",
             "templateCode": "g5_fraction_add_unlike",
@@ -18992,7 +18992,7 @@
             "skillCode": "frac-add-unlike"
           },
           {
-            "stem": "Tuliskan hasil 1/5 + 1/6 dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil 1/3 + 2/4 dalam bentuk pecahan.",
             "index": 2,
             "questionId": "PL-G5-g5_fraction_add_unlike-33443",
             "templateCode": "g5_fraction_add_unlike",
@@ -19001,7 +19001,7 @@
             "skillCode": "frac-add-unlike"
           },
           {
-            "stem": "Tuliskan hasil 1/3 + 3/4 dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil 2/3 + 3/4 dalam bentuk pecahan.",
             "index": 3,
             "questionId": "PL-G5-g5_fraction_add_unlike-33460",
             "templateCode": "g5_fraction_add_unlike",
@@ -19010,7 +19010,7 @@
             "skillCode": "frac-add-unlike"
           },
           {
-            "stem": "Tuliskan hasil 1/3 + 1/8 dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil 2/3 + 1/4 dalam bentuk pecahan.",
             "index": 4,
             "questionId": "PL-G5-g5_fraction_add_unlike-33477",
             "templateCode": "g5_fraction_add_unlike",
@@ -19089,7 +19089,7 @@
         "conceptVideoTitle": "Samakan Kedua Penyebut Sebelum Mengurangi",
         "doAndLearn": [
           {
-            "stem": "Kurangkan: 2/3 − 1/2 = ?",
+            "stem": "Kurangkan: 7/8 − 1/3 = ?",
             "index": 1,
             "questionId": "PL-G5-g5_sub_unlike_fractions-33428",
             "templateCode": "g5_sub_unlike_fractions",
@@ -19107,7 +19107,7 @@
             "skillCode": "frac-sub-unlike"
           },
           {
-            "stem": "Kurangkan: 1/2 − 2/9 = ?",
+            "stem": "Kurangkan: 5/6 − 1/4 = ?",
             "index": 3,
             "questionId": "PL-G5-g5_sub_unlike_fractions-33462",
             "templateCode": "g5_sub_unlike_fractions",
@@ -19116,7 +19116,7 @@
             "skillCode": "frac-sub-unlike"
           },
           {
-            "stem": "Kurangkan: 2/3 − 3/5 = ?",
+            "stem": "Kurangkan: 7/8 − 1/3 = ?",
             "index": 4,
             "questionId": "PL-G5-g5_sub_unlike_fractions-33479",
             "templateCode": "g5_sub_unlike_fractions",
@@ -19248,7 +19248,7 @@
         "conceptVideoTitle": "Membandingkan Sisi, Sejajar \u0026 Sudut Segi Empat",
         "doAndLearn": [
           {
-            "stem": "Segi empat manakah yang memiliki dua pasang sisi sejajar, empat sudut siku-siku, dan panjang lebih besar dari lebar?",
+            "stem": "Bangun segi empat manakah yang memiliki dua pasang sisi berhadapan sejajar?",
             "index": 1,
             "questionId": "PL-G5-g5_quad_properties_mcq-98746",
             "templateCode": "g5_quad_properties_mcq",
@@ -19257,7 +19257,7 @@
             "skillCode": "geo-quadrilaterals"
           },
           {
-            "stem": "Segi empat manakah yang memiliki dua pasang sisi berdekatan sama panjang dan tidak memiliki sisi sejajar?",
+            "stem": "Bangun segi empat manakah yang hanya memiliki TEPAT satu pasang sisi sejajar?",
             "index": 2,
             "questionId": "PL-G5-g5_quad_properties_mcq-98763",
             "templateCode": "g5_quad_properties_mcq",
@@ -19266,20 +19266,20 @@
             "skillCode": "geo-quadrilaterals"
           },
           {
-            "stem": "Sebuah segi empat miring memiliki sudut berhadapan sama besar dan sisi berhadapan sejajar. Bangun apakah itu?",
+            "stem": "Bangun segi empat manakah yang hanya memiliki TEPAT satu pasang sisi sejajar?",
             "index": 3,
-            "questionId": "PL-G5-g5_quad_properties_mcq-98781",
+            "questionId": "PL-G5-g5_quad_properties_mcq-98780",
             "templateCode": "g5_quad_properties_mcq",
-            "seed": 98781,
+            "seed": 98780,
             "grade": 5,
             "skillCode": "geo-quadrilaterals"
           },
           {
-            "stem": "Segi empat manakah yang memiliki tepat satu pasang sisi sejajar dan kaki yang sama panjang?",
+            "stem": "Bangun segi empat manakah yang memiliki dua pasang sisi berhadapan sejajar?",
             "index": 4,
-            "questionId": "PL-G5-g5_quad_properties_mcq-98798",
+            "questionId": "PL-G5-g5_quad_properties_mcq-98797",
             "templateCode": "g5_quad_properties_mcq",
-            "seed": 98798,
+            "seed": 98797,
             "grade": 5,
             "skillCode": "geo-quadrilaterals"
           }
@@ -19460,7 +19460,7 @@
         "conceptVideoTitle": "Tetap, Balik, dan Kalikan",
         "doAndLearn": [
           {
-            "stem": "Tuliskan hasil (4/7) ÷ (7/9) dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil (3/5) ÷ (2/3) dalam bentuk pecahan.",
             "index": 1,
             "questionId": "PL-G6-g6_fraction_divide-70149",
             "templateCode": "g6_fraction_divide",
@@ -19469,7 +19469,7 @@
             "skillCode": "frac-divide"
           },
           {
-            "stem": "Tuliskan hasil (7/8) ÷ (4/5) dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil (3/5) ÷ (1/3) dalam bentuk pecahan.",
             "index": 2,
             "questionId": "PL-G6-g6_fraction_divide-70166",
             "templateCode": "g6_fraction_divide",
@@ -19478,7 +19478,7 @@
             "skillCode": "frac-divide"
           },
           {
-            "stem": "Tuliskan hasil (5/7) ÷ (3/5) dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil (3/5) ÷ (1/3) dalam bentuk pecahan.",
             "index": 3,
             "questionId": "PL-G6-g6_fraction_divide-70183",
             "templateCode": "g6_fraction_divide",
@@ -19487,7 +19487,7 @@
             "skillCode": "frac-divide"
           },
           {
-            "stem": "Tuliskan hasil (1/4) ÷ (4/7) dalam bentuk pecahan.",
+            "stem": "Tuliskan hasil (4/5) ÷ (2/3) dalam bentuk pecahan.",
             "index": 4,
             "questionId": "PL-G6-g6_fraction_divide-70200",
             "templateCode": "g6_fraction_divide",
@@ -19619,7 +19619,7 @@
         "conceptVideoTitle": "Selisih Dibagi Nilai Awal Dikali 100%",
         "doAndLearn": [
           {
-            "stem": "Keluaran energi naik dari 200 unit menjadi 270 unit. Berapa persen kenaikannya?",
+            "stem": "Keluaran energi naik dari 200 unit menjadi 260 unit. Berapa persen kenaikannya?",
             "index": 1,
             "questionId": "PL-G6-g6_percent_change-70152",
             "templateCode": "g6_percent_change",
@@ -19628,7 +19628,7 @@
             "skillCode": "pct-change-rate"
           },
           {
-            "stem": "Keluaran energi naik dari 200 unit menjadi 220 unit. Berapa persen kenaikannya?",
+            "stem": "Keluaran energi naik dari 200 unit menjadi 260 unit. Berapa persen kenaikannya?",
             "index": 2,
             "questionId": "PL-G6-g6_percent_change-70169",
             "templateCode": "g6_percent_change",
@@ -19637,7 +19637,7 @@
             "skillCode": "pct-change-rate"
           },
           {
-            "stem": "Keluaran energi naik dari 100 unit menjadi 140 unit. Berapa persen kenaikannya?",
+            "stem": "Keluaran energi naik dari 200 unit menjadi 220 unit. Berapa persen kenaikannya?",
             "index": 3,
             "questionId": "PL-G6-g6_percent_change-70186",
             "templateCode": "g6_percent_change",
@@ -19646,7 +19646,7 @@
             "skillCode": "pct-change-rate"
           },
           {
-            "stem": "Keluaran energi naik dari 400 unit menjadi 500 unit. Berapa persen kenaikannya?",
+            "stem": "Keluaran energi naik dari 200 unit menjadi 230 unit. Berapa persen kenaikannya?",
             "index": 4,
             "questionId": "PL-G6-g6_percent_change-70203",
             "templateCode": "g6_percent_change",
@@ -19725,7 +19725,7 @@
         "conceptVideoTitle": "Menemukan Bagian Tetap pada Rasio Sebelum \u0026 Sesudah",
         "doAndLearn": [
           {
-            "stem": "Rasio token biru dan emas mula-mula 3 : 5. Setelah ditambah 8 token biru, rasionya menjadi 4 : 5. Berapa banyak token emas?",
+            "stem": "Rasio token biru dan emas mula-mula 2 : 3. Setelah ditambah 16 token biru, rasionya menjadi 4 : 3. Berapa banyak token emas?",
             "index": 1,
             "questionId": "PL-G6-g6_ratio_before_after-70154",
             "templateCode": "g6_ratio_before_after",
@@ -19734,7 +19734,7 @@
             "skillCode": "ratio-before-after"
           },
           {
-            "stem": "Rasio token biru dan emas mula-mula 2 : 5. Setelah ditambah 12 token biru, rasionya menjadi 3 : 5. Berapa banyak token emas?",
+            "stem": "Rasio token biru dan emas mula-mula 2 : 3. Setelah ditambah 20 token biru, rasionya menjadi 4 : 3. Berapa banyak token emas?",
             "index": 2,
             "questionId": "PL-G6-g6_ratio_before_after-70171",
             "templateCode": "g6_ratio_before_after",
@@ -19743,7 +19743,7 @@
             "skillCode": "ratio-before-after"
           },
           {
-            "stem": "Rasio token biru dan emas mula-mula 3 : 4. Setelah ditambah 22 token biru, rasionya menjadi 5 : 4. Berapa banyak token emas?",
+            "stem": "Rasio token biru dan emas mula-mula 2 : 3. Setelah ditambah 16 token biru, rasionya menjadi 4 : 3. Berapa banyak token emas?",
             "index": 3,
             "questionId": "PL-G6-g6_ratio_before_after-70188",
             "templateCode": "g6_ratio_before_after",
@@ -19752,7 +19752,7 @@
             "skillCode": "ratio-before-after"
           },
           {
-            "stem": "Rasio token biru dan emas mula-mula 2 : 5. Setelah ditambah 10 token biru, rasionya menjadi 4 : 5. Berapa banyak token emas?",
+            "stem": "Rasio token biru dan emas mula-mula 2 : 3. Setelah ditambah 22 token biru, rasionya menjadi 4 : 3. Berapa banyak token emas?",
             "index": 4,
             "questionId": "PL-G6-g6_ratio_before_after-70205",
             "templateCode": "g6_ratio_before_after",
@@ -19911,11 +19911,11 @@
             "skillCode": "rate-speed-dst"
           },
           {
-            "stem": "Sebuah pesawat ulang-alik menempuh jarak 240 km dalam 4 jam dengan kecepatan tetap. Berapa kecepatannya dalam km/jam?",
+            "stem": "Sebuah pesawat ulang-alik menempuh jarak 400 km dalam 5 jam dengan kecepatan tetap. Berapa kecepatannya dalam km/jam?",
             "index": 4,
-            "questionId": "PL-G6-g6_speed_distance_time-83349",
+            "questionId": "PL-G6-g6_speed_distance_time-83348",
             "templateCode": "g6_speed_distance_time",
-            "seed": 83349,
+            "seed": 83348,
             "grade": 6,
             "skillCode": "rate-speed-dst"
           }
@@ -19937,7 +19937,7 @@
         "conceptVideoTitle": "Total Jarak Dibagi Total Waktu",
         "doAndLearn": [
           {
-            "stem": "Rover menempuh 180 km dalam 3 jam, lalu 310 km dalam 4 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
+            "stem": "Rover menempuh 80 km dalam 2 jam, lalu 170 km dalam 3 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
             "index": 1,
             "questionId": "PL-G6-g6_speed_average_trip-83298",
             "templateCode": "g6_speed_average_trip",
@@ -19946,7 +19946,7 @@
             "skillCode": "rate-avg-speed"
           },
           {
-            "stem": "Rover menempuh 30 km dalam 1 jam, lalu 170 km dalam 4 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
+            "stem": "Rover menempuh 100 km dalam 2 jam, lalu 200 km dalam 3 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
             "index": 2,
             "questionId": "PL-G6-g6_speed_average_trip-83315",
             "templateCode": "g6_speed_average_trip",
@@ -19955,16 +19955,16 @@
             "skillCode": "rate-avg-speed"
           },
           {
-            "stem": "Rover menempuh 240 km dalam 3 jam, lalu 390 km dalam 4 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
+            "stem": "Rover menempuh 80 km dalam 2 jam, lalu 170 km dalam 3 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
             "index": 3,
-            "questionId": "PL-G6-g6_speed_average_trip-83333",
+            "questionId": "PL-G6-g6_speed_average_trip-83332",
             "templateCode": "g6_speed_average_trip",
-            "seed": 83333,
+            "seed": 83332,
             "grade": 6,
             "skillCode": "rate-avg-speed"
           },
           {
-            "stem": "Rover menempuh 80 km dalam 2 jam, lalu 120 km dalam 2 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
+            "stem": "Rover menempuh 140 km dalam 2 jam, lalu 260 km dalam 3 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
             "index": 4,
             "questionId": "PL-G6-g6_speed_average_trip-83349",
             "templateCode": "g6_speed_average_trip",
@@ -19990,7 +19990,7 @@
         "conceptVideoTitle": "Mengubah Persen Juring ke Jumlah",
         "doAndLearn": [
           {
-            "stem": "Survei 300 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (45%)?",
+            "stem": "Survei 400 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
             "index": 1,
             "questionId": "PL-G6-g6_pie_chart_read-19853",
             "templateCode": "g6_pie_chart_read",
@@ -19999,7 +19999,7 @@
             "skillCode": "data-pie-chart"
           },
           {
-            "stem": "Survei 1000 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (30%)?",
+            "stem": "Survei 500 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
             "index": 2,
             "questionId": "PL-G6-g6_pie_chart_read-19870",
             "templateCode": "g6_pie_chart_read",
@@ -20008,16 +20008,16 @@
             "skillCode": "data-pie-chart"
           },
           {
-            "stem": "Survei 200 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (25%)?",
+            "stem": "Survei 500 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
             "index": 3,
-            "questionId": "PL-G6-g6_pie_chart_read-19888",
+            "questionId": "PL-G6-g6_pie_chart_read-19887",
             "templateCode": "g6_pie_chart_read",
-            "seed": 19888,
+            "seed": 19887,
             "grade": 6,
             "skillCode": "data-pie-chart"
           },
           {
-            "stem": "Survei 500 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (50%)?",
+            "stem": "Survei 200 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
             "index": 4,
             "questionId": "PL-G6-g6_pie_chart_read-19904",
             "templateCode": "g6_pie_chart_read",
@@ -20273,11 +20273,11 @@
             "skillCode": "hots-make-supposition"
           },
           {
-            "stem": "Di garasi bulan terdapat 11 kendaraan yang terdiri dari motor bulan roda 2 dan rover bulan roda 4. Total ada 32 roda. Berapa banyak rover bulan roda 4?",
+            "stem": "Di garasi bulan terdapat 14 kendaraan yang terdiri dari motor bulan roda 2 dan rover bulan roda 4. Total ada 40 roda. Berapa banyak rover bulan roda 4?",
             "index": 3,
-            "questionId": "PL-G6-g6_supposition_hots-19893",
+            "questionId": "PL-G6-g6_supposition_hots-19892",
             "templateCode": "g6_supposition_hots",
-            "seed": 19893,
+            "seed": 19892,
             "grade": 6,
             "skillCode": "hots-make-supposition"
           },
@@ -20361,7 +20361,7 @@
         "conceptVideoTitle": "Mengapa Selisih Umur Tidak Pernah Berubah",
         "doAndLearn": [
           {
-            "stem": "Pelatih Nadia berumur 75 tahun dan Ethan berumur 12 tahun. Berapa tahun lagi umur Pelatih Nadia menjadi 4 kali umur Ethan?",
+            "stem": "Komandan Nova berumur 20 tahun dan Pilot Raka berumur 8 tahun. Berapa tahun lagi umur Komandan Nova menjadi dua kali umur Pilot Raka?",
             "index": 1,
             "questionId": "PL-G6-g6_ratio_age_diff-19860",
             "templateCode": "g6_ratio_age_diff",
@@ -20370,7 +20370,7 @@
             "skillCode": "wp-constant-age-diff"
           },
           {
-            "stem": "Komandan Nova berumur 25 tahun dan Pilot Raka berumur 3 tahun. Berapa tahun lagi umur Komandan Nova menjadi 3 kali umur Pilot Raka?",
+            "stem": "Komandan Nova berumur 15 tahun dan Pilot Raka berumur 6 tahun. Berapa tahun lagi umur Komandan Nova menjadi dua kali umur Pilot Raka?",
             "index": 2,
             "questionId": "PL-G6-g6_ratio_age_diff-19877",
             "templateCode": "g6_ratio_age_diff",
@@ -20379,7 +20379,7 @@
             "skillCode": "wp-constant-age-diff"
           },
           {
-            "stem": "Kapten Maya berumur 48 tahun dan Kadet Budi berumur 6 tahun. Berapa tahun lagi umur Kapten Maya menjadi 4 kali umur Kadet Budi?",
+            "stem": "Komandan Nova berumur 30 tahun dan Pilot Raka berumur 12 tahun. Berapa tahun lagi umur Komandan Nova menjadi dua kali umur Pilot Raka?",
             "index": 3,
             "questionId": "PL-G6-g6_ratio_age_diff-19894",
             "templateCode": "g6_ratio_age_diff",
@@ -20388,7 +20388,7 @@
             "skillCode": "wp-constant-age-diff"
           },
           {
-            "stem": "Pelatih Nadia berumur 61 tahun dan Ethan berumur 13 tahun. Berapa tahun lagi umur Pelatih Nadia menjadi 4 kali umur Ethan?",
+            "stem": "Komandan Nova berumur 15 tahun dan Pilot Raka berumur 6 tahun. Berapa tahun lagi umur Komandan Nova menjadi dua kali umur Pilot Raka?",
             "index": 4,
             "questionId": "PL-G6-g6_ratio_age_diff-19911",
             "templateCode": "g6_ratio_age_diff",
@@ -20414,7 +20414,7 @@
         "conceptVideoTitle": "Sudut Alas Sama Besar \u0026 Jumlah Sudut 180°",
         "doAndLearn": [
           {
-            "stem": "Segitiga sama kaki memiliki sudut puncak 78°. Berapa besar masing-masing sudut alas yang sama?",
+            "stem": "Segitiga sama kaki memiliki sudut puncak 70°. Berapa besar masing-masing sudut alas yang sama?",
             "index": 1,
             "questionId": "PL-G6-g6_composite_angles-93561",
             "templateCode": "g6_composite_angles",
@@ -20423,7 +20423,7 @@
             "skillCode": "geo-isosceles-angle"
           },
           {
-            "stem": "Segitiga sama kaki memiliki sudut puncak 40°. Berapa besar masing-masing sudut alas yang sama?",
+            "stem": "Segitiga sama kaki memiliki sudut puncak 60°. Berapa besar masing-masing sudut alas yang sama?",
             "index": 2,
             "questionId": "PL-G6-g6_composite_angles-93578",
             "templateCode": "g6_composite_angles",
@@ -20432,7 +20432,7 @@
             "skillCode": "geo-isosceles-angle"
           },
           {
-            "stem": "Segitiga sama kaki memiliki sudut puncak 32°. Berapa besar masing-masing sudut alas yang sama?",
+            "stem": "Segitiga sama kaki memiliki sudut puncak 20°. Berapa besar masing-masing sudut alas yang sama?",
             "index": 3,
             "questionId": "PL-G6-g6_composite_angles-93595",
             "templateCode": "g6_composite_angles",
@@ -20441,7 +20441,7 @@
             "skillCode": "geo-isosceles-angle"
           },
           {
-            "stem": "Segitiga sama kaki memiliki sudut puncak 38°. Berapa besar masing-masing sudut alas yang sama?",
+            "stem": "Segitiga sama kaki memiliki sudut puncak 50°. Berapa besar masing-masing sudut alas yang sama?",
             "index": 4,
             "questionId": "PL-G6-g6_composite_angles-93612",
             "templateCode": "g6_composite_angles",
@@ -20520,7 +20520,7 @@
         "conceptVideoTitle": "Membayangkan Sisi Berhadapan \u0026 Jaring-Jaring Valid",
         "doAndLearn": [
           {
-            "stem": "Berapa banyak sisi segitiga pada jaring-jaring limas segi empat?",
+            "stem": "Berapa banyak sisi persegi kongruen pada jaring-jaring kubus?",
             "index": 1,
             "questionId": "PL-G6-g6_3d_nets_mcq-93563",
             "templateCode": "g6_3d_nets_mcq",
@@ -20529,7 +20529,7 @@
             "skillCode": "geo-3d-nets"
           },
           {
-            "stem": "Berapa jumlah seluruh sisi datar pada jaring-jaring prisma segitiga?",
+            "stem": "Berapa banyak sisi segitiga pada jaring-jaring limas segi empat?",
             "index": 2,
             "questionId": "PL-G6-g6_3d_nets_mcq-93580",
             "templateCode": "g6_3d_nets_mcq",
@@ -20538,7 +20538,7 @@
             "skillCode": "geo-3d-nets"
           },
           {
-            "stem": "Berapa banyak sisi segitiga pada jaring-jaring prisma segitiga?",
+            "stem": "Berapa banyak sisi segitiga pada jaring-jaring limas segi empat?",
             "index": 3,
             "questionId": "PL-G6-g6_3d_nets_mcq-93597",
             "templateCode": "g6_3d_nets_mcq",
@@ -20644,11 +20644,11 @@
             "skillCode": "geo-water-level"
           },
           {
-            "stem": "Tangki balok beralas 20 cm × 10 cm berisi 1400 cm³ air. Berapa tinggi permukaan air tersebut?",
+            "stem": "Tangki balok beralas 10 cm × 10 cm berisi 900 cm³ air. Berapa tinggi permukaan air tersebut?",
             "index": 3,
-            "questionId": "PL-G6-g6_water_tank_height-93600",
+            "questionId": "PL-G6-g6_water_tank_height-93599",
             "templateCode": "g6_water_tank_height",
-            "seed": 93600,
+            "seed": 93599,
             "grade": 6,
             "skillCode": "geo-water-level"
           },
@@ -20997,7 +20997,7 @@
         "conceptVideoTitle": "Menghitung Sisi Datar, Rusuk \u0026 Titik Sudut",
         "doAndLearn": [
           {
-            "stem": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?",
+            "stem": "Berapa banyak sisi datar berbentuk persegi pada kubus?",
             "index": 1,
             "questionId": "PL-G2-g2_3d_shapes_faces-6194",
             "templateCode": "g2_3d_shapes_faces",
@@ -21006,7 +21006,7 @@
             "skillCode": "geo-3d-shapes-faces"
           },
           {
-            "stem": "Berapa banyak sisi lengkung pada kerucut?",
+            "stem": "Berapa banyak sisi datar berbentuk persegi panjang pada balok?",
             "index": 2,
             "questionId": "PL-G2-g2_3d_shapes_faces-6211",
             "templateCode": "g2_3d_shapes_faces",
@@ -21015,7 +21015,7 @@
             "skillCode": "geo-3d-shapes-faces"
           },
           {
-            "stem": "Berapa banyak sisi datar berbentuk lingkaran pada kerucut?",
+            "stem": "Berapa banyak sisi datar berbentuk persegi pada kubus?",
             "index": 3,
             "questionId": "PL-G2-g2_3d_shapes_faces-6228",
             "templateCode": "g2_3d_shapes_faces",
@@ -21024,7 +21024,7 @@
             "skillCode": "geo-3d-shapes-faces"
           },
           {
-            "stem": "Berapa jumlah seluruh sisi datar pada prisma segitiga?",
+            "stem": "Berapa banyak sisi datar berbentuk persegi pada kubus?",
             "index": 4,
             "questionId": "PL-G2-g2_3d_shapes_faces-6245",
             "templateCode": "g2_3d_shapes_faces",
@@ -21421,7 +21421,7 @@
         "conceptVideoTitle": "Mendaftar Semua Kode Valid Secara Teratur",
         "doAndLearn": [
           {
-            "stem": "Dari 6 angka berbeda (bukan nol) dengan pengulangan diperbolehkan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
+            "stem": "Dari 4 angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
             "index": 1,
             "questionId": "PL-G4-g4_hots_make_list-74165",
             "templateCode": "g4_hots_make_list",
@@ -21430,7 +21430,7 @@
             "skillCode": "hots-make-list-g4"
           },
           {
-            "stem": "Dari 8 angka berbeda (bukan nol) dengan pengulangan diperbolehkan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
+            "stem": "Dari 4 angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
             "index": 2,
             "questionId": "PL-G4-g4_hots_make_list-74182",
             "templateCode": "g4_hots_make_list",
@@ -21448,11 +21448,11 @@
             "skillCode": "hots-make-list-g4"
           },
           {
-            "stem": "Dari 3 angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 3 angka berbeda yang dapat dibuat?",
+            "stem": "Dari 4 angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
             "index": 4,
-            "questionId": "PL-G4-g4_hots_make_list-74217",
+            "questionId": "PL-G4-g4_hots_make_list-74216",
             "templateCode": "g4_hots_make_list",
-            "seed": 74217,
+            "seed": 74216,
             "grade": 4,
             "skillCode": "hots-make-list-g4"
           }
@@ -21686,7 +21686,7 @@
         "conceptVideoTitle": "Coba Kelompok Kecil untuk Menemukan Pola",
         "doAndLearn": [
           {
-            "stem": "Di klub catur, 7 pemain masing-masing bertanding sekali melawan setiap pemain lain. Berapa total pertandingan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 6 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
             "index": 1,
             "questionId": "PL-G5-g5_hots_simplify-7141",
             "templateCode": "g5_hots_simplify",
@@ -21695,7 +21695,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 15 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 10 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
             "index": 2,
             "questionId": "PL-G5-g5_hots_simplify-7158",
             "templateCode": "g5_hots_simplify",
@@ -21704,7 +21704,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Pada turnamen galaksi, 13 tim masing-masing bertanding sekali melawan setiap tim lain. Berapa total laga yang dimainkan?",
+            "stem": "Dalam pertemuan antariksa, 8 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
             "index": 3,
             "questionId": "PL-G5-g5_hots_simplify-7175",
             "templateCode": "g5_hots_simplify",
@@ -21713,7 +21713,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Di klub catur, 11 pemain masing-masing bertanding sekali melawan setiap pemain lain. Berapa total pertandingan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 10 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
             "index": 4,
             "questionId": "PL-G5-g5_hots_simplify-7192",
             "templateCode": "g5_hots_simplify",

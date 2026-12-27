@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 	"reflect"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -247,6 +248,31 @@ func correctOptionLabel(p GeneratedProblem) string {
 }
 
 func TestWidenedTemplatesSpoilerFreeHints(t *testing.T) {
+	t.Run("g2_3d_shapes_faces", func(t *testing.T) {
+		reDigit := regexp.MustCompile(`\d`)
+		reNumberWord := regexp.MustCompile(`(?i)\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|dua\s+belas)\b`)
+		reEnumSide := regexp.MustCompile(`(?i)\b(front|back|left|right|depan|belakang|kiri|kanan)\b`)
+		for seed := int64(1); seed <= 500; seed++ {
+			for _, locale := range []string{"en", "id"} {
+				p, ok := GenerateByCode("g2_3d_shapes_faces", seed, locale)
+				if !ok {
+					t.Fatalf("GenerateByCode failed for seed %d (%s)", seed, locale)
+				}
+				for _, h := range p.Question.Hints {
+					if reDigit.MatchString(h) {
+						t.Fatalf("g2_3d_shapes_faces seed %d (%s): hint %q contains a digit", seed, locale, h)
+					}
+					if m := reNumberWord.FindString(h); m != "" {
+						t.Fatalf("g2_3d_shapes_faces seed %d (%s): hint %q contains number word %q", seed, locale, h, m)
+					}
+					if m := reEnumSide.FindString(h); m != "" {
+						t.Fatalf("g2_3d_shapes_faces seed %d (%s): hint %q enumerates face side %q", seed, locale, h, m)
+					}
+				}
+			}
+		}
+	})
+
 	t.Run("g3_parallel_perp_mcq", func(t *testing.T) {
 		forbidden := []string{"parallel", "perpendicular", "sejajar", "tegak lurus"}
 		seenHints := map[string]map[string]bool{"en": {}, "id": {}}
@@ -306,6 +332,37 @@ func TestWidenedTemplatesSpoilerFreeHints(t *testing.T) {
 					}
 				}
 			}
+		}
+	})
+
+	t.Run("all_widened_mcq_no_verbatim_answer_leak", func(t *testing.T) {
+		for code, spec := range widenedTemplates {
+			if !spec.isMCQ {
+				continue
+			}
+			code := code
+			t.Run(code, func(t *testing.T) {
+				for seed := int64(1); seed <= 500; seed++ {
+					for _, locale := range []string{"en", "id"} {
+						p, ok := GenerateByCode(code, seed, locale)
+						if !ok {
+							t.Fatalf("GenerateByCode(%s, %d, %s) failed", code, seed, locale)
+						}
+						ans := strings.TrimSpace(correctOptionLabel(p))
+						if ans == "" {
+							t.Fatalf("%s seed %d (%s): missing correct option label", code, seed, locale)
+						}
+						// Use token boundaries that work for both words/integers and fractions like "1/2".
+						pattern := `(?i)(?:^|[^a-z0-9/])` + regexp.QuoteMeta(ans) + `(?:$|[^a-z0-9/])`
+						reAns := regexp.MustCompile(pattern)
+						for _, h := range p.Question.Hints {
+							if reAns.MatchString(h) {
+								t.Fatalf("%s seed %d (%s): hint %q leaks correct option label %q", code, seed, locale, h, ans)
+							}
+						}
+					}
+				}
+			})
 		}
 	})
 }
@@ -426,6 +483,43 @@ func TestWidenedTemplatesLocalizationAndFormatting(t *testing.T) {
 					t.Fatalf("g4_symmetry_lines_mcq seed %d EN used plural '1 lines': %q", seed, step)
 				}
 			}
+		}
+	})
+
+	t.Run("all_widened_no_raw_large_ints_or_english_leakage", func(t *testing.T) {
+		reRawLargeInt := regexp.MustCompile(`\b\d{4,}\b`)
+		reENUnits := regexp.MustCompile(`(?i)\bunits\b`)
+		reENYears := regexp.MustCompile(`(?i)\byears\b`)
+		for code := range widenedTemplates {
+			code := code
+			t.Run(code, func(t *testing.T) {
+				for seed := int64(1); seed <= 500; seed++ {
+					for _, locale := range []string{"en", "id"} {
+						p, ok := GenerateByCode(code, seed, locale)
+						if !ok {
+							t.Fatalf("GenerateByCode(%s, %d, %s) failed", code, seed, locale)
+						}
+						texts := make([]string, 0, 1+len(p.Question.Hints)+len(p.Solution.Steps))
+						texts = append(texts, p.Question.Stem)
+						texts = append(texts, p.Question.Hints...)
+						for _, st := range p.Solution.Steps {
+							texts = append(texts, st.Text)
+						}
+						for _, txt := range texts {
+							if m := reRawLargeInt.FindString(txt); m != "" {
+								t.Fatalf("%s seed %d (%s): raw unformatted >=1000 int %q in %q", code, seed, locale, m, txt)
+							}
+							if locale == "id" {
+								if strings.Contains(txt, "LCM(") || strings.Contains(txt, "GCF(") ||
+									strings.Contains(txt, "Diff =") || strings.Contains(txt, "km/h") ||
+									reENUnits.MatchString(txt) || reENYears.MatchString(txt) {
+									t.Fatalf("%s seed %d (id): English leakage in %q", code, seed, txt)
+								}
+							}
+						}
+					}
+				}
+			})
 		}
 	})
 }

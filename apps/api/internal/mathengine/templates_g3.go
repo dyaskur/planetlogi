@@ -271,7 +271,7 @@ func grade3ExpandedTemplates() []TemplateMeta {
 				}
 				return buildMCQ("g3_compare_unlike_frac_mcq", seed, 3, "frac-compare-unlike",
 					LocaleText{EN: "Compare Fractions", ID: "Membandingkan Pecahan Berbeda"}, "CAMBRIDGE_0096", 3, locale, stem, opts, keys[bestIdx],
-					[]string{LocaleText{EN: "Compare each fraction with 1/2 or convert to a common denominator.", ID: "Bandingkan setiap pecahan dengan 1/2 atau samakan penyebutnya."}.For(locale)},
+					[]string{LocaleText{EN: "Convert the fractions to a common denominator, or compare each one to half.", ID: "Samakan penyebut pecahan-pecahan tersebut, atau bandingkan masing-masing dengan setengah."}.For(locale)},
 					[]SolutionStep{{Text: step}})
 			},
 		},

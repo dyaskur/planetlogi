@@ -716,9 +716,9 @@
       "source": "mathengine",
       "seed": 784178,
       "stem": "Berapa banyak titik sudut pada kubus?",
-      "conceptSummary": "Hitung 4 titik sudut di bagian atas dan 4 di bagian bawah.",
+      "conceptSummary": "Hitung semua titik sudut pada bagian atas dan bagian bawah kubus.",
       "hints": [
-        "Hitung 4 titik sudut di bagian atas dan 4 di bagian bawah."
+        "Hitung semua titik sudut pada bagian atas dan bagian bawah kubus."
       ],
       "diagram": {
         "type": "shape_figure",

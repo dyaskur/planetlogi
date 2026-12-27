@@ -716,9 +716,9 @@
       "source": "mathengine",
       "seed": 784178,
       "stem": "How many corners (vertices) does a cube have?",
-      "conceptSummary": "Count the 4 corners on the top face and the 4 on the bottom face.",
+      "conceptSummary": "Count the corners around the top face and around the bottom face.",
       "hints": [
-        "Count the 4 corners on the top face and the 4 on the bottom face."
+        "Count the corners around the top face and around the bottom face."
       ],
       "diagram": {
         "type": "shape_figure",

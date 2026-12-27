@@ -586,6 +586,8 @@ func grade6ExpandedTemplates() []TemplateMeta {
 				sp := splits[rng.Intn(len(splits))]
 				pMath, pSci, pArt, pRead := sp[0], sp[1], sp[2], sp[3]
 				ans := total * pMath / 100
+				totalDisp := formatLocaleInt(total, locale)
+				ansDisp := formatLocaleInt(ans, locale)
 				diag := &DiagramSpec{
 					Type: "pie_chart",
 					Params: map[string]any{
@@ -598,15 +600,15 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					},
 				}
 				stem := LocaleText{
-					EN: fmt.Sprintf("A survey of %d students is shown in the pie chart. How many students chose Math (%d%%)?", total, pMath),
-					ID: fmt.Sprintf("Survei %d siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (%d%%)?", total, pMath),
+					EN: fmt.Sprintf("A survey of %s students is shown in the pie chart. How many students chose Math (%d%%)?", totalDisp, pMath),
+					ID: fmt.Sprintf("Survei %s siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (%d%%)?", totalDisp, pMath),
 				}.For(locale)
 				return buildSingleNumeric("g6_pie_chart_read", seed, 6, "data-pie-chart",
 					LocaleText{EN: "Read Pie Charts", ID: "Membaca Diagram Lingkaran"}, "SINGAPORE_MOE", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "students", ID: "siswa"}.For(locale),
-					[]string{LocaleText{EN: fmt.Sprintf("Compute %d%% of %d.", pMath, total), ID: fmt.Sprintf("Hitung %d%% dari %d.", pMath, total)}.For(locale)},
+					[]string{LocaleText{EN: fmt.Sprintf("Compute %d%% of %s.", pMath, totalDisp), ID: fmt.Sprintf("Hitung %d%% dari %s.", pMath, totalDisp)}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d/100) × %d = %d", pMath, total, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/100) × %s = %s", pMath, totalDisp, ansDisp)}})
 			},
 		},
 		{
