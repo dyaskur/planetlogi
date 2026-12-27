@@ -650,20 +650,29 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const angleMatch = /^\s*(\d+(?:\.\d+)?)\s*°?\s*$/.exec(a0);
     const parsedDeg = angleMatch ? Number(angleMatch[1]) : Number.NaN;
     const classifyDeg =
-      Number.isFinite(parsedDeg) && parsedDeg > 1 && parsedDeg < 179 ? parsedDeg : null;
+      Number.isFinite(parsedDeg) && parsedDeg > 0 && parsedDeg < 180 ? parsedDeg : null;
     const displayAngle = classifyDeg !== null ? a0 : "?";
     const drawnDeg = classifyDeg ?? 40;
     const theta = (drawnDeg * Math.PI) / 180;
     const rayLen = 100;
     const rayX = vx + Math.cos(theta) * rayLen;
     const rayY = vy - Math.sin(theta) * rayLen;
-    const isRightAngle = classifyDeg !== null && Math.abs(classifyDeg - 90) < 0.001;
+    const isRightAngle = classifyDeg === 90;
     const arcRadius = 28;
     const arcEndX = vx + Math.cos(theta) * arcRadius;
     const arcEndY = vy - Math.sin(theta) * arcRadius;
     const bisector = theta / 2;
-    const labelX = vx + Math.cos(bisector) * 64;
-    const labelY = vy - Math.sin(bisector) * 64;
+    let labelX: number;
+    let labelY: number;
+    if (drawnDeg < 30) {
+      labelX = vx + 58;
+      const slopedYAtRightEdge = vy - (labelX + 18 - vx) * Math.tan(theta);
+      labelY = Math.max(18, slopedYAtRightEdge - 14);
+    } else {
+      const labelRadius = drawnDeg < 50 ? 74 : 56;
+      labelX = vx + Math.cos(bisector) * labelRadius;
+      labelY = vy - Math.sin(bisector) * labelRadius;
+    }
     const classifyLabel = t("diagram.angleClassify", {
       angle: displayAngle,
       defaultValue: `Angle diagram with labeled angle ${displayAngle}`,
@@ -688,7 +697,15 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           />
         )}
         <circle cx={vx} cy={vy} r="4" fill="#F97316" />
-        <text x={labelX} y={labelY} textAnchor="middle" fontSize="14" fontWeight="800" fill="#4F46E5">
+        <text
+          x={labelX}
+          y={labelY}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize="14"
+          fontWeight="800"
+          fill="#4F46E5"
+        >
           {displayAngle}
         </text>
         {classifyDeg === null ? (
