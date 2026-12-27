@@ -120,6 +120,9 @@ func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, s
 			return targetID, locale, nil
 		}
 	}
+	if strings.TrimSpace(in.ChildID) != "" {
+		return "", "", auth.ErrInvalidCredentials
+	}
 	return "demo-pilot1", locale, nil
 }
 

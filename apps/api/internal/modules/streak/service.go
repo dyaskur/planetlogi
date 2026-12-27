@@ -39,6 +39,9 @@ type Status struct {
 	LastCompletedDate    string `json:"lastCompletedDate,omitempty"`
 	ReminderEnabled      bool   `json:"reminderEnabled"`
 	ReminderTimeLocal    string `json:"reminderTimeLocal,omitempty"`
+	// TodayLocalDate is the local date that TodayCorrectCount belongs to.
+	// It is internal only and never serialized to API responses.
+	TodayLocalDate string `json:"-"`
 }
 
 type CalendarEntry struct {
@@ -182,6 +185,7 @@ func (s *Service) PeekStatus(studentID, tz string) (Status, bool) {
 	out = r.status
 	out.MaxCryoShields = MaxCryoShields
 	out.DailyMilestoneTarget = DailyStreakMilestone
+	out.TodayLocalDate = r.todayDate
 	return out, true
 }
 

@@ -125,6 +125,12 @@ describe("Reports i18n namespace & helpers", () => {
       .mockResolvedValueOnce(
         new Response("Date,Student\r\n", {
           status: 200,
+          headers: { "Content-Type": "text/csv-malicious" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response("Date,Student\r\n", {
+          status: 200,
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
             "Content-Disposition": 'attachment; filename="planetlogi..csv"',
@@ -138,6 +144,12 @@ describe("Reports i18n namespace & helpers", () => {
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 502 });
+
+    const spoofed = await apiClient
+      .downloadStudentReportCsv({ curriculum: "ALL", grade: 3, locale: "en" })
+      .catch((e: unknown) => e);
+    expect(spoofed).toBeInstanceOf(ApiError);
+    expect(spoofed).toMatchObject({ status: 502 });
 
     const res = await apiClient.downloadClassReportCsv("cls-3a", "en", 3);
     expect(res.filename).toBe("planetlogi-class-progress-g3-en.csv");

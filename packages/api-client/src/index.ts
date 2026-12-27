@@ -1335,8 +1335,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       method: "GET",
       headers: { Accept: "text/csv, application/json" },
     });
-    const contentType = res.headers.get("Content-Type")?.toLowerCase() ?? "";
-    if (!contentType.startsWith("text/csv")) {
+    const contentType =
+      (res.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+    if (contentType !== "text/csv") {
       throw new ApiError(
         res.ok ? 502 : res.status,
         `unexpected response content type: ${contentType || "unknown"}`

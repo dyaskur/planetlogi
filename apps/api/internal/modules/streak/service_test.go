@@ -90,6 +90,20 @@ func TestPeekStatusAndCalendarAreReadOnly(t *testing.T) {
 	}
 }
 
+func TestPeekStatusReportsStoredTodayLocalDate(t *testing.T) {
+	svc := NewService()
+	tz := "Asia/Jakarta"
+	loc := timewindow.LoadLocationSafe(tz)
+	day1 := time.Date(2026, 12, 1, 10, 0, 0, 0, loc)
+	if _, err := svc.RecordDailyOrbitProgress("stu-date", tz, day1, 4); err != nil {
+		t.Fatal(err)
+	}
+	st, ok := svc.PeekStatus("stu-date", tz)
+	if !ok || st.TodayCorrectCount != 4 || st.TodayLocalDate != "2026-12-01" {
+		t.Fatalf("expected stored today count/date, got ok=%v %+v", ok, st)
+	}
+}
+
 func TestReconcileResetsOnlyStaleDailyCount(t *testing.T) {
 	svc := NewService()
 	tz := "Asia/Jakarta"

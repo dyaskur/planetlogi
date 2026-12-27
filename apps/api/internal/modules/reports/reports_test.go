@@ -105,8 +105,14 @@ func TestCSVFormulaSafetyEscapingBOMAndFilenames(t *testing.T) {
 		{"   =SUM(1,2)", "'   =SUM(1,2)"},
 		{"\u00A0+1", "'\u00A0+1"},
 		{"\u200B=1+1", "'\u200B=1+1"},
+		{"\u2060=1+1", "'\u2060=1+1"},
+		{"\u200E+1", "'\u200E+1"},
 		{"\uFEFF+1", "'\uFEFF+1"},
 		{"\uFF1DSUM(A1)", "'\uFF1DSUM(A1)"},
+		{"＋1+1", "'＋1+1"},
+		{"－2+3", "'－2+3"},
+		{"＠SUM(A1)", "'＠SUM(A1)"},
+		{"−2+3", "'−2+3"},
 		{"Raka, \"Pilot\" Pratama", "Raka, \"Pilot\" Pratama"},
 		{"Penjumlahan sampai 20", "Penjumlahan sampai 20"},
 	}
@@ -200,6 +206,17 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusUnauthorized {
 			t.Fatalf("GET %s invalid auth: got %d, want 401", p, resp.StatusCode)
+		}
+	}
+	// Scoped childId on proficiency/high-score must not fall back to demo-pilot1 unauthenticated.
+	for _, p := range []string{
+		"/api/v1/reports/proficiency?childId=child-2",
+		"/api/v1/reports/high-score?childId=child-2",
+	} {
+		resp := doAuthGet(t, ts, p, "")
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("GET %s unauthenticated with childId: got %d, want 401", p, resp.StatusCode)
 		}
 	}
 
@@ -419,6 +436,25 @@ func TestReportCardNonPGStreakIsReadOnlyAndParentFallbackIsMasked(t *testing.T) 
 	}
 	if parentCard.StudentName != "Pilot P." {
 		t.Fatalf("parent display name leaked into non-PG child fallback: got %q, want %q", parentCard.StudentName, "Pilot P.")
+	}
+
+	// A non-PG streak record from yesterday must not report today's correct count.
+	tz := "Asia/Jakarta"
+	yesterday := time.Date(2026, 12, 25, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+	if _, err := streakSvc.RecordDailyOrbitProgress("stu-stale", tz, yesterday, 4); err != nil {
+		t.Fatal(err)
+	}
+	h.SetNowFunc(func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) })
+	staleCard, err := h.BuildStudentReportCard(
+		context.Background(),
+		auth.Principal{ID: "stu-stale", Role: auth.RoleStudent, DisplayName: "Stale Student", Grade: 3},
+		"stu-stale", "ALL", 3, "en",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !staleCard.Streak.HasRecord || staleCard.Streak.TodayCorrectCount != 0 {
+		t.Fatalf("stale non-PG today correct count leaked: %+v", staleCard.Streak)
 	}
 }
 

@@ -326,7 +326,9 @@ func (h *Handler) loadStreakAndWeeklyReadOnly(ctx context.Context, studentID, tz
 				st.LongestStreak = s.LongestStreak
 				st.CryoShields = s.CryoShields
 				st.MaxCryoShields = s.MaxCryoShields
-				st.TodayCorrectCount = s.TodayCorrectCount
+				if s.TodayLocalDate == localDate {
+					st.TodayCorrectCount = s.TodayCorrectCount
+				}
 				st.DailyMilestoneTarget = s.DailyMilestoneTarget
 				st.HasRecord = true
 			}
