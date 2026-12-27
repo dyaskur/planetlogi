@@ -101,6 +101,10 @@ func parityMCQCorrectLabel(answer string, opts []generatedExampleOption) string 
 }
 
 func checkWorkedExampleAgainstLiveDrills(lsCode, loc string, ex generatedExampleDTO, detail LessonDetail) error {
+	return checkWorkedExampleAgainstLiveDrillsVersion(lsCode, loc, ex, detail, -1)
+}
+
+func checkWorkedExampleAgainstLiveDrillsVersion(lsCode, loc string, ex generatedExampleDTO, detail LessonDetail, generatorVersion int) error {
 	exOpts := make([]string, len(ex.Options))
 	for i, o := range ex.Options {
 		exOpts[i] = o.Label
@@ -125,7 +129,12 @@ func checkWorkedExampleAgainstLiveDrills(lsCode, loc string, ex generatedExample
 			return fmt.Errorf("lesson %s (%s): text-only worked example stem matches live drill Q%d", lsCode, loc, q.Index)
 		}
 		if q.Question.InputType == mathengine.InputMCQ && len(ex.Options) > 0 && exNormStem == parityNormalizeStem(q.Question.Stem) {
-			prob, _ := mathengine.GenerateByCode(q.Question.TemplateCode, q.Question.Seed, loc)
+			var prob mathengine.GeneratedProblem
+			if generatorVersion >= 0 {
+				prob, _ = mathengine.GenerateByCodeVersion(q.Question.TemplateCode, generatorVersion, q.Question.Seed, loc)
+			} else {
+				prob, _ = mathengine.GenerateByCode(q.Question.TemplateCode, q.Question.Seed, loc)
+			}
 			key := strings.TrimSpace(prob.Solution.CorrectAnswers["choice"])
 			if key == "" {
 				key = strings.TrimSpace(prob.Solution.CorrectAnswers["answer"])
@@ -188,10 +197,22 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	legacySvc := NewService(nil)
+	legacySvc.progress["example-parity-legacy"] = map[string]*lessonProgress{}
 	checked := 0
 	for _, tp := range topics {
 		for _, ls := range tp.Lessons {
 			checked++
+			legacySvc.progress["example-parity-legacy"][ls.Code] = &lessonProgress{
+				generatorVersion:   0,
+				seedVersion:        0,
+				drafts:             map[int]map[string]string{},
+				draftUpdatedAt:     map[int]int64{},
+				solved:             map[int]bool{},
+				lastWrong:          map[int]bool{},
+				selfChecked:        map[string]bool{},
+				selfCheckUpdatedAt: map[string]int64{},
+			}
 			for _, loc := range []string{"en", "id"} {
 				ex, ok := byLocale[loc][ls.Code]
 				if !ok {
@@ -209,6 +230,13 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 				}
 				if err := checkWorkedExampleAgainstLiveDrills(ls.Code, loc, ex, detail); err != nil {
 					t.Fatal(err)
+				}
+				legacyDetail, err := legacySvc.GetLesson(ctx, "example-parity-legacy", ls.Code, loc)
+				if err != nil {
+					t.Fatalf("legacy GetLesson(%s, %s): %v", ls.Code, loc, err)
+				}
+				if err := checkWorkedExampleAgainstLiveDrillsVersion(ls.Code, loc, ex, legacyDetail, 0); err != nil {
+					t.Fatalf("legacy progress collision: %v", err)
 				}
 			}
 		}
@@ -243,24 +271,37 @@ func TestParityCheckRejectsDiagrammedNumericAndMCQLeaks(t *testing.T) {
 		t.Fatal("expected parity check to reject diagrammed numeric collision even with Parts omitted")
 	}
 
-	// 2. MCQ stem + correct option label leak (g3-fr-l4 with altered distractor A).
+	// 2. MCQ stem + correct option label leak (g3-fr-l4 with altered distractor).
 	g3, err := svc.GetLesson(ctx, "parity-regress", "g3-fr-l4", "en")
 	if err != nil {
 		t.Fatal(err)
+	}
+	liveG3, ok := mathengine.GenerateByCode("g3_compare_unlike_frac_mcq", g3.DoAndLearn[0].Question.Seed, "en")
+	if !ok {
+		t.Fatal("failed to generate live g3-fr-l4 problem")
+	}
+	liveAnsKey := liveG3.Solution.CorrectAnswers["choice"]
+	liveAnsLabel := ""
+	opts := make([]generatedExampleOption, len(liveG3.Question.Options))
+	replaced := false
+	for i, o := range liveG3.Question.Options {
+		lbl := o.Label
+		if o.Key == liveAnsKey {
+			liveAnsLabel = o.Label
+		} else if !replaced {
+			lbl = "1/99"
+			replaced = true
+		}
+		opts[i] = generatedExampleOption{Key: o.Key, Label: lbl}
 	}
 	leakingMCQ := generatedExampleDTO{
 		LessonCode: "g3-fr-l4",
 		Source:     "mathengine",
 		Seed:       999999,
-		Stem:       g3.DoAndLearn[0].Question.Stem,
-		Options: []generatedExampleOption{
-			{Key: "A", Label: "1/7"},
-			{Key: "B", Label: "1/4"},
-			{Key: "C", Label: "1/3"},
-			{Key: "D", Label: "3/4"},
-		},
-		Answer: "D. 3/4",
-		Steps:  []generatedExampleStep{{Text: "Only 3/4 is greater than 1/2."}},
+		Stem:       liveG3.Question.Stem,
+		Options:    opts,
+		Answer:     liveAnsKey + ". " + liveAnsLabel,
+		Steps:      []generatedExampleStep{{Text: "Leak test step."}},
 	}
 	if err := checkWorkedExampleAgainstLiveDrills("g3-fr-l4", "en", leakingMCQ, g3); err == nil {
 		t.Fatal("expected parity check to reject MCQ stem + answer leak")

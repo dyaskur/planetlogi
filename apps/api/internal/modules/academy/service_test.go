@@ -785,3 +785,84 @@ func TestPR107ReviewedLessonsMatchGenerators(t *testing.T) {
 		t.Errorf("g5-fo-l2 self-check should specify decimal results: %+v", g5.selfCheck[0].text)
 	}
 }
+
+func TestAllLessonsProduceFourDistinctDoAndLearnQuestions(t *testing.T) {
+	svc := NewService(nil)
+	ctx := context.Background()
+	topics, err := svc.ListTopics(ctx, "distinct-student", 0, "en")
+	if err != nil {
+		t.Fatalf("ListTopics: %v", err)
+	}
+	totalLessons := 0
+	for _, tp := range topics {
+		for _, ls := range tp.Lessons {
+			totalLessons++
+			det, err := svc.GetLesson(ctx, "distinct-student", ls.Code, "en")
+			if err != nil {
+				t.Fatalf("GetLesson(%s): %v", ls.Code, err)
+			}
+			if len(det.DoAndLearn) != 4 {
+				t.Fatalf("lesson %s: got %d Do & Learn questions, want 4", ls.Code, len(det.DoAndLearn))
+			}
+			seen := make(map[string]int, 4)
+			for _, q := range det.DoAndLearn {
+				fp := questionFingerprint(q.Question)
+				if prev, dup := seen[fp]; dup {
+					t.Errorf("lesson %s (%s): Do & Learn question %d duplicates question %d", ls.Code, q.Question.TemplateCode, q.Index, prev)
+				}
+				seen[fp] = q.Index
+			}
+		}
+	}
+	if totalLessons != 172 {
+		t.Fatalf("expected 172 Space Academy lessons, got %d", totalLessons)
+	}
+}
+
+func TestAcademyLegacySeedVersionPreservesFixedSeeds(t *testing.T) {
+	svc := NewService(nil)
+	ctx := context.Background()
+	// g1-wn-l4 collided across its 4 legacy fixed seeds. Legacy progress (seedVersion 0)
+	// must continue serving the exact pre-deploy fixed seeds and generator version.
+	const lessonCode = "g1-wn-l4"
+	svc.progress["legacy-seed-student"] = map[string]*lessonProgress{
+		lessonCode: {
+			generatorVersion:   0,
+			seedVersion:        0,
+			drafts:             map[int]map[string]string{},
+			draftUpdatedAt:     map[int]int64{},
+			solved:             map[int]bool{},
+			lastWrong:          map[int]bool{},
+			selfChecked:        map[string]bool{},
+			selfCheckUpdatedAt: map[string]int64{},
+		},
+	}
+	det, err := svc.GetLesson(ctx, "legacy-seed-student", lessonCode, "en")
+	if err != nil {
+		t.Fatalf("GetLesson legacy: %v", err)
+	}
+	for i := 0; i < 4; i++ {
+		wantSeed := seedForLessonQuestion(lessonCode, i+1)
+		if det.DoAndLearn[i].Question.Seed != wantSeed {
+			t.Fatalf("legacy %s q%d seed=%d, want fixed legacy seed %d", lessonCode, i+1, det.DoAndLearn[i].Question.Seed, wantSeed)
+		}
+	}
+	if got := svc.progress["legacy-seed-student"][lessonCode].seedVersion; got != 0 {
+		t.Fatalf("legacy seedVersion mutated to %d, want 0", got)
+	}
+	// Brand-new student gets seedVersion 1 and 4 distinct questions.
+	freshDet, err := svc.GetLesson(ctx, "fresh-seed-student", lessonCode, "en")
+	if err != nil {
+		t.Fatalf("GetLesson fresh: %v", err)
+	}
+	if got := svc.progress["fresh-seed-student"][lessonCode].seedVersion; got != currentLessonSeedVersion {
+		t.Fatalf("fresh seedVersion=%d, want %d", got, currentLessonSeedVersion)
+	}
+	seen := make(map[string]bool, 4)
+	for _, q := range freshDet.DoAndLearn {
+		seen[questionFingerprint(q.Question)] = true
+	}
+	if len(seen) != 4 {
+		t.Fatalf("fresh %s got %d unique questions, want 4", lessonCode, len(seen))
+	}
+}

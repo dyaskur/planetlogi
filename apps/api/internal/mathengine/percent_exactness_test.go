@@ -34,8 +34,8 @@ var (
 	reG6PercentChangeEN = regexp.MustCompile(`^Energy output rose from (\d+) units to (\d+) units\. What was the percentage increase\?$`)
 	reG6PercentChangeID = regexp.MustCompile(`^Keluaran energi naik dari (\d+) unit menjadi (\d+) unit\. Berapa persen kenaikannya\?$`)
 
-	reG6PieChartReadEN = regexp.MustCompile(`^A survey of (\d+) students is shown in the pie chart\. How many students chose Math \((\d+)%\)\?$`)
-	reG6PieChartReadID = regexp.MustCompile(`^Survei (\d+) siswa ditampilkan pada diagram lingkaran\. Berapa siswa yang memilih Matematika \((\d+)%\)\?$`)
+	reG6PieChartReadEN = regexp.MustCompile(`^A survey of (\d{1,3}(?:,\d{3})*) students is shown in the pie chart\. How many students chose Math \((\d+)%\)\?$`)
+	reG6PieChartReadID = regexp.MustCompile(`^Survei (\d{1,3}(?:\.\d{3})*) siswa ditampilkan pada diagram lingkaran\. Berapa siswa yang memilih Matematika \((\d+)%\)\?$`)
 
 	reG5FracToPercentEN = regexp.MustCompile(`^Convert (\d+)/(\d+) into a percentage\.$`)
 	reG5FracToPercentID = regexp.MustCompile(`^Ubah pecahan (\d+)/(\d+) menjadi bentuk persen\.$`)
@@ -358,11 +358,43 @@ func testG6PercentChangeExactness(t *testing.T) {
 
 func testG6PieChartReadExactness(t *testing.T) {
 	meta := mustPercentTemplate(t, "g6_pie_chart_read")
+	parseLocaleTotal := func(raw, locale, label string) int {
+		t.Helper()
+		sep := ","
+		if locale == "id" {
+			sep = "."
+		}
+		plain := strings.ReplaceAll(raw, sep, "")
+		val, err := strconv.Atoi(plain)
+		if err != nil {
+			t.Fatalf("%s: invalid formatted total %q: %v", label, raw, err)
+		}
+		if want := formatLocaleInt(val, locale); raw != want {
+			t.Fatalf("%s: total %q is not strictly formatted for %s (want %q)", label, raw, locale, want)
+		}
+		return val
+	}
 	for seed := int64(1); seed <= 2000; seed++ {
 		en := generatePercentProblem(t, meta, seed, "en")
 		id := generatePercentProblem(t, meta, seed, "id")
-		enTotal, enPct := parseTwoStemInts(t, reG6PieChartReadEN, en.Question.Stem, fmt.Sprintf("g6_pie_chart_read en seed=%d", seed))
-		idTotal, idPct := parseTwoStemInts(t, reG6PieChartReadID, id.Question.Stem, fmt.Sprintf("g6_pie_chart_read id seed=%d", seed))
+		enM := reG6PieChartReadEN.FindStringSubmatch(en.Question.Stem)
+		if len(enM) != 3 {
+			t.Fatalf("g6_pie_chart_read en seed=%d: stem %q did not match %s", seed, en.Question.Stem, reG6PieChartReadEN)
+		}
+		enTotal := parseLocaleTotal(enM[1], "en", fmt.Sprintf("g6_pie_chart_read en seed=%d", seed))
+		enPct, err := strconv.Atoi(enM[2])
+		if err != nil {
+			t.Fatalf("g6_pie_chart_read en seed=%d: invalid pct %q: %v", seed, enM[2], err)
+		}
+		idM := reG6PieChartReadID.FindStringSubmatch(id.Question.Stem)
+		if len(idM) != 3 {
+			t.Fatalf("g6_pie_chart_read id seed=%d: stem %q did not match %s", seed, id.Question.Stem, reG6PieChartReadID)
+		}
+		idTotal := parseLocaleTotal(idM[1], "id", fmt.Sprintf("g6_pie_chart_read id seed=%d", seed))
+		idPct, err := strconv.Atoi(idM[2])
+		if err != nil {
+			t.Fatalf("g6_pie_chart_read id seed=%d: invalid pct %q: %v", seed, idM[2], err)
+		}
 		requireBilingualPairAndAnswerParity(t, fmt.Sprintf("g6_pie_chart_read seed=%d", seed), [2]int{enTotal, enPct}, [2]int{idTotal, idPct}, en, id)
 
 		cases := []struct {
@@ -378,7 +410,16 @@ func testG6PieChartReadExactness(t *testing.T) {
 			label := fmt.Sprintf("g6_pie_chart_read %s seed=%d", tc.locale, seed)
 			requireDivisibleBy100(t, label, tc.total, tc.pct)
 			answer := requireExactAnswer(t, label, ratTimesPercent(tc.total, tc.pct), tc.problem.Solution.CorrectAnswers["answer"])
-			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("(%d/100) × %d = %d", tc.pct, tc.total, answer))
+			totalDisp := formatLocaleInt(tc.total, tc.locale)
+			answerDisp := formatLocaleInt(answer, tc.locale)
+			wantHint := fmt.Sprintf("Compute %d%% of %s.", tc.pct, totalDisp)
+			if tc.locale == "id" {
+				wantHint = fmt.Sprintf("Hitung %d%% dari %s.", tc.pct, totalDisp)
+			}
+			if len(tc.problem.Question.Hints) != 1 || tc.problem.Question.Hints[0] != wantHint {
+				t.Fatalf("%s: hint = %q, want %q", label, tc.problem.Question.Hints, wantHint)
+			}
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("(%d/100) × %s = %s", tc.pct, totalDisp, answerDisp))
 			requirePieChartSlices(t, label, tc.problem, tc.pct, tc.locale)
 			requireGradeChecks(t, label, tc.problem, answer)
 		}

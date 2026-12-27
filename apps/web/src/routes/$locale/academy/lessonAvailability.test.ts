@@ -228,7 +228,7 @@ describe("Space Academy worked example quality & manifest coverage", () => {
 
     // Never ship unearned human-review source labels or live drill hashes in manifest metadata.
     expect(JSON.stringify(EXAMPLES_MANIFEST)).not.toContain('"liveKeyHashes"');
-    expect(EXAMPLES_MANIFEST.bySource.supplemental).toBe(7);
+    expect(EXAMPLES_MANIFEST.bySource.supplemental).toBe(4);
 
     const allCodes = Object.keys(bundles.en).sort();
     expect(allCodes.length).toBeGreaterThanOrEqual(172);
@@ -280,9 +280,10 @@ describe("Space Academy worked example quality & manifest coverage", () => {
     expect(bundles.en["g3-fr-l4"]?.source).toBe("supplemental");
     expect(bundles.en["g3-fr-l4"]?.answer).toBe("C. 5/6");
     expect(bundles.id["g3-fr-l4"]?.answer).toBe("C. 5/6");
-    expect(bundles.en["g4-ga-l2"]?.diagram?.params?.shape).toBe("equilateral_triangle");
-    expect(bundles.id["g6-ch-l5"]?.answer).toBe("1.386 cm²");
-    expect(bundles.en["g6-ch-l5"]?.answer).toBe("1,386 cm²");
+    expect(bundles.en["g4-ga-l2"]?.source).toBe("mathengine");
+    expect(bundles.en["g4-ga-l2"]?.answer).toBe("D. 1");
+    expect(bundles.id["g5-rv-l4"]?.answer).toBe("2.744 m³");
+    expect(bundles.en["g5-rv-l4"]?.answer).toBe("2,744 m³");
     expect(bundles.id["g4-fm-l1"]?.steps[0]?.text).toContain("Kelipatan");
     expect(bundles.id["g3-mt-l1"]?.steps[0]?.text).toBe("13:15 − 11:00 = 2 jam 15 menit");
   });

@@ -216,8 +216,20 @@ func TestLegacyAndCurrentMCQSlotsGradeVersionedChoice(t *testing.T) {
 	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
 	localDate := timewindow.LocalDateString(now, "UTC")
 
-	if got := mathengine.CurrentTemplateVersion(code); got != 2 {
-		t.Fatalf("%s CurrentTemplateVersion = %d, want 2", code, got)
+	if got := mathengine.CurrentTemplateVersion(code); got != 3 {
+		t.Fatalf("%s CurrentTemplateVersion = %d, want 3", code, got)
+	}
+	v3Prob, ok := mathengine.GenerateByCodeVersion(code, 3, seed, "en")
+	if !ok {
+		t.Fatalf("%s: missing v3 generator", code)
+	}
+	v3Key := v3Prob.Solution.CorrectAnswers["choice"]
+	v3WrongKey := ""
+	for _, opt := range v3Prob.Question.Options {
+		if opt.Key != v3Key {
+			v3WrongKey = opt.Key
+			break
+		}
 	}
 
 	run := func(studentID string, version int, answer map[string]string, want SlotStatus) {
@@ -236,6 +248,8 @@ func TestLegacyAndCurrentMCQSlotsGradeVersionedChoice(t *testing.T) {
 
 	run("mcq-legacy-v1-correct", 0, v1, SlotCorrect)
 	run("mcq-legacy-v2-rejected", 0, v2, SlotWrong)
-	run("mcq-new-v2-correct", mathengine.CurrentTemplateVersion(code), v2, SlotCorrect)
-	run("mcq-new-v1-rejected", mathengine.CurrentTemplateVersion(code), v1, SlotWrong)
+	run("mcq-v2-correct", 2, v2, SlotCorrect)
+	run("mcq-v2-v1-rejected", 2, v1, SlotWrong)
+	run("mcq-new-v3-correct", mathengine.CurrentTemplateVersion(code), map[string]string{"choice": v3Key}, SlotCorrect)
+	run("mcq-new-v3-wrong", mathengine.CurrentTemplateVersion(code), map[string]string{"choice": v3WrongKey}, SlotWrong)
 }

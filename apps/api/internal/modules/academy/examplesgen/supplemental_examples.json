@@ -2,54 +2,6 @@
   "version": "1.0.0",
   "reviewStatus": "pending",
   "examples": {
-    "g2-ms-l4": {
-      "reviewStatus": "pending",
-      "note": "Tiny mathengine pool (cube, cuboid). Supplemental authored example uses a cylinder with 2 flat circular faces.",
-      "stem": {
-        "en": "How many flat circular faces does a cylinder have?",
-        "id": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?"
-      },
-      "conceptSummary": {
-        "en": "A cylinder has two flat circular faces (top and bottom) and one curved surface wrapping around its side.",
-        "id": "Tabung memiliki dua sisi datar berbentuk lingkaran (alas dan tutup) serta satu sisi lengkung di sekelilingnya."
-      },
-      "hints": {
-        "en": [
-          "Think of a soup can or a battery: count the flat circles on the top and bottom."
-        ],
-        "id": [
-          "Bayangkan kaleng susu atau baterai: hitung lingkaran datar di bagian atas dan bawahnya."
-        ]
-      },
-      "options": [
-        { "key": "A", "en": "1", "id": "1" },
-        { "key": "B", "en": "2", "id": "2" },
-        { "key": "C", "en": "3", "id": "3" },
-        { "key": "D", "en": "6", "id": "6" }
-      ],
-      "steps": [
-        {
-          "text": {
-            "en": "Look at the top and bottom of the cylinder: each one is a flat circle (2 flat faces total).",
-            "id": "Perhatikan bagian atas dan bawah tabung: masing-masing berupa lingkaran datar (total 2 sisi datar)."
-          }
-        },
-        {
-          "text": {
-            "en": "The round side connecting them is curved, not flat, so we do not count it as a flat face.",
-            "id": "Bagian samping yang menghubungkannya melengkung, bukan datar, jadi tidak dihitung sebagai sisi datar."
-          }
-        }
-      ],
-      "answer": {
-        "en": "B. 2",
-        "id": "B. 2"
-      },
-      "recap": {
-        "en": "Flat faces stay completely level on a table. A cylinder has 2 flat circular faces.",
-        "id": "Sisi datar menempel rata di atas meja. Tabung punya 2 sisi datar berbentuk lingkaran."
-      }
-    },
     "g3-ag-l3": {
       "reviewStatus": "pending",
       "note": "Tiny mathengine pool (railway parallel, generic 90° perpendicular). Supplemental authored example uses a book corner forming a 90° perpendicular angle.",
@@ -153,60 +105,6 @@
         "id": "Gunakan 1/2 sebagai patokan, lalu samakan penyebut pecahan yang tersisa."
       }
     },
-    "g4-ga-l2": {
-      "reviewStatus": "pending",
-      "note": "Tiny mathengine pool (square, rectangle, hexagon). Supplemental authored example uses an equilateral triangle with 3 lines of symmetry and exact equilateral diagram geometry.",
-      "stem": {
-        "en": "How many lines of symmetry does an equilateral triangle have?",
-        "id": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?"
-      },
-      "conceptSummary": {
-        "en": "A line of symmetry folds a shape into two matching halves. An equilateral triangle has 3 equal sides and 3 equal corners.",
-        "id": "Sumbu simetri lipat membagi bangun menjadi dua bagian sama persis. Segitiga sama sisi punya 3 sisi dan 3 sudut sama besar."
-      },
-      "hints": {
-        "en": [
-          "Fold along the straight line from each corner to the midpoint of the opposite side."
-        ],
-        "id": [
-          "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya."
-        ]
-      },
-      "diagram": {
-        "type": "shape_figure",
-        "params": {
-          "shape": "equilateral_triangle"
-        }
-      },
-      "options": [
-        { "key": "A", "en": "1", "id": "1" },
-        { "key": "B", "en": "2", "id": "2" },
-        { "key": "C", "en": "3", "id": "3" },
-        { "key": "D", "en": "6", "id": "6" }
-      ],
-      "steps": [
-        {
-          "text": {
-            "en": "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly.",
-            "id": "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
-          }
-        },
-        {
-          "text": {
-            "en": "Counting one fold line per corner gives 3 lines of symmetry in total.",
-            "id": "Menghitung satu garis lipatan dari setiap sudut menghasilkan total 3 sumbu simetri lipat."
-          }
-        }
-      ],
-      "answer": {
-        "en": "C. 3",
-        "id": "C. 3"
-      },
-      "recap": {
-        "en": "A regular polygon has as many lines of symmetry as it has equal sides (equilateral triangle → 3).",
-        "id": "Segi banyak beraturan punya sumbu simetri sebanyak sisinya (segitiga sama sisi → 3)."
-      }
-    },
     "g5-aa-l3": {
       "reviewStatus": "pending",
       "note": "Tiny mathengine pool (trapezium, parallelogram). Supplemental authored example uses a rhombus.",
@@ -253,55 +151,6 @@
       "recap": {
         "en": "Rhombus: 4 equal sides, opposite sides parallel, opposite angles equal.",
         "id": "Belah ketupat: 4 sisi sama panjang, sisi berhadapan sejajar, sudut berhadapan sama besar."
-      }
-    },
-    "g6-ch-l5": {
-      "reviewStatus": "pending",
-      "note": "Tiny mathengine pool (r=14 cm, r=28 cm). Supplemental authored example uses r=42 cm (exact integer area).",
-      "stem": {
-        "en": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
-        "id": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)"
-      },
-      "conceptSummary": {
-        "en": "A quarter circle is 1/4 of a full circle, so its area is (1/4) × π × r × r.",
-        "id": "Seperempat lingkaran adalah 1/4 bagian dari lingkaran penuh, sehingga luasnya (1/4) × π × r × r."
-      },
-      "hints": {
-        "en": [
-          "Cancel 7 with 42 first so the multiplication stays simple!"
-        ],
-        "id": [
-          "Sederhanakan 7 dengan 42 terlebih dahulu agar perkaliannya mudah!"
-        ]
-      },
-      "diagram": {
-        "type": "circle_figure",
-        "params": {
-          "mode": "quarter",
-          "radiusLabel": "42 cm"
-        }
-      },
-      "steps": [
-        {
-          "text": {
-            "en": "Substitute r = 42 and π = 22/7: Area = (1/4) × (22/7) × 42 × 42.",
-            "id": "Masukkan r = 42 dan π = 22/7: Luas = (1/4) × (22/7) × 42 × 42."
-          }
-        },
-        {
-          "text": {
-            "en": "Simplify 42 ÷ 7 = 6. Then (22 × 6 × 42) ÷ 4 = 5,544 ÷ 4 = 1,386 cm².",
-            "id": "Sederhanakan 42 ÷ 7 = 6. Lalu (22 × 6 × 42) ÷ 4 = 5.544 ÷ 4 = 1.386 cm²."
-          }
-        }
-      ],
-      "answer": {
-        "en": "1,386 cm²",
-        "id": "1.386 cm²"
-      },
-      "recap": {
-        "en": "Always simplify fractions before multiplying large radii.",
-        "id": "Selalu sederhanakan pecahan sebelum mengalikan jari-jari yang besar."
       }
     },
     "g6-gvc-l3": {

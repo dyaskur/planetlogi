@@ -116,17 +116,17 @@
       "conceptTitle": "Menggunakan π = 22/7 untuk Keliling Lingkaran",
       "source": "mathengine",
       "seed": 835794,
-      "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 21 cm. Gunakan π = 22/7. Hitung kelilingnya.",
+      "stem": "Sebuah cincin orbit berbentuk lingkaran berjari-jari 42 cm. Gunakan π = 22/7. Hitung kelilingnya.",
       "conceptSummary": "Keliling = 2 × π × jari-jari.",
       "hints": [
         "Keliling = 2 × π × jari-jari."
       ],
       "steps": [
         {
-          "text": "2 × (22/7) × 21 = 132 cm"
+          "text": "2 × (22/7) × 42 = 264 cm"
         }
       ],
-      "answer": "132 cm",
+      "answer": "264 cm",
       "recap": "Sekarang coba soal serupa untuk Mengukur Keliling Cincin Orbit di Latihan Terbimbing."
     },
     "g6-ch-l2": {
@@ -136,8 +136,8 @@
       "title": "Jari-Jari \u0026 Diameter Lingkaran",
       "conceptTitle": "Hubungan Diameter d = 2 × r",
       "source": "mathengine",
-      "seed": 835795,
-      "stem": "Sebuah lingkaran memiliki jari-jari 7 cm. Berapa panjang diameternya?",
+      "seed": 835892,
+      "stem": "Sebuah lingkaran memiliki jari-jari 8 cm. Berapa panjang diameternya?",
       "conceptSummary": "Diameter = 2 × jari-jari.",
       "hints": [
         "Diameter = 2 × jari-jari."
@@ -146,15 +146,15 @@
         "type": "circle_figure",
         "params": {
           "mode": "full",
-          "radiusLabel": "7 cm"
+          "radiusLabel": "8 cm"
         }
       },
       "steps": [
         {
-          "text": "2 × 7 = 14 cm"
+          "text": "2 × 8 = 16 cm"
         }
       ],
-      "answer": "14 cm",
+      "answer": "16 cm",
       "recap": "Sekarang coba soal serupa untuk Jari-Jari \u0026 Diameter Lingkaran di Latihan Terbimbing."
     },
     "g6-ch-l3": {
@@ -165,17 +165,17 @@
       "conceptTitle": "Menggunakan Rumus Luas = π × r × r",
       "source": "mathengine",
       "seed": 835796,
-      "stem": "Antena radar berbentuk lingkaran memiliki jari-jari 21 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
-      "conceptSummary": "Luas = π × r × r.",
+      "stem": "Antena radar berbentuk lingkaran memiliki diameter 14 cm. Dengan π = 22/7, hitung luasnya dalam cm².",
+      "conceptSummary": "Cari jari-jari r = diameter ÷ 2 dulu, lalu Luas = π × r × r.",
       "hints": [
-        "Luas = π × r × r."
+        "Cari jari-jari r = diameter ÷ 2 dulu, lalu Luas = π × r × r."
       ],
       "steps": [
         {
-          "text": "(22/7) × 21 × 21 = 1.386 cm²"
+          "text": "r = 14 ÷ 2 = 7 cm → (22/7) × 7 × 7 = 154 cm²"
         }
       ],
-      "answer": "1.386 cm²",
+      "answer": "154 cm²",
       "recap": "Sekarang coba soal serupa untuk Menghitung Luas Lingkaran di Latihan Terbimbing."
     },
     "g6-ch-l4": {
@@ -185,8 +185,8 @@
       "title": "Keliling Setengah Lingkaran",
       "conceptTitle": "Busur Lengkung Ditambah Diameter Lurus",
       "source": "mathengine",
-      "seed": 835991,
-      "stem": "Hitung keliling setengah lingkaran dengan diameter 14 cm. (Gunakan π = 22/7.)",
+      "seed": 835797,
+      "stem": "Hitung keliling setengah lingkaran dengan diameter 168 cm. (Gunakan π = 22/7.)",
       "conceptSummary": "Tambahkan busur setengah keliling DAN garis diameternya.",
       "hints": [
         "Tambahkan busur setengah keliling DAN garis diameternya."
@@ -194,16 +194,16 @@
       "diagram": {
         "type": "circle_figure",
         "params": {
-          "diameterLabel": "14 cm",
+          "diameterLabel": "168 cm",
           "mode": "semicircle"
         }
       },
       "steps": [
         {
-          "text": "(7/2 × 22/7 × 2) + 14 = 22 + 14 = 36 cm"
+          "text": "(84/2 × 22/7 × 2) + 168 = 264 + 168 = 432 cm"
         }
       ],
-      "answer": "36 cm",
+      "answer": "432 cm",
       "recap": "Sekarang coba soal serupa untuk Keliling Setengah Lingkaran di Latihan Terbimbing."
     },
     "g6-ch-l5": {
@@ -212,30 +212,27 @@
       "skillCode": "geo-quarter-circle-area",
       "title": "Luas Seperempat Lingkaran",
       "conceptTitle": "Menghitung Seperempat dari π × r²",
-      "source": "supplemental",
-      "reviewStatus": "pending",
-      "stem": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)",
-      "conceptSummary": "Seperempat lingkaran adalah 1/4 bagian dari lingkaran penuh, sehingga luasnya (1/4) × π × r × r.",
+      "source": "mathengine",
+      "seed": 836089,
+      "stem": "Hitung luas seperempat lingkaran berjari-jari 168 cm. (Gunakan π = 22/7.)",
+      "conceptSummary": "Luas seperempat lingkaran = (1/4) × π × r × r.",
       "hints": [
-        "Sederhanakan 7 dengan 42 terlebih dahulu agar perkaliannya mudah!"
+        "Luas seperempat lingkaran = (1/4) × π × r × r."
       ],
       "diagram": {
         "type": "circle_figure",
         "params": {
           "mode": "quarter",
-          "radiusLabel": "42 cm"
+          "radiusLabel": "168 cm"
         }
       },
       "steps": [
         {
-          "text": "Masukkan r = 42 dan π = 22/7: Luas = (1/4) × (22/7) × 42 × 42."
-        },
-        {
-          "text": "Sederhanakan 42 ÷ 7 = 6. Lalu (22 × 6 × 42) ÷ 4 = 5.544 ÷ 4 = 1.386 cm²."
+          "text": "(1/4) × (22/7) × 168 × 168 = 22.176 cm²"
         }
       ],
-      "answer": "1.386 cm²",
-      "recap": "Selalu sederhanakan pecahan sebelum mengalikan jari-jari yang besar."
+      "answer": "22.176 cm²",
+      "recap": "Sekarang coba soal serupa untuk Luas Seperempat Lingkaran di Latihan Terbimbing."
     },
     "g6-ch-l6": {
       "lessonCode": "g6-ch-l6",
@@ -273,10 +270,10 @@
       "conceptTitle": "Mengubah Persen Juring ke Jumlah",
       "source": "mathengine",
       "seed": 797643,
-      "stem": "Survei 300 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
-      "conceptSummary": "Hitung 35% dari 300.",
+      "stem": "Survei 600 siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (35%)?",
+      "conceptSummary": "Hitung 35% dari 600.",
       "hints": [
-        "Hitung 35% dari 300."
+        "Hitung 35% dari 600."
       ],
       "diagram": {
         "type": "pie_chart",
@@ -307,10 +304,10 @@
       },
       "steps": [
         {
-          "text": "(35/100) × 300 = 105"
+          "text": "(35/100) × 600 = 210"
         }
       ],
-      "answer": "105 siswa",
+      "answer": "210 siswa",
       "recap": "Sekarang coba soal serupa untuk Membaca Diagram Lingkaran Persen di Latihan Terbimbing."
     },
     "g6-dp-l2": {
@@ -449,18 +446,18 @@
       "title": "Masalah Selisih Umur Tetap",
       "conceptTitle": "Mengapa Selisih Umur Tidak Pernah Berubah",
       "source": "mathengine",
-      "seed": 797941,
-      "stem": "Komandan Nova berumur 35 tahun dan Pilot Raka berumur 14 tahun. Berapa tahun lagi umur Komandan Nova menjadi dua kali umur Pilot Raka?",
-      "conceptSummary": "Selisih umur tidak pernah berubah! Saat umur Nova 2× Raka, umur Raka sama dengan selisihnya.",
+      "seed": 797650,
+      "stem": "Komandan Nova berumur 58 tahun dan Pilot Raka berumur 7 tahun. Berapa tahun lagi umur Komandan Nova menjadi 4 kali umur Pilot Raka?",
+      "conceptSummary": "Selisih umur tidak pernah berubah! Saat umur Komandan Nova 4× umur Pilot Raka, selisihnya sama dengan 3× umur Pilot Raka nanti.",
       "hints": [
-        "Selisih umur tidak pernah berubah! Saat umur Nova 2× Raka, umur Raka sama dengan selisihnya."
+        "Selisih umur tidak pernah berubah! Saat umur Komandan Nova 4× umur Pilot Raka, selisihnya sama dengan 3× umur Pilot Raka nanti."
       ],
       "steps": [
         {
-          "text": "Selisih = 35 − 14 = 21 → 21 − 14 = 7 tahun"
+          "text": "Selisih = 58 − 7 = 51 → 51 ÷ 3 = 17 → 17 − 7 = 10 tahun"
         }
       ],
-      "answer": "7 tahun",
+      "answer": "10 tahun",
       "recap": "Sekarang coba soal serupa untuk Masalah Selisih Umur Tetap di Latihan Terbimbing."
     },
     "g6-fpr-l1": {
@@ -471,17 +468,17 @@
       "conceptTitle": "Tetap, Balik, dan Kalikan",
       "source": "mathengine",
       "seed": 847939,
-      "stem": "Tuliskan hasil (2/5) ÷ (1/3) dalam bentuk pecahan.",
+      "stem": "Tuliskan hasil (1/4) ÷ (3/8) dalam bentuk pecahan.",
       "conceptSummary": "Kalikan dengan kebalikan pecahan kedua.",
       "hints": [
         "Kalikan dengan kebalikan pecahan kedua."
       ],
       "steps": [
         {
-          "text": "(2/5) × (3/1) = 6/5"
+          "text": "(1/4) × (8/3) = 8/12 = 2/3"
         }
       ],
-      "answer": "Pembilang: 6 • Penyebut: 5",
+      "answer": "Pembilang: 2 • Penyebut: 3",
       "recap": "Sekarang coba soal serupa untuk Membagi Pecahan dengan Pecahan di Latihan Terbimbing."
     },
     "g6-fpr-l2": {
@@ -534,17 +531,17 @@
       "conceptTitle": "Selisih Dibagi Nilai Awal Dikali 100%",
       "source": "mathengine",
       "seed": 847942,
-      "stem": "Keluaran energi naik dari 200 unit menjadi 250 unit. Berapa persen kenaikannya?",
+      "stem": "Keluaran energi naik dari 300 unit menjadi 420 unit. Berapa persen kenaikannya?",
       "conceptSummary": "(Perubahan ÷ Nilai awal) × 100%.",
       "hints": [
         "(Perubahan ÷ Nilai awal) × 100%."
       ],
       "steps": [
         {
-          "text": "(50 ÷ 200) × 100% = 25%"
+          "text": "(120 ÷ 300) × 100% = 40%"
         }
       ],
-      "answer": "25%",
+      "answer": "40%",
       "recap": "Sekarang coba soal serupa untuk Menentukan Persentase Perubahan di Latihan Terbimbing."
     },
     "g6-fpr-l5": {
@@ -575,18 +572,18 @@
       "title": "Masalah Rasio Sebelum dan Sesudah",
       "conceptTitle": "Menemukan Bagian Tetap pada Rasio Sebelum \u0026 Sesudah",
       "source": "mathengine",
-      "seed": 848041,
-      "stem": "Rasio token biru dan emas mula-mula 2 : 3. Setelah ditambah 18 token biru, rasionya menjadi 4 : 3. Berapa banyak token emas?",
-      "conceptSummary": "Unit emas tetap (3 unit). Unit biru naik dari 2 ke 4 unit.",
+      "seed": 847944,
+      "stem": "Rasio token biru dan emas mula-mula 2 : 5. Setelah ditambah 20 token biru, rasionya menjadi 4 : 5. Berapa banyak token emas?",
+      "conceptSummary": "Unit emas tetap (5 unit). Unit biru naik dari 2 ke 4 unit.",
       "hints": [
-        "Unit emas tetap (3 unit). Unit biru naik dari 2 ke 4 unit."
+        "Unit emas tetap (5 unit). Unit biru naik dari 2 ke 4 unit."
       ],
       "steps": [
         {
-          "text": "2 satuan = 18 → 1 satuan = 9 → 3 satuan = 27"
+          "text": "2 satuan = 20 → 1 satuan = 10 → 5 satuan = 50"
         }
       ],
-      "answer": "27 token",
+      "answer": "50 token",
       "recap": "Sekarang coba soal serupa untuk Masalah Rasio Sebelum dan Sesudah di Latihan Terbimbing."
     },
     "g6-gvc-l1": {
@@ -597,7 +594,7 @@
       "conceptTitle": "Sudut Alas Sama Besar \u0026 Jumlah Sudut 180°",
       "source": "mathengine",
       "seed": 871351,
-      "stem": "Segitiga sama kaki memiliki sudut puncak 40°. Berapa besar masing-masing sudut alas yang sama?",
+      "stem": "Segitiga sama kaki memiliki sudut puncak 36°. Berapa besar masing-masing sudut alas yang sama?",
       "conceptSummary": "Kurangi 180° dengan sudut puncak, lalu bagi 2.",
       "hints": [
         "Kurangi 180° dengan sudut puncak, lalu bagi 2."
@@ -606,7 +603,7 @@
         "type": "angle_figure",
         "params": {
           "angles": [
-            "40°",
+            "36°",
             "?",
             "?"
           ],
@@ -615,10 +612,10 @@
       },
       "steps": [
         {
-          "text": "(180° − 40°) ÷ 2 = 70°"
+          "text": "(180° − 36°) ÷ 2 = 72°"
         }
       ],
-      "answer": "70°",
+      "answer": "72°",
       "recap": "Sekarang coba soal serupa untuk Sudut pada Segitiga Sama Kaki di Latihan Terbimbing."
     },
     "g6-gvc-l2": {
@@ -823,17 +820,17 @@
       "conceptTitle": "Total Jarak Dibagi Total Waktu",
       "source": "mathengine",
       "seed": 861088,
-      "stem": "Rover menempuh 120 km dalam 2 jam, lalu 230 km dalam 3 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
+      "stem": "Rover menempuh 120 km dalam 3 jam, lalu 230 km dalam 4 jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.",
       "conceptSummary": "Kecepatan rata-rata = Total Jarak ÷ Total Waktu.",
       "hints": [
         "Kecepatan rata-rata = Total Jarak ÷ Total Waktu."
       ],
       "steps": [
         {
-          "text": "(120 + 230) ÷ (2 + 3) = 350 ÷ 5 = 70 km/jam"
+          "text": "(120 + 230) ÷ (3 + 4) = 350 ÷ 7 = 50 km/jam"
         }
       ],
-      "answer": "70 km/jam",
+      "answer": "50 km/jam",
       "recap": "Sekarang coba soal serupa untuk Kecepatan Rata-rata Perjalanan di Latihan Terbimbing."
     }
   }

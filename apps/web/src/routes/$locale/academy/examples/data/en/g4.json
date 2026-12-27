@@ -216,18 +216,18 @@
       "title": "2-Digit Codes (Make a List)",
       "conceptTitle": "Systematically Listing Every Valid Code",
       "source": "mathengine",
-      "seed": 852052,
-      "stem": "Using 5 distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?",
-      "conceptSummary": "Choose from 5 digits first, then 4 remaining digits.",
+      "seed": 851955,
+      "stem": "Using 5 distinct non-zero digits where repetition is allowed, how many different 2-digit lock codes can be formed?",
+      "conceptSummary": "Each of the 2 places can use any of the 5 digits.",
       "hints": [
-        "Choose from 5 digits first, then 4 remaining digits."
+        "Each of the 2 places can use any of the 5 digits."
       ],
       "steps": [
         {
-          "text": "5 × 4 = 20"
+          "text": "5 × 5 = 25"
         }
       ],
-      "answer": "20 codes",
+      "answer": "25 codes",
       "recap": "Now try similar problems for 2-Digit Codes (Make a List) in Guided Practice."
     },
     "g4-dh-l4": {
@@ -261,18 +261,18 @@
       "title": "Syncing Space Beacons with LCM",
       "conceptTitle": "Finding the Lowest Common Multiple",
       "source": "mathengine",
-      "seed": 848047,
-      "stem": "Beacon A flashes every 6 seconds and Beacon B flashes every 9 seconds. If both flash together now, after how many seconds will they next flash together?",
+      "seed": 847950,
+      "stem": "Beacon A flashes every 4 seconds and Beacon B flashes every 9 seconds. If both flash together now, after how many seconds will they next flash together?",
       "conceptSummary": "Find the Lowest Common Multiple (LCM).",
       "hints": [
         "Find the Lowest Common Multiple (LCM)."
       ],
       "steps": [
         {
-          "text": "Multiples of 6: 6, 12, 18. Multiples of 9: 9, 18. Least common multiple (LCM) = 18."
+          "text": "Multiples of 4: 4, 8, 12, 16, 20, 24, 28, 32, 36. Multiples of 9: 9, 18, 27, 36. Least common multiple (LCM) = 36."
         }
       ],
-      "answer": "18 seconds",
+      "answer": "36 seconds",
       "recap": "Now try similar problems for Syncing Space Beacons with LCM in Guided Practice."
     },
     "g4-fm-l2": {
@@ -283,17 +283,17 @@
       "conceptTitle": "Listing Factor Pairs Systematically",
       "source": "mathengine",
       "seed": 847951,
-      "stem": "How many positive whole-number factors does 16 have in total?",
+      "stem": "How many positive whole-number factors does 24 have in total?",
       "conceptSummary": "List factor pairs starting from 1 × number.",
       "hints": [
         "List factor pairs starting from 1 × number."
       ],
       "steps": [
         {
-          "text": "Positive factors of 16: 1, 2, 4, 8, 16 → 5 factors in total."
+          "text": "Positive factors of 24: 1, 2, 3, 4, 6, 8, 12, 24 → 8 factors in total."
         }
       ],
-      "answer": "5 factors",
+      "answer": "8 factors",
       "recap": "Now try similar problems for Counting Factors of a Number in Guided Practice."
     },
     "g4-fm-l3": {
@@ -333,27 +333,27 @@
       "options": [
         {
           "key": "A",
-          "label": "19"
+          "label": "23"
         },
         {
           "key": "B",
-          "label": "12"
+          "label": "28"
         },
         {
           "key": "C",
-          "label": "27"
+          "label": "24"
         },
         {
           "key": "D",
-          "label": "21"
+          "label": "27"
         }
       ],
       "steps": [
         {
-          "text": "19 has exactly 2 factors (1 and 19 itself), so 19 is a prime number."
+          "text": "23 has exactly 2 factors (1 and 23 itself), so 23 is a prime number."
         }
       ],
-      "answer": "A. 19",
+      "answer": "A. 23",
       "recap": "Now try similar problems for Prime \u0026 Composite Numbers in Guided Practice."
     },
     "g4-fm-l5": {
@@ -501,27 +501,21 @@
       "skillCode": "geo-line-symmetry",
       "title": "Counting Lines of Symmetry",
       "conceptTitle": "Folding Shapes to Check Symmetry",
-      "source": "supplemental",
-      "reviewStatus": "pending",
-      "stem": "How many lines of symmetry does an equilateral triangle have?",
-      "conceptSummary": "A line of symmetry folds a shape into two matching halves. An equilateral triangle has 3 equal sides and 3 equal corners.",
+      "source": "mathengine",
+      "seed": 814077,
+      "stem": "How many lines of symmetry does a kite (non-rhombus) have?",
+      "conceptSummary": "Count all folds where both halves match exactly.",
       "hints": [
-        "Fold along the straight line from each corner to the midpoint of the opposite side."
+        "Count all folds where both halves match exactly."
       ],
-      "diagram": {
-        "type": "shape_figure",
-        "params": {
-          "shape": "equilateral_triangle"
-        }
-      },
       "options": [
         {
           "key": "A",
-          "label": "1"
+          "label": "4"
         },
         {
           "key": "B",
-          "label": "2"
+          "label": "6"
         },
         {
           "key": "C",
@@ -529,19 +523,16 @@
         },
         {
           "key": "D",
-          "label": "6"
+          "label": "1"
         }
       ],
       "steps": [
         {
-          "text": "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly."
-        },
-        {
-          "text": "Counting one fold line per corner gives 3 lines of symmetry in total."
+          "text": "A kite (non-rhombus) has 1 line of symmetry."
         }
       ],
-      "answer": "C. 3",
-      "recap": "A regular polygon has as many lines of symmetry as it has equal sides (equilateral triangle → 3)."
+      "answer": "D. 1",
+      "recap": "Now try similar problems for Counting Lines of Symmetry in Guided Practice."
     },
     "g4-ga-l3": {
       "lessonCode": "g4-ga-l3",

@@ -106,8 +106,8 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g6-fractions-ratio-pct", CurriculumCode: "CHALLENGING_MATHS",
 			Curricula: []string{"CHALLENGING_MATHS", "SINGAPORE_MOE", "HOTS_WHEEL"}, Category: "CHALLENGING", AgeBand: "10-13",
 			HeuristicCode: "DRAW_MODELS", HeuristicName: LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
-			Difficulty: 5, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 5, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				u := 5 + rng.Intn(7)
 				// Initially A:B = 2:3. After B stays constant and A gains 2u, A:B becomes 4:3.
 				added := 2 * u
@@ -122,6 +122,40 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", bFinal), LocaleText{EN: "tokens", ID: "token"}.For(locale),
 					[]string{LocaleText{EN: "Gold units stayed unchanged (3 units). Blue grew from 2 units to 4 units.", ID: "Unit emas tetap (3 unit). Unit biru naik dari 2 ke 4 unit."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("2 units = %d → 1 unit = %d → 3 units = %d", added, u, bFinal)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				specs := [][3]int{
+					{2, 3, 4}, {1, 2, 3}, {1, 3, 4}, {2, 5, 4},
+					{3, 4, 5}, {1, 4, 3}, {2, 5, 3}, {3, 5, 4},
+				}
+				sp := specs[rng.Intn(len(specs))]
+				a1, b, a2 := sp[0], sp[1], sp[2]
+				diffUnits := a2 - a1
+				u := 3 + rng.Intn(10) // 3..12
+				added := diffUnits * u
+				bFinal := b * u
+				stem := LocaleText{
+					EN: fmt.Sprintf("The ratio of blue to gold tokens was %d : %d. After %d more blue tokens were added, the ratio became %d : %d. How many gold tokens were there?", a1, b, added, a2, b),
+					ID: fmt.Sprintf("Rasio token biru dan emas mula-mula %d : %d. Setelah ditambah %d token biru, rasionya menjadi %d : %d. Berapa banyak token emas?", a1, b, added, a2, b),
+				}.For(locale)
+				unitEN := func(n int) string {
+					if n == 1 {
+						return "1 unit"
+					}
+					return fmt.Sprintf("%d units", n)
+				}
+				return buildSingleNumeric("g6_ratio_before_after", seed, 6, "ratio-before-after",
+					LocaleText{EN: "Before-After Ratio Problems", ID: "Soal Rasio Sebelum-Sesudah"}, "CHALLENGING_MATHS", 5,
+					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
+					locale, stem, fmt.Sprintf("%d", bFinal), LocaleText{EN: "tokens", ID: "token"}.For(locale),
+					[]string{LocaleText{
+						EN: fmt.Sprintf("Gold units stayed unchanged (%s). Blue grew from %s to %s.", unitEN(b), unitEN(a1), unitEN(a2)),
+						ID: fmt.Sprintf("Unit emas tetap (%d unit). Unit biru naik dari %d ke %d unit.", b, a1, a2),
+					}.For(locale)}, nil,
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%s = %d → 1 unit = %d → %s = %d", unitEN(diffUnits), added, u, unitEN(b), bFinal),
+						ID: fmt.Sprintf("%d unit = %d → 1 unit = %d → %d unit = %d", diffUnits, added, u, b, bFinal),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -151,10 +185,25 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Find Percentage Change", ID: "Mencari Persen Perubahan"},
 			TopicCode: "g6-fractions-ratio-pct", CurriculumCode: "EXPLORER_SERIES",
 			Curricula: []string{"EXPLORER_SERIES", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "EXPLORER",
-			Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				base := 200
 				pct := (1 + rng.Intn(6)) * 5 // 5..30%
+				end := base + base*pct/100
+				stem := LocaleText{
+					EN: fmt.Sprintf("Energy output rose from %d units to %d units. What was the percentage increase?", base, end),
+					ID: fmt.Sprintf("Keluaran energi naik dari %d unit menjadi %d unit. Berapa persen kenaikannya?", base, end),
+				}.For(locale)
+				return buildSingleNumeric("g6_percent_change", seed, 6, "pct-change-rate",
+					LocaleText{EN: "Find Percentage Change", ID: "Mencari Persen Perubahan"}, "EXPLORER_SERIES", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", pct), "%",
+					[]string{LocaleText{EN: "(Change ÷ Original) × 100%.", ID: "(Perubahan ÷ Nilai awal) × 100%."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d ÷ %d) × 100%% = %d%%", end-base, base, pct)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				bases := []int{100, 200, 300, 400, 500}
+				base := bases[rng.Intn(len(bases))]
+				pct := (1 + rng.Intn(10)) * 5 // 5, 10, ..., 50%
 				end := base + base*pct/100
 				stem := LocaleText{
 					EN: fmt.Sprintf("Energy output rose from %d units to %d units. What was the percentage increase?", base, end),
@@ -193,16 +242,24 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Average Speed of a Journey", ID: "Kecepatan Rata-rata Perjalanan"},
 			TopicCode: "g6-speed-rate", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "CHALLENGING_MATHS"}, Category: "WORD_PROBLEM",
-			Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				avg := 50 + rng.Intn(4)*10
 				t1 := 2
 				t2 := 3
 				totalDist := avg * (t1 + t2)
 				d1 := (avg - 10) * t1
 				d2 := totalDist - d1
+				t1LabelEN := fmt.Sprintf("%d hours", t1)
+				if t1 == 1 {
+					t1LabelEN = "1 hour"
+				}
+				t2LabelEN := fmt.Sprintf("%d hours", t2)
+				if t2 == 1 {
+					t2LabelEN = "1 hour"
+				}
 				stem := LocaleText{
-					EN: fmt.Sprintf("A rover travels %d km in %d hours, then %d km in %d hours. Find its average speed for the whole trip.", d1, t1, d2, t2),
+					EN: fmt.Sprintf("A rover travels %d km in %s, then %d km in %s. Find its average speed for the whole trip.", d1, t1LabelEN, d2, t2LabelEN),
 					ID: fmt.Sprintf("Rover menempuh %d km dalam %d jam, lalu %d km dalam %d jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.", d1, t1, d2, t2),
 				}.For(locale)
 				return buildSingleNumeric("g6_speed_average_trip", seed, 6, "rate-avg-speed",
@@ -210,6 +267,33 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", avg), "km/h",
 					[]string{LocaleText{EN: "Average Speed = Total Distance ÷ Total Time.", ID: "Kecepatan rata-rata = Total Jarak ÷ Total Waktu."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) ÷ (%d + %d) = %d ÷ %d = %d km/h", d1, d2, t1, t2, totalDist, t1+t2, avg)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				avg := 40 + rng.Intn(7)*10 // 40..100
+				timePairs := [][2]int{{2, 3}, {1, 3}, {2, 2}, {3, 2}, {1, 4}, {3, 4}}
+				tp := timePairs[rng.Intn(len(timePairs))]
+				t1, t2 := tp[0], tp[1]
+				totalDist := avg * (t1 + t2)
+				d1 := (avg - 10) * t1
+				d2 := totalDist - d1
+				t1LabelEN := fmt.Sprintf("%d hours", t1)
+				if t1 == 1 {
+					t1LabelEN = "1 hour"
+				}
+				t2LabelEN := fmt.Sprintf("%d hours", t2)
+				if t2 == 1 {
+					t2LabelEN = "1 hour"
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("A rover travels %d km in %s, then %d km in %s. Find its average speed for the whole trip.", d1, t1LabelEN, d2, t2LabelEN),
+					ID: fmt.Sprintf("Rover menempuh %d km dalam %d jam, lalu %d km dalam %d jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.", d1, t1, d2, t2),
+				}.For(locale)
+				speedUnit := LocaleText{EN: "km/h", ID: "km/jam"}.For(locale)
+				return buildSingleNumeric("g6_speed_average_trip", seed, 6, "rate-avg-speed",
+					LocaleText{EN: "Average Speed of a Journey", ID: "Kecepatan Rata-rata Perjalanan"}, "SINGAPORE_MOE", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", avg), speedUnit,
+					[]string{LocaleText{EN: "Average Speed = Total Distance ÷ Total Time.", ID: "Kecepatan rata-rata = Total Jarak ÷ Total Waktu."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) ÷ (%d + %d) = %d ÷ %d = %d %s", d1, d2, t1, t2, totalDist, t1+t2, avg, speedUnit)}})
 			},
 		},
 		{
@@ -286,9 +370,26 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Perimeter of a Semicircle", ID: "Keliling Setengah Lingkaran"},
 			TopicCode: "g6-circles", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
-			Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				r := 7 * (1 + rng.Intn(3))
+				d := 2 * r
+				arc := 22 * r / 7
+				perim := arc + d
+				diag := &DiagramSpec{Type: "circle_figure", Params: map[string]any{"mode": "semicircle", "diameterLabel": fmt.Sprintf("%d cm", d)}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Find the perimeter of a semicircle of diameter %d cm. (Use π = 22/7.)", d),
+					ID: fmt.Sprintf("Hitung keliling setengah lingkaran dengan diameter %d cm. (Gunakan π = 22/7.)", d),
+				}.For(locale)
+				return buildSingleNumeric("g6_semicircle_perimeter", seed, 6, "geo-semicircle-perimeter",
+					LocaleText{EN: "Perimeter of a Semicircle", ID: "Keliling Setengah Lingkaran"}, "SINGAPORE_MOE", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", perim), "cm",
+					[]string{LocaleText{EN: "Add the curved half-circumference AND the straight diameter.", ID: "Tambahkan busur setengah keliling DAN garis diameternya."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/2 × 22/7 × 2) + %d = %d + %d = %d cm", r, d, arc, d, perim)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				r := 7 * (1 + rng.Intn(12)) // r = 7..84, d = 14..168
 				d := 2 * r
 				arc := 22 * r / 7
 				perim := arc + d
@@ -310,8 +411,8 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Area of a Quarter Circle", ID: "Luas Seperempat Lingkaran"},
 			TopicCode: "g6-circles", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "CHALLENGING_MATHS"}, Category: "CORE",
-			Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				r := 14 * (1 + rng.Intn(2)) // 14 or 28 -> divisible cleanly by 7 and 4
 				area := (22 * r * r) / (7 * 4)
 				diag := &DiagramSpec{Type: "circle_figure", Params: map[string]any{"mode": "quarter", "radiusLabel": fmt.Sprintf("%d cm", r)}}
@@ -326,15 +427,45 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("(1/4) × (22/7) × %d × %d = %d cm²", r, r, area)}})
 			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				r := 14 * (1 + rng.Intn(12)) // 14..168 -> divisible cleanly by 7 and 4
+				area := (22 * r * r) / (7 * 4)
+				diag := &DiagramSpec{Type: "circle_figure", Params: map[string]any{"mode": "quarter", "radiusLabel": fmt.Sprintf("%d cm", r)}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Find the area of a quarter circle with radius %d cm. (Use π = 22/7.)", r),
+					ID: fmt.Sprintf("Hitung luas seperempat lingkaran berjari-jari %d cm. (Gunakan π = 22/7.)", r),
+				}.For(locale)
+				return buildSingleNumeric("g6_quarter_circle_area", seed, 6, "geo-quarter-circle-area",
+					LocaleText{EN: "Area of a Quarter Circle", ID: "Luas Seperempat Lingkaran"}, "SINGAPORE_MOE", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", area), "cm²",
+					[]string{LocaleText{EN: "Quarter circle area = (1/4) × π × r × r.", ID: "Luas seperempat lingkaran = (1/4) × π × r × r."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(1/4) × (22/7) × %d × %d = %s cm²", r, r, formatLocaleInt(area, locale))}})
+			},
 		},
 		{
 			Code: "g6_composite_angles", Grade: 6, SkillCode: "geo-isosceles-angle",
 			SkillName: LocaleText{EN: "Angles in an Isosceles Triangle", ID: "Sudut Segitiga Sama Kaki"},
 			TopicCode: "g6-geometry-volume", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				apex := (2 + rng.Intn(6)) * 10 // even: 20..70
+				base := (180 - apex) / 2
+				diag := &DiagramSpec{Type: "angle_figure", Params: map[string]any{"kind": "triangle", "angles": []any{fmt.Sprintf("%d°", apex), "?", "?"}}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("An isosceles triangle has a top angle of %d°. What is the size of each equal base angle?", apex),
+					ID: fmt.Sprintf("Segitiga sama kaki memiliki sudut puncak %d°. Berapa besar masing-masing sudut alas yang sama?", apex),
+				}.For(locale)
+				return buildSingleNumeric("g6_composite_angles", seed, 6, "geo-isosceles-angle",
+					LocaleText{EN: "Angles in an Isosceles Triangle", ID: "Sudut Segitiga Sama Kaki"}, "CAMBRIDGE_0096", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", base), "°",
+					[]string{LocaleText{EN: "Subtract the top angle from 180°, then divide by 2.", ID: "Kurangi 180° dengan sudut puncak, lalu bagi 2."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(180° − %d°) ÷ 2 = %d°", apex, base)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				apex := 20 + rng.Intn(60)*2 // even: 20°..138°
 				base := (180 - apex) / 2
 				diag := &DiagramSpec{Type: "angle_figure", Params: map[string]any{"kind": "triangle", "angles": []any{fmt.Sprintf("%d°", apex), "?", "?"}}}
 				stem := LocaleText{
@@ -354,8 +485,8 @@ func grade6ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Nets of 3D Solids", ID: "Jaring-jaring Bangun Ruang"},
 			TopicCode: "g6-geometry-volume", CurriculumCode: "KURIKULUM_MERDEKA",
 			Curricula: []string{"KURIKULUM_MERDEKA", "CAMBRIDGE_0096", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 3, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				items := []struct {
 					prompt LocaleText
 					ans    string
@@ -379,14 +510,56 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Count the faces on the unfolded 3D solid.", ID: "Hitung banyak bidang datar yang membentuk bangun tersebut."}.For(locale)},
 					[]SolutionStep{{Text: items[pick].ans}})
 			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type netItem struct {
+					layout string
+					prompt LocaleText
+					opts   [4]string
+					key    string
+					ans    string
+				}
+				items := []netItem{
+					{"cross_141", LocaleText{EN: "How many congruent square faces make up the net of a cube?", ID: "Berapa banyak sisi persegi kongruen pada jaring-jaring kubus?"}, [4]string{"3", "4", "5", "6"}, "D", "6"},
+					{"stair_222", LocaleText{EN: "When this cube net is folded into a cube, how many vertices (corners) does the cube have?", ID: "Saat jaring-jaring kubus ini dilipat menjadi kubus, berapa banyak titik sudutnya?"}, [4]string{"4", "6", "8", "12"}, "C", "8"},
+					{"offset_132", LocaleText{EN: "When this cube net is folded into a cube, how many straight edges does the cube have?", ID: "Saat jaring-jaring kubus ini dilipat menjadi kubus, berapa banyak rusuk lurusnya?"}, [4]string{"6", "8", "10", "12"}, "D", "12"},
+					{"", LocaleText{EN: "How many rectangular faces make up the net of a cuboid?", ID: "Berapa banyak sisi persegi panjang pada jaring-jaring balok?"}, [4]string{"4", "5", "6", "8"}, "C", "6"},
+					{"", LocaleText{EN: "How many triangular faces make up the net of a square pyramid?", ID: "Berapa banyak sisi segitiga pada jaring-jaring limas segi empat?"}, [4]string{"3", "4", "5", "6"}, "B", "4"},
+					{"", LocaleText{EN: "How many flat faces in total make up the net of a square pyramid?", ID: "Berapa jumlah seluruh sisi datar pada jaring-jaring limas segi empat?"}, [4]string{"3", "4", "5", "6"}, "C", "5"},
+					{"", LocaleText{EN: "How many square base faces are in the net of a square pyramid?", ID: "Berapa banyak sisi alas berbentuk persegi pada jaring-jaring limas segi empat?"}, [4]string{"0", "1", "2", "4"}, "B", "1"},
+					{"", LocaleText{EN: "How many triangular faces are in the net of a triangular prism?", ID: "Berapa banyak sisi segitiga pada jaring-jaring prisma segitiga?"}, [4]string{"1", "2", "3", "4"}, "B", "2"},
+					{"", LocaleText{EN: "How many rectangular faces are in the net of a triangular prism?", ID: "Berapa banyak sisi persegi panjang pada jaring-jaring prisma segitiga?"}, [4]string{"2", "3", "4", "5"}, "B", "3"},
+					{"", LocaleText{EN: "How many flat faces in total make up the net of a triangular prism?", ID: "Berapa jumlah seluruh sisi datar pada jaring-jaring prisma segitiga?"}, [4]string{"3", "4", "5", "6"}, "C", "5"},
+					{"", LocaleText{EN: "How many triangular faces make up the net of a triangular pyramid (tetrahedron)?", ID: "Berapa banyak sisi segitiga pada jaring-jaring limas segitiga (tetrahedron)?"}, [4]string{"3", "4", "5", "6"}, "B", "4"},
+					{"", LocaleText{EN: "How many flat circular faces are in the net of a closed cylinder?", ID: "Berapa banyak sisi datar berbentuk lingkaran pada jaring-jaring tabung tertutup?"}, [4]string{"0", "1", "2", "3"}, "C", "2"},
+					{"", LocaleText{EN: "How many rectangle pieces are in the net of a closed cylinder?", ID: "Berapa banyak bangun persegi panjang (selimut) pada jaring-jaring tabung tertutup?"}, [4]string{"1", "2", "3", "4"}, "A", "1"},
+					{"", LocaleText{EN: "How many flat circular faces are in the net of a closed cone?", ID: "Berapa banyak sisi datar berbentuk lingkaran pada jaring-jaring kerucut tertutup?"}, [4]string{"0", "1", "2", "3"}, "B", "1"},
+				}
+				it := items[rng.Intn(len(items))]
+				opts := []MCQOption{
+					{Key: "A", Label: it.opts[0]},
+					{Key: "B", Label: it.opts[1]},
+					{Key: "C", Label: it.opts[2]},
+					{Key: "D", Label: it.opts[3]},
+				}
+				var diag *DiagramSpec
+				if it.layout != "" {
+					diag = &DiagramSpec{Type: "cube_net", Params: map[string]any{"layout": it.layout}}
+				}
+				return buildMCQWithDiagram("g6_3d_nets_mcq", seed, 6, "geo-3d-nets",
+					LocaleText{EN: "Nets of 3D Solids", ID: "Jaring-jaring Bangun Ruang"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, it.prompt.For(locale), opts, it.key,
+					[]string{LocaleText{EN: "Picture the 3D solid and its unfolded net, then count the requested parts carefully.", ID: "Bayangkan bangun ruang dan jaring-jaringnya saat dibuka, lalu hitung bagian yang ditanyakan dengan teliti."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: it.ans}})
+			},
 		},
 		{
 			Code: "g6_pie_chart_read", Grade: 6, SkillCode: "data-pie-chart",
 			SkillName: LocaleText{EN: "Read Pie Charts", ID: "Membaca Diagram Lingkaran"},
 			TopicCode: "g6-pie-hots", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE",
-			Difficulty: 3, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				total := (2 + rng.Intn(4)) * 100
 				pMath := 35
 				pSci := 25
@@ -414,6 +587,46 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: fmt.Sprintf("Compute %d%% of %d.", pMath, total), ID: fmt.Sprintf("Hitung %d%% dari %d.", pMath, total)}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("(%d/100) × %d = %d", pMath, total, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				totals := []int{100, 200, 300, 400, 500, 600, 800, 1000}
+				splits := [][4]int{
+					{15, 35, 25, 25},
+					{20, 30, 25, 25},
+					{25, 25, 20, 30},
+					{30, 25, 20, 25},
+					{35, 25, 15, 25},
+					{40, 20, 20, 20},
+					{45, 20, 15, 20},
+					{50, 20, 15, 15},
+				}
+				total := totals[rng.Intn(len(totals))]
+				sp := splits[rng.Intn(len(splits))]
+				pMath, pSci, pArt, pRead := sp[0], sp[1], sp[2], sp[3]
+				ans := total * pMath / 100
+				totalDisp := formatLocaleInt(total, locale)
+				ansDisp := formatLocaleInt(ans, locale)
+				diag := &DiagramSpec{
+					Type: "pie_chart",
+					Params: map[string]any{
+						"slices": []map[string]any{
+							{"label": LocaleText{EN: "Math", ID: "Mat"}.For(locale), "pct": pMath, "color": "#6366F1"},
+							{"label": LocaleText{EN: "Sci", ID: "IPA"}.For(locale), "pct": pSci, "color": "#22D3EE"},
+							{"label": LocaleText{EN: "Art", ID: "Seni"}.For(locale), "pct": pArt, "color": "#FBBF24"},
+							{"label": LocaleText{EN: "Read", ID: "Baca"}.For(locale), "pct": pRead, "color": "#10B981"},
+						},
+					},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("A survey of %s students is shown in the pie chart. How many students chose Math (%d%%)?", totalDisp, pMath),
+					ID: fmt.Sprintf("Survei %s siswa ditampilkan pada diagram lingkaran. Berapa siswa yang memilih Matematika (%d%%)?", totalDisp, pMath),
+				}.For(locale)
+				return buildSingleNumeric("g6_pie_chart_read", seed, 6, "data-pie-chart",
+					LocaleText{EN: "Read Pie Charts", ID: "Membaca Diagram Lingkaran"}, "SINGAPORE_MOE", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "students", ID: "siswa"}.For(locale),
+					[]string{LocaleText{EN: fmt.Sprintf("Compute %d%% of %s.", pMath, totalDisp), ID: fmt.Sprintf("Hitung %d%% dari %s.", pMath, totalDisp)}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/100) × %s = %s", pMath, totalDisp, ansDisp)}})
 			},
 		},
 		{

@@ -190,8 +190,8 @@
       "title": "Luas Persegi",
       "conceptTitle": "Sisi × Sisi Sama dengan Luas",
       "source": "mathengine",
-      "seed": 816135,
-      "stem": "Hitung luas ubin persegi dengan panjang sisi 11 cm.",
+      "seed": 816038,
+      "stem": "Hitung luas taman persegi dengan panjang sisi 17 m.",
       "conceptSummary": "Luas persegi = sisi × sisi.",
       "hints": [
         "Luas persegi = sisi × sisi."
@@ -199,17 +199,17 @@
       "diagram": {
         "type": "rectangle_grid",
         "params": {
-          "length": 11,
-          "unit": "cm",
-          "width": 11
+          "length": 17,
+          "unit": "m",
+          "width": 17
         }
       },
       "steps": [
         {
-          "text": "11 × 11 = 121 cm²"
+          "text": "17 × 17 = 289 m²"
         }
       ],
-      "answer": "121 cm²",
+      "answer": "289 m²",
       "recap": "Sekarang coba soal serupa untuk Luas Persegi di Latihan Terbimbing."
     },
     "g3-ap-l3": {
@@ -636,7 +636,7 @@
       "title": "Pasangan Bilangan (Sederhanakan)",
       "conceptTitle": "Memasangkan Angka yang Berjumlah Bulat",
       "source": "mathengine",
-      "seed": 868600,
+      "seed": 868503,
       "stem": "Hitung jumlah semua bilangan bulat dari 1 sampai 16.",
       "conceptSummary": "Pasangkan 1 + 16, 2 + 15, dan seterusnya.",
       "hints": [

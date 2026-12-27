@@ -147,18 +147,18 @@
       "title": "1 More and 1 Less",
       "conceptTitle": "Finding One More and One Less",
       "source": "mathengine",
-      "seed": 862565,
-      "stem": "Write the number that is 1 less than 4 and the number that is 1 more than 4.",
+      "seed": 862856,
+      "stem": "Write the number that is 1 less than 15 and the number that is 1 more than 15.",
       "conceptSummary": "Subtract 1 for less, add 1 for more.",
       "hints": [
         "Subtract 1 for less, add 1 for more."
       ],
       "steps": [
         {
-          "text": "4 − 1 = 3 ; 4 + 1 = 5"
+          "text": "15 − 1 = 14 ; 15 + 1 = 16"
         }
       ],
-      "answer": "1 less: 3 • 1 more: 5",
+      "answer": "1 less: 14 • 1 more: 16",
       "recap": "Now try similar problems for 1 More and 1 Less in Guided Practice."
     },
     "g1-n10-l4": {
@@ -228,7 +228,7 @@
       "title": "Exploring Sides of 2D Shapes",
       "conceptTitle": "Counting Straight Sides on Polygons",
       "source": "mathengine",
-      "seed": 793822,
+      "seed": 793725,
       "stem": "How many straight sides does the shape shown below have?",
       "conceptSummary": "Trace around the edge and count each straight segment.",
       "hints": [
@@ -237,15 +237,15 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "triangle"
+          "shape": "circle"
         }
       },
       "steps": [
         {
-          "text": "This shape has 3 straight sides."
+          "text": "This shape has 0 straight sides."
         }
       ],
-      "answer": "3 sides",
+      "answer": "0 sides",
       "recap": "Now try similar problems for Exploring Sides of 2D Shapes in Guided Practice."
     },
     "g1-sh-l2": {
@@ -256,7 +256,7 @@
       "conceptTitle": "Spotting Circles, Triangles, Squares and Rectangles",
       "source": "mathengine",
       "seed": 793823,
-      "stem": "What is the name of the 2D shape shown below?",
+      "stem": "Which 2D shape is shown in the figure below?",
       "conceptSummary": "Count the straight sides and corners.",
       "hints": [
         "Count the straight sides and corners."
@@ -270,15 +270,15 @@
       "options": [
         {
           "key": "A",
-          "label": "Square"
+          "label": "Rectangle"
         },
         {
           "key": "B",
-          "label": "Triangle"
+          "label": "Hexagon"
         },
         {
           "key": "C",
-          "label": "Rectangle"
+          "label": "Square"
         },
         {
           "key": "D",
@@ -290,7 +290,7 @@
           "text": "Count on the diagram: the shape has 4 straight sides and 4 corners, so it is a rectangle."
         }
       ],
-      "answer": "C. Rectangle",
+      "answer": "A. Rectangle",
       "recap": "Now try similar problems for Identifying 2D Shapes in Guided Practice."
     },
     "g1-sh-l3": {
@@ -469,7 +469,7 @@
       "conceptTitle": "Counting Equal Groups by Adding Again",
       "source": "mathengine",
       "seed": 787457,
-      "stem": "There are 4 equal pods with 3 stars in each pod. How many stars are there altogether?",
+      "stem": "There are 5 equal pods with 4 gems in each pod. How many gems are there altogether?",
       "conceptSummary": "Add the number in one pod repeatedly.",
       "hints": [
         "Add the number in one pod repeatedly."
@@ -477,18 +477,18 @@
       "diagram": {
         "type": "object_count",
         "params": {
-          "count": 12,
-          "groups": 4,
-          "icon": "star",
-          "perGroup": 3
+          "count": 20,
+          "groups": 5,
+          "icon": "gem",
+          "perGroup": 4
         }
       },
       "steps": [
         {
-          "text": "4 × 3 = 12"
+          "text": "5 × 4 = 20"
         }
       ],
-      "answer": "12 stars",
+      "answer": "20 gems",
       "recap": "Now try similar problems for Equal Groups \u0026 Repeated Addition in Guided Practice."
     },
     "g1-wn-l1": {

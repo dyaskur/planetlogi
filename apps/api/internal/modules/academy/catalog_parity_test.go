@@ -242,12 +242,191 @@ func cloneParitySnapshot(t *testing.T, src paritySnapshot) paritySnapshot {
 	return dst
 }
 
+var pr149WidenedTemplates = map[string]bool{
+	"g2_3d_shapes_faces":         true,
+	"g3_parallel_perp_mcq":       true,
+	"g5_quad_properties_mcq":     true,
+	"g6_3d_nets_mcq":             true,
+	"g6_quarter_circle_area":     true,
+	"g2_unit_fraction_mcq":       true,
+	"g3_compare_unlike_frac_mcq": true,
+	"g4_symmetry_lines_mcq":      true,
+	"g4_hots_make_list":          true,
+	"g6_circle_area":             true,
+	"g6_semicircle_perimeter":    true,
+	"g1_shapes_identify":         true,
+	"g1_shapes_sides_corners":    true,
+	"g3_hots_simplify":           true,
+	"g6_circle_circumference":    true,
+	"g6_speed_average_trip":      true,
+	"g6_pie_chart_read":          true,
+	"g5_sub_unlike_fractions":    true,
+	"g6_ratio_age_diff":          true,
+	"g4_lcm_gcf":                 true,
+	"g4_common_factors_count":    true,
+	"g4_prime_composite_mcq":     true,
+	"g5_fraction_add_unlike":     true,
+	"g5_hots_simplify":           true,
+	"g6_fraction_divide":         true,
+	"g6_composite_angles":        true,
+	"g6_percent_change":          true,
+	"g5_three_part_ratio":        true,
+	"g5_cube_volume":             true,
+	"g6_ratio_before_after":      true,
+	"g1_equal_groups_mul":        true,
+	"g2_hots_make_list":          true,
+	"g3_area_square":             true,
+	"g1_skip_count_5":            true,
+	"g1_doubles_within_20":       true,
+	"g1_number_bonds_10":         true,
+}
+
+func seedLegacyStudentProgress(svc *Service, studentID string) {
+	progMap := make(map[string]*lessonProgress, len(svc.lessons))
+	for _, l := range svc.lessons {
+		gv := mathengine.CurrentTemplateVersion(l.templateCode)
+		if pr149WidenedTemplates[l.templateCode] {
+			gv--
+		}
+		progMap[l.code] = &lessonProgress{
+			generatorVersion:   gv,
+			seedVersion:        0,
+			drafts:             make(map[int]map[string]string),
+			draftUpdatedAt:     make(map[int]int64),
+			solved:             make(map[int]bool),
+			lastWrong:          make(map[int]bool),
+			selfChecked:        make(map[string]bool),
+			selfCheckUpdatedAt: make(map[string]int64),
+		}
+	}
+	svc.progress[studentID] = progMap
+}
+
+func newLegacyParityService(t *testing.T, studentID string) *Service {
+	t.Helper()
+	svc := NewService(nil)
+	seedLegacyStudentProgress(svc, studentID)
+	return svc
+}
+
+func checkFreshCatalogPreservesMetadata(got, want paritySnapshot) error {
+	for _, locale := range []string{"en", "id"} {
+		wantTopics, ok := want.TopicsByLocale[locale]
+		if !ok {
+			return fmt.Errorf("baseline missing locale %q topics", locale)
+		}
+		gotTopics, ok := got.TopicsByLocale[locale]
+		if !ok {
+			return fmt.Errorf("locale %s: missing topics", locale)
+		}
+
+		ti := 0
+		for wi, wt := range wantTopics {
+			found := -1
+			for ti < len(gotTopics) {
+				if gotTopics[ti].Code == wt.Code {
+					found = ti
+					ti++
+					break
+				}
+				ti++
+			}
+			if found < 0 {
+				return fmt.Errorf("locale %s: baseline topic[%d] %q missing or out of relative order", locale, wi, wt.Code)
+			}
+			gt := gotTopics[found]
+			if gt.Grade != wt.Grade || gt.Title != wt.Title || gt.AgeBand != wt.AgeBand || gt.ScrollsEarned != wt.ScrollsEarned {
+				return fmt.Errorf("locale %s: topic %q metadata changed", locale, wt.Code)
+			}
+			if gt.TotalScrolls < wt.TotalScrolls {
+				return fmt.Errorf("locale %s: topic %q totalScrolls regressed: got=%d want>=%d", locale, wt.Code, gt.TotalScrolls, wt.TotalScrolls)
+			}
+			li := 0
+			for wli, wl := range wt.Lessons {
+				foundLesson := -1
+				for li < len(gt.Lessons) {
+					if gt.Lessons[li].Code == wl.Code {
+						foundLesson = li
+						li++
+						break
+					}
+					li++
+				}
+				if foundLesson < 0 {
+					return fmt.Errorf("locale %s: topic %q baseline lesson[%d] %q missing or out of relative order", locale, wt.Code, wli, wl.Code)
+				}
+				if !reflect.DeepEqual(gt.Lessons[foundLesson], wl) {
+					return fmt.Errorf("locale %s: topic %q lesson %q summary changed", locale, wt.Code, wl.Code)
+				}
+			}
+		}
+
+		wantLessons := want.LessonsByLocale[locale]
+		gotLessons := got.LessonsByLocale[locale]
+		di := 0
+		for wi, wd := range wantLessons {
+			found := -1
+			for di < len(gotLessons) {
+				if gotLessons[di].Code == wd.Code {
+					found = di
+					di++
+					break
+				}
+				di++
+			}
+			if found < 0 {
+				return fmt.Errorf("locale %s: baseline lesson detail[%d] %q missing or out of relative order", locale, wi, wd.Code)
+			}
+			gd := gotLessons[found]
+			if gd.Code != wd.Code || gd.TopicCode != wd.TopicCode || gd.Title != wd.Title ||
+				gd.AgeBand != wd.AgeBand || gd.SkillCode != wd.SkillCode ||
+				gd.StoryVideoTitle != wd.StoryVideoTitle || gd.ConceptVideoTitle != wd.ConceptVideoTitle ||
+				!reflect.DeepEqual(gd.SelfCheck, wd.SelfCheck) {
+				return fmt.Errorf("locale %s: lesson %q metadata changed:\ngot:  %+v\nwant: %+v", locale, wd.Code, gd, wd)
+			}
+			if len(gd.DoAndLearn) != 4 {
+				return fmt.Errorf("locale %s: lesson %q has %d Do & Learn questions, want 4", locale, wd.Code, len(gd.DoAndLearn))
+			}
+			seenIDs := make(map[string]bool, len(gd.DoAndLearn))
+			for _, q := range gd.DoAndLearn {
+				if seenIDs[q.QuestionID] {
+					return fmt.Errorf("locale %s: lesson %q has duplicate Do & Learn question ID %q", locale, wd.Code, q.QuestionID)
+				}
+				seenIDs[q.QuestionID] = true
+			}
+		}
+	}
+
+	for sk, wantCode := range want.SkillToLesson {
+		if gotCode, ok := got.SkillToLesson[sk]; !ok || gotCode != wantCode {
+			return fmt.Errorf("LessonCodeForSkill(%q) changed: got=%q (present=%v) want=%q", sk, gotCode, ok, wantCode)
+		}
+	}
+	return nil
+}
+
 func TestCatalogMatchesPrechangeParitySnapshot(t *testing.T) {
 	want := loadPrechangeSnapshot(t)
-	got := captureParitySnapshot(t, NewService(nil), want.SkillToLesson)
-	if err := checkCatalogPreservesBaseline(got, want); err != nil {
-		t.Fatal(err)
-	}
+
+	t.Run("legacy student preserves original baseline verbatim", func(t *testing.T) {
+		gotLegacy := captureParitySnapshot(t, newLegacyParityService(t, "parity-student"), want.SkillToLesson)
+		if err := checkCatalogPreservesBaseline(gotLegacy, want); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("fresh student preserves metadata and yields 4 distinct Do & Learn questions", func(t *testing.T) {
+		svc := NewService(nil)
+		gotFresh := captureParitySnapshot(t, svc, want.SkillToLesson)
+		if err := checkFreshCatalogPreservesMetadata(gotFresh, want); err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range svc.lessons {
+			if p := svc.progress["parity-student"][l.code]; p == nil || p.seedVersion != currentLessonSeedVersion {
+				t.Fatalf("fresh student lesson %q seedVersion mismatch: %+v", l.code, p)
+			}
+		}
+	})
 }
 
 func TestParityBaselineAllowsAdditiveChangesAndRejectsRegressions(t *testing.T) {
@@ -451,10 +630,24 @@ func TestServiceSupportsSeventhTopicWithSecondaryTemplate(t *testing.T) {
 		progress: make(map[string]map[string]*lessonProgress),
 	}
 
-	// All baseline entries remain intact in order with the added Grade 1 topic appended.
+	// Fresh student preserves baseline metadata in order with 4 distinct Do & Learn questions;
+	// legacy student (seedVersion=0, pre-PR-#149 generatorVersion) preserves the original baseline verbatim.
 	got := captureParitySnapshot(t, svc, want.SkillToLesson)
-	if err := checkCatalogPreservesBaseline(got, want); err != nil {
-		t.Fatalf("7th-topic catalog broke baseline compatibility: %v", err)
+	if err := checkFreshCatalogPreservesMetadata(got, want); err != nil {
+		t.Fatalf("7th-topic catalog broke fresh metadata compatibility: %v", err)
+	}
+	legacySvc := &Service{
+		ledger:   ledger,
+		store:    newMemoryStore(),
+		loaded:   make(map[string]bool),
+		topics:   topics,
+		lessons:  applyLessonMedia(lessons),
+		progress: make(map[string]map[string]*lessonProgress),
+	}
+	seedLegacyStudentProgress(legacySvc, "parity-student")
+	gotLegacy := captureParitySnapshot(t, legacySvc, want.SkillToLesson)
+	if err := checkCatalogPreservesBaseline(gotLegacy, want); err != nil {
+		t.Fatalf("7th-topic catalog broke legacy baseline compatibility: %v", err)
 	}
 
 	ctx := context.Background()

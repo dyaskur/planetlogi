@@ -231,18 +231,18 @@
       "title": "Penjumlahan Pecahan Beda Penyebut",
       "conceptTitle": "Mencari Penyebut Persekutuan Terkecil",
       "source": "mathengine",
-      "seed": 811410,
-      "stem": "Tuliskan hasil 1/3 + 1/4 dalam bentuk pecahan.",
-      "conceptSummary": "Samakan penyebut menjadi 12.",
+      "seed": 811216,
+      "stem": "Tuliskan hasil 2/3 + 1/5 dalam bentuk pecahan.",
+      "conceptSummary": "Samakan penyebut menjadi 15.",
       "hints": [
-        "Samakan penyebut menjadi 12."
+        "Samakan penyebut menjadi 15."
       ],
       "steps": [
         {
-          "text": "4/12 + 3/12 = 7/12"
+          "text": "10/15 + 3/15 = 13/15"
         }
       ],
-      "answer": "Pembilang: 7 • Penyebut: 12",
+      "answer": "Pembilang: 13 • Penyebut: 15",
       "recap": "Sekarang coba soal serupa untuk Penjumlahan Pecahan Beda Penyebut di Latihan Terbimbing."
     },
     "g5-fo-l5": {
@@ -274,17 +274,17 @@
       "conceptTitle": "Samakan Kedua Penyebut Sebelum Mengurangi",
       "source": "mathengine",
       "seed": 811218,
-      "stem": "Kurangkan: 4/5 − 1/2 = ?",
-      "conceptSummary": "Samakan penyebut dengan KPK sebelum mengurangkan.",
+      "stem": "Kurangkan: 3/8 − 1/4 = ?",
+      "conceptSummary": "Samakan penyebut (8) sebelum mengurangkan.",
       "hints": [
-        "Samakan penyebut dengan KPK sebelum mengurangkan."
+        "Samakan penyebut (8) sebelum mengurangkan."
       ],
       "steps": [
         {
-          "text": "8/10 − 5/10 = 3/10"
+          "text": "3/8 − 2/8 = 1/8"
         }
       ],
-      "answer": "Pembilang: 3 • Penyebut: 10",
+      "answer": "Pembilang: 1 • Penyebut: 8",
       "recap": "Sekarang coba soal serupa untuk Pengurangan Pecahan Beda Penyebut di Latihan Terbimbing."
     },
     "g5-pct-l1": {
@@ -511,17 +511,17 @@
       "conceptTitle": "Jumlahkan Seluruh Unit Rasio Lebih Dulu",
       "source": "mathengine",
       "seed": 802004,
-      "stem": "80 bintang dibagi ke tiga tim dengan rasio 2 : 3 : 5. Berapa banyak bintang yang diterima bagian terbesar?",
-      "conceptSummary": "Total unit = 2 + 3 + 5 = 10 unit.",
+      "stem": "16 kelereng dibagi ke tiga tim dengan rasio 1 : 3 : 4. Berapa banyak kelereng yang diterima bagian terbesar?",
+      "conceptSummary": "Total unit = 1 + 3 + 4 = 8 unit.",
       "hints": [
-        "Total unit = 2 + 3 + 5 = 10 unit."
+        "Total unit = 1 + 3 + 4 = 8 unit."
       ],
       "steps": [
         {
-          "text": "1 satuan = 80 ÷ 10 = 8 → 5 satuan = 40"
+          "text": "1 satuan = 16 ÷ 8 = 2 → 4 satuan = 8"
         }
       ],
-      "answer": "40 bintang",
+      "answer": "8 kelereng",
       "recap": "Sekarang coba soal serupa untuk Rasio Tiga Kuantitas di Latihan Terbimbing."
     },
     "g5-rv-l4": {
@@ -532,7 +532,7 @@
       "conceptTitle": "Rusuk × Rusuk × Rusuk",
       "source": "mathengine",
       "seed": 802005,
-      "stem": "Hitung volume kubus dengan panjang rusuk 8 cm.",
+      "stem": "Hitung volume kubus dengan panjang rusuk 14 m.",
       "conceptSummary": "Volume kubus = rusuk × rusuk × rusuk.",
       "hints": [
         "Volume kubus = rusuk × rusuk × rusuk."
@@ -540,16 +540,16 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "label": "8 cm",
+          "label": "14 m",
           "shape": "cube"
         }
       },
       "steps": [
         {
-          "text": "8 × 8 × 8 = 512 cm³"
+          "text": "14 × 14 × 14 = 2.744 m³"
         }
       ],
-      "answer": "512 cm³",
+      "answer": "2.744 m³",
       "recap": "Sekarang coba soal serupa untuk Volume Kubus di Latihan Terbimbing."
     },
     "g5-rv-l5": {

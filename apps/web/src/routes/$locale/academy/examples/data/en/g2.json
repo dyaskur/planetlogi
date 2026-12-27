@@ -466,8 +466,8 @@
       "title": "Comparing Unit Fractions",
       "conceptTitle": "More Equal Parts Means Smaller Slices",
       "source": "mathengine",
-      "seed": 790321,
-      "stem": "Which fraction is the GREATEST: 1/4, 1/2, or 1/6?",
+      "seed": 789545,
+      "stem": "Which fraction is the GREATEST: 1/4, 1/2, or 1/7?",
       "conceptSummary": "When numerators are 1, the smaller denominator gives a larger piece.",
       "hints": [
         "When numerators are 1, the smaller denominator gives a larger piece."
@@ -475,15 +475,15 @@
       "options": [
         {
           "key": "A",
-          "label": "1/4"
+          "label": "1/7"
         },
         {
           "key": "B",
-          "label": "1/2"
+          "label": "1/4"
         },
         {
           "key": "C",
-          "label": "1/6"
+          "label": "1/2"
         }
       ],
       "steps": [
@@ -498,7 +498,7 @@
           }
         }
       ],
-      "answer": "B. 1/2",
+      "answer": "C. 1/2",
       "recap": "Now try similar problems for Comparing Unit Fractions in Guided Practice."
     },
     "g2-fr-l4": {
@@ -631,17 +631,17 @@
       "conceptTitle": "Listing Every Pair Without Skipping or Repeating",
       "source": "mathengine",
       "seed": 826492,
-      "stem": "A pilot has 3 helmets and 3 space suits. How many different helmet-and-suit outfits can be made?",
+      "stem": "A pilot has 2 helmets and 2 space suits. How many different helmet-and-suit outfits can be made?",
       "conceptSummary": "Pair each helmet with every suit systematically.",
       "hints": [
         "Pair each helmet with every suit systematically."
       ],
       "steps": [
         {
-          "text": "3 × 3 = 9"
+          "text": "2 × 2 = 4"
         }
       ],
-      "answer": "9 outfits",
+      "answer": "4 outfits",
       "recap": "Now try similar problems for Counting Combinations (Make a List) in Guided Practice."
     },
     "g2-ms-l1": {
@@ -713,25 +713,31 @@
       "skillCode": "geo-3d-shapes-faces",
       "title": "3D Shapes \u0026 Flat Faces",
       "conceptTitle": "Counting Flat Faces, Edges \u0026 Corners",
-      "source": "supplemental",
-      "reviewStatus": "pending",
-      "stem": "How many flat circular faces does a cylinder have?",
-      "conceptSummary": "A cylinder has two flat circular faces (top and bottom) and one curved surface wrapping around its side.",
+      "source": "mathengine",
+      "seed": 784178,
+      "stem": "How many corners (vertices) does a cube have?",
+      "conceptSummary": "Count the corners around the top face and around the bottom face.",
       "hints": [
-        "Think of a soup can or a battery: count the flat circles on the top and bottom."
+        "Count the corners around the top face and around the bottom face."
       ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "cube"
+        }
+      },
       "options": [
         {
           "key": "A",
-          "label": "1"
+          "label": "10"
         },
         {
           "key": "B",
-          "label": "2"
+          "label": "12"
         },
         {
           "key": "C",
-          "label": "3"
+          "label": "8"
         },
         {
           "key": "D",
@@ -740,14 +746,11 @@
       ],
       "steps": [
         {
-          "text": "Look at the top and bottom of the cylinder: each one is a flat circle (2 flat faces total)."
-        },
-        {
-          "text": "The round side connecting them is curved, not flat, so we do not count it as a flat face."
+          "text": "A cube has 8 corners (vertices)."
         }
       ],
-      "answer": "B. 2",
-      "recap": "Flat faces stay completely level on a table. A cylinder has 2 flat circular faces."
+      "answer": "C. 8",
+      "recap": "Now try similar problems for 3D Shapes \u0026 Flat Faces in Guided Practice."
     },
     "g2-tm-l1": {
       "lessonCode": "g2-tm-l1",

@@ -130,8 +130,8 @@ func TestTrainingLegacyAndCurrentMCQSessionsGradeVersionedChoice(t *testing.T) {
 	if meta.Code != code {
 		t.Fatalf("missing MCQ template %s", code)
 	}
-	if got := mathengine.CurrentTemplateVersion(code); got != 2 {
-		t.Fatalf("%s CurrentTemplateVersion = %d, want 2", code, got)
+	if got := mathengine.CurrentTemplateVersion(code); got != 3 {
+		t.Fatalf("%s CurrentTemplateVersion = %d, want 3", code, got)
 	}
 	seed, v1, v2 := trainingMCQSeedWithDistinctVersions(t, code)
 
@@ -166,21 +166,21 @@ func TestTrainingLegacyAndCurrentMCQSessionsGradeVersionedChoice(t *testing.T) {
 	}
 
 	current := NewService(nil)
-	current.sessions["current-mcq"] = sessionWithVersion("current-mcq", "current-mcq-student", mathengine.CurrentTemplateVersion(code))
+	current.sessions["current-mcq"] = sessionWithVersion("current-mcq", "current-mcq-student", 2)
 	res, _, err = current.SubmitPracticeAnswer(context.Background(), "current-mcq-student", "current-mcq", 1, "en", v2)
 	if err != nil {
-		t.Fatalf("SubmitPracticeAnswer current: %v", err)
+		t.Fatalf("SubmitPracticeAnswer v2: %v", err)
 	}
 	if !res.IsCorrect {
-		t.Fatalf("current v2 MCQ session rejected shuffled v2 choice %v", v2)
+		t.Fatalf("v2 MCQ session rejected shuffled legacy v2 choice %v", v2)
 	}
 
 	currentWrong := NewService(nil)
-	currentWrong.sessions["current-mcq-wrong"] = sessionWithVersion("current-mcq-wrong", "current-mcq-student-2", mathengine.CurrentTemplateVersion(code))
+	currentWrong.sessions["current-mcq-wrong"] = sessionWithVersion("current-mcq-wrong", "current-mcq-student-2", 2)
 	if res, _, err := currentWrong.SubmitPracticeAnswer(context.Background(), "current-mcq-student-2", "current-mcq-wrong", 1, "en", v1); err != nil {
-		t.Fatalf("SubmitPracticeAnswer current wrong: %v", err)
+		t.Fatalf("SubmitPracticeAnswer v2 wrong: %v", err)
 	} else if res.IsCorrect {
-		t.Fatalf("current v2 MCQ session accepted legacy v1 choice %v", v1)
+		t.Fatalf("v2 MCQ session accepted legacy v1 choice %v", v1)
 	}
 
 	svc := NewService(nil)
@@ -203,8 +203,8 @@ func TestTrainingLegacyAndCurrentMCQSessionsGradeVersionedChoice(t *testing.T) {
 	if sess == nil {
 		t.Fatal("new MCQ practice session was not stored")
 	}
-	if sess.generatorVersion != 2 {
-		t.Fatalf("new MCQ practice session generatorVersion = %d, want 2", sess.generatorVersion)
+	if sess.generatorVersion != 3 {
+		t.Fatalf("new MCQ practice session generatorVersion = %d, want 3", sess.generatorVersion)
 	}
 	prob, ok := mathengine.GenerateByCodeVersion(code, sess.generatorVersion, sess.seeds[0], "en")
 	if !ok {

@@ -267,8 +267,8 @@ func buildBaseTemplates() []TemplateMeta {
 		{
 			Code: "g2_unit_fraction_mcq", Grade: 2, SkillCode: "frac-intro-compare",
 			SkillName:      LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"},
-			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				d1 := 2 + rng.Intn(3) // 2..4
 				d2 := d1 + 2          // 4..6
 				d3 := d2 + 2          // 6..8
@@ -295,6 +295,68 @@ func buildBaseTemplates() []TemplateMeta {
 						CorrectAnswers: map[string]string{"choice": "B"},
 						Steps: []SolutionStep{
 							{Text: LocaleText{EN: fmt.Sprintf("1/%d is greatest because the whole is shared into the fewest equal parts.", d1), ID: fmt.Sprintf("1/%d paling besar karena 1 bagian utuh dibagi menjadi potongan paling sedikit.", d1)}.For(locale), Diagram: diag},
+						},
+					},
+					GradingStrategy: "mcq",
+				}
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				// Pick 3 distinct denominators in 2..12 with dSmall < dMid < dLarge.
+				dSmall := 2 + rng.Intn(7)                // 2..8
+				dMid := dSmall + 1 + rng.Intn(10-dSmall) // dSmall+1..10
+				dLarge := dMid + 1 + rng.Intn(12-dMid)   // dMid+1..12
+				askGreatest := rng.Intn(2) == 0
+				answerDen := dSmall
+				stem := LocaleText{
+					EN: fmt.Sprintf("Which fraction is the GREATEST: 1/%d, 1/%d, or 1/%d?", dMid, dSmall, dLarge),
+					ID: fmt.Sprintf("Pecahan manakah yang PALING BESAR: 1/%d, 1/%d, atau 1/%d?", dMid, dSmall, dLarge),
+				}.For(locale)
+				hint := LocaleText{
+					EN: "When numerators are 1, the smaller denominator gives a larger piece.",
+					ID: "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar.",
+				}.For(locale)
+				step := LocaleText{
+					EN: fmt.Sprintf("1/%d is greatest because the whole is shared into the fewest equal parts.", dSmall),
+					ID: fmt.Sprintf("1/%d paling besar karena 1 bagian utuh dibagi menjadi potongan paling sedikit.", dSmall),
+				}.For(locale)
+				if !askGreatest {
+					answerDen = dLarge
+					stem = LocaleText{
+						EN: fmt.Sprintf("Which fraction is the SMALLEST: 1/%d, 1/%d, or 1/%d?", dMid, dSmall, dLarge),
+						ID: fmt.Sprintf("Pecahan manakah yang PALING KECIL: 1/%d, 1/%d, atau 1/%d?", dMid, dSmall, dLarge),
+					}.For(locale)
+					hint = LocaleText{
+						EN: "When numerators are 1, the larger denominator gives a smaller piece.",
+						ID: "Jika pembilang sama-sama 1, penyebut lebih besar menghasilkan potongan lebih kecil.",
+					}.For(locale)
+					step = LocaleText{
+						EN: fmt.Sprintf("1/%d is smallest because the whole is shared into the most equal parts.", dLarge),
+						ID: fmt.Sprintf("1/%d paling kecil karena 1 bagian utuh dibagi menjadi potongan paling banyak.", dLarge),
+					}.For(locale)
+				}
+				correctKey := "B"
+				if !askGreatest {
+					correctKey = "C"
+				}
+				diag := &DiagramSpec{Type: "fraction_bar", Params: map[string]any{"numerator": 1, "denominator": answerDen}}
+				return GeneratedProblem{
+					Question: RenderedQuestion{
+						ID: fmt.Sprintf("PL-G2-FRAC-%d", seed), TemplateCode: "g2_unit_fraction_mcq", Seed: seed,
+						Grade: 2, SkillCode: "frac-intro-compare",
+						SkillName:      LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"}.For(locale),
+						CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputMCQ, Locale: locale,
+						Stem: stem, TTSText: VerbalizeMath(stem, locale),
+						Hints: []string{hint},
+						Options: []MCQOption{
+							{Key: "A", Label: fmt.Sprintf("1/%d", dMid)},
+							{Key: "B", Label: fmt.Sprintf("1/%d", dSmall)},
+							{Key: "C", Label: fmt.Sprintf("1/%d", dLarge)},
+						},
+					},
+					Solution: WorkedSolution{
+						CorrectAnswers: map[string]string{"choice": correctKey},
+						Steps: []SolutionStep{
+							{Text: step, Diagram: diag},
 						},
 					},
 					GradingStrategy: "mcq",
@@ -438,8 +500,8 @@ func buildBaseTemplates() []TemplateMeta {
 		{
 			Code: "g4_lcm_gcf", Grade: 4, SkillCode: "num-factors-multiples",
 			SkillName:      LocaleText{EN: "Factors & Multiples (GCF/LCM)", ID: "Faktor & Kelipatan (FPB/KPK)"},
-			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 3, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 3, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				pairs := [][2]int{{4, 6}, {6, 8}, {6, 9}, {8, 12}, {5, 8}, {4, 10}}
 				p := pairs[rng.Intn(len(pairs))]
 				lcm := (p[0] * p[1]) / gcd(p[0], p[1])
@@ -453,6 +515,30 @@ func buildBaseTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Find the Lowest Common Multiple (LCM).", ID: "Cari Kelipatan Persekutuan Terkecil (KPK)."}.For(locale)},
 					nil,
 					[]SolutionStep{{Text: fmt.Sprintf("LCM(%d, %d) = %d", p[0], p[1], lcm)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				pairs := [][2]int{
+					{3, 4}, {3, 5}, {3, 7}, {3, 8},
+					{4, 5}, {4, 6}, {4, 7}, {4, 9}, {4, 10},
+					{5, 6}, {5, 7}, {5, 8}, {5, 9},
+					{6, 7}, {6, 8}, {6, 9}, {6, 10}, {6, 15},
+					{8, 10}, {8, 12}, {9, 12}, {10, 12}, {10, 15}, {12, 15},
+				}
+				p := pairs[rng.Intn(len(pairs))]
+				lcm := (p[0] * p[1]) / gcd(p[0], p[1])
+				stem := LocaleText{
+					EN: fmt.Sprintf("Beacon A flashes every %d seconds and Beacon B flashes every %d seconds. If both flash together now, after how many seconds will they next flash together?", p[0], p[1]),
+					ID: fmt.Sprintf("Mercusuar A menyala tiap %d detik dan Mercusuar B tiap %d detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?", p[0], p[1]),
+				}.For(locale)
+				return buildSingleNumeric("g4_lcm_gcf", seed, 4, "num-factors-multiples",
+					LocaleText{EN: "Factors & Multiples (GCF/LCM)", ID: "Faktor & Kelipatan (FPB/KPK)"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", lcm), LocaleText{EN: "seconds", ID: "detik"}.For(locale),
+					[]string{LocaleText{EN: "Find the Lowest Common Multiple (LCM).", ID: "Cari Kelipatan Persekutuan Terkecil (KPK)."}.For(locale)},
+					nil,
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("LCM(%d, %d) = %d", p[0], p[1], lcm),
+						ID: fmt.Sprintf("KPK(%d, %d) = %d", p[0], p[1], lcm),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -674,8 +760,8 @@ func buildBaseTemplates() []TemplateMeta {
 		{
 			Code: "g6_circle_circumference", Grade: 6, SkillCode: "geo-circles",
 			SkillName:      LocaleText{EN: "Circumference of a Circle", ID: "Keliling Lingkaran"},
-			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				k := 1 + rng.Intn(4)
 				radius := 7 * k
 				circ := 2 * 22 * k // using pi = 22/7
@@ -689,6 +775,37 @@ func buildBaseTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Circumference = 2 × π × radius.", ID: "Keliling = 2 × π × jari-jari."}.For(locale)},
 					nil,
 					[]SolutionStep{{Text: fmt.Sprintf("2 × (22/7) × %d = %d cm", radius, circ)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				giveRadius := rng.Intn(2) == 0
+				if giveRadius {
+					k := 1 + rng.Intn(12)
+					radius := 7 * k
+					circ := 2 * 22 * k // using pi = 22/7
+					stem := LocaleText{
+						EN: fmt.Sprintf("A circular orbit ring has a radius of %d cm. Take π = 22/7. Find its circumference.", radius),
+						ID: fmt.Sprintf("Sebuah cincin orbit berbentuk lingkaran berjari-jari %d cm. Gunakan π = 22/7. Hitung kelilingnya.", radius),
+					}.For(locale)
+					return buildSingleNumeric("g6_circle_circumference", seed, 6, "geo-circles",
+						LocaleText{EN: "Circumference of a Circle", ID: "Keliling Lingkaran"}, "KURIKULUM_MERDEKA", 4, "", LocaleText{},
+						locale, stem, fmt.Sprintf("%d", circ), "cm",
+						[]string{LocaleText{EN: "Circumference = 2 × π × radius.", ID: "Keliling = 2 × π × jari-jari."}.For(locale)},
+						nil,
+						[]SolutionStep{{Text: fmt.Sprintf("2 × (22/7) × %d = %d cm", radius, circ)}})
+				}
+				k := 2 + rng.Intn(15)
+				diameter := 7 * k
+				circ := 22 * k // using pi = 22/7
+				stem := LocaleText{
+					EN: fmt.Sprintf("A circular orbit ring has a diameter of %d cm. Take π = 22/7. Find its circumference.", diameter),
+					ID: fmt.Sprintf("Sebuah cincin orbit berbentuk lingkaran berdiameter %d cm. Gunakan π = 22/7. Hitung kelilingnya.", diameter),
+				}.For(locale)
+				return buildSingleNumeric("g6_circle_circumference", seed, 6, "geo-circles",
+					LocaleText{EN: "Circumference of a Circle", ID: "Keliling Lingkaran"}, "KURIKULUM_MERDEKA", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", circ), "cm",
+					[]string{LocaleText{EN: "Circumference = π × diameter.", ID: "Keliling = π × diameter."}.For(locale)},
+					nil,
+					[]SolutionStep{{Text: fmt.Sprintf("(22/7) × %d = %d cm", diameter, circ)}})
 			},
 		},
 		{
@@ -782,8 +899,9 @@ func CurrentTemplateVersion(code string) int {
 }
 
 // GenerateByCodeVersion deterministically constructs a problem using the
-// requested generator version. Version 0 (legacy persisted rows) and 1 use the
-// template's LegacyGenerate when present; newer versions use Generate.
+// requested generator version. When a template has LegacyGenerate and version
+// is older than its effective current version, LegacyGenerate is used; MCQ
+// shuffling applies for version >= mcqShuffleVersion.
 func GenerateByCodeVersion(code string, version int, seed int64, locale string) (GeneratedProblem, bool) {
 	if locale != "id" {
 		locale = "en"
@@ -791,8 +909,12 @@ func GenerateByCodeVersion(code string, version int, seed int64, locale string) 
 	for _, tmpl := range Registry() {
 		if tmpl.Code == code {
 			rng := rand.New(rand.NewSource(seed))
+			effectiveCurrent := tmpl.Version
+			if effectiveCurrent < 1 {
+				effectiveCurrent = 1
+			}
 			var prob GeneratedProblem
-			if version <= 1 && tmpl.LegacyGenerate != nil {
+			if tmpl.LegacyGenerate != nil && version < effectiveCurrent {
 				prob = tmpl.LegacyGenerate(rng, locale, seed)
 			} else {
 				prob = tmpl.Generate(rng, locale, seed)

@@ -190,8 +190,8 @@
       "title": "Area of a Square",
       "conceptTitle": "Side × Side Equals Area",
       "source": "mathengine",
-      "seed": 816135,
-      "stem": "Find the area of a square tile with side 11 cm.",
+      "seed": 816038,
+      "stem": "Find the area of a square garden plot with side 17 m.",
       "conceptSummary": "Area of a square = side × side.",
       "hints": [
         "Area of a square = side × side."
@@ -199,17 +199,17 @@
       "diagram": {
         "type": "rectangle_grid",
         "params": {
-          "length": 11,
-          "unit": "cm",
-          "width": 11
+          "length": 17,
+          "unit": "m",
+          "width": 17
         }
       },
       "steps": [
         {
-          "text": "11 × 11 = 121 cm²"
+          "text": "17 × 17 = 289 m²"
         }
       ],
-      "answer": "121 cm²",
+      "answer": "289 m²",
       "recap": "Now try similar problems for Area of a Square in Guided Practice."
     },
     "g3-ap-l3": {
@@ -636,7 +636,7 @@
       "title": "Sum Pairing (Simplify the Problem)",
       "conceptTitle": "Pairing Numbers That Make 10, 50, or 100",
       "source": "mathengine",
-      "seed": 868600,
+      "seed": 868503,
       "stem": "Find the sum of all whole numbers from 1 to 16.",
       "conceptSummary": "Pair 1 + 16, 2 + 15, and so on.",
       "hints": [

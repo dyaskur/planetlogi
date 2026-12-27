@@ -466,8 +466,8 @@
       "title": "Membandingkan Pecahan Satuan",
       "conceptTitle": "Makin Banyak Bagian Sama, Makin Kecil Potongannya",
       "source": "mathengine",
-      "seed": 790321,
-      "stem": "Pecahan manakah yang PALING BESAR: 1/4, 1/2, atau 1/6?",
+      "seed": 789545,
+      "stem": "Pecahan manakah yang PALING BESAR: 1/4, 1/2, atau 1/7?",
       "conceptSummary": "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar.",
       "hints": [
         "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar."
@@ -475,15 +475,15 @@
       "options": [
         {
           "key": "A",
-          "label": "1/4"
+          "label": "1/7"
         },
         {
           "key": "B",
-          "label": "1/2"
+          "label": "1/4"
         },
         {
           "key": "C",
-          "label": "1/6"
+          "label": "1/2"
         }
       ],
       "steps": [
@@ -498,7 +498,7 @@
           }
         }
       ],
-      "answer": "B. 1/2",
+      "answer": "C. 1/2",
       "recap": "Sekarang coba soal serupa untuk Membandingkan Pecahan Satuan di Latihan Terbimbing."
     },
     "g2-fr-l4": {
@@ -631,17 +631,17 @@
       "conceptTitle": "Mendaftar Semua Pasangan Tanpa Terlewat",
       "source": "mathengine",
       "seed": 826492,
-      "stem": "Seorang pilot memiliki 3 helm dan 3 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
+      "stem": "Seorang pilot memiliki 2 helm dan 2 baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?",
       "conceptSummary": "Pasangkan setiap helm dengan semua baju secara teratur.",
       "hints": [
         "Pasangkan setiap helm dengan semua baju secara teratur."
       ],
       "steps": [
         {
-          "text": "3 × 3 = 9"
+          "text": "2 × 2 = 4"
         }
       ],
-      "answer": "9 kombinasi",
+      "answer": "4 kombinasi",
       "recap": "Sekarang coba soal serupa untuk Menghitung Kombinasi (Buat Daftar) di Latihan Terbimbing."
     },
     "g2-ms-l1": {
@@ -713,25 +713,31 @@
       "skillCode": "geo-3d-shapes-faces",
       "title": "Bangun Ruang \u0026 Sisi Datar",
       "conceptTitle": "Menghitung Sisi Datar, Rusuk \u0026 Titik Sudut",
-      "source": "supplemental",
-      "reviewStatus": "pending",
-      "stem": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?",
-      "conceptSummary": "Tabung memiliki dua sisi datar berbentuk lingkaran (alas dan tutup) serta satu sisi lengkung di sekelilingnya.",
+      "source": "mathengine",
+      "seed": 784178,
+      "stem": "Berapa banyak titik sudut pada kubus?",
+      "conceptSummary": "Hitung semua titik sudut pada bagian atas dan bagian bawah kubus.",
       "hints": [
-        "Bayangkan kaleng susu atau baterai: hitung lingkaran datar di bagian atas dan bawahnya."
+        "Hitung semua titik sudut pada bagian atas dan bagian bawah kubus."
       ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "cube"
+        }
+      },
       "options": [
         {
           "key": "A",
-          "label": "1"
+          "label": "10"
         },
         {
           "key": "B",
-          "label": "2"
+          "label": "12"
         },
         {
           "key": "C",
-          "label": "3"
+          "label": "8"
         },
         {
           "key": "D",
@@ -740,14 +746,11 @@
       ],
       "steps": [
         {
-          "text": "Perhatikan bagian atas dan bawah tabung: masing-masing berupa lingkaran datar (total 2 sisi datar)."
-        },
-        {
-          "text": "Bagian samping yang menghubungkannya melengkung, bukan datar, jadi tidak dihitung sebagai sisi datar."
+          "text": "Kubus memiliki 8 titik sudut."
         }
       ],
-      "answer": "B. 2",
-      "recap": "Sisi datar menempel rata di atas meja. Tabung punya 2 sisi datar berbentuk lingkaran."
+      "answer": "C. 8",
+      "recap": "Sekarang coba soal serupa untuk Bangun Ruang \u0026 Sisi Datar di Latihan Terbimbing."
     },
     "g2-tm-l1": {
       "lessonCode": "g2-tm-l1",
