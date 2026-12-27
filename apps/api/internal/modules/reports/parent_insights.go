@@ -90,6 +90,7 @@ type UnattemptedSkillPreview struct {
 	TopicCode        string       `json:"topicCode"`
 	TopicName        string       `json:"topicName"`
 	Grade            int          `json:"grade"`
+	ProficiencyPct   *int         `json:"proficiencyPct"`
 	ActivityKind     ActivityKind `json:"activityKind"`
 	ActivityKey      string       `json:"activityKey"`
 	HomeActivity     string       `json:"homeActivity"`

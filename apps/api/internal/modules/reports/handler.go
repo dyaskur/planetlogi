@@ -237,6 +237,12 @@ func (h *Handler) BuildHighScoresContext(ctx context.Context, studentID, curricu
 	return out, nil
 }
 
+func privateNoStoreMiddleware(ctx huma.Context, next func(huma.Context)) {
+	ctx.SetHeader("Cache-Control", "private, no-store")
+	ctx.SetHeader("Vary", "Cookie, Authorization")
+	next(ctx)
+}
+
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "reports-proficiency",
@@ -316,6 +322,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get read-only bilingual weak-skill explanations, home activities, and matching lesson titles for a parent's linked child",
 		Tags:        []string{"Reports"},
 		Security:    authSecurity,
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *scopedReportQuery) (*struct {
 		CacheControl string `header:"Cache-Control"`
 		Vary         string `header:"Vary"`

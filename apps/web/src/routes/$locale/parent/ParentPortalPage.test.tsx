@@ -27,6 +27,7 @@ afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;
   document.body.innerHTML = "";
+  useAuthStore.getState().dismissSessionExpired();
   useAuthStore.getState().setUser(null);
   vi.restoreAllMocks();
 });
@@ -170,6 +171,7 @@ const weakPictographInsights = (studentId: string, locale: Locale): ParentSkillI
       topicCode: "g1-measurement-time-money",
       topicName: locale === "id" ? "Pengukuran" : "Measurement",
       grade: 1,
+      proficiencyPct: null,
       activityKind: "LENGTH",
       activityKey: "reports:parentInsights.activities.LENGTH",
       homeActivity: "",
@@ -362,6 +364,10 @@ describe("ParentPortalPage weak-skill insights (#122)", () => {
       await i18n.changeLanguage("id");
     });
 
+    await vi.waitFor(() => {
+      const txt = container.querySelector('[data-testid="parent-skill-insights"]')?.textContent ?? "";
+      expect(txt).toContain(resources.id.reports.parentInsights.homeActivityLabel);
+    });
     const text = container.querySelector('[data-testid="parent-skill-insights"]')!.textContent ?? "";
     expect(text).toContain(resources.id.reports.parentInsights.title);
     expect(text).toContain(resources.id.reports.parentInsights.homeActivityLabel);
@@ -385,5 +391,194 @@ describe("ParentPortalPage weak-skill insights (#122)", () => {
       expect(container.querySelector('[data-testid="parent-skill-insights"] [role="alert"]')).toBeTruthy()
     );
     expect(container.textContent).toContain(resources.en.reports.parentInsights.unauthorized);
+  });
+
+  it("hides cached sibling insights until overview re-validation completes when switching back", async () => {
+    useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+    vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+      children: [
+        childProfile("child-a", "Raka", 1),
+        childProfile("child-b", "Dina", 2),
+      ],
+    } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+
+    let childAOverviewCalls = 0;
+    const childARevalidate = makeDeferred<ReturnType<typeof emptyOverview>>();
+    vi.spyOn(apiClient, "getParentOverview").mockImplementation(async (_loc, cid) => {
+      if (cid === "child-b") {
+        return emptyOverview("child-b", "Dina", 2);
+      }
+      childAOverviewCalls += 1;
+      if (childAOverviewCalls >= 2) {
+        return childARevalidate.promise;
+      }
+      return emptyOverview("child-a", "Raka", 1);
+    });
+
+    vi.spyOn(apiClient, "getParentSkillInsights").mockImplementation(async (params) => {
+      if (params.childId === "child-b") {
+        return {
+          studentId: "child-b",
+          studentName: "Dina M.",
+          grade: 2,
+          locale: "en",
+          curriculum: "ALL",
+          generatedAt: "2026-12-27T12:00:00Z",
+          status: "ALL_MASTERED",
+          attemptedSkillsCount: 2,
+          weakSkillsCount: 0,
+          sparseSkillsCount: 0,
+          masteredSkillsCount: 2,
+          unattemptedCount: 0,
+          prioritySkills: [],
+          neverAttempted: [],
+        };
+      }
+      return weakPictographInsights("child-a", "en");
+    });
+
+    const { container } = await renderParentPortal("en");
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="priority-skill-data-pictograph-read"]')).toBeTruthy()
+    );
+
+    const select = container.querySelector<HTMLSelectElement>("#parent-portal-child")!;
+    await act(async () => {
+      select.value = "child-b";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="insights-all-mastered"]')).toBeTruthy()
+    );
+
+    // Switch back to Child A while Child A's overview re-validation is still pending.
+    await act(async () => {
+      select.value = "child-a";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const section = container.querySelector('[data-testid="parent-skill-insights"]');
+    expect(section).toBeTruthy();
+    expect(section!.textContent).not.toContain("Reading Picture Graphs");
+    expect(section!.textContent).toContain(resources.en.reports.parentInsights.loading);
+
+    // Once overview validation resolves, Child A's insights render again.
+    await act(async () => {
+      childARevalidate.resolve(emptyOverview("child-a", "Raka", 1));
+      await childARevalidate.promise;
+    });
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="priority-skill-data-pictograph-read"]')).toBeTruthy()
+    );
+  });
+
+  it("hides cached overview and insights immediately when authorization refetch fails", async () => {
+    useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+    vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+      children: [
+        childProfile("child-a", "Raka", 1),
+        childProfile("child-b", "Dina", 2),
+      ],
+    } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+
+    let childAOverviewCalls = 0;
+    vi.spyOn(apiClient, "getParentOverview").mockImplementation(async (_loc, cid) => {
+      if (cid === "child-b") {
+        return emptyOverview("child-b", "Dina", 2);
+      }
+      childAOverviewCalls += 1;
+      if (childAOverviewCalls >= 2) {
+        throw new ApiError(403, "not authorized");
+      }
+      return emptyOverview("child-a", "Raka", 1);
+    });
+    vi.spyOn(apiClient, "getParentSkillInsights").mockImplementation(async (params) => {
+      if (params.childId === "child-b") {
+        return {
+          studentId: "child-b",
+          studentName: "Dina M.",
+          grade: 2,
+          locale: "en",
+          curriculum: "ALL",
+          generatedAt: "2026-12-27T12:00:00Z",
+          status: "ALL_MASTERED",
+          attemptedSkillsCount: 2,
+          weakSkillsCount: 0,
+          sparseSkillsCount: 0,
+          masteredSkillsCount: 2,
+          unattemptedCount: 0,
+          prioritySkills: [],
+          neverAttempted: [],
+        };
+      }
+      return weakPictographInsights("child-a", "en");
+    });
+
+    const { container } = await renderParentPortal("en");
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="priority-skill-data-pictograph-read"]')).toBeTruthy()
+    );
+
+    const select = container.querySelector<HTMLSelectElement>("#parent-portal-child")!;
+    await act(async () => {
+      select.value = "child-b";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="insights-all-mastered"]')).toBeTruthy()
+    );
+
+    // Switch back to Child A whose overview authorization refetch now fails with 403.
+    await act(async () => {
+      select.value = "child-a";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(resources.en.portals.parentPortal.loadError)
+    );
+    expect(container.querySelector('[data-testid="parent-skill-insights"]')).toBeNull();
+    expect(container.textContent).not.toContain("Reading Picture Graphs");
+  });
+
+  it("hides overview and insights when session is marked expired", async () => {
+    useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+    vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+      children: [childProfile("child-a", "Raka", 1)],
+    } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+    vi.spyOn(apiClient, "getParentOverview").mockResolvedValue(emptyOverview("child-a", "Raka", 1));
+    vi.spyOn(apiClient, "getParentSkillInsights").mockResolvedValue(
+      weakPictographInsights("child-a", "en")
+    );
+
+    const { container } = await renderParentPortal("en");
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="priority-skill-data-pictograph-read"]')).toBeTruthy()
+    );
+
+    await act(async () => {
+      useAuthStore.getState().markSessionExpired();
+    });
+
+    expect(container.querySelector('[data-testid="parent-skill-insights"]')).toBeNull();
+    expect(container.textContent).not.toContain("Reading Picture Graphs");
+  });
+
+  it("hides overview and insights when children query fails", async () => {
+    useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+    vi.spyOn(apiClient, "getProfileChildren").mockRejectedValue(
+      new ApiError(401, "session expired")
+    );
+    vi.spyOn(apiClient, "getParentOverview").mockResolvedValue(emptyOverview("child-a", "Raka", 1));
+    vi.spyOn(apiClient, "getParentSkillInsights").mockResolvedValue(
+      weakPictographInsights("child-a", "en")
+    );
+
+    const { container } = await renderParentPortal("en");
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(resources.en.portals.parentPortal.loadError)
+    );
+    expect(container.querySelector('[data-testid="parent-skill-insights"]')).toBeNull();
+    expect(container.textContent).not.toContain("Reading Picture Graphs");
   });
 });

@@ -378,6 +378,7 @@ export interface UnattemptedSkillPreview {
   topicCode: string;
   topicName: string;
   grade: number;
+  proficiencyPct: number | null;
   activityKind: ParentActivityKind;
   activityKey: string;
   homeActivity: string;

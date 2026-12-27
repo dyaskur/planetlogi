@@ -3,13 +3,21 @@ package reports
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
+	"github.com/dyaskur/planetlogi/apps/api/internal/server"
 )
 
 func recordSkillAttempts(t *testing.T, trn *training.Service, studentID, skillCode string, correctCount, totalCount int) {
@@ -34,19 +42,37 @@ func recordSkillAttempts(t *testing.T, trn *training.Service, studentID, skillCo
 	}
 }
 
-func getParentInsights(t *testing.T, resp *http.Response) ParentSkillInsights {
+func assertPrivacyHeaders(t *testing.T, resp *http.Response, label string) {
+	t.Helper()
+	if cc := resp.Header.Get("Cache-Control"); cc != "private, no-store" {
+		t.Fatalf("%s: expected Cache-Control %q, got %q", label, "private, no-store", cc)
+	}
+	if vary := resp.Header.Get("Vary"); vary != "Cookie, Authorization" {
+		t.Fatalf("%s: expected Vary %q, got %q", label, "Cookie, Authorization", vary)
+	}
+}
+
+func getParentInsightsRaw(t *testing.T, resp *http.Response) (ParentSkillInsights, []byte) {
 	t.Helper()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
-	if cc := resp.Header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {
-		t.Fatalf("expected private, no-store Cache-Control, got %q", cc)
+	assertPrivacyHeaders(t, resp, "200 OK")
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read parent insights body: %v", err)
 	}
 	var out ParentSkillInsights
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode parent insights: %v", err)
 	}
+	return out, raw
+}
+
+func getParentInsights(t *testing.T, resp *http.Response) ParentSkillInsights {
+	t.Helper()
+	out, _ := getParentInsightsRaw(t, resp)
 	return out
 }
 
@@ -89,12 +115,14 @@ func TestParentInsightsAuthorizationAndEdgeStates(t *testing.T) {
 	studentTok := mintTestToken(t, "demo-pilot1", "STUDENT", "Pilot", 1)
 	teacherTok := mintTestToken(t, "teacher-1", "TEACHER", "Teacher", 0)
 
-	// Unauthenticated -> 401.
-	if resp := doAuthGet(t, ts, "/api/v1/reports/parent-insights", ""); resp.StatusCode != http.StatusUnauthorized {
-		resp.Body.Close()
-		t.Fatalf("expected 401 unauthenticated, got %d", resp.StatusCode)
+	// Unauthenticated -> 401 with privacy headers.
+	resp401 := doAuthGet(t, ts, "/api/v1/reports/parent-insights", "")
+	assertPrivacyHeaders(t, resp401, "401 unauthenticated")
+	resp401.Body.Close()
+	if resp401.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 unauthenticated, got %d", resp401.StatusCode)
 	}
-	// Non-parent roles -> 403.
+	// Non-parent roles -> 403 with privacy headers.
 	for _, tc := range []struct {
 		name string
 		tok  string
@@ -103,30 +131,44 @@ func TestParentInsightsAuthorizationAndEdgeStates(t *testing.T) {
 		{"teacher", teacherTok},
 	} {
 		resp := doAuthGet(t, ts, "/api/v1/reports/parent-insights", tc.tok)
+		assertPrivacyHeaders(t, resp, "403 "+tc.name)
 		resp.Body.Close()
 		if resp.StatusCode != http.StatusForbidden {
 			t.Fatalf("expected 403 for %s, got %d", tc.name, resp.StatusCode)
 		}
 	}
-	// Unlinked parent requesting another parent's child -> 403.
-	if resp := doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId=demo-pilot1", unlinkedParentTok); resp.StatusCode != http.StatusForbidden {
-		resp.Body.Close()
-		t.Fatalf("expected 403 for unlinked parent, got %d", resp.StatusCode)
+	// Unlinked parent requesting another parent's child -> 403 with privacy headers.
+	respUnlinked := doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId=demo-pilot1", unlinkedParentTok)
+	assertPrivacyHeaders(t, respUnlinked, "403 unlinked parent")
+	respUnlinked.Body.Close()
+	if respUnlinked.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for unlinked parent, got %d", respUnlinked.StatusCode)
 	}
-	// Parent with no linked child -> 404.
-	if resp := doAuthGet(t, ts, "/api/v1/reports/parent-insights", unlinkedParentTok); resp.StatusCode != http.StatusNotFound {
-		resp.Body.Close()
-		t.Fatalf("expected 404 for parent without linked child, got %d", resp.StatusCode)
+	// Parent with no linked child -> 404 with privacy headers.
+	resp404 := doAuthGet(t, ts, "/api/v1/reports/parent-insights", unlinkedParentTok)
+	assertPrivacyHeaders(t, resp404, "404 no linked child")
+	resp404.Body.Close()
+	if resp404.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404 for parent without linked child, got %d", resp404.StatusCode)
 	}
-	// Linked parent requesting an unknown/other child -> 403.
-	if resp := doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId=other-child", parentTok); resp.StatusCode != http.StatusForbidden {
-		resp.Body.Close()
-		t.Fatalf("expected 403 for cross-child request, got %d", resp.StatusCode)
+	// Linked parent requesting an unknown/other child -> 403 with privacy headers.
+	respCross := doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId=other-child", parentTok)
+	assertPrivacyHeaders(t, respCross, "403 cross-child")
+	respCross.Body.Close()
+	if respCross.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for cross-child request, got %d", respCross.StatusCode)
+	}
+	// Invalid query param -> 422 with privacy headers.
+	resp422 := doAuthGet(t, ts, "/api/v1/reports/parent-insights?grade=notanumber", parentTok)
+	assertPrivacyHeaders(t, resp422, "422 invalid query")
+	resp422.Body.Close()
+	if resp422.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for invalid grade, got %d", resp422.StatusCode)
 	}
 
-	// 1) Empty history: NO_HISTORY, empty PrioritySkills, NeverAttempted has no zero score.
+	// 1) Empty history: NO_HISTORY, empty PrioritySkills, NeverAttempted encodes explicit "proficiencyPct":null.
 	emptyResp := doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId=demo-pilot1&grade=1&locale=en", parentTok)
-	empty := getParentInsights(t, emptyResp)
+	empty, emptyRaw := getParentInsightsRaw(t, emptyResp)
 	if empty.Status != InsightsStatusNoHistory {
 		t.Fatalf("expected NO_HISTORY, got %q", empty.Status)
 	}
@@ -136,10 +178,19 @@ func TestParentInsightsAuthorizationAndEdgeStates(t *testing.T) {
 	if len(empty.NeverAttempted) == 0 || empty.UnattemptedCount == 0 {
 		t.Fatalf("expected separated neverAttempted previews, got %+v", empty)
 	}
-	// Confirm raw JSON never encodes missing evidence as proficiencyPct: 0.
-	rawEmpty, _ := json.Marshal(empty.NeverAttempted)
-	if strings.Contains(string(rawEmpty), "proficiencyPct") {
-		t.Fatalf("neverAttempted must not carry proficiencyPct score: %s", string(rawEmpty))
+	// Confirm raw HTTP JSON explicitly includes "proficiencyPct": null (never omitted, never 0).
+	var rawDoc struct {
+		NeverAttempted []map[string]json.RawMessage `json:"neverAttempted"`
+	}
+	if err := json.Unmarshal(emptyRaw, &rawDoc); err != nil {
+		t.Fatalf("unmarshal raw empty payload: %v", err)
+	}
+	if len(rawDoc.NeverAttempted) == 0 {
+		t.Fatalf("expected non-empty raw neverAttempted")
+	}
+	rawPct, ok := rawDoc.NeverAttempted[0]["proficiencyPct"]
+	if !ok || strings.TrimSpace(string(rawPct)) != "null" {
+		t.Fatalf("expected neverAttempted[0].proficiencyPct to be explicit JSON null, present=%v value=%q raw=%s", ok, string(rawPct), string(emptyRaw))
 	}
 
 	// 2) Mastered-only child: ALL_MASTERED, mastered skill never appears in PrioritySkills.
@@ -231,5 +282,38 @@ func TestParentInsightsAuthorizationAndEdgeStates(t *testing.T) {
 		if un.SkillCode == "data-pictograph-read" || un.SkillCode == "num-add-within-20" {
 			t.Fatalf("attempted skill %q leaked into neverAttempted", un.SkillCode)
 		}
+	}
+}
+
+func TestParentInsightsBuildErrorSetsPrivacyHeaders(t *testing.T) {
+	cfg := config.Config{
+		AppEnv:          "test",
+		JWTAccessSecret: testJWTSecret,
+		AllowedOrigins:  []string{"http://localhost:5173"},
+	}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	trn := training.NewService(nil)
+	h := NewHandler(trn, authSvc)
+	// Lazy pool closed immediately produces a deterministic DB/internal error with zero network I/O.
+	pool, err := pgxpool.New(context.Background(), "postgres://test:test@127.0.0.1:1/planetlogi")
+	if err != nil {
+		t.Fatalf("pgxpool.New: %v", err)
+	}
+	pool.Close()
+	h.SetPool(pool)
+	h.SetNowFunc(func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) })
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{h.RegisterRoutes},
+	})
+	ts := httptest.NewServer(app.Router)
+	t.Cleanup(ts.Close)
+
+	parentTok := mintTestToken(t, "11111111-1111-4111-8111-111111111111", "PARENT", "Demo Parent", 0)
+	resp := doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId=22222222-2222-4222-8222-222222222222&grade=1&locale=en", parentTok)
+	assertPrivacyHeaders(t, resp, "503 internal error")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 on closed pool, got %d", resp.StatusCode)
 	}
 }

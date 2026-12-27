@@ -7561,6 +7561,13 @@
           "lessonTopicTitle": {
             "type": "string"
           },
+          "proficiencyPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "skillCode": {
             "type": "string"
           },
@@ -7580,6 +7587,7 @@
           "topicCode",
           "topicName",
           "grade",
+          "proficiencyPct",
           "activityKind",
           "activityKey",
           "homeActivity"

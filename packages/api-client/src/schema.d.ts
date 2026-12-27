@@ -4369,6 +4369,8 @@ export interface components {
             lessonCode?: string;
             lessonTitle?: string;
             lessonTopicTitle?: string;
+            /** Format: int64 */
+            proficiencyPct: number | null;
             skillCode: string;
             skillName: string;
             topicCode: string;
