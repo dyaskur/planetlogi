@@ -566,76 +566,136 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const a0 = angles[0] ?? "?";
     const a1 = angles[1] ?? "?";
     const a2 = angles[2] ?? "?";
-    const parsedDeg = Number.parseFloat(a0.replace(/[^\d.-]/g, ""));
-    const classifyDeg = Number.isFinite(parsedDeg) ? Math.max(10, Math.min(170, parsedDeg)) : 40;
+    const angleSummary = angles.length > 0 ? angles.join(", ") : "?";
+    const notToScale = t("diagram.notDrawnToScale", { defaultValue: "Not drawn to scale" });
     const vx = 140;
     const vy = 120;
-    const rayLen = 90;
-    const classifyRad = (classifyDeg * Math.PI) / 180;
-    const rayX = vx + Math.cos(classifyRad) * rayLen;
-    const rayY = vy - Math.sin(classifyRad) * rayLen;
-    const bisRad = classifyRad / 2;
-    const labelX = vx + Math.cos(bisRad) * 42;
-    const labelY = vy - Math.sin(bisRad) * 42;
-    const angleSummary = angles.join(", ");
+
+    if (
+      kind === "straight_line" ||
+      kind === "right_angle" ||
+      kind === "triangle" ||
+      kind === "point_360"
+    ) {
+      const schematicLabel =
+        kind === "straight_line"
+          ? t("diagram.angleOnLine", {
+              angles: angleSummary,
+              defaultValue: `Angle diagram on a line with labeled angles ${angleSummary}`,
+            })
+          : kind === "right_angle"
+            ? t("diagram.angleCorner", {
+                angles: angleSummary,
+                defaultValue: `Angle diagram at a corner with labeled angles ${angleSummary}`,
+              })
+            : kind === "triangle"
+              ? t("diagram.angleThreeCorners", {
+                  angles: angleSummary,
+                  defaultValue: `Angle diagram with three corners labeled ${angleSummary}`,
+                })
+              : t("diagram.angleAroundPoint", {
+                  angles: angleSummary,
+                  defaultValue: `Angle diagram around a point with labeled angles ${angleSummary}`,
+                });
+      return (
+        <svg
+          viewBox="0 0 280 155"
+          className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+          role="img"
+          aria-label={schematicLabel}
+        >
+          {kind === "straight_line" ? (
+            <g>
+              <line x1="25" y1="115" x2="255" y2="115" stroke="#1E293B" strokeWidth="3.5" />
+              <line x1="140" y1="115" x2="205" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
+              <circle cx="140" cy="115" r="4" fill="#F97316" />
+              <text x="104" y="96" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="172" y="102" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+            </g>
+          ) : kind === "right_angle" ? (
+            <g>
+              <line x1="65" y1="25" x2="65" y2="125" stroke="#1E293B" strokeWidth="3.5" />
+              <line x1="65" y1="125" x2="215" y2="125" stroke="#1E293B" strokeWidth="3.5" />
+              <line x1="65" y1="125" x2="175" y2="48" stroke="#4F46E5" strokeWidth="3.5" />
+              <rect x="65" y="109" width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
+              <text x="98" y="68" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="135" y="114" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+            </g>
+          ) : kind === "triangle" ? (
+            <g>
+              <polygon points="140,22 45,126 235,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+              <text x="140" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="78" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+              <text x="202" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a2}</text>
+            </g>
+          ) : (
+            <g>
+              <circle cx="140" cy="78" r="24" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 3" />
+              <line x1="140" y1="78" x2="140" y2="18" stroke="#1E293B" strokeWidth="3" />
+              <line x1="140" y1="78" x2="210" y2="112" stroke="#1E293B" strokeWidth="3" />
+              <line x1="140" y1="78" x2="72" y2="115" stroke="#4F46E5" strokeWidth="3" />
+              <circle cx="140" cy="78" r="4.5" fill="#F97316" />
+              <text x="174" y="58" fontSize="12" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="140" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">{a1}</text>
+              <text x="86" y="58" fontSize="12" fontWeight="800" fill="#4F46E5">{a2}</text>
+            </g>
+          )}
+          <text x="140" y="147" textAnchor="middle" fontSize="10" fontWeight="600" fill="#64748B">
+            {notToScale}
+          </text>
+        </svg>
+      );
+    }
+
+    const angleMatch = /^\s*(\d+(?:\.\d+)?)\s*°?\s*$/.exec(a0);
+    const parsedDeg = angleMatch ? Number(angleMatch[1]) : Number.NaN;
+    const classifyDeg =
+      Number.isFinite(parsedDeg) && parsedDeg > 1 && parsedDeg < 179 ? parsedDeg : null;
+    const displayAngle = classifyDeg !== null ? a0 : "?";
+    const drawnDeg = classifyDeg ?? 40;
+    const theta = (drawnDeg * Math.PI) / 180;
+    const rayLen = 100;
+    const rayX = vx + Math.cos(theta) * rayLen;
+    const rayY = vy - Math.sin(theta) * rayLen;
+    const isRightAngle = classifyDeg !== null && Math.abs(classifyDeg - 90) < 0.001;
+    const arcRadius = 28;
+    const arcEndX = vx + Math.cos(theta) * arcRadius;
+    const arcEndY = vy - Math.sin(theta) * arcRadius;
+    const bisector = theta / 2;
+    const labelX = vx + Math.cos(bisector) * 64;
+    const labelY = vy - Math.sin(bisector) * 64;
+    const classifyLabel = t("diagram.angleClassify", {
+      angle: displayAngle,
+      defaultValue: `Angle diagram with labeled angle ${displayAngle}`,
+    });
     return (
       <svg
         viewBox="0 0 280 155"
         className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={t("diagram.angle", {
-          angles: angleSummary,
-          defaultValue: `Angle diagram: ${angleSummary}`,
-        })}
+        aria-label={classifyLabel}
       >
-        {kind === "straight_line" ? (
-          <g>
-            <line x1="25" y1="115" x2="255" y2="115" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="140" y1="115" x2="205" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
-            <circle cx="140" cy="115" r="4" fill="#F97316" />
-            <text x="104" y="96" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="172" y="102" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
-          </g>
-        ) : kind === "right_angle" ? (
-          <g>
-            <line x1="65" y1="25" x2="65" y2="125" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="65" y1="125" x2="215" y2="125" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="65" y1="125" x2="175" y2="48" stroke="#4F46E5" strokeWidth="3.5" />
-            <rect x="65" y="109" width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
-            <text x="98" y="68" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="135" y="114" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
-          </g>
-        ) : kind === "triangle" ? (
-          <g>
-            <polygon points="140,22 45,126 235,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
-            <text x="140" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="78" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
-            <text x="202" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a2}</text>
-          </g>
-        ) : kind === "point_360" ? (
-          <g>
-            <circle cx="140" cy="78" r="24" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 3" />
-            <line x1="140" y1="78" x2="140" y2="18" stroke="#1E293B" strokeWidth="3" />
-            <line x1="140" y1="78" x2="210" y2="112" stroke="#1E293B" strokeWidth="3" />
-            <line x1="140" y1="78" x2="72" y2="115" stroke="#4F46E5" strokeWidth="3" />
-            <circle cx="140" cy="78" r="4.5" fill="#F97316" />
-            <text x="174" y="58" fontSize="12" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="140" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">{a1}</text>
-            <text x="86" y="58" fontSize="12" fontWeight="800" fill="#4F46E5">{a2}</text>
-          </g>
+        <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#1E293B" strokeWidth="3.5" />
+        <line x1={vx} y1={vy} x2={rayX} y2={rayY} stroke="#4F46E5" strokeWidth="3.5" />
+        {isRightAngle ? (
+          <rect x={vx} y={vy - 16} width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
         ) : (
-          <g>
-            <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#1E293B" strokeWidth="3.5" />
-            <line x1={vx} y1={vy} x2={rayX} y2={rayY} stroke="#4F46E5" strokeWidth="3.5" />
-            {Math.round(classifyDeg) === 90 ? (
-              <rect x={vx} y={vy - 16} width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
-            ) : null}
-            <circle cx={vx} cy={vy} r="4" fill="#F97316" />
-            <text x={labelX} y={labelY} textAnchor="middle" fontSize="14" fontWeight="800" fill="#4F46E5">
-              {a0}
-            </text>
-          </g>
+          <path
+            d={`M ${vx + arcRadius} ${vy} A ${arcRadius} ${arcRadius} 0 0 0 ${arcEndX} ${arcEndY}`}
+            fill="none"
+            stroke="#64748B"
+            strokeWidth="2"
+          />
         )}
+        <circle cx={vx} cy={vy} r="4" fill="#F97316" />
+        <text x={labelX} y={labelY} textAnchor="middle" fontSize="14" fontWeight="800" fill="#4F46E5">
+          {displayAngle}
+        </text>
+        {classifyDeg === null ? (
+          <text x="140" y="147" textAnchor="middle" fontSize="10" fontWeight="600" fill="#64748B">
+            {notToScale}
+          </text>
+        ) : null}
       </svg>
     );
   }
