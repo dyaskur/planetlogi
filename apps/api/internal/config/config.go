@@ -16,24 +16,24 @@ const (
 // Config holds all runtime settings for the PlanetLogi Go API and worker binaries.
 // Every instance stays 100% stateless so multiple VPS nodes can run behind a load balancer.
 type Config struct {
-	AppEnv           string
-	APIPort          string
+	AppEnv                     string
+	APIPort                    string
 	WebOrigin                  string
 	AllowedOrigins             []string
 	PreviewAllowedOriginSuffix string
 	CookieDomain               string
-	CookieSecure     bool
-	CookieSameSite   string
-	DatabaseURL      string
-	RedisAddr        string
-	RedisPassword    string
-	RedisDB          int
-	JWTAccessSecret  string
-	JWTRefreshSecret string
-	JWTAccessTTL     time.Duration
-	JWTRefreshTTL    time.Duration
-	OTPDevEcho       bool
-	BillingEnabled   bool
+	CookieSecure               bool
+	CookieSameSite             string
+	DatabaseURL                string
+	RedisAddr                  string
+	RedisPassword              string
+	RedisDB                    int
+	JWTAccessSecret            string
+	JWTRefreshSecret           string
+	JWTAccessTTL               time.Duration
+	JWTRefreshTTL              time.Duration
+	OTPDevEcho                 bool
+	BillingEnabled             bool
 	// SuperNovaEnforceOpen enforces the ranked Mon-Sat 06:00-22:00 window
 	// server-side. Only demos/tests may disable it.
 	SuperNovaEnforceOpen   bool
@@ -67,27 +67,27 @@ func Load() Config {
 		AllowedOrigins:             origins,
 		PreviewAllowedOriginSuffix: NormalizePreviewOriginSuffix(getEnv("PREVIEW_ALLOWED_ORIGIN_SUFFIX", "")),
 		CookieDomain:               getEnv("COOKIE_DOMAIN", ""),
-		CookieSecure:         getEnvBool("COOKIE_SECURE", isProd),
-		CookieSameSite:       strings.ToLower(getEnv("COOKIE_SAME_SITE", "lax")),
-		DatabaseURL:          getEnv("DATABASE_URL", "postgres://planetlogi:planetlogi_dev@localhost:5432/planetlogi?sslmode=disable"),
-		RedisAddr:            getEnv("REDIS_ADDR", "localhost:6379"),
-		RedisPassword:        getEnv("REDIS_PASSWORD", ""),
-		RedisDB:              getEnvInt("REDIS_DB", 0),
-		JWTAccessSecret:      getEnv("JWT_ACCESS_SECRET", DefaultDevAccessSecret),
-		JWTRefreshSecret:     getEnv("JWT_REFRESH_SECRET", DefaultDevRefreshSecret),
-		JWTAccessTTL:         time.Duration(getEnvInt("JWT_ACCESS_TTL_MIN", 15)) * time.Minute,
-		JWTRefreshTTL:        time.Duration(getEnvInt("JWT_REFRESH_TTL_DAYS", 14)) * 24 * time.Hour,
-		OTPDevEcho:             getEnvBool("OTP_DEV_ECHO", false),
-		BillingEnabled:         getEnvBool("BILLING_ENABLED", false),
-		SuperNovaEnforceOpen:   getEnvBool("SUPERNOVA_ENFORCE_OPEN", true),
-		ElevenLabsAPIKey:       getEnv("ELEVENLABS_API_KEY", ""),
-		ElevenLabsVoiceID:      getEnv("ELEVENLABS_VOICE_ID", ""),
-		ElevenLabsVoiceIDEn:    getEnv("ELEVENLABS_VOICE_ID_EN", ""),
-		ElevenLabsVoiceIDId:    getEnv("ELEVENLABS_VOICE_ID_ID", ""),
-		ElevenLabsModelID:      getEnv("ELEVENLABS_MODEL_ID", "eleven_v4_turbo"),
-		ElevenLabsOutputFormat: getEnv("ELEVENLABS_OUTPUT_FORMAT", "mp3_44100_128"),
-		ElevenLabsBaseURL:      getEnv("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
-		TTSPublicBaseURL:       getEnv("TTS_PUBLIC_BASE_URL", ""),
+		CookieSecure:               getEnvBool("COOKIE_SECURE", isProd),
+		CookieSameSite:             strings.ToLower(getEnv("COOKIE_SAME_SITE", "lax")),
+		DatabaseURL:                getEnv("DATABASE_URL", "postgres://planetlogi:planetlogi_dev@localhost:5432/planetlogi?sslmode=disable"),
+		RedisAddr:                  getEnv("REDIS_ADDR", "localhost:6379"),
+		RedisPassword:              getEnv("REDIS_PASSWORD", ""),
+		RedisDB:                    getEnvInt("REDIS_DB", 0),
+		JWTAccessSecret:            getEnv("JWT_ACCESS_SECRET", DefaultDevAccessSecret),
+		JWTRefreshSecret:           getEnv("JWT_REFRESH_SECRET", DefaultDevRefreshSecret),
+		JWTAccessTTL:               time.Duration(getEnvInt("JWT_ACCESS_TTL_MIN", 15)) * time.Minute,
+		JWTRefreshTTL:              time.Duration(getEnvInt("JWT_REFRESH_TTL_DAYS", 14)) * 24 * time.Hour,
+		OTPDevEcho:                 getEnvBool("OTP_DEV_ECHO", false),
+		BillingEnabled:             getEnvBool("BILLING_ENABLED", false),
+		SuperNovaEnforceOpen:       getEnvBool("SUPERNOVA_ENFORCE_OPEN", true),
+		ElevenLabsAPIKey:           getEnv("ELEVENLABS_API_KEY", ""),
+		ElevenLabsVoiceID:          getEnv("ELEVENLABS_VOICE_ID", ""),
+		ElevenLabsVoiceIDEn:        getEnv("ELEVENLABS_VOICE_ID_EN", ""),
+		ElevenLabsVoiceIDId:        getEnv("ELEVENLABS_VOICE_ID_ID", ""),
+		ElevenLabsModelID:          getEnv("ELEVENLABS_MODEL_ID", "eleven_v4_turbo"),
+		ElevenLabsOutputFormat:     getEnv("ELEVENLABS_OUTPUT_FORMAT", "mp3_44100_128"),
+		ElevenLabsBaseURL:          getEnv("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
+		TTSPublicBaseURL:           getEnv("TTS_PUBLIC_BASE_URL", ""),
 	}
 }
 

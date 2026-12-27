@@ -2452,8 +2452,8 @@ func storiesG5() []CuratedQuestion {
 	}
 	for i, qd := range quads {
 		qs = append(qs, mcqQ(5, "geo-quadrilaterals", 3,
-			fmt.Sprintf("Clue %d: Which quadrilateral %s?", i+1, qd.en),
-			fmt.Sprintf("Petunjuk %d: Segi empat manakah yang %s?", i+1, qd.id),
+			fmt.Sprintf("Clue %d: What is the most specific name for the quadrilateral that %s?", i+1, qd.en),
+			fmt.Sprintf("Petunjuk %d: Apa nama paling spesifik untuk segi empat yang %s?", i+1, qd.id),
 			quadOpts, qd.ans,
 			"Compare parallel pairs, side lengths, and corner angles.",
 			"Bandingkan pasangan sisi sejajar, panjang sisi, dan besar sudut.",

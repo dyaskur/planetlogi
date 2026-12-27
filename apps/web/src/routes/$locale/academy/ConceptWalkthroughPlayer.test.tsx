@@ -110,6 +110,77 @@ describe("ConceptWalkthroughPlayer", () => {
     act(() => root.unmount());
   });
 
+  it.each([
+    {
+      locale: "en" as const,
+      code: "g3-md-l1",
+      tab: 1,
+      equation: "14 ÷ 4 = 3 R 2",
+      forbidden: "sisa",
+      hasSvg: true,
+    },
+    {
+      locale: "id" as const,
+      code: "g3-md-l1",
+      tab: 1,
+      equation: "14 ÷ 4 = 3 sisa 2",
+      forbidden: "3 R 2",
+      hasSvg: true,
+    },
+    {
+      locale: "en" as const,
+      code: "g4-fm-l1",
+      tab: 1,
+      equation: "LCM(4, 6) = 12",
+      forbidden: "KPK",
+      hasSvg: true,
+    },
+    {
+      locale: "id" as const,
+      code: "g4-fm-l1",
+      tab: 1,
+      equation: "KPK(4, 6) = 12",
+      forbidden: "LCM",
+      hasSvg: true,
+    },
+    {
+      locale: "en" as const,
+      code: "g6-sm-l1",
+      tab: 0,
+      equation: "1 h = 60 km",
+      forbidden: "jam",
+      hasSvg: false,
+    },
+    {
+      locale: "id" as const,
+      code: "g6-sm-l1",
+      tab: 0,
+      equation: "1 jam = 60 km",
+      forbidden: "1 h",
+      hasSvg: false,
+    },
+  ])(
+    "localizes walkthrough equations and SVG labels ($code · $locale)",
+    async ({ code, tab, locale, equation, forbidden, hasSvg }) => {
+      const root = await renderWalkthrough(code, locale);
+      if (tab > 0) {
+        const tabs = container.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+        act(() => tabs[tab]!.click());
+      }
+      const equationEl = container.querySelector("span.font-mono");
+      expect(equationEl?.textContent?.trim()).toBe(equation);
+      expect(equationEl?.textContent).not.toContain(forbidden);
+      const svg = container.querySelector('svg[role="img"]');
+      if (hasSvg) {
+        expect(svg).not.toBeNull();
+        expect(svg!.getAttribute("aria-label")).toBe(equation);
+      } else {
+        expect(svg).toBeNull();
+      }
+      act(() => root.unmount());
+    }
+  );
+
   it("narrates each step during Auto-Play and advances after speech finishes", async () => {
     vi.useFakeTimers();
     const spoken: Array<{ text: string; lang: string; onend: (() => void) | null }> = [];

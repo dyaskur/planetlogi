@@ -11,10 +11,11 @@ export type NumberLineStepVisual = {
   totalHops?: number;
   stepDelta?: number;
   revealEnd: boolean;
-  equation: string;
+  equation: WalkthroughEquation;
 };
 
 export type WalkthroughLabel = string | LocalizedText;
+export type WalkthroughEquation = string | LocalizedText;
 
 export type BarModelStepVisual = {
   kind: "bar_model";
@@ -25,7 +26,7 @@ export type BarModelStepVisual = {
   showSecondBar: boolean;
   showDifference: boolean;
   revealTotal: boolean;
-  equation: string;
+  equation: WalkthroughEquation;
 };
 
 export type RatioUnitsStepVisual = {
@@ -38,7 +39,7 @@ export type RatioUnitsStepVisual = {
   showTotalBrace: boolean;
   showUnitValue: boolean;
   highlightRight: boolean;
-  equation: string;
+  equation: WalkthroughEquation;
 };
 
 export type WalkthroughVisual =
@@ -319,7 +320,7 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "2. Count the remainder", id: "2. Hitung sisanya" },
         caption: { en: "From 12 to 14 there are 2 crystals left over.", id: "Dari 12 ke 14 masih tersisa 2 kristal." },
-        visual: { kind: "number_line", min: 0, max: 14, start: 12, hopsShown: 2, totalHops: 2, stepDelta: 1, revealEnd: true, equation: "14 ÷ 4 = 3 R 2" },
+        visual: { kind: "number_line", min: 0, max: 14, start: 12, hopsShown: 2, totalHops: 2, stepDelta: 1, revealEnd: true, equation: { en: "14 ÷ 4 = 3 R 2", id: "14 ÷ 4 = 3 sisa 2" } },
       },
     ],
   },
@@ -357,7 +358,7 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "2. List multiples of 6", id: "2. Kelipatan 6" },
         caption: { en: "Hop forward in 6s from 0: 6, 12. The first match is 12!", id: "Lompat maju 6 dari 0: 6, 12. Pertemuan pertama adalah 12!" },
-        visual: { kind: "number_line", min: 0, max: 12, start: 0, hopsShown: 2, totalHops: 2, stepDelta: 6, revealEnd: true, equation: "LCM(4, 6) = 12" },
+        visual: { kind: "number_line", min: 0, max: 12, start: 0, hopsShown: 2, totalHops: 2, stepDelta: 6, revealEnd: true, equation: { en: "LCM(4, 6) = 12", id: "KPK(4, 6) = 12" } },
       },
     ],
   },
@@ -428,7 +429,7 @@ export const CONCEPT_WALKTHROUGHS: Record<string, ConceptWalkthrough> = {
       {
         title: { en: "1. Draw 3 equal hours", id: "1. Gambar 3 jam sama besar" },
         caption: { en: "Each hour covers 60 km.", id: "Setiap 1 jam menempuh 60 km." },
-        visual: { kind: "ratio_units", leftLabel: { en: "1 h", id: "1 jam" }, leftUnits: 1, rightLabel: { en: "2 h", id: "2 jam" }, rightUnits: 2, totalValue: 180, showTotalBrace: false, showUnitValue: true, highlightRight: false, equation: "1 h = 60 km" },
+        visual: { kind: "ratio_units", leftLabel: { en: "1 h", id: "1 jam" }, leftUnits: 1, rightLabel: { en: "2 h", id: "2 jam" }, rightUnits: 2, totalValue: 180, showTotalBrace: false, showUnitValue: true, highlightRight: false, equation: { en: "1 h = 60 km", id: "1 jam = 60 km" } },
       },
       {
         title: { en: "2. Multiply speed × time", id: "2. Kalikan kecepatan × waktu" },
