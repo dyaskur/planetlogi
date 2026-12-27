@@ -876,17 +876,27 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   } else if (savedCurriculum) {
     if (hubCurriculaQuery.isPending) {
       waitingForSavedPrefValidation = true;
+    } else if (hubCurriculaQuery.isError) {
+      effectiveCurriculum = undefined;
     } else if (isKnownCurriculum(savedCurriculum)) {
       effectiveCurriculum = savedCurriculum;
     }
   }
 
+  const visibleCurricula = hubCurriculaQuery.isError ? [] : (curricula ?? []);
   const activeCurriculumKey = effectiveCurriculum ?? ACADEMY_ALL_CURRICULA;
   const activeCurriculumName = effectiveCurriculum
     ? (curricula?.find((c) => c.code === effectiveCurriculum)?.name ?? effectiveCurriculum)
     : t("academy:curriculumFilter.allTracks");
   const urlCurriculumForNav =
     effectiveCurriculum ?? (preserveAllOverrideInUrl ? ACADEMY_ALL_CURRICULA : undefined);
+  const urlCurriculumForGradeNav =
+    effectiveCurriculum ??
+    (preserveAllOverrideInUrl
+      ? ACADEMY_ALL_CURRICULA
+      : hubCurriculaQuery.isError && hasExplicitUrlCurriculum
+        ? rawUrlCurriculum
+        : undefined);
 
   const topicsQuery = useQuery({
     queryKey: ["academy-topics", sessionKey, grade, activeCurriculumKey, locale],
@@ -983,7 +993,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                   params: { locale },
                   search: buildAcademySearch({
                     grade: g,
-                    curriculum: urlCurriculumForNav,
+                    curriculum: urlCurriculumForGradeNav,
                   }),
                   replace: true,
                 });
@@ -1014,7 +1024,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             >
               {t("academy:curriculumFilter.allTracks")}
             </button>
-            {(curricula ?? []).map((cur) => {
+            {visibleCurricula.map((cur) => {
               const selected = effectiveCurriculum === cur.code;
               return (
                 <button

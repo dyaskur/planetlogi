@@ -551,6 +551,121 @@ describe("SpaceAcademyPage curriculum browsing (#113)", () => {
     expect(container.textContent).not.toContain("UNKNOWN_TRACK");
   });
 
+  it("falls back to grade-only topics and hides stale pills when curricula refetch fails with saved preference", async () => {
+    window.localStorage.setItem(academyCurriculumStorageKey("stu-1"), "SINGAPORE_MOE");
+    mocks.apiClient.getCurricula.mockResolvedValueOnce({ curricula: CURRICULA_EN });
+    mocks.apiClient.getAcademyTopics.mockImplementation(
+      async (grade: number, _locale: string, curriculum?: string) => ({
+        topics: curriculum
+          ? [
+              {
+                code: `g${grade}-sg`,
+                grade,
+                title: "Singapore Saved Topic",
+                ageBand: "8-10",
+                scrollsEarned: 0,
+                totalScrolls: 1,
+                lessons: [],
+              },
+            ]
+          : [
+              {
+                code: `g${grade}-all`,
+                grade,
+                title: "Grade-Only Fallback Topics",
+                ageBand: "8-10",
+                scrollsEarned: 0,
+                totalScrolls: 2,
+                lessons: [],
+              },
+            ],
+      })
+    );
+
+    await renderAt("/en/academy?grade=3", "en");
+    expect(findButton("Singapore Math MOE")?.getAttribute("aria-pressed")).toBe("true");
+    expect(container.textContent).toContain("Singapore Saved Topic");
+
+    // Simulate a failed background refetch while stale curricula data remains cached.
+    mocks.apiClient.getCurricula.mockRejectedValue(new Error("refresh failed"));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["training-curricula", "en"] });
+    });
+    await flush();
+
+    expect(container.textContent).toContain(
+      resources.en.academy.curriculumFilter.loadError.replace("{{grade}}", "3")
+    );
+    expect(findButton("Singapore Math MOE")).toBeUndefined();
+    expect(findButton("Kurikulum Merdeka (Indonesia)")).toBeUndefined();
+    expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledWith(3, "en");
+    expect(container.textContent).toContain("Grade-Only Fallback Topics");
+    expect(container.textContent).not.toContain("Singapore Saved Topic");
+  });
+
+  it("preserves URL curriculum across grade switch during curricula failure and restores on retry", async () => {
+    mocks.apiClient.getCurricula.mockRejectedValue(new Error("network down"));
+    mocks.apiClient.getAcademyTopics.mockImplementation(
+      async (grade: number, _locale: string, curriculum?: string) => ({
+        topics: curriculum
+          ? [
+              {
+                code: `g${grade}-${curriculum}`,
+                grade,
+                title: `Filtered G${grade} ${curriculum}`,
+                ageBand: "9-11",
+                scrollsEarned: 0,
+                totalScrolls: 1,
+                lessons: [],
+              },
+            ]
+          : [
+              {
+                code: `g${grade}-all`,
+                grade,
+                title: `All G${grade} Topics`,
+                ageBand: "9-11",
+                scrollsEarned: 0,
+                totalScrolls: 2,
+                lessons: [],
+              },
+            ],
+      })
+    );
+
+    const { router } = await renderAt("/en/academy?grade=3&curriculum=SINGAPORE_MOE", "en");
+    expect(container.textContent).toContain(
+      resources.en.academy.curriculumFilter.loadError.replace("{{grade}}", "3")
+    );
+    expect(container.textContent).toContain("All G3 Topics");
+
+    // Switch to Grade 4 while curricula catalog is still failing.
+    await act(async () => {
+      findButton("Grade 4")!.click();
+    });
+    await flush();
+
+    expect(router.state.location.search).toMatchObject({
+      grade: 4,
+      curriculum: "SINGAPORE_MOE",
+    });
+    expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledWith(4, "en");
+    expect(container.textContent).toContain("All G4 Topics");
+    expect(container.textContent).not.toContain("Filtered G4 SINGAPORE_MOE");
+
+    // Retry succeeds -> SINGAPORE_MOE is restored automatically for Grade 4.
+    mocks.apiClient.getCurricula.mockResolvedValue({ curricula: CURRICULA_EN });
+    await act(async () => {
+      findButton(resources.en.common.common.retry)!.click();
+    });
+    await flush();
+
+    expect(findButton("Singapore Math MOE")?.getAttribute("aria-pressed")).toBe("true");
+    expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledWith(4, "en", "SINGAPORE_MOE");
+    expect(container.textContent).toContain("Filtered G4 SINGAPORE_MOE");
+    expect(container.textContent).not.toContain("All G4 Topics");
+  });
+
   it("supports keyboard focus and native button activation with >=44px touch targets", async () => {
     mocks.apiClient.getAcademyTopics.mockResolvedValue({ topics: [] });
 
