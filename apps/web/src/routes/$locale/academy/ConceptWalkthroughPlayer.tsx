@@ -75,7 +75,7 @@ function playStepSfx(kind: "step" | "reveal") {
   }
 }
 
-function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
+function NumberLineScene({ visual, locale }: { visual: NumberLineStepVisual; locale: Locale }) {
   const ticks = Array.from({ length: visual.max - visual.min + 1 }, (_, i) => visual.min + i);
   const startX = 36;
   const endX = 384;
@@ -85,9 +85,10 @@ function NumberLineScene({ visual }: { visual: NumberLineStepVisual }) {
   const stepDelta = visual.stepDelta ?? 1;
   const targetValue = visual.start + totalHops * stepDelta;
   const hopLabel = stepDelta > 0 ? `+${stepDelta}` : `${stepDelta}`;
+  const equation = resolveLabel(visual.equation, locale);
 
   return (
-    <svg viewBox="0 0 420 128" className="w-full" role="img" aria-label={visual.equation}>
+    <svg viewBox="0 0 420 128" className="w-full" role="img" aria-label={equation}>
       <line x1="20" y1="84" x2="400" y2="84" stroke="#334155" strokeWidth="3" strokeLinecap="round" />
       {ticks.map((n) => {
         const x = xFor(n);
@@ -292,7 +293,7 @@ function RatioUnitsScene({ visual, locale }: { visual: RatioUnitsStepVisual; loc
 }
 
 function WalkthroughScene({ visual, locale }: { visual: WalkthroughVisual; locale: Locale }) {
-  if (visual.kind === "number_line") return <NumberLineScene visual={visual} />;
+  if (visual.kind === "number_line") return <NumberLineScene visual={visual} locale={locale} />;
   if (visual.kind === "bar_model") return <BarModelScene visual={visual} locale={locale} />;
   return <RatioUnitsScene visual={visual} locale={locale} />;
 }
@@ -589,7 +590,7 @@ export function ConceptWalkthroughPlayer({
         <WalkthroughScene visual={step.visual} locale={locale} />
         <div className="text-center">
           <span className="inline-block rounded-lg bg-[#131B3A] px-3 py-1 font-mono text-sm font-extrabold text-[#FBBF24]">
-            {step.visual.equation}
+            {resolveLabel(step.visual.equation, locale)}
           </span>
         </div>
       </div>

@@ -913,10 +913,11 @@ func TestRepoCatalogReproducesBaseline107AndSurfacesExactKnownDefects(t *testing
 		t.Errorf("expected live academy.Service parity with 0 drift, got %+v", report.AcademyParity)
 	}
 
-	// Verify real g6-sm-l1 walkthrough count does NOT include SPOKEN_SYMBOLS (9 pairs, not 14).
+	// Verify real g6-sm-l1 walkthrough count does NOT include SPOKEN_SYMBOLS
+	// (10 pairs: 9 text fields plus the localized equation pair).
 	if wt, ok := inputs.Walkthroughs["g6-sm-l1"]; ok {
-		if wt.ENCount != 9 || wt.IDCount != 9 {
-			t.Errorf("expected g6-sm-l1 EN=9 ID=9 (excluding SPOKEN_SYMBOLS), got %+v", wt)
+		if wt.ENCount != 10 || wt.IDCount != 10 {
+			t.Errorf("expected g6-sm-l1 EN=10 ID=10 (excluding SPOKEN_SYMBOLS), got %+v", wt)
 		}
 	}
 

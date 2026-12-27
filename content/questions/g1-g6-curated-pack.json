@@ -57111,8 +57111,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "A frame has four right angles and four equal sides. What shape is it?",
-        "id": "Bingkai memiliki empat sudut siku-siku dan empat sisi sama panjang. Apa bentuknya?"
+        "en": "A frame has four right angles and four equal sides. What is the most specific name for this shape?",
+        "id": "Bingkai memiliki empat sudut siku-siku dan empat sisi sama panjang. Apa nama paling spesifik untuk bangun ini?"
       },
       "options": [
         {
@@ -57154,8 +57154,8 @@
         "id": "Periksa sudut dan panjang sisinya."
       },
       "solutionText": {
-        "en": "Both conditions together identify a square.",
-        "id": "Kedua ciri itu menunjukkan persegi."
+        "en": "Both conditions together identify a square, the most specific name for this shape.",
+        "id": "Kedua ciri itu menunjukkan persegi, nama paling spesifik untuk bangun ini."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -57185,8 +57185,8 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "A card has four right angles. Its length exceeds its width. What shape is it?",
-        "id": "Kartu bersudut siku-siku di keempat pojok. Panjangnya melebihi lebarnya. Apa bentuknya?"
+        "en": "A card has four right angles. Its length exceeds its width. What is the most specific name for this shape?",
+        "id": "Kartu bersudut siku-siku di keempat pojok. Panjangnya melebihi lebarnya. Apa nama paling spesifik untuk bangun ini?"
       },
       "options": [
         {
@@ -57228,8 +57228,8 @@
         "id": "Mungkinkah keempat sisinya sama panjang?"
       },
       "solutionText": {
-        "en": "Four right angles make a rectangle. The unequal dimensions rule out a square.",
-        "id": "Empat sudut siku-siku menunjukkan persegi panjang. Panjang dan lebar yang berbeda menyingkirkan persegi."
+        "en": "Four right angles make a rectangle. The unequal dimensions rule out a square, so rectangle is the most specific name.",
+        "id": "Empat sudut siku-siku menunjukkan persegi panjang. Panjang dan lebar yang berbeda menyingkirkan persegi, sehingga persegi panjang adalah nama paling spesifik."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
