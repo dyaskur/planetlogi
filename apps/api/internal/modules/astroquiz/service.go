@@ -352,9 +352,17 @@ func mergeQuizState(currentRaw []byte, snapshot quizState) (any, error) {
 		if existing.ClaimWeek != "" {
 			merged.ClaimWeek = existing.ClaimWeek
 		}
-		if existing.Status == "SUBMITTED" {
+		switch {
+		case existing.Status == "SUBMITTED":
+			// A submitted attempt is immutable, including its generator versions.
 			merged.TemplateVersions = existing.TemplateVersions
-		} else if existing.TemplateVersions != nil {
+		case snap.Status == "SUBMITTED":
+			// The incoming submitted unit carries its own generator versions.
+			merged.TemplateVersions = snap.TemplateVersions
+		default:
+			// Both sides are in progress: the durable existing attempt owns its
+			// generator versions. Never upgrade a legacy nil-version attempt from a
+			// stale snapshot.
 			merged.TemplateVersions = existing.TemplateVersions
 		}
 		current.Attempts[code] = merged
@@ -857,13 +865,15 @@ func (s *Service) GetPrintablePaper(ctx context.Context, studentID, paperCode, l
 	if !ok {
 		return PrintablePaper{}, fmt.Errorf("%w: %q", ErrPaperNotFound, paperCode)
 	}
-	available := adult
-	if !available {
-		s.mu.Lock()
-		st := s.attempts[studentID][paperCode]
-		available = st != nil && st.status == "SUBMITTED"
-		s.mu.Unlock()
+	s.mu.Lock()
+	st := s.attempts[studentID][paperCode]
+	hasAttempt := st != nil
+	var attemptVersions []int
+	if hasAttempt {
+		attemptVersions = append([]int(nil), st.templateVersions...)
 	}
+	available := adult || (hasAttempt && st.status == "SUBMITTED")
+	s.mu.Unlock()
 	if includeKey && !available {
 		return PrintablePaper{}, ErrAnswerKeyLocked
 	}
@@ -874,7 +884,13 @@ func (s *Service) GetPrintablePaper(ctx context.Context, studentID, paperCode, l
 	}
 	for i := 0; i < len(p.templates); i++ {
 		idx := i + 1
-		prob, _ := mathengine.GenerateByCode(p.templates[i], seedForPaperQ(p.code, idx), locale)
+		seed := seedForPaperQ(p.code, idx)
+		var prob mathengine.GeneratedProblem
+		if hasAttempt {
+			prob, _ = mathengine.GenerateByCodeVersion(p.templates[i], versionAt(attemptVersions, i), seed, locale)
+		} else {
+			prob, _ = mathengine.GenerateByCode(p.templates[i], seed, locale)
+		}
 		qs[i] = prob.Question
 		if includeKey {
 			keys[i] = prob.Solution.CorrectAnswers

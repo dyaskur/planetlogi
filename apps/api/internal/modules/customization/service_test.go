@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard/reqguardtest"
+	"github.com/danielgtaylor/huma/v2/humatest"
 )
 
 func TestAstroBuddyShowcaseAndBadgeRecovery(t *testing.T) {

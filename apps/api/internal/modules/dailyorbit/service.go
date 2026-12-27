@@ -709,8 +709,11 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 			filtered := filterTemplatesByTierAndCurricula(gradePool, tier, prefs.activeCurricula)
 			for i, sl := range sess.slots {
 				if sl.status == SlotPending {
-					sl.templateCode = filtered[i%len(filtered)].Code
-					sl.generatorVersion = mathengine.CurrentTemplateVersion(sl.templateCode)
+					nextCode := filtered[i%len(filtered)].Code
+					if nextCode != sl.templateCode {
+						sl.templateCode = nextCode
+						sl.generatorVersion = mathengine.CurrentTemplateVersion(nextCode)
+					}
 				}
 			}
 		}
@@ -755,8 +758,11 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 			filtered := filterTemplatesByTierAndCurricula(gradePool, prefs.tier, prefs.activeCurricula)
 			for i, sl := range sess.slots {
 				if sl.status == SlotPending {
-					sl.templateCode = filtered[i%len(filtered)].Code
-					sl.generatorVersion = mathengine.CurrentTemplateVersion(sl.templateCode)
+					nextCode := filtered[i%len(filtered)].Code
+					if nextCode != sl.templateCode {
+						sl.templateCode = nextCode
+						sl.generatorVersion = mathengine.CurrentTemplateVersion(nextCode)
+					}
 				}
 			}
 		}
