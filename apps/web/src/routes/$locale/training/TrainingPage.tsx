@@ -988,9 +988,13 @@ function TrainingPageContent({
                                       label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
                                       pct={sk.proficiencyPct}
                                     />
-                                    <span>{t("training:nationalAvg", { pct: sk.nationalAvgPct })}</span>
+                                    {sk.nationalAvgPct != null ? (
+                                      <>
+                                        <span>{t("training:nationalAvg", { pct: sk.nationalAvgPct })}</span>
+                                        <span aria-hidden="true">•</span>
+                                      </>
+                                    ) : null}
                                     <span>
-                                      •{" "}
                                       {t("training:yourProficiency", {
                                         pct: sk.proficiencyPct,
                                         correct: sk.correctCount,
