@@ -23,6 +23,7 @@ import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 import { loadWorkedExample } from "./examples/loadWorkedExample";
 import { resolveLessonAvailability, YOUTUBE_ID_RE } from "./lessonAvailability";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
+import { TeachingBodySection } from "./TeachingBodySection";
 import { WorkedExamplePlayer } from "./WorkedExamplePlayer";
 
 type LessonMutationVars = {
@@ -623,6 +624,9 @@ function SpaceAcademyLessonView({
           resolvedLessonGrade={resolvedLessonGrade}
           onPractice={goToGuidedPractice}
         />
+
+        {/* Teaching body: authored concept teaching before practice, when present. */}
+        {lesson.teachingBody ? <TeachingBodySection body={lesson.teachingBody} /> : null}
 
         {/* Stage 3: Do & Learn Guided Drills (with Save & Try Again!) */}
         <GalaxyCard className="space-y-4">

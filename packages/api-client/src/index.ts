@@ -344,6 +344,31 @@ export interface AcademyTopicSummary {
   lessons: AcademyLessonSummary[];
 }
 
+
+export interface AcademyTeachingBody {
+  objective: string;
+  prerequisiteSkillCode?: string;
+  prerequisite: string;
+  concept: string;
+  representations: Array<{
+    kind: string;
+    title: string;
+    text: string;
+    diagram?: DiagramSpec;
+  }>;
+  workedExamples: Array<{ prompt: string; steps: string[]; answer: string }>;
+  misconception: { mistake: string; correction: string };
+  tryIt: Array<{
+    question: string;
+    answer: string;
+    accepted?: string[];
+    hint: string;
+    feedbackWrong: string;
+  }>;
+  talkPrompt: string;
+  handsOn: string;
+}
+
 export interface AcademyLessonDetail {
   code: string;
   topicCode: string;
@@ -370,6 +395,8 @@ export interface AcademyLessonDetail {
     workedSolution?: WorkedSolution;
   }>;
   selfCheck: Array<{ key: string; label: string; checked: boolean }>;
+  /** Present only for lessons with authored teaching content. */
+  teachingBody?: AcademyTeachingBody;
 }
 
 export interface AstroQuizPaperSummary {
