@@ -64,11 +64,11 @@
       "options": [
         {
           "key": "A",
-          "label": "4x + 7"
+          "label": "5x + 7"
         },
         {
           "key": "B",
-          "label": "5x + 7"
+          "label": "4x − 7"
         },
         {
           "key": "C",
@@ -76,7 +76,7 @@
         },
         {
           "key": "D",
-          "label": "4x − 7"
+          "label": "4x + 7"
         }
       ],
       "steps": [
@@ -84,7 +84,7 @@
           "text": "(4 + 2 − 2)x + 7 = 4x + 7"
         }
       ],
-      "answer": "A. 4x + 7",
+      "answer": "D. 4x + 7",
       "recap": "Now try similar problems for Simplifying Algebraic Expressions in Guided Practice."
     },
     "g6-as-l4": {

@@ -26,11 +26,11 @@
       "options": [
         {
           "key": "A",
-          "label": "6:30"
+          "label": "5:00"
         },
         {
           "key": "B",
-          "label": "6:00"
+          "label": "6:30"
         },
         {
           "key": "C",
@@ -38,7 +38,7 @@
         },
         {
           "key": "D",
-          "label": "5:00"
+          "label": "6:00"
         }
       ],
       "steps": [
@@ -46,7 +46,7 @@
           "text": "The short hand is past 6 and the long hand points to 6 (30 minutes), so the time is 6:30."
         }
       ],
-      "answer": "A. 6:30",
+      "answer": "B. 6:30",
       "recap": "Now try similar problems for Telling Time (O'Clock \u0026 Half Past) in Guided Practice."
     },
     "g1-mm-l2": {
@@ -198,19 +198,19 @@
       "options": [
         {
           "key": "A",
-          "label": "three"
+          "label": "ten"
         },
         {
           "key": "B",
-          "label": "six"
+          "label": "three"
         },
         {
           "key": "C",
-          "label": "eight"
+          "label": "six"
         },
         {
           "key": "D",
-          "label": "ten"
+          "label": "eight"
         }
       ],
       "steps": [
@@ -218,7 +218,7 @@
           "text": "The numeral 3 is written in words as \"three\"."
         }
       ],
-      "answer": "A. three",
+      "answer": "B. three",
       "recap": "Now try similar problems for Numbers to 10 in Words in Guided Practice."
     },
     "g1-sh-l1": {
@@ -270,11 +270,11 @@
       "options": [
         {
           "key": "A",
-          "label": "Triangle"
+          "label": "Square"
         },
         {
           "key": "B",
-          "label": "Square"
+          "label": "Triangle"
         },
         {
           "key": "C",
@@ -589,19 +589,19 @@
       "options": [
         {
           "key": "A",
-          "label": "9"
-        },
-        {
-          "key": "B",
           "label": "12"
         },
         {
+          "key": "B",
+          "label": "9"
+        },
+        {
           "key": "C",
-          "label": "15"
+          "label": "18"
         },
         {
           "key": "D",
-          "label": "18"
+          "label": "15"
         }
       ],
       "steps": [
@@ -609,7 +609,7 @@
           "text": "Order from smallest to greatest: 9 \u003c 12 \u003c 15 \u003c 18 → greatest 18. The rightmost value is the greatest."
         }
       ],
-      "answer": "D. 18",
+      "answer": "C. 18",
       "recap": "Now try similar problems for Greatest \u0026 Smallest within 20 in Guided Practice."
     },
     "g1-wn-l5": {

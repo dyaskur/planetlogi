@@ -26,11 +26,11 @@
       "options": [
         {
           "key": "A",
-          "label": "6:30"
+          "label": "5:00"
         },
         {
           "key": "B",
-          "label": "6:00"
+          "label": "6:30"
         },
         {
           "key": "C",
@@ -38,7 +38,7 @@
         },
         {
           "key": "D",
-          "label": "5:00"
+          "label": "6:00"
         }
       ],
       "steps": [
@@ -46,7 +46,7 @@
           "text": "Jarum pendek di antara angka 6 dan berikutnya, jarum panjang di angka 6 (30 menit), sehingga jam menunjukkan 6:30."
         }
       ],
-      "answer": "A. 6:30",
+      "answer": "B. 6:30",
       "recap": "Sekarang coba soal serupa untuk Membaca Jam (Tepat \u0026 Setengah) di Latihan Terbimbing."
     },
     "g1-mm-l2": {
@@ -198,19 +198,19 @@
       "options": [
         {
           "key": "A",
-          "label": "tiga"
+          "label": "sepuluh"
         },
         {
           "key": "B",
-          "label": "enam"
+          "label": "tiga"
         },
         {
           "key": "C",
-          "label": "delapan"
+          "label": "enam"
         },
         {
           "key": "D",
-          "label": "sepuluh"
+          "label": "delapan"
         }
       ],
       "steps": [
@@ -218,7 +218,7 @@
           "text": "Angka 3 dibaca dalam kata sebagai \"tiga\"."
         }
       ],
-      "answer": "A. tiga",
+      "answer": "B. tiga",
       "recap": "Sekarang coba soal serupa untuk Bilangan sampai 10 dalam Huruf di Latihan Terbimbing."
     },
     "g1-sh-l1": {
@@ -270,11 +270,11 @@
       "options": [
         {
           "key": "A",
-          "label": "Segitiga"
+          "label": "Persegi"
         },
         {
           "key": "B",
-          "label": "Persegi"
+          "label": "Segitiga"
         },
         {
           "key": "C",
@@ -589,19 +589,19 @@
       "options": [
         {
           "key": "A",
-          "label": "9"
-        },
-        {
-          "key": "B",
           "label": "12"
         },
         {
+          "key": "B",
+          "label": "9"
+        },
+        {
           "key": "C",
-          "label": "15"
+          "label": "18"
         },
         {
           "key": "D",
-          "label": "18"
+          "label": "15"
         }
       ],
       "steps": [
@@ -609,7 +609,7 @@
           "text": "Urutkan dari terkecil ke terbesar: 9 \u003c 12 \u003c 15 \u003c 18 → terbesar 18. Nilai paling kanan adalah yang terbesar."
         }
       ],
-      "answer": "D. 18",
+      "answer": "C. 18",
       "recap": "Sekarang coba soal serupa untuk Terbesar \u0026 Terkecil sampai 20 di Latihan Terbimbing."
     },
     "g1-wn-l5": {
