@@ -15,7 +15,6 @@ export function ReportPage({ locale }: { locale: Locale }) {
   const userId = user?.id ?? "guest";
   const account = useAccountScope();
   const isParent = user?.role === "PARENT";
-  const canExportPersonal = user?.role === "STUDENT" || isParent;
   const [tab, setTab] = useState<"PROFICIENCY" | "HIGH_SCORE">("PROFICIENCY");
   const [curriculum, setCurriculum] = useState("ALL");
   const [grade, setGrade] = useState(0);
@@ -40,7 +39,8 @@ export function ReportPage({ locale }: { locale: Locale }) {
     : undefined;
   const exportTargetId = selectedChildId ?? "self";
   // Parents see the selected child's numbers, so wait until the linked children are known.
-  const childReady = !isParent || !childrenQuery.isPending;
+  const childReady = !isParent || (childrenQuery.isSuccess && Boolean(selectedChildId));
+  const canExportPersonal = user?.role === "STUDENT" || (isParent && childReady);
 
   async function handleExportCsv() {
     const targetId = exportTargetId;
@@ -74,7 +74,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
     queryKey: ["reports", "proficiency", userId, selectedChildId ?? "", curriculum, grade, locale],
     queryFn: async () => {
       const data = await apiClient.getProficiencyReport(curriculum, grade, locale, selectedChildId);
-      if (isParent && selectedChildId && data.studentId !== selectedChildId) {
+      if (isParent && (!selectedChildId || data.studentId !== selectedChildId)) {
         throw new ApiError(403, "selected child report mismatch");
       }
       return data;
@@ -87,7 +87,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
     queryKey: ["reports", "high-score", userId, selectedChildId ?? "", curriculum, grade, locale],
     queryFn: async () => {
       const data = await apiClient.getHighScoreReport(curriculum, grade, locale, selectedChildId);
-      if (isParent && selectedChildId && data.studentId !== selectedChildId) {
+      if (isParent && (!selectedChildId || data.studentId !== selectedChildId)) {
         throw new ApiError(403, "selected child report mismatch");
       }
       return data;
@@ -229,7 +229,15 @@ export function ReportPage({ locale }: { locale: Locale }) {
         ) : null}
       </GalaxyCard>
 
-      {profQuery.isError || hsQuery.isError ? (
+      {isParent && childrenQuery.isError ? (
+        <p role="alert" className="rounded-xl bg-rose-500/20 px-4 py-2.5 text-sm font-bold text-rose-200">
+          {t("reports:actions.loadError")}
+        </p>
+      ) : isParent && childrenQuery.isSuccess && !selectedChildId ? (
+        <p role="status" className="rounded-xl bg-indigo-500/20 px-4 py-2.5 text-sm font-bold text-indigo-200">
+          {t("reports:actions.noLinkedChildren")}
+        </p>
+      ) : profQuery.isError || hsQuery.isError ? (
         <p role="alert" className="rounded-xl bg-rose-500/20 px-4 py-2.5 text-sm font-bold text-rose-200">
           {isParent
             ? t("reports:actions.childMismatch")

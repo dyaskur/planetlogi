@@ -204,3 +204,44 @@ it("falls back to parent B's linked child after switching accounts from parent A
   expect(container.textContent).not.toContain(resources.en.reports.actions.childMismatch);
   expect(container.textContent).not.toContain(resources.en.reports.actions.unauthorized);
 });
+
+it("does not fetch parent reports when linked children fail to load", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+  vi.spyOn(apiClient, "getProfileChildren").mockRejectedValue(new ApiError(500, "failed"));
+  const prof = vi.spyOn(apiClient, "getProficiencyReport");
+  const high = vi.spyOn(apiClient, "getHighScoreReport");
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() =>
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      resources.en.reports.actions.loadError
+    )
+  );
+  expect(prof).not.toHaveBeenCalled();
+  expect(high).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain(resources.en.reports.actions.downloadCsv);
+  expect(container.textContent).not.toContain(resources.en.reports.actions.printReportCard);
+});
+
+it("does not fetch parent reports when the parent has no linked children", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+  vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+    children: [],
+  } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+  const prof = vi.spyOn(apiClient, "getProficiencyReport");
+  const high = vi.spyOn(apiClient, "getHighScoreReport");
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.reports.actions.noLinkedChildren)
+  );
+  expect(prof).not.toHaveBeenCalled();
+  expect(high).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
+  expect(container.textContent).not.toContain(resources.en.reports.actions.downloadCsv);
+  expect(container.textContent).not.toContain(resources.en.reports.actions.printReportCard);
+});
