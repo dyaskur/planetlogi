@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -115,14 +116,28 @@ func valuesEqual(strategy, expected, submitted string, tolerance float64) bool {
 	default: // exact_numeric
 		expNum, err1 := parseLocaleNumber(expClean)
 		subNum, err2 := parseLocaleNumber(subClean)
-		if err1 != nil || err2 != nil {
-			return strings.EqualFold(expClean, subClean)
-		}
 		tol := tolerance
 		if tol <= 0 {
 			tol = 1e-9
 		}
-		return math.Abs(expNum-subNum) <= tol
+		// Decimal reading keeps priority. That means trailing zeros such as
+		// "2.000" are still decimal-equivalent to 2 for small whole-number
+		// answers, matching the grader's existing decimal behaviour.
+		if err1 == nil && err2 == nil && math.Abs(expNum-subNum) <= tol {
+			return true
+		}
+		// Grouped thousands are only considered when the expected value itself
+		// is a whole number >= 1000. This keeps decimal answers unambiguous
+		// (for example, "1.250" for 1.25 stays decimal 1.250).
+		if err1 == nil && expNum >= 1000 && expNum == math.Trunc(expNum) {
+			if groupedNum, ok := parseGroupedWholeNumber(subClean); ok {
+				return math.Abs(expNum-groupedNum) <= tol
+			}
+		}
+		if err1 != nil || err2 != nil {
+			return strings.EqualFold(expClean, subClean)
+		}
+		return false
 	}
 }
 
@@ -145,6 +160,28 @@ func parseLocaleNumber(raw string) (float64, error) {
 		s = strings.ReplaceAll(s, ",", ".")
 	}
 	return strconv.ParseFloat(s, 64)
+}
+
+var groupedWholeNumberPattern = regexp.MustCompile(`^\d{1,3}([.,]\d{3})+$`)
+
+// parseGroupedWholeNumber accepts correctly grouped thousands using one
+// consistent separator throughout, and accepts either locale's separator
+// ("2.000" and "2,000") so children can switch language without surprises.
+// Badly grouped forms such as "20.00", "2.0000" and mixed "2,00.0" are rejected.
+func parseGroupedWholeNumber(raw string) (float64, bool) {
+	s := normalizeToken(raw)
+	if !groupedWholeNumberPattern.MatchString(s) {
+		return 0, false
+	}
+	if strings.Contains(s, ".") && strings.Contains(s, ",") {
+		return 0, false
+	}
+	digits := strings.NewReplacer(".", "", ",", "").Replace(s)
+	n, err := strconv.ParseFloat(digits, 64)
+	if err != nil {
+		return 0, false
+	}
+	return n, true
 }
 
 func fractionsEqual(expected, submitted string) bool {
