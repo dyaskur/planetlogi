@@ -30,7 +30,7 @@
   },
   "footerHelpLink": "Buka Pusat Bantuan →",
   "more": "Pembaruan lainnya",
-  "fixes": "Masalah yang diperbaiki ({{count}})",
+  "fixes": "Perbaikan ({{count}})",
   "count": "{{count}} pembaruan",
   "count_one": "{{count}} pembaruan"
 }

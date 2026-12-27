@@ -8,6 +8,8 @@
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
 
+- [x] **WHATS-NEW-3** Polish weekly changelog copy and simplify fixes section *(Owner: agent-fe-news | Done: 2026-12-27T13:25Z)*
+  - Scope: apps/web, packages/i18n, TASKS.md. Spec: docs/07.
 - [x] **WHATS-NEW-2** Expand weekly highlights, fixes and localized screenshots *(Owner: agent-fe-news | Done: 2026-12-27T12:46Z)*
   - Scope: apps/web, packages/i18n, scripts, tests/e2e, docs. Spec: docs/07.
 - [x] **WHATS-NEW** Public bilingual release timeline, captures and comparisons *(Owner: agent-fe-news | Done: 2026-12-27T12:24Z)*
@@ -811,6 +813,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-27T13:25Z | `agent-fe-news` | `WHATS-NEW-3` | `[x]` | Rewrote all EN/ID weekly digest copy for clarity and natural tone, simplified the fixes section to concise single-line bullet items with a plain "Fixes"/"Perbaikan" label, and kept routing/media unchanged. Passed `pnpm i18n:check`, `typecheck`, `lint`, and `WhatsNewPage.test.tsx`. No env, API, or DB changes. |
 | 2026-12-27T12:46Z | `agent-fe-news` | `WHATS-NEW-2` | `[x]` | Expanded /whats-new to 12 updates and 5 illustrated highlights in each language, with compact fixes and docs/07. Passed build, lint, i18n, 343 web tests and 8 Chromium tests. No env or API changes. |
 | 2026-12-27T12:24Z | `agent-fe-news` | `WHATS-NEW` | `[x]` | Public bilingual /whats-new, local WebP capture and manual release command (docs/07). Web tests, lint, typecheck, build, i18n check and 8 Chromium cases passed. No API, env or DB changes. |
 | 2026-12-27T09:41Z | `agent-issue-82-part2` | `ISSUE-82-PART2` | `[x]` | Part 2 of #82: updated `GenerateByCodeVersion` for multi-version `LegacyGenerate` (`version < effectiveCurrent`), widened 36 templates (all 33 listed + `g1_skip_count_5`, `g1_doubles_within_20`, `g1_number_bonds_10`) to >=10 distinct canonical-EN questions (0/185 templates `< 10`), added `seedVersion`/`lessonQuestionSeeds` in `academy` & `examplesgen` so all 172 Space Academy lessons yield 4 distinct Do & Learn questions while preserving pre-deploy saved progress, removed 3 now-colliding supplemental examples (`mathengine=168, supplemental=4`), regenerated EN/ID example bundles and minimally updated `prechange_parity_snapshot.json` `DoAndLearn` entries only. Added `pool_size_test.go`, 167×100-session training no-repeat test, widened MCQ v0/v1/v2/v3 tests, and Academy distinctness/legacy tests. Verified `gofmt -l`, `go vet ./...`, `go build ./...`, and `CI=true go test -race -count=1` across `mathengine`, `academy`, `training`, `dailyorbit`, `social`, `astroquiz`, `assignments`, `supernova`, `leaderboards`, and `school` (web checks deferred to CI; `node_modules` absent). |

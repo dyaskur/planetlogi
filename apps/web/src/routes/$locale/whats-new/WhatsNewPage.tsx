@@ -125,6 +125,16 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
             ))}
           </ul>
         );
+        const fixList = (updates: typeof items) => (
+          <ul className="space-y-2 py-3 text-sm leading-relaxed text-slate-300">
+            {updates.map(item => (
+              <li key={item.title.en} className="flex gap-2">
+                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-cyan-300" />
+                <span><span className="font-semibold text-slate-100">{item.title[locale]}</span> — {item.summary[locale]}</span>
+              </li>
+            ))}
+          </ul>
+        );
         return (
           <section key={entry.id} id={entry.id} className="scroll-mt-28">
             <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -158,7 +168,7 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
               {fixes.length > 0 && (
                 <details key={filter} open={filter === "fix"} className="rounded-3xl border border-indigo-300/20 bg-[#141c40] px-5 py-2 sm:px-7">
                   <summary className="min-h-11 cursor-pointer py-3 text-lg font-bold">{t("fixes", { count: fixes.length })}</summary>
-                  {list(fixes)}
+                  {fixList(fixes)}
                 </details>
               )}
             </div>
