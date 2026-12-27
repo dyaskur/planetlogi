@@ -2,10 +2,62 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Printer } from "lucide-react";
-import type { InputPart } from "@planetlogi/api-client";
+import type { InputPart, RenderedQuestion } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { DiagramRenderer } from "../../../components/question-player/DiagramRenderer";
 import { apiClient, useAccountScope } from "../../../store/authStore";
+
+const WORKSHEET_BLANK = "______________";
+const MCQ_BLANK = "______";
+
+function isMcqQuestion(question: RenderedQuestion | undefined): boolean {
+  return question?.inputType === "mcq" || Boolean(question?.options && question.options.length > 0);
+}
+
+function formatLocalizedAnswer(value: string, locale: Locale): string {
+  const trimmed = value.trim();
+  const match = /^(-?\d+)([.,])(\d+)$/.exec(trimmed);
+  if (!match) return trimmed;
+  return `${match[1]}${locale === "id" ? "," : "."}${match[3]}`;
+}
+
+function formatPartAnswer(part: InputPart, raw: string, locale: Locale): string {
+  return [part.prefix, formatLocalizedAnswer(raw, locale), part.suffix]
+    .filter((piece): piece is string => Boolean(piece && piece.trim().length > 0))
+    .join(" ");
+}
+
+function formatKeyAnswer(
+  question: RenderedQuestion | undefined,
+  answers: Record<string, string> | undefined,
+  locale: Locale,
+  fallbackLabel: string
+): string {
+  const record = answers ?? {};
+  if (isMcqQuestion(question)) {
+    const choice = (record.choice ?? "").trim();
+    const option = question?.options?.find((opt) => opt.key === choice);
+    if (option) return `${option.key}. ${option.label}`;
+    if (choice) return choice;
+  }
+
+  const parts: InputPart[] =
+    question?.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
+  const singlePart = parts.length === 1;
+  const matched = parts.flatMap((part) => {
+    const raw = record[part.key];
+    if (raw === undefined) return [];
+    const value = formatPartAnswer(part, raw, locale);
+    if (singlePart) return [value];
+    return [`${part.label?.trim() || fallbackLabel}: ${value}`];
+  });
+  if (matched.length > 0) return matched.join(" · ");
+
+  const remaining = Object.values(record)
+    .map((value) => formatLocalizedAnswer(value, locale))
+    .filter((value) => value.length > 0);
+  return remaining.length > 0 ? remaining.join(" · ") : "—";
+}
 
 export function AstroQuizPrintPage({
   locale,
@@ -101,40 +153,49 @@ export function AstroQuizPrintPage({
         </header>
 
         <ol className="space-y-6">
-          {paper.questions.map((q, idx) => (
-            <li
-              key={q.id}
-              className="break-inside-avoid rounded-lg border border-slate-300 p-4 space-y-3"
-            >
-              <p className="text-base font-semibold leading-relaxed">
-                <span className="mr-2 font-extrabold">{idx + 1}.</span>
-                {q.stem}
-              </p>
-              {q.options && q.options.length > 0 ? (
-                <ul className="grid grid-cols-1 gap-1 pl-6 text-sm sm:grid-cols-2">
-                  {q.options.map((opt) => (
-                    <li key={opt.key}>
-                      <strong>{opt.key}.</strong> {opt.label}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {q.diagram ? <DiagramRenderer diagram={q.diagram} /> : null}
-              <div className="pt-2">
-                <p className="text-xs text-slate-500">{t("astro-quiz:print.workingSpace")}</p>
-                <div className="mt-2 h-20 border-b border-dashed border-slate-400" />
-              </div>
-              <div className="space-y-1">
-                {((q.parts && q.parts.length > 0 ? q.parts : [{ key: "answer" }]) as InputPart[]).map(
-                  (part) => (
-                    <p key={part.key} className="text-right text-sm font-bold">
-                      {part.label ?? part.key}: ___________________
+          {paper.questions.map((q, idx) => {
+            const mcq = isMcqQuestion(q);
+            const parts: InputPart[] =
+              q.parts && q.parts.length > 0 ? q.parts : [{ key: "answer" }];
+            return (
+              <li
+                key={q.id}
+                className="break-inside-avoid rounded-lg border border-slate-300 p-4 space-y-3"
+              >
+                <p className="text-base font-semibold leading-relaxed">
+                  <span className="mr-2 font-extrabold">{idx + 1}.</span>
+                  {q.stem}
+                </p>
+                {q.options && q.options.length > 0 ? (
+                  <ul className="grid grid-cols-1 gap-1 pl-6 text-sm sm:grid-cols-2">
+                    {q.options.map((opt) => (
+                      <li key={opt.key}>
+                        <strong>{opt.key}.</strong> {opt.label}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {q.diagram ? <DiagramRenderer diagram={q.diagram} /> : null}
+                <div className="pt-2">
+                  <p className="text-xs text-slate-500">{t("astro-quiz:print.workingSpace")}</p>
+                  <div className="mt-2 h-20 border-b border-dashed border-slate-400" />
+                </div>
+                <div className="space-y-1">
+                  {parts.map((part) => (
+                    <p
+                      key={part.key}
+                      className="break-words text-right text-sm font-bold"
+                    >
+                      {part.label ?? t("astro-quiz:print.answer")}:{" "}
+                      {part.prefix ? `${part.prefix} ` : ""}
+                      {mcq ? MCQ_BLANK : WORKSHEET_BLANK}
+                      {part.suffix ? ` ${part.suffix}` : ""}
                     </p>
-                  )
-                )}
-              </div>
-            </li>
-          ))}
+                  ))}
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
         {showKey ? (
@@ -150,21 +211,17 @@ export function AstroQuizPrintPage({
               <p className="text-sm text-slate-600">{t("common:common.loading")}</p>
             ) : (
               <ol className="grid grid-cols-2 gap-2 text-sm">
-                {(keyQuery.data.answerKeys ?? []).map((ans, idx) => {
-                  const parts: InputPart[] =
-                    paper.questions[idx]?.parts && paper.questions[idx]!.parts!.length > 0
-                      ? paper.questions[idx]!.parts!
-                      : [{ key: "answer" }];
-                  return (
-                    <li key={idx}>
-                      <strong>{idx + 1}.</strong>{" "}
-                      {parts
-                        .filter((part) => ans[part.key] !== undefined)
-                        .map((part) => `${part.label ?? part.key}: ${ans[part.key]}`)
-                        .join(" · ")}
-                    </li>
-                  );
-                })}
+                {paper.questions.map((question, idx) => (
+                  <li key={idx} className="break-inside-avoid break-words">
+                    <strong>{idx + 1}.</strong>{" "}
+                    {formatKeyAnswer(
+                      question,
+                      keyQuery.data.answerKeys?.[idx],
+                      locale,
+                      t("astro-quiz:print.answer")
+                    )}
+                  </li>
+                ))}
               </ol>
             )}
           </section>
