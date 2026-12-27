@@ -27,9 +27,19 @@ for (const locale of ["en", "id"]) {
 }
 
 test("copy fallback shares only the public entry URL", async ({ page }) => {
+  await page.route("**/api/**", route => route.fulfill({ status: 401, json: {} }));
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await page.goto("/id/whats-new?source=example");
   const digest = page.locator("#weekly-2026-12-27");
   await digest.getByRole("button", { name: "Salin tautan" }).click();
   await expect(digest.getByRole("textbox")).toHaveValue(new URL("/id/whats-new#weekly-2026-12-27", page.url()).href);
+});
+
+test("changing language keeps the shared entry", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/**", route => route.fulfill({ status: 401, json: {} }));
+  await page.goto("/en/whats-new#weekly-2026-12-27");
+  await page.getByRole("button", { name: /Switch language to/ }).click();
+  await expect(page).toHaveURL(/\/id\/whats-new#weekly-2026-12-27$/);
+  await expect(page.getByRole("heading", { name: "Apa yang Baru" })).toBeVisible();
 });
