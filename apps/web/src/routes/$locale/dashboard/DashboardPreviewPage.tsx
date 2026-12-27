@@ -71,7 +71,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
 
   const grade = user?.grade ?? 1;
   const planet = getPlanetForGrade(grade);
-  const name = user?.displayName ?? "Raka";
+  const name = user?.displayName ?? "";
 
   const orbitQuery = useQuery({
     queryKey: ["daily-orbit-today", account, locale, grade],
@@ -88,9 +88,9 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const todaySp = orbitQuery.data?.todaySpBreakdown.totalToday ?? 0;
   // user.totalSp comes from student_wallets.total_sp which already includes today's SP;
   // never add todaySp on top of it (use Math.max in case wallet hydration lags behind).
-  const totalSp = user ? Math.max(user.totalSp ?? 0, todaySp) : 12 + todaySp;
-  const astroCoins = user ? (user.astroCoins ?? 0) : 25;
-  const cryoShields = streakQuery.data?.cryoShields ?? 2;
+  const totalSp = Math.max(user?.totalSp ?? 0, todaySp);
+  const astroCoins = user?.astroCoins ?? 0;
+  const cryoShields = streakQuery.data?.cryoShields ?? 0;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -102,7 +102,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               className="flex h-14 w-14 items-center justify-center rounded-2xl text-2xl font-extrabold text-white shadow-lg"
               style={{ backgroundColor: planet.accentHex }}
             >
-              {name.slice(0, 1).toUpperCase()}
+              {(name.slice(0, 1) || "?").toUpperCase()}
             </div>
             <div>
               <h1 className="text-lg font-extrabold text-white">

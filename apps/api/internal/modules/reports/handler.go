@@ -137,6 +137,7 @@ func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, s
 			}
 			return targetID, locale, nil
 		}
+		return "", "", auth.ErrInvalidCredentials
 	}
 	if strings.TrimSpace(in.ChildID) != "" {
 		return "", "", auth.ErrInvalidCredentials
