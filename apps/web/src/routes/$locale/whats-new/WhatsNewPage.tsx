@@ -6,7 +6,7 @@ import entries from "./entries.json";
 
 type Picture = { src: string; alt: Record<Locale, string> };
 type Media = Picture & { before?: Picture };
-const filters = ["all", "content", "feature", "improvement"] as const;
+const filters = ["all", "content", "feature", "improvement", "fix"] as const;
 const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold cursor-pointer hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300";
 
 function Screenshot({ media, base, locale }: { media: Media; base: string; locale: Locale }) {
@@ -110,17 +110,32 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
       {entries.map(entry => {
         const items = entry.items.filter(item => filter === "all" || item.category === filter);
         if (!items.length) return null;
+        const highlights = items.filter(item => item.media);
+        const more = items.filter(item => !item.media && item.category !== "fix");
+        const fixes = items.filter(item => !item.media && item.category === "fix");
+        const list = (updates: typeof items) => (
+          <ul className="divide-y divide-indigo-300/20">
+            {updates.map(item => (
+              <li key={item.title.en} className="py-3">
+                <a href={"/" + locale + "/" + item.route} className="inline-flex min-h-11 items-center font-bold text-cyan-200 hover:underline">
+                  {item.title[locale]} <span aria-hidden className="ml-2">→</span>
+                </a>
+                <p className="leading-relaxed text-slate-300">{item.summary[locale]}</p>
+              </li>
+            ))}
+          </ul>
+        );
         return (
           <section key={entry.id} id={entry.id} className="scroll-mt-28">
             <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="flex items-center gap-2 text-sm font-semibold text-cyan-200"><CalendarDays size={16} />{t("kind." + entry.kind)}</p>
+                <p className="flex items-center gap-2 text-sm font-semibold text-cyan-200"><CalendarDays size={16} />{t("kind." + entry.kind)} · {t("count", { count: items.length })}</p>
                 <h2 className="mt-1 text-xl font-extrabold">{entry.start ? date.formatRange(new Date(entry.start), new Date(entry.date)) : date.format(new Date(entry.date))}</h2>
               </div>
               <Share id={entry.id} />
             </header>
             <div className="space-y-5">
-              {items.map(item => {
+              {highlights.map(item => {
                 const Icon = item.category === "content" ? BookOpen : item.category === "feature" ? Sparkles : Wrench;
                 return (
                   <article key={item.title.en} className="grid items-center gap-5 rounded-3xl border border-indigo-300/20 bg-[#141c40] p-5 shadow-lg sm:p-7 md:has-[img]:grid-cols-[4fr_5fr]">
@@ -134,6 +149,18 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
                   </article>
                 );
               })}
+              {more.length > 0 && (
+                <div className="rounded-3xl border border-indigo-300/20 bg-[#141c40] p-5 sm:p-7">
+                  <h3 className="text-xl font-extrabold">{t("more")}</h3>
+                  {list(more)}
+                </div>
+              )}
+              {fixes.length > 0 && (
+                <details key={filter} open={filter === "fix"} className="rounded-3xl border border-indigo-300/20 bg-[#141c40] px-5 py-2 sm:px-7">
+                  <summary className="min-h-11 cursor-pointer py-3 text-lg font-bold">{t("fixes", { count: fixes.length })}</summary>
+                  {list(fixes)}
+                </details>
+              )}
             </div>
           </section>
         );

@@ -13,7 +13,16 @@ if (!["localhost", "127.0.0.1", "[::1]"].includes(hostname) || protocol !== "htt
 }
 const directory = new URL(`../apps/web/public/changelog/${slug}/`, import.meta.url);
 const movie = MOVIE_SHOTS.find((shot) => shot.lesson === "g1-wn-l1");
+const clock = MOVIE_SHOTS.find((shot) => shot.lesson === "g2-tm-l1");
 const scenes = {
+  report: {
+    route: "report",
+    ready: (page) => page.getByText(/Perkalian sampai 100|Multiplication within 100/).first().waitFor(),
+  },
+  games: {
+    route: "brain-galaxy",
+    ready: (page) => page.getByText("Orbit Pairs").first().waitFor(),
+  },
   help: {
     route: "help",
     ready: (page) => page.getByRole("tablist").waitFor(),
@@ -28,6 +37,20 @@ const scenes = {
     },
   },
 };
+scenes.clock = { ...scenes.academy, route: "academy?grade=2&lesson=" + clock.lesson, lesson: clock.lesson, init: clock.init };
+
+function reportFixture(locale) {
+  const id = locale === "id";
+  const names = id ? ["Perkalian sampai 100", "Pembagian sampai 100"] : ["Multiplication within 100", "Division within 100"];
+  return {
+    masteryCount: 1, competentCount: 0, beginningCount: 1, incompleteCount: 0,
+    skills: names.map((name, index) => ({
+      name, grade: 3, code: index ? "division" : "multiplication", topicCode: "mul-div",
+      topicName: id ? "Perkalian dan pembagian" : "Multiplication and division",
+      proficiencyTier: index ? "BEGINNING" : "MASTERY", proficiencyPct: index ? 40 : 90,
+    })),
+  };
+}
 
 async function capture(browser, locale, scene) {
   const context = await browser.newContext({
@@ -44,9 +67,16 @@ async function capture(browser, locale, scene) {
       const url = new URL(request.url());
       if (url.origin !== origin) return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
+      if (url.pathname === "/api/v1/reports/proficiency") return route.fulfill({ json: reportFixture(locale) });
+      if (url.pathname === "/api/v1/reports/high-score") return route.fulfill({ json: { skills: [] } });
       const { status, body } = buildApiFixtureResponse(url.pathname, request.method(), {
         locale, authenticated: true, lesson: scene.lesson,
       });
+      if (locale === "id" && url.pathname === "/api/v1/brain-galaxy/hub") {
+        body.windowNotice = "Brain Galaxy buka hingga pukul 22.00.";
+        const descriptions = ["Pasangkan kartu yang sama.", "Ikuti aturan baru untuk memilah meteor.", "Pilih angka yang lebih besar sebelum komet melintas.", "Seimbangkan timbangan dengan beban yang tersedia.", "Pilih tiga petak yang jumlahnya sesuai target."];
+        body.zones.forEach((zone, i) => { zone.description = descriptions[i]; });
+      }
       return route.fulfill({ status, json: body });
     });
     if (scene.init) await context.addInitScript(scene.init);
@@ -77,6 +107,7 @@ try {
   await mkdir(directory, { recursive: true });
   for (const locale of ["en", "id"]) {
     for (const [name, scene] of Object.entries(scenes)) {
+      if (process.argv[4] && process.argv[4] !== locale + "-" + name) continue;
       const image = await capture(browser, locale, scene);
       const file = new URL(`${locale}-${name}.webp`, directory);
       await writeFile(file, image);

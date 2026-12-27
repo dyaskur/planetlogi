@@ -7,7 +7,8 @@
     "all": "Semua",
     "feature": "Fitur Baru",
     "content": "Pelajaran & Konten",
-    "improvement": "Peningkatan"
+    "improvement": "Peningkatan",
+    "fix": "Perbaikan"
   },
   "kind": {
     "weekly": "Rangkuman Mingguan",
@@ -27,5 +28,9 @@
     "copyLink": "Salin tautan",
     "copied": "Tautan disalin!"
   },
-  "footerHelpLink": "Buka Pusat Bantuan →"
+  "footerHelpLink": "Buka Pusat Bantuan →",
+  "more": "Pembaruan lainnya",
+  "fixes": "Masalah yang diperbaiki ({{count}})",
+  "count": "{{count}} pembaruan",
+  "count_one": "{{count}} pembaruan"
 }

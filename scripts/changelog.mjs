@@ -36,7 +36,7 @@ for (const entry of entries) {
   }
   assert(Array.isArray(entry.items) && entry.items.length);
   for (const item of entry.items) {
-    assert(["content", "feature", "improvement"].includes(item.category));
+    assert(["content", "feature", "improvement", "fix"].includes(item.category));
     assert.match(item.route, /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/);
     for (const locale of ["en", "id"]) {
       assert(item.title[locale]?.trim() && item.summary[locale]?.trim(), entry.id + " missing " + locale);

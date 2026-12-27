@@ -8,7 +8,12 @@ for (const locale of ["en", "id"]) {
       await page.goto("/" + locale + "/whats-new#weekly-2026-12-27");
       const digest = page.locator("#weekly-2026-12-27");
       await expect(page.getByRole("heading", { name: locale === "id" ? "Apa yang Baru" : "What's New" })).toBeVisible();
-      await expect(digest.getByRole("article")).toHaveCount(3);
+      await expect(digest.getByRole("article")).toHaveCount(5);
+      await expect(digest.getByRole("img")).toHaveCount(5);
+      await expect(digest.getByRole("listitem")).toHaveCount(3);
+      await digest.locator("summary").click();
+      await expect(digest.getByRole("listitem")).toHaveCount(7);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       for (const img of await digest.getByRole("img").all()) {
         await img.scrollIntoViewIfNeeded();
         await expect(img).toHaveAttribute("src", new RegExp("/" + locale + "-"));
@@ -19,8 +24,10 @@ for (const locale of ["en", "id"]) {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.getByRole("button", { name: locale === "id" ? "Fitur Baru" : "New Feature" }).click();
-      await expect(digest.getByRole("article")).toHaveCount(1);
-      await expect(digest.getByRole("link")).toHaveAttribute("href", "/" + locale + "/report");
+      await expect(digest.getByRole("article")).toHaveCount(2);
+      await expect(digest.locator('a[href="/' + locale + '/report"]')).toBeVisible();
+      await page.getByRole("button", { name: locale === "id" ? "Perbaikan" : "Fixes", exact: true }).click();
+      await expect(digest.getByRole("listitem")).toHaveCount(4);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }

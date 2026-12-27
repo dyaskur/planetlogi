@@ -7,7 +7,8 @@
     "all": "All Updates",
     "feature": "New Feature",
     "content": "Lessons & Content",
-    "improvement": "Improvement"
+    "improvement": "Improvement",
+    "fix": "Fixes"
   },
   "kind": {
     "weekly": "Weekly Digest",
@@ -27,5 +28,9 @@
     "copyLink": "Copy link",
     "copied": "Link copied!"
   },
-  "footerHelpLink": "Visit Help Center →"
+  "footerHelpLink": "Visit Help Center →",
+  "more": "More updates",
+  "fixes": "Issues fixed ({{count}})",
+  "count": "{{count}} updates",
+  "count_one": "{{count}} update"
 }

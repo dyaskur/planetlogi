@@ -8,6 +8,8 @@
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
 
+- [x] **WHATS-NEW-2** Expand weekly highlights, fixes and localized screenshots *(Owner: agent-fe-news | Done: 2026-12-27T12:46Z)*
+  - Scope: apps/web, packages/i18n, scripts, tests/e2e, docs. Spec: docs/07.
 - [x] **WHATS-NEW** Public bilingual release timeline, captures and comparisons *(Owner: agent-fe-news | Done: 2026-12-27T12:24Z)*
   - Scope: apps/web, packages/i18n, scripts, tests/e2e, docs. Spec: docs/07.
 - [x] **ISSUE-82-PART2** `[BE]` Widen 33 small template pools and enforce >=10 unique questions per session (Part 2 of #82) *(Owner: agent-issue-82-part2 | Done: 2026-12-27T09:41Z)*
@@ -129,9 +131,9 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-82-PART1, ISSUE-82-PART2, ISSUE-85, ISSUE-85-STEP2, ISSUE-86, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-83, ISSUE-81, ISSUE-97, WHATS-NEW) | 26 | 26 | 0 | 0 | 0 | Completed & locally verified follow-ups |
+| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-82-PART1, ISSUE-82-PART2, ISSUE-85, ISSUE-85-STEP2, ISSUE-86, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-83, ISSUE-81, ISSUE-97, WHATS-NEW, WHATS-NEW-2) | 27 | 27 | 0 | 0 | 0 | Completed & locally verified follow-ups |
 | Section 7 | Handoff & Activity Log | 62 | 56 | 0 | 6 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **149** | **135** | **0** | **14** | **0** | **135/149 done; 14 blocked gates pending** |
+| **Total** | **All checkboxes in TASKS.md** | **150** | **136** | **0** | **14** | **0** | **136/150 done; 14 blocked gates pending** |
 
 ---
 
@@ -809,6 +811,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-27T12:46Z | `agent-fe-news` | `WHATS-NEW-2` | `[x]` | Expanded /whats-new to 12 updates and 5 illustrated highlights in each language, with compact fixes and docs/07. Passed build, lint, i18n, 343 web tests and 8 Chromium tests. No env or API changes. |
 | 2026-12-27T12:24Z | `agent-fe-news` | `WHATS-NEW` | `[x]` | Public bilingual /whats-new, local WebP capture and manual release command (docs/07). Web tests, lint, typecheck, build, i18n check and 8 Chromium cases passed. No API, env or DB changes. |
 | 2026-12-27T09:41Z | `agent-issue-82-part2` | `ISSUE-82-PART2` | `[x]` | Part 2 of #82: updated `GenerateByCodeVersion` for multi-version `LegacyGenerate` (`version < effectiveCurrent`), widened 36 templates (all 33 listed + `g1_skip_count_5`, `g1_doubles_within_20`, `g1_number_bonds_10`) to >=10 distinct canonical-EN questions (0/185 templates `< 10`), added `seedVersion`/`lessonQuestionSeeds` in `academy` & `examplesgen` so all 172 Space Academy lessons yield 4 distinct Do & Learn questions while preserving pre-deploy saved progress, removed 3 now-colliding supplemental examples (`mathengine=168, supplemental=4`), regenerated EN/ID example bundles and minimally updated `prechange_parity_snapshot.json` `DoAndLearn` entries only. Added `pool_size_test.go`, 167×100-session training no-repeat test, widened MCQ v0/v1/v2/v3 tests, and Academy distinctness/legacy tests. Verified `gofmt -l`, `go vet ./...`, `go build ./...`, and `CI=true go test -race -count=1` across `mathengine`, `academy`, `training`, `dailyorbit`, `social`, `astroquiz`, `assignments`, `supernova`, `leaderboards`, and `school` (web checks deferred to CI; `node_modules` absent). |
 | 2026-12-27T09:57Z | `agent-pr-148-review` | `ISSUE-97` | `[x]` | PR #148 Terra + CodeRabbit review fixes: merged `origin/main` (`abac80c`) keeping all `TASKS.md` entries (`132/146` done, `14` blocked) and `DiagramRenderer.tsx` angle improvements + `coord_grid` `y={top - 2}`. Hardened `OnboardingTourModal` opener capture/restoration when `sessionExpired` or inside `role="dialog"` with 3 regressions; added `--force` guard (`runGenerate`) to `curatedpack generate`, updated `stories.go` `geo-quadrilaterals` prompts to `"most specific name"` / `"nama paling spesifik"`, and added `TestGeneratePreservesExistingCommittedPackWithoutForce` + G5-191/192 pack/CSV assertions; added `hasSvg` assertions in `ConceptWalkthroughPlayer.test.tsx`; added pairwise `<text>` bbox overlap check (`> 1.5` SVG units) in `tests/e2e/svg-diagrams-responsive.spec.ts`. Verified in Docker (`golang:1.27.5-bookworm`): `gofmt -l` clean, `go vet ./...`, `go test -race -count=1` passed across `curatedpack`, `curricula-audit`, `config`, `customization`, `server`. Web/Playwright tests not run locally (`node_modules` absent on `orb`); will run in CI on push. |

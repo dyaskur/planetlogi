@@ -9,18 +9,37 @@
         "category": "content",
         "route": "academy",
         "title": {
-          "en": "See how the math works",
-          "id": "Pelajari caranya, langkah demi langkah"
+          "en": "From a worked example to your own practice",
+          "id": "Dari contoh soal ke latihan mandiri"
         },
         "summary": {
-          "en": "Explore 172 Space Academy topics across grades 1–6. Follow a worked example, then try four different questions in each new lesson.",
-          "id": "Jelajahi 172 topik di Space Academy untuk kelas 1–6. Ikuti contoh penyelesaian, lalu coba empat soal berbeda di setiap pelajaran yang baru kamu mulai."
+          "en": "The curriculum now covers 172 maths skills across grades 1–6. Pick a lesson such as addition in Space Academy, follow a worked example, then try four different questions. A wider question pool keeps practice varied when you come back.",
+          "id": "Kurikulum kelas 1–6 kini mencakup 172 keterampilan matematika. Di Space Academy, pilih materi seperti penjumlahan, ikuti langkah penyelesaiannya, lalu coba empat soal berbeda. Bank soal yang lebih bervariasi membuat latihan berikutnya tidak cepat terasa berulang."
         },
         "media": {
           "src": "academy",
           "alt": {
-            "en": "A Grade 1 lesson in Space Academy",
-            "id": "Pelajaran kelas 1 di Space Academy"
+            "en": "Grade 1 rocket lift challenge for 4 + 3",
+            "id": "Tantangan penjumlahan 4 + 3 dengan lift roket di kelas 1"
+          }
+        }
+      },
+      {
+        "category": "feature",
+        "route": "academy",
+        "title": {
+          "en": "Move the clock hand to continue the story",
+          "id": "Putar jarum jam untuk melanjutkan cerita"
+        },
+        "summary": {
+          "en": "Seven interactive movies for grades 1–3 pause for you to solve a challenge. Set the rocket launch clock in grade 2 or resize a solar panel to compare area and perimeter in grade 3. Pause or replay the narration at your own pace.",
+          "id": "Di tujuh film interaktif untuk kelas 1–3, cerita berhenti saat tiba giliranmu. Coba atur jam peluncuran roket di kelas 2 atau ubah ukuran panel surya untuk membandingkan luas dan keliling di kelas 3. Kamu bisa menjeda dan mengulang narasi."
+        },
+        "media": {
+          "src": "clock",
+          "alt": {
+            "en": "Grade 2 rocket launch clock challenge",
+            "id": "Tantangan membaca jam peluncuran roket di kelas 2"
           }
         }
       },
@@ -28,12 +47,38 @@
         "category": "feature",
         "route": "report",
         "title": {
-          "en": "Take a progress report home",
-          "id": "Simpan laporan belajar anak"
+          "en": "See what to practise next",
+          "id": "Lihat apa yang sudah dikuasai dan apa yang perlu dilatih"
         },
         "summary": {
-          "en": "Print a report or save it as a PDF to discuss progress together. Download the CSV to explore the numbers in a spreadsheet.",
-          "id": "Cetak laporan atau simpan sebagai PDF untuk membahas perkembangan belajar bersama anak. Unduh CSV jika ingin mengolah angkanya di lembar kerja."
+          "en": "Open Reports to check progress by topic. If multiplication is going well but division needs work, jump to practice from the report. Students and parents can print the report, save a PDF or download the data as a CSV.",
+          "id": "Buka Laporan untuk melihat kemampuan per topik. Misalnya, jika perkalian sudah dikuasai tetapi pembagian masih sulit, buka latihan dari laporan. Siswa dan orang tua bisa mencetak atau menyimpan laporan sebagai PDF, atau mengunduh data dalam format CSV."
+        },
+        "media": {
+          "src": "report",
+          "alt": {
+            "en": "Sample grade 3 report showing multiplication and division results",
+            "id": "Contoh laporan kelas 3 dengan hasil perkalian dan pembagian"
+          }
+        }
+      },
+      {
+        "category": "improvement",
+        "route": "brain-galaxy",
+        "title": {
+          "en": "Keep track of your remaining play time",
+          "id": "Sisa waktu bermain tetap tercatat"
+        },
+        "summary": {
+          "en": "Play for five minutes in Brain Galaxy and those minutes still count towards your daily limit after a refresh. Games you unlocked today stay open so you won’t spend Astro Coins twice.",
+          "id": "Setelah bermain lima menit di Brain Galaxy, membuka ulang halaman tidak mengembalikan lima menit itu. Waktu yang sudah dipakai dan permainan yang sudah dibuka hari ini tetap tercatat, jadi kamu tidak perlu membayar Astro Coins dua kali."
+        },
+        "media": {
+          "src": "games",
+          "alt": {
+            "en": "Brain Galaxy games and daily time remaining",
+            "id": "Pilihan permainan dan sisa waktu harian di Brain Galaxy"
+          }
         }
       },
       {
@@ -53,6 +98,90 @@
             "en": "Help Center search and frequently asked questions",
             "id": "Pencarian dan daftar pertanyaan di Pusat Bantuan"
           }
+        }
+      },
+      {
+        "category": "content",
+        "route": "stories",
+        "title": {
+          "en": "Pick up Ali’s story where you left off",
+          "id": "Lanjutkan cerita Ali dari halaman terakhir"
+        },
+        "summary": {
+          "en": "Read Planet Stories in English or Indonesian. As you turn the pages, a bookmark saves your place for next time.",
+          "id": "Baca Planet Stories dalam bahasa Indonesia atau Inggris. Saat kamu berpindah halaman, penanda buku menyimpan posisi bacaanmu."
+        }
+      },
+      {
+        "category": "feature",
+        "route": "teacher",
+        "title": {
+          "en": "Assign practice to a whole class",
+          "id": "Bagikan latihan ke satu kelas"
+        },
+        "summary": {
+          "en": "Teachers can choose a class and skills, then assign practice to everyone at once. The class report helps identify topics to revisit.",
+          "id": "Guru bisa memilih kelas dan keterampilan yang ingin dilatih, lalu membagikan tugas sekaligus. Laporan kelas membantu guru melihat materi yang perlu dibahas kembali."
+        }
+      },
+      {
+        "category": "improvement",
+        "route": "showcase",
+        "title": {
+          "en": "Show off your Astro Buddy",
+          "id": "Tampilkan Astro Buddy buatanmu"
+        },
+        "summary": {
+          "en": "Save your Astro Buddy, then open Galaxy Showcase to see your new design. Other students appear with shortened names.",
+          "id": "Simpan perubahan di Astro Buddy, lalu buka Galaxy Showcase untuk melihat teman antariksa yang baru kamu rancang. Nama siswa lain ditampilkan dalam bentuk singkat."
+        }
+      },
+      {
+        "category": "fix",
+        "route": "star-duels",
+        "title": {
+          "en": "Resume a Star Duel",
+          "id": "Star Duel bisa dilanjutkan"
+        },
+        "summary": {
+          "en": "If your submission fails, reload and return to the lobby. You can resume the unfinished duel without starting another one.",
+          "id": "Jika pengiriman jawaban gagal, buka kembali lobi setelah memuat ulang halaman. Duel yang belum selesai bisa kamu lanjutkan tanpa memulai duel baru."
+        }
+      },
+      {
+        "category": "fix",
+        "route": "training",
+        "title": {
+          "en": "Answer positions vary",
+          "id": "Posisi jawaban lebih bervariasi"
+        },
+        "summary": {
+          "en": "Multiple-choice answers are shuffled. In place-value questions, the digit you need to find no longer appears in two positions.",
+          "id": "Pilihan jawaban kini diacak. Pada soal nilai tempat, angka yang ditanyakan tidak lagi muncul di dua posisi sekaligus."
+        }
+      },
+      {
+        "category": "fix",
+        "route": "daily-orbit",
+        "title": {
+          "en": "Diagrams keep the answer hidden",
+          "id": "Diagram tidak membocorkan jawaban"
+        },
+        "summary": {
+          "en": "Diagrams hide the value you need to find until you submit your answer.",
+          "id": "Gambar pendukung kini menyembunyikan nilai yang perlu kamu cari sampai jawaban dikirim."
+        }
+      },
+      {
+        "category": "fix",
+        "route": "super-nova",
+        "title": {
+          "en": "Super Warp keeps your answers on retry",
+          "id": "Jawaban Super Warp tetap tersimpan saat mencoba lagi"
+        },
+        "summary": {
+          "en": "Your choices stay locked while results are being submitted. If the connection drops, retry with the same answers instead of starting over.",
+          "id": "Saat hasil sedang dikirim, pilihanmu dikunci. Jika koneksi terputus, kirim ulang jawaban yang sama tanpa mengerjakan dari awal."
         }
       }
     ]
