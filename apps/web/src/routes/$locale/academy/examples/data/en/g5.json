@@ -1,0 +1,619 @@
+{
+  "version": "1.0.0",
+  "locale": "en",
+  "grade": 5,
+  "examples": {
+    "g5-aa-l1": {
+      "lessonCode": "g5-aa-l1",
+      "grade": 5,
+      "skillCode": "geo-angles-at-point",
+      "title": "360° Around a Point",
+      "conceptTitle": "Subtracting Known Angles from 360°",
+      "source": "mathengine",
+      "seed": 876534,
+      "stem": "Three angles meet at a point. Two of them are 139° and 84°. Find the third angle.",
+      "conceptSummary": "Angles around a full point add up to 360°.",
+      "hints": [
+        "Angles around a full point add up to 360°."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "139°",
+            "84°",
+            "?"
+          ],
+          "kind": "point_360"
+        }
+      },
+      "steps": [
+        {
+          "text": "360° − 139° − 84° = 137°"
+        }
+      ],
+      "answer": "137°",
+      "recap": "Now try similar problems for 360° Around a Point in Guided Practice."
+    },
+    "g5-aa-l2": {
+      "lessonCode": "g5-aa-l2",
+      "grade": 5,
+      "skillCode": "data-average",
+      "title": "Finding the Average (Mean)",
+      "conceptTitle": "Total Sum Divided by Count",
+      "source": "mathengine",
+      "seed": 876535,
+      "stem": "Find the average of these 4 mission scores: 15, 25, 17, and 23.",
+      "conceptSummary": "Add all 4 scores and divide by 4.",
+      "hints": [
+        "Add all 4 scores and divide by 4."
+      ],
+      "steps": [
+        {
+          "text": "(15 + 25 + 17 + 23) ÷ 4 = 80 ÷ 4 = 20"
+        }
+      ],
+      "answer": "20",
+      "recap": "Now try similar problems for Finding the Average (Mean) in Guided Practice."
+    },
+    "g5-aa-l3": {
+      "lessonCode": "g5-aa-l3",
+      "grade": 5,
+      "skillCode": "geo-quadrilaterals",
+      "title": "Properties of Quadrilaterals",
+      "conceptTitle": "Comparing Sides, Parallel Pairs \u0026 Angles",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "Which quadrilateral has 4 equal sides, opposite sides parallel, and opposite angles equal (not necessarily 90°)?",
+      "conceptSummary": "Compare side lengths and parallel pairs to tell quadrilaterals apart.",
+      "hints": [
+        "Think of a diamond-shaped kite where all four edges have the exact same length."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "Trapezium"
+        },
+        {
+          "key": "B",
+          "label": "Rhombus"
+        },
+        {
+          "key": "C",
+          "label": "Triangle"
+        },
+        {
+          "key": "D",
+          "label": "Pentagon"
+        }
+      ],
+      "steps": [
+        {
+          "text": "A triangle has 3 sides and a pentagon has 5 sides, so neither is a quadrilateral (4 sides)."
+        },
+        {
+          "text": "A trapezium has only 1 pair of parallel sides. A rhombus has 2 pairs of parallel sides and all 4 sides equal."
+        }
+      ],
+      "answer": "B. Rhombus",
+      "recap": "Rhombus: 4 equal sides, opposite sides parallel, opposite angles equal."
+    },
+    "g5-aa-l4": {
+      "lessonCode": "g5-aa-l4",
+      "grade": 5,
+      "skillCode": "geo-triangle-area",
+      "title": "Area of a Triangle",
+      "conceptTitle": "Half × Base × Perpendicular Height",
+      "source": "mathengine",
+      "seed": 876537,
+      "stem": "A triangular solar sail has base 12 cm and height 9 cm. What is its area in cm²?",
+      "conceptSummary": "Area = ½ × base × height.",
+      "hints": [
+        "Area = ½ × base × height."
+      ],
+      "steps": [
+        {
+          "text": "½ × 12 × 9 = 54 cm²"
+        }
+      ],
+      "answer": "54 cm²",
+      "recap": "Now try similar problems for Area of a Triangle in Guided Practice."
+    },
+    "g5-aa-l5": {
+      "lessonCode": "g5-aa-l5",
+      "grade": 5,
+      "skillCode": "geo-vert-opp-angles",
+      "title": "Vertically Opposite Angles",
+      "conceptTitle": "Opposite Angles Formed by Two Straight Lines Are Equal",
+      "source": "mathengine",
+      "seed": 876538,
+      "stem": "Two straight lines cross each other. If one angle is 124°, what is the size of its vertically opposite angle?",
+      "conceptSummary": "Vertically opposite angles are always equal.",
+      "hints": [
+        "Vertically opposite angles are always equal."
+      ],
+      "steps": [
+        {
+          "text": "Vertically opposite angles are always equal, so the opposite angle also measures 124°."
+        }
+      ],
+      "answer": "124°",
+      "recap": "Now try similar problems for Vertically Opposite Angles in Guided Practice."
+    },
+    "g5-aa-l6": {
+      "lessonCode": "g5-aa-l6",
+      "grade": 5,
+      "skillCode": "data-average-missing",
+      "title": "Find Missing Value from Average",
+      "conceptTitle": "Total = Average × Count, Then Subtract Knowns",
+      "source": "mathengine",
+      "seed": 876539,
+      "stem": "The average of 4 numbers is 18. Three of the numbers are 15, 20, and 17. Find the fourth number.",
+      "conceptSummary": "Total sum = Average × 4.",
+      "hints": [
+        "Total sum = Average × 4."
+      ],
+      "steps": [
+        {
+          "text": "(18 × 4) − (15 + 20 + 17) = 72 − 52 = 20"
+        }
+      ],
+      "answer": "20",
+      "recap": "Now try similar problems for Find Missing Value from Average in Guided Practice."
+    },
+    "g5-fo-l1": {
+      "lessonCode": "g5-fo-l1",
+      "grade": 5,
+      "skillCode": "frac-mul-fractions",
+      "title": "Multiplying Two Fractions",
+      "conceptTitle": "Multiply Across \u0026 Simplify",
+      "source": "mathengine",
+      "seed": 811213,
+      "stem": "Multiply: (1/6) × (3/5) = ?",
+      "conceptSummary": "Multiply numerator by numerator and denominator by denominator.",
+      "hints": [
+        "Multiply numerator by numerator and denominator by denominator."
+      ],
+      "steps": [
+        {
+          "text": "3/30 = 1/10"
+        }
+      ],
+      "answer": "Numerator: 1 • Denominator: 10",
+      "recap": "Now try similar problems for Multiplying Two Fractions in Guided Practice."
+    },
+    "g5-fo-l2": {
+      "lessonCode": "g5-fo-l2",
+      "grade": 5,
+      "skillCode": "dec-div-pow10",
+      "title": "Divide Whole Numbers by 10 or 100",
+      "conceptTitle": "Shifting the Decimal Point Left for Decimal Results",
+      "source": "mathengine",
+      "seed": 811214,
+      "stem": "Calculate 93 ÷ 100 = ?",
+      "conceptSummary": "Shift the decimal point left by the number of zeros.",
+      "hints": [
+        "Shift the decimal point left by the number of zeros."
+      ],
+      "steps": [
+        {
+          "text": "93 ÷ 100 = 0.93"
+        }
+      ],
+      "answer": "0.93",
+      "recap": "Now try similar problems for Divide Whole Numbers by 10 or 100 in Guided Practice."
+    },
+    "g5-fo-l3": {
+      "lessonCode": "g5-fo-l3",
+      "grade": 5,
+      "skillCode": "dec-mul-pow10",
+      "title": "Multiply Decimals by 10, 100, 1,000",
+      "conceptTitle": "Shifting the Decimal Point Right",
+      "source": "mathengine",
+      "seed": 811215,
+      "stem": "Calculate 2.84 × 100 = ?",
+      "conceptSummary": "Shift the decimal point right by the number of zeros.",
+      "hints": [
+        "Shift the decimal point right by the number of zeros."
+      ],
+      "steps": [
+        {
+          "text": "2.84 × 100 = 284"
+        }
+      ],
+      "answer": "284",
+      "recap": "Now try similar problems for Multiply Decimals by 10, 100, 1,000 in Guided Practice."
+    },
+    "g5-fo-l4": {
+      "lessonCode": "g5-fo-l4",
+      "grade": 5,
+      "skillCode": "frac-add-unlike",
+      "title": "Adding Unlike Fractions",
+      "conceptTitle": "Finding the Least Common Denominator",
+      "source": "mathengine",
+      "seed": 811410,
+      "stem": "Write 1/3 + 1/4 as a fraction.",
+      "conceptSummary": "Use common denominator 12.",
+      "hints": [
+        "Use common denominator 12."
+      ],
+      "steps": [
+        {
+          "text": "4/12 + 3/12 = 7/12"
+        }
+      ],
+      "answer": "Numerator: 7 • Denominator: 12",
+      "recap": "Now try similar problems for Adding Unlike Fractions in Guided Practice."
+    },
+    "g5-fo-l5": {
+      "lessonCode": "g5-fo-l5",
+      "grade": 5,
+      "skillCode": "frac-mul-whole",
+      "title": "Multiply Fraction by Whole Number",
+      "conceptTitle": "Cancel Early or Multiply Numerator by Whole",
+      "source": "mathengine",
+      "seed": 811217,
+      "stem": "Calculate 4/6 × 36 = ?",
+      "conceptSummary": "Divide 36 by 6 first, then multiply by 4.",
+      "hints": [
+        "Divide 36 by 6 first, then multiply by 4."
+      ],
+      "steps": [
+        {
+          "text": "4 × (36 ÷ 6) = 4 × 6 = 24"
+        }
+      ],
+      "answer": "24",
+      "recap": "Now try similar problems for Multiply Fraction by Whole Number in Guided Practice."
+    },
+    "g5-fo-l6": {
+      "lessonCode": "g5-fo-l6",
+      "grade": 5,
+      "skillCode": "frac-sub-unlike",
+      "title": "Subtracting Unlike Fractions",
+      "conceptTitle": "Converting Both Fractions Before Subtracting",
+      "source": "mathengine",
+      "seed": 811218,
+      "stem": "Subtract: 4/5 − 1/2 = ?",
+      "conceptSummary": "Find a common denominator before subtracting.",
+      "hints": [
+        "Find a common denominator before subtracting."
+      ],
+      "steps": [
+        {
+          "text": "8/10 − 5/10 = 3/10"
+        }
+      ],
+      "answer": "Numerator: 3 • Denominator: 10",
+      "recap": "Now try similar problems for Subtracting Unlike Fractions in Guided Practice."
+    },
+    "g5-pct-l1": {
+      "lessonCode": "g5-pct-l1",
+      "grade": 5,
+      "skillCode": "pct-discount",
+      "title": "Calculating Galaxy Week Discounts",
+      "conceptTitle": "Finding Part of 100%",
+      "source": "mathengine",
+      "seed": 779147,
+      "stem": "A space telescope costs $140. During Galaxy Week it has a 10% discount. What is the sale price?",
+      "conceptSummary": "Find the discount amount first, then subtract from the original price.",
+      "hints": [
+        "Find the discount amount first, then subtract from the original price."
+      ],
+      "steps": [
+        {
+          "text": "10% × 140 = 14"
+        },
+        {
+          "text": "140 − 14 = 126"
+        }
+      ],
+      "answer": "126",
+      "recap": "Now try similar problems for Calculating Galaxy Week Discounts in Guided Practice."
+    },
+    "g5-pct-l2": {
+      "lessonCode": "g5-pct-l2",
+      "grade": 5,
+      "skillCode": "pct-from-fraction",
+      "title": "Convert Fractions to Percentages",
+      "conceptTitle": "Scaling Denominators to 100 or Multiplying by 100%",
+      "source": "mathengine",
+      "seed": 779148,
+      "stem": "Convert 22/25 into a percentage.",
+      "conceptSummary": "Multiply the fraction by 100%.",
+      "hints": [
+        "Multiply the fraction by 100%."
+      ],
+      "steps": [
+        {
+          "text": "(22/25) × 100% = 88%"
+        }
+      ],
+      "answer": "88%",
+      "recap": "Now try similar problems for Convert Fractions to Percentages in Guided Practice."
+    },
+    "g5-pct-l3": {
+      "lessonCode": "g5-pct-l3",
+      "grade": 5,
+      "skillCode": "pct-of-quantity",
+      "title": "Percentage of a Quantity",
+      "conceptTitle": "Finding 1% or 10% First to Build Up",
+      "source": "mathengine",
+      "seed": 779149,
+      "stem": "Find 40% of 240.",
+      "conceptSummary": "Compute (40/100) × 240.",
+      "hints": [
+        "Compute (40/100) × 240."
+      ],
+      "steps": [
+        {
+          "text": "(40 × 240) ÷ 100 = 96"
+        }
+      ],
+      "answer": "96",
+      "recap": "Now try similar problems for Percentage of a Quantity in Guided Practice."
+    },
+    "g5-pct-l4": {
+      "lessonCode": "g5-pct-l4",
+      "grade": 5,
+      "skillCode": "pct-tax-total",
+      "title": "Price Including Tax",
+      "conceptTitle": "Adding Tax % to the Base Price (100% + Tax)",
+      "source": "mathengine",
+      "seed": 779441,
+      "stem": "A star drone costs 450 Astro Coins before a 10% tax. What is the total price including tax?",
+      "conceptSummary": "Find 10% tax and add it to the original price.",
+      "hints": [
+        "Find 10% tax and add it to the original price."
+      ],
+      "steps": [
+        {
+          "text": "Tax = 45 → Total = 450 + 45 = 495"
+        }
+      ],
+      "answer": "495 coins",
+      "recap": "Now try similar problems for Price Including Tax in Guided Practice."
+    },
+    "g5-rh-l1": {
+      "lessonCode": "g5-rh-l1",
+      "grade": 5,
+      "skillCode": "rate-unit-cost",
+      "title": "Finding Unit Rate",
+      "conceptTitle": "Divide Total Cost by Quantity for 1 Unit",
+      "source": "mathengine",
+      "seed": 784928,
+      "stem": "4 solar batteries cost 112 Astro Coins. At the same rate, how much do 6 solar batteries cost?",
+      "conceptSummary": "Find the cost of 1 battery first: 112 ÷ 4.",
+      "hints": [
+        "Find the cost of 1 battery first: 112 ÷ 4."
+      ],
+      "steps": [
+        {
+          "text": "1 battery = 28 → 6 batteries = 168"
+        }
+      ],
+      "answer": "168 coins",
+      "recap": "Now try similar problems for Finding Unit Rate in Guided Practice."
+    },
+    "g5-rh-l2": {
+      "lessonCode": "g5-rh-l2",
+      "grade": 5,
+      "skillCode": "rate-volume-time",
+      "title": "Water Tank Filling Rate",
+      "conceptTitle": "Volume ÷ Time Gives Flow Rate",
+      "source": "mathengine",
+      "seed": 784929,
+      "stem": "Water flows into a habitat tank at 23 liters per minute. How many liters enter in 11 minutes?",
+      "conceptSummary": "Multiply rate by time.",
+      "hints": [
+        "Multiply rate by time."
+      ],
+      "steps": [
+        {
+          "text": "23 × 11 = 253 liters"
+        }
+      ],
+      "answer": "253 liters",
+      "recap": "Now try similar problems for Water Tank Filling Rate in Guided Practice."
+    },
+    "g5-rh-l3": {
+      "lessonCode": "g5-rh-l3",
+      "grade": 5,
+      "skillCode": "hots-act-it-out-g5",
+      "title": "Sequential Transfers (Act It Out)",
+      "conceptTitle": "Tracking Every Container After Each Step",
+      "source": "mathengine",
+      "seed": 784930,
+      "stem": "Pod A has 43 gems and Pod B has 24 gems. First, 6 gems move from A to B. Then, 3 gems move from B to A. How many gems are in Pod A now?",
+      "conceptSummary": "Track Pod A carefully after each transfer.",
+      "hints": [
+        "Track Pod A carefully after each transfer."
+      ],
+      "steps": [
+        {
+          "text": "43 − 6 + 3 = 40"
+        }
+      ],
+      "answer": "40 gems",
+      "recap": "Now try similar problems for Sequential Transfers (Act It Out) in Guided Practice."
+    },
+    "g5-rh-l4": {
+      "lessonCode": "g5-rh-l4",
+      "grade": 5,
+      "skillCode": "hots-simplify-handshakes-g5",
+      "title": "Handshake Count (Simplify)",
+      "conceptTitle": "Testing Small Groups to Spot the n×(n−1)÷2 Rule",
+      "source": "mathengine",
+      "seed": 784931,
+      "stem": "At a space summit, 5 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+      "conceptSummary": "Use formula n × (n − 1) ÷ 2.",
+      "hints": [
+        "Use formula n × (n − 1) ÷ 2."
+      ],
+      "steps": [
+        {
+          "text": "5 × 4 ÷ 2 = 10"
+        }
+      ],
+      "answer": "10 handshakes",
+      "recap": "Now try similar problems for Handshake Count (Simplify) in Guided Practice."
+    },
+    "g5-rv-l1": {
+      "lessonCode": "g5-rv-l1",
+      "grade": 5,
+      "skillCode": "ratio-two-quantities",
+      "title": "Solving Ratio Word Problems with Units",
+      "conceptTitle": "Unit Method for Two-Quantity Ratios",
+      "source": "mathengine",
+      "seed": 802002,
+      "stem": "The ratio of red gems to blue gems is 3 : 4. There are 28 gems in total. How many blue gems are there?",
+      "conceptSummary": "Find the value of 1 unit by dividing total by total ratio parts.",
+      "hints": [
+        "Find the value of 1 unit by dividing total by total ratio parts."
+      ],
+      "steps": [
+        {
+          "text": "3 + 4 = 7 units → 1 unit = 28 ÷ 7 = 4"
+        },
+        {
+          "text": "4 × 4 = 16"
+        }
+      ],
+      "answer": "16 gems",
+      "recap": "Now try similar problems for Solving Ratio Word Problems with Units in Guided Practice."
+    },
+    "g5-rv-l2": {
+      "lessonCode": "g5-rv-l2",
+      "grade": 5,
+      "skillCode": "ratio-equivalent-missing",
+      "title": "Equivalent Ratios (Find Missing)",
+      "conceptTitle": "Multiplying or Dividing Both Terms Equally",
+      "source": "mathengine",
+      "seed": 802003,
+      "stem": "If 5 : 6 = 35 : ?, find the missing number.",
+      "conceptSummary": "Both terms are multiplied by 7.",
+      "hints": [
+        "Both terms are multiplied by 7."
+      ],
+      "steps": [
+        {
+          "text": "6 × 7 = 42"
+        }
+      ],
+      "answer": "42",
+      "recap": "Now try similar problems for Equivalent Ratios (Find Missing) in Guided Practice."
+    },
+    "g5-rv-l3": {
+      "lessonCode": "g5-rv-l3",
+      "grade": 5,
+      "skillCode": "ratio-three-quantities",
+      "title": "Three-Quantity Ratio Sharing",
+      "conceptTitle": "Summing All Ratio Units First",
+      "source": "mathengine",
+      "seed": 802004,
+      "stem": "80 stars are shared among three teams in the ratio 2 : 3 : 5. How many stars does the largest share receive?",
+      "conceptSummary": "Total units = 2 + 3 + 5 = 10 units.",
+      "hints": [
+        "Total units = 2 + 3 + 5 = 10 units."
+      ],
+      "steps": [
+        {
+          "text": "1 unit = 80 ÷ 10 = 8 → 5 units = 40"
+        }
+      ],
+      "answer": "40 stars",
+      "recap": "Now try similar problems for Three-Quantity Ratio Sharing in Guided Practice."
+    },
+    "g5-rv-l4": {
+      "lessonCode": "g5-rv-l4",
+      "grade": 5,
+      "skillCode": "geo-cube-volume",
+      "title": "Volume of a Cube",
+      "conceptTitle": "Edge × Edge × Edge",
+      "source": "mathengine",
+      "seed": 802005,
+      "stem": "Find the volume of a cube with edge length 8 cm.",
+      "conceptSummary": "Volume of a cube = edge × edge × edge.",
+      "hints": [
+        "Volume of a cube = edge × edge × edge."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "label": "8 cm",
+          "shape": "cube"
+        }
+      },
+      "steps": [
+        {
+          "text": "8 × 8 × 8 = 512 cm³"
+        }
+      ],
+      "answer": "512 cm³",
+      "recap": "Now try similar problems for Volume of a Cube in Guided Practice."
+    },
+    "g5-rv-l5": {
+      "lessonCode": "g5-rv-l5",
+      "grade": 5,
+      "skillCode": "geo-volume-cuboid",
+      "title": "Volume of Cuboids",
+      "conceptTitle": "Length × Width × Height",
+      "source": "mathengine",
+      "seed": 802006,
+      "stem": "A cargo container is a cuboid with length 10 cm, width 7 cm, and height 5 cm. Find its volume.",
+      "conceptSummary": "Volume = length × width × height.",
+      "hints": [
+        "Volume = length × width × height."
+      ],
+      "steps": [
+        {
+          "text": "10 × 7 × 5 = 350 cm³"
+        }
+      ],
+      "answer": "350 cm³",
+      "recap": "Now try similar problems for Volume of Cuboids in Guided Practice."
+    },
+    "g5-wo-l1": {
+      "lessonCode": "g5-wo-l1",
+      "grade": 5,
+      "skillCode": "num-order-ops-brackets",
+      "title": "BODMAS / Brackets First",
+      "conceptTitle": "Step-by-Step Bracket Evaluation",
+      "source": "mathengine",
+      "seed": 811070,
+      "stem": "Evaluate: (13 + 10) × 5 − 4 = ?",
+      "conceptSummary": "Brackets first, then multiply, then subtract.",
+      "hints": [
+        "Brackets first, then multiply, then subtract."
+      ],
+      "steps": [
+        {
+          "text": "23 × 5 − 4 = 115 − 4 = 111"
+        }
+      ],
+      "answer": "111",
+      "recap": "Now try similar problems for BODMAS / Brackets First in Guided Practice."
+    },
+    "g5-wo-l2": {
+      "lessonCode": "g5-wo-l2",
+      "grade": 5,
+      "skillCode": "num-millions-pv",
+      "title": "Numbers up to 10 Million",
+      "conceptTitle": "Reading Millions, Thousands and Ones Periods",
+      "source": "mathengine",
+      "seed": 811071,
+      "stem": "What is the value of the digit 7 in 7391888?",
+      "conceptSummary": "The millions place has 6 zeros after the digit.",
+      "hints": [
+        "The millions place has 6 zeros after the digit."
+      ],
+      "steps": [
+        {
+          "text": "7 × 1,000,000 = 7,000,000"
+        }
+      ],
+      "answer": "7,000,000",
+      "recap": "Now try similar problems for Numbers up to 10 Million in Guided Practice."
+    }
+  }
+}

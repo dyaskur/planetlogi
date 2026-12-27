@@ -1,0 +1,738 @@
+{
+  "version": "1.0.0",
+  "locale": "en",
+  "grade": 3,
+  "examples": {
+    "g3-ag-l1": {
+      "lessonCode": "g3-ag-l1",
+      "grade": 3,
+      "skillCode": "geo-angle-types",
+      "title": "Acute, Right \u0026 Obtuse Angles",
+      "conceptTitle": "Comparing Angles to 90°",
+      "source": "mathengine",
+      "seed": 847918,
+      "stem": "What type of angle measures 141°?",
+      "conceptSummary": "Less than 90° is acute; 90° is right; between 90° and 180° is obtuse.",
+      "hints": [
+        "Less than 90° is acute; 90° is right; between 90° and 180° is obtuse."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "141°"
+          ],
+          "kind": "classify"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Acute angle"
+        },
+        {
+          "key": "B",
+          "label": "Right angle"
+        },
+        {
+          "key": "C",
+          "label": "Obtuse angle"
+        },
+        {
+          "key": "D",
+          "label": "Straight angle"
+        }
+      ],
+      "steps": [
+        {
+          "text": "141° is between 90° and 180°, so it is an obtuse angle."
+        }
+      ],
+      "answer": "C. Obtuse angle",
+      "recap": "Now try similar problems for Acute, Right \u0026 Obtuse Angles in Guided Practice."
+    },
+    "g3-ag-l2": {
+      "lessonCode": "g3-ag-l2",
+      "grade": 3,
+      "skillCode": "data-bar-chart-read",
+      "title": "Reading Bar Graphs",
+      "conceptTitle": "Matching Each Bar Top to the Vertical Scale",
+      "source": "mathengine",
+      "seed": 847919,
+      "stem": "How many books are shown altogether in the bar graph?",
+      "conceptSummary": "Read each bar height and add them together.",
+      "hints": [
+        "Read each bar height and add them together."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "Red",
+              "value": 25
+            },
+            {
+              "label": "Blue",
+              "value": 25
+            },
+            {
+              "label": "Gold",
+              "value": 15
+            }
+          ],
+          "yLabel": "Books"
+        }
+      },
+      "steps": [
+        {
+          "text": "25 + 25 + 15 = 65"
+        }
+      ],
+      "answer": "65 books",
+      "recap": "Now try similar problems for Reading Bar Graphs in Guided Practice."
+    },
+    "g3-ag-l3": {
+      "lessonCode": "g3-ag-l3",
+      "grade": 3,
+      "skillCode": "geo-parallel-perp",
+      "title": "Parallel \u0026 Perpendicular Lines",
+      "conceptTitle": "Never Meeting vs Right-Angle Crossings",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "The top edge and side edge of a rectangular book meet at a square 90° corner. What kind of lines are those two edges?",
+      "conceptSummary": "Lines that intersect at a right angle (90°) are perpendicular lines.",
+      "hints": [
+        "Check the square symbol in the corner: it marks a 90° right angle."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "90°"
+          ],
+          "kind": "classify"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Parallel lines"
+        },
+        {
+          "key": "B",
+          "label": "Perpendicular lines"
+        },
+        {
+          "key": "C",
+          "label": "Curved lines"
+        },
+        {
+          "key": "D",
+          "label": "Skew curves"
+        }
+      ],
+      "steps": [
+        {
+          "text": "The two edges meet at a single corner, so they are NOT parallel (parallel lines never meet)."
+        },
+        {
+          "text": "Because the corner measures exactly 90° (a right angle), the two edges are perpendicular lines."
+        }
+      ],
+      "answer": "B. Perpendicular lines",
+      "recap": "Parallel = never meet. Perpendicular = meet at a 90° right angle."
+    },
+    "g3-ap-l1": {
+      "lessonCode": "g3-ap-l1",
+      "grade": 3,
+      "skillCode": "geo-area-perimeter-rect",
+      "title": "Solar Panel Area vs Perimeter",
+      "conceptTitle": "Length × Width vs Walking Around the Edge",
+      "source": "mathengine",
+      "seed": 816037,
+      "stem": "A solar panel is a rectangle measuring 8 cm by 4 cm. Find its area and perimeter.",
+      "conceptSummary": "Area = length × width; Perimeter = 2 × (length + width).",
+      "hints": [
+        "Area = length × width; Perimeter = 2 × (length + width)."
+      ],
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 8,
+          "unit": "cm",
+          "width": 4
+        }
+      },
+      "steps": [
+        {
+          "text": "Area = 8 × 4 = 32 cm²",
+          "diagram": {
+            "type": "rectangle_grid",
+            "params": {
+              "length": 8,
+              "unit": "cm",
+              "width": 4
+            }
+          }
+        },
+        {
+          "text": "Perimeter = 2 × (8 + 4) = 24 cm"
+        }
+      ],
+      "answer": "Area: 32 cm² • Perimeter: 24 cm",
+      "recap": "Now try similar problems for Solar Panel Area vs Perimeter in Guided Practice."
+    },
+    "g3-ap-l2": {
+      "lessonCode": "g3-ap-l2",
+      "grade": 3,
+      "skillCode": "geo-area-square",
+      "title": "Area of a Square",
+      "conceptTitle": "Side × Side Equals Area",
+      "source": "mathengine",
+      "seed": 816135,
+      "stem": "Find the area of a square tile with side 11 cm.",
+      "conceptSummary": "Area of a square = side × side.",
+      "hints": [
+        "Area of a square = side × side."
+      ],
+      "diagram": {
+        "type": "rectangle_grid",
+        "params": {
+          "length": 11,
+          "unit": "cm",
+          "width": 11
+        }
+      },
+      "steps": [
+        {
+          "text": "11 × 11 = 121 cm²"
+        }
+      ],
+      "answer": "121 cm²",
+      "recap": "Now try similar problems for Area of a Square in Guided Practice."
+    },
+    "g3-ap-l3": {
+      "lessonCode": "g3-ap-l3",
+      "grade": 3,
+      "skillCode": "geo-perimeter-from-area",
+      "title": "Perimeter from Area \u0026 Length",
+      "conceptTitle": "Find the Missing Width First, Then Perimeter",
+      "source": "mathengine",
+      "seed": 816039,
+      "stem": "A rectangular solar deck has area 48 m² and length 12 m. What is its perimeter?",
+      "conceptSummary": "Find width = Area ÷ Length first.",
+      "hints": [
+        "Find width = Area ÷ Length first."
+      ],
+      "steps": [
+        {
+          "text": "w = 48 ÷ 12 = 4 m → P = 2 × (12 + 4) = 32 m"
+        }
+      ],
+      "answer": "32 m",
+      "recap": "Now try similar problems for Perimeter from Area \u0026 Length in Guided Practice."
+    },
+    "g3-ap-l4": {
+      "lessonCode": "g3-ap-l4",
+      "grade": 3,
+      "skillCode": "hots-fence-posts-g3",
+      "title": "Lamp Posts \u0026 Intervals (Draw It)",
+      "conceptTitle": "Counting Gaps = Posts − 1",
+      "source": "mathengine",
+      "seed": 816137,
+      "stem": "7 space beacons are placed in a straight line, 7 m apart from each other. What is the distance from the first beacon to the last beacon?",
+      "conceptSummary": "The number of gaps is 1 less than the number of beacons.",
+      "hints": [
+        "The number of gaps is 1 less than the number of beacons."
+      ],
+      "steps": [
+        {
+          "text": "(7 − 1) × 7 = 6 × 7 = 42 m"
+        }
+      ],
+      "answer": "42 m",
+      "recap": "Now try similar problems for Lamp Posts \u0026 Intervals (Draw It) in Guided Practice."
+    },
+    "g3-fr-l1": {
+      "lessonCode": "g3-fr-l1",
+      "grade": 3,
+      "skillCode": "frac-simplify",
+      "title": "Simplifying Fractions",
+      "conceptTitle": "Dividing Top and Bottom Equally",
+      "source": "mathengine",
+      "seed": 793224,
+      "stem": "Write 8/16 in its simplest form.",
+      "conceptSummary": "Divide both numerator and denominator by 8.",
+      "hints": [
+        "Divide both numerator and denominator by 8."
+      ],
+      "steps": [
+        {
+          "text": "8/16 ÷ 8/8 = 1/2"
+        }
+      ],
+      "answer": "Numerator: 1 • Denominator: 2",
+      "recap": "Now try similar problems for Simplifying Fractions in Guided Practice."
+    },
+    "g3-fr-l2": {
+      "lessonCode": "g3-fr-l2",
+      "grade": 3,
+      "skillCode": "frac-sub-related",
+      "title": "Subtracting Related Fractions",
+      "conceptTitle": "Finding a Common Denominator",
+      "source": "mathengine",
+      "seed": 793225,
+      "stem": "Subtract: 1/2 − 1/4 = ?",
+      "conceptSummary": "Convert to denominator 4 first.",
+      "hints": [
+        "Convert to denominator 4 first."
+      ],
+      "steps": [
+        {
+          "text": "2/4 − 1/4 = 1/4"
+        }
+      ],
+      "answer": "Numerator: 1 • Denominator: 4",
+      "recap": "Now try similar problems for Subtracting Related Fractions in Guided Practice."
+    },
+    "g3-fr-l3": {
+      "lessonCode": "g3-fr-l3",
+      "grade": 3,
+      "skillCode": "frac-add-like",
+      "title": "Adding \u0026 Simplifying Like Fractions",
+      "conceptTitle": "Add Numerators, Keep the Denominator \u0026 Simplify",
+      "source": "mathengine",
+      "seed": 793226,
+      "stem": "Add the fractions: 1/7 + 5/7 (write as a fraction like 3/4).",
+      "conceptSummary": "Add the numerators and keep the same denominator.",
+      "hints": [
+        "Add the numerators and keep the same denominator."
+      ],
+      "steps": [
+        {
+          "text": "1/7 + 5/7 = 6/7 = 6/7"
+        }
+      ],
+      "answer": "6/7",
+      "recap": "Now try similar problems for Adding \u0026 Simplifying Like Fractions in Guided Practice."
+    },
+    "g3-fr-l4": {
+      "lessonCode": "g3-fr-l4",
+      "grade": 3,
+      "skillCode": "frac-compare-unlike",
+      "title": "Comparing Unlike Fractions",
+      "conceptTitle": "Same Numerator vs Equivalent Denominator",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "Compare the fractions 1/5, 2/3, 5/6, and 3/8. Which fraction is the greatest?",
+      "conceptSummary": "Compare each fraction against 1/2 first, then use a common denominator for any fractions greater than 1/2.",
+      "hints": [
+        "1/5 and 3/8 are smaller than 1/2. Compare 2/3 and 5/6 by rewriting 2/3 with denominator 6."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1/5"
+        },
+        {
+          "key": "B",
+          "label": "2/3"
+        },
+        {
+          "key": "C",
+          "label": "5/6"
+        },
+        {
+          "key": "D",
+          "label": "3/8"
+        }
+      ],
+      "steps": [
+        {
+          "text": "First compare with 1/2: 1/5 \u003c 1/2 and 3/8 \u003c 1/2, so only 2/3 and 5/6 are greater than 1/2."
+        },
+        {
+          "text": "Rewrite 2/3 with denominator 6: 2/3 = 4/6. Since 5/6 \u003e 4/6, the greatest fraction is 5/6."
+        }
+      ],
+      "answer": "C. 5/6",
+      "recap": "Use 1/2 as a benchmark, then convert the remaining fractions to a common denominator."
+    },
+    "g3-md-l1": {
+      "lessonCode": "g3-md-l1",
+      "grade": 3,
+      "skillCode": "num-div-remainder",
+      "title": "Packing Star Crystals with Remainders",
+      "conceptTitle": "Quotient and Remainder Explained",
+      "source": "mathengine",
+      "seed": 840797,
+      "stem": "51 star crystals are packed equally into boxes of 4. Find the number of full boxes and leftover crystals.",
+      "conceptSummary": "Divide and note the remainder.",
+      "hints": [
+        "Divide and note the remainder."
+      ],
+      "steps": [
+        {
+          "text": "51 ÷ 4 = 12 R 3 (4 × 12 + 3 = 51)"
+        }
+      ],
+      "answer": "Full boxes: 12 • Leftover: 3",
+      "recap": "Now try similar problems for Packing Star Crystals with Remainders in Guided Practice."
+    },
+    "g3-md-l2": {
+      "lessonCode": "g3-md-l2",
+      "grade": 3,
+      "skillCode": "num-div-3x1",
+      "title": "Divide 3-Digit by 1-Digit",
+      "conceptTitle": "Step-by-Step Long Division",
+      "source": "mathengine",
+      "seed": 840798,
+      "stem": "Calculate 392 ÷ 7 = ?",
+      "conceptSummary": "Divide from the leftmost place value step by step.",
+      "hints": [
+        "Divide from the leftmost place value step by step."
+      ],
+      "steps": [
+        {
+          "text": "392 ÷ 7 = 56"
+        }
+      ],
+      "answer": "56",
+      "recap": "Now try similar problems for Divide 3-Digit by 1-Digit in Guided Practice."
+    },
+    "g3-md-l3": {
+      "lessonCode": "g3-md-l3",
+      "grade": 3,
+      "skillCode": "num-identify-multiples",
+      "title": "Multiples Check",
+      "conceptTitle": "Spotting Exact Multiples Quickly",
+      "source": "mathengine",
+      "seed": 840896,
+      "stem": "Which of the following numbers is a multiple of 9?",
+      "conceptSummary": "Divide each option by 9.",
+      "hints": [
+        "Divide each option by 9."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "44"
+        },
+        {
+          "key": "B",
+          "label": "47"
+        },
+        {
+          "key": "C",
+          "label": "45"
+        },
+        {
+          "key": "D",
+          "label": "46"
+        }
+      ],
+      "steps": [
+        {
+          "text": "45 ÷ 9 = 5 (no remainder)"
+        }
+      ],
+      "answer": "C. 45",
+      "recap": "Now try similar problems for Multiples Check in Guided Practice."
+    },
+    "g3-md-l4": {
+      "lessonCode": "g3-md-l4",
+      "grade": 3,
+      "skillCode": "num-mul-3x1",
+      "title": "Multiply 3-Digit by 1-Digit",
+      "conceptTitle": "Multiplying Ones, Tens, Then Hundreds",
+      "source": "mathengine",
+      "seed": 840800,
+      "stem": "Calculate 211 × 5 = ?",
+      "conceptSummary": "Multiply ones, tens, and hundreds separately with regrouping.",
+      "hints": [
+        "Multiply ones, tens, and hundreds separately with regrouping."
+      ],
+      "steps": [
+        {
+          "text": "211 × 5 = 1,055"
+        }
+      ],
+      "answer": "1,055",
+      "recap": "Now try similar problems for Multiply 3-Digit by 1-Digit in Guided Practice."
+    },
+    "g3-md-l5": {
+      "lessonCode": "g3-md-l5",
+      "grade": 3,
+      "skillCode": "num-mul-6-7-8-9",
+      "title": "Multiplication Tables (6–9)",
+      "conceptTitle": "Smart Tricks for Harder Times Tables",
+      "source": "mathengine",
+      "seed": 840801,
+      "stem": "Calculate 6 × 6.",
+      "conceptSummary": "Break the multiplication into friendly facts.",
+      "hints": [
+        "Break the multiplication into friendly facts."
+      ],
+      "steps": [
+        {
+          "text": "6 × 6 = 36"
+        }
+      ],
+      "answer": "36",
+      "recap": "Now try similar problems for Multiplication Tables (6–9) in Guided Practice."
+    },
+    "g3-md-l6": {
+      "lessonCode": "g3-md-l6",
+      "grade": 3,
+      "skillCode": "wp-two-step-mul-div",
+      "title": "2-Step Multiply \u0026 Share",
+      "conceptTitle": "Find the Total First, Then Share Equally",
+      "source": "mathengine",
+      "seed": 840802,
+      "stem": "There are 6 crates with 12 apples in each crate. If the apples are shared equally among 3 teams, how many apples does each team get?",
+      "conceptSummary": "Find total apples first, then divide by the number of teams.",
+      "hints": [
+        "Find total apples first, then divide by the number of teams."
+      ],
+      "steps": [
+        {
+          "text": "6 × 12 = 72 → 72 ÷ 3 = 24"
+        }
+      ],
+      "answer": "24 apples",
+      "recap": "Now try similar problems for 2-Step Multiply \u0026 Share in Guided Practice."
+    },
+    "g3-mt-l1": {
+      "lessonCode": "g3-mt-l1",
+      "grade": 3,
+      "skillCode": "measure-elapsed-hours",
+      "title": "Duration in Hours \u0026 Minutes",
+      "conceptTitle": "Counting Whole Hours First, Then Minutes",
+      "source": "mathengine",
+      "seed": 817453,
+      "stem": "A science mission starts at 11:00 and finishes at 13:15. How long did it last?",
+      "conceptSummary": "Subtract the start time from the end time.",
+      "hints": [
+        "Subtract the start time from the end time."
+      ],
+      "steps": [
+        {
+          "text": "13:15 − 11:00 = 2h 15m"
+        }
+      ],
+      "answer": "Hours: 2 • Minutes: 15",
+      "recap": "Now try similar problems for Duration in Hours \u0026 Minutes in Guided Practice."
+    },
+    "g3-mt-l2": {
+      "lessonCode": "g3-mt-l2",
+      "grade": 3,
+      "skillCode": "measure-km-m",
+      "title": "Converting km \u0026 m to Meters",
+      "conceptTitle": "Using 1 km = 1,000 m",
+      "source": "mathengine",
+      "seed": 817454,
+      "stem": "Convert 6 km 200 m into meters.",
+      "conceptSummary": "1 km = 1,000 m.",
+      "hints": [
+        "1 km = 1,000 m."
+      ],
+      "steps": [
+        {
+          "text": "6 × 1,000 + 200 = 6,200 m"
+        }
+      ],
+      "answer": "6,200 m",
+      "recap": "Now try similar problems for Converting km \u0026 m to Meters in Guided Practice."
+    },
+    "g3-mt-l3": {
+      "lessonCode": "g3-mt-l3",
+      "grade": 3,
+      "skillCode": "measure-l-ml",
+      "title": "Converting Litres \u0026 Millilitres",
+      "conceptTitle": "Using 1 L = 1,000 mL",
+      "source": "mathengine",
+      "seed": 817455,
+      "stem": "A fuel tank holds 6 L 300 mL. How many mL is that?",
+      "conceptSummary": "1 L = 1,000 mL.",
+      "hints": [
+        "1 L = 1,000 mL."
+      ],
+      "steps": [
+        {
+          "text": "6 × 1,000 + 300 = 6,300 mL"
+        }
+      ],
+      "answer": "6,300 mL",
+      "recap": "Now try similar problems for Converting Litres \u0026 Millilitres in Guided Practice."
+    },
+    "g3-mt-l4": {
+      "lessonCode": "g3-mt-l4",
+      "grade": 3,
+      "skillCode": "measure-mass-kg-g",
+      "title": "Mass in kg \u0026 g",
+      "conceptTitle": "Using 1 kg = 1,000 g",
+      "source": "mathengine",
+      "seed": 817456,
+      "stem": "A moon rock weighs 2889 g. Convert its mass into kilograms and grams.",
+      "conceptSummary": "1 kg = 1,000 g.",
+      "hints": [
+        "1 kg = 1,000 g."
+      ],
+      "steps": [
+        {
+          "text": "2,889 g = 2 kg 889 g"
+        }
+      ],
+      "answer": "kg: 2 • g: 889",
+      "recap": "Now try similar problems for Mass in kg \u0026 g in Guided Practice."
+    },
+    "g3-mt-l5": {
+      "lessonCode": "g3-mt-l5",
+      "grade": 3,
+      "skillCode": "measure-money-total-g3",
+      "title": "Adding Prices",
+      "conceptTitle": "Aligning Place Values When Adding Prices",
+      "source": "mathengine",
+      "seed": 817457,
+      "stem": "A telescope kit costs 320 Astro Coins and a star map costs 140 Astro Coins. What is the total cost?",
+      "conceptSummary": "Add both prices together.",
+      "hints": [
+        "Add both prices together."
+      ],
+      "steps": [
+        {
+          "text": "320 + 140 = 460"
+        }
+      ],
+      "answer": "460 coins",
+      "recap": "Now try similar problems for Adding Prices in Guided Practice."
+    },
+    "g3-n10k-l1": {
+      "lessonCode": "g3-n10k-l1",
+      "grade": 3,
+      "skillCode": "num-round-100",
+      "title": "Rounding to the Nearest 100",
+      "conceptTitle": "Checking the Tens Digit to Round",
+      "source": "mathengine",
+      "seed": 868502,
+      "stem": "Round 1550 to the nearest hundred.",
+      "conceptSummary": "Look at the tens digit: 5 or more rounds up.",
+      "hints": [
+        "Look at the tens digit: 5 or more rounds up."
+      ],
+      "steps": [
+        {
+          "text": "Check the tens digit of 1,550, which is 5, so we round up to the nearest hundreds: 1,600."
+        }
+      ],
+      "answer": "1,600",
+      "recap": "Now try similar problems for Rounding to the Nearest 100 in Guided Practice."
+    },
+    "g3-n10k-l2": {
+      "lessonCode": "g3-n10k-l2",
+      "grade": 3,
+      "skillCode": "hots-simplify-sum-g3",
+      "title": "Sum Pairing (Simplify the Problem)",
+      "conceptTitle": "Pairing Numbers That Make 10, 50, or 100",
+      "source": "mathengine",
+      "seed": 868600,
+      "stem": "Find the sum of all whole numbers from 1 to 16.",
+      "conceptSummary": "Pair 1 + 16, 2 + 15, and so on.",
+      "hints": [
+        "Pair 1 + 16, 2 + 15, and so on."
+      ],
+      "steps": [
+        {
+          "text": "(16 ÷ 2) × (1 + 16) = 8 × 17 = 136"
+        }
+      ],
+      "answer": "136",
+      "recap": "Now try similar problems for Sum Pairing (Simplify the Problem) in Guided Practice."
+    },
+    "g3-n10k-l3": {
+      "lessonCode": "g3-n10k-l3",
+      "grade": 3,
+      "skillCode": "num-add-4digit",
+      "title": "4-Digit Addition",
+      "conceptTitle": "Adding Thousands to Ones with Regrouping",
+      "source": "mathengine",
+      "seed": 868504,
+      "stem": "Satellite A traveled 3356 km and Satellite B traveled 2911 km. What is their combined distance in km?",
+      "conceptSummary": "Add column by column from right to left.",
+      "hints": [
+        "Add column by column from right to left."
+      ],
+      "steps": [
+        {
+          "text": "3,356 + 2,911 = 6,267"
+        }
+      ],
+      "answer": "6,267 km",
+      "recap": "Now try similar problems for 4-Digit Addition in Guided Practice."
+    },
+    "g3-n10k-l4": {
+      "lessonCode": "g3-n10k-l4",
+      "grade": 3,
+      "skillCode": "num-place-value-10000",
+      "title": "Place Value up to 10,000",
+      "conceptTitle": "Thousands, Hundreds, Tens and Ones",
+      "source": "mathengine",
+      "seed": 868505,
+      "stem": "What is the value of the digit 1 in the number 1492?",
+      "conceptSummary": "The first digit of a 4-digit number stands for thousands.",
+      "hints": [
+        "The first digit of a 4-digit number stands for thousands."
+      ],
+      "steps": [
+        {
+          "text": "1 × 1,000 = 1,000"
+        }
+      ],
+      "answer": "1,000",
+      "recap": "Now try similar problems for Place Value up to 10,000 in Guided Practice."
+    },
+    "g3-n10k-l5": {
+      "lessonCode": "g3-n10k-l5",
+      "grade": 3,
+      "skillCode": "num-sub-4digit",
+      "title": "4-Digit Subtraction",
+      "conceptTitle": "Borrowing Across Zeros Carefully",
+      "source": "mathengine",
+      "seed": 868506,
+      "stem": "Calculate 3813 − 2978 = ?",
+      "conceptSummary": "Use the column grid to subtract ones, tens, hundreds, then thousands.",
+      "hints": [
+        "Use the column grid to subtract ones, tens, hundreds, then thousands."
+      ],
+      "steps": [
+        {
+          "text": "3,813 − 2,978 = 835"
+        }
+      ],
+      "answer": "835",
+      "recap": "Now try similar problems for 4-Digit Subtraction in Guided Practice."
+    },
+    "g3-n10k-l6": {
+      "lessonCode": "g3-n10k-l6",
+      "grade": 3,
+      "skillCode": "wp-sum-difference",
+      "title": "Sum \u0026 Difference Bar Model",
+      "conceptTitle": "Removing the Difference to Make Two Equal Units",
+      "source": "mathengine",
+      "seed": 868507,
+      "stem": "Two crates have 62 crystals in total. The larger crate has 8 more crystals than the smaller crate. How many crystals are in the larger crate?",
+      "conceptSummary": "Add the difference to the sum, then divide by 2.",
+      "hints": [
+        "Add the difference to the sum, then divide by 2."
+      ],
+      "steps": [
+        {
+          "text": "(62 + 8) ÷ 2 = 35"
+        }
+      ],
+      "answer": "35 crystals",
+      "recap": "Now try similar problems for Sum \u0026 Difference Bar Model in Guided Practice."
+    }
+  }
+}

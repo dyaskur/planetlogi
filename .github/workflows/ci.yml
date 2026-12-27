@@ -60,6 +60,10 @@ jobs:
             case "${file}" in
               .github/workflows/ci.yml)
                 GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
+              content/academy/*|apps/api/internal/modules/academy/media.json)
+                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
+              'apps/web/src/routes/$locale/academy/examples/data/'*)
+                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
               apps/api/*|content/*|docker/*|Makefile)
                 GO_CHANGED=true; CONTRACT_CHANGED=true ;;
               packages/api-client/*)
@@ -107,6 +111,13 @@ jobs:
           git ls-files --error-unmatch internal/modules/academy/catalog_gen.go
           go generate ./internal/modules/academy
           git diff --exit-code -- internal/modules/academy/catalog_gen.go
+      - name: Verify Academy worked examples freshness (tracked files and no untracked additions)
+        run: |
+          examples_dir='../../apps/web/src/routes/$locale/academy/examples/data'
+          git ls-files --error-unmatch "${examples_dir}/manifest.json" "${examples_dir}/en/g1.json" "${examples_dir}/en/g2.json" "${examples_dir}/en/g3.json" "${examples_dir}/en/g4.json" "${examples_dir}/en/g5.json" "${examples_dir}/en/g6.json" "${examples_dir}/id/g1.json" "${examples_dir}/id/g2.json" "${examples_dir}/id/g3.json" "${examples_dir}/id/g4.json" "${examples_dir}/id/g5.json" "${examples_dir}/id/g6.json"
+          go run ./internal/modules/academy/examplesgen
+          git diff --exit-code -- "${examples_dir}"
+          test -z "$(git status --porcelain -- "${examples_dir}")"
       - name: Go Vet
         run: go vet ./...
       - name: Migrate and seed test database

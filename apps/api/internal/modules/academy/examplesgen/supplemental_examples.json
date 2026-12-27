@@ -1,0 +1,356 @@
+{
+  "version": "1.0.0",
+  "reviewStatus": "pending",
+  "examples": {
+    "g2-ms-l4": {
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (cube, cuboid). Supplemental authored example uses a cylinder with 2 flat circular faces.",
+      "stem": {
+        "en": "How many flat circular faces does a cylinder have?",
+        "id": "Berapa banyak sisi datar berbentuk lingkaran pada tabung?"
+      },
+      "conceptSummary": {
+        "en": "A cylinder has two flat circular faces (top and bottom) and one curved surface wrapping around its side.",
+        "id": "Tabung memiliki dua sisi datar berbentuk lingkaran (alas dan tutup) serta satu sisi lengkung di sekelilingnya."
+      },
+      "hints": {
+        "en": [
+          "Think of a soup can or a battery: count the flat circles on the top and bottom."
+        ],
+        "id": [
+          "Bayangkan kaleng susu atau baterai: hitung lingkaran datar di bagian atas dan bawahnya."
+        ]
+      },
+      "options": [
+        { "key": "A", "en": "1", "id": "1" },
+        { "key": "B", "en": "2", "id": "2" },
+        { "key": "C", "en": "3", "id": "3" },
+        { "key": "D", "en": "6", "id": "6" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Look at the top and bottom of the cylinder: each one is a flat circle (2 flat faces total).",
+            "id": "Perhatikan bagian atas dan bawah tabung: masing-masing berupa lingkaran datar (total 2 sisi datar)."
+          }
+        },
+        {
+          "text": {
+            "en": "The round side connecting them is curved, not flat, so we do not count it as a flat face.",
+            "id": "Bagian samping yang menghubungkannya melengkung, bukan datar, jadi tidak dihitung sebagai sisi datar."
+          }
+        }
+      ],
+      "answer": {
+        "en": "B. 2",
+        "id": "B. 2"
+      },
+      "recap": {
+        "en": "Flat faces stay completely level on a table. A cylinder has 2 flat circular faces.",
+        "id": "Sisi datar menempel rata di atas meja. Tabung punya 2 sisi datar berbentuk lingkaran."
+      }
+    },
+    "g3-ag-l3": {
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (railway parallel, generic 90° perpendicular). Supplemental authored example uses a book corner forming a 90° perpendicular angle.",
+      "stem": {
+        "en": "The top edge and side edge of a rectangular book meet at a square 90° corner. What kind of lines are those two edges?",
+        "id": "Tepi atas dan tepi samping sebuah buku persegi panjang bertemu membentuk sudut kotak 90°. Disebut garis apakah kedua tepi tersebut?"
+      },
+      "conceptSummary": {
+        "en": "Lines that intersect at a right angle (90°) are perpendicular lines.",
+        "id": "Garis yang berpotongan membentuk sudut siku-siku (90°) disebut garis tegak lurus."
+      },
+      "hints": {
+        "en": [
+          "Check the square symbol in the corner: it marks a 90° right angle."
+        ],
+        "id": [
+          "Lihat tanda kotak kecil di sudutnya: itu menandakan sudut siku-siku 90°."
+        ]
+      },
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "kind": "classify",
+          "angles": ["90°"]
+        }
+      },
+      "options": [
+        { "key": "A", "en": "Parallel lines", "id": "Garis sejajar" },
+        { "key": "B", "en": "Perpendicular lines", "id": "Garis tegak lurus" },
+        { "key": "C", "en": "Curved lines", "id": "Garis lengkung" },
+        { "key": "D", "en": "Skew curves", "id": "Garis melengkung miring" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The two edges meet at a single corner, so they are NOT parallel (parallel lines never meet).",
+            "id": "Kedua tepi bertemu di satu sudut, jadi BUKAN garis sejajar (garis sejajar tidak pernah bertemu)."
+          }
+        },
+        {
+          "text": {
+            "en": "Because the corner measures exactly 90° (a right angle), the two edges are perpendicular lines.",
+            "id": "Karena besar sudut pertemuannya tepat 90° (sudut siku-siku), kedua tepi itu adalah garis tegak lurus."
+          }
+        }
+      ],
+      "answer": {
+        "en": "B. Perpendicular lines",
+        "id": "B. Garis tegak lurus"
+      },
+      "recap": {
+        "en": "Parallel = never meet. Perpendicular = meet at a 90° right angle.",
+        "id": "Sejajar = tidak pernah bertemu. Tegak lurus = bertemu di sudut 90°."
+      }
+    },
+    "g3-fr-l4": {
+      "reviewStatus": "pending",
+      "note": "Live mathengine template uses fixed greatest answer 3/4 with 1/4, 1/3 and small distractor. Supplemental authored example compares a different set with answer 5/6.",
+      "stem": {
+        "en": "Compare the fractions 1/5, 2/3, 5/6, and 3/8. Which fraction is the greatest?",
+        "id": "Bandingkan pecahan 1/5, 2/3, 5/6, dan 3/8. Pecahan manakah yang nilainya paling besar?"
+      },
+      "conceptSummary": {
+        "en": "Compare each fraction against 1/2 first, then use a common denominator for any fractions greater than 1/2.",
+        "id": "Bandingkan setiap pecahan dengan 1/2 terlebih dahulu, lalu samakan penyebut untuk pecahan yang lebih besar dari 1/2."
+      },
+      "hints": {
+        "en": [
+          "1/5 and 3/8 are smaller than 1/2. Compare 2/3 and 5/6 by rewriting 2/3 with denominator 6."
+        ],
+        "id": [
+          "1/5 dan 3/8 lebih kecil dari 1/2. Bandingkan 2/3 dan 5/6 dengan mengubah penyebut 2/3 menjadi 6."
+        ]
+      },
+      "options": [
+        { "key": "A", "en": "1/5", "id": "1/5" },
+        { "key": "B", "en": "2/3", "id": "2/3" },
+        { "key": "C", "en": "5/6", "id": "5/6" },
+        { "key": "D", "en": "3/8", "id": "3/8" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "First compare with 1/2: 1/5 < 1/2 and 3/8 < 1/2, so only 2/3 and 5/6 are greater than 1/2.",
+            "id": "Bandingkan dengan 1/2: 1/5 < 1/2 dan 3/8 < 1/2, sehingga hanya 2/3 dan 5/6 yang lebih besar dari 1/2."
+          }
+        },
+        {
+          "text": {
+            "en": "Rewrite 2/3 with denominator 6: 2/3 = 4/6. Since 5/6 > 4/6, the greatest fraction is 5/6.",
+            "id": "Ubah 2/3 ke penyebut 6: 2/3 = 4/6. Karena 5/6 > 4/6, pecahan terbesar adalah 5/6."
+          }
+        }
+      ],
+      "answer": {
+        "en": "C. 5/6",
+        "id": "C. 5/6"
+      },
+      "recap": {
+        "en": "Use 1/2 as a benchmark, then convert the remaining fractions to a common denominator.",
+        "id": "Gunakan 1/2 sebagai patokan, lalu samakan penyebut pecahan yang tersisa."
+      }
+    },
+    "g4-ga-l2": {
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (square, rectangle, hexagon). Supplemental authored example uses an equilateral triangle with 3 lines of symmetry and exact equilateral diagram geometry.",
+      "stem": {
+        "en": "How many lines of symmetry does an equilateral triangle have?",
+        "id": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?"
+      },
+      "conceptSummary": {
+        "en": "A line of symmetry folds a shape into two matching halves. An equilateral triangle has 3 equal sides and 3 equal corners.",
+        "id": "Sumbu simetri lipat membagi bangun menjadi dua bagian sama persis. Segitiga sama sisi punya 3 sisi dan 3 sudut sama besar."
+      },
+      "hints": {
+        "en": [
+          "Fold along the straight line from each corner to the midpoint of the opposite side."
+        ],
+        "id": [
+          "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya."
+        ]
+      },
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "equilateral_triangle"
+        }
+      },
+      "options": [
+        { "key": "A", "en": "1", "id": "1" },
+        { "key": "B", "en": "2", "id": "2" },
+        { "key": "C", "en": "3", "id": "3" },
+        { "key": "D", "en": "6", "id": "6" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly.",
+            "id": "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
+          }
+        },
+        {
+          "text": {
+            "en": "Counting one fold line per corner gives 3 lines of symmetry in total.",
+            "id": "Menghitung satu garis lipatan dari setiap sudut menghasilkan total 3 sumbu simetri lipat."
+          }
+        }
+      ],
+      "answer": {
+        "en": "C. 3",
+        "id": "C. 3"
+      },
+      "recap": {
+        "en": "A regular polygon has as many lines of symmetry as it has equal sides (equilateral triangle → 3).",
+        "id": "Segi banyak beraturan punya sumbu simetri sebanyak sisinya (segitiga sama sisi → 3)."
+      }
+    },
+    "g5-aa-l3": {
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (trapezium, parallelogram). Supplemental authored example uses a rhombus.",
+      "stem": {
+        "en": "Which quadrilateral has 4 equal sides, opposite sides parallel, and opposite angles equal (not necessarily 90°)?",
+        "id": "Bangun segi empat manakah yang memiliki 4 sisi sama panjang, sisi berhadapan sejajar, dan sudut berhadapan sama besar (tidak harus 90°)?"
+      },
+      "conceptSummary": {
+        "en": "Compare side lengths and parallel pairs to tell quadrilaterals apart.",
+        "id": "Bandingkan panjang sisi dan pasangan sisi sejajar untuk membedakan bangun segi empat."
+      },
+      "hints": {
+        "en": [
+          "Think of a diamond-shaped kite where all four edges have the exact same length."
+        ],
+        "id": [
+          "Bayangkan bangun seperti wajik yang keempat sisinya sama panjang."
+        ]
+      },
+      "options": [
+        { "key": "A", "en": "Trapezium", "id": "Trapesium" },
+        { "key": "B", "en": "Rhombus", "id": "Belah ketupat" },
+        { "key": "C", "en": "Triangle", "id": "Segitiga" },
+        { "key": "D", "en": "Pentagon", "id": "Segi lima" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A triangle has 3 sides and a pentagon has 5 sides, so neither is a quadrilateral (4 sides).",
+            "id": "Segitiga punya 3 sisi dan segi lima punya 5 sisi, jadi keduanya bukan segi empat."
+          }
+        },
+        {
+          "text": {
+            "en": "A trapezium has only 1 pair of parallel sides. A rhombus has 2 pairs of parallel sides and all 4 sides equal.",
+            "id": "Trapesium hanya punya 1 pasang sisi sejajar. Belah ketupat punya 2 pasang sisi sejajar dan 4 sisi sama panjang."
+          }
+        }
+      ],
+      "answer": {
+        "en": "B. Rhombus",
+        "id": "B. Belah ketupat"
+      },
+      "recap": {
+        "en": "Rhombus: 4 equal sides, opposite sides parallel, opposite angles equal.",
+        "id": "Belah ketupat: 4 sisi sama panjang, sisi berhadapan sejajar, sudut berhadapan sama besar."
+      }
+    },
+    "g6-ch-l5": {
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (r=14 cm, r=28 cm). Supplemental authored example uses r=42 cm (exact integer area).",
+      "stem": {
+        "en": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
+        "id": "Hitung luas seperempat lingkaran berjari-jari 42 cm. (Gunakan π = 22/7.)"
+      },
+      "conceptSummary": {
+        "en": "A quarter circle is 1/4 of a full circle, so its area is (1/4) × π × r × r.",
+        "id": "Seperempat lingkaran adalah 1/4 bagian dari lingkaran penuh, sehingga luasnya (1/4) × π × r × r."
+      },
+      "hints": {
+        "en": [
+          "Cancel 7 with 42 first so the multiplication stays simple!"
+        ],
+        "id": [
+          "Sederhanakan 7 dengan 42 terlebih dahulu agar perkaliannya mudah!"
+        ]
+      },
+      "diagram": {
+        "type": "circle_figure",
+        "params": {
+          "mode": "quarter",
+          "radiusLabel": "42 cm"
+        }
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "Substitute r = 42 and π = 22/7: Area = (1/4) × (22/7) × 42 × 42.",
+            "id": "Masukkan r = 42 dan π = 22/7: Luas = (1/4) × (22/7) × 42 × 42."
+          }
+        },
+        {
+          "text": {
+            "en": "Simplify 42 ÷ 7 = 6. Then (22 × 6 × 42) ÷ 4 = 5,544 ÷ 4 = 1,386 cm².",
+            "id": "Sederhanakan 42 ÷ 7 = 6. Lalu (22 × 6 × 42) ÷ 4 = 5.544 ÷ 4 = 1.386 cm²."
+          }
+        }
+      ],
+      "answer": {
+        "en": "1,386 cm²",
+        "id": "1.386 cm²"
+      },
+      "recap": {
+        "en": "Always simplify fractions before multiplying large radii.",
+        "id": "Selalu sederhanakan pecahan sebelum mengalikan jari-jari yang besar."
+      }
+    },
+    "g6-gvc-l3": {
+      "reviewStatus": "pending",
+      "note": "Tiny mathengine pool (cube net, square pyramid net). Supplemental authored example uses a triangular prism net.",
+      "stem": {
+        "en": "How many rectangular faces make up the side walls in the net of a triangular prism?",
+        "id": "Berapa banyak sisi persegi panjang yang membentuk dinding samping pada jaring-jaring prisma segitiga?"
+      },
+      "conceptSummary": {
+        "en": "A prism's net contains 2 matching base faces and 1 rectangular face for each edge of its base.",
+        "id": "Jaring-jaring prisma terdiri dari 2 bidang alas/tutup yang sama dan 1 persegi panjang untuk setiap sisi alasnya."
+      },
+      "hints": {
+        "en": [
+          "Count how many straight edges a triangle base has: each edge attaches to one rectangle."
+        ],
+        "id": [
+          "Hitung jumlah sisi pada alas segitiga: setiap sisi menempel pada satu persegi panjang."
+        ]
+      },
+      "options": [
+        { "key": "A", "en": "2", "id": "2" },
+        { "key": "B", "en": "3", "id": "3" },
+        { "key": "C", "en": "4", "id": "4" },
+        { "key": "D", "en": "5", "id": "5" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A triangular prism has 2 identical triangular bases (top and bottom).",
+            "id": "Prisma segitiga memiliki 2 bidang segitiga yang sama (alas dan tutup)."
+          }
+        },
+        {
+          "text": {
+            "en": "Because each triangle has 3 sides, 3 rectangular faces wrap around between them (5 faces total).",
+            "id": "Karena setiap segitiga punya 3 sisi, ada 3 sisi persegi panjang yang menghubungkan keduanya (total 5 sisi)."
+          }
+        }
+      ],
+      "answer": {
+        "en": "B. 3",
+        "id": "B. 3"
+      },
+      "recap": {
+        "en": "A triangular prism net has 2 triangles + 3 rectangles = 5 faces total.",
+        "id": "Jaring-jaring prisma segitiga terdiri dari 2 segitiga + 3 persegi panjang = 5 sisi total."
+      }
+    }
+  }
+}
