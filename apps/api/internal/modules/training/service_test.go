@@ -673,6 +673,36 @@ func TestNewServiceInstancesRandomizeFirstSessionSeeds(t *testing.T) {
 	}
 }
 
+func TestPracticeSeedsStayWithinJavaScriptSafeIntegerRange(t *testing.T) {
+	const maxSafeSeed = int64(1<<53 - 1)
+
+	for i := 0; i < 1000; i++ {
+		seed := randomBaseSeed()
+		if seed < 1 || seed > maxSafeSeed {
+			t.Fatalf("randomBaseSeed draw %d = %d, want within [1, %d]", i, seed, maxSafeSeed)
+		}
+	}
+
+	svc := NewService(nil)
+	if len(svc.catalog) == 0 {
+		t.Fatal("expected non-empty skill catalog")
+	}
+	for _, sk := range svc.catalog {
+		sess, err := svc.StartPracticeSession("stu-1", sk.code, "en")
+		if err != nil {
+			t.Fatalf("skill %s: %v", sk.code, err)
+		}
+		if len(sess.Questions) != practiceSessionQuestionCount {
+			t.Fatalf("skill %s: got %d questions, want %d", sk.code, len(sess.Questions), practiceSessionQuestionCount)
+		}
+		for i, q := range sess.Questions {
+			if q.Seed < 1 || q.Seed > maxSafeSeed {
+				t.Errorf("skill %s question %d seed %d outside [1, %d]", sk.code, i, q.Seed, maxSafeSeed)
+			}
+		}
+	}
+}
+
 func TestPracticeSessionTinyPoolFallback(t *testing.T) {
 	svc := NewService(nil)
 	pool := probeTemplatePool(t, "g5_quad_properties_mcq", 100)

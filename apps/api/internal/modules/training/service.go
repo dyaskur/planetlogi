@@ -330,7 +330,7 @@ func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadran
 const (
 	practiceSessionQuestionCount = 10
 	maxQuestionDedupAttempts     = 200
-	maxPracticeBaseSeed          = int64(1<<62 - 1)
+	maxPracticeBaseSeed          = int64(1<<52 - 1)
 )
 
 func randomBaseSeed() int64 {
