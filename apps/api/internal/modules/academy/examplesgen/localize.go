@@ -16,7 +16,7 @@ var (
 	enSuppoLine1Re = regexp.MustCompile(`^If all (\d+) were 2-wheel: (.+) wheels$`)
 	enSuppoLine2Re = regexp.MustCompile(`^Extra wheels: (.+) rovers$`)
 	enAgeDiffRe    = regexp.MustCompile(`^Diff = (.+) years$`)
-	enLCMRe        = regexp.MustCompile(`^LCM\((\d+),\s*(\d+)\)\s*=\s*(\d+)$`)
+	enLCMRe        = regexp.MustCompile(`^(?:LCM|KPK)\((\d+),\s*(\d+)\)\s*=\s*(\d+)$`)
 	enFactorsRe    = regexp.MustCompile(`^(\d+) (?:has|memiliki) (\d+) (?:factors|faktor)\.$`)
 	enPrimeRe      = regexp.MustCompile(`^(\d+) (?:is prime|adalah bilangan prima)\.$`)
 	enRoundRe      = regexp.MustCompile(`^(\d+)\s*→\s*(\d+)$`)
@@ -26,6 +26,7 @@ var (
 	wordUnitRe     = regexp.MustCompile(`\bunits?\b`)
 	wordLiterRe    = regexp.MustCompile(`\bliters\b`)
 	remainderRe    = regexp.MustCompile(`(\d) R (\d)`)
+	hourMinuteRe   = regexp.MustCompile(`(\d+)h (\d+)m\b`)
 	widthVarRe     = regexp.MustCompile(`\bw = `)
 	perimeterVarRe = regexp.MustCompile(`\bP = `)
 	// Whole numeric tokens, including any thousands/decimal separators already present.
@@ -155,6 +156,7 @@ func localizeStepText(text, locale string) string {
 	s = strings.ReplaceAll(s, "LCM(", "KPK(")
 	s = strings.ReplaceAll(s, "km/h", "km/jam")
 	s = remainderRe.ReplaceAllString(s, "$1 sisa $2")
+	s = hourMinuteRe.ReplaceAllString(s, "$1 jam $2 menit")
 	s = widthVarRe.ReplaceAllString(s, "Lebar = ")
 	s = perimeterVarRe.ReplaceAllString(s, "Keliling = ")
 	s = wordLiterRe.ReplaceAllString(s, "liter")
@@ -235,52 +237,73 @@ func enrichSteps(lessonCode, locale string, prob mathengine.GeneratedProblem, ba
 	switch lessonCode {
 	case "g1-mm-l1":
 		if prob.Question.Diagram != nil {
-			hr := fmt.Sprint(prob.Question.Diagram.Params["hour"])
-			mn := fmt.Sprint(prob.Question.Diagram.Params["minute"])
-			if mn == "0" || mn == "00" {
-				if locale == "id" {
-					baseSteps[0].Text = fmt.Sprintf("Jarum pendek menunjuk angka %s dan jarum panjang di angka 12 (00 menit), sehingga jam menunjukkan %s:00.", hr, hr)
+			hrV, hrOK := prob.Question.Diagram.Params["hour"]
+			mnV, mnOK := prob.Question.Diagram.Params["minute"]
+			if hrOK && mnOK && hrV != nil && mnV != nil {
+				hr := fmt.Sprint(hrV)
+				mn := fmt.Sprint(mnV)
+				if mn == "0" || mn == "00" {
+					if locale == "id" {
+						baseSteps[0].Text = fmt.Sprintf("Jarum pendek menunjuk angka %s dan jarum panjang di angka 12 (00 menit), sehingga jam menunjukkan %s:00.", hr, hr)
+					} else {
+						baseSteps[0].Text = fmt.Sprintf("The short hand points to %s and the long hand points to 12 (00 minutes), so the time is %s:00.", hr, hr)
+					}
 				} else {
-					baseSteps[0].Text = fmt.Sprintf("The short hand points to %s and the long hand points to 12 (00 minutes), so the time is %s:00.", hr, hr)
-				}
-			} else {
-				if locale == "id" {
-					baseSteps[0].Text = fmt.Sprintf("Jarum pendek di antara angka %s dan berikutnya, jarum panjang di angka 6 (%s menit), sehingga jam menunjukkan %s:%s.", hr, mn, hr, mn)
-				} else {
-					baseSteps[0].Text = fmt.Sprintf("The short hand is past %s and the long hand points to 6 (%s minutes), so the time is %s:%s.", hr, mn, hr, mn)
+					if locale == "id" {
+						baseSteps[0].Text = fmt.Sprintf("Jarum pendek di antara angka %s dan berikutnya, jarum panjang di angka 6 (%s menit), sehingga jam menunjukkan %s:%s.", hr, mn, hr, mn)
+					} else {
+						baseSteps[0].Text = fmt.Sprintf("The short hand is past %s and the long hand points to 6 (%s minutes), so the time is %s:%s.", hr, mn, hr, mn)
+					}
 				}
 			}
 		}
 	case "g2-tm-l2":
 		if prob.Question.Diagram != nil {
-			hr := fmt.Sprint(prob.Question.Diagram.Params["hour"])
-			mnStr := fmt.Sprint(prob.Question.Diagram.Params["minute"])
-			mn, _ := strconv.Atoi(mnStr)
-			mark := mn / 5
-			if mark == 0 {
-				mark = 12
-			}
-			if locale == "id" {
-				baseSteps[0].Text = fmt.Sprintf("Jarum jam menunjukkan pukul %s. Jarum menit di angka %d: %d × 5 = %02d menit, jadi pukul %s:%02d.", hr, mark, mark, mn, hr, mn)
-			} else {
-				baseSteps[0].Text = fmt.Sprintf("The hour hand shows %s. The minute hand points to %d: %d × 5 = %02d minutes, so the time is %s:%02d.", hr, mark, mark, mn, hr, mn)
+			hrV, hrOK := prob.Question.Diagram.Params["hour"]
+			mnV, mnOK := prob.Question.Diagram.Params["minute"]
+			if hrOK && mnOK && hrV != nil && mnV != nil {
+				hr := fmt.Sprint(hrV)
+				mnStr := fmt.Sprint(mnV)
+				mn, err := strconv.Atoi(mnStr)
+				if err == nil {
+					if mn == 0 {
+						if locale == "id" {
+							baseSteps[0].Text = fmt.Sprintf("Jarum jam menunjukkan pukul %s. Jarum menit di angka 12: 0 menit, jadi pukul %s:00.", hr, hr)
+						} else {
+							baseSteps[0].Text = fmt.Sprintf("The hour hand shows %s. The minute hand points to 12: 0 minutes, so the time is %s:00.", hr, hr)
+						}
+					} else {
+						mark := mn / 5
+						if mark == 0 {
+							mark = 12
+						}
+						if locale == "id" {
+							baseSteps[0].Text = fmt.Sprintf("Jarum jam menunjukkan pukul %s. Jarum menit di angka %d: %d × 5 = %02d menit, jadi pukul %s:%02d.", hr, mark, mark, mn, hr, mn)
+						} else {
+							baseSteps[0].Text = fmt.Sprintf("The hour hand shows %s. The minute hand points to %d: %d × 5 = %02d minutes, so the time is %s:%02d.", hr, mark, mark, mn, hr, mn)
+						}
+					}
+				}
 			}
 		}
 	case "g1-sh-l2":
 		if prob.Question.Diagram != nil {
-			code := fmt.Sprint(prob.Question.Diagram.Params["shape"])
-			name, sides, corners := shapeDisplayName(code, locale)
-			if sides > 0 {
-				if locale == "id" {
-					baseSteps[0].Text = fmt.Sprintf("Hitung pada gambar: bangun memiliki %d sisi lurus dan %d sudut, jadi ini adalah %s.", sides, corners, name)
-				} else {
-					baseSteps[0].Text = fmt.Sprintf("Count on the diagram: the shape has %d straight sides and %d corners, so it is a %s.", sides, corners, name)
-				}
-			} else if code == "circle" {
-				if locale == "id" {
-					baseSteps[0].Text = "Bangun ini memiliki satu sisi lengkung tanpa sudut, jadi ini adalah lingkaran."
-				} else {
-					baseSteps[0].Text = "This shape has one curved edge and no corners, so it is a circle."
+			shapeV, shapeOK := prob.Question.Diagram.Params["shape"]
+			if shapeOK && shapeV != nil {
+				code := fmt.Sprint(shapeV)
+				name, sides, corners := shapeDisplayName(code, locale)
+				if sides > 0 {
+					if locale == "id" {
+						baseSteps[0].Text = fmt.Sprintf("Hitung pada gambar: bangun memiliki %d sisi lurus dan %d sudut, jadi ini adalah %s.", sides, corners, name)
+					} else {
+						baseSteps[0].Text = fmt.Sprintf("Count on the diagram: the shape has %d straight sides and %d corners, so it is a %s.", sides, corners, name)
+					}
+				} else if code == "circle" {
+					if locale == "id" {
+						baseSteps[0].Text = "Bangun ini memiliki satu sisi lengkung tanpa sudut, jadi ini adalah lingkaran."
+					} else {
+						baseSteps[0].Text = "This shape has one curved edge and no corners, so it is a circle."
+					}
 				}
 			}
 		}
@@ -339,17 +362,21 @@ func enrichSteps(lessonCode, locale string, prob mathengine.GeneratedProblem, ba
 	case "g2-fr-l1":
 		if prob.Question.Diagram != nil {
 			// fraction_bar diagrams carry the shaded/total parts as numerator/denominator.
-			shaded := fmt.Sprint(prob.Question.Diagram.Params["numerator"])
-			total := fmt.Sprint(prob.Question.Diagram.Params["denominator"])
-			simplified := prob.Solution.CorrectAnswers["numerator"] + "/" + prob.Solution.CorrectAnswers["denominator"]
-			fraction := shaded + "/" + total
-			if simplified != fraction {
-				fraction += " = " + simplified
-			}
-			if locale == "id" {
-				baseSteps[0].Text = fmt.Sprintf("Ada %s bagian yang diarsir dari %s bagian sama besar, sehingga pecahannya %s.", shaded, total, fraction)
-			} else {
-				baseSteps[0].Text = fmt.Sprintf("There are %s shaded parts out of %s equal parts, so the fraction is %s.", shaded, total, fraction)
+			numV, numOK := prob.Question.Diagram.Params["numerator"]
+			denV, denOK := prob.Question.Diagram.Params["denominator"]
+			if numOK && denOK && numV != nil && denV != nil {
+				shaded := fmt.Sprint(numV)
+				total := fmt.Sprint(denV)
+				simplified := prob.Solution.CorrectAnswers["numerator"] + "/" + prob.Solution.CorrectAnswers["denominator"]
+				fraction := shaded + "/" + total
+				if simplified != fraction {
+					fraction += " = " + simplified
+				}
+				if locale == "id" {
+					baseSteps[0].Text = fmt.Sprintf("Ada %s bagian yang diarsir dari %s bagian sama besar, sehingga pecahannya %s.", shaded, total, fraction)
+				} else {
+					baseSteps[0].Text = fmt.Sprintf("There are %s shaded parts out of %s equal parts, so the fraction is %s.", shaded, total, fraction)
+				}
 			}
 		}
 	case "g2-fr-l5":

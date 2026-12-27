@@ -96,7 +96,6 @@ func parityMCQCorrectLabel(answer string, opts []generatedExampleOption) string 
 				return parityNormalizeLabel(o.Label)
 			}
 		}
-		return parityNormalizeLabel(parts[1])
 	}
 	return parityNormalizeLabel(answer)
 }
@@ -265,5 +264,15 @@ func TestParityCheckRejectsDiagrammedNumericAndMCQLeaks(t *testing.T) {
 	}
 	if err := checkWorkedExampleAgainstLiveDrills("g3-fr-l4", "en", leakingMCQ, g3); err == nil {
 		t.Fatal("expected parity check to reject MCQ stem + answer leak")
+	}
+}
+
+func TestParityMCQCorrectLabelKeepsDecimalAnswers(t *testing.T) {
+	opts := []generatedExampleOption{{Key: "A", Label: "0.5"}, {Key: "B", Label: "0.05"}}
+	if got := parityMCQCorrectLabel("0.5", opts); got != "0.5" {
+		t.Errorf("decimal answer without key prefix: got %q, want %q", got, "0.5")
+	}
+	if got := parityMCQCorrectLabel("A. 0.5", opts); got != "0.5" {
+		t.Errorf("keyed decimal answer: got %q, want %q", got, "0.5")
 	}
 }

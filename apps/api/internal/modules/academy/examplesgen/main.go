@@ -249,7 +249,6 @@ func supplementalMCQCorrectLabel(answer string, opts []WorkedExampleOption) stri
 				return normalizeOptionLabel(opt.Label)
 			}
 		}
-		return normalizeOptionLabel(parts[1])
 	}
 	return normalizeOptionLabel(answer)
 }

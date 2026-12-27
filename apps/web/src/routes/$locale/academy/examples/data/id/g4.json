@@ -269,7 +269,7 @@
       ],
       "steps": [
         {
-          "text": "KPK(6, 9) = 18"
+          "text": "Kelipatan 6: 6, 12, 18. Kelipatan 9: 9, 18. Kelipatan persekutuan terkecil (KPK) = 18."
         }
       ],
       "answer": "18 detik",

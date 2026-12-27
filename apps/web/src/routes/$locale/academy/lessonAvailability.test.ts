@@ -283,6 +283,8 @@ describe("Space Academy worked example quality & manifest coverage", () => {
     expect(bundles.en["g4-ga-l2"]?.diagram?.params?.shape).toBe("equilateral_triangle");
     expect(bundles.id["g6-ch-l5"]?.answer).toBe("1.386 cm²");
     expect(bundles.en["g6-ch-l5"]?.answer).toBe("1,386 cm²");
+    expect(bundles.id["g4-fm-l1"]?.steps[0]?.text).toContain("Kelipatan");
+    expect(bundles.id["g3-mt-l1"]?.steps[0]?.text).toBe("13:15 − 11:00 = 2 jam 15 menit");
   });
 
   it("covers 100% of shipped lessons in EN and ID while reporting real video separately", async (ctx) => {

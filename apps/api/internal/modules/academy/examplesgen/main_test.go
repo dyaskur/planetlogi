@@ -240,6 +240,9 @@ func TestLocalizationHelpers(t *testing.T) {
 	if got := toDecimalLocale("5.544 ÷ 4 = 1.386 cm² dan 2.3 + 2.6 = 4.9 km", "id"); got != "5.544 ÷ 4 = 1.386 cm² dan 2,3 + 2,6 = 4,9 km" {
 		t.Fatalf("unexpected mixed locale formatting: %q", got)
 	}
+	if got := localizeStepText("13:15 − 11:00 = 2h 15m", "id"); got != "13:15 − 11:00 = 2 jam 15 menit" {
+		t.Fatalf("expected localized hour/minute duration, got %q", got)
+	}
 }
 
 func TestGeneratedStepsAreReadable(t *testing.T) {
@@ -258,6 +261,8 @@ func TestGeneratedStepsAreReadable(t *testing.T) {
 		{"id", "g3-ap-l3", "Lebar = 48 ÷ 12 = 4 m → Keliling = 2 × (12 + 4) = 32 m"},
 		{"id", "g4-fm-l3", "4 × 10.000 = 40.000"},
 		{"en", "g4-fm-l3", "4 × 10,000 = 40,000"},
+		{"id", "g4-fm-l1", "Kelipatan 6: 6, 12, 18. Kelipatan 9: 9, 18. Kelipatan persekutuan terkecil (KPK) = 18."},
+		{"id", "g3-mt-l1", "13:15 − 11:00 = 2 jam 15 menit"},
 	} {
 		grade := int(tc.lesson[1] - '0')
 		if got := out.Bundles[tc.locale][grade].Examples[tc.lesson].Steps[0].Text; got != tc.want {
@@ -302,5 +307,46 @@ func TestBorrowingLessonExampleNeedsBorrowing(t *testing.T) {
 		if got := needsRegrouping(tc.a, tc.b); got != tc.want {
 			t.Errorf("needsRegrouping(%d, %d) = %v, want %v", tc.a, tc.b, got, tc.want)
 		}
+	}
+}
+
+func TestEnrichStepsGuardsMissingDiagramParams(t *testing.T) {
+	missing := &mathengine.DiagramSpec{Type: "clock", Params: map[string]any{}}
+	for _, tc := range []struct{ lesson, locale string }{
+		{"g1-mm-l1", "en"},
+		{"g2-tm-l2", "id"},
+		{"g1-sh-l2", "en"},
+		{"g2-fr-l1", "id"},
+	} {
+		prob := mathengine.GeneratedProblem{Question: mathengine.RenderedQuestion{Diagram: missing}}
+		got := enrichSteps(tc.lesson, tc.locale, prob, []WorkedExampleStep{{Text: "keep me"}})[0].Text
+		if got != "keep me" {
+			t.Errorf("%s %s: missing diagram params rewrote step to %q", tc.locale, tc.lesson, got)
+		}
+	}
+}
+
+func TestClockFiveMinuteEnrichmentHandlesZeroMinutes(t *testing.T) {
+	prob := mathengine.GeneratedProblem{Question: mathengine.RenderedQuestion{
+		Diagram: &mathengine.DiagramSpec{Type: "clock", Params: map[string]any{"hour": 3, "minute": 0}},
+	}}
+	for _, locale := range []string{"en", "id"} {
+		got := enrichSteps("g2-tm-l2", locale, prob, []WorkedExampleStep{{Text: "x"}})[0].Text
+		if strings.Contains(got, "× 5 = 00") {
+			t.Errorf("%s: zero minutes multiplies by 5: %q", locale, got)
+		}
+		if !strings.Contains(got, "3:00") {
+			t.Errorf("%s: zero minutes step missing 3:00: %q", locale, got)
+		}
+	}
+}
+
+func TestMCQCorrectLabelKeepsDecimalAnswers(t *testing.T) {
+	opts := []WorkedExampleOption{{Key: "A", Label: "0.5"}, {Key: "B", Label: "0.05"}}
+	if got := supplementalMCQCorrectLabel("0.5", opts); got != "0.5" {
+		t.Errorf("decimal answer without key prefix: got %q, want %q", got, "0.5")
+	}
+	if got := supplementalMCQCorrectLabel("A. 0.5", opts); got != "0.5" {
+		t.Errorf("keyed decimal answer: got %q, want %q", got, "0.5")
 	}
 }
