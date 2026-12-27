@@ -531,7 +531,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					{"equilateral_triangle", LocaleText{EN: "equilateral triangle", ID: "segitiga sama sisi"}, 3},
 					{"pentagon", LocaleText{EN: "regular pentagon", ID: "segi lima beraturan"}, 5},
 					{"hexagon", LocaleText{EN: "regular hexagon", ID: "segi enam beraturan"}, 6},
-					{"parallelogram", LocaleText{EN: "parallelogram (non-rectangle)", ID: "jajar genjang (bukan persegi panjang)"}, 0},
+					{"parallelogram", LocaleText{EN: "slanted parallelogram with unequal adjacent sides (not a rectangle or rhombus)", ID: "jajar genjang miring bersisi berdekatan tak sama panjang (bukan persegi panjang atau belah ketupat)"}, 0},
 					{"trapezium", LocaleText{EN: "isosceles trapezium", ID: "trapesium sama kaki"}, 1},
 					{"", LocaleText{EN: "regular heptagon", ID: "segi tujuh beraturan"}, 7},
 					{"", LocaleText{EN: "regular octagon", ID: "segi delapan beraturan"}, 8},
@@ -562,8 +562,15 @@ func grade4ExpandedTemplates() []TemplateMeta {
 				if s.code != "" {
 					diag = &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": s.code}}
 				}
+				article := "a"
+				articleCap := "A"
+				switch s.name.EN[0] {
+				case 'a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U':
+					article = "an"
+					articleCap = "An"
+				}
 				stem := LocaleText{
-					EN: fmt.Sprintf("How many lines of symmetry does a %s have?", s.name.EN),
+					EN: fmt.Sprintf("How many lines of symmetry does %s %s have?", article, s.name.EN),
 					ID: fmt.Sprintf("Berapa banyak sumbu simetri lipat pada %s?", s.name.ID),
 				}.For(locale)
 				lineWordEN := "lines"
@@ -576,7 +583,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Count all folds where both halves match exactly.", ID: "Hitung lipatan di mana kedua sisi saling menutupi sempurna."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: LocaleText{
-						EN: fmt.Sprintf("A %s has %d %s of symmetry.", s.name.EN, s.lines, lineWordEN),
+						EN: fmt.Sprintf("%s %s has %d %s of symmetry.", articleCap, s.name.EN, s.lines, lineWordEN),
 						ID: fmt.Sprintf("Bangun %s memiliki %d sumbu simetri lipat.", s.name.ID, s.lines),
 					}.For(locale)}})
 			},

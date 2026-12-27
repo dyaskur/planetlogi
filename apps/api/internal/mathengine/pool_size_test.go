@@ -486,6 +486,132 @@ func TestWidenedTemplatesLocalizationAndFormatting(t *testing.T) {
 		}
 	})
 
+	t.Run("g5_quad_properties_mcq_most_specific_name", func(t *testing.T) {
+		superclasses := map[string]map[string]bool{
+			"Rectangle": {"Parallelogram": true},
+			"Square":    {"Parallelogram": true, "Rectangle": true, "Rhombus": true},
+			"Rhombus":   {"Parallelogram": true},
+		}
+		sawSpecific := map[string]bool{}
+		for seed := int64(1); seed <= 300; seed++ {
+			en, okE := GenerateByCode("g5_quad_properties_mcq", seed, "en")
+			id, okI := GenerateByCode("g5_quad_properties_mcq", seed, "id")
+			if !okE || !okI {
+				t.Fatalf("g5_quad_properties_mcq seed %d failed", seed)
+			}
+			ans := correctOptionLabel(en)
+			sup := superclasses[ans]
+			if sup == nil {
+				continue
+			}
+			hasSuperclassDistractor := false
+			for _, opt := range en.Question.Options {
+				if opt.Key == en.Solution.CorrectAnswers["choice"] {
+					continue
+				}
+				if sup[opt.Label] {
+					hasSuperclassDistractor = true
+					break
+				}
+			}
+			if !hasSuperclassDistractor {
+				continue
+			}
+			sawSpecific[ans] = true
+			if !strings.Contains(strings.ToLower(en.Question.Stem), "most specific name") {
+				t.Fatalf("g5_quad_properties_mcq seed %d (ans=%s): EN stem missing 'most specific name': %q", seed, ans, en.Question.Stem)
+			}
+			if !strings.Contains(strings.ToLower(id.Question.Stem), "nama paling spesifik") {
+				t.Fatalf("g5_quad_properties_mcq seed %d (ans=%s): ID stem missing 'nama paling spesifik': %q", seed, ans, id.Question.Stem)
+			}
+		}
+		for _, want := range []string{"Rectangle", "Square"} {
+			if !sawSpecific[want] {
+				t.Fatalf("g5_quad_properties_mcq: expected to exercise superclass distractor case for %s", want)
+			}
+		}
+		// Also check rhombus non-90° wording when seen.
+		sawRhombusNoRight := false
+		for seed := int64(1); seed <= 300; seed++ {
+			en, _ := GenerateByCode("g5_quad_properties_mcq", seed, "en")
+			id, _ := GenerateByCode("g5_quad_properties_mcq", seed, "id")
+			if correctOptionLabel(en) == "Rhombus" {
+				if strings.Contains(en.Question.Stem, "does NOT need 90°") {
+					t.Fatalf("g5_quad_properties_mcq seed %d: old ambiguous rhombus wording remains: %q", seed, en.Question.Stem)
+				}
+				if strings.Contains(strings.ToLower(en.Question.Stem), "most specific name") &&
+					strings.Contains(en.Question.Stem, "no 90° right angles") {
+					sawRhombusNoRight = true
+					if !strings.Contains(strings.ToLower(id.Question.Stem), "nama paling spesifik") {
+						t.Fatalf("g5_quad_properties_mcq seed %d: ID rhombus stem missing 'nama paling spesifik': %q", seed, id.Question.Stem)
+					}
+				}
+			}
+		}
+		if !sawRhombusNoRight {
+			t.Fatal("g5_quad_properties_mcq: expected to see tightened rhombus 'no 90° right angles' item")
+		}
+	})
+
+	t.Run("g4_symmetry_lines_mcq_parallelogram_and_articles", func(t *testing.T) {
+		reBadArticle := regexp.MustCompile(`(?i)\b(?:a)\s+[aeiou]`)
+		sawParallelogram := false
+		sawEquilateral := false
+		sawIsosceles := false
+		seenShapes := map[string]bool{}
+		for seed := int64(1); seed <= 400; seed++ {
+			en, okE := GenerateByCode("g4_symmetry_lines_mcq", seed, "en")
+			id, okI := GenerateByCode("g4_symmetry_lines_mcq", seed, "id")
+			if !okE || !okI {
+				t.Fatalf("g4_symmetry_lines_mcq seed %d failed", seed)
+			}
+			enStem := en.Question.Stem
+			enStep := en.Solution.Steps[0].Text
+			idStem := id.Question.Stem
+			idStep := id.Solution.Steps[0].Text
+			seenShapes[enStem] = true
+
+			if m := reBadArticle.FindString(enStem); m != "" {
+				t.Fatalf("g4_symmetry_lines_mcq seed %d: bad EN article %q in stem %q", seed, m, enStem)
+			}
+			if m := reBadArticle.FindString(enStep); m != "" {
+				t.Fatalf("g4_symmetry_lines_mcq seed %d: bad EN article %q in step %q", seed, m, enStep)
+			}
+			if strings.Contains(enStem, "equilateral triangle") {
+				sawEquilateral = true
+				if !strings.Contains(enStem, "an equilateral triangle") || !strings.Contains(enStep, "An equilateral triangle") {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d: missing 'an'/'An' for equilateral triangle: stem=%q step=%q", seed, enStem, enStep)
+				}
+			}
+			if strings.Contains(enStem, "isosceles trapezium") {
+				sawIsosceles = true
+				if !strings.Contains(enStem, "an isosceles trapezium") || !strings.Contains(enStep, "An isosceles trapezium") {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d: missing 'an'/'An' for isosceles trapezium: stem=%q step=%q", seed, enStem, enStep)
+				}
+			}
+			if strings.Contains(strings.ToLower(enStem), "parallelogram") {
+				sawParallelogram = true
+				if !strings.Contains(enStem, "unequal adjacent sides") ||
+					!strings.Contains(enStem, "not a rectangle or rhombus") {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d: EN parallelogram stem must exclude rectangle and rhombus: %q", seed, enStem)
+				}
+				if !strings.Contains(idStem, "tak sama panjang") ||
+					!strings.Contains(idStem, "bukan persegi panjang atau belah ketupat") {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d: ID parallelogram stem must exclude rectangle and rhombus: %q", seed, idStem)
+				}
+				if !strings.Contains(idStep, "bukan persegi panjang atau belah ketupat") {
+					t.Fatalf("g4_symmetry_lines_mcq seed %d: ID parallelogram step must exclude rectangle and rhombus: %q", seed, idStep)
+				}
+			}
+		}
+		if len(seenShapes) != 11 {
+			t.Fatalf("g4_symmetry_lines_mcq: expected all 11 shapes to be sampled, got %d", len(seenShapes))
+		}
+		if !sawParallelogram || !sawEquilateral || !sawIsosceles {
+			t.Fatalf("g4_symmetry_lines_mcq: missing expected samples parallelogram=%v equilateral=%v isosceles=%v", sawParallelogram, sawEquilateral, sawIsosceles)
+		}
+	})
+
 	t.Run("all_widened_no_raw_large_ints_or_english_leakage", func(t *testing.T) {
 		reRawLargeInt := regexp.MustCompile(`\b\d{4,}\b`)
 		reENUnits := regexp.MustCompile(`(?i)\bunits\b`)

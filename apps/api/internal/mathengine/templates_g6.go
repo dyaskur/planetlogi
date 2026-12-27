@@ -530,7 +530,7 @@ func grade6ExpandedTemplates() []TemplateMeta {
 				return buildMCQWithDiagram("g6_3d_nets_mcq", seed, 6, "geo-3d-nets",
 					LocaleText{EN: "Nets of 3D Solids", ID: "Jaring-jaring Bangun Ruang"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
 					locale, it.prompt.For(locale), opts, it.key,
-					[]string{LocaleText{EN: "Count the faces on the unfolded 3D solid.", ID: "Hitung banyak bidang datar yang membentuk bangun tersebut."}.For(locale)},
+					[]string{LocaleText{EN: "Picture the 3D solid and its unfolded net, then count the requested parts carefully.", ID: "Bayangkan bangun ruang dan jaring-jaringnya saat dibuka, lalu hitung bagian yang ditanyakan dengan teliti."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: it.ans}})
 			},
