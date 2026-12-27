@@ -112,6 +112,54 @@ describe("DiagramRenderer", () => {
     return { root, svg: container.querySelector("svg") };
   }
 
+  function expectClassifyLabelClear(svg: Element | null) {
+    const width = 280;
+    const height = 155;
+    const labelEl = svg?.querySelector("text");
+    expect(labelEl).not.toBeNull();
+    expect(labelEl?.getAttribute("dominant-baseline")).toBe("middle");
+    const text = labelEl?.textContent ?? "";
+    const labelHalfWidth = Math.max(16, Math.ceil(text.length * 4.5));
+    const labelHalfHeight = 8;
+    const labelX = Number(labelEl?.getAttribute("x"));
+    const labelY = Number(labelEl?.getAttribute("y"));
+    const minX = labelX - labelHalfWidth;
+    const maxX = labelX + labelHalfWidth;
+    const minY = labelY - labelHalfHeight;
+    const maxY = labelY + labelHalfHeight;
+    expect(minX).toBeGreaterThanOrEqual(4);
+    expect(maxX).toBeLessThanOrEqual(276);
+    expect(minY).toBeGreaterThanOrEqual(8);
+    expect(maxY).toBeLessThanOrEqual(146);
+    expect(minX).toBeGreaterThan(0);
+    expect(maxX).toBeLessThan(width);
+    expect(minY).toBeGreaterThan(0);
+    expect(maxY).toBeLessThan(height);
+    for (const line of Array.from(svg?.querySelectorAll("line") ?? [])) {
+      const intersects = segmentIntersectsBox(
+        Number(line.getAttribute("x1")),
+        Number(line.getAttribute("y1")),
+        Number(line.getAttribute("x2")),
+        Number(line.getAttribute("y2")),
+        minX,
+        minY,
+        maxX,
+        maxY
+      );
+      expect(intersects).toBe(false);
+    }
+    const square = svg?.querySelector("rect");
+    if (square) {
+      const rx = Number(square.getAttribute("x"));
+      const ry = Number(square.getAttribute("y"));
+      const rw = Number(square.getAttribute("width"));
+      const rh = Number(square.getAttribute("height"));
+      const overlaps = maxX > rx && minX < rx + rw && maxY > ry && minY < ry + rh;
+      expect(overlaps).toBe(false);
+    }
+    return { text, labelX, labelY };
+  }
+
   it("renders '?' and does not leak sum when end is '?'", () => {
     const { root, svg } = renderNumberLine("?");
     expect(svg?.getAttribute("aria-label")).toBe("Number line from 7 jumping 8 to ?");
@@ -722,7 +770,21 @@ describe("DiagramRenderer", () => {
     }
   });
 
-  it.each(["0.5°", "1°", "15°", "179°", "179.5°"])(
+  it.each([
+    "0.0001°",
+    "0.5°",
+    "1°",
+    "15°",
+    "15.5°",
+    "29.5°",
+    "35.125°",
+    "45.1234°",
+    "89.9995°",
+    "90.0005°",
+    "179°",
+    "179.5°",
+    "179.9999°",
+  ])(
     "draws the boundary valid classify angle %s to scale without a not-to-scale note",
     async (label) => {
       const { root, svg } = await renderClassifyAngle(label);
@@ -750,6 +812,16 @@ describe("DiagramRenderer", () => {
       act(() => root.unmount());
     }
   );
+
+  it("falls back safely for an overlong decimal label", async () => {
+    const label = "0.0000000000000000000001°";
+    const { root, svg } = await renderClassifyAngle(label);
+    expect(svg?.textContent).toContain("Not drawn to scale");
+    expect(svg?.textContent).not.toContain(label);
+    const { text } = expectClassifyLabelClear(svg);
+    expect(text).toBe("?");
+    act(() => root.unmount());
+  });
 
   it("draws a square only for exact 90° and an arc for near-90° angles", async () => {
     const cases = [
@@ -800,48 +872,28 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
-  it.each([1, 15, 25, 35, 74, 90, 105, 117, 159, 179])(
-    "keeps the classify label inside the view box and clear of rays at %i°",
-    async (degrees) => {
-      const { root, svg } = await renderClassifyAngle(`${degrees}°`);
-      const width = 280;
-      const height = 155;
-      const labelEl = svg?.querySelector("text");
-      expect(labelEl).not.toBeNull();
-      expect(labelEl?.getAttribute("dominant-baseline")).toBe("middle");
-      const labelX = Number(labelEl?.getAttribute("x"));
-      const labelY = Number(labelEl?.getAttribute("y"));
-      const minX = labelX - 16;
-      const maxX = labelX + 16;
-      const minY = labelY - 7;
-      const maxY = labelY + 7;
-      expect(minX).toBeGreaterThan(0);
-      expect(maxX).toBeLessThan(width);
-      expect(minY).toBeGreaterThan(0);
-      expect(maxY).toBeLessThan(height);
-      for (const line of Array.from(svg?.querySelectorAll("line") ?? [])) {
-        const intersects = segmentIntersectsBox(
-          Number(line.getAttribute("x1")),
-          Number(line.getAttribute("y1")),
-          Number(line.getAttribute("x2")),
-          Number(line.getAttribute("y2")),
-          minX,
-          minY,
-          maxX,
-          maxY
-        );
-        expect(intersects).toBe(false);
-      }
-      const square = svg?.querySelector("rect");
-      if (square) {
-        const rx = Number(square.getAttribute("x"));
-        const ry = Number(square.getAttribute("y"));
-        const rw = Number(square.getAttribute("width"));
-        const rh = Number(square.getAttribute("height"));
-        const overlaps = maxX > rx && minX < rx + rw && maxY > ry && minY < ry + rh;
-        expect(overlaps).toBe(false);
-      }
-      act(() => root.unmount());
-    }
-  );
+  it.each([
+    "0.0001°",
+    "0.5°",
+    "1°",
+    "15°",
+    "15.5°",
+    "29.5°",
+    "35°",
+    "35.125°",
+    "45.1234°",
+    "74°",
+    "89.9995°",
+    "90°",
+    "90.0005°",
+    "105°",
+    "117°",
+    "159°",
+    "179°",
+    "179.9999°",
+  ])("keeps the classify label inside the view box and clear of rays at %s", async (label) => {
+    const { root, svg } = await renderClassifyAngle(label);
+    expectClassifyLabelClear(svg);
+    act(() => root.unmount());
+  });
 });

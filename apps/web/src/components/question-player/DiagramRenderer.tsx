@@ -11,6 +11,49 @@ const ICON_GLYPHS: Record<string, string> = {
 
 const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
 
+function boxInViewBox(minX: number, minY: number, maxX: number, maxY: number) {
+  return minX >= 4 && maxX <= 276 && minY >= 8 && maxY <= 146;
+}
+
+function boxIntersectsSegment(
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - minX, maxX - x1, y1 - minY, maxY - y1];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 4; i += 1) {
+    const pi = p[i]!;
+    const qi = q[i]!;
+    if (pi === 0) {
+      if (qi < 0) return false;
+    } else {
+      const r = qi / pi;
+      if (pi < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
 type ChartBar = { label: string; value: number };
 
 function ScaledBarChart({
@@ -647,11 +690,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       );
     }
 
-    const angleMatch = /^\s*(\d+(?:\.\d+)?)\s*°?\s*$/.exec(a0);
+    const rawAngle = a0.trim();
+    const angleMatch = /^(\d{1,3}(?:\.\d{1,4})?)\s*°?$/.exec(rawAngle);
     const parsedDeg = angleMatch ? Number(angleMatch[1]) : Number.NaN;
     const classifyDeg =
       Number.isFinite(parsedDeg) && parsedDeg > 0 && parsedDeg < 180 ? parsedDeg : null;
-    const displayAngle = classifyDeg !== null ? a0 : "?";
+    const displayAngle = classifyDeg !== null ? rawAngle : "?";
     const drawnDeg = classifyDeg ?? 40;
     const theta = (drawnDeg * Math.PI) / 180;
     const rayLen = 100;
@@ -662,17 +706,61 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const arcEndX = vx + Math.cos(theta) * arcRadius;
     const arcEndY = vy - Math.sin(theta) * arcRadius;
     const bisector = theta / 2;
-    let labelX: number;
-    let labelY: number;
-    if (drawnDeg < 30) {
-      labelX = vx + 58;
-      const slopedYAtRightEdge = vy - (labelX + 18 - vx) * Math.tan(theta);
-      labelY = Math.max(18, slopedYAtRightEdge - 14);
-    } else {
-      const labelRadius = drawnDeg < 50 ? 74 : 56;
-      labelX = vx + Math.cos(bisector) * labelRadius;
-      labelY = vy - Math.sin(bisector) * labelRadius;
+    const labelHalfWidth = Math.max(16, Math.ceil(displayAngle.length * 4.5));
+    const labelHalfHeight = 8;
+    const squareMinX = vx;
+    const squareMinY = vy - 16;
+    const squareMaxX = vx + 16;
+    const squareMaxY = vy;
+    const candidateFits = (x: number, y: number) => {
+      const minX = x - labelHalfWidth;
+      const maxX = x + labelHalfWidth;
+      const minY = y - labelHalfHeight;
+      const maxY = y + labelHalfHeight;
+      if (!boxInViewBox(minX, minY, maxX, maxY)) return false;
+      if (boxIntersectsSegment(minX, minY, maxX, maxY, vx, vy, vx + rayLen, vy)) return false;
+      if (boxIntersectsSegment(minX, minY, maxX, maxY, vx, vy, rayX, rayY)) return false;
+      if (
+        isRightAngle &&
+        minX <= squareMaxX &&
+        maxX >= squareMinX &&
+        minY <= squareMaxY &&
+        maxY >= squareMinY
+      ) {
+        return false;
+      }
+      return true;
+    };
+    const candidates: Array<{ x: number; y: number }> = [];
+    if (drawnDeg >= 30) {
+      const labelRadius = drawnDeg < 55 ? 76 : 56;
+      candidates.push({
+        x: vx + Math.cos(bisector) * labelRadius,
+        y: vy - Math.sin(bisector) * labelRadius,
+      });
     }
+    if (drawnDeg < 90) {
+      const x = clamp(vx + 58, labelHalfWidth + 4, 280 - labelHalfWidth - 4);
+      candidates.push({
+        x,
+        y: Math.max(
+          labelHalfHeight + 6,
+          vy - Math.max(0, x + labelHalfWidth - vx) * Math.tan(theta) - labelHalfHeight - 6
+        ),
+      });
+      candidates.push({
+        x: clamp(vx + 72, labelHalfWidth + 4, 280 - labelHalfWidth - 4),
+        y: vy - 24,
+      });
+      candidates.push({ x: 140, y: 18 });
+    } else {
+      candidates.push({ x: vx + 54, y: vy - 54 });
+      candidates.push({ x: vx - 54, y: vy - 54 });
+      candidates.push({ x: 140, y: 18 });
+    }
+    const chosen = candidates.find(({ x, y }) => candidateFits(x, y)) ?? candidates[candidates.length - 1]!;
+    const labelX = chosen.x;
+    const labelY = chosen.y;
     const classifyLabel = t("diagram.angleClassify", {
       angle: displayAngle,
       defaultValue: `Angle diagram with labeled angle ${displayAngle}`,
