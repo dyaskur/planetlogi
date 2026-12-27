@@ -20,6 +20,7 @@ import {
 } from "../training/practiceContext";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
+import { loadWorkedExample } from "./examples/loadWorkedExample";
 import { resolveLessonAvailability, YOUTUBE_ID_RE } from "./lessonAvailability";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
 import { WorkedExamplePlayer } from "./WorkedExamplePlayer";
@@ -144,9 +145,9 @@ function MediaFailureNotice({
 }
 
 /**
- * Keyed by `${lesson.code}-${locale}` so switching locales or lessons structurally
- * resets media failure, retry, and missing-example flags (no stale error carry-over
- * across EN -> ID -> EN round-trips).
+ * Keyed by `${lesson.code}-${locale}-${resolvedLessonGrade}` so switching locales,
+ * lessons, or grades structurally resets media failure, retry, worked-example
+ * availability, and missing-example flags (no stale carry-over).
  */
 function LessonMediaSection({
   lesson,
@@ -176,20 +177,60 @@ function LessonMediaSection({
   const [storyRetryKey, setStoryRetryKey] = useState(0);
   const [conceptRetryKey, setConceptRetryKey] = useState(0);
   const [exampleMissing, setExampleMissing] = useState(false);
+  const [workedExampleAvailability, setWorkedExampleAvailability] = useState<
+    "unknown" | "available" | "missing"
+  >("unknown");
+
+  const conceptHasWalkthrough = Boolean(CONCEPT_WALKTHROUGHS[lesson.code]);
+  const hasValidConceptYouTube = Boolean(
+    lesson.conceptYoutubeId && YOUTUBE_ID_RE.test(lesson.conceptYoutubeId)
+  );
+  const conceptFallbackProbeApplies = hasValidConceptYouTube && !conceptHasWalkthrough;
 
   const availability = resolveLessonAvailability({
     lesson,
     locale,
-    hasWorkedExample: !exampleMissing,
+    hasWorkedExample: conceptFallbackProbeApplies
+      ? workedExampleAvailability === "available"
+      : !exampleMissing,
     storyMediaFailed,
     conceptMediaFailed,
     movieFailed,
   });
 
+  const shouldProbeConceptFallback =
+    availability.conceptSlot === "video" &&
+    hasValidConceptYouTube &&
+    !conceptHasWalkthrough;
+
+  useEffect(() => {
+    if (!shouldProbeConceptFallback) return;
+    let cancelled = false;
+    loadWorkedExample(lesson.code, locale, resolvedLessonGrade)
+      .then((example) => {
+        if (cancelled) return;
+        if (example) {
+          setWorkedExampleAvailability("available");
+          setExampleMissing(false);
+        } else {
+          setWorkedExampleAvailability("missing");
+          setExampleMissing(true);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setWorkedExampleAvailability("missing");
+        setExampleMissing(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldProbeConceptFallback, lesson.code, locale, resolvedLessonGrade]);
+
   const showStoryCard = availability.storySlot !== "hidden";
   const showConceptCard = availability.conceptSlot !== "hidden" || availability.showConceptFailureBanner;
-  const hasConceptFallback =
-    Boolean(CONCEPT_WALKTHROUGHS[lesson.code]) || !exampleMissing;
+  const hasConfirmedConceptFallback =
+    conceptHasWalkthrough || workedExampleAvailability === "available";
 
   return (
     <>
@@ -233,7 +274,7 @@ function LessonMediaSection({
               {availability.showConceptFailureBanner ? (
                 <MediaFailureNotice
                   message={
-                    hasConceptFallback
+                    hasConfirmedConceptFallback
                       ? t("academy:media.loadFailedWithFallback")
                       : t("academy:media.loadFailed")
                   }
@@ -254,7 +295,7 @@ function LessonMediaSection({
                   locale={locale}
                   realVideoBadge={t("academy:media.realVideoBadge")}
                   fallbackActionLabel={
-                    hasConceptFallback
+                    hasConfirmedConceptFallback
                       ? t("academy:videoFallbackAction")
                       : t("academy:videoReloadFallbackAction")
                   }
@@ -275,7 +316,10 @@ function LessonMediaSection({
                   title={lesson.conceptVideoTitle}
                   gradeHint={resolvedLessonGrade}
                   onPractice={onPractice}
-                  onMissingChange={setExampleMissing}
+                  onMissingChange={(missing) => {
+                    setExampleMissing(missing);
+                    setWorkedExampleAvailability(missing ? "missing" : "available");
+                  }}
                 />
               ) : null}
             </GalaxyCard>
@@ -578,7 +622,7 @@ function SpaceAcademyLessonView({
 
         {/* Stage 1 & 2: Real Media, Authored Walkthroughs, or Read-Only Worked Examples (no empty placeholders) */}
         <LessonMediaSection
-          key={`${lesson.code}-${locale}`}
+          key={`${lesson.code}-${locale}-${resolvedLessonGrade}`}
           lesson={lesson}
           locale={locale}
           resolvedLessonGrade={resolvedLessonGrade}

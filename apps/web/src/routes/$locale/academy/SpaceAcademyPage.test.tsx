@@ -340,6 +340,24 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     }
   }
 
+  const screen = {
+    async findByRole(role: "button", options: { name: string }) {
+      if (role !== "button") {
+        throw new Error(`Unsupported role: ${role}`);
+      }
+      for (let i = 0; i < 100; i++) {
+        const match = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+          (btn) => btn.textContent?.trim() === options.name
+        );
+        if (match) return match;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+      }
+      throw new Error(`Unable to find button named ${options.name}`);
+    },
+  };
+
   it("hides empty Story Launch slot and renders read-only worked example with zero mutations when lesson has no media", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
 
@@ -425,15 +443,15 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     await renderLesson("en", "g1-wn-l4");
 
     expect(container.querySelectorAll("iframe").length).toBe(1);
-    const fallbackBtn = Array.from(container.querySelectorAll("button")).find(
-      (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
-    );
+    const fallbackBtn = await screen.findByRole("button", {
+      name: resources.en.academy.videoFallbackAction,
+    });
     expect(fallbackBtn).toBeDefined();
-    expect(fallbackBtn!.getAttribute("type")).toBe("button");
-    expect(fallbackBtn!.className).toContain("min-h-[44px]");
+    expect(fallbackBtn.getAttribute("type")).toBe("button");
+    expect(fallbackBtn.className).toContain("min-h-[44px]");
 
     await act(async () => {
-      fallbackBtn!.click();
+      fallbackBtn.click();
     });
     for (let i = 0; i < 10; i++) {
       await act(async () => {
@@ -461,6 +479,65 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
     expect(container.querySelectorAll("iframe").length).toBe(1);
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+  });
+
+  it("concept YouTube without walkthrough or worked example never promises worked example fallback", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g9-no-example-l1", {
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    await renderLesson("en", "g9-no-example-l1");
+
+    const reloadBtn = await screen.findByRole("button", {
+      name: resources.en.academy.videoReloadFallbackAction,
+    });
+    expect(reloadBtn).toBeDefined();
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+      )
+    ).toBe(false);
+
+    await act(async () => {
+      reloadBtn.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(0);
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+      )
+    ).toBe(false);
+
+    const retryBtn = await screen.findByRole("button", {
+      name: resources.en.academy.media.retryVideo,
+    });
+    await act(async () => {
+      retryBtn.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+      )
+    ).toBe(false);
   });
 
   it("story YouTube reload fallback uses reload copy and restores story iframe on retry", async () => {
