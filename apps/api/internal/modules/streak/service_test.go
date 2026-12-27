@@ -15,16 +15,16 @@ func TestOrbitStreakAndCryoShieldTimeTravel(t *testing.T) {
 
 	day1 := time.Date(2026, 11, 26, 10, 0, 0, 0, loc)
 
-	// 4 correct answers does NOT increment streak yet
+	// 4 correct answers does NOT increment a new student's streak yet
 	st, err := svc.RecordDailyOrbitProgress("stu-1", tz, day1, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.CurrentStreak != 3 {
-		t.Fatalf("expected streak to remain 3 at 4/5 correct, got %d", st.CurrentStreak)
+	if st.CurrentStreak != 0 || st.LongestStreak != 0 {
+		t.Fatalf("expected new student streak 0 at 4/5 correct, got %d/%d", st.CurrentStreak, st.LongestStreak)
 	}
 
-	// 5th correct answer increments streak to 4 (idempotent if called again on same day)
+	// 5th correct answer starts the streak at 1 (idempotent if called again on same day)
 	if _, err := svc.RecordDailyOrbitProgress("stu-1", tz, day1, 5); err != nil {
 		t.Fatal(err)
 	}
@@ -32,29 +32,22 @@ func TestOrbitStreakAndCryoShieldTimeTravel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.CurrentStreak != 4 {
-		t.Fatalf("expected streak 4 after reaching 5 correct, got %d", st.CurrentStreak)
+	if st.CurrentStreak != 1 || st.LongestStreak != 1 || st.CryoShields != StartingCryoShields || st.NovaPetStage != 1 {
+		t.Fatalf("expected streak 1/1, shields %d, and pet stage 1 after first completed day, got %+v", StartingCryoShields, st)
 	}
 
-	// Miss day 2 -> midnight on day 3 consumes 1 Cryo Shield (2 -> 1), preserves streak 4
+	// Miss day 2 -> midnight on day 3 consumes the starting Cryo Shield (1 -> 0), preserves streak 1
 	day3 := time.Date(2026, 11, 28, 0, 5, 0, 0, loc)
 	st = svc.ReconcileMidnight("stu-1", tz, day3)
-	if st.CurrentStreak != 4 || st.CryoShields != 1 {
-		t.Fatalf("expected Cryo Shield protection (streak 4, shields 1), got %+v", st)
+	if st.CurrentStreak != 1 || st.CryoShields != 0 {
+		t.Fatalf("expected Cryo Shield protection (streak 1, shields 0), got %+v", st)
 	}
 
-	// Miss day 3 -> midnight on day 4 consumes last Cryo Shield (1 -> 0)
+	// Miss day 3 with 0 shields -> midnight on day 4 resets streak to 0, longest stays 1
 	day4 := time.Date(2026, 11, 29, 0, 5, 0, 0, loc)
 	st = svc.ReconcileMidnight("stu-1", tz, day4)
-	if st.CurrentStreak != 4 || st.CryoShields != 0 {
-		t.Fatalf("expected 0 shields left & streak 4, got %+v", st)
-	}
-
-	// Miss day 4 with 0 shields -> midnight on day 5 resets streak to 0
-	day5 := time.Date(2026, 11, 30, 0, 5, 0, 0, loc)
-	st = svc.ReconcileMidnight("stu-1", tz, day5)
-	if st.CurrentStreak != 0 {
-		t.Fatalf("expected streak reset to 0 with 0 shields, got %d", st.CurrentStreak)
+	if st.CurrentStreak != 0 || st.LongestStreak != 1 {
+		t.Fatalf("expected streak reset to 0 with longest 1 and 0 shields, got %+v", st)
 	}
 
 	// Max-3 Cryo Shield cap enforced
@@ -67,7 +60,7 @@ func TestOrbitStreakAndCryoShieldTimeTravel(t *testing.T) {
 	}
 
 	// ReconcileAllMidnight runs across all active student records
-	n, err := svc.ReconcileAllMidnight(context.Background(), day5.AddDate(0, 0, 1))
+	n, err := svc.ReconcileAllMidnight(context.Background(), day4.AddDate(0, 0, 1))
 	if err != nil || n != 1 {
 		t.Fatalf("expected ReconcileAllMidnight to process 1 student, got n=%d err=%v", n, err)
 	}
@@ -115,7 +108,7 @@ func TestReconcileResetsOnlyStaleDailyCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := svc.ReconcileMidnight("stu-2", tz, day2)
-	if st.TodayCorrectCount != 0 || st.CurrentStreak != 4 {
+	if st.TodayCorrectCount != 0 || st.CurrentStreak != 1 {
 		t.Fatalf("expected stale count cleared and streak preserved, got %+v", st)
 	}
 
@@ -125,5 +118,26 @@ func TestReconcileResetsOnlyStaleDailyCount(t *testing.T) {
 	st = svc.ReconcileMidnight("stu-2", tz, time.Date(2026, 12, 2, 23, 0, 0, 0, loc))
 	if st.TodayCorrectCount != 2 {
 		t.Fatalf("same-day reconcile must keep today's answers, got %d", st.TodayCorrectCount)
+	}
+}
+
+func TestMissingMemoryStreakDefaultsAreReadOnly(t *testing.T) {
+	svc := NewService()
+	st, err := svc.GetStatus("stu-fresh", "Asia/Jakarta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.CurrentStreak != 0 || st.LongestStreak != 0 || st.CryoShields != StartingCryoShields || st.NovaPetStage != 1 {
+		t.Fatalf("missing in-memory record status = %+v, want zero streak, %d shield, pet stage 1", st, StartingCryoShields)
+	}
+	days, err := svc.GetCalendar("stu-fresh", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(days) != 0 {
+		t.Fatalf("missing in-memory record calendar = %+v, want empty", days)
+	}
+	if _, ok := svc.PeekStatus("stu-fresh", "Asia/Jakarta"); ok {
+		t.Fatal("reading missing in-memory status created a stored record")
 	}
 }
