@@ -304,17 +304,17 @@
       "conceptTitle": "Puluh Ribuan sampai Satuan",
       "source": "mathengine",
       "seed": 847952,
-      "stem": "Berapa nilai angka 4 pada bilangan 43956?",
-      "conceptSummary": "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat.",
+      "stem": "Berapa nilai angka 4 pada bilangan 76.459?",
+      "conceptSummary": "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratusan (masing-masing bernilai 100).",
       "hints": [
-        "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat."
+        "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratusan (masing-masing bernilai 100)."
       ],
       "steps": [
         {
-          "text": "4 × 10.000 = 40.000"
+          "text": "Angka 4 berada pada tempat ratusan: 4 × 100 = 400."
         }
       ],
-      "answer": "40.000",
+      "answer": "400",
       "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 100.000 di Latihan Terbimbing."
     },
     "g4-fm-l4": {

@@ -602,17 +602,17 @@
       "conceptTitle": "Membaca Kelompok Jutaan, Ribuan dan Satuan",
       "source": "mathengine",
       "seed": 811071,
-      "stem": "Berapa nilai angka 7 pada bilangan 7391888?",
-      "conceptSummary": "Nilai tempat jutaan diikuti 6 angka di belakangnya.",
+      "stem": "Berapa nilai angka 4 pada bilangan 7.488.819?",
+      "conceptSummary": "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratus ribuan (masing-masing bernilai 100.000).",
       "hints": [
-        "Nilai tempat jutaan diikuti 6 angka di belakangnya."
+        "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratus ribuan (masing-masing bernilai 100.000)."
       ],
       "steps": [
         {
-          "text": "7 × 1.000.000 = 7.000.000"
+          "text": "Angka 4 berada pada tempat ratus ribuan: 4 × 100.000 = 400.000."
         }
       ],
-      "answer": "7.000.000",
+      "answer": "400.000",
       "recap": "Sekarang coba soal serupa untuk Bilangan sampai 10 Juta di Latihan Terbimbing."
     }
   }

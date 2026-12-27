@@ -59,15 +59,16 @@ func (s *Service) commitPG(ctx context.Context) error {
 }
 
 type pgSlotPayload struct {
-	Index        int               `json:"index"`
-	StageName    string            `json:"stageName"`
-	NodeShape    string            `json:"nodeShape"`
-	RewardSP     int               `json:"rewardSp"`
-	TemplateCode string            `json:"templateCode"`
-	Seed         int64             `json:"seed"`
-	Status       SlotStatus        `json:"status"`
-	EarnedSP     int               `json:"earnedSp"`
-	Submitted    map[string]string `json:"submitted,omitempty"`
+	Index            int               `json:"index"`
+	StageName        string            `json:"stageName"`
+	NodeShape        string            `json:"nodeShape"`
+	RewardSP         int               `json:"rewardSp"`
+	TemplateCode     string            `json:"templateCode"`
+	GeneratorVersion int               `json:"generatorVersion,omitempty"`
+	Seed             int64             `json:"seed"`
+	Status           SlotStatus        `json:"status"`
+	EarnedSP         int               `json:"earnedSp"`
+	Submitted        map[string]string `json:"submitted,omitempty"`
 }
 
 type pgSessionPayload struct {
@@ -249,15 +250,16 @@ func (s *Service) loadSessionPG(ctx context.Context, studentID, localDate string
 	slots := make([]*internalSlot, 10)
 	for i, ps := range payload.Slots {
 		slots[i] = &internalSlot{
-			index:        ps.Index,
-			stageName:    ps.StageName,
-			nodeShape:    ps.NodeShape,
-			rewardSP:     ps.RewardSP,
-			templateCode: ps.TemplateCode,
-			seed:         ps.Seed,
-			status:       ps.Status,
-			earnedSP:     ps.EarnedSP,
-			submitted:    ps.Submitted,
+			index:            ps.Index,
+			stageName:        ps.StageName,
+			nodeShape:        ps.NodeShape,
+			rewardSP:         ps.RewardSP,
+			templateCode:     ps.TemplateCode,
+			generatorVersion: ps.GeneratorVersion,
+			seed:             ps.Seed,
+			status:           ps.Status,
+			earnedSP:         ps.EarnedSP,
+			submitted:        ps.Submitted,
 		}
 	}
 	return &internalSession{
@@ -288,15 +290,16 @@ func (s *Service) saveSessionPG(ctx context.Context, studentID string, sess *int
 	}
 	for i, sl := range sess.slots {
 		payload.Slots[i] = pgSlotPayload{
-			Index:        sl.index,
-			StageName:    sl.stageName,
-			NodeShape:    sl.nodeShape,
-			RewardSP:     sl.rewardSP,
-			TemplateCode: sl.templateCode,
-			Seed:         sl.seed,
-			Status:       sl.status,
-			EarnedSP:     sl.earnedSP,
-			Submitted:    sl.submitted,
+			Index:            sl.index,
+			StageName:        sl.stageName,
+			NodeShape:        sl.nodeShape,
+			RewardSP:         sl.rewardSP,
+			TemplateCode:     sl.templateCode,
+			GeneratorVersion: sl.generatorVersion,
+			Seed:             sl.seed,
+			Status:           sl.status,
+			EarnedSP:         sl.earnedSP,
+			Submitted:        sl.submitted,
 		}
 	}
 	raw, err := json.Marshal(payload)

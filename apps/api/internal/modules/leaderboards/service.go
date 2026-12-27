@@ -134,21 +134,23 @@ type SundayMeteorResult struct {
 }
 
 type meteorSession struct {
-	id        string
-	studentID string
-	templates []string
-	seeds     []int64
-	done      bool
+	id               string
+	studentID        string
+	templates        []string
+	templateVersions []int
+	seeds            []int64
+	done             bool
 }
 
 // meteorDailyDoc is the durable one-session-per-local-day record for the
 // Sunday Meteor Challenge. Templates and seeds are stored so an interrupted
 // session can be resumed after a restart.
 type meteorDailyDoc struct {
-	LocalDate string   `json:"localDate"`
-	Templates []string `json:"templates"`
-	Seeds     []int64  `json:"seeds"`
-	Done      bool     `json:"done"`
+	LocalDate        string   `json:"localDate"`
+	Templates        []string `json:"templates"`
+	TemplateVersions []int    `json:"templateVersions,omitempty"`
+	Seeds            []int64  `json:"seeds"`
+	Done             bool     `json:"done"`
 }
 
 // creatorQueueDoc is the durable moderation queue for a student's Creator
@@ -566,7 +568,7 @@ func (s *Service) StartSundayMeteor(ctx context.Context, studentID string, grade
 				s.mu.Unlock()
 				return SundayMeteorStart{}, ErrMeteorAlreadyDone
 			}
-			qs := regenerateMeteorQuestions(sess.templates, sess.seeds, locale)
+			qs := regenerateMeteorQuestions(sess.templates, sess.templateVersions, sess.seeds, locale)
 			s.mu.Unlock()
 			return SundayMeteorStart{SessionID: prev, Questions: qs}, nil
 		}
@@ -584,30 +586,31 @@ func (s *Service) StartSundayMeteor(ctx context.Context, studentID string, grade
 			if doc.Done {
 				return SundayMeteorStart{}, ErrMeteorAlreadyDone
 			}
-			sess := &meteorSession{id: sid, studentID: studentID, templates: doc.Templates, seeds: doc.Seeds}
+			sess := &meteorSession{id: sid, studentID: studentID, templates: doc.Templates, templateVersions: doc.TemplateVersions, seeds: doc.Seeds}
 			s.mu.Lock()
 			s.meteorSess[sid] = sess
 			s.meteorDaily[dailyKey] = sid
 			s.mu.Unlock()
-			return SundayMeteorStart{SessionID: sid, Questions: regenerateMeteorQuestions(doc.Templates, doc.Seeds, locale)}, nil
+			return SundayMeteorStart{SessionID: sid, Questions: regenerateMeteorQuestions(doc.Templates, doc.TemplateVersions, doc.Seeds, locale)}, nil
 		}
 	}
 
-	tpls, seeds, qs := buildMeteorQuestions(sid, grade, locale)
+	tpls, versions, seeds, qs := buildMeteorQuestions(sid, grade, locale)
 	// Publish to the in-memory cache ONLY after the durable create succeeds,
 	// so a failed save is retried on the next start instead of being masked
 	// by the cache.
 	if s.store != nil {
 		if err := s.store.Save(ctx, studentID, meteorDailyModule, meteorDailyDoc{
-			LocalDate: localDate,
-			Templates: tpls,
-			Seeds:     seeds,
+			LocalDate:        localDate,
+			Templates:        tpls,
+			TemplateVersions: versions,
+			Seeds:            seeds,
 		}); err != nil {
 			return SundayMeteorStart{}, err
 		}
 	}
 	s.mu.Lock()
-	s.meteorSess[sid] = &meteorSession{id: sid, studentID: studentID, templates: tpls, seeds: seeds}
+	s.meteorSess[sid] = &meteorSession{id: sid, studentID: studentID, templates: tpls, templateVersions: versions, seeds: seeds}
 	s.meteorDaily[dailyKey] = sid
 	s.mu.Unlock()
 	return SundayMeteorStart{SessionID: sid, Questions: qs}, nil
@@ -636,7 +639,14 @@ func isSingleAnswerMeteorTemplate(t mathengine.TemplateMeta) bool {
 	return true
 }
 
-func buildMeteorQuestions(sid string, grade int, locale string) ([]string, []int64, []mathengine.RenderedQuestion) {
+func versionAt(versions []int, i int) int {
+	if i < 0 || i >= len(versions) {
+		return 0
+	}
+	return versions[i]
+}
+
+func buildMeteorQuestions(sid string, grade int, locale string) ([]string, []int, []int64, []mathengine.RenderedQuestion) {
 	list := mathengine.TemplatesForGrade(grade)
 	codes := make([]string, 0, len(list))
 	for _, t := range list {
@@ -655,22 +665,24 @@ func buildMeteorQuestions(sid string, grade int, locale string) ([]string, []int
 		codes = []string{"g1_add_within_20", "g1_sub_within_20"}
 	}
 	tpls := make([]string, SundayMeteorCount)
+	versions := make([]int, SundayMeteorCount)
 	seeds := make([]int64, SundayMeteorCount)
 	qs := make([]mathengine.RenderedQuestion, 0, SundayMeteorCount)
 	for i := 0; i < SundayMeteorCount; i++ {
 		tpls[i] = codes[i%len(codes)]
+		versions[i] = mathengine.CurrentTemplateVersion(tpls[i])
 		seeds[i] = meteorSeed(sid, i)
-		if prob, ok := mathengine.GenerateByCode(tpls[i], seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(tpls[i], versions[i], seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
-	return tpls, seeds, qs
+	return tpls, versions, seeds, qs
 }
 
-func regenerateMeteorQuestions(tpls []string, seeds []int64, locale string) []mathengine.RenderedQuestion {
+func regenerateMeteorQuestions(tpls []string, versions []int, seeds []int64, locale string) []mathengine.RenderedQuestion {
 	qs := make([]mathengine.RenderedQuestion, 0, len(tpls))
 	for i := range tpls {
-		if prob, ok := mathengine.GenerateByCode(tpls[i], seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(tpls[i], versionAt(versions, i), seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -696,7 +708,7 @@ func (s *Service) SubmitSundayMeteor(ctx context.Context, studentID, sessionID, 
 	correct := 0
 	for i, tpl := range sess.templates {
 		if ans := answers[i]; len(ans) > 0 {
-			if prob, ok := mathengine.GenerateByCode(tpl, sess.seeds[i], locale); ok {
+			if prob, ok := mathengine.GenerateByCodeVersion(tpl, versionAt(sess.templateVersions, i), sess.seeds[i], locale); ok {
 				if mathengine.Grade(prob, ans).IsCorrect {
 					correct++
 				}
@@ -711,6 +723,7 @@ func (s *Service) SubmitSundayMeteor(ctx context.Context, studentID, sessionID, 
 		RewardSP:  rewardSP,
 	}
 	templates := sess.templates
+	templateVersions := sess.templateVersions
 	seeds := sess.seeds
 	s.mu.Unlock()
 
@@ -761,6 +774,7 @@ func (s *Service) SubmitSundayMeteor(ctx context.Context, studentID, sessionID, 
 			}
 			doc.LocalDate = sessDate
 			doc.Templates = templates
+			doc.TemplateVersions = templateVersions
 			doc.Seeds = seeds
 			doc.Done = true
 			return doc, nil
@@ -818,7 +832,7 @@ func (s *Service) findMeteorSession(ctx context.Context, studentID, sessionID st
 	if sessionID != expected {
 		return nil
 	}
-	sess := &meteorSession{id: sessionID, studentID: studentID, templates: doc.Templates, seeds: doc.Seeds}
+	sess := &meteorSession{id: sessionID, studentID: studentID, templates: doc.Templates, templateVersions: doc.TemplateVersions, seeds: doc.Seeds}
 	s.mu.Lock()
 	s.meteorSess[sessionID] = sess
 	s.mu.Unlock()

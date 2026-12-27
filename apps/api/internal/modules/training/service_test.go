@@ -3,12 +3,14 @@ package training
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"sort"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -878,7 +880,15 @@ func TestRefreshSkillAveragesWithoutPool(t *testing.T) {
 	if err != nil || count != 0 {
 		t.Fatalf("expected 0, nil without a pool, got count=%d err=%v", count, err)
 	}
-	if MinBenchmarkAttemptsPerStudent != 10 || MinBenchmarkQualifyingStudents != 50 {
-		t.Fatalf("unexpected benchmark thresholds: attempts=%d students=%d", MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents)
+	if MinBenchmarkAttemptsPerStudent != 10 || MinBenchmarkQualifyingStudents != 50 || BenchmarkMaxAge != 48*time.Hour {
+		t.Fatalf("unexpected benchmark constants: attempts=%d students=%d maxAge=%v", MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents, BenchmarkMaxAge)
+	}
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := svc.ListSkillsContext(canceledCtx, "stu-1", "ALL", 0, "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ListSkillsContext(canceled) err=%v, want context.Canceled", err)
+	}
+	if _, err := svc.GetHOTSWheelContext(canceledCtx, "stu-1", "ALL", "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("GetHOTSWheelContext(canceled) err=%v, want context.Canceled", err)
 	}
 }

@@ -39,6 +39,7 @@ const (
 const (
 	MinBenchmarkAttemptsPerStudent = 10
 	MinBenchmarkQualifyingStudents = 50
+	BenchmarkMaxAge                = 48 * time.Hour
 )
 
 type CurriculumSummary struct {
@@ -114,13 +115,14 @@ type skillStat struct {
 }
 
 type activePractice struct {
-	sessionID    string
-	studentID    string
-	skillCode    string
-	templateCode string
-	seeds        []int64
-	answered     map[int]bool
-	correct      int
+	sessionID        string
+	studentID        string
+	skillCode        string
+	templateCode     string
+	generatorVersion int
+	seeds            []int64
+	answered         map[int]bool
+	correct          int
 }
 
 type Service struct {
@@ -233,15 +235,20 @@ func (s *Service) IsParentLinked(ctx context.Context, parentID, studentID string
 }
 
 func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	stMap, err := s.ensureStatsLoadedPG(context.Background(), studentID)
+	return s.ListSkillsContext(context.Background(), studentID, curriculumCode, grade, locale)
+}
+
+func (s *Service) ListSkillsContext(ctx context.Context, studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
+	pgStats, avgMap, err := s.loadStatsAndAveragesOutsideLock(ctx, studentID)
 	if err != nil {
 		return nil, err
 	}
-	avgMap, err := s.loadNationalAveragesPG(context.Background())
-	if err != nil {
-		return nil, err
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	stMap := pgStats
+	if s.pool == nil || !isUUID(studentID) {
+		stMap = s.ensureMemoryStatsLocked(studentID)
 	}
 
 	out := make([]SkillView, 0)
@@ -269,9 +276,32 @@ func (s *Service) RefreshSkillAverages(ctx context.Context) (int, error) {
 	var averages []skillAverage
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
-			SELECT skill_code, ROUND(AVG(proficiency_pct))::smallint, COUNT(*)::int
-			FROM training_skill_stats
-			WHERE recent_window_count >= $1
+			WITH validated AS (
+				SELECT
+					s.student_id,
+					s.skill_code,
+					COUNT(*) AS window_len,
+					COUNT(*) FILTER (WHERE elem.val = 'true'::jsonb) AS correct_cnt
+				FROM training_skill_stats s
+				CROSS JOIN LATERAL jsonb_array_elements(
+					CASE WHEN jsonb_typeof(s.recent_results) = 'array' THEN s.recent_results ELSE '[]'::jsonb END
+				) AS elem(val)
+				WHERE jsonb_typeof(s.recent_results) = 'array'
+				GROUP BY s.student_id, s.skill_code
+				HAVING BOOL_AND(jsonb_typeof(elem.val) = 'boolean')
+				   AND COUNT(*) >= $1
+			),
+			per_student AS (
+				SELECT
+					skill_code,
+					((correct_cnt * 100) / NULLIF(window_len, 0))::int AS proficiency_pct
+				FROM validated
+			)
+			SELECT
+				skill_code,
+				ROUND(AVG(proficiency_pct))::smallint AS avg_pct,
+				COUNT(*)::int AS qualifying_students
+			FROM per_student
 			GROUP BY skill_code
 			HAVING COUNT(*) >= $2
 		`, MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents)
@@ -323,15 +353,20 @@ func (s *Service) RefreshSkillAverages(ctx context.Context) (int, error) {
 }
 
 func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	stMap, err := s.ensureStatsLoadedPG(context.Background(), studentID)
+	return s.GetHOTSWheelContext(context.Background(), studentID, ageBand, locale)
+}
+
+func (s *Service) GetHOTSWheelContext(ctx context.Context, studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
+	pgStats, avgMap, err := s.loadStatsAndAveragesOutsideLock(ctx, studentID)
 	if err != nil {
 		return nil, err
 	}
-	avgMap, err := s.loadNationalAveragesPG(context.Background())
-	if err != nil {
-		return nil, err
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	stMap := pgStats
+	if s.pool == nil || !isUUID(studentID) {
+		stMap = s.ensureMemoryStatsLocked(studentID)
 	}
 
 	type hDef struct {
@@ -545,9 +580,10 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 	if err != nil {
 		return PracticeSession{}, err
 	}
+	generatorVersion := mathengine.CurrentTemplateVersion(target.templateCode)
 	questions := make([]mathengine.RenderedQuestion, len(seeds))
 	for i, seed := range seeds {
-		prob, ok := mathengine.GenerateByCode(target.templateCode, seed, locale)
+		prob, ok := mathengine.GenerateByCodeVersion(target.templateCode, generatorVersion, seed, locale)
 		if !ok {
 			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", target.templateCode)
 		}
@@ -559,12 +595,13 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 	}
 
 	sess := &activePractice{
-		sessionID:    sessID,
-		studentID:    studentID,
-		skillCode:    target.code,
-		templateCode: target.templateCode,
-		seeds:        seeds,
-		answered:     make(map[int]bool),
+		sessionID:        sessID,
+		studentID:        studentID,
+		skillCode:        target.code,
+		templateCode:     target.templateCode,
+		generatorVersion: generatorVersion,
+		seeds:            seeds,
+		answered:         make(map[int]bool),
 	}
 	if err := s.saveSessionPG(context.Background(), sess, target.grade); err != nil {
 		return PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
@@ -610,7 +647,7 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 	}
 
 	seed := sess.seeds[questionIndex-1]
-	prob, _ := mathengine.GenerateByCode(sess.templateCode, seed, locale)
+	prob, _ := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
 	gradeRes := mathengine.Grade(prob, submitted)
 
 	if !sess.answered[questionIndex] {
@@ -992,7 +1029,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Skills []SkillView `json:"skills"`
 			}
 		}{}
-		out.Body.Skills, err = h.svc.ListSkills(studentID, in.Curriculum, in.Grade, locale)
+		out.Body.Skills, err = h.svc.ListSkillsContext(ctx, studentID, in.Curriculum, in.Grade, locale)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}
@@ -1022,7 +1059,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Quadrants []HOTSQuadrant `json:"quadrants"`
 			}
 		}{}
-		out.Body.Quadrants, err = h.svc.GetHOTSWheel(studentID, in.AgeBand, locale)
+		out.Body.Quadrants, err = h.svc.GetHOTSWheelContext(ctx, studentID, in.AgeBand, locale)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}

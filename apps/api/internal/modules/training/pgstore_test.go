@@ -3,6 +3,8 @@ package training
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -205,12 +207,15 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		t.Fatalf("create synthetic parent: %v", err)
 	}
 
-	const testSkill = "num-add-within-20"
+	// Use a skill present on both SINGAPORE_MOE (grade 2) and HOTS_WHEEL (ageBand 6-9).
+	const testSkill = "wp-bar-model-compare"
+	const testCurriculum = "SINGAPORE_MOE"
+	const testGrade = 2
+	const testAgeBand = "6-9"
+
 	t.Cleanup(func() {
 		cleanupCtx := context.Background()
-		if _, err := pool.Exec(cleanupCtx, `DELETE FROM training_skill_averages WHERE skill_code = $1`, testSkill); err != nil {
-			t.Error(err)
-		}
+		_, _ = pool.Exec(cleanupCtx, `DELETE FROM training_skill_averages WHERE skill_code = $1`, testSkill)
 		if _, err := pool.Exec(cleanupCtx, `DELETE FROM training_skill_stats WHERE skill_code = $1`, testSkill); err != nil {
 			t.Error(err)
 		}
@@ -222,54 +227,68 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		}
 	})
 
-	var studentSeq int
-	createStudent := func(windowCount, pct int) string {
-		t.Helper()
-		var id string
-		if err := pool.QueryRow(ctx, `
-			INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
-			VALUES ($1::uuid, $2, 'synthetic-hash', 'Avg Pilot', 'Avg Pilot', 1, $3)
-			RETURNING id::text
-		`, parentID, fmt.Sprintf("avg-pilot-%s-%02d", suffix, studentSeq), fmt.Sprintf("AVG%06d", studentSeq)).Scan(&id); err != nil {
-			t.Fatalf("create synthetic student %d: %v", studentSeq, err)
-		}
-		studentSeq++
-		correct := windowCount * pct / 100
-		if _, err := pool.Exec(ctx, `
-			INSERT INTO training_skill_stats (student_id, skill_code, recent_window_count, recent_correct_count, proficiency_pct, proficiency_tier)
-			VALUES ($1::uuid, $2, $3, $4, $5, 'MASTERY')
-		`, id, testSkill, windowCount, correct, pct); err != nil {
-			t.Fatalf("seed skill stats for synthetic student %s: %v", id, err)
-		}
-		return id
-	}
-
-	// 49 students with >= 10 attempts qualify, while 5 students with 9 attempts must be excluded.
-	for i := 0; i < MinBenchmarkQualifyingStudents-1; i++ {
-		createStudent(MinBenchmarkAttemptsPerStudent, 81)
-	}
-	var reporterID string
-	for i := 0; i < 5; i++ {
-		id := createStudent(MinBenchmarkAttemptsPerStudent-1, 0)
-		if i == 0 {
-			reporterID = id
-		}
-	}
-
 	svc := NewServiceWithPG(pool, nil)
-	skillAvg := func() *int {
+
+	assertAllNilAverages := func(label string, studentID string) {
 		t.Helper()
-		skills, err := svc.ListSkills(reporterID, "SINGAPORE_MOE", 1, "en")
+		skills, err := svc.ListSkillsContext(ctx, studentID, "ALL", 0, "en")
 		if err != nil {
-			t.Fatalf("ListSkills: %v", err)
+			t.Fatalf("%s ListSkillsContext(ALL): %v", label, err)
+		}
+		if len(skills) == 0 {
+			t.Fatalf("%s ListSkillsContext(ALL): expected non-empty catalog", label)
+		}
+		for _, sk := range skills {
+			if sk.NationalAvgPct != nil {
+				t.Fatalf("%s ListSkillsContext skill %q: expected nil NationalAvgPct, got %d", label, sk.Code, *sk.NationalAvgPct)
+			}
+		}
+		wheel, err := svc.GetHOTSWheelContext(ctx, studentID, "ALL", "en")
+		if err != nil {
+			t.Fatalf("%s GetHOTSWheelContext(ALL): %v", label, err)
+		}
+		for _, q := range wheel {
+			for _, h := range q.Heuristics {
+				for _, sk := range h.Skills {
+					if sk.NationalAvgPct != nil {
+						t.Fatalf("%s GetHOTSWheelContext skill %q: expected nil NationalAvgPct, got %d", label, sk.Code, *sk.NationalAvgPct)
+					}
+				}
+			}
+		}
+	}
+
+	skillViewFromList := func(studentID string) SkillView {
+		t.Helper()
+		skills, err := svc.ListSkillsContext(ctx, studentID, testCurriculum, testGrade, "en")
+		if err != nil {
+			t.Fatalf("ListSkillsContext: %v", err)
 		}
 		for _, sk := range skills {
 			if sk.Code == testSkill {
-				return sk.NationalAvgPct
+				return sk
 			}
 		}
-		t.Fatalf("skill %q not returned by ListSkills", testSkill)
-		return nil
+		t.Fatalf("skill %q not returned by ListSkillsContext", testSkill)
+		return SkillView{}
+	}
+	skillViewFromWheel := func(studentID string) SkillView {
+		t.Helper()
+		wheel, err := svc.GetHOTSWheelContext(ctx, studentID, testAgeBand, "en")
+		if err != nil {
+			t.Fatalf("GetHOTSWheelContext: %v", err)
+		}
+		for _, q := range wheel {
+			for _, h := range q.Heuristics {
+				for _, sk := range h.Skills {
+					if sk.Code == testSkill {
+						return sk
+					}
+				}
+			}
+		}
+		t.Fatalf("skill %q not returned by GetHOTSWheelContext", testSkill)
+		return SkillView{}
 	}
 	publishedRowCount := func() int {
 		t.Helper()
@@ -279,6 +298,84 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		}
 		return count
 	}
+
+	// 1. Empty database: RefreshSkillAverages publishes 0 rows and both endpoints return nil averages.
+	if published, err := svc.RefreshSkillAverages(ctx); err != nil {
+		t.Fatalf("RefreshSkillAverages on empty DB: %v", err)
+	} else if published != 0 {
+		t.Fatalf("expected 0 published skills on empty DB, got %d", published)
+	}
+	if publishedRowCount() != 0 {
+		t.Fatalf("expected 0 rows in training_skill_averages on empty DB")
+	}
+	assertAllNilAverages("empty DB", "stu-empty")
+
+	var studentSeq int
+	createStudentRaw := func(recentResultsJSON []byte, summaryWindowCount, summaryCorrect, summaryPct int) string {
+		t.Helper()
+		var id string
+		if err := pool.QueryRow(ctx, `
+			INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+			VALUES ($1::uuid, $2, 'synthetic-hash', 'Avg Pilot', 'Avg Pilot', $4, $3)
+			RETURNING id::text
+		`, parentID, fmt.Sprintf("avg-pilot-%s-%02d", suffix, studentSeq), fmt.Sprintf("AVG%06d", studentSeq), testGrade).Scan(&id); err != nil {
+			t.Fatalf("create synthetic student %d: %v", studentSeq, err)
+		}
+		studentSeq++
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO training_skill_stats (student_id, skill_code, recent_results, recent_window_count, recent_correct_count, proficiency_pct, proficiency_tier)
+			VALUES ($1::uuid, $2, $3::jsonb, $4, $5, $6, 'MASTERY')
+		`, id, testSkill, recentResultsJSON, summaryWindowCount, summaryCorrect, summaryPct); err != nil {
+			t.Fatalf("seed skill stats for synthetic student %s: %v", id, err)
+		}
+		return id
+	}
+	makeBoolWindow := func(correct, total int) []bool {
+		win := make([]bool, total)
+		for i := 0; i < correct; i++ {
+			win[i] = true
+		}
+		return win
+	}
+	createStudentWithWindow := func(win []bool, summaryWindowCount, summaryCorrect, summaryPct int) string {
+		t.Helper()
+		raw, err := json.Marshal(win)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return createStudentRaw(raw, summaryWindowCount, summaryCorrect, summaryPct)
+	}
+
+	// 2 & 3. 49 real qualifying students: 11-attempt [true*9, false*2] -> (9*100)/11 = 81%.
+	// Deliberately corrupt summary columns on the first few rows to prove RefreshSkillAverages ignores them.
+	win81 := makeBoolWindow(9, 11)
+	if gotPct, _ := ComputeProficiency(win81); gotPct != 81 {
+		t.Fatalf("expected ComputeProficiency(9/11) = 81, got %d", gotPct)
+	}
+	for i := 0; i < MinBenchmarkQualifyingStudents-1; i++ {
+		summaryPct := 81
+		summaryCorrect := 9
+		summaryWindow := 11
+		if i < 5 {
+			summaryPct = 10
+			summaryCorrect = 1
+			summaryWindow = 5
+		}
+		createStudentWithWindow(win81, summaryWindow, summaryCorrect, summaryPct)
+	}
+
+	// 5 students with 9 real boolean attempts (<10) must be excluded.
+	// Give reporterID 6/9 true (66% INCOMPLETE) so we can verify personal stats survive missing-table degradation.
+	reporterID := createStudentWithWindow(makeBoolWindow(6, 9), 9, 6, 66)
+	for i := 0; i < 4; i++ {
+		createStudentWithWindow(makeBoolWindow(0, 9), 9, 0, 0)
+	}
+
+	// Bogus summary-drift rows (claimed 15 attempts, 99%) backed by empty/malformed/non-array JSONB must be excluded.
+	createStudentRaw([]byte(`[]`), 15, 15, 99)
+	createStudentRaw([]byte(`["bad"]`), 15, 15, 99)
+	createStudentRaw([]byte(`[true,true,true,true,true,true,true,true,true,"bad"]`), 15, 15, 99)
+	createStudentRaw([]byte(`{"correct":15}`), 15, 15, 99)
 
 	published, err := svc.RefreshSkillAverages(ctx)
 	if err != nil {
@@ -290,14 +387,21 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 	if publishedRowCount() != 0 {
 		t.Fatalf("expected no stored average row with 49 qualifying students")
 	}
-	if avg := skillAvg(); avg != nil {
-		t.Fatalf("expected nil NationalAvgPct with 49 qualifying students, got %d", *avg)
+	if avg := skillViewFromList(reporterID).NationalAvgPct; avg != nil {
+		t.Fatalf("expected nil ListSkillsContext NationalAvgPct with 49 qualifying students, got %d", *avg)
+	}
+	if avg := skillViewFromWheel(reporterID).NationalAvgPct; avg != nil {
+		t.Fatalf("expected nil GetHOTSWheelContext NationalAvgPct with 49 qualifying students, got %d", *avg)
 	}
 
-	// The 50th qualifying student unlocks publication; the 5 students with 9 attempts stay excluded.
-	// Average of the 50 qualifying students = (49*81 + 56) / 50 = 80.5 -> rounded 81.
-	// Including the 5 non-qualifying 0% rows would instead give 73.
-	fiftiethID := createStudent(MinBenchmarkAttemptsPerStudent, 56)
+	// 50th real qualifying student: 16-attempt [true*9, false*7] -> (9*100)/16 = 56%.
+	// Corrupt its summary column to proficiency_pct = 10 to prove only recent_results is trusted.
+	// Real average = (49*81 + 56) / 50 = 80.5 -> ROUND = 81.
+	win56 := makeBoolWindow(9, 16)
+	if gotPct, _ := ComputeProficiency(win56); gotPct != 56 {
+		t.Fatalf("expected ComputeProficiency(9/16) = 56, got %d", gotPct)
+	}
+	fiftiethID := createStudentWithWindow(win56, 16, 1, 10)
 	published, err = svc.RefreshSkillAverages(ctx)
 	if err != nil {
 		t.Fatalf("RefreshSkillAverages with 50 qualifying students: %v", err)
@@ -308,15 +412,42 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 	if publishedRowCount() != 1 {
 		t.Fatalf("expected 1 stored average row with 50 qualifying students")
 	}
-	avg := skillAvg()
-	if avg == nil {
-		t.Fatalf("expected non-nil NationalAvgPct with 50 qualifying students")
+	listView := skillViewFromList(reporterID)
+	if listView.NationalAvgPct == nil || *listView.NationalAvgPct != 81 {
+		t.Fatalf("ListSkillsContext NationalAvgPct=%v, want 81", listView.NationalAvgPct)
 	}
-	if *avg != 81 {
-		t.Fatalf("expected rounded average 81 of only the 50 qualifying students, got %d", *avg)
+	wheelView := skillViewFromWheel(reporterID)
+	if wheelView.NationalAvgPct == nil || *wheelView.NationalAvgPct != 81 {
+		t.Fatalf("GetHOTSWheelContext NationalAvgPct=%v, want 81", wheelView.NationalAvgPct)
 	}
 
-	// Dropping back to 49 qualifying students removes the stale published row.
+	// 4. Stale publication expiry: rows older than BenchmarkMaxAge (48h) are suppressed until refreshed.
+	if _, err := pool.Exec(ctx, `
+		UPDATE training_skill_averages
+		SET computed_at = NOW() - INTERVAL '49 hours'
+		WHERE skill_code = $1
+	`, testSkill); err != nil {
+		t.Fatalf("backdate computed_at: %v", err)
+	}
+	if avg := skillViewFromList(reporterID).NationalAvgPct; avg != nil {
+		t.Fatalf("expected stale ListSkillsContext NationalAvgPct to be nil, got %d", *avg)
+	}
+	if avg := skillViewFromWheel(reporterID).NationalAvgPct; avg != nil {
+		t.Fatalf("expected stale GetHOTSWheelContext NationalAvgPct to be nil, got %d", *avg)
+	}
+	if published, err = svc.RefreshSkillAverages(ctx); err != nil {
+		t.Fatalf("RefreshSkillAverages after stale expiry: %v", err)
+	} else if published != 1 {
+		t.Fatalf("expected 1 published skill after refresh, got %d", published)
+	}
+	if avg := skillViewFromList(reporterID).NationalAvgPct; avg == nil || *avg != 81 {
+		t.Fatalf("expected refreshed ListSkillsContext NationalAvgPct=81, got %v", avg)
+	}
+	if avg := skillViewFromWheel(reporterID).NationalAvgPct; avg == nil || *avg != 81 {
+		t.Fatalf("expected refreshed GetHOTSWheelContext NationalAvgPct=81, got %v", avg)
+	}
+
+	// 5. Dropping back to 49 qualifying students removes the stale published row.
 	if _, err := pool.Exec(ctx, `DELETE FROM student_profiles WHERE id = $1::uuid`, fiftiethID); err != nil {
 		t.Fatalf("delete 50th student: %v", err)
 	}
@@ -330,7 +461,46 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 	if publishedRowCount() != 0 {
 		t.Fatalf("expected stale training_skill_averages row to be deleted")
 	}
-	if avg := skillAvg(); avg != nil {
-		t.Fatalf("expected nil NationalAvgPct after dropping below threshold, got %d", *avg)
+	if avg := skillViewFromList(reporterID).NationalAvgPct; avg != nil {
+		t.Fatalf("expected nil ListSkillsContext NationalAvgPct after dropping below threshold, got %d", *avg)
 	}
+	if avg := skillViewFromWheel(reporterID).NationalAvgPct; avg != nil {
+		t.Fatalf("expected nil GetHOTSWheelContext NationalAvgPct after dropping below threshold, got %d", *avg)
+	}
+
+	// 7. Context cancellation returns context.Canceled cleanly without hanging.
+	t.Run("canceled context", func(t *testing.T) {
+		canceledCtx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if _, err := svc.ListSkillsContext(canceledCtx, reporterID, testCurriculum, testGrade, "en"); !errors.Is(err, context.Canceled) {
+			t.Fatalf("ListSkillsContext(canceledCtx) err=%v, want context.Canceled", err)
+		}
+		if _, err := svc.GetHOTSWheelContext(canceledCtx, reporterID, testAgeBand, "en"); !errors.Is(err, context.Canceled) {
+			t.Fatalf("GetHOTSWheelContext(canceledCtx) err=%v, want context.Canceled", err)
+		}
+		if _, err := svc.loadNationalAveragesPG(canceledCtx); !errors.Is(err, context.Canceled) {
+			t.Fatalf("loadNationalAveragesPG(canceledCtx) err=%v, want context.Canceled", err)
+		}
+	})
+
+	// 6. Missing optional benchmark table degrades gracefully: no error, full personal stats, nil NationalAvgPct.
+	t.Run("missing benchmark table degrades gracefully", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `DROP TABLE training_skill_averages`); err != nil {
+			t.Fatalf("drop training_skill_averages: %v", err)
+		}
+		lv := skillViewFromList(reporterID)
+		if lv.NationalAvgPct != nil {
+			t.Fatalf("expected nil ListSkillsContext NationalAvgPct without benchmark table, got %d", *lv.NationalAvgPct)
+		}
+		if lv.AttemptsCount != 9 || lv.CorrectCount != 6 || lv.ProficiencyPct != 66 || lv.ProficiencyTier != TierIncomplete {
+			t.Fatalf("expected personal stats preserved in ListSkillsContext, got %+v", lv)
+		}
+		wv := skillViewFromWheel(reporterID)
+		if wv.NationalAvgPct != nil {
+			t.Fatalf("expected nil GetHOTSWheelContext NationalAvgPct without benchmark table, got %d", *wv.NationalAvgPct)
+		}
+		if wv.AttemptsCount != 9 || wv.CorrectCount != 6 || wv.ProficiencyPct != 66 || wv.ProficiencyTier != TierIncomplete {
+			t.Fatalf("expected personal stats preserved in GetHOTSWheelContext, got %+v", wv)
+		}
+	})
 }
