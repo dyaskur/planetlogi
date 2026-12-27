@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -171,6 +172,145 @@ func TestDetectsWrongGrades(t *testing.T) {
 	}
 }
 
+func TestParseWalkthroughCoveragePreservesFieldPairing(t *testing.T) {
+	dir := t.TempDir()
+	wtPath := filepath.Join(dir, "conceptWalkthroughs.ts")
+	wtSrc := `export const CONCEPT_WALKTHROUGHS: Record<string, any> = {
+  "g1-n10-l1": {
+    problem: { en: "Hello {world}", id: "" },
+    steps: [{ title: { en: "", id: "Halo {dunia}" } }],
+  },
+  "g2-bm-l1": {
+    problem: { en: "Complete", id: "Lengkap" },
+  },
+};`
+	if err := os.WriteFile(wtPath, []byte(wtSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wts, err := ParseWalkthroughCoverage(wtPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g1 := wts["g1-n10-l1"]
+	if g1.ENCount != 1 || g1.IDCount != 1 || !g1.HasEN || !g1.HasID || g1.IncompletePairs != 2 {
+		t.Fatalf("expected symmetric missing EN/ID pairs to be preserved, got %+v", g1)
+	}
+	if g2 := wts["g2-bm-l1"]; g2.ENCount != 1 || g2.IDCount != 1 || g2.IncompletePairs != 0 {
+		t.Fatalf("expected complete pair to have no incomplete pairs, got %+v", g2)
+	}
+
+	in := baseValidInputs()
+	in.Walkthroughs = wts
+	report := RunAudit(in)
+	if !hasFinding(report, FindingMissingTranslation, `walkthrough "g1-n10-l1" has unbalanced EN/ID strings`) {
+		t.Fatalf("expected MISSING_TRANSLATION for incomplete EN/ID pairs, got %+v", report.Findings)
+	}
+}
+
+func TestScanRecordedAudioPropagatesIOErrorsButAllowsAbsentDirs(t *testing.T) {
+	missingRoot := filepath.Join(t.TempDir(), "missing")
+	got, err := scanRecordedAudio(missingRoot)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("absent audio root should be optional, got map=%v err=%v", got, err)
+	}
+
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "g1-wn-l1", "en"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "g1-wn-l1", "en", "story.mp3"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = scanRecordedAudio(root)
+	if err != nil {
+		t.Fatalf("unexpected scan error: %v", err)
+	}
+	if !got["g1-wn-l1"]["en"] || got["g1-wn-l1"]["id"] {
+		t.Fatalf("unexpected audio markers: %v", got)
+	}
+
+	fileRoot := filepath.Join(t.TempDir(), "audio-file")
+	if err := os.WriteFile(fileRoot, []byte("not a dir"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := scanRecordedAudio(fileRoot); err == nil || errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected non-ErrNotExist error for regular file audio root, got %v", err)
+	}
+
+	badLocale := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(badLocale, "g1-wn-l1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(badLocale, "g1-wn-l1", "en"), []byte("not a dir"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := scanRecordedAudio(badLocale); err == nil || errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected non-ErrNotExist error for unreadable lesson audio path, got %v", err)
+	}
+}
+
+func TestLoadRepoInputsPropagatesAudioScanErrors(t *testing.T) {
+	root, err := detectRepoRoot()
+	if err != nil {
+		t.Skipf("repo root not found: %v", err)
+	}
+	temp := t.TempDir()
+	for _, rel := range []string{
+		"content/curricula/g1-g6-curricula.json",
+		"content/academy/g1-g6-lessons.json",
+		"apps/api/internal/modules/academy/media.json",
+		"apps/web/src/routes/$locale/academy/movie/lessonMovies.ts",
+		"apps/web/src/routes/$locale/academy/conceptWalkthroughs.ts",
+	} {
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatalf("read fixture %s: %v", rel, err)
+		}
+		dst := filepath.Join(temp, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	audioRoot := filepath.Join(temp, "apps", "web", "public", "audio", "movies")
+	if err := os.MkdirAll(filepath.Dir(audioRoot), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(audioRoot, []byte("not a directory"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadRepoInputs(temp); err == nil || !strings.Contains(err.Error(), "scan recorded audio") {
+		t.Fatalf("expected LoadRepoInputs to propagate audio scan error, got %v", err)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) {
+	return 0, errors.New("stdout write failed")
+}
+
+func TestWriteReportOutputHandlesStdoutErrors(t *testing.T) {
+	var out strings.Builder
+	if err := writeReportOutput("", "report", &out); err != nil || out.String() != "report" {
+		t.Fatalf("expected successful stdout write, got output=%q err=%v", out.String(), err)
+	}
+	err := writeReportOutput("", "report", failingWriter{})
+	if err == nil || !strings.Contains(err.Error(), "write stdout") {
+		t.Fatalf("expected stdout write error to be returned, got %v", err)
+	}
+	outPath := filepath.Join(t.TempDir(), "nested", "report.md")
+	if err := writeReportOutput(outPath, "file report", nil); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil || string(raw) != "file report" {
+		t.Fatalf("expected -out file write to succeed, got raw=%q err=%v", raw, err)
+	}
+}
+
 func TestDetectsMissingTranslations(t *testing.T) {
 	in := baseValidInputs()
 	in.Curricula.Curricula[0].Translations["id"] = "   "
@@ -241,11 +381,14 @@ func TestAcademyMediaJSONUsesPluralKeysAndSeparatesStages(t *testing.T) {
 	if !ts.HasStoryClipEN || ts.HasConceptClipEN || ts.ModeEN != "story_clip_only" || ts.ConceptModeEN != "placeholder" {
 		t.Fatalf("expected EN story_clip_only with concept placeholder, got %+v", ts)
 	}
-	if ts.HasStoryClipID || !ts.HasConceptClipID || ts.ModeID != "concept_clip_only" || ts.StoryModeID != "placeholder" {
-		t.Fatalf("expected ID concept_clip_only with story placeholder, got %+v", ts)
+	if ts.HasStoryClipID || !ts.HasConceptClipID || ts.ModeID != "media_clip" || ts.StoryModeID != "clip" || ts.ConceptModeID != "clip" {
+		t.Fatalf("expected ID stage rendering to use EN story fallback + ID concept clip (authored ID story stays false), got %+v", ts)
+	}
+	if r.Teaching.StoryClipEN != 1 || r.Teaching.StoryClipID != 0 || r.Teaching.ConceptClipEN != 0 || r.Teaching.ConceptClipID != 1 {
+		t.Fatalf("expected separate authored-language media coverage (EN story=1, ID concept=1), got %+v", r.Teaching)
 	}
 	if r.Teaching.BothClipsEN != 0 || r.Teaching.BothClipsID != 0 {
-		t.Fatalf("partial clips must not count as both clips: %+v", r.Teaching)
+		t.Fatalf("partial authored clips must not count as both clips: %+v", r.Teaching)
 	}
 }
 
@@ -429,6 +572,7 @@ func TestHOTSRoutingCatchesAllFourAuditHoles(t *testing.T) {
 		SkillNameID:   "Selisih",
 	})
 
+	in.HOTSWheelChecked = true
 	in.HOTSWheelSkills = []HOTSWheelSkill{
 		{QuadrantCode: "REPRESENTATION", HeuristicCode: "WORK_BACKWARDS", SkillCode: "hots-wheel-drift", Grade: 2, AgeBand: "8-11"},
 		{QuadrantCode: "REPRESENTATION", HeuristicCode: "DRAW_MODELS", SkillCode: "extra-wheel-skill", Grade: 1, AgeBand: "6-9"},
@@ -448,6 +592,97 @@ func TestHOTSRoutingCatchesAllFourAuditHoles(t *testing.T) {
 	} {
 		if !hasFinding(report, FindingHOTSRoutingMismatch, want) {
 			t.Errorf("expected HOTS_ROUTING_MISMATCH containing %q, got %+v", want, report.HOTS.Mismatches)
+		}
+	}
+}
+
+func TestEmptyLiveHOTSWheelStillReportsMissingWheelSkills(t *testing.T) {
+	in := baseValidInputs()
+	in.Curricula.Skills[0].Curricula = append(in.Curricula.Skills[0].Curricula, "HOTS_WHEEL")
+	in.Curricula.Skills[0].Category = "HOTS"
+	in.Curricula.Skills[0].HeuristicCode = "DRAW_MODELS"
+	in.Curricula.Skills[0].AgeBand = "6-9"
+	in.Templates[0].HeuristicCode = "DRAW_MODELS"
+	in.Templates[0].RuntimeHeuristicCode = "DRAW_MODELS"
+	in.HOTSWheelChecked = true
+	in.HOTSWheelSkills = nil
+
+	report := RunAudit(in)
+	if !hasFinding(report, FindingHOTSRoutingMismatch, "missing from live training.GetHOTSWheel") {
+		t.Fatalf("expected missing-wheel finding even when live wheel slice is empty, got %+v", report.HOTS.Mismatches)
+	}
+}
+
+func TestHOTSWheelQuadrantComparedOnlyForKnownHeuristic(t *testing.T) {
+	build := func(heuristic string) AuditInputs {
+		in := baseValidInputs()
+		in.Curricula.Skills[0].Curricula = append(in.Curricula.Skills[0].Curricula, "HOTS_WHEEL")
+		in.Curricula.Skills[0].Category = "HOTS"
+		in.Curricula.Skills[0].HeuristicCode = heuristic
+		in.Curricula.Skills[0].AgeBand = "6-9"
+		in.Templates[0].HeuristicCode = heuristic
+		in.Templates[0].RuntimeHeuristicCode = heuristic
+		in.HOTSWheelChecked = true
+		in.HOTSWheelSkills = []HOTSWheelSkill{{
+			QuadrantCode:  "PROCESS",
+			HeuristicCode: heuristic,
+			SkillCode:     "num-count-objects-10",
+			Grade:         1,
+			AgeBand:       "6-9",
+		}}
+		return in
+	}
+
+	t.Run("known heuristic reports quadrant mismatch", func(t *testing.T) {
+		report := RunAudit(build("DRAW_MODELS"))
+		if !hasFinding(report, FindingHOTSRoutingMismatch, `live wheel quadrantCode "PROCESS" differs from manifest quadrant "REPRESENTATION"`) {
+			t.Fatalf("expected live wheel quadrant mismatch, got %+v", report.HOTS.Mismatches)
+		}
+	})
+
+	t.Run("unknown heuristic does not emit quadrant mismatch", func(t *testing.T) {
+		report := RunAudit(build("UNKNOWN_HEURISTIC"))
+		if !hasFinding(report, FindingHOTSRoutingMismatch, `references unknown heuristicCode "UNKNOWN_HEURISTIC"`) {
+			t.Fatalf("expected unknown heuristic finding, got %+v", report.HOTS.Mismatches)
+		}
+		if hasFinding(report, FindingHOTSRoutingMismatch, "live wheel quadrantCode") {
+			t.Fatalf("unknown heuristic must not trigger a quadrant comparison, got %+v", report.HOTS.Mismatches)
+		}
+	})
+}
+
+func TestPrimaryTemplateExpectedHeuristicReportsEmptyRuntime(t *testing.T) {
+	in := baseValidInputs()
+	in.Curricula.Skills[0].Curricula = append(in.Curricula.Skills[0].Curricula, "HOTS_WHEEL")
+	in.Curricula.Skills[0].Category = "HOTS"
+	in.Curricula.Skills[0].HeuristicCode = "DRAW_MODELS"
+	in.Curricula.Skills[0].AgeBand = "6-9"
+	in.Templates[0].HeuristicCode = "DRAW_MODELS"
+	in.Templates[0].RuntimeHeuristicCode = ""
+
+	report := RunAudit(in)
+	if !hasFinding(report, FindingHOTSRoutingMismatch, "runtime Generate() emitted empty heuristicCode") {
+		t.Fatalf("expected empty runtime heuristic finding for primary template, got %+v", report.HOTS.Mismatches)
+	}
+}
+
+func TestTrainingSkillMissingENNameFlagsButNameIDFallbackDoesNot(t *testing.T) {
+	inMissingEN := baseValidInputs()
+	inMissingEN.TrainingSkills[0].NameEN = "  "
+	reportMissingEN := RunAudit(inMissingEN)
+	if !hasFinding(reportMissingEN, FindingMissingTranslation, `training skill "num-count-objects-10" has an empty EN name`) {
+		t.Fatalf("expected MISSING_TRANSLATION for empty live training NameEN, got %+v", reportMissingEN.Findings)
+	}
+	if !hasStr(reportMissingEN.Skills[0].Issues, string(FindingMissingTranslation)) {
+		t.Fatalf("expected training missing EN issue attached to skill row, got %+v", reportMissingEN.Skills[0].Issues)
+	}
+
+	inMissingID := baseValidInputs()
+	inMissingID.TrainingSkills[0].NameID = ""
+	reportMissingID := RunAudit(inMissingID)
+	for _, f := range reportMissingID.Findings {
+		if f.Code == FindingMissingTranslation && strings.Contains(f.Subject, "num-count-objects-10") {
+			t.Fatalf("empty NameID must not trigger MISSING_TRANSLATION because ListSkills(id) falls back to EN, got %+v", f)
 		}
 	}
 }
@@ -616,11 +851,7 @@ func TestRepoCatalogReproducesBaseline107AndSurfacesExactKnownDefects(t *testing
 				t.Errorf("unexpected HOTS_ROUTING_MISMATCH: %+v", f)
 			}
 		case FindingMismatchedKey:
-			isKnownTrackMembershipDrift := (f.Scope == "track") ||
-				(f.Scope == "training" && (strings.Contains(f.Message, "missing curriculum track") || strings.Contains(f.Message, "extra curriculum track")))
-			if !isKnownTrackMembershipDrift {
-				t.Errorf("unexpected MISMATCHED_KEY finding: %+v", f)
-			}
+			t.Errorf("unexpected MISMATCHED_KEY finding: %+v", f)
 		}
 	}
 

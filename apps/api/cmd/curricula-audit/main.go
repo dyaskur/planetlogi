@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 )
@@ -76,21 +77,29 @@ func main() {
 		os.Exit(2)
 	}
 
-	if *outFlag != "" {
-		if err := os.MkdirAll(filepath.Dir(*outFlag), 0o755); err != nil {
-			fmt.Fprintf(os.Stderr, "curricula-audit: mkdir %s: %v\n", *outFlag, err)
-			os.Exit(1)
-		}
-		if err := os.WriteFile(*outFlag, []byte(output), 0o644); err != nil {
-			fmt.Fprintf(os.Stderr, "curricula-audit: write %s: %v\n", *outFlag, err)
-			os.Exit(1)
-		}
-	} else {
-		fmt.Print(output)
+	if err := writeReportOutput(*outFlag, output, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "curricula-audit: %v\n", err)
+		os.Exit(1)
 	}
 
 	if *strictFlag && report.Summary.ErrorCount > 0 {
 		fmt.Fprintf(os.Stderr, "curricula-audit: %d ERROR finding(s) detected\n", report.Summary.ErrorCount)
 		os.Exit(1)
 	}
+}
+
+func writeReportOutput(outPath, output string, stdout io.Writer) error {
+	if outPath != "" {
+		if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+			return fmt.Errorf("mkdir %s: %w", outPath, err)
+		}
+		if err := os.WriteFile(outPath, []byte(output), 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", outPath, err)
+		}
+		return nil
+	}
+	if _, err := io.WriteString(stdout, output); err != nil {
+		return fmt.Errorf("write stdout: %w", err)
+	}
+	return nil
 }
