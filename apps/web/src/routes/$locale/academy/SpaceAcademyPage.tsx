@@ -53,7 +53,7 @@ function LessonVideo({
   captionsUrl?: string;
   locale: string;
   realVideoBadge: string;
-  fallbackActionLabel: string;
+  fallbackActionLabel?: string;
   onMediaError: () => void;
 }) {
   if (youtubeId && YOUTUBE_ID_RE.test(youtubeId)) {
@@ -77,13 +77,15 @@ function LessonVideo({
           allowFullScreen
           onError={onMediaError}
         />
-        <button
-          type="button"
-          onClick={onMediaError}
-          className="min-h-[44px] w-full rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-100 transition hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-        >
-          {fallbackActionLabel}
-        </button>
+        {fallbackActionLabel ? (
+          <button
+            type="button"
+            onClick={onMediaError}
+            className="min-h-[44px] w-full rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-100 transition hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            {fallbackActionLabel}
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -187,7 +189,7 @@ function LessonMediaSection({
   const showStoryCard = availability.storySlot !== "hidden";
   const showConceptCard = availability.conceptSlot !== "hidden" || availability.showConceptFailureBanner;
   const hasConceptFallback =
-    availability.conceptSlot === "walkthrough" || availability.conceptSlot === "worked_example";
+    Boolean(CONCEPT_WALKTHROUGHS[lesson.code]) || !exampleMissing;
 
   return (
     <>
@@ -207,7 +209,7 @@ function LessonMediaSection({
                   captionsUrl={lesson.storyCaptionsUrl}
                   locale={locale}
                   realVideoBadge={t("academy:media.realVideoBadge")}
-                  fallbackActionLabel={t("academy:videoFallbackAction")}
+                  fallbackActionLabel={t("academy:videoReloadFallbackAction")}
                   onMediaError={() => setStoryMediaFailed(true)}
                 />
               ) : (
@@ -251,7 +253,11 @@ function LessonMediaSection({
                   captionsUrl={lesson.conceptCaptionsUrl}
                   locale={locale}
                   realVideoBadge={t("academy:media.realVideoBadge")}
-                  fallbackActionLabel={t("academy:videoFallbackAction")}
+                  fallbackActionLabel={
+                    hasConceptFallback
+                      ? t("academy:videoFallbackAction")
+                      : t("academy:videoReloadFallbackAction")
+                  }
                   onMediaError={() => setConceptMediaFailed(true)}
                 />
               ) : availability.conceptSlot === "walkthrough" ? (

@@ -463,6 +463,53 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
   });
 
+  it("story YouTube reload fallback uses reload copy and restores story iframe on retry", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        storyYoutubeId: "abcdefghijk",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l4");
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    const reloadBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.trim() === resources.en.academy.videoReloadFallbackAction
+    );
+    expect(reloadBtn).toBeDefined();
+    const workedExampleFallbackBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+    );
+    expect(workedExampleFallbackBtn).toBeUndefined();
+
+    await act(async () => {
+      reloadBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(0);
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes(resources.en.academy.media.retryVideo)
+    );
+    expect(retryBtn).toBeDefined();
+
+    await act(async () => {
+      retryBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+  });
+
   it("hides empty Stage 2 card completely when no worked example exists, and uses compact loadFailed if real video fails", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-unknown-999"));
 
