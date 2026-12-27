@@ -126,14 +126,15 @@ type activePractice struct {
 }
 
 type Service struct {
-	mu       sync.Mutex
-	ledger   economy.Ledger
-	pool     *pgxpool.Pool
-	catalog  []skillCatalogEntry
-	stats    map[string]map[string]*skillStat // studentID -> skillCode -> stat
-	receipts map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
-	sessions map[string]*activePractice
-	nextSeq  int64
+	mu            sync.Mutex
+	ledger        economy.Ledger
+	pool          *pgxpool.Pool
+	catalog       []skillCatalogEntry
+	stats         map[string]map[string]*skillStat // studentID -> skillCode -> stat
+	receipts      map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
+	sessions      map[string]*activePractice
+	nextSeq       int64
+	beforeMemLock func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
 }
 
 func NewService(ledger economy.Ledger) *Service {
@@ -252,6 +253,9 @@ func (s *Service) loadSkillStatsForRead(ctx context.Context, studentID string) (
 
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
+	}
+	if s.beforeMemLock != nil {
+		s.beforeMemLock()
 	}
 	s.mu.Lock()
 	if err := ctx.Err(); err != nil {

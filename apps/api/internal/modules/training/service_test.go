@@ -894,34 +894,49 @@ func TestRefreshSkillAveragesWithoutPool(t *testing.T) {
 }
 
 func TestInMemoryReadsCheckContextAfterWaitingOnMutex(t *testing.T) {
-	svc := NewService(nil)
-	ctx, cancel := context.WithCancel(context.Background())
-
-	svc.mu.Lock()
-	started := make(chan struct{}, 2)
-	listErrCh := make(chan error, 1)
-	wheelErrCh := make(chan error, 1)
-	go func() {
-		started <- struct{}{}
-		_, err := svc.ListSkillsContext(ctx, "stu-wait", "ALL", 0, "en")
-		listErrCh <- err
-	}()
-	go func() {
-		started <- struct{}{}
-		_, err := svc.GetHOTSWheelContext(ctx, "stu-wait", "ALL", "en")
-		wheelErrCh <- err
-	}()
-	<-started
-	<-started
-	time.Sleep(15 * time.Millisecond)
-
-	cancel()
-	svc.mu.Unlock()
-
-	if err := <-listErrCh; !errors.Is(err, context.Canceled) {
-		t.Fatalf("ListSkillsContext canceled while waiting on mu: err=%v, want context.Canceled", err)
+	cases := []struct {
+		name string
+		call func(svc *Service, ctx context.Context) error
+	}{
+		{
+			name: "ListSkillsContext",
+			call: func(svc *Service, ctx context.Context) error {
+				_, err := svc.ListSkillsContext(ctx, "stu-wait", "ALL", 0, "en")
+				return err
+			},
+		},
+		{
+			name: "GetHOTSWheelContext",
+			call: func(svc *Service, ctx context.Context) error {
+				_, err := svc.GetHOTSWheelContext(ctx, "stu-wait", "ALL", "en")
+				return err
+			},
+		},
 	}
-	if err := <-wheelErrCh; !errors.Is(err, context.Canceled) {
-		t.Fatalf("GetHOTSWheelContext canceled while waiting on mu: err=%v, want context.Canceled", err)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := NewService(nil)
+			ctx, cancel := context.WithCancel(context.Background())
+			passedPreLock := make(chan struct{})
+
+			svc.mu.Lock()
+			svc.beforeMemLock = func() {
+				close(passedPreLock)
+			}
+
+			errCh := make(chan error, 1)
+			go func() {
+				errCh <- tc.call(svc, ctx)
+			}()
+
+			<-passedPreLock
+			cancel()
+			svc.mu.Unlock()
+
+			if err := <-errCh; !errors.Is(err, context.Canceled) {
+				t.Fatalf("%s canceled after passing pre-lock check: err=%v, want context.Canceled", tc.name, err)
+			}
+		})
 	}
 }
