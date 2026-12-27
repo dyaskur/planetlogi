@@ -1,17 +1,17 @@
 {
   "title": "What's New",
-  "subtitle": "Latest improvements, new lessons, and helpful updates for students, parents, and teachers.",
-  "cadenceNote": "We share weekly summaries plus special highlights whenever a big update lands.",
+  "subtitle": "The latest features, lessons, and refinements across PlanetLogi for students, parents, and teachers.",
+  "cadenceNote": "We post an update whenever there’s a meaningful batch of changes ready to share.",
   "filterLabel": "Filter updates",
   "filters": {
     "all": "All Updates",
-    "feature": "New Feature",
+    "feature": "New Features",
     "content": "Lessons & Content",
-    "improvement": "Improvement",
+    "improvement": "Improvements",
     "fix": "Fixes"
   },
   "kind": {
-    "weekly": "Weekly Digest",
+    "update": "Update",
     "release": "Major Release"
   },
   "compare": {
@@ -29,8 +29,8 @@
     "copied": "Link copied!"
   },
   "footerHelpLink": "Visit Help Center →",
-  "more": "More updates",
-  "fixes": "Issues fixed ({{count}})",
-  "count": "{{count}} updates",
-  "count_one": "{{count}} update"
+  "more": "Also in this update",
+  "fixes": "Fixes ({{count}})",
+  "count": "{{count}} changes",
+  "count_one": "{{count}} change"
 }
