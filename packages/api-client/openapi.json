@@ -1694,6 +1694,224 @@
         ],
         "type": "object"
       },
+      "ClassReportCard": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ClassReportCard.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "academicYear": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "className": {
+            "type": "string"
+          },
+          "focusTopics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicHeatmapCell"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "heatmap": {
+            "items": {
+              "$ref": "#/components/schemas/TopicHeatmapCell"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "recommendedLessons": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedLesson"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "strengthTopics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicHeatmapCell"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/ClassStudentReportRow"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ClassReportSummary"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "locale",
+          "schoolName",
+          "className",
+          "grade",
+          "academicYear",
+          "timezone",
+          "localDate",
+          "summary",
+          "students",
+          "heatmap",
+          "strengthTopics",
+          "focusTopics",
+          "recommendedLessons"
+        ],
+        "type": "object"
+      },
+      "ClassReportSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "activeStudents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "alumniStudents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "attemptedSkillCells": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "attemptedStudents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "avgMasteryPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "avgWeeklyActiveDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "hasWeeklyHistory": {
+            "type": "boolean"
+          },
+          "totalFocusTopics": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalSkillCells": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activeStudents",
+          "alumniStudents",
+          "attemptedStudents",
+          "totalSkillCells",
+          "attemptedSkillCells",
+          "avgMasteryPct",
+          "avgWeeklyActiveDays",
+          "hasWeeklyHistory",
+          "totalFocusTopics"
+        ],
+        "type": "object"
+      },
+      "ClassStudentReportRow": {
+        "additionalProperties": false,
+        "properties": {
+          "alumni": {
+            "type": "boolean"
+          },
+          "attemptedSkills": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "avgMasteryPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "beginningCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "competentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currentStreak": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maskedName": {
+            "type": "string"
+          },
+          "masteryCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "starPoints": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "weeklyActiveDays": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maskedName",
+          "grade",
+          "alumni",
+          "starPoints",
+          "currentStreak",
+          "weeklyActiveDays",
+          "attemptedSkills",
+          "masteryCount",
+          "competentCount",
+          "beginningCount",
+          "avgMasteryPct"
+        ],
+        "type": "object"
+      },
       "Classroom": {
         "additionalProperties": false,
         "properties": {
@@ -3372,6 +3590,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "studentId": {
+            "type": "string"
+          },
           "tier1To3": {
             "items": {
               "$ref": "#/components/schemas/SkillView"
@@ -4803,6 +5024,9 @@
               "array",
               "null"
             ]
+          },
+          "studentId": {
+            "type": "string"
           }
         },
         "required": [
@@ -4867,6 +5091,61 @@
           "parent",
           "child",
           "settings"
+        ],
+        "type": "object"
+      },
+      "RecommendedLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "completionPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "proficiencyPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "proficiencyTier": {
+            "type": "string"
+          },
+          "scrollEarned": {
+            "type": "boolean"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "topicTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lessonCode",
+          "title",
+          "topicCode",
+          "topicTitle",
+          "grade",
+          "skillCode",
+          "skillName",
+          "proficiencyTier",
+          "proficiencyPct",
+          "completionPct",
+          "scrollEarned"
         ],
         "type": "object"
       },
@@ -5704,6 +5983,48 @@
         ],
         "type": "object"
       },
+      "StreakSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "cryoShields": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currentStreak": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dailyMilestoneTarget": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hasRecord": {
+            "type": "boolean"
+          },
+          "longestStreak": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maxCryoShields": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "todayCorrectCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currentStreak",
+          "longestStreak",
+          "cryoShields",
+          "maxCryoShields",
+          "todayCorrectCount",
+          "dailyMilestoneTarget",
+          "hasRecord"
+        ],
+        "type": "object"
+      },
       "StudentCredentialResult": {
         "additionalProperties": false,
         "properties": {
@@ -5761,6 +6082,138 @@
           "accountProvisioned",
           "credentialVersion",
           "credentialRotatedAt"
+        ],
+        "type": "object"
+      },
+      "StudentReportCard": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/StudentReportCard.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attemptedSkills": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "beginningCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "competentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "curriculum": {
+            "type": "string"
+          },
+          "focusAreas": {
+            "items": {
+              "$ref": "#/components/schemas/SkillView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "incompleteCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "masteryCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "overallProficiencyPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recommendedLessons": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedLesson"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakSnapshot"
+          },
+          "strengths": {
+            "items": {
+              "$ref": "#/components/schemas/SkillView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "totalSkills": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "weeklyConsistency": {
+            "$ref": "#/components/schemas/WeeklyConsistency"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "locale",
+          "curriculum",
+          "grade",
+          "studentName",
+          "timezone",
+          "localDate",
+          "masteryCount",
+          "competentCount",
+          "beginningCount",
+          "incompleteCount",
+          "totalSkills",
+          "attemptedSkills",
+          "overallProficiencyPct",
+          "weeklyConsistency",
+          "streak",
+          "strengths",
+          "focusAreas",
+          "recommendedLessons",
+          "skills"
         ],
         "type": "object"
       },
@@ -6893,6 +7346,68 @@
         "required": [
           "index",
           "question"
+        ],
+        "type": "object"
+      },
+      "WeeklyConsistency": {
+        "additionalProperties": false,
+        "properties": {
+          "activeDays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyDayEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "frozenDays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hasRecordedHistory": {
+            "type": "boolean"
+          },
+          "orbitCompletedDays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "windowDays": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "windowDays",
+          "activeDays",
+          "orbitCompletedDays",
+          "frozenDays",
+          "hasRecordedHistory",
+          "days"
+        ],
+        "type": "object"
+      },
+      "WeeklyDayEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "orbitCompleted": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "status",
+          "orbitCompleted"
         ],
         "type": "object"
       },
@@ -12532,6 +13047,295 @@
         ]
       }
     },
+    "/api/v1/reports/classes/{classId}/export/csv": {
+      "get": {
+        "operationId": "reports-class-export-csv",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "UTF-8 CSV report attachment",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private no-store cache policy",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Attachment filename",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Vary header",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Download UTF-8 BOM formula-safe CSV class progress report for an authorized teacher, school admin, or admin",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/classes/{classId}/report-card": {
+      "get": {
+        "operationId": "reports-class-card",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassReportCard"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get bilingual printable class progress report card for an authorized teacher, school admin, or admin",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/export/csv": {
+      "get": {
+        "operationId": "reports-student-export-csv",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "curriculum",
+            "schema": {
+              "default": "ALL",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "UTF-8 CSV report attachment",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private no-store cache policy",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Attachment filename",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Vary header",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Download UTF-8 BOM formula-safe CSV proficiency report for the authenticated student or a parent's linked child",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/api/v1/reports/high-score": {
       "get": {
         "operationId": "reports-high-score",
@@ -12575,6 +13379,16 @@
             "name": "locale",
             "schema": {
               "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
               "type": "string"
             }
           }
@@ -12652,6 +13466,16 @@
               "default": "en",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -12677,6 +13501,111 @@
           }
         },
         "summary": "Get student Proficiency % report across all 6 curricula and Grades 1-6",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/report-card": {
+      "get": {
+        "operationId": "reports-student-card",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "curriculum",
+            "schema": {
+              "default": "ALL",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentReportCard"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get bilingual printable report card data for the authenticated student or a parent's linked child",
         "tags": [
           "Reports"
         ]
