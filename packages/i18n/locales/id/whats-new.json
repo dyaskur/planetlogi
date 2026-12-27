@@ -1,0 +1,31 @@
+{
+  "title": "Apa yang Baru",
+  "subtitle": "Pembaruan terbaru, pelajaran baru, dan peningkatan untuk siswa, orang tua, dan guru.",
+  "cadenceNote": "Kami membagikan rangkuman mingguan serta sorotan khusus setiap ada rilis besar.",
+  "filterLabel": "Saring pembaruan",
+  "filters": {
+    "all": "Semua",
+    "feature": "Fitur Baru",
+    "content": "Pelajaran & Konten",
+    "improvement": "Peningkatan"
+  },
+  "kind": {
+    "weekly": "Rangkuman Mingguan",
+    "release": "Rilis Besar"
+  },
+  "compare": {
+    "before": "Sebelum",
+    "after": "Sesudah",
+    "sliderLabel": "Geser untuk membandingkan sebelum dan sesudah"
+  },
+  "media": {
+    "zoom": "Perbesar",
+    "close": "Tutup pratinjau"
+  },
+  "actions": {
+    "tryNow": "Coba sekarang →",
+    "copyLink": "Salin tautan",
+    "copied": "Tautan disalin!"
+  },
+  "footerHelpLink": "Buka Pusat Bantuan →"
+}

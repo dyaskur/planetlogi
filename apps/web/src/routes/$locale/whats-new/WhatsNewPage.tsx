@@ -1,0 +1,147 @@
+import { useRef, useState } from "react";
+import { BookOpen, CalendarDays, Check, ChevronsLeftRight, Link2, Maximize2, Rocket, Sparkles, Wrench, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import type { Locale } from "@planetlogi/i18n";
+import entries from "./entries.json";
+
+type Picture = { src: string; alt: Record<Locale, string> };
+type Media = Picture & { before?: Picture };
+const filters = ["all", "content", "feature", "improvement"] as const;
+const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold cursor-pointer hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300";
+
+function Screenshot({ media, base, locale }: { media: Media; base: string; locale: Locale }) {
+  const { t } = useTranslation("whats-new");
+  const [split, setSplit] = useState(50);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const before = media.before;
+  const src = (picture: Picture) => base + picture.src + ".webp";
+  const view = (large: boolean) => (
+    <div className={large ? "min-w-[min(900px,150vw)]" : ""}>
+      <div className="relative overflow-hidden rounded-xl border border-indigo-300/25">
+        <img src={src(media)} alt={media.alt[locale]} width={1200} height={750} loading="lazy" className="block h-auto w-full" />
+        {before && (
+          <>
+            <img src={src(before)} alt={before.alt[locale]} width={1200} height={750} loading="lazy" className="absolute inset-0 h-full w-full" style={{ clipPath: "inset(0 " + (100 - split) + "% 0 0)" }} />
+            <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-white" style={{ left: split + "%" }}>
+              <ChevronsLeftRight aria-hidden className="absolute top-1/2 left-1/2 size-9 -translate-1/2 rounded-full bg-white p-1 text-indigo-950 shadow" />
+            </span>
+            <input type="range" aria-label={t("compare.sliderLabel")} value={split}
+              onChange={e => setSplit(e.target.valueAsNumber)}
+              className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
+          </>
+        )}
+        {!large && (
+          <button className={control + " absolute right-2 bottom-2 bg-slate-950/90 text-white hover:bg-indigo-800!"}
+            onClick={() => dialog.current?.showModal()}>
+            <Maximize2 size={16} aria-hidden />{t("media.zoom")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+  const toggles = before && (
+    <div className="flex justify-center gap-2">
+      <button className={control + " aria-pressed:bg-indigo-600"} aria-pressed={split === 100} onClick={() => setSplit(100)}>{t("compare.before")}</button>
+      <button className={control + " aria-pressed:bg-indigo-600"} aria-pressed={split === 0} onClick={() => setSplit(0)}>{t("compare.after")}</button>
+    </div>
+  );
+  return (
+    <div className="min-w-0 rounded-xl focus-within:ring-2 focus-within:ring-cyan-300">
+      {view(false)}
+      {toggles}
+      <dialog ref={dialog} aria-label={media.alt[locale]} className="m-auto w-[96vw] max-w-6xl rounded-2xl bg-[#101733] p-3 text-white backdrop:bg-black/80">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm">{media.alt[locale]}</span>
+          <button className={control} aria-label={t("media.close")} onClick={() => dialog.current?.close()}><X /></button>
+        </div>
+        <div className="max-h-[70dvh] overflow-auto focus-within:ring-2">{view(true)}</div>
+        {toggles}
+      </dialog>
+    </div>
+  );
+}
+
+function Share({ id }: { id: string }) {
+  const { t } = useTranslation("whats-new");
+  const [status, setStatus] = useState("");
+  async function copy() {
+    const url = new URL(window.location.href);
+    url.hash = id;
+    url.search = "";
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setStatus("copied");
+    } catch {
+      setStatus(url.href);
+    }
+  }
+  return (
+    <div className="min-w-0">
+      <button className={control + " text-cyan-200"} onClick={copy} aria-live="polite">
+        {status === "copied" ? <Check size={16} /> : <Link2 size={16} />}
+        {t(status === "copied" ? "actions.copied" : "actions.copyLink")}
+      </button>
+      {status && status !== "copied" && <input readOnly aria-label={t("actions.copyLink")} className="block min-h-11 max-w-full bg-slate-900" value={status} onFocus={e => e.target.select()} />}
+    </div>
+  );
+}
+
+export function WhatsNewPage({ locale }: { locale: Locale }) {
+  const { t } = useTranslation("whats-new");
+  const [filter, setFilter] = useState<string>("all");
+  const date = new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", { dateStyle: "long", timeZone: "UTC" });
+  return (
+    <div className="mx-auto max-w-5xl space-y-7 pb-12">
+      <header className="relative isolate overflow-hidden rounded-3xl border border-indigo-300/25 bg-linear-to-br from-indigo-900 via-indigo-950 to-[#102542] p-6 sm:p-10">
+        <Rocket className="absolute -right-4 -bottom-8 -z-10 size-52 -rotate-12 text-cyan-300/10 sm:right-10" aria-hidden />
+        <h1 className="flex items-center gap-3 text-3xl font-black tracking-tight sm:text-5xl">
+          <Sparkles className="shrink-0 text-amber-300" aria-hidden />{t("title")}
+        </h1>
+        <p className="mt-4 max-w-xl text-base text-indigo-100">{t("subtitle")}</p>
+      </header>
+      <div role="group" aria-label={t("filterLabel")} className="flex flex-wrap gap-2">
+        {filters.filter(key => key === "all" || entries.some(entry => entry.items.some(item => item.category === key))).map(key => (
+          <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}
+            className={control + " border border-indigo-300/20 bg-indigo-950 text-indigo-100 aria-pressed:bg-cyan-300 aria-pressed:text-slate-950"}>
+            {t("filters." + key)}
+          </button>
+        ))}
+      </div>
+      {entries.map(entry => {
+        const items = entry.items.filter(item => filter === "all" || item.category === filter);
+        if (!items.length) return null;
+        return (
+          <section key={entry.id} id={entry.id} className="scroll-mt-28">
+            <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-semibold text-cyan-200"><CalendarDays size={16} />{t("kind." + entry.kind)}</p>
+                <h2 className="mt-1 text-xl font-extrabold">{entry.start ? date.formatRange(new Date(entry.start), new Date(entry.date)) : date.format(new Date(entry.date))}</h2>
+              </div>
+              <Share id={entry.id} />
+            </header>
+            <div className="space-y-5">
+              {items.map(item => {
+                const Icon = item.category === "content" ? BookOpen : item.category === "feature" ? Sparkles : Wrench;
+                return (
+                  <article key={item.title.en} className="grid items-center gap-5 rounded-3xl border border-indigo-300/20 bg-[#141c40] p-5 shadow-lg sm:p-7 md:has-[img]:grid-cols-[4fr_5fr]">
+                    <div>
+                      <p className="flex items-center gap-2 text-sm font-bold text-amber-200"><Icon size={17} aria-hidden />{t("filters." + item.category)}</p>
+                      <h3 className="mt-3 text-2xl font-extrabold leading-tight">{item.title[locale]}</h3>
+                      <p className="mt-3 leading-relaxed text-slate-300">{item.summary[locale]}</p>
+                      <a className={control + " mt-4 bg-indigo-600 text-white hover:bg-indigo-500!"} href={"/" + locale + "/" + item.route}>{t("actions.tryNow")}</a>
+                    </div>
+                    {item.media && <Screenshot media={item.media} locale={locale} base={"/changelog/" + entry.id + "/" + locale + "-"} />}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      <footer className="text-center text-sm text-slate-300">
+        <p>{t("cadenceNote")}</p>
+        <a className={control + " text-cyan-200"} href={"/" + locale + "/help"}>{t("footerHelpLink")}</a>
+      </footer>
+    </div>
+  );
+}

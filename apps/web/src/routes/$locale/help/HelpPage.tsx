@@ -602,6 +602,7 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
               <span>{t("help.title")}</span>
             </h1>
             <p className="text-sm text-slate-300 break-words">{t("help.subtitle")}</p>
+            <Link className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline" to="/$locale/whats-new" params={{ locale: activeLocale }}>{t("common:nav.whatsNew")}</Link>
           </div>
           <a
             href="#feedback"

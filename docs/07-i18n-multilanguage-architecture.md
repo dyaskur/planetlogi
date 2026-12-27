@@ -126,3 +126,34 @@ LANDING_SMOKE=1 E2E_BASE_URL=http://127.0.0.1:8788 pnpm test:e2e landing-a11y-se
 ```
 
 The smoke run checks generated files and served HTML with JavaScript disabled, then exercises the interactive demo, locale links, client routing and navigation at 375, 768 and 1440 CSS pixels. Check spoken feedback separately with a screen reader on a touch device.
+
+## PlanetLogi public changelog
+
+Open `/id/whats-new` or `/en/whats-new`. Share one entry with its stable fragment, for example `/id/whats-new#weekly-2026-12-27`. UI strings live in both `whats-new.json` namespaces. Editorial content lives in `apps/web/src/routes/$locale/whats-new/entries.json`, newest first.
+
+- For a weekly digest, copy the weekly entry and update its unique slug, ISO start and end dates, and cards. Pick three to five changes learners, families or teachers can use. An AI assistant can draft both translations from merged changes. Check the claims and links against the shipped product before merging.
+- Create a major release only on explicit request. There is no timer or minimum interval. Save one object like the example below outside the public directory and run `pnpm changelog:release /path/to/draft.json`. This validates and prepends the entry locally. Review the diff and screenshots in a PR. Neither this command nor the capture script deploys anything. Entries become public with the web build, regardless of their date.
+- Run `pnpm i18n:check` for dates, unique IDs, bilingual copy, alt text and asset references. Preview the page in both languages at 375, 768 and 1440 pixels. Keep existing IDs and image paths stable.
+
+Example draft structure (replace the sample content and date before use)
+
+```json
+{
+  "id": "academy-tour",
+  "kind": "release",
+  "date": "2026-12-27",
+  "items": [{
+    "category": "feature",
+    "route": "academy",
+    "title": { "en": "Explore a lesson", "id": "Jelajahi pelajaran" },
+    "summary": { "en": "Follow the example at your own pace.", "id": "Ikuti contoh sesuai kecepatanmu." },
+    "media": {
+      "src": "academy",
+      "alt": { "en": "New lesson view", "id": "Tampilan pelajaran baru" },
+      "before": { "src": "academy-old", "alt": { "en": "Previous lesson view", "id": "Tampilan pelajaran lama" } }
+    }
+  }]
+}
+```
+
+For a new page omit `before`. For text alone omit `media`. Use real screenshots with synthetic accounts only. Capture both versions using the same scene, language and 1200 × 750 viewport. With Playwright Chromium installed and the web app running locally, run `node scripts/capture-changelog.mjs <slug> http://127.0.0.1:5173`. It writes Academy and Help images to `apps/web/public/changelog/<slug>/{en,id}-<scene>.webp`. Rename the previous captures to `{en,id}-<scene>-old.webp` before repeating on the new build. Adapt the scene list for other routes. Inspect every image for personal information and remove unused captures before committing.

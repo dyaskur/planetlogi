@@ -1,0 +1,60 @@
+[
+  {
+    "id": "weekly-2026-12-27",
+    "kind": "weekly",
+    "start": "2026-12-21",
+    "date": "2026-12-27",
+    "items": [
+      {
+        "category": "content",
+        "route": "academy",
+        "title": {
+          "en": "See how the math works",
+          "id": "Pelajari caranya, langkah demi langkah"
+        },
+        "summary": {
+          "en": "Explore 172 Space Academy topics across grades 1–6. Follow a worked example, then try four different questions in each new lesson.",
+          "id": "Jelajahi 172 topik di Space Academy untuk kelas 1–6. Ikuti contoh penyelesaian, lalu coba empat soal berbeda di setiap pelajaran yang baru kamu mulai."
+        },
+        "media": {
+          "src": "academy",
+          "alt": {
+            "en": "A Grade 1 lesson in Space Academy",
+            "id": "Pelajaran kelas 1 di Space Academy"
+          }
+        }
+      },
+      {
+        "category": "feature",
+        "route": "report",
+        "title": {
+          "en": "Take a progress report home",
+          "id": "Simpan laporan belajar anak"
+        },
+        "summary": {
+          "en": "Print a report or save it as a PDF to discuss progress together. Download the CSV to explore the numbers in a spreadsheet.",
+          "id": "Cetak laporan atau simpan sebagai PDF untuk membahas perkembangan belajar bersama anak. Unduh CSV jika ingin mengolah angkanya di lembar kerja."
+        }
+      },
+      {
+        "category": "improvement",
+        "route": "help",
+        "title": {
+          "en": "Find answers in the Help Center",
+          "id": "Temukan jawaban di Pusat Bantuan"
+        },
+        "summary": {
+          "en": "Search questions for students, parents and teachers. If you still need help, send feedback from the same page.",
+          "id": "Cari pertanyaan yang sering diajukan siswa, orang tua, dan guru. Kalau belum menemukan jawaban, kirim masukan langsung dari halaman yang sama."
+        },
+        "media": {
+          "src": "help",
+          "alt": {
+            "en": "Help Center search and frequently asked questions",
+            "id": "Pencarian dan daftar pertanyaan di Pusat Bantuan"
+          }
+        }
+      }
+    ]
+  }
+]
