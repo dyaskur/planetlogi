@@ -26,6 +26,21 @@ export function parseStudentReportPrintSearch(
   return { curriculum, grade, childId, from };
 }
 
+const CURRICULUM_LABEL_KEYS: Record<string, string> = {
+  KURIKULUM_MERDEKA: "reports:studentCard.curricula.KURIKULUM_MERDEKA",
+  SINGAPORE_MOE: "reports:studentCard.curricula.SINGAPORE_MOE",
+  CAMBRIDGE_0096: "reports:studentCard.curricula.CAMBRIDGE_0096",
+  CHALLENGING_MATHS: "reports:studentCard.curricula.CHALLENGING_MATHS",
+  HOTS_WHEEL: "reports:studentCard.curricula.HOTS_WHEEL",
+  EXPLORER_SERIES: "reports:studentCard.curricula.EXPLORER_SERIES",
+};
+
+function localizedCurriculum(code: string, t: (key: string) => string): string {
+  if (code === "ALL") return t("training:reports.allCurricula");
+  const key = CURRICULUM_LABEL_KEYS[code];
+  return key ? t(key) : code;
+}
+
 function tierBadgeClass(tier: string): string {
   switch (tier) {
     case "MASTERY":
@@ -217,7 +232,7 @@ export function StudentReportCardPrintPage({
                   {t("reports:studentCard.curriculumLabel")}
                 </span>
                 <span className="font-bold text-slate-950">
-                  {card.curriculum === "ALL" ? t("training:reports.allCurricula") : card.curriculum}
+                  {localizedCurriculum(card.curriculum, t)}
                 </span>
               </div>
               {card.schoolName ? (
@@ -430,7 +445,7 @@ export function StudentReportCardPrintPage({
                       to="/$locale/academy"
                       params={{ locale }}
                       search={{ grade: lesson.grade, lesson: lesson.lessonCode }}
-                      className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50 print:hidden"
+                      className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50 print:hidden"
                     >
                       {t("reports:studentCard.openLesson")}
                     </Link>

@@ -109,6 +109,7 @@ type ClassStudentReportRow struct {
 type ClassReportSummary struct {
 	ActiveStudents      int     `json:"activeStudents"`
 	AlumniStudents      int     `json:"alumniStudents"`
+	AttemptedStudents   int     `json:"attemptedStudents"`
 	TotalSkillCells     int     `json:"totalSkillCells"`
 	AttemptedSkillCells int     `json:"attemptedSkillCells"`
 	AvgMasteryPct       int     `json:"avgMasteryPct"`
@@ -230,7 +231,7 @@ func (h *Handler) authorizePersonalReport(ctx context.Context, actor auth.Princi
 			if ok, err := h.trainingSvc.IsParentLinked(ctx, actor.ID, "demo-pilot1"); err == nil && ok {
 				return "demo-pilot1", nil
 			}
-			return "", ErrForbidden
+			return "", ErrNoLinkedChild
 		}
 		ok, err := h.trainingSvc.IsParentLinked(ctx, actor.ID, requestedChildID)
 		if err != nil {
@@ -251,9 +252,12 @@ func (h *Handler) loadStudentMeta(ctx context.Context, actor auth.Principal, tar
 		tz = "Asia/Jakarta"
 	}
 	meta := studentMeta{
-		maskedName: maskFallback(actor.DisplayName),
+		maskedName: "Pilot P.",
 		grade:      requestedGrade,
 		timezone:   tz,
+	}
+	if actor.Role == auth.RoleStudent {
+		meta.maskedName = maskFallback(actor.DisplayName)
 	}
 	if actor.Role == auth.RoleStudent && actor.Grade >= 1 && actor.Grade <= 6 && meta.grade <= 0 {
 		meta.grade = actor.Grade
@@ -264,22 +268,22 @@ func (h *Handler) loadStudentMeta(ctx context.Context, actor auth.Principal, tar
 		}
 		return meta, nil
 	}
-	var masked, firstName, schoolName, dbTZ string
+	var masked, schoolName, dbTZ string
 	var dbGrade int
 	err := h.pool.QueryRow(ctx, `
-		SELECT COALESCE(sp.masked_display_name, ''), COALESCE(sp.first_name, ''),
+		SELECT COALESCE(sp.masked_display_name, ''),
 		       sp.grade::int, COALESCE(sp.timezone, 'Asia/Jakarta'), COALESCE(sc.name, '')
 		FROM student_profiles sp
 		LEFT JOIN schools sc ON sc.id = sp.school_id
 		WHERE sp.id = $1::uuid
-	`, targetStudentID).Scan(&masked, &firstName, &dbGrade, &dbTZ, &schoolName)
+	`, targetStudentID).Scan(&masked, &dbGrade, &dbTZ, &schoolName)
 	if err != nil {
 		return studentMeta{}, err
 	}
 	if strings.TrimSpace(masked) != "" {
 		meta.maskedName = strings.TrimSpace(masked)
 	} else {
-		meta.maskedName = maskFallback(firstName)
+		meta.maskedName = "Pilot P."
 	}
 	if meta.grade <= 0 {
 		meta.grade = dbGrade
@@ -317,8 +321,7 @@ func (h *Handler) loadStreakAndWeeklyReadOnly(ctx context.Context, studentID, tz
 
 	if h.pool == nil || !reqguard.IsUUID(studentID) {
 		if h.streakSvc != nil {
-			s, err := h.streakSvc.GetStatus(studentID, tz)
-			if err == nil {
+			if s, ok := h.streakSvc.PeekStatus(studentID, tz); ok {
 				st.CurrentStreak = s.CurrentStreak
 				st.LongestStreak = s.LongestStreak
 				st.CryoShields = s.CryoShields
@@ -327,8 +330,8 @@ func (h *Handler) loadStreakAndWeeklyReadOnly(ctx context.Context, studentID, tz
 				st.DailyMilestoneTarget = s.DailyMilestoneTarget
 				st.HasRecord = true
 			}
-			cal, err := h.streakSvc.GetCalendar(studentID, "")
-			if err == nil && len(cal) > 0 {
+			cal := h.streakSvc.PeekCalendar(studentID)
+			if len(cal) > 0 {
 				byDate := make(map[string]string, len(cal))
 				for _, entry := range cal {
 					byDate[entry.Date] = string(entry.Status)
@@ -351,11 +354,12 @@ func (h *Handler) loadStreakAndWeeklyReadOnly(ctx context.Context, studentID, tz
 
 	var cur, longest, shields, todayCorrect int
 	err = h.pool.QueryRow(ctx, `
-		SELECT ss.current_streak, ss.longest_streak, ss.cryo_shields::int, ss.today_correct_count
+		SELECT ss.current_streak, ss.longest_streak, ss.cryo_shields::int,
+		       CASE WHEN ss.today_local_date = $2::date THEN ss.today_correct_count ELSE 0 END
 		FROM student_streaks ss
 		JOIN subjects subj ON subj.id = ss.subject_id AND subj.code = 'math'
 		WHERE ss.student_id = $1::uuid
-	`, studentID).Scan(&cur, &longest, &shields, &todayCorrect)
+	`, studentID, localDate).Scan(&cur, &longest, &shields, &todayCorrect)
 	if err == nil {
 		st.CurrentStreak = cur
 		st.LongestStreak = longest
@@ -550,11 +554,13 @@ func (h *Handler) recommendLessonsForSkills(lookup map[string]academyLessonMeta,
 	return out
 }
 
-func (h *Handler) recommendLessonsForClass(ctx context.Context, actorID, locale string, cells []school.TopicHeatmapCell, grade, limit int) []RecommendedLesson {
+func (h *Handler) recommendLessonsForClass(ctx context.Context, locale string, cells []school.TopicHeatmapCell, grade, limit int) []RecommendedLesson {
 	if limit <= 0 {
 		return []RecommendedLesson{}
 	}
-	lookup := h.loadAcademyLookup(ctx, actorID, locale)
+	// Class reports have no student identity: use the catalog-only lookup path
+	// so staff UUIDs never load or allocate per-user academy progress state.
+	lookup := h.loadAcademyLookup(ctx, "", locale)
 	ranked := make([]school.TopicHeatmapCell, len(cells))
 	copy(ranked, cells)
 	sort.SliceStable(ranked, func(i, j int) bool {
@@ -806,7 +812,7 @@ func (h *Handler) BuildClassReportCard(ctx context.Context, actor auth.Principal
 		avgWeekly = float64(sumWeekly) / float64(src.ActiveStudents)
 	}
 
-	recs := h.recommendLessonsForClass(ctx, actor.ID, locale, src.Heatmap, src.Grade, 5)
+	recs := h.recommendLessonsForClass(ctx, locale, src.Heatmap, src.Grade, 5)
 
 	return ClassReportCard{
 		GeneratedAt:  h.nowTime().UTC().Format(time.RFC3339),
@@ -820,6 +826,7 @@ func (h *Handler) BuildClassReportCard(ctx context.Context, actor auth.Principal
 		Summary: ClassReportSummary{
 			ActiveStudents:      src.ActiveStudents,
 			AlumniStudents:      src.AlumniStudents,
+			AttemptedStudents:   attemptedStudents,
 			TotalSkillCells:     len(src.Heatmap),
 			AttemptedSkillCells: attemptedCells,
 			AvgMasteryPct:       avgMastery,
@@ -839,11 +846,11 @@ func tierLabel(tier, locale string) string {
 	if locale == "id" {
 		switch tier {
 		case string(training.TierMastery):
-			return "Dikuasai"
+			return "Mahir"
 		case string(training.TierCompetent):
-			return "Kompeten"
+			return "Cakap"
 		case string(training.TierBeginning):
-			return "Mulai"
+			return "Pemula"
 		default:
 			return "Belum Lengkap"
 		}
@@ -916,7 +923,7 @@ func RenderClassProgressCSV(card ClassReportCard) ([]byte, error) {
 			"Tanggal", "Sekolah", "Kelas", "Tingkat", "Tahun Ajaran",
 			"Siswa (Tersamar)", "Tingkat Siswa", "Status", "Poin Bintang",
 			"Runtutan Saat Ini (hari)", "Hari Aktif Mingguan (/7)", "Keterampilan Dicoba",
-			"Keterampilan Dikuasai", "Keterampilan Kompeten", "Keterampilan Mulai", "Rata-rata Penguasaan %",
+			"Keterampilan Mahir", "Keterampilan Cakap", "Keterampilan Pemula", "Rata-rata Penguasaan %",
 		}
 		activeLabel, alumniLabel = "Aktif", "Alumni"
 	}

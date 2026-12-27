@@ -292,6 +292,7 @@ export interface ClassStudentReportRow {
 export interface ClassReportSummary {
   activeStudents: number;
   alumniStudents: number;
+  attemptedStudents: number;
   totalSkillCells: number;
   attemptedSkillCells: number;
   avgMasteryPct: number;
@@ -1334,11 +1335,22 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       method: "GET",
       headers: { Accept: "text/csv, application/json" },
     });
+    const contentType = res.headers.get("Content-Type")?.toLowerCase() ?? "";
+    if (!contentType.startsWith("text/csv")) {
+      throw new ApiError(
+        res.ok ? 502 : res.status,
+        `unexpected response content type: ${contentType || "unknown"}`
+      );
+    }
     const disposition = res.headers.get("Content-Disposition") ?? "";
     const match = disposition.match(/filename="?([^";]+)"?/i);
     const rawName = match?.[1]?.trim() ?? "";
     const safeName =
-      rawName && /^[a-zA-Z0-9._-]+\.csv$/.test(rawName) ? rawName : fallbackFilename;
+      rawName &&
+      !rawName.includes("..") &&
+      /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.csv$/.test(rawName)
+        ? rawName
+        : fallbackFilename;
     const blob = await res.blob();
     return { blob, filename: safeName };
   }

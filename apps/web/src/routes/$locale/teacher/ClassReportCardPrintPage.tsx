@@ -4,9 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
-import type { Locale } from "@planetlogi/i18n";
+import { formatNumber, type Locale } from "@planetlogi/i18n";
 import { apiClient, useAccountScope } from "../../../store/authStore";
 import { triggerCsvDownload } from "../report/downloadCsv";
+
+export function formatReportOneDecimal(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
+}
 
 export function ClassReportCardPrintPage({
   locale,
@@ -138,12 +145,12 @@ export function ClassReportCardPrintPage({
                   {t("reports:classCard.classAvgMastery")}
                 </p>
                 <p className="text-2xl font-extrabold planetlogi-tabular">
-                  {card.summary.attemptedSkillCells > 0 ? `${card.summary.avgMasteryPct}%` : "—"}
+                  {card.summary.attemptedStudents > 0 ? `${card.summary.avgMasteryPct}%` : "—"}
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
               <div>
                 <span className="block text-[11px] font-bold uppercase text-slate-600">
                   {t("reports:classCard.schoolLabel")}
@@ -166,7 +173,13 @@ export function ClassReportCardPrintPage({
               </div>
               <div>
                 <span className="block text-[11px] font-bold uppercase text-slate-600">
-                  {t("reports:classCard.academicYearLabel", { year: card.academicYear })}
+                  {t("reports:classCard.academicYearLabel")}
+                </span>
+                <span className="font-bold text-slate-950 planetlogi-tabular">{card.academicYear}</span>
+              </div>
+              <div>
+                <span className="block text-[11px] font-bold uppercase text-slate-600">
+                  {t("reports:classCard.timezoneLabel")}
                 </span>
                 <span className="font-bold text-slate-950">{card.timezone}</span>
               </div>
@@ -189,12 +202,12 @@ export function ClassReportCardPrintPage({
             </div>
             <div className="rounded-lg border border-emerald-700/40 bg-emerald-50/70 p-3 text-center">
               <p className="text-2xl font-extrabold text-emerald-900 planetlogi-tabular">
-                {card.summary.attemptedSkillCells > 0 ? `${card.summary.avgMasteryPct}%` : "—"}
+                {card.summary.attemptedStudents > 0 ? `${card.summary.avgMasteryPct}%` : "—"}
               </p>
               <p className="text-xs font-bold text-emerald-950">
                 {t("reports:classCard.classAvgMastery")}
               </p>
-              {card.summary.attemptedSkillCells === 0 ? (
+              {card.summary.attemptedStudents === 0 ? (
                 <p className="text-[11px] text-slate-700">
                   {t("reports:classCard.noAttemptsYet")}
                 </p>
@@ -204,7 +217,7 @@ export function ClassReportCardPrintPage({
               <p className="text-2xl font-extrabold text-blue-900 planetlogi-tabular">
                 {card.summary.hasWeeklyHistory
                   ? t("reports:classCard.weeklyDaysOutOf7", {
-                      days: card.summary.avgWeeklyActiveDays.toFixed(1),
+                      days: formatReportOneDecimal(card.summary.avgWeeklyActiveDays, locale),
                     })
                   : "—"}
               </p>
@@ -333,12 +346,14 @@ export function ClassReportCardPrintPage({
                             ? t("reports:classCard.statusAlumni")
                             : t("reports:classCard.statusActive")}
                         </td>
-                        <td className="py-2 pr-2 text-right planetlogi-tabular">{st.starPoints}</td>
+                        <td className="py-2 pr-2 text-right planetlogi-tabular">{formatNumber(st.starPoints, locale)}</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{t("reports:studentCard.streakDays", { count: st.currentStreak })}</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.weeklyActiveDays}/7</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.attemptedSkills}</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.masteryCount}</td>
-                        <td className="py-2 text-right font-bold planetlogi-tabular">{st.avgMasteryPct}%</td>
+                        <td className="py-2 text-right font-bold planetlogi-tabular">
+                          {st.attemptedSkills > 0 ? `${st.avgMasteryPct}%` : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

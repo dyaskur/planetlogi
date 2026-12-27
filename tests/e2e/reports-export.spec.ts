@@ -164,6 +164,7 @@ const sampleClassCard = (locale: "en" | "id") => ({
   summary: {
     activeStudents: 2,
     alumniStudents: 0,
+    attemptedStudents: 1,
     totalSkillCells: 2,
     attemptedSkillCells: 2,
     avgMasteryPct: 65,
@@ -323,6 +324,8 @@ for (const vp of [
     await expect(page.getByRole("heading", { name: "Perkembangan Belajar Orbit" })).toBeVisible();
     await expect(page.getByText("Pembagian Sama Rata")).toBeVisible();
     await expect(page.getByText("3 dari 7 hari aktif")).toBeVisible();
+    await expect(page.getByText("Singapore Math MOE")).toBeVisible();
+    await expect(page.getByText("SINGAPORE_MOE")).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
 
     // Cross-family unauthorized view shows localized error
@@ -398,7 +401,15 @@ test("teacher class report card CSV & print work cleanly in EN/ID with masked na
   await page.goto("/id/teacher/classes/cls-3a/report/print");
   await expect(page.getByRole("heading", { name: "Ringkasan Penguasaan & Konsistensi Kelas" })).toBeVisible();
   await expect(page.getByText("Pembagian Sama Rata")).toBeVisible();
+  await expect(page.getByText("3,5 / 7 hari")).toBeVisible();
+  await expect(page.getByRole("row", { name: /Dina M\./ })).toContainText("—");
   await assertNoHorizontalOverflow(page);
+
+  await page.goto("/en/teacher/classes/cls-3a/report/print");
+  await expect(page.getByRole("heading", { name: "Class Mastery & Consistency Summary" })).toBeVisible();
+  await expect(page.getByText("3.5 / 7 days")).toBeVisible();
+  await expect(page.getByText("Academic Year")).toBeVisible();
+  await expect(page.getByText("Timezone")).toBeVisible();
 
   await page.goto("/en/teacher/classes/cls-other/report/print");
   await expect(page.getByRole("alert")).toContainText("not authorized");

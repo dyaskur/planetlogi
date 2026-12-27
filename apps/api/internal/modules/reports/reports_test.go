@@ -19,6 +19,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 	"github.com/dyaskur/planetlogi/apps/api/internal/server"
 )
@@ -103,6 +104,9 @@ func TestCSVFormulaSafetyEscapingBOMAndFilenames(t *testing.T) {
 		{"\n=1+1", "'\n=1+1"},
 		{"   =SUM(1,2)", "'   =SUM(1,2)"},
 		{"\u00A0+1", "'\u00A0+1"},
+		{"\u200B=1+1", "'\u200B=1+1"},
+		{"\uFEFF+1", "'\uFEFF+1"},
+		{"\uFF1DSUM(A1)", "'\uFF1DSUM(A1)"},
 		{"Raka, \"Pilot\" Pratama", "Raka, \"Pilot\" Pratama"},
 		{"Penjumlahan sampai 20", "Penjumlahan sampai 20"},
 	}
@@ -173,10 +177,12 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	otherStudentTok := mintTestToken(t, "other-student", string(auth.RoleStudent), "Other Kid", 2)
 	parentTok := mintTestToken(t, "demo-parent", string(auth.RoleParent), "Budi Parent", 0)
 	otherParentTok := mintTestToken(t, "other-parent", string(auth.RoleParent), "Other Parent", 0)
+	lonelyParentTok := mintTestToken(t, "lonely-parent", string(auth.RoleParent), "Lonely Parent", 0)
 	teacher1Tok := mintTestToken(t, "teacher-1", string(auth.RoleTeacher), "Teacher One", 0)
 	teacher2Tok := mintTestToken(t, "teacher-2", string(auth.RoleTeacher), "Teacher Two", 0)
 	adminDemoTok := mintTestToken(t, "admin-demo", string(auth.RoleSchoolAdmin), "School Admin A", 0)
 	unassignedAdminTok := mintTestToken(t, "admin-none", string(auth.RoleSchoolAdmin), "Unassigned Admin", 0)
+	platformAdminTok := mintTestToken(t, "platform-admin", string(auth.RoleAdmin), "Platform Admin", 0)
 
 	// 1. Unauthenticated & invalid token -> 401
 	for _, p := range []string{
@@ -217,6 +223,8 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 		{"teacher 1 requests colleague/other school class csv", "/api/v1/reports/classes/cls-other/export/csv", teacher1Tok},
 		{"teacher 2 requests teacher 1 class csv", "/api/v1/reports/classes/cls-3a/export/csv", teacher2Tok},
 		{"teacher requests personal report card", "/api/v1/reports/report-card", teacher1Tok},
+		{"admin requests personal report card", "/api/v1/reports/report-card", platformAdminTok},
+		{"admin requests personal csv", "/api/v1/reports/export/csv", platformAdminTok},
 		{"school admin A requests school B class csv", "/api/v1/reports/classes/cls-other/export/csv", adminDemoTok},
 		{"unassigned school admin requests class report", "/api/v1/reports/classes/cls-3a/report-card", unassignedAdminTok},
 	}
@@ -225,6 +233,15 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusForbidden {
 			t.Fatalf("%s: got %d, want 403", tc.name, resp.StatusCode)
+		}
+	}
+
+	// Parent with zero linked children gets a clear 404 on personal report endpoints.
+	for _, p := range []string{"/api/v1/reports/report-card", "/api/v1/reports/export/csv"} {
+		resp := doAuthGet(t, ts, p, lonelyParentTok)
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("parent without linked child GET %s: got %d, want 404", p, resp.StatusCode)
 		}
 	}
 
@@ -267,7 +284,7 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	if !bytes.HasPrefix(body, []byte(utf8BOM)) {
 		t.Fatalf("missing UTF-8 BOM in student CSV")
 	}
-	if !bytes.Contains(body, []byte("Dikuasai")) || !bytes.Contains(body, []byte("Rekomendasi Pelajaran Academy")) {
+	if !bytes.Contains(body, []byte("Mahir")) || !bytes.Contains(body, []byte("Rekomendasi Pelajaran Academy")) {
 		t.Fatalf("expected Indonesian headers & tier labels in CSV")
 	}
 
@@ -304,11 +321,20 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&cc); err != nil {
 		t.Fatal(err)
 	}
-	if cc.Summary.ActiveStudents != 3 || cc.Summary.AvgMasteryPct != 65 {
-		t.Fatalf("expected 3 active students & avg mastery 65%% (90,40), got %+v", cc.Summary)
+	if cc.Summary.ActiveStudents != 3 || cc.Summary.AttemptedStudents != 2 || cc.Summary.AvgMasteryPct != 65 {
+		t.Fatalf("expected 3 active students, 2 attempted, avg mastery 65%% (90,40), got %+v", cc.Summary)
 	}
 	if len(cc.FocusTopics) != 1 || cc.FocusTopics[0].SkillCode != "num-mul-6-7-8-9" {
 		t.Fatalf("expected focus topic num-mul-6-7-8-9, got %+v", cc.FocusTopics)
+	}
+
+	// Platform ADMIN can read class report card & CSV but never personal reports.
+	for _, p := range []string{"/api/v1/reports/classes/cls-3a/report-card", "/api/v1/reports/classes/cls-3a/export/csv"} {
+		resp := doAuthGet(t, ts, p, platformAdminTok)
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("platform admin GET %s: got %d, want 200", p, resp.StatusCode)
+		}
 	}
 }
 
@@ -352,6 +378,47 @@ func TestParentReportPageFollowsLinkedChild(t *testing.T) {
 	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("invalid token: got %d, want 401", resp.StatusCode)
+	}
+}
+
+func TestReportCardNonPGStreakIsReadOnlyAndParentFallbackIsMasked(t *testing.T) {
+	h := NewHandler(training.NewService(nil), nil)
+	h.SetAcademyService(academy.NewService(nil))
+	streakSvc := streak.NewService()
+	h.SetStreakService(streakSvc)
+
+	card, err := h.BuildStudentReportCard(
+		context.Background(),
+		auth.Principal{ID: "stu-unrecorded", Role: auth.RoleStudent, DisplayName: "Raka Pratama"},
+		"stu-unrecorded", "ALL", 3, "en",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if card.Streak.HasRecord || card.Streak.CurrentStreak != 0 || card.Streak.LongestStreak != 0 ||
+		card.Streak.CryoShields != 0 || card.Streak.TodayCorrectCount != 0 {
+		t.Fatalf("unrecorded non-PG student invented streak stats: %+v", card.Streak)
+	}
+	if card.WeeklyConsistency.HasRecordedHistory || card.WeeklyConsistency.ActiveDays != 0 {
+		t.Fatalf("unrecorded non-PG student invented weekly stats: %+v", card.WeeklyConsistency)
+	}
+	if _, ok := streakSvc.PeekStatus("stu-unrecorded", "Asia/Jakarta"); ok {
+		t.Fatal("report card created an in-memory streak record for an unrecorded student")
+	}
+	if len(streakSvc.PeekCalendar("stu-unrecorded")) != 0 {
+		t.Fatal("report card created in-memory streak calendar entries for an unrecorded student")
+	}
+
+	parentCard, err := h.BuildStudentReportCard(
+		context.Background(),
+		auth.Principal{ID: "parent-x", Role: auth.RoleParent, DisplayName: "Budi Parent"},
+		"child-x", "ALL", 3, "en",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parentCard.StudentName != "Pilot P." {
+		t.Fatalf("parent display name leaked into non-PG child fallback: got %q, want %q", parentCard.StudentName, "Pilot P.")
 	}
 }
 

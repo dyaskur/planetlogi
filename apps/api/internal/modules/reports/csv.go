@@ -6,11 +6,21 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // utf8BOM enables spreadsheet apps (Excel, Numbers, Google Sheets) to decode
 // UTF-8 bilingual English/Indonesian text reliably.
 const utf8BOM = "\xEF\xBB\xBF"
+
+func isCSVFormulaTrigger(r rune) bool {
+	switch r {
+	case '=', '+', '-', '@', '\t', '\r', '\n',
+		'＝', '＋', '－', '＠', '−':
+		return true
+	}
+	return false
+}
 
 // csvSafeCell neutralizes spreadsheet formula injection (OWASP CSV injection)
 // while preserving normal text. RFC 4180 quoting/escaping is handled by encoding/csv.
@@ -18,16 +28,16 @@ func csvSafeCell(value string) string {
 	if value == "" {
 		return ""
 	}
-	first := value[0]
-	if first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r' || first == '\n' {
+	first, _ := utf8.DecodeRuneInString(value)
+	if isCSVFormulaTrigger(first) {
 		return "'" + value
 	}
 	trimmed := strings.TrimLeftFunc(value, func(r rune) bool {
-		return unicode.IsSpace(r) || unicode.IsControl(r)
+		return unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
 	})
 	if trimmed != "" {
-		tf := trimmed[0]
-		if tf == '=' || tf == '+' || tf == '-' || tf == '@' {
+		tf, _ := utf8.DecodeRuneInString(trimmed)
+		if isCSVFormulaTrigger(tf) {
 			return "'" + value
 		}
 	}

@@ -73,6 +73,23 @@ func TestOrbitStreakAndCryoShieldTimeTravel(t *testing.T) {
 	}
 }
 
+func TestPeekStatusAndCalendarAreReadOnly(t *testing.T) {
+	svc := NewService()
+	st, ok := svc.PeekStatus("stu-none", "Asia/Jakarta")
+	if ok || st.CurrentStreak != 0 || st.LongestStreak != 0 || st.CryoShields != 0 || st.TodayCorrectCount != 0 {
+		t.Fatalf("unrecorded peek invented stats: ok=%v status=%+v", ok, st)
+	}
+	if st.MaxCryoShields != MaxCryoShields || st.DailyMilestoneTarget != DailyStreakMilestone {
+		t.Fatalf("peek should expose static caps, got %+v", st)
+	}
+	if entries := svc.PeekCalendar("stu-none"); len(entries) != 0 {
+		t.Fatalf("unrecorded peek invented calendar entries: %+v", entries)
+	}
+	if _, ok := svc.PeekStatus("stu-none", "Asia/Jakarta"); ok {
+		t.Fatal("peek must not create an in-memory record")
+	}
+}
+
 func TestReconcileResetsOnlyStaleDailyCount(t *testing.T) {
 	svc := NewService()
 	tz := "Asia/Jakarta"

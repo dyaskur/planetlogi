@@ -23,6 +23,14 @@
     "schoolLabel": "Sekolah",
     "dateLabel": "Tanggal Laporan",
     "curriculumLabel": "Kurikulum",
+    "curricula": {
+      "KURIKULUM_MERDEKA": "Kurikulum Merdeka",
+      "SINGAPORE_MOE": "Singapore Math MOE",
+      "CAMBRIDGE_0096": "Cambridge Primary 0096",
+      "CHALLENGING_MATHS": "Matematika Tantangan",
+      "HOTS_WHEEL": "Konstelasi HOTS",
+      "EXPLORER_SERIES": "Seri Eksplorasi Dunia Nyata"
+    },
     "generatedNote": "Dibuat langsung dari catatan aktivitas PlanetLogi yang terverifikasi. Nama disamarkan demi privasi anak.",
     "summaryTitle": "Ringkasan Belajar",
     "overallProficiency": "Penguasaan Keseluruhan",
@@ -45,7 +53,7 @@
       "UNRECORDED": "Tanpa catatan"
     },
     "strengthsTitle": "Keunggulan Utama",
-    "strengthsEmpty": "Belum ada keterampilan yang mencapai Dikuasai (80%+). Terus berlatih di Galaxy Training!",
+    "strengthsEmpty": "Belum ada keterampilan yang mencapai Mahir (80%+). Terus berlatih di Galaxy Training!",
     "focusTitle": "Area Fokus",
     "focusEmpty": "Belum ada keterampilan yang perlu dukungan tambahan. Selesaikan 10 soal pada satu keterampilan untuk melacak penguasaan.",
     "recommendedTitle": "Rekomendasi Pelajaran Space Academy",
@@ -72,7 +80,8 @@
     "schoolLabel": "Sekolah",
     "classLabel": "Kelas",
     "gradeLabel": "Tingkat {{grade}}",
-    "academicYearLabel": "Tahun Ajaran {{year}}",
+    "academicYearLabel": "Tahun Ajaran",
+    "timezoneLabel": "Zona Waktu",
     "dateLabel": "Tanggal Laporan",
     "privacyNote": "Nama siswa disamarkan demi privasi anak. Nama pengguna, email, dan kata sandi tidak pernah disertakan dalam ekspor.",
     "activeStudents": "Siswa Aktif",
@@ -100,7 +109,7 @@
       "streak": "Runtutan",
       "weekly": "Aktif 7 Hari",
       "attempted": "Dicoba",
-      "mastery": "Dikuasai",
+      "mastery": "Mahir",
       "avgMastery": "Rata-rata"
     },
     "statusActive": "Aktif",

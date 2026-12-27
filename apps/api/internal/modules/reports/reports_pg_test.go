@@ -134,9 +134,16 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage, today_correct_count)
-		VALUES ($1::uuid, $2::uuid, 4, 7, 1, 2, 5)
+		INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage, today_correct_count, today_local_date)
+		VALUES ($1::uuid, $2::uuid, 4, 7, 1, 2, 5, '2026-12-26'::date)
 	`, childA1, mathSubjectID); err != nil {
+		t.Fatal(err)
+	}
+	// Child B has a stale today snapshot (yesterday): TodayCorrectCount must project as 0.
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage, today_correct_count, today_local_date)
+		VALUES ($1::uuid, $2::uuid, 2, 3, 0, 1, 4, '2026-12-25'::date)
+	`, childB, mathSubjectID); err != nil {
 		t.Fatal(err)
 	}
 	for _, dt := range []string{"2026-12-24", "2026-12-25", "2026-12-26"} {
@@ -231,7 +238,7 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = resp.Body.Close()
-	if !cardA1.Streak.HasRecord || cardA1.Streak.CurrentStreak != 4 || cardA1.Streak.CryoShields != 1 {
+	if !cardA1.Streak.HasRecord || cardA1.Streak.CurrentStreak != 4 || cardA1.Streak.CryoShields != 1 || cardA1.Streak.TodayCorrectCount != 5 {
 		t.Fatalf("unexpected real streak for A1: %+v", cardA1.Streak)
 	}
 	if !cardA1.WeeklyConsistency.HasRecordedHistory || cardA1.WeeklyConsistency.ActiveDays != 3 || cardA1.WeeklyConsistency.OrbitCompletedDays != 1 {
@@ -264,6 +271,21 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 	}
 	if streakRowCount != 0 {
 		t.Fatalf("read-only report card mutated student_streaks (count=%d)", streakRowCount)
+	}
+
+	// Child B has a streak row from yesterday: TodayCorrectCount must be projected as 0.
+	respB := doAuthGet(t, ts, "/api/v1/reports/report-card?curriculum=ALL&grade=3&locale=en&childId="+childB, parentBTok)
+	if respB.StatusCode != http.StatusOK {
+		_ = respB.Body.Close()
+		t.Fatalf("child B card: got %d", respB.StatusCode)
+	}
+	var cardB StudentReportCard
+	if err := json.NewDecoder(respB.Body).Decode(&cardB); err != nil {
+		t.Fatal(err)
+	}
+	_ = respB.Body.Close()
+	if !cardB.Streak.HasRecord || cardB.Streak.CurrentStreak != 2 || cardB.Streak.TodayCorrectCount != 0 {
+		t.Fatalf("stale PG today correct count leaked for B: %+v", cardB.Streak)
 	}
 
 	// Teacher A1 class CSV export: formula neutralization + zero PII leaks + real weekly active days
