@@ -197,6 +197,7 @@ export type PracticeSessionProgress = Pick<
 >;
 
 export interface ProficiencyReport {
+  studentId?: string;
   masteryCount: number;
   competentCount: number;
   beginningCount: number;
@@ -205,6 +206,7 @@ export interface ProficiencyReport {
 }
 
 export interface HighScoreReport {
+  studentId?: string;
   tier9To10: SkillView[];
   tier6To8: SkillView[];
   tier4To5: SkillView[];
@@ -1337,10 +1339,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
   }
 
   async function downloadCsv(path: string, fallbackFilename: string): Promise<CsvDownloadResult> {
+    const initialSessionToken = options?.captureSessionToken?.();
+    const sessionChanged = () =>
+      options?.captureSessionToken !== undefined &&
+      options.captureSessionToken() !== initialSessionToken;
     const res = await fetchWithAuth(path, {
       method: "GET",
       headers: { Accept: "text/csv, application/json" },
     });
+    if (sessionChanged()) {
+      throw new ApiError(401, "Session changed during download");
+    }
     const contentType =
       (res.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
     if (contentType !== "text/csv") {
@@ -1359,6 +1368,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         ? rawName
         : fallbackFilename;
     const blob = await res.blob();
+    if (sessionChanged()) {
+      throw new ApiError(401, "Session changed during download");
+    }
     return { blob, filename: safeName };
   }
 

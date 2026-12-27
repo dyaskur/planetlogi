@@ -12,6 +12,8 @@
     "exportError": "Gagal mengunduh laporan CSV. Silakan coba lagi.",
     "loadError": "Gagal memuat rapor. Periksa akses Anda lalu coba lagi.",
     "unauthorized": "Anda tidak memiliki izin untuk melihat atau mengekspor laporan ini.",
+    "sessionExpired": "Sesi Anda telah berakhir. Masuk kembali untuk melihat atau mencetak laporan ini.",
+    "childMismatch": "Laporan anak yang dipilih tidak dapat diverifikasi. Muat ulang atau pilih anak kembali.",
     "csvReady": "Laporan CSV berhasil diunduh."
   },
   "studentCard": {

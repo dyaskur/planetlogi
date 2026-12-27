@@ -13,6 +13,7 @@ import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, expect, it, vi } from "vitest";
+import { ApiError } from "@planetlogi/api-client";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { ReportPage } from "./ReportPage";
 
@@ -28,30 +29,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-it("shows a parent the selected child's numbers on screen, not only in the export", async () => {
-  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
-  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
-  vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
-    children: [
-      { studentId: "child-1", firstName: "Raka", grade: 3 },
-      { studentId: "child-2", firstName: "Dina", grade: 1 },
-    ],
-  } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
-  const prof = vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
-    masteryCount: 0,
-    competentCount: 0,
-    beginningCount: 0,
-    incompleteCount: 0,
-    skills: [],
-  });
-  const high = vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
-    tier9To10: [],
-    tier6To8: [],
-    tier4To5: [],
-    tier1To3: [],
-    unplayed: [],
-  });
-
+async function renderReportPage(): Promise<{ container: HTMLElement }> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
@@ -69,12 +47,48 @@ it("shows a parent the selected child's numbers on screen, not only in the expor
   await act(async () => {
     root!.render(
       <I18nextProvider i18n={i18n}>
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
           <RouterProvider router={router as never} />
         </QueryClientProvider>
       </I18nextProvider>
     );
   });
+  return { container };
+}
+
+it("shows a parent the selected child's numbers on screen, not only in the export", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+  vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+    children: [
+      { studentId: "child-1", firstName: "Raka", grade: 3 },
+      { studentId: "child-2", firstName: "Dina", grade: 1 },
+    ],
+  } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+  const prof = vi
+    .spyOn(apiClient, "getProficiencyReport")
+    .mockImplementation(async (_curriculum, _grade, _locale, childId) => ({
+      studentId: childId,
+      masteryCount: 0,
+      competentCount: 0,
+      beginningCount: 0,
+      incompleteCount: 0,
+      skills: [],
+    }));
+  const high = vi
+    .spyOn(apiClient, "getHighScoreReport")
+    .mockImplementation(async (_curriculum, _grade, _locale, childId) => ({
+      studentId: childId,
+      tier9To10: [],
+      tier6To8: [],
+      tier4To5: [],
+      tier1To3: [],
+      unplayed: [],
+    }));
+
+  const { container } = await renderReportPage();
 
   const picker = () => container.querySelector<HTMLSelectElement>('option[value="child-2"]')?.closest("select");
   await vi.waitFor(() => expect(picker()).toBeTruthy());
@@ -89,4 +103,104 @@ it("shows a parent the selected child's numbers on screen, not only in the expor
   await vi.waitFor(() => expect(high).toHaveBeenLastCalledWith("ALL", 0, "en", "child-2"));
   // Never queries the parent's own (empty) stats first.
   expect(prof).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  ["missing", undefined],
+  ["mismatched", "child-other"],
+] as const)("rejects a parent view when studentId is %s", async (_label, reportedId) => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+  vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+    children: [{ studentId: "child-1", firstName: "Raka", grade: 3 }],
+  } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+  vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: reportedId,
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  } as Awaited<ReturnType<typeof apiClient.getProficiencyReport>>);
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "child-1",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.reports.actions.childMismatch)
+  );
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+    resources.en.reports.actions.childMismatch
+  );
+});
+
+it("falls back to parent B's linked child after switching accounts from parent A", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-a", role: "PARENT" } as User);
+  vi.spyOn(apiClient, "getProfileChildren").mockImplementation(async () => {
+    const userId = useAuthStore.getState().user?.id;
+    return {
+      children:
+        userId === "parent-b"
+          ? [{ studentId: "child-b", firstName: "Bima", grade: 2 }]
+          : [
+              { studentId: "child-a", firstName: "Raka", grade: 3 },
+              { studentId: "child-a2", firstName: "Dina", grade: 1 },
+            ],
+    } as unknown as Awaited<ReturnType<typeof apiClient.getProfileChildren>>;
+  });
+  const prof = vi
+    .spyOn(apiClient, "getProficiencyReport")
+    .mockImplementation(async (_curriculum, _grade, _locale, childId) => {
+      if (useAuthStore.getState().user?.id === "parent-b" && childId === "child-a") {
+        throw new ApiError(403, "not authorized to access this report");
+      }
+      return {
+        studentId: childId,
+        masteryCount: 0,
+        competentCount: 0,
+        beginningCount: 0,
+        incompleteCount: 0,
+        skills: [],
+      };
+    });
+  vi.spyOn(apiClient, "getHighScoreReport").mockImplementation(
+    async (_curriculum, _grade, _locale, childId) => ({
+      studentId: childId,
+      tier9To10: [],
+      tier6To8: [],
+      tier4To5: [],
+      tier1To3: [],
+      unplayed: [],
+    })
+  );
+
+  const { container } = await renderReportPage();
+  const pickerA = () =>
+    container.querySelector<HTMLSelectElement>('option[value="child-a"]')?.closest("select");
+  await vi.waitFor(() => expect(pickerA()).toBeTruthy());
+  await act(async () => {
+    const select = pickerA()!;
+    select.value = "child-a";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 0, "en", "child-a"));
+
+  await act(async () => {
+    useAuthStore.getState().setUser({ id: "parent-b", role: "PARENT" } as User);
+  });
+
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 0, "en", "child-b"));
+  expect(prof.mock.calls.some((call) => call[3] === "child-a" && prof.mock.calls.indexOf(call) > 1)).toBe(
+    false
+  );
+  expect(container.textContent).not.toContain(resources.en.reports.actions.childMismatch);
+  expect(container.textContent).not.toContain(resources.en.reports.actions.unauthorized);
 });

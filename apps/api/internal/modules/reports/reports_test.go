@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -88,6 +89,16 @@ func doAuthGet(t *testing.T, ts *httptest.Server, path, token string) *http.Resp
 		t.Fatal(err)
 	}
 	return resp
+}
+
+type failingStateStore struct{}
+
+func (failingStateStore) Load(context.Context, string, string, any) (bool, error) {
+	return false, errors.New("state unavailable")
+}
+
+func (failingStateStore) Save(context.Context, string, string, any) error {
+	return errors.New("state unavailable")
 }
 
 func TestCSVFormulaSafetyEscapingBOMAndFilenames(t *testing.T) {
@@ -268,6 +279,12 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("student report card: got %d, want 200", resp.StatusCode)
 	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "private, no-store" {
+		t.Fatalf("student report card Cache-Control = %q, want private, no-store", cc)
+	}
+	if vary := resp.Header.Get("Vary"); vary != "Cookie, Authorization" {
+		t.Fatalf("student report card Vary = %q, want Cookie, Authorization", vary)
+	}
 	var sc StudentReportCard
 	if err := json.NewDecoder(resp.Body).Decode(&sc); err != nil {
 		t.Fatal(err)
@@ -333,6 +350,12 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("school admin A class report card: got %d, want 200", resp.StatusCode)
+	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "private, no-store" {
+		t.Fatalf("class report card Cache-Control = %q, want private, no-store", cc)
+	}
+	if vary := resp.Header.Get("Vary"); vary != "Cookie, Authorization" {
+		t.Fatalf("class report card Vary = %q, want Cookie, Authorization", vary)
 	}
 	var cc ClassReportCard
 	if err := json.NewDecoder(resp.Body).Decode(&cc); err != nil {
@@ -488,5 +511,117 @@ func TestStudentCSVRecommendsLessonTitlesNotCodes(t *testing.T) {
 		if filled != len(card.Skills) {
 			t.Errorf("%s: %d of %d unmastered skills have a lesson title", locale, filled, len(card.Skills))
 		}
+	}
+}
+
+func TestWeeklyConsistencyCountsOrbitAndCalendarUnion(t *testing.T) {
+	days := make([]WeeklyDayEntry, 7)
+	for i := range days {
+		days[i] = WeeklyDayEntry{Date: time.Date(2026, 12, 20+i, 0, 0, 0, 0, time.UTC).Format("2006-01-02"), Status: "UNRECORDED"}
+	}
+	weekly := WeeklyConsistency{WindowDays: 7, Days: days}
+	summarizeWeeklyDays(
+		&weekly,
+		map[string]string{
+			"2026-12-20": "FROZEN",
+			"2026-12-21": "MISSED",
+			"2026-12-23": "COMPLETED",
+		},
+		map[string]bool{
+			"2026-12-20": true,
+			"2026-12-22": true,
+			"2026-12-23": true,
+		},
+	)
+	if weekly.Days[0].Status != "FROZEN" || !weekly.Days[0].OrbitCompleted {
+		t.Fatalf("FROZEN calendar status must stay intact while orbit completed: %+v", weekly.Days[0])
+	}
+	if weekly.Days[1].Status != "MISSED" {
+		t.Fatalf("MISSED calendar status must stay intact: %+v", weekly.Days[1])
+	}
+	if weekly.Days[2].Status != "COMPLETED" || !weekly.Days[2].OrbitCompleted {
+		t.Fatalf("orbit-only day should be COMPLETED: %+v", weekly.Days[2])
+	}
+	if weekly.OrbitCompletedDays != 3 {
+		t.Fatalf("OrbitCompletedDays = %d, want 3", weekly.OrbitCompletedDays)
+	}
+	if weekly.ActiveDays != 3 {
+		t.Fatalf("ActiveDays = %d, want 3 (union, no double count)", weekly.ActiveDays)
+	}
+	if weekly.FrozenDays != 1 {
+		t.Fatalf("FrozenDays = %d, want 1", weekly.FrozenDays)
+	}
+	if !weekly.HasRecordedHistory {
+		t.Fatal("expected HasRecordedHistory to be true")
+	}
+}
+
+func TestStudentReportCardGradeZeroPreservesAllGradesScope(t *testing.T) {
+	h := NewHandler(training.NewService(nil), nil)
+	h.SetAcademyService(academy.NewService(nil))
+	fixedNow := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
+	h.SetNowFunc(func() time.Time { return fixedNow })
+	actor := auth.Principal{ID: "stu-grade3", Role: auth.RoleStudent, DisplayName: "Raka Pratama", Grade: 3}
+	allGrades, err := h.BuildStudentReportCard(context.Background(), actor, "stu-grade3", "ALL", 0, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if allGrades.Grade != 0 {
+		t.Fatalf("grade=0 report card Grade = %d, want 0 (all grades)", allGrades.Grade)
+	}
+	if fn := safeCSVFilename("student-progress", allGrades.Grade, allGrades.Locale, allGrades.LocalDate); fn != "planetlogi-student-progress-all-en-2026-12-26.csv" {
+		t.Fatalf("all-grades CSV filename = %q", fn)
+	}
+	grade3, err := h.BuildStudentReportCard(context.Background(), actor, "stu-grade3", "ALL", 3, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if grade3.Grade != 3 {
+		t.Fatalf("grade=3 report card Grade = %d, want 3", grade3.Grade)
+	}
+	if fn := safeCSVFilename("student-progress", grade3.Grade, grade3.Locale, grade3.LocalDate); fn != "planetlogi-student-progress-g3-en-2026-12-26.csv" {
+		t.Fatalf("grade-3 CSV filename = %q", fn)
+	}
+}
+
+func TestStudentReportCardAcademyLookupFailureSkipsRecommendations(t *testing.T) {
+	h := NewHandler(training.NewService(nil), nil)
+	h.SetAcademyService(academy.NewServiceWithStore(failingStateStore{}, nil))
+	studentID := "11111111-1111-4111-8111-111111111111"
+	card, err := h.BuildStudentReportCard(
+		context.Background(),
+		auth.Principal{ID: studentID, Role: auth.RoleStudent, DisplayName: "Raka Pratama", Grade: 3},
+		studentID, "ALL", 3, "en",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(card.RecommendedLessons) != 0 {
+		t.Fatalf("expected no recommendations on academy lookup failure, got %+v", card.RecommendedLessons)
+	}
+}
+
+func TestReportProficiencyAndHighScoreIncludeResolvedStudentID(t *testing.T) {
+	ts, _, _ := newTestServer(t)
+	parentTok := mintTestToken(t, "demo-parent", string(auth.RoleParent), "", 0)
+	studentTok := mintTestToken(t, "demo-pilot1", string(auth.RoleStudent), "Raka Pratama", 1)
+
+	if prof := getProficiency(t, ts, "/api/v1/reports/proficiency?childId=demo-pilot1", parentTok); prof.StudentID != "demo-pilot1" {
+		t.Fatalf("parent proficiency studentId = %q, want demo-pilot1", prof.StudentID)
+	}
+	if prof := getProficiency(t, ts, "/api/v1/reports/proficiency", studentTok); prof.StudentID != "demo-pilot1" {
+		t.Fatalf("student proficiency studentId = %q, want demo-pilot1", prof.StudentID)
+	}
+	resp := doAuthGet(t, ts, "/api/v1/reports/high-score?childId=demo-pilot1", parentTok)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("parent high-score: got %d, want 200", resp.StatusCode)
+	}
+	var hs HighScoreBuckets
+	if err := json.NewDecoder(resp.Body).Decode(&hs); err != nil {
+		t.Fatal(err)
+	}
+	if hs.StudentID != "demo-pilot1" {
+		t.Fatalf("parent high-score studentId = %q, want demo-pilot1", hs.StudentID)
 	}
 }

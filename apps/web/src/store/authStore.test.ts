@@ -700,4 +700,39 @@ describe("useAuthStore session resilience", () => {
     expect(useAuthStore.getState().user?.id).toBe("stu-1");
     expect(queryClient.getQueryData(["billing-subscription", "stu-1", "en"])).toBeUndefined();
   });
+
+  it("clears print report-card queries on confirmed session expiry", () => {
+    const studentCardKey = [
+      "reports",
+      "student-report-card",
+      "parent-a",
+      "ALL",
+      0,
+      "child-a",
+      "en",
+    ] as const;
+    const classCardKey = [
+      "reports",
+      "class-report-card",
+      "teacher-a",
+      "cls-3a",
+      "en",
+    ] as const;
+    useAuthStore.getState().setUser(demoStudent);
+    queryClient.setQueryData(studentCardKey, { studentName: "Child A" });
+    queryClient.setQueryData(classCardKey, { className: "3-Alpha" });
+    const stopStudent = observeQuery(studentCardKey);
+    const stopClass = observeQuery(classCardKey);
+
+    try {
+      useAuthStore.getState().markSessionExpired();
+
+      expect(useAuthStore.getState().sessionExpired).toBe(true);
+      expect(queryClient.getQueryData(studentCardKey)).toBeUndefined();
+      expect(queryClient.getQueryData(classCardKey)).toBeUndefined();
+    } finally {
+      stopStudent();
+      stopClass();
+    }
+  });
 });

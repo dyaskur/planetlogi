@@ -21,7 +21,11 @@ export function ReportPage({ locale }: { locale: Locale }) {
   const [grade, setGrade] = useState(0);
   const [childId, setChildId] = useState("");
   const [downloadingCsv, setDownloadingCsv] = useState(false);
-  const [exportStatus, setExportStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
+  const [exportStatus, setExportStatus] = useState<{
+    targetId: string;
+    kind: "ok" | "err";
+    msg: string;
+  } | null>(null);
 
   const childrenQuery = useQuery({
     queryKey: ["profile-children", account],
@@ -29,11 +33,18 @@ export function ReportPage({ locale }: { locale: Locale }) {
     enabled: isParent,
   });
   const children = childrenQuery.data?.children ?? [];
-  const selectedChildId = isParent ? (childId || children[0]?.studentId || undefined) : undefined;
+  const retainedChildId =
+    childId && children.some((child) => child.studentId === childId) ? childId : "";
+  const selectedChildId = isParent
+    ? retainedChildId || children[0]?.studentId || undefined
+    : undefined;
+  const exportTargetId = selectedChildId ?? "self";
   // Parents see the selected child's numbers, so wait until the linked children are known.
   const childReady = !isParent || !childrenQuery.isPending;
 
   async function handleExportCsv() {
+    const targetId = exportTargetId;
+    const requestChildId = selectedChildId;
     setExportStatus(null);
     setDownloadingCsv(true);
     try {
@@ -41,31 +52,48 @@ export function ReportPage({ locale }: { locale: Locale }) {
         curriculum,
         grade,
         locale,
-        childId: selectedChildId,
+        childId: requestChildId,
       });
       triggerCsvDownload(result);
-      setExportStatus({ kind: "ok", msg: t("reports:actions.csvReady") });
+      setExportStatus({ targetId, kind: "ok", msg: t("reports:actions.csvReady") });
     } catch (err) {
       const msg =
         err instanceof ApiError && (err.status === 401 || err.status === 403)
           ? t("reports:actions.unauthorized")
           : t("reports:actions.exportError");
-      setExportStatus({ kind: "err", msg });
+      setExportStatus({ targetId, kind: "err", msg });
     } finally {
       setDownloadingCsv(false);
     }
   }
 
+  const retryReportQuery = (failureCount: number, err: unknown) =>
+    !(err instanceof ApiError && (err.status === 401 || err.status === 403)) && failureCount < 2;
+
   const profQuery = useQuery({
     queryKey: ["reports", "proficiency", userId, selectedChildId ?? "", curriculum, grade, locale],
-    queryFn: () => apiClient.getProficiencyReport(curriculum, grade, locale, selectedChildId),
+    queryFn: async () => {
+      const data = await apiClient.getProficiencyReport(curriculum, grade, locale, selectedChildId);
+      if (isParent && selectedChildId && data.studentId !== selectedChildId) {
+        throw new ApiError(403, "selected child report mismatch");
+      }
+      return data;
+    },
     enabled: childReady,
+    retry: retryReportQuery,
   });
 
   const hsQuery = useQuery({
     queryKey: ["reports", "high-score", userId, selectedChildId ?? "", curriculum, grade, locale],
-    queryFn: () => apiClient.getHighScoreReport(curriculum, grade, locale, selectedChildId),
+    queryFn: async () => {
+      const data = await apiClient.getHighScoreReport(curriculum, grade, locale, selectedChildId);
+      if (isParent && selectedChildId && data.studentId !== selectedChildId) {
+        throw new ApiError(403, "selected child report mismatch");
+      }
+      return data;
+    },
     enabled: childReady,
+    retry: retryReportQuery,
   });
 
   const prof = profQuery.data;
@@ -189,7 +217,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
             </div>
           ) : null}
         </div>
-        {exportStatus ? (
+        {exportStatus && exportStatus.targetId === exportTargetId ? (
           <p
             role={exportStatus.kind === "err" ? "alert" : "status"}
             className={`text-xs font-bold ${
@@ -200,6 +228,14 @@ export function ReportPage({ locale }: { locale: Locale }) {
           </p>
         ) : null}
       </GalaxyCard>
+
+      {profQuery.isError || hsQuery.isError ? (
+        <p role="alert" className="rounded-xl bg-rose-500/20 px-4 py-2.5 text-sm font-bold text-rose-200">
+          {isParent
+            ? t("reports:actions.childMismatch")
+            : t("reports:actions.loadError")}
+        </p>
+      ) : null}
 
       {tab === "PROFICIENCY" && prof ? (
         <>

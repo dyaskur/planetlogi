@@ -24,7 +24,11 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const role = useAuthStore((s) => s.user?.role);
   const account = useAccountScope();
   const [downloadingClassCsv, setDownloadingClassCsv] = useState(false);
-  const [classExportStatus, setClassExportStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
+  const [classExportStatus, setClassExportStatus] = useState<{
+    targetId: string;
+    kind: "ok" | "err";
+    msg: string;
+  } | null>(null);
 
   const [tab, setTab] = useState<"roster" | "heatmap" | "assignments" | "slips">("roster");
   const [selectedClassId, setSelectedClassId] = useState<string>("");
@@ -241,22 +245,23 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
   async function handleExportClassCsv() {
     if (!activeClass) return;
+    const targetId = activeClass.id;
     setClassExportStatus(null);
     setDownloadingClassCsv(true);
     try {
       const result = await apiClient.downloadClassReportCsv(
-        activeClass.id,
+        targetId,
         locale,
         activeClass.grade
       );
       triggerCsvDownload(result);
-      setClassExportStatus({ kind: "ok", msg: t("reports:actions.csvReady") });
+      setClassExportStatus({ targetId, kind: "ok", msg: t("reports:actions.csvReady") });
     } catch (err) {
       const msg =
         err instanceof ApiError && (err.status === 401 || err.status === 403)
           ? t("reports:actions.unauthorized")
           : t("reports:actions.exportError");
-      setClassExportStatus({ kind: "err", msg });
+      setClassExportStatus({ targetId, kind: "err", msg });
     } finally {
       setDownloadingClassCsv(false);
     }
@@ -379,7 +384,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
         </p>
       ) : null}
 
-      {classExportStatus ? (
+      {classExportStatus && classExportStatus.targetId === classId ? (
         <div
           role={classExportStatus.kind === "err" ? "alert" : "status"}
           className={`rounded-xl px-4 py-2.5 text-sm font-bold ${

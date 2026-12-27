@@ -3590,6 +3590,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "studentId": {
+            "type": "string"
+          },
           "tier1To3": {
             "items": {
               "$ref": "#/components/schemas/SkillView"
@@ -5021,6 +5024,9 @@
               "array",
               "null"
             ]
+          },
+          "studentId": {
+            "type": "string"
           }
         },
         "required": [
@@ -13079,7 +13085,34 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "UTF-8 CSV report attachment",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private no-store cache policy",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Attachment filename",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Vary header",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -13151,7 +13184,19 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -13237,7 +13282,34 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "UTF-8 CSV report attachment",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private no-store cache policy",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Attachment filename",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Vary header",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -13500,7 +13572,19 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {

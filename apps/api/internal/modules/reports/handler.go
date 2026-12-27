@@ -21,6 +21,7 @@ import (
 )
 
 type ProficiencySummary struct {
+	StudentID       string               `json:"studentId,omitempty"`
 	MasteryCount    int                  `json:"masteryCount"`
 	CompetentCount  int                  `json:"competentCount"`
 	BeginningCount  int                  `json:"beginningCount"`
@@ -29,6 +30,7 @@ type ProficiencySummary struct {
 }
 
 type HighScoreBuckets struct {
+	StudentID string               `json:"studentId,omitempty"`
 	Tier9To10 []training.SkillView `json:"tier9To10"`
 	Tier6To8  []training.SkillView `json:"tier6To8"`
 	Tier4To5  []training.SkillView `json:"tier4To5"`
@@ -96,6 +98,22 @@ type classReportQuery struct {
 }
 
 var authSecurity = []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}}
+
+func csvExportResponses() map[string]*huma.Response {
+	return map[string]*huma.Response{
+		"200": {
+			Description: "UTF-8 CSV report attachment",
+			Headers: map[string]*huma.Param{
+				"Content-Disposition": {Description: "Attachment filename", Schema: &huma.Schema{Type: "string"}},
+				"Cache-Control":       {Description: "Private no-store cache policy", Schema: &huma.Schema{Type: "string"}},
+				"Vary":                {Description: "Vary header", Schema: &huma.Schema{Type: "string"}},
+			},
+			Content: map[string]*huma.MediaType{
+				"text/csv": {Schema: &huma.Schema{Type: "string"}},
+			},
+		},
+	}
+}
 
 func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, string, error) {
 	locale := normalizeLocale(in.Locale)
@@ -165,7 +183,7 @@ func (h *Handler) BuildProficiency(studentID, curriculum string, grade int, loca
 	if err != nil {
 		return ProficiencySummary{}, err
 	}
-	out := ProficiencySummary{Skills: skills}
+	out := ProficiencySummary{StudentID: studentID, Skills: skills}
 	for _, sk := range skills {
 		switch sk.ProficiencyTier {
 		case training.TierMastery:
@@ -187,6 +205,7 @@ func (h *Handler) BuildHighScores(studentID, curriculum string, grade int, local
 		return HighScoreBuckets{}, err
 	}
 	out := HighScoreBuckets{
+		StudentID: studentID,
 		Tier9To10: []training.SkillView{},
 		Tier6To8:  []training.SkillView{},
 		Tier4To5:  []training.SkillView{},
@@ -254,7 +273,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get bilingual printable report card data for the authenticated student or a parent's linked child",
 		Tags:        []string{"Reports"},
 		Security:    authSecurity,
-	}, func(ctx context.Context, in *scopedReportQuery) (*struct{ Body StudentReportCard }, error) {
+	}, func(ctx context.Context, in *scopedReportQuery) (*struct {
+		CacheControl string `header:"Cache-Control"`
+		Vary         string `header:"Vary"`
+		Body         StudentReportCard
+	}, error) {
 		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
 		if err != nil {
 			return nil, err
@@ -267,7 +290,15 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, mapReportError(ctx, err, "build student report card failed")
 		}
-		return &struct{ Body StudentReportCard }{Body: card}, nil
+		return &struct {
+			CacheControl string `header:"Cache-Control"`
+			Vary         string `header:"Vary"`
+			Body         StudentReportCard
+		}{
+			CacheControl: "private, no-store",
+			Vary:         "Cookie, Authorization",
+			Body:         card,
+		}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -277,6 +308,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Download UTF-8 BOM formula-safe CSV proficiency report for the authenticated student or a parent's linked child",
 		Tags:        []string{"Reports"},
 		Security:    authSecurity,
+		Responses:   csvExportResponses(),
 	}, func(ctx context.Context, in *scopedReportQuery) (*huma.StreamResponse, error) {
 		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
 		if err != nil {
@@ -310,7 +342,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get bilingual printable class progress report card for an authorized teacher, school admin, or admin",
 		Tags:        []string{"Reports"},
 		Security:    authSecurity,
-	}, func(ctx context.Context, in *classReportQuery) (*struct{ Body ClassReportCard }, error) {
+	}, func(ctx context.Context, in *classReportQuery) (*struct {
+		CacheControl string `header:"Cache-Control"`
+		Vary         string `header:"Vary"`
+		Body         ClassReportCard
+	}, error) {
 		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
 		if err != nil {
 			return nil, err
@@ -322,7 +358,15 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, mapReportError(ctx, mapClassError(err), "build class report card failed")
 		}
-		return &struct{ Body ClassReportCard }{Body: card}, nil
+		return &struct {
+			CacheControl string `header:"Cache-Control"`
+			Vary         string `header:"Vary"`
+			Body         ClassReportCard
+		}{
+			CacheControl: "private, no-store",
+			Vary:         "Cookie, Authorization",
+			Body:         card,
+		}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -332,6 +376,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Download UTF-8 BOM formula-safe CSV class progress report for an authorized teacher, school admin, or admin",
 		Tags:        []string{"Reports"},
 		Security:    authSecurity,
+		Responses:   csvExportResponses(),
 	}, func(ctx context.Context, in *classReportQuery) (*huma.StreamResponse, error) {
 		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
 		if err != nil {

@@ -1,16 +1,91 @@
 // @vitest-environment jsdom
 
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@planetlogi/api-client";
 import { resources } from "@planetlogi/i18n";
 import { apiClient, useAuthStore } from "../../../store/authStore";
-import { parseStudentReportPrintSearch } from "./StudentReportCardPrintPage";
-import { formatReportOneDecimal } from "../teacher/ClassReportCardPrintPage";
+import { queryClient } from "../../../store/queryClient";
+import {
+  StudentReportCardPrintPage,
+  parseStudentReportPrintSearch,
+} from "./StudentReportCardPrintPage";
+import {
+  ClassReportCardPrintPage,
+  formatReportOneDecimal,
+} from "../teacher/ClassReportCardPrintPage";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
   useAuthStore.getState().setUser(null);
+  queryClient.clear();
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+async function renderPrintRoute(element: ReactNode): Promise<{ root: Root; container: HTMLElement }> {
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    resources,
+    lng: "en",
+    fallbackLng: "en",
+    interpolation: { escapeValue: false },
+  });
+  const rootRoute = createRootRoute({ component: () => <Outlet /> });
+  const localeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/$locale",
+    component: () => <Outlet />,
+  });
+  const viewRoute = createRoute({
+    getParentRoute: () => localeRoute,
+    path: "/view",
+    component: () => element,
+  });
+  const blankRoute = (path: string) =>
+    createRoute({ getParentRoute: () => localeRoute, path, component: () => null });
+  const routeTree = rootRoute.addChildren([
+    localeRoute.addChildren([
+      viewRoute,
+      blankRoute("/login"),
+      blankRoute("/report"),
+      blankRoute("/parent"),
+      blankRoute("/teacher"),
+      blankRoute("/academy"),
+    ]),
+  ]);
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/en/view"] }),
+  });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router as never} />
+        </QueryClientProvider>
+      </I18nextProvider>
+    );
+  });
+  return { root, container };
+}
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = [];
@@ -258,5 +333,120 @@ describe("Reports i18n namespace & helpers", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 403 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides loaded print report cards and Print buttons when confirmed session expires", async () => {
+    type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+    useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+    vi.spyOn(apiClient, "getStudentReportCard").mockResolvedValue({
+      generatedAt: "2026-12-26T12:00:00Z",
+      locale: "en",
+      curriculum: "ALL",
+      grade: 0,
+      studentName: "Raka P.",
+      timezone: "Asia/Jakarta",
+      localDate: "2026-12-26",
+      masteryCount: 0,
+      competentCount: 0,
+      beginningCount: 0,
+      incompleteCount: 0,
+      totalSkills: 0,
+      attemptedSkills: 0,
+      overallProficiencyPct: 0,
+      weeklyConsistency: {
+        windowDays: 7,
+        activeDays: 0,
+        orbitCompletedDays: 0,
+        frozenDays: 0,
+        hasRecordedHistory: false,
+        days: [],
+      },
+      streak: {
+        currentStreak: 0,
+        longestStreak: 0,
+        cryoShields: 0,
+        maxCryoShields: 3,
+        todayCorrectCount: 0,
+        dailyMilestoneTarget: 5,
+        hasRecord: false,
+      },
+      strengths: [],
+      focusAreas: [],
+      recommendedLessons: [],
+      skills: [],
+    } as Awaited<ReturnType<typeof apiClient.getStudentReportCard>>);
+    const studentKey = ["reports", "student-report-card", "parent-1", "ALL", 0, "", "en"];
+    const student = await renderPrintRoute(
+      <StudentReportCardPrintPage
+        locale="en"
+        search={{ curriculum: "ALL", grade: 0, from: "report" }}
+      />
+    );
+    try {
+      await vi.waitFor(() =>
+        expect(student.container.textContent).toContain("Orbit Learning Progress")
+      );
+      expect(queryClient.getQueryData(studentKey)).toBeDefined();
+      await act(async () => {
+        useAuthStore.getState().markSessionExpired();
+      });
+      await vi.waitFor(() =>
+        expect(student.container.textContent).not.toContain("Orbit Learning Progress")
+      );
+      expect(student.container.textContent).not.toContain("Print / Save as PDF");
+      expect(student.container.textContent).toContain(resources.en.reports.actions.sessionExpired);
+      expect(queryClient.getQueryData(studentKey)).toBeUndefined();
+    } finally {
+      await act(async () => student.root.unmount());
+    }
+
+    useAuthStore.getState().setUser({ id: "teacher-1", role: "TEACHER" } as User);
+    vi.spyOn(apiClient, "getClassReportCard").mockResolvedValue({
+      generatedAt: "2026-12-26T12:00:00Z",
+      locale: "en",
+      schoolName: "SDN Bintang Galaksi 01",
+      className: "3-Alpha",
+      grade: 3,
+      academicYear: 2026,
+      timezone: "Asia/Jakarta",
+      localDate: "2026-12-26",
+      summary: {
+        activeStudents: 0,
+        alumniStudents: 0,
+        attemptedStudents: 0,
+        totalSkillCells: 0,
+        attemptedSkillCells: 0,
+        avgMasteryPct: 0,
+        avgWeeklyActiveDays: 0,
+        hasWeeklyHistory: false,
+        totalFocusTopics: 0,
+      },
+      students: [],
+      heatmap: [],
+      strengthTopics: [],
+      focusTopics: [],
+      recommendedLessons: [],
+    } as Awaited<ReturnType<typeof apiClient.getClassReportCard>>);
+    const classKey = ["reports", "class-report-card", "teacher-1", "cls-3a", "en"];
+    const classPage = await renderPrintRoute(
+      <ClassReportCardPrintPage locale="en" classId="cls-3a" />
+    );
+    try {
+      await vi.waitFor(() =>
+        expect(classPage.container.textContent).toContain("Class Mastery & Consistency Summary")
+      );
+      expect(queryClient.getQueryData(classKey)).toBeDefined();
+      await act(async () => {
+        useAuthStore.getState().markSessionExpired();
+      });
+      await vi.waitFor(() =>
+        expect(classPage.container.textContent).not.toContain("Class Mastery & Consistency Summary")
+      );
+      expect(classPage.container.textContent).not.toContain("Print / Save as PDF");
+      expect(classPage.container.textContent).toContain(resources.en.reports.actions.sessionExpired);
+      expect(queryClient.getQueryData(classKey)).toBeUndefined();
+    } finally {
+      await act(async () => classPage.root.unmount());
+    }
   });
 });

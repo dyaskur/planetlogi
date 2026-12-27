@@ -19,7 +19,11 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
   // The overview and its stats follow the selected child; empty keeps the server default.
   const [childId, setChildId] = useState<string>("");
   const [downloadingCsv, setDownloadingCsv] = useState(false);
-  const [exportStatus, setExportStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
+  const [exportStatus, setExportStatus] = useState<{
+    targetId: string;
+    kind: "ok" | "err";
+    msg: string;
+  } | null>(null);
   const childrenQuery = useQuery({
     queryKey: ["profile-children", account],
     queryFn: apiClient.getProfileChildren,
@@ -38,6 +42,7 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
   const activeChildGrade = ov?.child.grade ?? children.find((c) => c.studentId === activeChildId)?.grade ?? 0;
 
   async function handleExportCsv() {
+    const targetId = activeChildId;
     setExportStatus(null);
     setDownloadingCsv(true);
     try {
@@ -48,13 +53,13 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         childId: activeChildId || undefined,
       });
       triggerCsvDownload(result);
-      setExportStatus({ kind: "ok", msg: t("reports:actions.csvReady") });
+      setExportStatus({ targetId, kind: "ok", msg: t("reports:actions.csvReady") });
     } catch (err) {
       const msg =
         err instanceof ApiError && (err.status === 401 || err.status === 403)
           ? t("reports:actions.unauthorized")
           : t("reports:actions.exportError");
-      setExportStatus({ kind: "err", msg });
+      setExportStatus({ targetId, kind: "err", msg });
     } finally {
       setDownloadingCsv(false);
     }
@@ -106,7 +111,7 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         </div>
       </GalaxyCard>
 
-      {exportStatus ? (
+      {exportStatus && exportStatus.targetId === activeChildId ? (
         <p
           role={exportStatus.kind === "err" ? "alert" : "status"}
           className={`rounded-xl px-4 py-2 text-xs font-bold ${

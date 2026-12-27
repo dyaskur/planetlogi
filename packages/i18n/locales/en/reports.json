@@ -12,6 +12,8 @@
     "exportError": "Could not download the CSV report. Please try again.",
     "loadError": "Could not load the report card. Please check your access and try again.",
     "unauthorized": "You are not authorized to view or export this report.",
+    "sessionExpired": "Your session has expired. Sign back in to view or print this report.",
+    "childMismatch": "The selected child's report could not be verified. Please reload or choose the child again.",
     "csvReady": "CSV report downloaded."
   },
   "studentCard": {

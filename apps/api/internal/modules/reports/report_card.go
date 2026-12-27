@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strconv"
 	"strings"
@@ -423,6 +424,14 @@ func (h *Handler) loadStreakAndWeeklyReadOnly(ctx context.Context, studentID, tz
 		return StreakSnapshot{}, WeeklyConsistency{}, err
 	}
 
+	summarizeWeeklyDays(&weekly, calMap, orbitMap)
+
+	return st, weekly, nil
+}
+
+// summarizeWeeklyDays combines calendar statuses with completed Orbit sessions.
+// ActiveDays counts the union while preserving explicit FROZEN/MISSED statuses.
+func summarizeWeeklyDays(weekly *WeeklyConsistency, calMap map[string]string, orbitMap map[string]bool) {
 	for i := range weekly.Days {
 		dt := weekly.Days[i].Date
 		orbitDone := orbitMap[dt]
@@ -430,21 +439,21 @@ func (h *Handler) loadStreakAndWeeklyReadOnly(ctx context.Context, studentID, tz
 		status := calMap[dt]
 		if status != "" {
 			weekly.Days[i].Status = status
+			weekly.HasRecordedHistory = true
 		} else if orbitDone {
 			weekly.Days[i].Status = string(streak.DayCompleted)
 		}
 		if orbitDone {
+			weekly.HasRecordedHistory = true
 			weekly.OrbitCompletedDays++
 		}
-		switch weekly.Days[i].Status {
-		case string(streak.DayCompleted):
+		if status == string(streak.DayCompleted) || orbitDone {
 			weekly.ActiveDays++
-		case string(streak.DayFrozen):
+		}
+		if status == string(streak.DayFrozen) {
 			weekly.FrozenDays++
 		}
 	}
-
-	return st, weekly, nil
 }
 
 type academyLessonMeta struct {
@@ -457,14 +466,14 @@ type academyLessonMeta struct {
 	scrollEarned  bool
 }
 
-func (h *Handler) loadAcademyLookup(ctx context.Context, studentID, locale string) map[string]academyLessonMeta {
+func (h *Handler) loadAcademyLookup(ctx context.Context, studentID, locale string) (map[string]academyLessonMeta, error) {
 	lookup := make(map[string]academyLessonMeta)
 	if h.academySvc == nil {
-		return lookup
+		return lookup, nil
 	}
 	topics, err := h.academySvc.ListTopics(ctx, studentID, 0, locale)
 	if err != nil {
-		return lookup
+		return nil, err
 	}
 	for _, topic := range topics {
 		for _, l := range topic.Lessons {
@@ -479,7 +488,7 @@ func (h *Handler) loadAcademyLookup(ctx context.Context, studentID, locale strin
 			}
 		}
 	}
-	return lookup
+	return lookup, nil
 }
 
 func (h *Handler) recommendLessonsForSkills(lookup map[string]academyLessonMeta, skills []training.SkillView, limit int) []RecommendedLesson {
@@ -562,7 +571,11 @@ func (h *Handler) recommendLessonsForClass(ctx context.Context, locale string, c
 	}
 	// Class reports have no student identity: use the catalog-only lookup path
 	// so staff UUIDs never load or allocate per-user academy progress state.
-	lookup := h.loadAcademyLookup(ctx, "", locale)
+	lookup, err := h.loadAcademyLookup(ctx, "", locale)
+	if err != nil {
+		slog.WarnContext(ctx, "load academy catalog for class report failed", "err", err)
+		return []RecommendedLesson{}
+	}
 	ranked := make([]school.TopicHeatmapCell, len(cells))
 	copy(ranked, cells)
 	sort.SliceStable(ranked, func(i, j int) bool {
@@ -709,25 +722,25 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 			recSkills = gradeFiltered
 		}
 	}
-	lookup := h.loadAcademyLookup(ctx, targetStudentID, locale)
-	recs := h.recommendLessonsForSkills(lookup, recSkills, 5)
+	lookup, lookupErr := h.loadAcademyLookup(ctx, targetStudentID, locale)
+	recs := []RecommendedLesson{}
 	openLessonTitles := make(map[string]string)
-	for _, sk := range prof.Skills {
-		if meta, ok := lookup[academy.LessonCodeForSkill(sk.Code)]; ok && !meta.scrollEarned {
-			openLessonTitles[sk.Code] = meta.title
+	if lookupErr != nil {
+		slog.WarnContext(ctx, "load academy progress for student report failed", "studentId", targetStudentID, "err", lookupErr)
+	} else {
+		recs = h.recommendLessonsForSkills(lookup, recSkills, 5)
+		for _, sk := range prof.Skills {
+			if meta, ok := lookup[academy.LessonCodeForSkill(sk.Code)]; ok && !meta.scrollEarned {
+				openLessonTitles[sk.Code] = meta.title
+			}
 		}
-	}
-
-	displayGrade := queryGrade
-	if displayGrade == 0 {
-		displayGrade = meta.grade
 	}
 
 	return StudentReportCard{
 		GeneratedAt:           now.Format(time.RFC3339),
 		Locale:                locale,
 		Curriculum:            curriculum,
-		Grade:                 displayGrade,
+		Grade:                 queryGrade,
 		StudentName:           meta.maskedName,
 		SchoolName:            meta.schoolName,
 		Timezone:              meta.timezone,

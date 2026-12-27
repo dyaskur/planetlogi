@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import { formatNumber, type Locale } from "@planetlogi/i18n";
-import { apiClient, useAccountScope } from "../../../store/authStore";
+import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "../report/downloadCsv";
 
 export function formatReportOneDecimal(value: number, locale: Locale): string {
@@ -24,14 +24,19 @@ export function ClassReportCardPrintPage({
 }) {
   const { t } = useTranslation(["reports", "common"]);
   const account = useAccountScope();
+  const user = useAuthStore((s) => s.user);
+  const hydrated = useAuthStore((s) => s.hydrated);
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const privateAccessBlocked = sessionExpired || (hydrated && !user);
+  const canLoadReport = Boolean(user) && !sessionExpired;
   const [downloading, setDownloading] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
   const [exportOk, setExportOk] = useState(false);
 
   const cardQuery = useQuery({
-    queryKey: ["class-report-card", account, classId, locale],
+    queryKey: ["reports", "class-report-card", account, classId, locale],
     queryFn: () => apiClient.getClassReportCard(classId, locale),
-    enabled: Boolean(classId),
+    enabled: Boolean(classId) && canLoadReport,
     retry: (failureCount, err) =>
       !(err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status === 404)) &&
       failureCount < 2,
@@ -75,28 +80,32 @@ export function ClassReportCardPrintPage({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={!card || downloading}
-            onClick={() => void handleDownloadCsv()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>
-              {downloading
-                ? t("reports:actions.downloadingCsv")
-                : t("reports:actions.exportClassCsv")}
-            </span>
-          </button>
-          <button
-            type="button"
-            disabled={!card}
-            onClick={() => window.print()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-          >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            <span>{t("reports:actions.printNow")}</span>
-          </button>
+          {!privateAccessBlocked ? (
+            <>
+              <button
+                type="button"
+                disabled={!card || downloading}
+                onClick={() => void handleDownloadCsv()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {downloading
+                    ? t("reports:actions.downloadingCsv")
+                    : t("reports:actions.exportClassCsv")}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={!card}
+                onClick={() => window.print()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>{t("reports:actions.printNow")}</span>
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -111,7 +120,20 @@ export function ClassReportCardPrintPage({
         </p>
       ) : null}
 
-      {cardQuery.isPending ? (
+      {privateAccessBlocked ? (
+        <div className="mx-auto max-w-2xl rounded-xl border border-amber-300 bg-amber-50 p-6 text-center space-y-3">
+          <p role="alert" className="text-sm font-bold text-amber-900">
+            {sessionExpired ? t("reports:actions.sessionExpired") : t("reports:actions.unauthorized")}
+          </p>
+          <Link
+            to="/$locale/login"
+            params={{ locale }}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-bold text-white"
+          >
+            {t("common:nav.signIn")}
+          </Link>
+        </div>
+      ) : cardQuery.isPending ? (
         <p className="mx-auto max-w-5xl p-8 text-center text-sm text-slate-600">
           {t("common:common.loading")}
         </p>
@@ -128,7 +150,7 @@ export function ClassReportCardPrintPage({
             {t("reports:actions.backToTeacher")}
           </Link>
         </div>
-      ) : card ? (
+      ) : !privateAccessBlocked && card ? (
         <article className="mx-auto max-w-5xl space-y-6">
           <header className="border-b-2 border-slate-900 pb-4 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-4">

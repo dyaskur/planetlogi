@@ -3077,6 +3077,7 @@ export interface components {
              * @example https://example.com/schemas/HighScoreBuckets.json
              */
             readonly $schema?: string;
+            studentId?: string;
             tier1To3: components["schemas"]["SkillView"][] | null;
             tier4To5: components["schemas"]["SkillView"][] | null;
             tier6To8: components["schemas"]["SkillView"][] | null;
@@ -3521,6 +3522,7 @@ export interface components {
             /** Format: int64 */
             masteryCount: number;
             skills: components["schemas"]["SkillView"][] | null;
+            studentId?: string;
         };
         "Profile-childrenResponse": {
             /**
@@ -7671,12 +7673,20 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description UTF-8 CSV report attachment */
             200: {
                 headers: {
+                    /** @description Private no-store cache policy */
+                    "Cache-Control"?: string;
+                    /** @description Attachment filename */
+                    "Content-Disposition"?: string;
+                    /** @description Vary header */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/csv": string;
+                };
             };
             /** @description Error */
             default: {
@@ -7709,6 +7719,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7745,12 +7757,20 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description UTF-8 CSV report attachment */
             200: {
                 headers: {
+                    /** @description Private no-store cache policy */
+                    "Cache-Control"?: string;
+                    /** @description Attachment filename */
+                    "Content-Disposition"?: string;
+                    /** @description Vary header */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/csv": string;
+                };
             };
             /** @description Error */
             default: {
@@ -7863,6 +7883,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
