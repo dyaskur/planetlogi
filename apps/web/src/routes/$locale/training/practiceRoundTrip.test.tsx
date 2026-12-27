@@ -34,6 +34,10 @@ const mocks = vi.hoisted(() => ({
     getCurricula: vi.fn(),
     getSkills: vi.fn(),
     getHotsWheel: vi.fn(),
+    getWeeklyGoal: vi.fn(),
+    updateWeeklyGoal: vi.fn(),
+    bookmarkPracticeQuestion: vi.fn(),
+    getPracticeReview: vi.fn(),
     getAcademyTopics: vi.fn(),
     getAcademyLesson: vi.fn(),
     startPracticeSession: vi.fn(),
@@ -76,6 +80,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../../store/authStore", () => ({
   apiClient: mocks.apiClient,
   currentSessionGeneration: () => 1,
+  useAccountScope: () => mocks.authState.user?.id ?? "guest",
   useAuthStore: (selector?: (state: typeof mocks.authState) => unknown) =>
     selector ? selector(mocks.authState) : mocks.authState,
 }));
@@ -373,6 +378,35 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
 
     mocks.apiClient.getNotifications.mockResolvedValue({ items: [] });
     mocks.apiClient.getBonusGift.mockResolvedValue({ claimed: true, rewardAc: 2 });
+    mocks.apiClient.getWeeklyGoal.mockResolvedValue({
+      weekStartDate: "2026-12-28",
+      weekEndDate: "2027-01-03",
+      localDate: "2026-12-28",
+      timezone: "Asia/Jakarta",
+      goalType: "QUESTIONS",
+      targetValue: 30,
+      currentValue: 6,
+      progressPct: 20,
+      isCompleted: false,
+      questionsSolvedThisWeek: 6,
+      activeDaysThisWeek: 2,
+      dailyOrbitQuestions: 4,
+      trainingQuestions: 2,
+      speedDrillQuestions: 0,
+      updatedByRole: "SYSTEM",
+      days: [
+        { date: "2026-12-28", questionsSolved: 4, active: true },
+        { date: "2026-12-29", questionsSolved: 2, active: true },
+        { date: "2026-12-30", questionsSolved: 0, active: false },
+        { date: "2026-12-31", questionsSolved: 0, active: false },
+        { date: "2027-01-01", questionsSolved: 0, active: false },
+        { date: "2027-01-02", questionsSolved: 0, active: false },
+        { date: "2027-01-03", questionsSolved: 0, active: false },
+      ],
+    });
+    mocks.apiClient.updateWeeklyGoal.mockReset();
+    mocks.apiClient.bookmarkPracticeQuestion.mockReset();
+    mocks.apiClient.getPracticeReview.mockReset();
     mocks.apiClient.getCurricula.mockImplementation(async () => ({ curricula: CURRICULA }));
     mocks.apiClient.getSkills.mockImplementation(async (curriculum: string, grade: number) => ({
       skills: SKILLS.filter(

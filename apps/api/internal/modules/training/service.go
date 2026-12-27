@@ -84,13 +84,14 @@ type HOTSQuadrant struct {
 }
 
 type PracticeSession struct {
-	SessionID   string                        `json:"sessionId"`
-	SkillCode   string                        `json:"skillCode"`
-	SkillName   string                        `json:"skillName"`
-	Questions   []mathengine.RenderedQuestion `json:"questions"`
-	Answered    int                           `json:"answered"`
-	Correct     int                           `json:"correct"`
-	StarsEarned int                           `json:"starsEarned"`
+	SessionID         string                        `json:"sessionId"`
+	SkillCode         string                        `json:"skillCode"`
+	SkillName         string                        `json:"skillName"`
+	Questions         []mathengine.RenderedQuestion `json:"questions"`
+	Answered          int                           `json:"answered"`
+	Correct           int                           `json:"correct"`
+	StarsEarned       int                           `json:"starsEarned"`
+	BookmarkedIndexes []int                         `json:"bookmarkedIndexes,omitempty"`
 }
 
 type skillCatalogEntry struct {
@@ -122,29 +123,39 @@ type activePractice struct {
 	generatorVersion int
 	seeds            []int64
 	answered         map[int]bool
+	bookmarked       map[int]bool
+	submitted        map[int]map[string]string
 	correct          int
 }
 
 type Service struct {
-	mu            sync.Mutex
-	ledger        economy.Ledger
-	pool          *pgxpool.Pool
-	catalog       []skillCatalogEntry
-	stats         map[string]map[string]*skillStat // studentID -> skillCode -> stat
-	receipts      map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
-	sessions      map[string]*activePractice
-	nextSeq       int64
-	beforeMemLock func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
+	mu             sync.Mutex
+	ledger         economy.Ledger
+	pool           *pgxpool.Pool
+	catalog        []skillCatalogEntry
+	stats          map[string]map[string]*skillStat // studentID -> skillCode -> stat
+	receipts       map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
+	sessions       map[string]*activePractice
+	speedDrills    map[string]*speedDrillState
+	weeklyGoals    map[string]weeklyGoalConfig
+	weeklyProgress map[string]map[string]*weeklyDayRecord
+	nextSeq        int64
+	nowClock       func() time.Time
+	beforeMemLock  func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
 }
 
 func NewService(ledger economy.Ledger) *Service {
 	return &Service{
-		ledger:   ledger,
-		catalog:  buildDefaultCatalog(),
-		stats:    make(map[string]map[string]*skillStat),
-		receipts: make(map[[2]string]struct{}),
-		sessions: make(map[string]*activePractice),
-		nextSeq:  1000,
+		ledger:         ledger,
+		catalog:        buildDefaultCatalog(),
+		stats:          make(map[string]map[string]*skillStat),
+		receipts:       make(map[[2]string]struct{}),
+		sessions:       make(map[string]*activePractice),
+		speedDrills:    make(map[string]*speedDrillState),
+		weeklyGoals:    make(map[string]weeklyGoalConfig),
+		weeklyProgress: make(map[string]map[string]*weeklyDayRecord),
+		nextSeq:        1000,
+		nowClock:       time.Now,
 	}
 }
 
@@ -237,6 +248,35 @@ func (s *Service) IsParentLinked(ctx context.Context, parentID, studentID string
 
 func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
 	return s.ListSkillsContext(context.Background(), studentID, curriculumCode, grade, locale)
+}
+
+func (s *Service) ListSkillsFilteredContext(ctx context.Context, studentID, curriculumCode string, grade int, difficulty, locale string) ([]SkillView, error) {
+	diffFilter, err := NormalizeDifficultyFilter(difficulty)
+	if err != nil {
+		return nil, err
+	}
+	stMap, avgMap, err := s.loadSkillStatsForRead(ctx, studentID)
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	out := make([]SkillView, 0)
+	for _, entry := range s.catalog {
+		if curriculumCode != "" && curriculumCode != "ALL" && !containsStr(entry.curricula, curriculumCode) {
+			continue
+		}
+		if grade > 0 && entry.grade != grade {
+			continue
+		}
+		if !MatchesDifficulty(entry.difficulty, diffFilter) {
+			continue
+		}
+		out = append(out, s.toSkillView(entry, stMap, avgMap, locale))
+	}
+	return out, nil
 }
 
 func (s *Service) loadSkillStatsForRead(ctx context.Context, studentID string) (map[string]*skillStat, map[string]int, error) {
@@ -392,6 +432,14 @@ func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadran
 }
 
 func (s *Service) GetHOTSWheelContext(ctx context.Context, studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
+	return s.GetHOTSWheelFilteredContext(ctx, studentID, ageBand, DifficultyAll, locale)
+}
+
+func (s *Service) GetHOTSWheelFilteredContext(ctx context.Context, studentID, ageBand, difficulty, locale string) ([]HOTSQuadrant, error) {
+	diffFilter, err := NormalizeDifficultyFilter(difficulty)
+	if err != nil {
+		return nil, err
+	}
 	stMap, avgMap, err := s.loadSkillStatsForRead(ctx, studentID)
 	if err != nil {
 		return nil, err
@@ -451,6 +499,9 @@ func (s *Service) GetHOTSWheelContext(ctx context.Context, studentID, ageBand, l
 					continue
 				}
 				if ageBand != "" && ageBand != "ALL" && sk.ageBand != "" && sk.ageBand != ageBand {
+					continue
+				}
+				if !MatchesDifficulty(sk.difficulty, diffFilter) {
 					continue
 				}
 				skills = append(skills, s.toSkillView(sk, stMap, avgMap, locale))
@@ -633,6 +684,8 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 		generatorVersion: generatorVersion,
 		seeds:            seeds,
 		answered:         make(map[int]bool),
+		bookmarked:       make(map[int]bool),
+		submitted:        make(map[int]map[string]string),
 	}
 	if err := s.saveSessionPG(context.Background(), sess, target.grade); err != nil {
 		return PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
@@ -642,10 +695,11 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 	}
 
 	return PracticeSession{
-		SessionID: sessID,
-		SkillCode: target.code,
-		SkillName: target.name.For(locale),
-		Questions: questions,
+		SessionID:         sessID,
+		SkillCode:         target.code,
+		SkillName:         target.name.For(locale),
+		Questions:         questions,
+		BookmarkedIndexes: []int{},
 	}, nil
 }
 
@@ -710,6 +764,10 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 			correct++
 		}
 		sess.answered[questionIndex] = true
+		if sess.submitted == nil {
+			sess.submitted = make(map[int]map[string]string)
+		}
+		sess.submitted[questionIndex] = cloneStringMap(submitted)
 		sess.correct = correct
 		// High Score stars reflect a completed 10-question session only.
 		sessionScore := 0
@@ -719,8 +777,14 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 		var err error
 		if tx != nil {
 			err = recordSkillStatPG(ctx, tx, studentID, sess.skillCode, gradeRes.IsCorrect, sessionScore)
+			if err == nil {
+				err = s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceTraining, "", s.nowTime())
+			}
 		} else {
 			err = s.recordSkillAttemptLocked(ctx, studentID, "", sess.skillCode, gradeRes.IsCorrect, sessionScore)
+			if err == nil {
+				s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceTraining, "", s.nowTime())
+			}
 		}
 		if err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist skill stats: %w", err)
@@ -730,9 +794,14 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 			if err != nil {
 				return mathengine.GradeResult{}, PracticeSession{}, err
 			}
+			submittedRaw, err := json.Marshal(sess.submitted)
+			if err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, err
+			}
 			if _, err := tx.Exec(ctx, `UPDATE training_practice_sessions
-				SET answered = jsonb_set(answered, '{answered}', $2::jsonb), correct_count = $3
-				WHERE id = $1`, sessionID, answeredRaw, correct); err != nil {
+				SET answered = jsonb_set(jsonb_set(COALESCE(answered, '{}'::jsonb), '{answered}', $2::jsonb, true), '{submitted}', $4::jsonb, true),
+				    correct_count = $3
+				WHERE id = $1`, sessionID, answeredRaw, correct, submittedRaw); err != nil {
 				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
 			}
 		}
@@ -744,11 +813,12 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 	}
 
 	view := PracticeSession{
-		SessionID:   sess.sessionID,
-		SkillCode:   sess.skillCode,
-		Answered:    len(sess.answered),
-		Correct:     sess.correct,
-		StarsEarned: StarsForScore(sess.correct),
+		SessionID:         sess.sessionID,
+		SkillCode:         sess.skillCode,
+		Answered:          len(sess.answered),
+		Correct:           sess.correct,
+		StarsEarned:       StarsForScore(sess.correct),
+		BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
 	}
 	return gradeRes, view, nil
 }
@@ -970,28 +1040,40 @@ type AuthQuery struct {
 	Locale        string `query:"locale" default:"en"`
 }
 
-func (h *Handler) resolveStudent(ctx context.Context, in AuthQuery, requireAuth bool) (string, string, error) {
+func (h *Handler) resolvePrincipalInfo(ctx context.Context, in AuthQuery, requireAuth bool) (auth.Principal, string, error) {
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
 	}
-	tok := in.CookieAccess
-	if tok == "" && len(in.Authorization) > 7 {
-		tok = in.Authorization[7:]
-	}
+	tok := reqguard.Token(in.CookieAccess, in.Authorization)
 	if h.authSvc != nil {
 		if tok != "" {
 			p, err := h.authSvc.ResolvePrincipal(ctx, tok)
 			if err != nil {
-				return "", "", auth.ErrInvalidCredentials
+				return auth.Principal{}, "", auth.ErrInvalidCredentials
 			}
-			return p.ID, locale, nil
+			if p == nil {
+				return auth.Principal{}, "", auth.ErrInvalidCredentials
+			}
+			out := *p
+			if out.Timezone == "" {
+				out.Timezone = "Asia/Jakarta"
+			}
+			return out, locale, nil
 		}
 		if requireAuth {
-			return "", "", auth.ErrInvalidCredentials
+			return auth.Principal{}, "", auth.ErrInvalidCredentials
 		}
 	}
-	return "demo-pilot1", locale, nil
+	return auth.Principal{ID: "demo-pilot1", Role: auth.RoleStudent, Grade: 1, Timezone: "Asia/Jakarta"}, locale, nil
+}
+
+func (h *Handler) resolveStudent(ctx context.Context, in AuthQuery, requireAuth bool) (string, string, error) {
+	p, locale, err := h.resolvePrincipalInfo(ctx, in, requireAuth)
+	if err != nil {
+		return "", "", err
+	}
+	return p.ID, locale, nil
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
@@ -1027,6 +1109,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		Curriculum string `query:"curriculum" default:"SINGAPORE_MOE"`
 		Grade      int    `query:"grade" default:"1"`
+		Difficulty string `query:"difficulty,omitempty"`
 		StudentID  string `query:"studentId,omitempty"`
 	}) (*struct {
 		Body struct {
@@ -1063,8 +1146,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Skills []SkillView `json:"skills"`
 			}
 		}{}
-		out.Body.Skills, err = h.svc.ListSkillsContext(ctx, studentID, in.Curriculum, in.Grade, locale)
+		out.Body.Skills, err = h.svc.ListSkillsFilteredContext(ctx, studentID, in.Curriculum, in.Grade, in.Difficulty, locale)
 		if err != nil {
+			if errors.Is(err, ErrInvalidDifficulty) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}
 		return out, nil
@@ -1078,7 +1164,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Tags:        []string{"Training"},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
-		AgeBand string `query:"ageBand" default:"ALL"`
+		AgeBand    string `query:"ageBand" default:"ALL"`
+		Difficulty string `query:"difficulty,omitempty"`
 	}) (*struct {
 		Body struct {
 			Quadrants []HOTSQuadrant `json:"quadrants"`
@@ -1093,8 +1180,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Quadrants []HOTSQuadrant `json:"quadrants"`
 			}
 		}{}
-		out.Body.Quadrants, err = h.svc.GetHOTSWheelContext(ctx, studentID, in.AgeBand, locale)
+		out.Body.Quadrants, err = h.svc.GetHOTSWheelFilteredContext(ctx, studentID, in.AgeBand, in.Difficulty, locale)
 		if err != nil {
+			if errors.Is(err, ErrInvalidDifficulty) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}
 		return out, nil
@@ -1161,5 +1251,370 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out.Body.Result = res
 		out.Body.Session = sess
 		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-bookmark-question",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/sessions/bookmark",
+		Summary:     "Bookmark or unflag a question for post-session review",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		Body struct {
+			SessionID     string `json:"sessionId" minLength:"1"`
+			QuestionIndex int    `json:"questionIndex" minimum:"1" maximum:"10"`
+			Bookmarked    bool   `json:"bookmarked"`
+		}
+	}) (*struct{ Body BookmarkResponse }, error) {
+		studentID, _, err := h.resolveStudent(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		res, err := h.svc.TogglePracticeBookmark(ctx, studentID, in.Body.SessionID, in.Body.QuestionIndex, in.Body.Bookmarked)
+		if err != nil {
+			if errors.Is(err, ErrSessionNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &struct{ Body BookmarkResponse }{Body: res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-session-review",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/training/sessions/{sessionId}/review",
+		Summary:     "Review a practice session including flagged questions (solutions shown only for answered items)",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		SessionID string `path:"sessionId" minLength:"1"`
+	}) (*struct{ Body PracticeReviewView }, error) {
+		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		view, err := h.svc.GetPracticeReview(ctx, studentID, in.SessionID, locale)
+		if err != nil {
+			if errors.Is(err, ErrSessionNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to load practice review")
+		}
+		return &struct{ Body PracticeReviewView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-start",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/speed-drills",
+		Summary:     "Start a server-timed 2-minute or 5-minute fluency speed drill",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		Body struct {
+			Grade       int    `json:"grade" minimum:"1" maximum:"6"`
+			Curriculum  string `json:"curriculum,omitempty"`
+			Difficulty  string `json:"difficulty,omitempty"`
+			SkillCode   string `json:"skillCode,omitempty"`
+			DurationSec int    `json:"durationSec" enum:"120,300"`
+		}
+	}) (*struct{ Body SpeedDrillView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		grade := in.Body.Grade
+		if grade < 1 || grade > 6 {
+			grade = p.Grade
+		}
+		view, err := h.svc.StartSpeedDrill(ctx, p.ID, StartSpeedDrillInput{
+			Grade:            grade,
+			Curriculum:       in.Body.Curriculum,
+			DifficultyFilter: in.Body.Difficulty,
+			SkillCode:        in.Body.SkillCode,
+			DurationSec:      in.Body.DurationSec,
+			Locale:           locale,
+		})
+		if err != nil {
+			if errors.Is(err, ErrInvalidDrillDuration) || errors.Is(err, ErrInvalidDifficulty) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			return nil, huma.Error404NotFound(err.Error())
+		}
+		return &struct{ Body SpeedDrillView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-get",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/training/speed-drills/{drillId}",
+		Summary:     "Fetch current server-authoritative state of a speed drill",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		DrillID string `path:"drillId" minLength:"1"`
+	}) (*struct{ Body SpeedDrillView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		view, err := h.svc.GetSpeedDrill(ctx, p.ID, in.DrillID, locale)
+		if err != nil {
+			if errors.Is(err, ErrSpeedDrillNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to load speed drill")
+		}
+		return &struct{ Body SpeedDrillView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-pause",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/speed-drills/{drillId}/pause",
+		Summary:     "Pause an active speed drill using the server clock",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		DrillID string `path:"drillId" minLength:"1"`
+	}) (*struct{ Body SpeedDrillView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		view, err := h.svc.PauseSpeedDrill(ctx, p.ID, in.DrillID, locale)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrSpeedDrillNotFound):
+				return nil, huma.Error404NotFound(err.Error())
+			case errors.Is(err, ErrSpeedDrillExpired), errors.Is(err, ErrSpeedDrillFinished),
+				errors.Is(err, ErrSpeedDrillNotActive), errors.Is(err, ErrSpeedDrillPauseLimit):
+				return nil, huma.Error409Conflict(err.Error())
+			default:
+				return nil, huma.Error503ServiceUnavailable("unable to pause speed drill")
+			}
+		}
+		return &struct{ Body SpeedDrillView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-resume",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/speed-drills/{drillId}/resume",
+		Summary:     "Resume a paused speed drill using the server clock",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		DrillID string `path:"drillId" minLength:"1"`
+	}) (*struct{ Body SpeedDrillView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		view, err := h.svc.ResumeSpeedDrill(ctx, p.ID, in.DrillID, locale)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrSpeedDrillNotFound):
+				return nil, huma.Error404NotFound(err.Error())
+			case errors.Is(err, ErrSpeedDrillExpired), errors.Is(err, ErrSpeedDrillFinished),
+				errors.Is(err, ErrSpeedDrillNotPaused):
+				return nil, huma.Error409Conflict(err.Error())
+			default:
+				return nil, huma.Error503ServiceUnavailable("unable to resume speed drill")
+			}
+		}
+		return &struct{ Body SpeedDrillView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-answer",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/speed-drills/{drillId}/answer",
+		Summary:     "Submit and server-grade a single answer in an active speed drill",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		DrillID string `path:"drillId" minLength:"1"`
+		Body    struct {
+			QuestionIndex int               `json:"questionIndex" minimum:"1" maximum:"100"`
+			Answers       map[string]string `json:"answers"`
+		}
+	}) (*struct{ Body SpeedDrillAnswerResponse }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if err := reqguard.ValidateAnswers(in.Body.Answers); err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		res, err := h.svc.SubmitSpeedDrillAnswer(ctx, p.ID, in.DrillID, p.Timezone, locale, in.Body.QuestionIndex, in.Body.Answers)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrSpeedDrillNotFound):
+				return nil, huma.Error404NotFound(err.Error())
+			case errors.Is(err, ErrSpeedDrillPaused), errors.Is(err, ErrSpeedDrillExpired),
+				errors.Is(err, ErrSpeedDrillFinished), errors.Is(err, ErrQuestionAlreadyLocked):
+				return nil, huma.Error409Conflict(err.Error())
+			case errors.Is(err, ErrInvalidQuestionIndex):
+				return nil, huma.Error400BadRequest(err.Error())
+			default:
+				return nil, huma.Error503ServiceUnavailable("unable to submit speed drill answer")
+			}
+		}
+		return &struct{ Body SpeedDrillAnswerResponse }{Body: res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-bookmark",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/speed-drills/{drillId}/bookmark",
+		Summary:     "Bookmark or unflag a speed drill question for post-sprint review",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		DrillID string `path:"drillId" minLength:"1"`
+		Body    struct {
+			QuestionIndex int  `json:"questionIndex" minimum:"1" maximum:"100"`
+			Bookmarked    bool `json:"bookmarked"`
+		}
+	}) (*struct{ Body BookmarkResponse }, error) {
+		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		res, err := h.svc.ToggleSpeedDrillBookmark(ctx, p.ID, in.DrillID, in.Body.QuestionIndex, in.Body.Bookmarked)
+		if err != nil {
+			if errors.Is(err, ErrSpeedDrillNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &struct{ Body BookmarkResponse }{Body: res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-finish",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/training/speed-drills/{drillId}/finish",
+		Summary:     "Finish a speed drill idempotently and return the server-computed summary",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		DrillID string `path:"drillId" minLength:"1"`
+	}) (*struct{ Body SpeedDrillView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		view, err := h.svc.FinishSpeedDrill(ctx, p.ID, in.DrillID, locale)
+		if err != nil {
+			if errors.Is(err, ErrSpeedDrillNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to finish speed drill")
+		}
+		return &struct{ Body SpeedDrillView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-weekly-goal-get",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/training/weekly-goal",
+		Summary:     "Get the student's weekly practice goal and real-time progress across Daily Orbit and Training",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		StudentID string `query:"studentId,omitempty"`
+	}) (*struct{ Body WeeklyGoalView }, error) {
+		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		targetID := p.ID
+		tz := p.Timezone
+		if in.StudentID != "" && in.StudentID != p.ID {
+			if p.Role != auth.RoleParent {
+				return nil, huma.Error403Forbidden("parent access required")
+			}
+			linked, err := h.svc.IsParentLinked(ctx, p.ID, in.StudentID)
+			if err != nil {
+				return nil, huma.Error503ServiceUnavailable("weekly goal unavailable")
+			}
+			if !linked {
+				return nil, huma.Error403Forbidden("child is not linked to this parent")
+			}
+			targetID = in.StudentID
+			tz = ""
+		} else if p.Role == auth.RoleParent {
+			return nil, huma.Error400BadRequest("studentId is required for parent accounts")
+		} else if p.Role != auth.RoleStudent {
+			return nil, huma.Error403Forbidden("student or parent access required")
+		}
+		view, err := h.svc.GetWeeklyGoal(ctx, targetID, tz)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("weekly goal unavailable")
+		}
+		return &struct{ Body WeeklyGoalView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-weekly-goal-update",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/training/weekly-goal",
+		Summary:     "Configure a student's weekly practice goal (questions solved or active days)",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+		Body struct {
+			StudentID   string `json:"studentId,omitempty"`
+			GoalType    string `json:"goalType" enum:"QUESTIONS,ACTIVE_DAYS"`
+			TargetValue int    `json:"targetValue" minimum:"1" maximum:"500"`
+		}
+	}) (*struct{ Body WeeklyGoalView }, error) {
+		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		targetID := p.ID
+		tz := p.Timezone
+		if in.Body.StudentID != "" && in.Body.StudentID != p.ID {
+			if p.Role != auth.RoleParent {
+				return nil, huma.Error403Forbidden("parent access required")
+			}
+			linked, err := h.svc.IsParentLinked(ctx, p.ID, in.Body.StudentID)
+			if err != nil {
+				return nil, huma.Error503ServiceUnavailable("weekly goal unavailable")
+			}
+			if !linked {
+				return nil, huma.Error403Forbidden("child is not linked to this parent")
+			}
+			targetID = in.Body.StudentID
+			tz = ""
+		} else if p.Role == auth.RoleParent {
+			return nil, huma.Error400BadRequest("studentId is required for parent accounts")
+		} else if p.Role != auth.RoleStudent {
+			return nil, huma.Error403Forbidden("student or parent access required")
+		}
+		view, err := h.svc.UpdateWeeklyGoal(ctx, targetID, tz, string(p.Role), in.Body.GoalType, in.Body.TargetValue)
+		if err != nil {
+			if errors.Is(err, ErrInvalidWeeklyGoal) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("weekly goal unavailable")
+		}
+		return &struct{ Body WeeklyGoalView }{Body: view}, nil
 	})
 }
