@@ -3,12 +3,15 @@ package training
 import (
 	"context"
 	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -324,6 +327,117 @@ func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadran
 	return out, nil
 }
 
+const (
+	practiceSessionQuestionCount = 10
+	maxQuestionDedupAttempts     = 200
+	maxPracticeBaseSeed          = int64(1<<62 - 1)
+)
+
+func randomBaseSeed() int64 {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		v := time.Now().UnixNano() & maxPracticeBaseSeed
+		if v == 0 {
+			v = 1
+		}
+		return v
+	}
+	v := int64(binary.BigEndian.Uint64(b[:]) & uint64(maxPracticeBaseSeed))
+	return v + 1
+}
+
+type questionCandidate struct {
+	seed        int64
+	fingerprint string
+}
+
+func selectPracticeSeeds(questionCount int, baseSeed int64, generate func(seed int64) (mathengine.RenderedQuestion, bool), onFallback func(uniqueCount int)) ([]int64, error) {
+	seeds := make([]int64, 0, questionCount)
+	seen := make(map[string]bool, questionCount)
+	unique := make([]questionCandidate, 0, questionCount)
+	lastFingerprint := ""
+	var seedOffset int64
+	fallbackCursor := 0
+
+	for i := 0; i < questionCount; i++ {
+		picked := false
+		for attempt := 0; attempt < maxQuestionDedupAttempts; attempt++ {
+			seedOffset++
+			seed := baseSeed + seedOffset
+			question, ok := generate(seed)
+			if !ok {
+				continue
+			}
+			fp := questionFingerprint(question)
+			if seen[fp] {
+				continue
+			}
+			seeds = append(seeds, seed)
+			seen[fp] = true
+			unique = append(unique, questionCandidate{seed: seed, fingerprint: fp})
+			lastFingerprint = fp
+			picked = true
+			break
+		}
+		if picked {
+			continue
+		}
+		if len(unique) == 0 {
+			return nil, fmt.Errorf("no distinct practice questions generated")
+		}
+		if onFallback != nil {
+			onFallback(len(unique))
+		}
+		chosen := -1
+		for j := 0; j < len(unique); j++ {
+			idx := (fallbackCursor + j) % len(unique)
+			if len(unique) == 1 || unique[idx].fingerprint != lastFingerprint {
+				chosen = idx
+				break
+			}
+		}
+		if chosen < 0 {
+			chosen = fallbackCursor % len(unique)
+		}
+		fallbackCursor = (chosen + 1) % len(unique)
+		seeds = append(seeds, unique[chosen].seed)
+		lastFingerprint = unique[chosen].fingerprint
+	}
+	return seeds, nil
+}
+
+type questionFingerprintPayload struct {
+	Stem    string   `json:"stem"`
+	Options []string `json:"options"`
+	Diagram string   `json:"diagram"`
+}
+
+func questionFingerprint(q mathengine.RenderedQuestion) string {
+	options := make([]string, 0, len(q.Options))
+	for _, opt := range q.Options {
+		options = append(options, normalizeFingerprintText(opt.Label))
+	}
+	sort.Strings(options)
+	diagram := ""
+	if q.Diagram != nil {
+		if raw, err := json.Marshal(q.Diagram); err == nil {
+			diagram = string(raw)
+		} else {
+			diagram = fmt.Sprintf("%+v", q.Diagram)
+		}
+	}
+	stem := normalizeFingerprintText(q.Stem)
+	raw, err := json.Marshal(questionFingerprintPayload{Stem: stem, Options: options, Diagram: diagram})
+	if err != nil {
+		return fmt.Sprintf("%s|%v|%s", stem, options, diagram)
+	}
+	return string(raw)
+}
+
+func normalizeFingerprintText(s string) string {
+	return strings.Join(strings.Fields(strings.ToLower(s)), " ")
+}
+
 func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (PracticeSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -343,12 +457,22 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 	var rnd [4]byte
 	_, _ = rand.Read(rnd[:])
 	sessID := fmt.Sprintf("trn-%d-%s-%d", time.Now().UnixMilli(), hex.EncodeToString(rnd[:]), s.nextSeq)
-	seeds := make([]int64, 10)
-	questions := make([]mathengine.RenderedQuestion, 10)
-	for i := 0; i < 10; i++ {
-		seed := s.nextSeq*100 + int64(i+1)
-		seeds[i] = seed
-		prob, _ := mathengine.GenerateByCode(target.templateCode, seed, locale)
+	baseSeed := randomBaseSeed()
+	seeds, err := selectPracticeSeeds(practiceSessionQuestionCount, baseSeed, func(seed int64) (mathengine.RenderedQuestion, bool) {
+		prob, ok := mathengine.GenerateByCode(target.templateCode, seed, "en")
+		return prob.Question, ok
+	}, func(uniqueCount int) {
+		log.Printf("training practice dedup fallback: skillCode=%s templateCode=%s uniqueCount=%d", target.code, target.templateCode, uniqueCount)
+	})
+	if err != nil {
+		return PracticeSession{}, err
+	}
+	questions := make([]mathengine.RenderedQuestion, len(seeds))
+	for i, seed := range seeds {
+		prob, ok := mathengine.GenerateByCode(target.templateCode, seed, locale)
+		if !ok {
+			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", target.templateCode)
+		}
 		q := prob.Question
 		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
 			q.VideoTutorialID = lc
