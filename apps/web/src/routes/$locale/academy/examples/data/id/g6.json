@@ -172,7 +172,7 @@
       ],
       "steps": [
         {
-          "text": "(22/7) × 21 × 21 = 1386 cm²"
+          "text": "(22/7) × 21 × 21 = 1.386 cm²"
         }
       ],
       "answer": "1.386 cm²",
@@ -259,7 +259,7 @@
       },
       "steps": [
         {
-          "text": "Luas = 2 × (1386 − 882) = 1008 cm²; Keliling = 2 × 66 = 132 cm."
+          "text": "Luas = 2 × (1.386 − 882) = 1.008 cm²; Keliling = 2 × 66 = 132 cm."
         }
       ],
       "answer": "Luas: 1.008 cm² • Keliling: 132 cm",
@@ -746,7 +746,7 @@
       ],
       "steps": [
         {
-          "text": "1200 ÷ (20 × 10) = 6 cm"
+          "text": "1.200 ÷ (20 × 10) = 6 cm"
         }
       ],
       "answer": "6 cm",
@@ -830,10 +830,10 @@
       ],
       "steps": [
         {
-          "text": "(120 + 230) ÷ (2 + 3) = 350 ÷ 5 = 70 km/h"
+          "text": "(120 + 230) ÷ (2 + 3) = 350 ÷ 5 = 70 km/jam"
         }
       ],
-      "answer": "70 km/h",
+      "answer": "70 km/jam",
       "recap": "Sekarang coba soal serupa untuk Kecepatan Rata-rata Perjalanan di Latihan Terbimbing."
     }
   }

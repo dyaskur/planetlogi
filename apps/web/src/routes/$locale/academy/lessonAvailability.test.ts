@@ -55,7 +55,9 @@ const EXAMPLE_BUNDLES: Record<Locale, WorkedExampleGradeBundle[]> = {
 // Matches 1-2 digit decimals (e.g. 4.9, 0.93) while allowing 3-digit ID thousands separators (e.g. 1.386).
 const ID_DOT_DECIMAL_RE = /\d+\.\d{1,2}\b/;
 const ID_EN_LEAK_RE =
-  /\b(If all|were|Extra wheels|rovers|Diff =|years|no remainder|LCM\(|Area =|Perimeter =|liters|units?)\b/i;
+  /\b(If all|were|Extra wheels|rovers|Diff =|years|no remainder|LCM\(|Area =|Perimeter =|liters|units?)\b|km\/h|\d R \d/i;
+// Missing map keys or wrong fmt verbs leak as "<nil>" / "%!d(...)" from the Go generator.
+const BROKEN_FORMAT_RE = /<nil>|%!|undefined|NaN/;
 const DEGREE_SPACE_RE = /\d+\s+°/;
 
 async function loadNodeCrossRepoFiles(): Promise<{
@@ -240,6 +242,9 @@ describe("Space Academy worked example quality & manifest coverage", () => {
       expect(enEx.stem.trim().toLowerCase(), `${code} untranslated stem`).not.toBe(
         idEx.stem.trim().toLowerCase()
       );
+
+      expect(JSON.stringify(enEx), `${code} EN broken formatting`).not.toMatch(BROKEN_FORMAT_RE);
+      expect(JSON.stringify(idEx), `${code} ID broken formatting`).not.toMatch(BROKEN_FORMAT_RE);
 
       // No degree symbol spacing bugs (e.g. "124 °").
       expect(enEx.answer, `${code} EN degree space`).not.toMatch(DEGREE_SPACE_RE);

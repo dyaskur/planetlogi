@@ -241,3 +241,66 @@ func TestLocalizationHelpers(t *testing.T) {
 		t.Fatalf("unexpected mixed locale formatting: %q", got)
 	}
 }
+
+func TestGeneratedStepsAreReadable(t *testing.T) {
+	supplementalRaw, err := os.ReadFile("supplemental_examples.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := generate(loadRepoManifest(t), supplementalRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ locale, lesson, want string }{
+		{"en", "g2-fr-l1", "There are 4 shaded parts out of 5 equal parts, so the fraction is 4/5."},
+		{"id", "g2-fr-l1", "Ada 4 bagian yang diarsir dari 5 bagian sama besar, sehingga pecahannya 4/5."},
+		{"id", "g3-md-l1", "51 ÷ 4 = 12 sisa 3 (4 × 12 + 3 = 51)"},
+		{"id", "g3-ap-l3", "Lebar = 48 ÷ 12 = 4 m → Keliling = 2 × (12 + 4) = 32 m"},
+		{"id", "g4-fm-l3", "4 × 10.000 = 40.000"},
+		{"en", "g4-fm-l3", "4 × 10,000 = 40,000"},
+	} {
+		grade := int(tc.lesson[1] - '0')
+		if got := out.Bundles[tc.locale][grade].Examples[tc.lesson].Steps[0].Text; got != tc.want {
+			t.Errorf("%s %s: got %q, want %q", tc.locale, tc.lesson, got, tc.want)
+		}
+	}
+	if got := out.Bundles["id"][6].Examples["g6-sm-l4"].Answer; !strings.HasSuffix(got, "km/jam") {
+		t.Errorf("g6-sm-l4 ID answer keeps an English unit: %q", got)
+	}
+}
+
+func TestShadedFractionStepShowsSimplification(t *testing.T) {
+	for seed := int64(1); seed <= 200; seed++ {
+		prob, ok := mathengine.GenerateByCode("g2_fraction_shaded", seed, "en")
+		if !ok {
+			t.Fatal("g2_fraction_shaded not registered")
+		}
+		num, den := prob.Question.Diagram.Params["numerator"], prob.Question.Diagram.Params["denominator"]
+		answer := prob.Solution.CorrectAnswers["numerator"] + "/" + prob.Solution.CorrectAnswers["denominator"]
+		got := enrichSteps("g2-fr-l1", "en", prob, []WorkedExampleStep{{Text: "x"}})[0].Text
+		if !strings.Contains(got, fmt.Sprintf("%v/%v", num, den)) || !strings.HasSuffix(got, answer+".") {
+			t.Fatalf("seed %d: %q must show %v/%v and end with %s", seed, got, num, den, answer)
+		}
+	}
+}
+
+func TestBrokenFormattingIsRejected(t *testing.T) {
+	dto := WorkedExampleDTO{Steps: []WorkedExampleStep{{Text: "There are <nil> shaded parts"}}}
+	if brokenFormatting(dto) == "" {
+		t.Fatal("expected <nil> to be rejected")
+	}
+	if got := brokenFormatting(WorkedExampleDTO{Answer: "88%"}); got != "" {
+		t.Fatalf("plain percentage rejected: %q", got)
+	}
+}
+
+func TestBorrowingLessonExampleNeedsBorrowing(t *testing.T) {
+	for _, tc := range []struct {
+		a, b int
+		want bool
+	}{{469, 140, false}, {432, 157, true}, {500, 499, true}, {305, 5, false}} {
+		if got := needsRegrouping(tc.a, tc.b); got != tc.want {
+			t.Errorf("needsRegrouping(%d, %d) = %v, want %v", tc.a, tc.b, got, tc.want)
+		}
+	}
+}

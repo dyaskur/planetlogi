@@ -172,18 +172,18 @@
       "title": "Pengurangan sampai 1.000",
       "conceptTitle": "Pengurangan Bersusun dengan Meminjam",
       "source": "mathengine",
-      "seed": 855386,
-      "stem": "Stasiun luar angkasa menyimpan 469 tabung oksigen dan memakai 140 tabung. Berapa tabung yang tersisa?",
+      "seed": 855677,
+      "stem": "Stasiun luar angkasa menyimpan 664 tabung oksigen dan memakai 338 tabung. Berapa tabung yang tersisa?",
       "conceptSummary": "Kurangi satuan, puluhan, lalu ratusan.",
       "hints": [
         "Kurangi satuan, puluhan, lalu ratusan."
       ],
       "steps": [
         {
-          "text": "469 − 140 = 329"
+          "text": "664 − 338 = 326"
         }
       ],
-      "answer": "329 tabung",
+      "answer": "326 tabung",
       "recap": "Sekarang coba soal serupa untuk Pengurangan sampai 1.000 di Latihan Terbimbing."
     },
     "g2-bm-l1": {
@@ -432,7 +432,7 @@
       },
       "steps": [
         {
-          "text": "Ada \u003cnil\u003e bagian yang diarsir dari \u003cnil\u003e bagian sama besar, sehingga pecahannya \u003cnil\u003e/\u003cnil\u003e."
+          "text": "Ada 4 bagian yang diarsir dari 5 bagian sama besar, sehingga pecahannya 4/5."
         }
       ],
       "answer": "Pembilang: 4 • Penyebut: 5",

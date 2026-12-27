@@ -25,6 +25,11 @@ var (
 	idNumRe        = regexp.MustCompile(`\d+`)
 	wordUnitRe     = regexp.MustCompile(`\bunits?\b`)
 	wordLiterRe    = regexp.MustCompile(`\bliters\b`)
+	remainderRe    = regexp.MustCompile(`(\d) R (\d)`)
+	widthVarRe     = regexp.MustCompile(`\bw = `)
+	perimeterVarRe = regexp.MustCompile(`\bP = `)
+	// Whole numeric tokens, including any thousands/decimal separators already present.
+	numberTokenRe = regexp.MustCompile(`\d+(?:[.,]\d+)*`)
 )
 
 func toDecimalLocale(s, locale string) string {
@@ -92,6 +97,21 @@ func listPositiveFactors(n int) []int {
 	return append(small, large...)
 }
 
+// groupThousands adds locale thousands separators to bare integers (10000 -> 10.000 in ID,
+// 10,000 in EN) so steps match the answer format. Decimals and already-grouped numbers are kept.
+func groupThousands(s, locale string) string {
+	return numberTokenRe.ReplaceAllStringFunc(s, func(tok string) string {
+		if strings.ContainsAny(tok, ".,") {
+			return tok
+		}
+		n, err := strconv.ParseInt(tok, 10, 64)
+		if err != nil || n < 1000 {
+			return tok
+		}
+		return formatThousands(n, locale)
+	})
+}
+
 func localizeUnitPrefixSuffix(prefix, suffix string) (string, string) {
 	p := strings.TrimSpace(prefix)
 	s := strings.TrimSpace(suffix)
@@ -133,10 +153,41 @@ func localizeStepText(text, locale string) string {
 	s = strings.ReplaceAll(s, "Area =", "Luas =")
 	s = strings.ReplaceAll(s, "Perimeter =", "Keliling =")
 	s = strings.ReplaceAll(s, "LCM(", "KPK(")
+	s = strings.ReplaceAll(s, "km/h", "km/jam")
+	s = remainderRe.ReplaceAllString(s, "$1 sisa $2")
+	s = widthVarRe.ReplaceAllString(s, "Lebar = ")
+	s = perimeterVarRe.ReplaceAllString(s, "Keliling = ")
 	s = wordLiterRe.ReplaceAllString(s, "liter")
 	s = wordUnitRe.ReplaceAllString(s, "satuan")
 	s = toDecimalLocale(s, "id")
 	return s
+}
+
+// needsRegrouping reports whether a − b borrows in at least one place-value column.
+func needsRegrouping(a, b int) bool {
+	for ; b > 0; a, b = a/10, b/10 {
+		if a%10 < b%10 {
+			return true
+		}
+	}
+	return false
+}
+
+// teachesLessonConcept rejects generated problems that never use the strategy the lesson
+// title promises, so the example actually shows it.
+func teachesLessonConcept(lessonCode string, prob mathengine.GeneratedProblem) bool {
+	switch lessonCode {
+	case "g2-a1k-l7": // "Column Subtraction with Borrowing"
+		nums := idNumRe.FindAllString(prob.Solution.Steps[0].Text, 2)
+		if len(nums) < 2 {
+			return false
+		}
+		a, errA := strconv.Atoi(nums[0])
+		b, errB := strconv.Atoi(nums[1])
+		return errA == nil && errB == nil && needsRegrouping(a, b)
+	default:
+		return true
+	}
 }
 
 func shapeDisplayName(code, locale string) (name string, sides int, corners int) {
@@ -287,12 +338,18 @@ func enrichSteps(lessonCode, locale string, prob mathengine.GeneratedProblem, ba
 		}
 	case "g2-fr-l1":
 		if prob.Question.Diagram != nil {
-			shaded := fmt.Sprint(prob.Question.Diagram.Params["shaded"])
-			total := fmt.Sprint(prob.Question.Diagram.Params["total"])
+			// fraction_bar diagrams carry the shaded/total parts as numerator/denominator.
+			shaded := fmt.Sprint(prob.Question.Diagram.Params["numerator"])
+			total := fmt.Sprint(prob.Question.Diagram.Params["denominator"])
+			simplified := prob.Solution.CorrectAnswers["numerator"] + "/" + prob.Solution.CorrectAnswers["denominator"]
+			fraction := shaded + "/" + total
+			if simplified != fraction {
+				fraction += " = " + simplified
+			}
 			if locale == "id" {
-				baseSteps[0].Text = fmt.Sprintf("Ada %s bagian yang diarsir dari %s bagian sama besar, sehingga pecahannya %s/%s.", shaded, total, shaded, total)
+				baseSteps[0].Text = fmt.Sprintf("Ada %s bagian yang diarsir dari %s bagian sama besar, sehingga pecahannya %s.", shaded, total, fraction)
 			} else {
-				baseSteps[0].Text = fmt.Sprintf("There are %s shaded parts out of %s equal parts, so the fraction is %s/%s.", shaded, total, shaded, total)
+				baseSteps[0].Text = fmt.Sprintf("There are %s shaded parts out of %s equal parts, so the fraction is %s.", shaded, total, fraction)
 			}
 		}
 	case "g2-fr-l5":

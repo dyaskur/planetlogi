@@ -172,18 +172,18 @@
       "title": "Subtraction within 1,000",
       "conceptTitle": "Column Subtraction with Regrouping",
       "source": "mathengine",
-      "seed": 855386,
-      "stem": "A space station stored 469 oxygen tanks and used 140 of them. How many tanks remain?",
+      "seed": 855677,
+      "stem": "A space station stored 664 oxygen tanks and used 338 of them. How many tanks remain?",
       "conceptSummary": "Subtract ones, tens, then hundreds.",
       "hints": [
         "Subtract ones, tens, then hundreds."
       ],
       "steps": [
         {
-          "text": "469 − 140 = 329"
+          "text": "664 − 338 = 326"
         }
       ],
-      "answer": "329 tanks",
+      "answer": "326 tanks",
       "recap": "Now try similar problems for Subtraction within 1,000 in Guided Practice."
     },
     "g2-bm-l1": {
@@ -432,7 +432,7 @@
       },
       "steps": [
         {
-          "text": "There are \u003cnil\u003e shaded parts out of \u003cnil\u003e equal parts, so the fraction is \u003cnil\u003e/\u003cnil\u003e."
+          "text": "There are 4 shaded parts out of 5 equal parts, so the fraction is 4/5."
         }
       ],
       "answer": "Numerator: 4 • Denominator: 5",

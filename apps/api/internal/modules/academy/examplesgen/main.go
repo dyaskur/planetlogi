@@ -296,6 +296,9 @@ func formatAnswer(p mathengine.GeneratedProblem, locale string) string {
 			prefix = p.Question.Parts[0].Prefix
 			suffix = p.Question.Parts[0].Suffix
 		}
+		if locale == "id" && strings.TrimSpace(suffix) == "km/h" {
+			suffix = "km/jam"
+		}
 		return joinValueWithAffix(prefix, formatLocalizedNumber(val, locale), suffix)
 	}
 	keys := make([]string, 0, len(p.Solution.CorrectAnswers))
@@ -328,6 +331,9 @@ func buildFromMathengine(ls manifestLesson, grade int, locale string, prob mathe
 		})
 	}
 	steps = enrichSteps(ls.Code, locale, prob, steps)
+	for i := range steps {
+		steps[i].Text = groupThousands(steps[i].Text, locale)
+	}
 
 	var opts []WorkedExampleOption
 	if len(prob.Question.Options) > 0 {
@@ -412,6 +418,27 @@ func buildFromSupplemental(ls manifestLesson, grade int, locale string, sup supp
 		Answer:         strings.TrimSpace(sup.Answer.forLocale(locale)),
 		Recap:          strings.TrimSpace(sup.Recap.forLocale(locale)),
 	}
+}
+
+// brokenFormatRe matches text left behind by a missing map key or a wrong fmt verb,
+// such as "<nil>" or "%!d(string=x)".
+var brokenFormatRe = regexp.MustCompile(`<nil>|%!`)
+
+// brokenFormatting returns the first learner-visible text holding a formatting artifact.
+func brokenFormatting(dto WorkedExampleDTO) string {
+	texts := append([]string{dto.Title, dto.ConceptTitle, dto.Stem, dto.ConceptSummary, dto.Answer, dto.Recap}, dto.Hints...)
+	for _, o := range dto.Options {
+		texts = append(texts, o.Label)
+	}
+	for _, st := range dto.Steps {
+		texts = append(texts, st.Text)
+	}
+	for _, txt := range texts {
+		if brokenFormatRe.MatchString(txt) {
+			return txt
+		}
+	}
+	return ""
 }
 
 func decodeStrict(raw []byte, dest any) error {
@@ -592,6 +619,9 @@ func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
 					if len(candidateEN.Steps) == 0 || len(candidateID.Steps) == 0 {
 						continue
 					}
+					if !teachesLessonConcept(ls.Code, pe) {
+						continue
+					}
 					if candidateEN.Answer == "" || candidateID.Answer == "" {
 						continue
 					}
@@ -605,6 +635,12 @@ func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
 			if !found {
 				errs = append(errs, fmt.Errorf("lesson %s (%s): no distinct mathengine example found and no supplemental example provided", ls.Code, ls.TemplateCode))
 				continue
+			}
+
+			for _, dto := range []WorkedExampleDTO{enDTO, idDTO} {
+				if bad := brokenFormatting(dto); bad != "" {
+					errs = append(errs, fmt.Errorf("lesson %s: broken text formatting %q", ls.Code, bad))
+				}
 			}
 
 			bundles["en"][tp.Grade].Examples[ls.Code] = enDTO
