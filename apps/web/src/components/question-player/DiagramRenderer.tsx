@@ -691,11 +691,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     }
 
     const rawAngle = a0.trim();
-    const angleMatch = /^(\d{1,3}(?:\.\d{1,4})?)\s*°?$/.exec(rawAngle);
+    const angleMatch = /^(\d{1,3}(?:\.\d{1,4})?)\s*(°)?$/.exec(rawAngle);
     const parsedDeg = angleMatch ? Number(angleMatch[1]) : Number.NaN;
     const classifyDeg =
       Number.isFinite(parsedDeg) && parsedDeg > 0 && parsedDeg < 180 ? parsedDeg : null;
-    const displayAngle = classifyDeg !== null ? rawAngle : "?";
+    const displayAngle =
+      classifyDeg !== null && angleMatch ? `${angleMatch[1]}${angleMatch[2] ?? ""}` : "?";
     const drawnDeg = classifyDeg ?? 40;
     const theta = (drawnDeg * Math.PI) / 180;
     const rayLen = 100;

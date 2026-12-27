@@ -823,6 +823,20 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it("normalizes whitespace between the angle number and degree symbol", async () => {
+    const cases = [
+      { label: `1${" ".repeat(300)}°`, expected: "1°" },
+      { label: "90 °", expected: "90°" },
+    ];
+    for (const { label, expected } of cases) {
+      const { root, svg } = await renderClassifyAngle(label);
+      expect(svg?.getAttribute("viewBox")).toBe("0 0 280 155");
+      const { text } = expectClassifyLabelClear(svg);
+      expect(text).toBe(expected);
+      act(() => root.unmount());
+    }
+  });
+
   it("draws a square only for exact 90° and an arc for near-90° angles", async () => {
     const cases = [
       { label: "89.9995°", square: false },
