@@ -109,13 +109,14 @@ type skillStat struct {
 }
 
 type activePractice struct {
-	sessionID    string
-	studentID    string
-	skillCode    string
-	templateCode string
-	seeds        []int64
-	answered     map[int]bool
-	correct      int
+	sessionID        string
+	studentID        string
+	skillCode        string
+	templateCode     string
+	generatorVersion int
+	seeds            []int64
+	answered         map[int]bool
+	correct          int
 }
 
 type Service struct {
@@ -467,9 +468,10 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 	if err != nil {
 		return PracticeSession{}, err
 	}
+	generatorVersion := mathengine.CurrentTemplateVersion(target.templateCode)
 	questions := make([]mathengine.RenderedQuestion, len(seeds))
 	for i, seed := range seeds {
-		prob, ok := mathengine.GenerateByCode(target.templateCode, seed, locale)
+		prob, ok := mathengine.GenerateByCodeVersion(target.templateCode, generatorVersion, seed, locale)
 		if !ok {
 			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", target.templateCode)
 		}
@@ -481,12 +483,13 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 	}
 
 	sess := &activePractice{
-		sessionID:    sessID,
-		studentID:    studentID,
-		skillCode:    target.code,
-		templateCode: target.templateCode,
-		seeds:        seeds,
-		answered:     make(map[int]bool),
+		sessionID:        sessID,
+		studentID:        studentID,
+		skillCode:        target.code,
+		templateCode:     target.templateCode,
+		generatorVersion: generatorVersion,
+		seeds:            seeds,
+		answered:         make(map[int]bool),
 	}
 	if err := s.saveSessionPG(context.Background(), sess, target.grade); err != nil {
 		return PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
@@ -532,7 +535,7 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 	}
 
 	seed := sess.seeds[questionIndex-1]
-	prob, _ := mathengine.GenerateByCode(sess.templateCode, seed, locale)
+	prob, _ := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
 	gradeRes := mathengine.Grade(prob, submitted)
 
 	if !sess.answered[questionIndex] {

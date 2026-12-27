@@ -602,17 +602,17 @@
       "conceptTitle": "Reading Millions, Thousands and Ones Periods",
       "source": "mathengine",
       "seed": 811071,
-      "stem": "What is the value of the digit 7 in 7391888?",
-      "conceptSummary": "The millions place has 6 zeros after the digit.",
+      "stem": "What is the value of the digit 4 in 7,488,819?",
+      "conceptSummary": "Find which place the digit 4 holds: it is in the hundred thousands place (worth 100,000 each).",
       "hints": [
-        "The millions place has 6 zeros after the digit."
+        "Find which place the digit 4 holds: it is in the hundred thousands place (worth 100,000 each)."
       ],
       "steps": [
         {
-          "text": "7 × 1,000,000 = 7,000,000"
+          "text": "The digit 4 is in the hundred thousands place: 4 × 100,000 = 400,000."
         }
       ],
-      "answer": "7,000,000",
+      "answer": "400,000",
       "recap": "Now try similar problems for Numbers up to 10 Million in Guided Practice."
     }
   }

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
@@ -46,8 +47,9 @@ type teacherAssignmentState struct {
 }
 
 type teacherItemSpecDTO struct {
-	TemplateCode string `json:"templateCode"`
-	Seed         int64  `json:"seed"`
+	TemplateCode     string `json:"templateCode"`
+	GeneratorVersion int    `json:"generatorVersion,omitempty"`
+	Seed             int64  `json:"seed"`
 }
 
 type teacherAssignmentDTO struct {
@@ -934,8 +936,9 @@ func (s *Service) createBulkAssignmentPG(ctx context.Context, actorID, role, cla
 			items := make([]teacherItemSpecDTO, len(templateCodes))
 			for i, tplCode := range templateCodes {
 				items[i] = teacherItemSpecDTO{
-					TemplateCode: tplCode,
-					Seed:         deterministicSeed(asgnReqID, i),
+					TemplateCode:     tplCode,
+					GeneratorVersion: mathengine.CurrentTemplateVersion(tplCode),
+					Seed:             deterministicSeed(asgnReqID, i),
 				}
 			}
 			dto := teacherAssignmentDTO{

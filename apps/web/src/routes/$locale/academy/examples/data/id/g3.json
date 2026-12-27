@@ -679,17 +679,17 @@
       "conceptTitle": "Ribuan, Ratusan, Puluhan dan Satuan",
       "source": "mathengine",
       "seed": 868505,
-      "stem": "Berapa nilai angka 1 pada bilangan 1492?",
-      "conceptSummary": "Angka paling depan pada bilangan 4 angka menempati ribuan.",
+      "stem": "Berapa nilai angka 4 pada bilangan 5.194?",
+      "conceptSummary": "Perhatikan nilai tempat angka 4: angka ini berada pada tempat satuan (masing-masing bernilai 1).",
       "hints": [
-        "Angka paling depan pada bilangan 4 angka menempati ribuan."
+        "Perhatikan nilai tempat angka 4: angka ini berada pada tempat satuan (masing-masing bernilai 1)."
       ],
       "steps": [
         {
-          "text": "1 × 1.000 = 1.000"
+          "text": "Angka 4 berada pada tempat satuan: 4 × 1 = 4."
         }
       ],
-      "answer": "1.000",
+      "answer": "4",
       "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 10.000 di Latihan Terbimbing."
     },
     "g3-n10k-l5": {

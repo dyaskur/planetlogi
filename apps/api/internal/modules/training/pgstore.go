@@ -12,8 +12,9 @@ import (
 )
 
 type pgPracticePayload struct {
-	Seeds    []int64      `json:"seeds"`
-	Answered map[int]bool `json:"answered"`
+	Seeds            []int64      `json:"seeds"`
+	Answered         map[int]bool `json:"answered"`
+	GeneratorVersion int          `json:"generatorVersion,omitempty"`
 }
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
@@ -141,13 +142,14 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 		}
 	}
 	return &activePractice{
-		sessionID:    sessionID,
-		studentID:    studentID,
-		skillCode:    skillCode,
-		templateCode: tmplCode,
-		seeds:        payload.Seeds,
-		answered:     payload.Answered,
-		correct:      correct,
+		sessionID:        sessionID,
+		studentID:        studentID,
+		skillCode:        skillCode,
+		templateCode:     tmplCode,
+		generatorVersion: payload.GeneratorVersion,
+		seeds:            payload.Seeds,
+		answered:         payload.Answered,
+		correct:          correct,
 	}, nil
 }
 
@@ -156,8 +158,9 @@ func (s *Service) saveSessionPG(ctx context.Context, sess *activePractice, grade
 		return nil
 	}
 	raw, err := json.Marshal(pgPracticePayload{
-		Seeds:    sess.seeds,
-		Answered: sess.answered,
+		Seeds:            sess.seeds,
+		Answered:         sess.answered,
+		GeneratorVersion: sess.generatorVersion,
 	})
 	if err != nil {
 		return err

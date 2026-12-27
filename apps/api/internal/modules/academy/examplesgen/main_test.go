@@ -267,8 +267,8 @@ func TestGeneratedStepsAreReadable(t *testing.T) {
 		{"id", "g2-fr-l1", "Ada 4 bagian yang diarsir dari 5 bagian sama besar, sehingga pecahannya 4/5."},
 		{"id", "g3-md-l1", "51 ÷ 4 = 12 sisa 3 (4 × 12 + 3 = 51)"},
 		{"id", "g3-ap-l3", "Lebar = 48 ÷ 12 = 4 m → Keliling = 2 × (12 + 4) = 32 m"},
-		{"id", "g4-fm-l3", "4 × 10.000 = 40.000"},
-		{"en", "g4-fm-l3", "4 × 10,000 = 40,000"},
+		{"id", "g4-fm-l3", "Angka 4 berada pada tempat ratusan: 4 × 100 = 400."},
+		{"en", "g4-fm-l3", "The digit 4 is in the hundreds place: 4 × 100 = 400."},
 		{"id", "g4-fm-l1", "Kelipatan 6: 6, 12, 18. Kelipatan 9: 9, 18. Kelipatan persekutuan terkecil (KPK) = 18."},
 		{"id", "g3-mt-l1", "13:15 − 11:00 = 2 jam 15 menit"},
 	} {

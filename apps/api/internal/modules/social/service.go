@@ -125,11 +125,12 @@ type pendingDuelGrade struct {
 // after a restart: the record, its question templates, and the seeds that
 // regenerate the questions for grading.
 type persistedDuel struct {
-	ID           string            `json:"id"`
-	Record       DuelRecord        `json:"record"`
-	Templates    []string          `json:"templates"`
-	Seeds        []int64           `json:"seeds"`
-	PendingGrade *pendingDuelGrade `json:"pendingGrade,omitempty"`
+	ID               string            `json:"id"`
+	Record           DuelRecord        `json:"record"`
+	Templates        []string          `json:"templates"`
+	TemplateVersions []int             `json:"templateVersions,omitempty"`
+	Seeds            []int64           `json:"seeds"`
+	PendingGrade     *pendingDuelGrade `json:"pendingGrade,omitempty"`
 }
 
 // duelsStateDoc is the durable per-student Star Duel document (newest duel
@@ -232,11 +233,12 @@ type StarCrewView struct {
 }
 
 type duelInternal struct {
-	record       DuelRecord
-	studentID    string
-	templates    []string
-	seeds        []int64
-	pendingGrade *pendingDuelGrade
+	record           DuelRecord
+	studentID        string
+	templates        []string
+	templateVersions []int
+	seeds            []int64
+	pendingGrade     *pendingDuelGrade
 }
 
 type crewInternal struct {
@@ -374,7 +376,22 @@ func findDuelIndex(duels []persistedDuel, duelID string) int {
 	return -1
 }
 
-func gradeDuel(templates []string, seeds []int64, opponentScore int, locale string, answers map[int]map[string]string) (int, string, int64) {
+func versionAt(versions []int, i int) int {
+	if i < 0 || i >= len(versions) {
+		return 0
+	}
+	return versions[i]
+}
+
+func templateVersionsFor(templates []string) []int {
+	versions := make([]int, len(templates))
+	for i, tpl := range templates {
+		versions[i] = mathengine.CurrentTemplateVersion(tpl)
+	}
+	return versions
+}
+
+func gradeDuel(templates []string, templateVersions []int, seeds []int64, opponentScore int, locale string, answers map[int]map[string]string) (int, string, int64) {
 	score := 0
 	for i, tpl := range templates {
 		if i >= len(seeds) {
@@ -384,7 +401,7 @@ func gradeDuel(templates []string, seeds []int64, opponentScore int, locale stri
 		if len(ans) == 0 {
 			continue
 		}
-		if prob, ok := mathengine.GenerateByCode(tpl, seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(tpl, versionAt(templateVersions, i), seeds[i], locale); ok {
 			if mathengine.Grade(prob, ans).IsCorrect {
 				score++
 			}
@@ -420,6 +437,9 @@ func clonePersistedDuel(p persistedDuel) persistedDuel {
 	out.Record = sanitizeDuelRecord(out.Record)
 	if p.Templates != nil {
 		out.Templates = append([]string(nil), p.Templates...)
+	}
+	if p.TemplateVersions != nil {
+		out.TemplateVersions = append([]int(nil), p.TemplateVersions...)
 	}
 	if p.Seeds != nil {
 		out.Seeds = append([]int64(nil), p.Seeds...)
@@ -594,11 +614,12 @@ func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) per
 	seq := s.nextSeq()
 	id := newDuelID()
 	templates := templatesForGrade(grade)
+	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
 	for i := 0; i < DuelQuestionCount; i++ {
 		seeds[i] = int64(9000 + seq*17 + i*31)
-		if prob, ok := mathengine.GenerateByCode(templates[i], seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(templates[i], templateVersions[i], seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -613,10 +634,11 @@ func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) per
 		Questions:     qs,
 	}
 	return persistedDuel{
-		ID:        id,
-		Record:    rec,
-		Templates: templates,
-		Seeds:     seeds,
+		ID:               id,
+		Record:           rec,
+		Templates:        templates,
+		TemplateVersions: templateVersions,
+		Seeds:            seeds,
 	}
 }
 
@@ -625,11 +647,12 @@ func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Tim
 	seq := s.nextSeq()
 	id := newDuelID()
 	templates := templatesForGrade(grade)
+	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
 	for i := 0; i < DuelQuestionCount; i++ {
 		seeds[i] = int64(5000 + seq*29 + i*13)
-		if prob, ok := mathengine.GenerateByCode(templates[i], seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(templates[i], templateVersions[i], seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -647,10 +670,11 @@ func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Tim
 		Questions:     qs,
 	}
 	return persistedDuel{
-		ID:        id,
-		Record:    rec,
-		Templates: templates,
-		Seeds:     seeds,
+		ID:               id,
+		Record:           rec,
+		Templates:        templates,
+		TemplateVersions: templateVersions,
+		Seeds:            seeds,
 	}
 }
 
@@ -664,11 +688,12 @@ func (s *Service) ensureIncomingLocked(studentID string, grade int, locale strin
 	s.seq++
 	id := newDuelID()
 	templates := templatesForGrade(grade)
+	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
 	for i := 0; i < DuelQuestionCount; i++ {
 		seeds[i] = int64(9000 + s.seq*17 + i*31)
-		if prob, ok := mathengine.GenerateByCode(templates[i], seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(templates[i], templateVersions[i], seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -683,10 +708,11 @@ func (s *Service) ensureIncomingLocked(studentID string, grade int, locale strin
 		Questions:     qs,
 	}
 	s.duels[id] = &duelInternal{
-		record:    rec,
-		studentID: studentID,
-		templates: templates,
-		seeds:     seeds,
+		record:           rec,
+		studentID:        studentID,
+		templates:        templates,
+		templateVersions: templateVersions,
+		seeds:            seeds,
 	}
 	s.studentDuels[studentID] = append([]string{id}, s.studentDuels[studentID]...)
 }
@@ -752,7 +778,7 @@ func (s *Service) memoryRecordsLocked(studentID string) []persistedDuel {
 	records := make([]persistedDuel, 0, len(s.studentDuels[studentID]))
 	for _, id := range s.studentDuels[studentID] {
 		if d := s.duels[id]; d != nil {
-			records = append(records, persistedDuel{ID: id, Record: d.record, Templates: d.templates, Seeds: d.seeds, PendingGrade: d.pendingGrade})
+			records = append(records, persistedDuel{ID: id, Record: d.record, Templates: d.templates, TemplateVersions: d.templateVersions, Seeds: d.seeds, PendingGrade: d.pendingGrade})
 		}
 	}
 	return records
@@ -767,7 +793,7 @@ func duelQuestions(p persistedDuel, locale string) []mathengine.RenderedQuestion
 		if i >= len(p.Seeds) {
 			break
 		}
-		if prob, ok := mathengine.GenerateByCode(tpl, p.Seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(tpl, versionAt(p.TemplateVersions, i), p.Seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -985,11 +1011,12 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 	s.seq++
 	id := newDuelID()
 	templates := templatesForGrade(grade)
+	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
 	for i := 0; i < DuelQuestionCount; i++ {
 		seeds[i] = int64(5000 + s.seq*29 + i*13)
-		if prob, ok := mathengine.GenerateByCode(templates[i], seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(templates[i], templateVersions[i], seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -1005,10 +1032,11 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 		Questions:     qs,
 	}
 	s.duels[id] = &duelInternal{
-		record:    rec,
-		studentID: studentID,
-		templates: templates,
-		seeds:     seeds,
+		record:           rec,
+		studentID:        studentID,
+		templates:        templates,
+		templateVersions: templateVersions,
+		seeds:            seeds,
 	}
 	s.studentDuels[studentID] = append([]string{id}, s.studentDuels[studentID]...)
 	return rec, energyLeft, nil
@@ -1117,7 +1145,7 @@ func (s *Service) AcceptIncoming(ctx context.Context, studentID, duelID, tz, loc
 		if i >= len(d.seeds) {
 			break
 		}
-		if prob, ok := mathengine.GenerateByCode(tpl, d.seeds[i], locale); ok {
+		if prob, ok := mathengine.GenerateByCodeVersion(tpl, versionAt(d.templateVersions, i), d.seeds[i], locale); ok {
 			qs = append(qs, prob.Question)
 		}
 	}
@@ -1158,7 +1186,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return DuelRecord{}, ErrDuelNotFound
 	}
 	if d.pendingGrade == nil {
-		score, outcome, rewardSP := gradeDuel(d.templates, d.seeds, d.record.OpponentScore, locale, answers)
+		score, outcome, rewardSP := gradeDuel(d.templates, d.templateVersions, d.seeds, d.record.OpponentScore, locale, answers)
 		d.pendingGrade = &pendingDuelGrade{
 			PlayerScore: score,
 			Outcome:     outcome,
@@ -1261,7 +1289,7 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 				rewardSP = d.PendingGrade.RewardSP
 				completedAt = d.PendingGrade.CompletedAt
 			} else {
-				score, outcome, rewardSP = gradeDuel(d.Templates, d.Seeds, d.Record.OpponentScore, locale, answers)
+				score, outcome, rewardSP = gradeDuel(d.Templates, d.TemplateVersions, d.Seeds, d.Record.OpponentScore, locale, answers)
 				completedAt = now
 			}
 			gradedOutcome := outcome
@@ -1335,7 +1363,7 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 			return nil, ErrDuelNotFound
 		}
 		if d.PendingGrade == nil {
-			score, outcome, rewardSP := gradeDuel(d.Templates, d.Seeds, d.Record.OpponentScore, locale, answers)
+			score, outcome, rewardSP := gradeDuel(d.Templates, d.TemplateVersions, d.Seeds, d.Record.OpponentScore, locale, answers)
 			pg := pendingDuelGrade{
 				PlayerScore: score,
 				Outcome:     outcome,

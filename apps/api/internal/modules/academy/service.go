@@ -161,6 +161,7 @@ type topicDef struct {
 }
 
 type lessonProgress struct {
+	generatorVersion   int
 	drafts             map[int]map[string]string
 	draftUpdatedAt     map[int]int64
 	solved             map[int]bool
@@ -225,6 +226,7 @@ type academyState struct {
 }
 
 type lessonProgressDTO struct {
+	GeneratorVersion   int                       `json:"generatorVersion,omitempty"`
 	Drafts             map[int]map[string]string `json:"drafts"`
 	DraftUpdatedAt     map[int]int64             `json:"draftUpdatedAt,omitempty"`
 	Solved             map[int]bool              `json:"solved"`
@@ -264,14 +266,16 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 		selfCheckUpdatedAt[key] = at
 	}
 	return lessonProgressDTO{
-		Drafts: drafts, DraftUpdatedAt: draftUpdatedAt, Solved: solved, LastWrong: lastWrong,
+		GeneratorVersion: p.generatorVersion,
+		Drafts:           drafts, DraftUpdatedAt: draftUpdatedAt, Solved: solved, LastWrong: lastWrong,
 		SelfChecked: selfChecked, SelfCheckUpdatedAt: selfCheckUpdatedAt, ScrollEarned: p.scrollEarned,
 	}
 }
 
 func (d lessonProgressDTO) toProgress() *lessonProgress {
 	p := &lessonProgress{
-		drafts: d.Drafts, draftUpdatedAt: d.DraftUpdatedAt, solved: d.Solved, lastWrong: d.LastWrong,
+		generatorVersion: d.GeneratorVersion,
+		drafts:           d.Drafts, draftUpdatedAt: d.DraftUpdatedAt, solved: d.Solved, lastWrong: d.LastWrong,
 		selfChecked: d.SelfChecked, selfCheckUpdatedAt: d.SelfCheckUpdatedAt, scrollEarned: d.ScrollEarned,
 	}
 	if p.drafts == nil {
@@ -429,13 +433,14 @@ func (s *Service) persistStudent(ctx context.Context, studentID string) error {
 	return s.store.Save(ctx, studentID, "academy", st)
 }
 
-func (s *Service) getProgLocked(studentID, lessonCode string) *lessonProgress {
+func (s *Service) getProgLocked(studentID string, l lessonDef) *lessonProgress {
 	if s.progress[studentID] == nil {
 		s.progress[studentID] = make(map[string]*lessonProgress)
 	}
-	p := s.progress[studentID][lessonCode]
+	p := s.progress[studentID][l.code]
 	if p == nil {
 		p = &lessonProgress{
+			generatorVersion:   mathengine.CurrentTemplateVersion(l.templateCode),
 			drafts:             make(map[int]map[string]string),
 			draftUpdatedAt:     make(map[int]int64),
 			solved:             make(map[int]bool),
@@ -443,7 +448,7 @@ func (s *Service) getProgLocked(studentID, lessonCode string) *lessonProgress {
 			selfChecked:        make(map[string]bool),
 			selfCheckUpdatedAt: make(map[string]int64),
 		}
-		s.progress[studentID][lessonCode] = p
+		s.progress[studentID][l.code] = p
 	}
 	return p
 }
@@ -484,7 +489,7 @@ func (s *Service) ListTopics(ctx context.Context, studentID string, grade int, l
 			if l.topicCode != t.code {
 				continue
 			}
-			p := s.getProgLocked(studentID, l.code)
+			p := s.getProgLocked(studentID, l)
 			if p.scrollEarned {
 				earned++
 			}
@@ -540,7 +545,7 @@ func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale s
 	if !ok {
 		return LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
 	}
-	p := s.getProgLocked(studentID, lessonCode)
+	p := s.getProgLocked(studentID, l)
 	return s.buildLessonDetailLocked(l, p, locale), nil
 }
 
@@ -560,7 +565,7 @@ func (s *Service) SaveDraft(ctx context.Context, studentID, lessonCode, locale s
 		if questionIndex < 1 || questionIndex > 4 {
 			return LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
 		}
-		p := s.getProgLocked(studentID, lessonCode)
+		p := s.getProgLocked(studentID, l)
 		copied := make(map[string]string, len(answers))
 		for k, v := range answers {
 			copied[k] = v
@@ -598,7 +603,7 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 		if questionIndex < 1 || questionIndex > 4 {
 			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
 		}
-		p := s.getProgLocked(studentID, lessonCode)
+		p := s.getProgLocked(studentID, l)
 		copied := make(map[string]string, len(answers))
 		for k, v := range answers {
 			copied[k] = v
@@ -607,7 +612,7 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 		p.draftUpdatedAt[questionIndex] = time.Now().UnixNano()
 
 		seed := seedForLessonQuestion(l.code, questionIndex)
-		prob, _ := mathengine.GenerateByCode(l.templateCode, seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
 		gradeRes := mathengine.Grade(prob, answers)
 
 		if gradeRes.IsCorrect {
@@ -653,9 +658,9 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 			awardErr = fmt.Errorf("%w: %v", ErrRewardUnavailable, err)
 		} else {
 			s.mu.Lock()
-			p := s.getProgLocked(studentID, lessonCode)
-			p.scrollEarned = true
 			if l, ok := s.findLesson(lessonCode); ok {
+				p := s.getProgLocked(studentID, l)
+				p.scrollEarned = true
 				detail = s.buildLessonDetailLocked(l, p, locale)
 			}
 			s.mu.Unlock()
@@ -685,7 +690,7 @@ func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, l
 		s.mu.Unlock()
 		return LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
 	}
-	p := s.getProgLocked(studentID, lessonCode)
+	p := s.getProgLocked(studentID, l)
 	if len(p.solved) != 4 {
 		s.mu.Unlock()
 		return LessonDetail{}, fmt.Errorf("%w: all four Do & Learn questions must be solved first", ErrInvalidInput)
@@ -706,8 +711,8 @@ func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, l
 	var awardErr error
 	if s.ledger == nil {
 		s.mu.Lock()
-		s.getProgLocked(studentID, lessonCode).scrollEarned = true
-		detail = s.buildLessonDetailLocked(l, s.getProgLocked(studentID, lessonCode), locale)
+		s.getProgLocked(studentID, l).scrollEarned = true
+		detail = s.buildLessonDetailLocked(l, s.getProgLocked(studentID, l), locale)
 		s.mu.Unlock()
 	} else {
 		// The four solved answers must be durable before the ledger credit;
@@ -726,7 +731,7 @@ func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, l
 			awardErr = fmt.Errorf("%w: %v", ErrRewardUnavailable, err)
 		} else {
 			s.mu.Lock()
-			p = s.getProgLocked(studentID, lessonCode)
+			p = s.getProgLocked(studentID, l)
 			p.scrollEarned = true
 			detail = s.buildLessonDetailLocked(l, p, locale)
 			s.mu.Unlock()
@@ -761,7 +766,7 @@ func (s *Service) ToggleSelfCheck(ctx context.Context, studentID, lessonCode, it
 		if !valid {
 			return LessonDetail{}, fmt.Errorf("%w: self-check item %q not found", ErrInvalidInput, itemKey)
 		}
-		p := s.getProgLocked(studentID, lessonCode)
+		p := s.getProgLocked(studentID, l)
 		p.selfChecked[itemKey] = checked
 		p.selfCheckUpdatedAt[itemKey] = time.Now().UnixNano()
 		return s.buildLessonDetailLocked(l, p, locale), nil
@@ -781,7 +786,7 @@ func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale
 	for i := 0; i < 4; i++ {
 		idx := i + 1
 		seed := seedForLessonQuestion(l.code, idx)
-		prob, _ := mathengine.GenerateByCode(l.templateCode, seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
 		item := DoLearnQuestion{
 			Index:       idx,
 			Question:    prob.Question,
