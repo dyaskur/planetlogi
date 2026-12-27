@@ -52,7 +52,7 @@ type SkillView struct {
 	HeuristicCode    string          `json:"heuristicCode,omitempty"`
 	AgeBand          string          `json:"ageBand,omitempty"`
 	TemplateCode     string          `json:"templateCode"`
-	NationalAvgPct   int             `json:"nationalAvgPct"`
+	NationalAvgPct   *int            `json:"nationalAvgPct"`
 	AttemptsCount    int             `json:"attemptsCount"`
 	CorrectCount     int             `json:"correctCount"`
 	ProficiencyPct   int             `json:"proficiencyPct"`
@@ -85,19 +85,18 @@ type PracticeSession struct {
 }
 
 type skillCatalogEntry struct {
-	code           string
-	grade          int
-	topicCode      string
-	topicName      mathengine.LocaleText
-	curricula      []string
-	category       string
-	difficulty     int
-	heuristicCode  string
-	ageBand        string
-	nationalAvgPct int
-	templateCode   string
-	name           mathengine.LocaleText
-	order          int
+	code          string
+	grade         int
+	topicCode     string
+	topicName     mathengine.LocaleText
+	curricula     []string
+	category      string
+	difficulty    int
+	heuristicCode string
+	ageBand       string
+	templateCode  string
+	name          mathengine.LocaleText
+	order         int
 }
 
 type skillStat struct {
@@ -559,7 +558,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 		HeuristicCode:    entry.heuristicCode,
 		AgeBand:          entry.ageBand,
 		TemplateCode:     entry.templateCode,
-		NationalAvgPct:   entry.nationalAvgPct,
+		NationalAvgPct:   nil,
 		AttemptsCount:    attempts,
 		CorrectCount:     correct,
 		ProficiencyPct:   pct,
@@ -580,35 +579,35 @@ func containsStr(slice []string, target string) bool {
 
 func buildDefaultCatalog() []skillCatalogEntry {
 	catalog := []skillCatalogEntry{
-		{code: "num-add-within-20", grade: 1, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 1, nationalAvgPct: 82, templateCode: "g1_add_within_20", name: mathengine.LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"}},
-		{code: "num-sub-within-20", grade: 1, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 1, nationalAvgPct: 78, templateCode: "g1_sub_within_20", name: mathengine.LocaleText{EN: "Subtraction within 20", ID: "Pengurangan sampai 20"}},
-		{code: "num-place-value-100", grade: 1, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 2, nationalAvgPct: 74, templateCode: "g1_place_value_tens_ones", name: mathengine.LocaleText{EN: "Place Value (Tens & Ones)", ID: "Nilai Tempat (Puluhan & Satuan)"}},
-		{code: "hots-look-for-patterns-g1", grade: 1, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "HOTS", difficulty: 2, heuristicCode: "LOOK_FOR_PATTERNS", ageBand: "6-9", nationalAvgPct: 68, templateCode: "g1_pattern_hots", name: mathengine.LocaleText{EN: "Star Number Patterns", ID: "Pola Bilangan Bintang"}},
+		{code: "num-add-within-20", grade: 1, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 1, templateCode: "g1_add_within_20", name: mathengine.LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"}},
+		{code: "num-sub-within-20", grade: 1, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 1, templateCode: "g1_sub_within_20", name: mathengine.LocaleText{EN: "Subtraction within 20", ID: "Pengurangan sampai 20"}},
+		{code: "num-place-value-100", grade: 1, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 2, templateCode: "g1_place_value_tens_ones", name: mathengine.LocaleText{EN: "Place Value (Tens & Ones)", ID: "Nilai Tempat (Puluhan & Satuan)"}},
+		{code: "hots-look-for-patterns-g1", grade: 1, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "HOTS", difficulty: 2, heuristicCode: "LOOK_FOR_PATTERNS", ageBand: "6-9", templateCode: "g1_pattern_hots", name: mathengine.LocaleText{EN: "Star Number Patterns", ID: "Pola Bilangan Bintang"}},
 
-		{code: "num-add-1000", grade: 2, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 2, nationalAvgPct: 76, templateCode: "g2_add_within_1000", name: mathengine.LocaleText{EN: "Addition within 1,000", ID: "Penjumlahan sampai 1.000"}},
-		{code: "num-mul-2-3-4-5-10", grade: 2, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 2, nationalAvgPct: 79, templateCode: "g2_mul_tables_2_5_10", name: mathengine.LocaleText{EN: "Multiplication Tables (2–5, 10)", ID: "Perkalian 2–5 & 10"}},
-		{code: "wp-bar-model-compare", grade: 2, curricula: []string{"HOTS_WHEEL", "SINGAPORE_MOE", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 3, heuristicCode: "DRAW_MODELS", ageBand: "6-9", nationalAvgPct: 66, templateCode: "g2_bar_model_compare", name: mathengine.LocaleText{EN: "Comparison Bar Models", ID: "Model Batang Perbandingan"}},
-		{code: "frac-intro-compare", grade: 2, curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 2, nationalAvgPct: 71, templateCode: "g2_unit_fraction_mcq", name: mathengine.LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"}},
+		{code: "num-add-1000", grade: 2, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 2, templateCode: "g2_add_within_1000", name: mathengine.LocaleText{EN: "Addition within 1,000", ID: "Penjumlahan sampai 1.000"}},
+		{code: "num-mul-2-3-4-5-10", grade: 2, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 2, templateCode: "g2_mul_tables_2_5_10", name: mathengine.LocaleText{EN: "Multiplication Tables (2–5, 10)", ID: "Perkalian 2–5 & 10"}},
+		{code: "wp-bar-model-compare", grade: 2, curricula: []string{"HOTS_WHEEL", "SINGAPORE_MOE", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 3, heuristicCode: "DRAW_MODELS", ageBand: "6-9", templateCode: "g2_bar_model_compare", name: mathengine.LocaleText{EN: "Comparison Bar Models", ID: "Model Batang Perbandingan"}},
+		{code: "frac-intro-compare", grade: 2, curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 2, templateCode: "g2_unit_fraction_mcq", name: mathengine.LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"}},
 
-		{code: "num-mul-6-7-8-9", grade: 3, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 2, nationalAvgPct: 75, templateCode: "g3_mul_6_to_9", name: mathengine.LocaleText{EN: "Multiplication Tables (6–9)", ID: "Perkalian 6–9"}},
-		{code: "num-div-remainder", grade: 3, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "EXPLORER_SERIES"}, category: "CORE", difficulty: 3, nationalAvgPct: 64, templateCode: "g3_div_with_remainder", name: mathengine.LocaleText{EN: "Division with Remainders", ID: "Pembagian dengan Sisa"}},
-		{code: "geo-area-perimeter-rect", grade: 3, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 3, nationalAvgPct: 69, templateCode: "g3_area_perimeter_rect", name: mathengine.LocaleText{EN: "Area & Perimeter of Rectangles", ID: "Luas & Keliling Persegi Panjang"}},
-		{code: "frac-add-like", grade: 3, curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 3, nationalAvgPct: 72, templateCode: "g3_equiv_fraction", name: mathengine.LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan"}},
+		{code: "num-mul-6-7-8-9", grade: 3, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 2, templateCode: "g3_mul_6_to_9", name: mathengine.LocaleText{EN: "Multiplication Tables (6–9)", ID: "Perkalian 6–9"}},
+		{code: "num-div-remainder", grade: 3, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "EXPLORER_SERIES"}, category: "CORE", difficulty: 3, templateCode: "g3_div_with_remainder", name: mathengine.LocaleText{EN: "Division with Remainders", ID: "Pembagian dengan Sisa"}},
+		{code: "geo-area-perimeter-rect", grade: 3, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 3, templateCode: "g3_area_perimeter_rect", name: mathengine.LocaleText{EN: "Area & Perimeter of Rectangles", ID: "Luas & Keliling Persegi Panjang"}},
+		{code: "frac-add-like", grade: 3, curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 3, templateCode: "g3_equiv_fraction", name: mathengine.LocaleText{EN: "Adding Related Fractions", ID: "Penjumlahan Pecahan"}},
 
-		{code: "num-factors-multiples", grade: 4, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 3, nationalAvgPct: 67, templateCode: "g4_lcm_gcf", name: mathengine.LocaleText{EN: "Factors & Multiples (LCM/GCF)", ID: "Faktor & Kelipatan (KPK/FPB)"}},
-		{code: "dec-add-sub", grade: 4, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 3, nationalAvgPct: 74, templateCode: "g4_decimal_add_sub", name: mathengine.LocaleText{EN: "Adding Decimals", ID: "Penjumlahan Desimal"}},
-		{code: "frac-of-set", grade: 4, curricula: []string{"SINGAPORE_MOE", "EXPLORER_SERIES", "KURIKULUM_MERDEKA"}, category: "WORD_PROBLEM", difficulty: 3, nationalAvgPct: 65, templateCode: "g4_fraction_of_set", name: mathengine.LocaleText{EN: "Fraction of a Set", ID: "Pecahan dari Sekumpulan Benda"}},
-		{code: "hots-work-backwards", grade: 4, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS"}, category: "HOTS", difficulty: 4, heuristicCode: "WORK_BACKWARDS", ageBand: "8-11", nationalAvgPct: 58, templateCode: "g4_work_backwards_hots", name: mathengine.LocaleText{EN: "Working Backwards Strategy", ID: "Strategi Bekerja Mundur"}},
+		{code: "num-factors-multiples", grade: 4, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 3, templateCode: "g4_lcm_gcf", name: mathengine.LocaleText{EN: "Factors & Multiples (LCM/GCF)", ID: "Faktor & Kelipatan (KPK/FPB)"}},
+		{code: "dec-add-sub", grade: 4, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 3, templateCode: "g4_decimal_add_sub", name: mathengine.LocaleText{EN: "Adding Decimals", ID: "Penjumlahan Desimal"}},
+		{code: "frac-of-set", grade: 4, curricula: []string{"SINGAPORE_MOE", "EXPLORER_SERIES", "KURIKULUM_MERDEKA"}, category: "WORD_PROBLEM", difficulty: 3, templateCode: "g4_fraction_of_set", name: mathengine.LocaleText{EN: "Fraction of a Set", ID: "Pecahan dari Sekumpulan Benda"}},
+		{code: "hots-work-backwards", grade: 4, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS"}, category: "HOTS", difficulty: 4, heuristicCode: "WORK_BACKWARDS", ageBand: "8-11", templateCode: "g4_work_backwards_hots", name: mathengine.LocaleText{EN: "Working Backwards Strategy", ID: "Strategi Bekerja Mundur"}},
 
-		{code: "pct-discount", grade: 5, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 3, nationalAvgPct: 69, templateCode: "g5_percentage_discount", name: mathengine.LocaleText{EN: "Percentage & Discounts", ID: "Persentase & Diskon"}},
-		{code: "ratio-two-quantities", grade: 5, curricula: []string{"SINGAPORE_MOE", "HOTS_WHEEL", "CHALLENGING_MATHS"}, category: "WORD_PROBLEM", difficulty: 4, heuristicCode: "DRAW_MODELS", ageBand: "8-11", nationalAvgPct: 61, templateCode: "g5_ratio_word_problem", name: mathengine.LocaleText{EN: "Ratio Bar-Model Problems", ID: "Soal Rasio Model Batang"}},
-		{code: "geo-volume-cuboid", grade: 5, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 3, nationalAvgPct: 73, templateCode: "g5_volume_cuboid", name: mathengine.LocaleText{EN: "Volume of Cuboids", ID: "Volume Balok"}},
-		{code: "data-average", grade: 5, curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 3, nationalAvgPct: 76, templateCode: "g5_average_mean", name: mathengine.LocaleText{EN: "Average (Mean)", ID: "Rata-rata (Mean)"}},
+		{code: "pct-discount", grade: 5, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 3, templateCode: "g5_percentage_discount", name: mathengine.LocaleText{EN: "Percentage & Discounts", ID: "Persentase & Diskon"}},
+		{code: "ratio-two-quantities", grade: 5, curricula: []string{"SINGAPORE_MOE", "HOTS_WHEEL", "CHALLENGING_MATHS"}, category: "WORD_PROBLEM", difficulty: 4, heuristicCode: "DRAW_MODELS", ageBand: "8-11", templateCode: "g5_ratio_word_problem", name: mathengine.LocaleText{EN: "Ratio Bar-Model Problems", ID: "Soal Rasio Model Batang"}},
+		{code: "geo-volume-cuboid", grade: 5, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 3, templateCode: "g5_volume_cuboid", name: mathengine.LocaleText{EN: "Volume of Cuboids", ID: "Volume Balok"}},
+		{code: "data-average", grade: 5, curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 3, templateCode: "g5_average_mean", name: mathengine.LocaleText{EN: "Average (Mean)", ID: "Rata-rata (Mean)"}},
 
-		{code: "alg-linear-eq", grade: 6, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 4, nationalAvgPct: 64, templateCode: "g6_algebra_linear", name: mathengine.LocaleText{EN: "Simple Linear Algebra", ID: "Aljabar Linear Dasar"}},
-		{code: "rate-speed-dst", grade: 6, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 4, nationalAvgPct: 60, templateCode: "g6_speed_distance_time", name: mathengine.LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"}},
-		{code: "geo-circles", grade: 6, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 4, nationalAvgPct: 63, templateCode: "g6_circle_circumference", name: mathengine.LocaleText{EN: "Circumference of Circles", ID: "Keliling Lingkaran"}},
-		{code: "hots-make-supposition", grade: 6, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "HOTS", difficulty: 5, heuristicCode: "MAKE_SUPPOSITION", ageBand: "10-13", nationalAvgPct: 52, templateCode: "g6_supposition_hots", name: mathengine.LocaleText{EN: "Supposition Method", ID: "Metode Pengandaian"}},
+		{code: "alg-linear-eq", grade: 6, curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, category: "CORE", difficulty: 4, templateCode: "g6_algebra_linear", name: mathengine.LocaleText{EN: "Simple Linear Algebra", ID: "Aljabar Linear Dasar"}},
+		{code: "rate-speed-dst", grade: 6, curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "EXPLORER_SERIES"}, category: "WORD_PROBLEM", difficulty: 4, templateCode: "g6_speed_distance_time", name: mathengine.LocaleText{EN: "Speed, Distance & Time", ID: "Kecepatan, Jarak & Waktu"}},
+		{code: "geo-circles", grade: 6, curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, category: "CORE", difficulty: 4, templateCode: "g6_circle_circumference", name: mathengine.LocaleText{EN: "Circumference of Circles", ID: "Keliling Lingkaran"}},
+		{code: "hots-make-supposition", grade: 6, curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, category: "HOTS", difficulty: 5, heuristicCode: "MAKE_SUPPOSITION", ageBand: "10-13", templateCode: "g6_supposition_hots", name: mathengine.LocaleText{EN: "Supposition Method", ID: "Metode Pengandaian"}},
 	}
 	templates := mathengine.Registry()
 	tmplByCode := make(map[string]mathengine.TemplateMeta, len(templates))
@@ -634,26 +633,12 @@ func buildDefaultCatalog() []skillCatalogEntry {
 		if len(curricula) == 0 && tmpl.CurriculumCode != "" {
 			curricula = []string{tmpl.CurriculumCode}
 		}
-		avgPct := 70
-		switch tmpl.Difficulty {
-		case 1:
-			avgPct = 82
-		case 2:
-			avgPct = 76
-		case 3:
-			avgPct = 70
-		case 4:
-			avgPct = 62
-		default:
-			avgPct = 55
-		}
 		entry := skillCatalogEntry{
 			code: tmpl.SkillCode, grade: tmpl.Grade,
 			topicCode: tmpl.TopicCode, topicName: tmpl.TopicName,
 			curricula: curricula, category: tmpl.Category,
 			difficulty: tmpl.Difficulty, templateCode: tmpl.Code,
-			nationalAvgPct: avgPct,
-			name:           tmpl.SkillName, heuristicCode: tmpl.HeuristicCode,
+			name: tmpl.SkillName, heuristicCode: tmpl.HeuristicCode,
 			ageBand: tmpl.AgeBand, order: len(catalog) + idx,
 		}
 		if entry.category == "" {
