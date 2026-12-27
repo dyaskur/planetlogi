@@ -1,0 +1,761 @@
+{
+  "version": "1.0.0",
+  "locale": "en",
+  "grade": 4,
+  "examples": {
+    "g4-dec-l1": {
+      "lessonCode": "g4-dec-l1",
+      "grade": 4,
+      "skillCode": "dec-add-sub",
+      "title": "Adding Tenths \u0026 Hundredths",
+      "conceptTitle": "Aligning Decimal Points Correctly",
+      "source": "mathengine",
+      "seed": 855819,
+      "stem": "A rover drove 2.3 km in the morning and 2.6 km in the afternoon. What is the total distance driven?",
+      "conceptSummary": "Line up the decimal points before adding.",
+      "hints": [
+        "Line up the decimal points before adding."
+      ],
+      "steps": [
+        {
+          "text": "2.3 + 2.6 = 4.9 km"
+        }
+      ],
+      "answer": "4.9 km",
+      "recap": "Now try similar problems for Adding Tenths \u0026 Hundredths in Guided Practice."
+    },
+    "g4-dec-l2": {
+      "lessonCode": "g4-dec-l2",
+      "grade": 4,
+      "skillCode": "dec-div-whole",
+      "title": "Divide Decimals by Whole Numbers",
+      "conceptTitle": "Keep the Decimal Point Aligned Above",
+      "source": "mathengine",
+      "seed": 855820,
+      "stem": "A cable 8.7 m long is cut into 3 equal pieces. What is the length of 1 piece?",
+      "conceptSummary": "Divide the total length by the number of equal pieces.",
+      "hints": [
+        "Divide the total length by the number of equal pieces."
+      ],
+      "steps": [
+        {
+          "text": "8.7 ÷ 3 = 2.9 m"
+        }
+      ],
+      "answer": "2.9 m",
+      "recap": "Now try similar problems for Divide Decimals by Whole Numbers in Guided Practice."
+    },
+    "g4-dec-l3": {
+      "lessonCode": "g4-dec-l3",
+      "grade": 4,
+      "skillCode": "dec-mul-whole",
+      "title": "Multiplying Decimals",
+      "conceptTitle": "Multiply, Then Place the Decimal Point",
+      "source": "mathengine",
+      "seed": 855821,
+      "stem": "One energy cell weighs 4.2 kg. What is the total mass of 4 identical cells in kg?",
+      "conceptSummary": "Multiply as whole numbers, then place 1 decimal digit.",
+      "hints": [
+        "Multiply as whole numbers, then place 1 decimal digit."
+      ],
+      "steps": [
+        {
+          "text": "4.2 × 4 = 16.8 kg"
+        }
+      ],
+      "answer": "16.8 kg",
+      "recap": "Now try similar problems for Multiplying Decimals in Guided Practice."
+    },
+    "g4-dec-l4": {
+      "lessonCode": "g4-dec-l4",
+      "grade": 4,
+      "skillCode": "dec-place-value",
+      "title": "Decimal Place Value (Tenths \u0026 Hundredths)",
+      "conceptTitle": "Reading Digits to the Right of the Point",
+      "source": "mathengine",
+      "seed": 855822,
+      "stem": "In 4.11, what is the value of the digit 1 in the hundredths place?",
+      "conceptSummary": "The second digit after the decimal mark is hundredths.",
+      "hints": [
+        "The second digit after the decimal mark is hundredths."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1"
+        },
+        {
+          "key": "B",
+          "label": "0.1"
+        },
+        {
+          "key": "C",
+          "label": "0.01"
+        },
+        {
+          "key": "D",
+          "label": "0.001"
+        }
+      ],
+      "steps": [
+        {
+          "text": "A digit in the hundredths place represents multiples of 0.01, so its value is 0.01."
+        }
+      ],
+      "answer": "C. 0.01",
+      "recap": "Now try similar problems for Decimal Place Value (Tenths \u0026 Hundredths) in Guided Practice."
+    },
+    "g4-dec-l5": {
+      "lessonCode": "g4-dec-l5",
+      "grade": 4,
+      "skillCode": "dec-round-tenth",
+      "title": "Round Decimals to 1 Decimal Place",
+      "conceptTitle": "Checking the Hundredths Digit",
+      "source": "mathengine",
+      "seed": 855823,
+      "stem": "Round 6.34 to 1 decimal place (nearest tenth).",
+      "conceptSummary": "Check the hundredths digit: 5 or more rounds up.",
+      "hints": [
+        "Check the hundredths digit: 5 or more rounds up."
+      ],
+      "steps": [
+        {
+          "text": "Look at the hundredths digit of 6.34, which is 4, so keep the tenths digit the same to get 6.3."
+        }
+      ],
+      "answer": "6.3",
+      "recap": "Now try similar problems for Round Decimals to 1 Decimal Place in Guided Practice."
+    },
+    "g4-dec-l6": {
+      "lessonCode": "g4-dec-l6",
+      "grade": 4,
+      "skillCode": "dec-sub-g4",
+      "title": "Subtracting Decimals",
+      "conceptTitle": "Line Up Decimal Points Before Subtracting",
+      "source": "mathengine",
+      "seed": 855824,
+      "stem": "Subtract: 8.6 − 1.2 = ?",
+      "conceptSummary": "Line up the decimal marks before subtracting.",
+      "hints": [
+        "Line up the decimal marks before subtracting."
+      ],
+      "steps": [
+        {
+          "text": "8.6 − 1.2 = 7.4"
+        }
+      ],
+      "answer": "7.4",
+      "recap": "Now try similar problems for Subtracting Decimals in Guided Practice."
+    },
+    "g4-dh-l1": {
+      "lessonCode": "g4-dh-l1",
+      "grade": 4,
+      "skillCode": "data-bar-chart-diff",
+      "title": "Comparing Bar Graph Data",
+      "conceptTitle": "Subtracting Bar Values to Compare",
+      "source": "mathengine",
+      "seed": 852050,
+      "stem": "Find the difference in Star Points between the highest-scoring team and the lowest-scoring team.",
+      "conceptSummary": "Subtract the shortest bar from the tallest bar.",
+      "hints": [
+        "Subtract the shortest bar from the tallest bar."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "Team A",
+              "value": 90
+            },
+            {
+              "label": "Team B",
+              "value": 40
+            },
+            {
+              "label": "Team C",
+              "value": 30
+            }
+          ],
+          "yLabel": "SP"
+        }
+      },
+      "steps": [
+        {
+          "text": "90 − 30 = 60 SP"
+        }
+      ],
+      "answer": "60 SP",
+      "recap": "Now try similar problems for Comparing Bar Graph Data in Guided Practice."
+    },
+    "g4-dh-l2": {
+      "lessonCode": "g4-dh-l2",
+      "grade": 4,
+      "skillCode": "hots-guess-check-g4",
+      "title": "Quiz Scoring (Guess \u0026 Check)",
+      "conceptTitle": "Making a Table to Test \u0026 Adjust Guesses",
+      "source": "mathengine",
+      "seed": 851954,
+      "stem": "In a math quiz of 12 questions, each correct answer earns 4 points and each wrong answer loses 1 point. If a student scores 38 points, how many questions were answered correctly?",
+      "conceptSummary": "Test a guess for correct answers, compute score = 4×correct − 1×wrong, and adjust.",
+      "hints": [
+        "Test a guess for correct answers, compute score = 4×correct − 1×wrong, and adjust."
+      ],
+      "steps": [
+        {
+          "text": "10×4 − 2×1 = 38 → 10"
+        }
+      ],
+      "answer": "10 questions",
+      "recap": "Now try similar problems for Quiz Scoring (Guess \u0026 Check) in Guided Practice."
+    },
+    "g4-dh-l3": {
+      "lessonCode": "g4-dh-l3",
+      "grade": 4,
+      "skillCode": "hots-make-list-g4",
+      "title": "2-Digit Codes (Make a List)",
+      "conceptTitle": "Systematically Listing Every Valid Code",
+      "source": "mathengine",
+      "seed": 852052,
+      "stem": "Using 5 distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?",
+      "conceptSummary": "Choose from 5 digits first, then 4 remaining digits.",
+      "hints": [
+        "Choose from 5 digits first, then 4 remaining digits."
+      ],
+      "steps": [
+        {
+          "text": "5 × 4 = 20"
+        }
+      ],
+      "answer": "20 codes",
+      "recap": "Now try similar problems for 2-Digit Codes (Make a List) in Guided Practice."
+    },
+    "g4-dh-l4": {
+      "lessonCode": "g4-dh-l4",
+      "grade": 4,
+      "skillCode": "hots-work-backwards",
+      "title": "Working Backwards",
+      "conceptTitle": "Flipping Each Operation in Reverse Order",
+      "source": "mathengine",
+      "seed": 851956,
+      "stem": "Maya thought of a secret number. She multiplied it by 4 and then added 8. The result was 40. What was her secret number?",
+      "conceptSummary": "Reverse the operations from the final number.",
+      "hints": [
+        "Reverse the operations from the final number."
+      ],
+      "steps": [
+        {
+          "text": "40 − 8 = 32"
+        },
+        {
+          "text": "32 ÷ 4 = 8"
+        }
+      ],
+      "answer": "8",
+      "recap": "Now try similar problems for Working Backwards in Guided Practice."
+    },
+    "g4-fm-l1": {
+      "lessonCode": "g4-fm-l1",
+      "grade": 4,
+      "skillCode": "num-factors-multiples",
+      "title": "Syncing Space Beacons with LCM",
+      "conceptTitle": "Finding the Lowest Common Multiple",
+      "source": "mathengine",
+      "seed": 848047,
+      "stem": "Beacon A flashes every 6 seconds and Beacon B flashes every 9 seconds. If both flash together now, after how many seconds will they next flash together?",
+      "conceptSummary": "Find the Lowest Common Multiple (LCM).",
+      "hints": [
+        "Find the Lowest Common Multiple (LCM)."
+      ],
+      "steps": [
+        {
+          "text": "Multiples of 6: 6, 12, 18. Multiples of 9: 9, 18. Least common multiple (LCM) = 18."
+        }
+      ],
+      "answer": "18 seconds",
+      "recap": "Now try similar problems for Syncing Space Beacons with LCM in Guided Practice."
+    },
+    "g4-fm-l2": {
+      "lessonCode": "g4-fm-l2",
+      "grade": 4,
+      "skillCode": "num-count-factors",
+      "title": "Counting Factors of a Number",
+      "conceptTitle": "Listing Factor Pairs Systematically",
+      "source": "mathengine",
+      "seed": 847951,
+      "stem": "How many positive whole-number factors does 16 have in total?",
+      "conceptSummary": "List factor pairs starting from 1 × number.",
+      "hints": [
+        "List factor pairs starting from 1 × number."
+      ],
+      "steps": [
+        {
+          "text": "Positive factors of 16: 1, 2, 4, 8, 16 → 5 factors in total."
+        }
+      ],
+      "answer": "5 factors",
+      "recap": "Now try similar problems for Counting Factors of a Number in Guided Practice."
+    },
+    "g4-fm-l3": {
+      "lessonCode": "g4-fm-l3",
+      "grade": 4,
+      "skillCode": "num-place-value-100k",
+      "title": "Place Value up to 100,000",
+      "conceptTitle": "Ten-Thousands, Thousands, Hundreds, Tens, Ones",
+      "source": "mathengine",
+      "seed": 847952,
+      "stem": "What is the value of the digit 4 in 43956?",
+      "conceptSummary": "Count the digits to the right to see the place value.",
+      "hints": [
+        "Count the digits to the right to see the place value."
+      ],
+      "steps": [
+        {
+          "text": "4 × 10,000 = 40,000"
+        }
+      ],
+      "answer": "40,000",
+      "recap": "Now try similar problems for Place Value up to 100,000 in Guided Practice."
+    },
+    "g4-fm-l4": {
+      "lessonCode": "g4-fm-l4",
+      "grade": 4,
+      "skillCode": "num-prime-numbers",
+      "title": "Prime \u0026 Composite Numbers",
+      "conceptTitle": "Exactly Two Factors Makes a Prime",
+      "source": "mathengine",
+      "seed": 848050,
+      "stem": "Which of the following numbers is a PRIME number?",
+      "conceptSummary": "A prime number has exactly two factors: 1 and itself.",
+      "hints": [
+        "A prime number has exactly two factors: 1 and itself."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "12"
+        },
+        {
+          "key": "B",
+          "label": "21"
+        },
+        {
+          "key": "C",
+          "label": "19"
+        },
+        {
+          "key": "D",
+          "label": "27"
+        }
+      ],
+      "steps": [
+        {
+          "text": "19 has exactly 2 factors (1 and 19 itself), so 19 is a prime number."
+        }
+      ],
+      "answer": "C. 19",
+      "recap": "Now try similar problems for Prime \u0026 Composite Numbers in Guided Practice."
+    },
+    "g4-fm-l5": {
+      "lessonCode": "g4-fm-l5",
+      "grade": 4,
+      "skillCode": "num-round-1000",
+      "title": "Rounding to the Nearest 1,000",
+      "conceptTitle": "Checking the Hundreds Digit",
+      "source": "mathengine",
+      "seed": 847954,
+      "stem": "Round 11515 to the nearest thousand.",
+      "conceptSummary": "Check the hundreds digit: 5 or more rounds up.",
+      "hints": [
+        "Check the hundreds digit: 5 or more rounds up."
+      ],
+      "steps": [
+        {
+          "text": "Check the hundreds digit of 11,515, which is 5, so we round up to the nearest thousands: 12,000."
+        }
+      ],
+      "answer": "12,000",
+      "recap": "Now try similar problems for Rounding to the Nearest 1,000 in Guided Practice."
+    },
+    "g4-fr-l1": {
+      "lessonCode": "g4-fr-l1",
+      "grade": 4,
+      "skillCode": "frac-improper-to-mixed",
+      "title": "Converting Improper to Mixed Numbers",
+      "conceptTitle": "Using Remainder to Build Mixed Numbers",
+      "source": "mathengine",
+      "seed": 796905,
+      "stem": "Convert 23/4 to a mixed number (whole number and remaining numerator over 4).",
+      "conceptSummary": "Divide 23 by 4.",
+      "hints": [
+        "Divide 23 by 4."
+      ],
+      "steps": [
+        {
+          "text": "23 ÷ 4 = 5 R 3 → 5 3/4"
+        }
+      ],
+      "answer": "Whole: 5 • Numerator: 3",
+      "recap": "Now try similar problems for Converting Improper to Mixed Numbers in Guided Practice."
+    },
+    "g4-fr-l2": {
+      "lessonCode": "g4-fr-l2",
+      "grade": 4,
+      "skillCode": "frac-add-mixed",
+      "title": "Adding Mixed Numbers",
+      "conceptTitle": "Add Wholes First, Then Fraction Parts",
+      "source": "mathengine",
+      "seed": 796906,
+      "stem": "Find the sum as an improper fraction: 3 2/6 + 3 2/6 = ?",
+      "conceptSummary": "Add whole parts and fraction parts separately, then convert.",
+      "hints": [
+        "Add whole parts and fraction parts separately, then convert."
+      ],
+      "steps": [
+        {
+          "text": "6 4/6 = 20/3"
+        }
+      ],
+      "answer": "Numerator: 20 • Denominator: 3",
+      "recap": "Now try similar problems for Adding Mixed Numbers in Guided Practice."
+    },
+    "g4-fr-l3": {
+      "lessonCode": "g4-fr-l3",
+      "grade": 4,
+      "skillCode": "frac-mixed-to-improper",
+      "title": "Mixed to Improper Fractions",
+      "conceptTitle": "Whole × Denominator + Numerator",
+      "source": "mathengine",
+      "seed": 796907,
+      "stem": "Convert the mixed number 5 2/5 into an improper fraction.",
+      "conceptSummary": "Multiply whole number by denominator, then add numerator.",
+      "hints": [
+        "Multiply whole number by denominator, then add numerator."
+      ],
+      "steps": [
+        {
+          "text": "(5 × 5 + 2)/5 = 27/5"
+        }
+      ],
+      "answer": "Numerator: 27 • Denominator: 5",
+      "recap": "Now try similar problems for Mixed to Improper Fractions in Guided Practice."
+    },
+    "g4-fr-l4": {
+      "lessonCode": "g4-fr-l4",
+      "grade": 4,
+      "skillCode": "frac-of-set",
+      "title": "Fraction of a Set",
+      "conceptTitle": "Divide by Denominator, Multiply by Numerator",
+      "source": "mathengine",
+      "seed": 796908,
+      "stem": "There are 27 moons in a star chart. 2/3 of them are icy moons. How many icy moons are there?",
+      "conceptSummary": "Find 1/3 of 27 first, then multiply by 2.",
+      "hints": [
+        "Find 1/3 of 27 first, then multiply by 2."
+      ],
+      "steps": [
+        {
+          "text": "27 ÷ 3 = 9"
+        },
+        {
+          "text": "9 × 2 = 18"
+        }
+      ],
+      "answer": "18 moons",
+      "recap": "Now try similar problems for Fraction of a Set in Guided Practice."
+    },
+    "g4-ga-l1": {
+      "lessonCode": "g4-ga-l1",
+      "grade": 4,
+      "skillCode": "geo-straight-line-angle",
+      "title": "Finding Angles on a Straight Line",
+      "conceptTitle": "Subtracting from 180°",
+      "source": "mathengine",
+      "seed": 814076,
+      "stem": "Two angles sit on a straight line. One angle is 111°. Find the unknown angle.",
+      "conceptSummary": "Angles on a straight line sum to 180°.",
+      "hints": [
+        "Angles on a straight line sum to 180°."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "111°",
+            "?"
+          ],
+          "kind": "straight_line"
+        }
+      },
+      "steps": [
+        {
+          "text": "180° − 111° = 69°"
+        }
+      ],
+      "answer": "69°",
+      "recap": "Now try similar problems for Finding Angles on a Straight Line in Guided Practice."
+    },
+    "g4-ga-l2": {
+      "lessonCode": "g4-ga-l2",
+      "grade": 4,
+      "skillCode": "geo-line-symmetry",
+      "title": "Counting Lines of Symmetry",
+      "conceptTitle": "Folding Shapes to Check Symmetry",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "How many lines of symmetry does an equilateral triangle have?",
+      "conceptSummary": "A line of symmetry folds a shape into two matching halves. An equilateral triangle has 3 equal sides and 3 equal corners.",
+      "hints": [
+        "Fold along the straight line from each corner to the midpoint of the opposite side."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "equilateral_triangle"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "1"
+        },
+        {
+          "key": "B",
+          "label": "2"
+        },
+        {
+          "key": "C",
+          "label": "3"
+        },
+        {
+          "key": "D",
+          "label": "6"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly."
+        },
+        {
+          "text": "Counting one fold line per corner gives 3 lines of symmetry in total."
+        }
+      ],
+      "answer": "C. 3",
+      "recap": "A regular polygon has as many lines of symmetry as it has equal sides (equilateral triangle → 3)."
+    },
+    "g4-ga-l3": {
+      "lessonCode": "g4-ga-l3",
+      "grade": 4,
+      "skillCode": "geo-composite-area",
+      "title": "Area of Joined Rectangles",
+      "conceptTitle": "Split into Rectangles, Then Add Areas",
+      "source": "mathengine",
+      "seed": 813981,
+      "stem": "A launch platform is built from two rectangles: 10 m × 5 m and 5 m × 3 m (no overlap). What is its total area?",
+      "conceptSummary": "Find each rectangle's area separately, then add them.",
+      "hints": [
+        "Find each rectangle's area separately, then add them."
+      ],
+      "steps": [
+        {
+          "text": "(10 × 5) + (5 × 3) = 50 + 15 = 65 m²"
+        }
+      ],
+      "answer": "65 m²",
+      "recap": "Now try similar problems for Area of Joined Rectangles in Guided Practice."
+    },
+    "g4-ga-l4": {
+      "lessonCode": "g4-ga-l4",
+      "grade": 4,
+      "skillCode": "geo-right-angle-split",
+      "title": "Angles Inside a Right Angle (90°)",
+      "conceptTitle": "Subtract the Known Angle from 90°",
+      "source": "mathengine",
+      "seed": 813982,
+      "stem": "A right angle (90°) is split into two angles. If one angle is 48°, find the other angle.",
+      "conceptSummary": "Subtract the known angle from 90°.",
+      "hints": [
+        "Subtract the known angle from 90°."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "48°",
+            "?"
+          ],
+          "kind": "right_angle"
+        }
+      },
+      "steps": [
+        {
+          "text": "90° − 48° = 42°"
+        }
+      ],
+      "answer": "42°",
+      "recap": "Now try similar problems for Angles Inside a Right Angle (90°) in Guided Practice."
+    },
+    "g4-ga-l5": {
+      "lessonCode": "g4-ga-l5",
+      "grade": 4,
+      "skillCode": "geo-triangle-angles",
+      "title": "Angles in a Triangle (180°)",
+      "conceptTitle": "Triangle Angles Always Sum to 180°",
+      "source": "mathengine",
+      "seed": 813983,
+      "stem": "A triangular fin has two angles measuring 47° and 54°. What is the third angle?",
+      "conceptSummary": "The angles in any triangle add up to 180°.",
+      "hints": [
+        "The angles in any triangle add up to 180°."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "69°"
+        },
+        {
+          "key": "B",
+          "label": "79°"
+        },
+        {
+          "key": "C",
+          "label": "89°"
+        },
+        {
+          "key": "D",
+          "label": "90°"
+        }
+      ],
+      "steps": [
+        {
+          "text": "180° − 47° − 54° = 79°"
+        }
+      ],
+      "answer": "B. 79°",
+      "recap": "Now try similar problems for Angles in a Triangle (180°) in Guided Practice."
+    },
+    "g4-ga-l6": {
+      "lessonCode": "g4-ga-l6",
+      "grade": 4,
+      "skillCode": "measure-24h-clock",
+      "title": "24-Hour Clock Conversion",
+      "conceptTitle": "Add 12 Hours Only for 1–11 PM (Not 12 Noon)",
+      "source": "mathengine",
+      "seed": 813984,
+      "stem": "Write 4:00 PM using the 24-hour clock format.",
+      "conceptSummary": "Add 12 to the hour for PM times (1:00 PM–11:59 PM).",
+      "hints": [
+        "Add 12 to the hour for PM times (1:00 PM–11:59 PM)."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "15:00"
+        },
+        {
+          "key": "B",
+          "label": "16:00"
+        },
+        {
+          "key": "C",
+          "label": "04:00"
+        },
+        {
+          "key": "D",
+          "label": "17:00"
+        }
+      ],
+      "steps": [
+        {
+          "text": "4 + 12 = 16 → 16:00"
+        }
+      ],
+      "answer": "B. 16:00",
+      "recap": "Now try similar problems for 24-Hour Clock Conversion in Guided Practice."
+    },
+    "g4-wo-l1": {
+      "lessonCode": "g4-wo-l1",
+      "grade": 4,
+      "skillCode": "num-order-ops-g4",
+      "title": "Multiply Before Add \u0026 Subtract",
+      "conceptTitle": "Why Order of Operations Matters",
+      "source": "mathengine",
+      "seed": 807389,
+      "stem": "Evaluate: 27 + 3 × 4 = ?",
+      "conceptSummary": "Multiply before you add.",
+      "hints": [
+        "Multiply before you add."
+      ],
+      "steps": [
+        {
+          "text": "27 + (3 × 4) = 27 + 12 = 39"
+        }
+      ],
+      "answer": "39",
+      "recap": "Now try similar problems for Multiply Before Add \u0026 Subtract in Guided Practice."
+    },
+    "g4-wo-l2": {
+      "lessonCode": "g4-wo-l2",
+      "grade": 4,
+      "skillCode": "num-div-quotient-remainder",
+      "title": "Quotient \u0026 Remainder",
+      "conceptTitle": "Interpreting What the Remainder Means",
+      "source": "mathengine",
+      "seed": 807390,
+      "stem": "Divide 154 by 9. Enter the quotient and remainder.",
+      "conceptSummary": "Find the largest multiple of divisor \u003c= dividend.",
+      "hints": [
+        "Find the largest multiple of divisor \u003c= dividend."
+      ],
+      "steps": [
+        {
+          "text": "154 = 9 × 17 + 1"
+        }
+      ],
+      "answer": "Quotient: 17 • Remainder: 1",
+      "recap": "Now try similar problems for Quotient \u0026 Remainder in Guided Practice."
+    },
+    "g4-wo-l3": {
+      "lessonCode": "g4-wo-l3",
+      "grade": 4,
+      "skillCode": "num-mul-2digit",
+      "title": "2-Digit by 2-Digit Multiplication",
+      "conceptTitle": "Using Partial Products Cleanly",
+      "source": "mathengine",
+      "seed": 807391,
+      "stem": "A fleet has 32 shuttles and each shuttle carries 19 passengers. How many passengers can fly together?",
+      "conceptSummary": "Multiply tens and ones separately, then add.",
+      "hints": [
+        "Multiply tens and ones separately, then add."
+      ],
+      "steps": [
+        {
+          "text": "32 × 19 = 608"
+        }
+      ],
+      "answer": "608 passengers",
+      "recap": "Now try similar problems for 2-Digit by 2-Digit Multiplication in Guided Practice."
+    },
+    "g4-wo-l4": {
+      "lessonCode": "g4-wo-l4",
+      "grade": 4,
+      "skillCode": "num-mul-4x1",
+      "title": "Multiply 4-Digit by 1-Digit",
+      "conceptTitle": "Carrying Digits Step by Step",
+      "source": "mathengine",
+      "seed": 807392,
+      "stem": "Calculate 1298 × 6 = ?",
+      "conceptSummary": "Multiply from ones up to thousands carefully.",
+      "hints": [
+        "Multiply from ones up to thousands carefully."
+      ],
+      "steps": [
+        {
+          "text": "1,298 × 6 = 7,788"
+        }
+      ],
+      "answer": "7,788",
+      "recap": "Now try similar problems for Multiply 4-Digit by 1-Digit in Guided Practice."
+    }
+  }
+}

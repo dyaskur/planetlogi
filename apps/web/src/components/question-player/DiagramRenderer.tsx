@@ -409,6 +409,9 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       >
         {shape === "triangle" ? (
           <polygon points="110,18 40,126 180,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
+        ) : shape === "equilateral_triangle" ? (
+          // Side length 120, height 60*sqrt(3) ≈ 103.92 so all three sides are equal.
+          <polygon points="110,20 50,123.92 170,123.92" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
         ) : shape === "square" ? (
           <rect x="60" y="25" width="100" height="100" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3.5" />
         ) : shape === "rectangle" ? (

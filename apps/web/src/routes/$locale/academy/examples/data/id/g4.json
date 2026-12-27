@@ -1,0 +1,761 @@
+{
+  "version": "1.0.0",
+  "locale": "id",
+  "grade": 4,
+  "examples": {
+    "g4-dec-l1": {
+      "lessonCode": "g4-dec-l1",
+      "grade": 4,
+      "skillCode": "dec-add-sub",
+      "title": "Menjumlahkan Persepuluhan \u0026 Perseratusan",
+      "conceptTitle": "Menyejajarkan Tanda Desimal dengan Benar",
+      "source": "mathengine",
+      "seed": 855819,
+      "stem": "Sebuah rover melaju 2,3 km di pagi hari dan 2,6 km di sore hari. Berapa total jarak yang ditempuh?",
+      "conceptSummary": "Sejajarkan tanda koma desimal sebelum menjumlahkan.",
+      "hints": [
+        "Sejajarkan tanda koma desimal sebelum menjumlahkan."
+      ],
+      "steps": [
+        {
+          "text": "2,3 + 2,6 = 4,9 km"
+        }
+      ],
+      "answer": "4,9 km",
+      "recap": "Sekarang coba soal serupa untuk Menjumlahkan Persepuluhan \u0026 Perseratusan di Latihan Terbimbing."
+    },
+    "g4-dec-l2": {
+      "lessonCode": "g4-dec-l2",
+      "grade": 4,
+      "skillCode": "dec-div-whole",
+      "title": "Pembagian Desimal dengan Bilangan Bulat",
+      "conceptTitle": "Sejajarkan Tanda Desimal di Hasil Bagi",
+      "source": "mathengine",
+      "seed": 855820,
+      "stem": "Kabel sepanjang 8,7 m dipotong menjadi 3 bagian sama panjang. Berapa panjang 1 bagian?",
+      "conceptSummary": "Bagi panjang total dengan banyak potongan.",
+      "hints": [
+        "Bagi panjang total dengan banyak potongan."
+      ],
+      "steps": [
+        {
+          "text": "8,7 ÷ 3 = 2,9 m"
+        }
+      ],
+      "answer": "2,9 m",
+      "recap": "Sekarang coba soal serupa untuk Pembagian Desimal dengan Bilangan Bulat di Latihan Terbimbing."
+    },
+    "g4-dec-l3": {
+      "lessonCode": "g4-dec-l3",
+      "grade": 4,
+      "skillCode": "dec-mul-whole",
+      "title": "Perkalian Desimal",
+      "conceptTitle": "Kalikan Dulu lalu Letakkan Tanda Desimal",
+      "source": "mathengine",
+      "seed": 855821,
+      "stem": "Satu sel energi bermassa 4,2 kg. Berapa total massa 4 sel identik dalam kg?",
+      "conceptSummary": "Kalikan seperti bilangan bulat lalu beri 1 angka di belakang koma.",
+      "hints": [
+        "Kalikan seperti bilangan bulat lalu beri 1 angka di belakang koma."
+      ],
+      "steps": [
+        {
+          "text": "4,2 × 4 = 16,8 kg"
+        }
+      ],
+      "answer": "16,8 kg",
+      "recap": "Sekarang coba soal serupa untuk Perkalian Desimal di Latihan Terbimbing."
+    },
+    "g4-dec-l4": {
+      "lessonCode": "g4-dec-l4",
+      "grade": 4,
+      "skillCode": "dec-place-value",
+      "title": "Nilai Tempat Desimal",
+      "conceptTitle": "Membaca Nilai Angka di Belakang Koma",
+      "source": "mathengine",
+      "seed": 855822,
+      "stem": "Pada bilangan 4,11, berapa nilai angka 1 di tempat perseratusan?",
+      "conceptSummary": "Angka kedua di belakang koma menempati perseratusan.",
+      "hints": [
+        "Angka kedua di belakang koma menempati perseratusan."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "1"
+        },
+        {
+          "key": "B",
+          "label": "0,1"
+        },
+        {
+          "key": "C",
+          "label": "0,01"
+        },
+        {
+          "key": "D",
+          "label": "0,001"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Angka di tempat perseratusan bernilai dikali 0,01, sehingga nilainya adalah 0,01."
+        }
+      ],
+      "answer": "C. 0,01",
+      "recap": "Sekarang coba soal serupa untuk Nilai Tempat Desimal di Latihan Terbimbing."
+    },
+    "g4-dec-l5": {
+      "lessonCode": "g4-dec-l5",
+      "grade": 4,
+      "skillCode": "dec-round-tenth",
+      "title": "Membulatkan Desimal ke 1 Tempat",
+      "conceptTitle": "Periksa Angka Perseratusan",
+      "source": "mathengine",
+      "seed": 855823,
+      "stem": "Bulatkan 6,34 ke 1 tempat desimal (persepuluhan terdekat).",
+      "conceptSummary": "Lihat angka perseratusan: 5 atau lebih bulatkan ke atas.",
+      "hints": [
+        "Lihat angka perseratusan: 5 atau lebih bulatkan ke atas."
+      ],
+      "steps": [
+        {
+          "text": "Lihat angka perseratusan pada 6,34 yaitu 4, maka tetapkan angka persepuluhan sehingga menjadi 6,3."
+        }
+      ],
+      "answer": "6,3",
+      "recap": "Sekarang coba soal serupa untuk Membulatkan Desimal ke 1 Tempat di Latihan Terbimbing."
+    },
+    "g4-dec-l6": {
+      "lessonCode": "g4-dec-l6",
+      "grade": 4,
+      "skillCode": "dec-sub-g4",
+      "title": "Pengurangan Desimal",
+      "conceptTitle": "Sejajarkan Tanda Desimal Sebelum Mengurangi",
+      "source": "mathengine",
+      "seed": 855824,
+      "stem": "Kurangkan: 8,6 − 1,2 = ?",
+      "conceptSummary": "Sejajarkan tanda koma sebelum mengurangkan.",
+      "hints": [
+        "Sejajarkan tanda koma sebelum mengurangkan."
+      ],
+      "steps": [
+        {
+          "text": "8,6 − 1,2 = 7,4"
+        }
+      ],
+      "answer": "7,4",
+      "recap": "Sekarang coba soal serupa untuk Pengurangan Desimal di Latihan Terbimbing."
+    },
+    "g4-dh-l1": {
+      "lessonCode": "g4-dh-l1",
+      "grade": 4,
+      "skillCode": "data-bar-chart-diff",
+      "title": "Selisih Data Diagram Batang",
+      "conceptTitle": "Kurangi Nilai Batang untuk Membandingkan",
+      "source": "mathengine",
+      "seed": 852050,
+      "stem": "Hitung selisih Poin Bintang antara tim dengan nilai tertinggi dan tim dengan nilai terendah.",
+      "conceptSummary": "Kurangi nilai batang tertinggi dengan batang terendah.",
+      "hints": [
+        "Kurangi nilai batang tertinggi dengan batang terendah."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "Tim A",
+              "value": 90
+            },
+            {
+              "label": "Tim B",
+              "value": 40
+            },
+            {
+              "label": "Tim C",
+              "value": 30
+            }
+          ],
+          "yLabel": "SP"
+        }
+      },
+      "steps": [
+        {
+          "text": "90 − 30 = 60 SP"
+        }
+      ],
+      "answer": "60 SP",
+      "recap": "Sekarang coba soal serupa untuk Selisih Data Diagram Batang di Latihan Terbimbing."
+    },
+    "g4-dh-l2": {
+      "lessonCode": "g4-dh-l2",
+      "grade": 4,
+      "skillCode": "hots-guess-check-g4",
+      "title": "Skor Kuis (Tebak \u0026 Periksa)",
+      "conceptTitle": "Membuat Tabel untuk Menguji Tebakan",
+      "source": "mathengine",
+      "seed": 851954,
+      "stem": "Dalam kuis 12 soal, jawaban benar mendapat 4 poin dan salah dikurangi 1 poin. Jika skor siswa 38 poin, berapa soal yang dijawab benar?",
+      "conceptSummary": "Coba tebak jumlah benar, hitung skor = 4×benar − 1×salah, lalu sesuaikan.",
+      "hints": [
+        "Coba tebak jumlah benar, hitung skor = 4×benar − 1×salah, lalu sesuaikan."
+      ],
+      "steps": [
+        {
+          "text": "10×4 − 2×1 = 38 → 10"
+        }
+      ],
+      "answer": "10 soal",
+      "recap": "Sekarang coba soal serupa untuk Skor Kuis (Tebak \u0026 Periksa) di Latihan Terbimbing."
+    },
+    "g4-dh-l3": {
+      "lessonCode": "g4-dh-l3",
+      "grade": 4,
+      "skillCode": "hots-make-list-g4",
+      "title": "Kode 2 Angka (Membuat Daftar)",
+      "conceptTitle": "Mendaftar Semua Kode Valid Secara Teratur",
+      "source": "mathengine",
+      "seed": 852052,
+      "stem": "Dari 5 angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
+      "conceptSummary": "Pilih 5 angka untuk puluhan, lalu 4 sisa angka untuk satuan.",
+      "hints": [
+        "Pilih 5 angka untuk puluhan, lalu 4 sisa angka untuk satuan."
+      ],
+      "steps": [
+        {
+          "text": "5 × 4 = 20"
+        }
+      ],
+      "answer": "20 kode",
+      "recap": "Sekarang coba soal serupa untuk Kode 2 Angka (Membuat Daftar) di Latihan Terbimbing."
+    },
+    "g4-dh-l4": {
+      "lessonCode": "g4-dh-l4",
+      "grade": 4,
+      "skillCode": "hots-work-backwards",
+      "title": "Bekerja Mundur",
+      "conceptTitle": "Membalik Setiap Operasi dari Belakang",
+      "source": "mathengine",
+      "seed": 851956,
+      "stem": "Maya memikirkan sebuah bilangan rahasia. Ia mengalikannya dengan 4 lalu menambahkan 8. Hasilnya adalah 40. Berapakah bilangan rahasia Maya?",
+      "conceptSummary": "Balikkan operasi hitung dari hasil akhir.",
+      "hints": [
+        "Balikkan operasi hitung dari hasil akhir."
+      ],
+      "steps": [
+        {
+          "text": "40 − 8 = 32"
+        },
+        {
+          "text": "32 ÷ 4 = 8"
+        }
+      ],
+      "answer": "8",
+      "recap": "Sekarang coba soal serupa untuk Bekerja Mundur di Latihan Terbimbing."
+    },
+    "g4-fm-l1": {
+      "lessonCode": "g4-fm-l1",
+      "grade": 4,
+      "skillCode": "num-factors-multiples",
+      "title": "Menyelaraskan Mercusuar Antariksa dengan KPK",
+      "conceptTitle": "Menentukan Kelipatan Persekutuan Terkecil",
+      "source": "mathengine",
+      "seed": 848047,
+      "stem": "Mercusuar A menyala tiap 6 detik dan Mercusuar B tiap 9 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
+      "conceptSummary": "Cari Kelipatan Persekutuan Terkecil (KPK).",
+      "hints": [
+        "Cari Kelipatan Persekutuan Terkecil (KPK)."
+      ],
+      "steps": [
+        {
+          "text": "Kelipatan 6: 6, 12, 18. Kelipatan 9: 9, 18. Kelipatan persekutuan terkecil (KPK) = 18."
+        }
+      ],
+      "answer": "18 detik",
+      "recap": "Sekarang coba soal serupa untuk Menyelaraskan Mercusuar Antariksa dengan KPK di Latihan Terbimbing."
+    },
+    "g4-fm-l2": {
+      "lessonCode": "g4-fm-l2",
+      "grade": 4,
+      "skillCode": "num-count-factors",
+      "title": "Menghitung Banyak Faktor Bilangan",
+      "conceptTitle": "Mendaftar Pasangan Faktor Secara Teratur",
+      "source": "mathengine",
+      "seed": 847951,
+      "stem": "Berapa banyak faktor bulat positif dari bilangan 16 seluruhnya?",
+      "conceptSummary": "Daftarkan pasangan perkalian mulai dari 1 × bilangan tersebut.",
+      "hints": [
+        "Daftarkan pasangan perkalian mulai dari 1 × bilangan tersebut."
+      ],
+      "steps": [
+        {
+          "text": "Faktor positif dari 16: 1, 2, 4, 8, 16 → seluruhnya ada 5 faktor."
+        }
+      ],
+      "answer": "5 faktor",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Banyak Faktor Bilangan di Latihan Terbimbing."
+    },
+    "g4-fm-l3": {
+      "lessonCode": "g4-fm-l3",
+      "grade": 4,
+      "skillCode": "num-place-value-100k",
+      "title": "Nilai Tempat sampai 100.000",
+      "conceptTitle": "Puluh Ribuan sampai Satuan",
+      "source": "mathengine",
+      "seed": 847952,
+      "stem": "Berapa nilai angka 4 pada bilangan 43956?",
+      "conceptSummary": "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat.",
+      "hints": [
+        "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat."
+      ],
+      "steps": [
+        {
+          "text": "4 × 10.000 = 40.000"
+        }
+      ],
+      "answer": "40.000",
+      "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 100.000 di Latihan Terbimbing."
+    },
+    "g4-fm-l4": {
+      "lessonCode": "g4-fm-l4",
+      "grade": 4,
+      "skillCode": "num-prime-numbers",
+      "title": "Bilangan Prima \u0026 Komposit",
+      "conceptTitle": "Bilangan Prima Tepat Memiliki 2 Faktor",
+      "source": "mathengine",
+      "seed": 848050,
+      "stem": "Manakah di antara bilangan berikut yang merupakan bilangan PRIMA?",
+      "conceptSummary": "Bilangan prima hanya memiliki tepat dua faktor: 1 dan dirinya sendiri.",
+      "hints": [
+        "Bilangan prima hanya memiliki tepat dua faktor: 1 dan dirinya sendiri."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "12"
+        },
+        {
+          "key": "B",
+          "label": "21"
+        },
+        {
+          "key": "C",
+          "label": "19"
+        },
+        {
+          "key": "D",
+          "label": "27"
+        }
+      ],
+      "steps": [
+        {
+          "text": "19 hanya memiliki tepat 2 faktor (1 dan 19 sendiri), sehingga 19 adalah bilangan prima."
+        }
+      ],
+      "answer": "C. 19",
+      "recap": "Sekarang coba soal serupa untuk Bilangan Prima \u0026 Komposit di Latihan Terbimbing."
+    },
+    "g4-fm-l5": {
+      "lessonCode": "g4-fm-l5",
+      "grade": 4,
+      "skillCode": "num-round-1000",
+      "title": "Membulatkan ke Ribuan Terdekat",
+      "conceptTitle": "Periksa Angka Ratusan",
+      "source": "mathengine",
+      "seed": 847954,
+      "stem": "Bulatkan 11515 ke ribuan terdekat.",
+      "conceptSummary": "Lihat angka ratusan: 5 atau lebih bulatkan ke atas.",
+      "hints": [
+        "Lihat angka ratusan: 5 atau lebih bulatkan ke atas."
+      ],
+      "steps": [
+        {
+          "text": "Lihat angka ratusan pada 11.515 yaitu 5, sehingga kita bulatkan ke atas ke ribuan terdekat: 12.000."
+        }
+      ],
+      "answer": "12.000",
+      "recap": "Sekarang coba soal serupa untuk Membulatkan ke Ribuan Terdekat di Latihan Terbimbing."
+    },
+    "g4-fr-l1": {
+      "lessonCode": "g4-fr-l1",
+      "grade": 4,
+      "skillCode": "frac-improper-to-mixed",
+      "title": "Mengubah Pecahan Biasa ke Campuran",
+      "conceptTitle": "Memakai Sisa Pembagian untuk Pecahan Campuran",
+      "source": "mathengine",
+      "seed": 796905,
+      "stem": "Ubah 23/4 menjadi bilangan campuran (bilangan bulat dan pembilang sisa per 4).",
+      "conceptSummary": "Bagi 23 dengan 4.",
+      "hints": [
+        "Bagi 23 dengan 4."
+      ],
+      "steps": [
+        {
+          "text": "23 ÷ 4 = 5 sisa 3 → 5 3/4"
+        }
+      ],
+      "answer": "Bulat: 5 • Pembilang: 3",
+      "recap": "Sekarang coba soal serupa untuk Mengubah Pecahan Biasa ke Campuran di Latihan Terbimbing."
+    },
+    "g4-fr-l2": {
+      "lessonCode": "g4-fr-l2",
+      "grade": 4,
+      "skillCode": "frac-add-mixed",
+      "title": "Penjumlahan Pecahan Campuran",
+      "conceptTitle": "Jumlahkan Bilangan Bulat lalu Pecahannya",
+      "source": "mathengine",
+      "seed": 796906,
+      "stem": "Hitung hasilnya sebagai pecahan biasa: 3 2/6 + 3 2/6 = ?",
+      "conceptSummary": "Jumlahkan bagian bulat dan pecahan, lalu ubah ke pecahan biasa.",
+      "hints": [
+        "Jumlahkan bagian bulat dan pecahan, lalu ubah ke pecahan biasa."
+      ],
+      "steps": [
+        {
+          "text": "6 4/6 = 20/3"
+        }
+      ],
+      "answer": "Pembilang: 20 • Penyebut: 3",
+      "recap": "Sekarang coba soal serupa untuk Penjumlahan Pecahan Campuran di Latihan Terbimbing."
+    },
+    "g4-fr-l3": {
+      "lessonCode": "g4-fr-l3",
+      "grade": 4,
+      "skillCode": "frac-mixed-to-improper",
+      "title": "Pecahan Campuran ke Biasa",
+      "conceptTitle": "Bilangan Bulat × Penyebut + Pembilang",
+      "source": "mathengine",
+      "seed": 796907,
+      "stem": "Ubahlah pecahan campuran 5 2/5 menjadi pecahan biasa.",
+      "conceptSummary": "Kalikan bilangan bulat dengan penyebut, lalu tambah pembilang.",
+      "hints": [
+        "Kalikan bilangan bulat dengan penyebut, lalu tambah pembilang."
+      ],
+      "steps": [
+        {
+          "text": "(5 × 5 + 2)/5 = 27/5"
+        }
+      ],
+      "answer": "Pembilang: 27 • Penyebut: 5",
+      "recap": "Sekarang coba soal serupa untuk Pecahan Campuran ke Biasa di Latihan Terbimbing."
+    },
+    "g4-fr-l4": {
+      "lessonCode": "g4-fr-l4",
+      "grade": 4,
+      "skillCode": "frac-of-set",
+      "title": "Pecahan dari Sekumpulan Benda",
+      "conceptTitle": "Bagi dengan Penyebut, Kalikan dengan Pembilang",
+      "source": "mathengine",
+      "seed": 796908,
+      "stem": "Ada 27 bulan di peta bintang. Sebanyak 2/3 di antaranya adalah bulan es. Berapa jumlah bulan es?",
+      "conceptSummary": "Cari 1/3 dari 27 dulu, lalu kalikan dengan 2.",
+      "hints": [
+        "Cari 1/3 dari 27 dulu, lalu kalikan dengan 2."
+      ],
+      "steps": [
+        {
+          "text": "27 ÷ 3 = 9"
+        },
+        {
+          "text": "9 × 2 = 18"
+        }
+      ],
+      "answer": "18 bulan",
+      "recap": "Sekarang coba soal serupa untuk Pecahan dari Sekumpulan Benda di Latihan Terbimbing."
+    },
+    "g4-ga-l1": {
+      "lessonCode": "g4-ga-l1",
+      "grade": 4,
+      "skillCode": "geo-straight-line-angle",
+      "title": "Mencari Sudut pada Garis Lurus",
+      "conceptTitle": "Mengurangkan dari 180°",
+      "source": "mathengine",
+      "seed": 814076,
+      "stem": "Dua sudut berada pada garis lurus. Salah satu sudut besarnya 111°. Hitung sudut yang belum diketahui.",
+      "conceptSummary": "Jumlah sudut berpelurus adalah 180°.",
+      "hints": [
+        "Jumlah sudut berpelurus adalah 180°."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "111°",
+            "?"
+          ],
+          "kind": "straight_line"
+        }
+      },
+      "steps": [
+        {
+          "text": "180° − 111° = 69°"
+        }
+      ],
+      "answer": "69°",
+      "recap": "Sekarang coba soal serupa untuk Mencari Sudut pada Garis Lurus di Latihan Terbimbing."
+    },
+    "g4-ga-l2": {
+      "lessonCode": "g4-ga-l2",
+      "grade": 4,
+      "skillCode": "geo-line-symmetry",
+      "title": "Menghitung Sumbu Simetri",
+      "conceptTitle": "Melipat Bangun untuk Cek Simetri",
+      "source": "supplemental",
+      "reviewStatus": "pending",
+      "stem": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?",
+      "conceptSummary": "Sumbu simetri lipat membagi bangun menjadi dua bagian sama persis. Segitiga sama sisi punya 3 sisi dan 3 sudut sama besar.",
+      "hints": [
+        "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "equilateral_triangle"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "1"
+        },
+        {
+          "key": "B",
+          "label": "2"
+        },
+        {
+          "key": "C",
+          "label": "3"
+        },
+        {
+          "key": "D",
+          "label": "6"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
+        },
+        {
+          "text": "Menghitung satu garis lipatan dari setiap sudut menghasilkan total 3 sumbu simetri lipat."
+        }
+      ],
+      "answer": "C. 3",
+      "recap": "Segi banyak beraturan punya sumbu simetri sebanyak sisinya (segitiga sama sisi → 3)."
+    },
+    "g4-ga-l3": {
+      "lessonCode": "g4-ga-l3",
+      "grade": 4,
+      "skillCode": "geo-composite-area",
+      "title": "Luas Bangun Gabungan Persegi Panjang",
+      "conceptTitle": "Pecah Menjadi Persegi Panjang lalu Jumlahkan",
+      "source": "mathengine",
+      "seed": 813981,
+      "stem": "Landasan roket terdiri dari dua persegi panjang tanpa tumpang tindih: 10 m × 5 m dan 5 m × 3 m. Berapa total luasnya?",
+      "conceptSummary": "Hitung luas tiap persegi panjang lalu jumlahkan.",
+      "hints": [
+        "Hitung luas tiap persegi panjang lalu jumlahkan."
+      ],
+      "steps": [
+        {
+          "text": "(10 × 5) + (5 × 3) = 50 + 15 = 65 m²"
+        }
+      ],
+      "answer": "65 m²",
+      "recap": "Sekarang coba soal serupa untuk Luas Bangun Gabungan Persegi Panjang di Latihan Terbimbing."
+    },
+    "g4-ga-l4": {
+      "lessonCode": "g4-ga-l4",
+      "grade": 4,
+      "skillCode": "geo-right-angle-split",
+      "title": "Sudut Berpenyiku (90°)",
+      "conceptTitle": "Kurangi Sudut yang Diketahui dari 90°",
+      "source": "mathengine",
+      "seed": 813982,
+      "stem": "Sudut siku-siku (90°) terbagi menjadi dua sudut. Jika salah satunya 48°, berapa besar sudut lainnya?",
+      "conceptSummary": "Kurangi 90° dengan sudut yang diketahui.",
+      "hints": [
+        "Kurangi 90° dengan sudut yang diketahui."
+      ],
+      "diagram": {
+        "type": "angle_figure",
+        "params": {
+          "angles": [
+            "48°",
+            "?"
+          ],
+          "kind": "right_angle"
+        }
+      },
+      "steps": [
+        {
+          "text": "90° − 48° = 42°"
+        }
+      ],
+      "answer": "42°",
+      "recap": "Sekarang coba soal serupa untuk Sudut Berpenyiku (90°) di Latihan Terbimbing."
+    },
+    "g4-ga-l5": {
+      "lessonCode": "g4-ga-l5",
+      "grade": 4,
+      "skillCode": "geo-triangle-angles",
+      "title": "Sudut pada Segitiga (180°)",
+      "conceptTitle": "Jumlah Sudut Segitiga Selalu 180°",
+      "source": "mathengine",
+      "seed": 813983,
+      "stem": "Sirip roket berbentuk segitiga memiliki dua sudut 47° dan 54°. Berapa besar sudut ketiga?",
+      "conceptSummary": "Jumlah ketiga sudut segitiga adalah 180°.",
+      "hints": [
+        "Jumlah ketiga sudut segitiga adalah 180°."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "69°"
+        },
+        {
+          "key": "B",
+          "label": "79°"
+        },
+        {
+          "key": "C",
+          "label": "89°"
+        },
+        {
+          "key": "D",
+          "label": "90°"
+        }
+      ],
+      "steps": [
+        {
+          "text": "180° − 47° − 54° = 79°"
+        }
+      ],
+      "answer": "B. 79°",
+      "recap": "Sekarang coba soal serupa untuk Sudut pada Segitiga (180°) di Latihan Terbimbing."
+    },
+    "g4-ga-l6": {
+      "lessonCode": "g4-ga-l6",
+      "grade": 4,
+      "skillCode": "measure-24h-clock",
+      "title": "Konversi Waktu 24 Jam",
+      "conceptTitle": "Tambah 12 Jam Hanya untuk 1–11 PM (Bukan 12 Siang)",
+      "source": "mathengine",
+      "seed": 813984,
+      "stem": "Tuliskan pukul 4:00 malam/sore (PM) dalam format 24 jam.",
+      "conceptSummary": "Tambahkan 12 pada angka jam untuk waktu PM.",
+      "hints": [
+        "Tambahkan 12 pada angka jam untuk waktu PM."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "15:00"
+        },
+        {
+          "key": "B",
+          "label": "16:00"
+        },
+        {
+          "key": "C",
+          "label": "04:00"
+        },
+        {
+          "key": "D",
+          "label": "17:00"
+        }
+      ],
+      "steps": [
+        {
+          "text": "4 + 12 = 16 → 16:00"
+        }
+      ],
+      "answer": "B. 16:00",
+      "recap": "Sekarang coba soal serupa untuk Konversi Waktu 24 Jam di Latihan Terbimbing."
+    },
+    "g4-wo-l1": {
+      "lessonCode": "g4-wo-l1",
+      "grade": 4,
+      "skillCode": "num-order-ops-g4",
+      "title": "Perkalian Sebelum Penjumlahan",
+      "conceptTitle": "Mengapa Urutan Operasi Penting",
+      "source": "mathengine",
+      "seed": 807389,
+      "stem": "Hitung nilai dari: 27 + 3 × 4 = ?",
+      "conceptSummary": "Kerjakan perkalian sebelum penjumlahan.",
+      "hints": [
+        "Kerjakan perkalian sebelum penjumlahan."
+      ],
+      "steps": [
+        {
+          "text": "27 + (3 × 4) = 27 + 12 = 39"
+        }
+      ],
+      "answer": "39",
+      "recap": "Sekarang coba soal serupa untuk Perkalian Sebelum Penjumlahan di Latihan Terbimbing."
+    },
+    "g4-wo-l2": {
+      "lessonCode": "g4-wo-l2",
+      "grade": 4,
+      "skillCode": "num-div-quotient-remainder",
+      "title": "Hasil Bagi \u0026 Sisa",
+      "conceptTitle": "Memahami Arti Sisa Pembagian",
+      "source": "mathengine",
+      "seed": 807390,
+      "stem": "Bagilah 154 dengan 9. Masukkan hasil bagi dan sisanya.",
+      "conceptSummary": "Cari kelipatan pembagi terbesar yang \u003c= bilangan yang dibagi.",
+      "hints": [
+        "Cari kelipatan pembagi terbesar yang \u003c= bilangan yang dibagi."
+      ],
+      "steps": [
+        {
+          "text": "154 = 9 × 17 + 1"
+        }
+      ],
+      "answer": "Hasil bagi: 17 • Sisa: 1",
+      "recap": "Sekarang coba soal serupa untuk Hasil Bagi \u0026 Sisa di Latihan Terbimbing."
+    },
+    "g4-wo-l3": {
+      "lessonCode": "g4-wo-l3",
+      "grade": 4,
+      "skillCode": "num-mul-2digit",
+      "title": "Perkalian 2 Angka",
+      "conceptTitle": "Menghitung Hasil Kali Parsial dengan Rapi",
+      "source": "mathengine",
+      "seed": 807391,
+      "stem": "Sebuah armada memiliki 32 pesawat dan setiap pesawat mengangkut 19 penumpang. Berapa total penumpang?",
+      "conceptSummary": "Kalikan puluhan dan satuan secara terpisah lalu jumlahkan.",
+      "hints": [
+        "Kalikan puluhan dan satuan secara terpisah lalu jumlahkan."
+      ],
+      "steps": [
+        {
+          "text": "32 × 19 = 608"
+        }
+      ],
+      "answer": "608 penumpang",
+      "recap": "Sekarang coba soal serupa untuk Perkalian 2 Angka di Latihan Terbimbing."
+    },
+    "g4-wo-l4": {
+      "lessonCode": "g4-wo-l4",
+      "grade": 4,
+      "skillCode": "num-mul-4x1",
+      "title": "Perkalian 4 Angka dengan 1 Angka",
+      "conceptTitle": "Menyimpan Angka Langkah demi Langkah",
+      "source": "mathengine",
+      "seed": 807392,
+      "stem": "Hitung 1298 × 6 = ?",
+      "conceptSummary": "Kalikan mulai dari satuan hingga ribuan dengan teliti.",
+      "hints": [
+        "Kalikan mulai dari satuan hingga ribuan dengan teliti."
+      ],
+      "steps": [
+        {
+          "text": "1.298 × 6 = 7.788"
+        }
+      ],
+      "answer": "7.788",
+      "recap": "Sekarang coba soal serupa untuk Perkalian 4 Angka dengan 1 Angka di Latihan Terbimbing."
+    }
+  }
+}

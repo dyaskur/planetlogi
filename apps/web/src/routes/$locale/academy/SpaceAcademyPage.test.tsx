@@ -9,6 +9,8 @@ import { resources, type Locale } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as loadWorkedExampleMod from "./examples/loadWorkedExample";
+import type { WorkedExampleDTO } from "./examples/types";
 import { SpaceAcademyPage } from "./SpaceAcademyPage";
 
 const mocks = vi.hoisted(() => ({
@@ -27,6 +29,26 @@ const mocks = vi.hoisted(() => ({
   authState: {
     user: null as { id: string; role: string; displayName: string; grade: number } | null,
     openLoginModal: () => {},
+  },
+  movieFailureTrigger: null as ((failed: boolean) => void) | null,
+}));
+
+vi.mock("./movie/LessonMovieSlot", () => ({
+  LessonMovieSlot: ({
+    lessonCode,
+    locale,
+    onFailureChange,
+  }: {
+    lessonCode: string;
+    locale: string;
+    onFailureChange?: (failed: boolean) => void;
+  }) => {
+    mocks.movieFailureTrigger = onFailureChange ?? null;
+    return (
+      <div data-testid="mock-movie-slot" data-lesson={lessonCode} data-locale={locale}>
+        Movie {lessonCode} ({locale})
+      </div>
+    );
   },
 }));
 
@@ -226,5 +248,482 @@ describe("SpaceAcademyPage auth UX", () => {
     );
     expect(backBtn).toBeDefined();
     expect(mocks.apiClient.getAcademyLesson).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SpaceAcademyPage media fallbacks & failure handling", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let queryClient: QueryClient;
+
+  function makeLesson(code: string, overrides: Record<string, unknown> = {}) {
+    return {
+      code,
+      topicCode: "g1-whole-numbers-1",
+      title: "Sample Lesson",
+      ageBand: "6-8",
+      skillCode: "num-order-within-20",
+      storyVideoTitle: "Sample Story",
+      conceptVideoTitle: "Sample Concept",
+      completionPct: 0,
+      scrollEarned: false,
+      doAndLearn: [
+        {
+          index: 1,
+          question: {
+            id: `q-${code}-1`,
+            templateCode: "g1_order_numbers_20",
+            seed: 1,
+            grade: 1,
+            skillCode: "num-order-within-20",
+            skillName: "Order Numbers",
+            curriculumCode: "SINGAPORE_MOE",
+            difficulty: 2,
+            inputType: "single_numeric",
+            locale: "en",
+            stem: "1 + 1 = ?",
+            ttsText: "1 plus 1",
+            hints: [],
+          },
+          solved: false,
+          lastWrong: false,
+        },
+      ],
+      selfCheck: [{ key: "c1", label: "I can do it", checked: false }],
+      ...overrides,
+    };
+  }
+
+  beforeEach(() => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 } },
+    });
+    mocks.authState.user = { id: "stu-1", role: "STUDENT", displayName: "Raka", grade: 1 };
+    mocks.navigate.mockReset();
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ topics: [] });
+    mocks.apiClient.getCurricula.mockResolvedValue({ curricula: [] });
+    mocks.apiClient.getSkills.mockResolvedValue({ skills: [] });
+    mocks.apiClient.saveAcademyDraft.mockReset();
+    mocks.apiClient.checkAcademyAnswer.mockReset();
+    mocks.apiClient.toggleAcademySelfCheck.mockReset();
+    mocks.apiClient.retryAcademyScroll.mockReset();
+    mocks.apiClient.getAcademyLesson.mockReset();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    queryClient.clear();
+    window.history.replaceState({}, "", "/");
+  });
+
+  async function renderLesson(locale: Locale, code: string) {
+    window.history.replaceState({}, "", `/${locale}/academy?grade=1&lesson=${code}`);
+    const i18n = await makeI18n(locale);
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={queryClient}>
+            <SpaceAcademyPage locale={locale} />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+  }
+
+  const screen = {
+    async findByRole(role: "button", options: { name: string }) {
+      if (role !== "button") {
+        throw new Error(`Unsupported role: ${role}`);
+      }
+      for (let i = 0; i < 100; i++) {
+        const match = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+          (btn) => btn.textContent?.trim() === options.name
+        );
+        if (match) return match;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+      }
+      throw new Error(`Unable to find button named ${options.name}`);
+    },
+  };
+
+  it("hides empty Story Launch slot and renders read-only worked example with zero mutations when lesson has no media", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+
+    await renderLesson("en", "g1-wn-l4");
+
+    expect(container.textContent).not.toContain(resources.en.academy.stages.storyLaunch);
+    expect(container.textContent).not.toContain(resources.en.academy.videoPlaceholder);
+    expect(container.querySelector("video")).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+
+    const player = container.querySelector('[data-testid="worked-example-player"]');
+    expect(player).not.toBeNull();
+
+    const nextBtn = Array.from(player!.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.academy.workedExample.next)
+    )!;
+    await act(async () => {
+      nextBtn.click();
+    });
+
+    expect(mocks.apiClient.saveAcademyDraft).not.toHaveBeenCalled();
+    expect(mocks.apiClient.checkAcademyAnswer).not.toHaveBeenCalled();
+    expect(mocks.apiClient.toggleAcademySelfCheck).not.toHaveBeenCalled();
+    expect(mocks.apiClient.retryAcademyScroll).not.toHaveBeenCalled();
+  });
+
+  it("keeps real video in Stage 1 and replaces failed concept video in Stage 2 with worked example + retry", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        storyVideoUrl: "https://cdn.example.com/story.mp4",
+        conceptVideoUrl: "https://cdn.example.com/broken.mp4",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l4");
+
+    const videos = container.querySelectorAll("video");
+    expect(videos.length).toBe(2);
+    expect(container.textContent).toContain(resources.en.academy.media.realVideoBadge);
+
+    // Simulate runtime error on Stage 2 concept clip.
+    await act(async () => {
+      videos[1]!.dispatchEvent(new Event("error"));
+    });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("video").length).toBe(1);
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailedWithFallback);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.academy.media.retryVideo)
+    );
+    expect(retryBtn).toBeDefined();
+  });
+
+  it("preserves both real YouTube embeds when healthy and does not render worked example fallback", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l1", {
+        storyYoutubeId: "abcdefghijk",
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l1");
+
+    expect(container.querySelectorAll("iframe").length).toBe(2);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+    expect(container.textContent).not.toContain(resources.en.academy.stages.watchPlay);
+  });
+
+  it("explicit YouTube fallback action switches to worked example and retries back to video", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l4");
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    const fallbackBtn = await screen.findByRole("button", {
+      name: resources.en.academy.videoFallbackAction,
+    });
+    expect(fallbackBtn).toBeDefined();
+    expect(fallbackBtn.getAttribute("type")).toBe("button");
+    expect(fallbackBtn.className).toContain("min-h-[44px]");
+
+    await act(async () => {
+      fallbackBtn.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(0);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailedWithFallback);
+
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes(resources.en.academy.media.retryVideo)
+    );
+    expect(retryBtn).toBeDefined();
+
+    await act(async () => {
+      retryBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+  });
+
+  it("keeps probing worked-example availability when concept video fails during pending probe", async () => {
+    let resolveProbe!: (value: WorkedExampleDTO | null) => void;
+    const deferredProbe = new Promise<WorkedExampleDTO | null>((resolve) => {
+      resolveProbe = resolve;
+    });
+    const probeSpy = vi
+      .spyOn(loadWorkedExampleMod, "loadWorkedExample")
+      .mockReturnValue(deferredProbe);
+    const deferredExample: WorkedExampleDTO = {
+      lessonCode: "g1-wn-l4",
+      grade: 1,
+      skillCode: "num-order-within-20",
+      title: "Sample Lesson",
+      conceptTitle: "Sample Concept",
+      source: "mathengine",
+      stem: "Deferred worked example prompt",
+      conceptSummary: "A summary confirmed after the concept video failed.",
+      steps: [{ text: "1 + 1 = 2" }],
+      answer: "2",
+    };
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    try {
+      await renderLesson("en", "g1-wn-l4");
+
+      const reloadBtn = await screen.findByRole("button", {
+        name: resources.en.academy.videoReloadFallbackAction,
+      });
+      expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+      await act(async () => {
+        reloadBtn.click();
+      });
+      for (let i = 0; i < 6; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(container.querySelectorAll("iframe").length).toBe(0);
+      expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+      expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+      await act(async () => {
+        resolveProbe(deferredExample);
+        await deferredProbe;
+      });
+      for (let i = 0; i < 10; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+      expect(container.textContent).toContain(deferredExample.stem);
+      expect(container.textContent).toContain(resources.en.academy.media.loadFailedWithFallback);
+    } finally {
+      probeSpy.mockRestore();
+    }
+  });
+
+  it("concept YouTube without walkthrough or worked example never promises worked example fallback", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g9-no-example-l1", {
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    await renderLesson("en", "g9-no-example-l1");
+
+    const reloadBtn = await screen.findByRole("button", {
+      name: resources.en.academy.videoReloadFallbackAction,
+    });
+    expect(reloadBtn).toBeDefined();
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+      )
+    ).toBe(false);
+
+    await act(async () => {
+      reloadBtn.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(0);
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+      )
+    ).toBe(false);
+
+    const retryBtn = await screen.findByRole("button", {
+      name: resources.en.academy.media.retryVideo,
+    });
+    await act(async () => {
+      retryBtn.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+      )
+    ).toBe(false);
+  });
+
+  it("story YouTube reload fallback uses reload copy and restores story iframe on retry", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        storyYoutubeId: "abcdefghijk",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l4");
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    const reloadBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.trim() === resources.en.academy.videoReloadFallbackAction
+    );
+    expect(reloadBtn).toBeDefined();
+    const workedExampleFallbackBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+    );
+    expect(workedExampleFallbackBtn).toBeUndefined();
+
+    await act(async () => {
+      reloadBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(0);
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes(resources.en.academy.media.retryVideo)
+    );
+    expect(retryBtn).toBeDefined();
+
+    await act(async () => {
+      retryBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+  });
+
+  it("hides empty Stage 2 card completely when no worked example exists, and uses compact loadFailed if real video fails", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-unknown-999"));
+
+    await renderLesson("en", "g1-unknown-999");
+
+    expect(container.textContent).not.toContain(resources.en.academy.stages.watchLearn);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+    // Now test a real concept clip failing when no worked example exists:
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-unknown-999", {
+        conceptVideoUrl: "https://cdn.example.com/broken.mp4",
+      })
+    );
+    queryClient.clear();
+    await renderLesson("en", "g1-unknown-999");
+    const vid = container.querySelector("video")!;
+    await act(async () => {
+      vid.dispatchEvent(new Event("error"));
+    });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+    expect(container.textContent).not.toContain(resources.en.academy.media.loadFailedWithFallback);
+  });
+
+  it("focuses the Do & Learn heading (not an empty div) when jumping to Guided Practice", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+
+    await renderLesson("en", "g1-wn-l4");
+
+    const practiceBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.academy.workedExample.goToPractice)
+    )!;
+    await act(async () => {
+      practiceBtn.click();
+    });
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toBe(resources.en.academy.stages.doLearn);
+  });
+
+  it("falls back on movie failure and clears stale movieFailed across EN -> ID -> EN round-trip", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l2"));
+
+    await renderLesson("en", "g1-wn-l2");
+    expect(container.querySelector('[data-testid="mock-movie-slot"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+    // Simulate movie failure in EN -> fallback worked example appears.
+    await act(async () => {
+      mocks.movieFailureTrigger?.(true);
+    });
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+    expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+
+    // Switch to ID -> clean retry, no duplicate Stage 2 fallback.
+    await renderLesson("id", "g1-wn-l2");
+    expect(container.querySelector('[data-testid="mock-movie-slot"]')?.getAttribute("data-locale")).toBe("id");
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+    // Switch back to EN -> stale movieFailed MUST be cleared (no duplicate Stage 2 fallback).
+    await renderLesson("en", "g1-wn-l2");
+    expect(container.querySelector('[data-testid="mock-movie-slot"]')?.getAttribute("data-locale")).toBe("en");
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
   });
 });

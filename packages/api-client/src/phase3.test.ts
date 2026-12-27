@@ -136,6 +136,58 @@ describe("Phase 3 API client", () => {
   });
 });
 
+describe("transient refresh failures", () => {
+  it("propagates a 503 refresh failure instead of the original 401 without expiring the session", async () => {
+    const expired = vi.fn();
+    let epoch = 1;
+    const api = createApiClient(base, {
+      captureSessionToken: () => epoch,
+      onSessionRefreshed: () => {
+        epoch++;
+      },
+      onSessionExpired: expired,
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ detail: "token expired" }, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ detail: "refresh unavailable" }, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api.submitHelpFeedback({ locale: "en", message: "Help report" })).rejects.toMatchObject({
+      status: 503,
+      detail: "refresh unavailable",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(expired).not.toHaveBeenCalled();
+    expect(epoch).toBe(1);
+  });
+
+  it("propagates a network refresh error instead of the original 401 without expiring the session", async () => {
+    const expired = vi.fn();
+    let epoch = 1;
+    const api = createApiClient(base, {
+      captureSessionToken: () => epoch,
+      onSessionRefreshed: () => {
+        epoch++;
+      },
+      onSessionExpired: expired,
+    });
+    const networkError = new TypeError("Failed to fetch");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ detail: "token expired" }, { status: 401 }))
+      .mockRejectedValueOnce(networkError);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api.createCmsFeedback({ questionCode: "help-center", locale: "en", message: "Help report" })).rejects.toBe(
+      networkError
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(expired).not.toHaveBeenCalled();
+    expect(epoch).toBe(1);
+  });
+});
+
 describe("CMS authenticated writes", () => {
   it.each([
     ["same account", 200, "A", 200, 3, 0],

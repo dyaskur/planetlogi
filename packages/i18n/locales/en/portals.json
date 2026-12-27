@@ -73,13 +73,156 @@
   },
   "help": {
     "title": "PlanetLogi Help Center",
-    "subtitle": "Frequently asked questions for Elementary Students, Parents, and Schools.",
+    "subtitle": "Searchable answers for Elementary Students, Parents, and Teachers.",
     "q1": "What are Daily Orbit operating hours?",
     "a1": "Daily Orbit opens 6:00 AM – 10:00 PM in your local timezone to encourage healthy daily study habits without late-night screen time.",
     "q2": "How do Cryo Shields protect an Orbit Streak?",
     "a2": "You can hold up to 3 Cryo Shields. If a day is missed, 1 shield automatically activates at midnight so your streak stays safe.",
     "q3": "Can we switch between English and Bahasa Indonesia anytime?",
-    "a3": "Yes! Both UI and math questions support English and Indonesian side-by-side from the top bar or Parent Settings."
+    "a3": "Yes! Both UI and math questions support English and Indonesian side-by-side from the top bar or Parent Settings.",
+    "jumpToFeedback": "Report a problem / Send feedback",
+    "searchLabel": "Search help articles",
+    "searchPlaceholder": "Search Daily Orbit, SP, Cryo Shield, Star Duels, print, CSV...",
+    "clearSearch": "Clear search",
+    "clearFilters": "Clear search & show all",
+    "resultsCount_one": "{{count}} question found",
+    "resultsCount_other": "{{count}} questions found",
+    "noResultsTitle": "No matching questions found",
+    "noResultsBody": "Try another keyword or clear your filter. Still stuck? Jump down to report a problem.",
+    "tabsLabel": "FAQ audience categories",
+    "categories": {
+      "all": "All",
+      "student": "Student",
+      "parent": "Parent",
+      "teacher": "Teacher"
+    },
+    "groupDescriptions": {
+      "student": "Daily Orbit, rewards, streaks, Star Duels, and lessons.",
+      "parent": "Healthy screen-time limits, language, OTP security, printing, and privacy.",
+      "teacher": "Printed worksheets, CSV rosters, class assignments, and rollover rules."
+    },
+    "items": {
+      "dailyOrbitHours": {
+        "q": "What are Daily Orbit operating hours?",
+        "a": "Daily Orbit is open 06:00 – 22:00 daily in your configured local timezone. Outside those hours, the planets rest to encourage healthy study habits without late-night screen time.",
+        "keywords": "daily orbit hours open close schedule 06:00 22:00 6am 10pm bedtime timezone"
+      },
+      "spAcRewards": {
+        "q": "How do Star Points (SP) and Astro Coins (AC) rewards work?",
+        "a": "Each Daily Orbit mission has 10 questions: Q1–Q5 award 1 SP each, Q6–Q8 award 2 SP each, and Q9–Q10 award 3 SP each (up to 17 SP per day). Finishing all 10 questions grants a +5 AC completion bonus. Skipping a question with Show Answer gives 0 SP and reveals the worked solution.",
+        "keywords": "star points sp astro coins ac rewards bonus skip show answer 17 5"
+      },
+      "changeQuestion": {
+        "q": "Can I change a question in Daily Orbit?",
+        "a": "Yes! Before submitting an answer, you can use Change Question up to 3 times per day (the counter shows 3/3 remaining). Limits reset daily in your local timezone.",
+        "keywords": "change question swap replace limit 3 per day daily orbit"
+      },
+      "cryoShields": {
+        "q": "How do Cryo Shields protect an Orbit Streak?",
+        "a": "You can hold up to 3 Cryo Shields. If you miss a calendar day, 1 shield activates automatically at midnight so your Orbit Streak stays safe.",
+        "keywords": "cryo shield streak freeze midnight protect miss day 3"
+      },
+      "starDuelsEnergy": {
+        "q": "How does Star Duels daily energy work?",
+        "a": "Students receive 3 Duel Energy each day (3/3). Starting a challenge or accepting an incoming Star Duel uses 1 energy. Energy resets daily in your local timezone.",
+        "keywords": "star duels duel energy 3 per day challenge peer reset"
+      },
+      "videoPlayback": {
+        "q": "Why doesn't lesson video or narration audio play automatically?",
+        "a": "On mobile and tablet browsers (especially iOS Safari), audio requires a direct tap on the Play button to start. Make sure your device is not muted, then tap Play again. You can also switch narration and captions between English and Bahasa Indonesia anytime from the top bar.",
+        "keywords": "video playback audio sound narration movie safari ios mute play academy"
+      },
+      "brainGalaxyCap": {
+        "q": "How do Brain Galaxy daily limits and operating hours work?",
+        "a": "Brain Galaxy has a healthy default cap of 25 minutes per day and each mini-game entry costs 1 AC per game per day. Default hours are 08:00 – 20:00 local time for individual accounts (08:00 – 18:00 for school accounts). Parents can lower the daily cap (0–25 min) in Profile & Family Settings.",
+        "keywords": "brain galaxy mini games cap 25 minutes limit screen time 08:00 18:00 20:00 ac parent"
+      },
+      "languageSwitch": {
+        "q": "Can we switch between English and Bahasa Indonesia anytime?",
+        "a": "Yes! Both the interface and math questions support English and Bahasa Indonesia. Switch quickly from the top navigation bar (or overflow menu on smaller screens) or save your child's default language in Profile & Family Settings.",
+        "keywords": "language english indonesian bahasa switch en id locale settings"
+      },
+      "parentOtp": {
+        "q": "What is Parent OTP account security?",
+        "a": "When Parent OTP is turned on in Profile & Family Settings, sensitive changes (such as language or the Brain Galaxy daily cap) require a 6-digit verification code so children cannot change family controls on their own.",
+        "keywords": "parent otp security 6 digit code verification settings lock"
+      },
+      "parentPrintQuizzes": {
+        "q": "How do we print AstroQuiz worksheets?",
+        "a": "Open any paper in AstroQuiz and choose Print A4 for an ink-friendly A4 layout with working space. Answer keys stay locked for students before they submit, while linked parents can toggle the answer key when marking printed sheets.",
+        "keywords": "print quiz astroquiz worksheet a4 answer key pdf paper parent"
+      },
+      "parentPrivacy": {
+        "q": "How does PlanetLogi protect student privacy?",
+        "a": "Public leaderboards, activity feeds, and Star Duel matchmaking never expose student full names, emails, or phone numbers—only masked display names and avatars/Astro Buddies. Parents can also create targeted assignments from the Parent Portal based on skill proficiency.",
+        "keywords": "privacy child safety masked name leaderboard email phone assignments parent"
+      },
+      "teacherPrintQuizzes": {
+        "q": "How can teachers print AstroQuiz papers with answer keys?",
+        "a": "Open AstroQuiz and select Print A4 to render a clean A4 page with Student Name, Class, Date, Score box, and working space. Teacher accounts can toggle the answer key for classroom marking.",
+        "keywords": "teacher print quiz astroquiz worksheet a4 answer key class marking"
+      },
+      "teacherCsvSlips": {
+        "q": "How do CSV roster imports and temporary login slips work?",
+        "a": "Import students via CSV in the Teacher Portal to create login accounts. One-time temporary passwords are shown only once right after import, so print the Login Slips before leaving or refreshing. If a slip is lost, click Reissue temporary password on that student's row.",
+        "keywords": "csv import roster temporary password login slips reissue lost slip teacher"
+      },
+      "teacherAssignments": {
+        "q": "How do class assignments and mastery heatmaps work?",
+        "a": "Use the Teacher Portal to deliver grade-validated math skills to all active students in your classroom. The mastery heatmap highlights focus topics whenever more than 40% of students who attempted that skill need extra support (counted among students who attempted the skill, not total classroom enrollment).",
+        "keywords": "teacher class assignment bulk heatmap mastery focus 40% skills"
+      },
+      "teacherRollover": {
+        "q": "Who can view classrooms and run academic year rollover?",
+        "a": "Teachers only see and manage classrooms assigned to them—colleague classrooms and other schools are blocked. Annual academic grade rollover runs per school calendar and is restricted to School Admin or platform Admin permissions (teachers cannot trigger rollover manually).",
+        "keywords": "rollover academic year promotion classroom scope permissions admin teacher"
+      }
+    },
+    "feedback": {
+      "title": "Report a problem / Send feedback",
+      "subtitle": "Found a typo, broken question, audio issue, or have a suggestion? Send a trackable ticket to our mission team's feedback queue.",
+      "privacyNotice": "Student privacy reminder: Please do not include student full names, emails, phone numbers, login IDs, or passwords. Use general descriptions or question codes only.",
+      "loadingSession": "Checking account access...",
+      "signInRequired": "Sign in with your PlanetLogi account (student, parent, teacher, or staff) to send a trackable feedback ticket.",
+      "signInAction": "Sign in",
+      "staffFieldsHint": "Staff accounts can tag a topic or specific question code below.",
+      "categoryLabel": "Area / Topic",
+      "categories": {
+        "general": "General / Help Center",
+        "question": "Math question or answer",
+        "videoAudio": "Video / audio playback",
+        "printing": "Printing quizzes / worksheets",
+        "accountSettings": "Account, OTP, or limits",
+        "other": "Other issue"
+      },
+      "questionCodeLabel": "Question or Reference Code (optional)",
+      "questionCodePlaceholder": "e.g. g3-fr-01 (leave blank to use topic code)",
+      "questionCodeHint": "If left blank, the ticket uses {{code}}.",
+      "localeLabel": "Language",
+      "messageLabel": "Describe the problem or feedback",
+      "messagePlaceholder": "Describe what happened and how to reproduce it (no personal student details)...",
+      "submitBtn": "Submit Ticket",
+      "submittingBtn": "Submitting...",
+      "validationMessageRequired": "Please enter a brief description before submitting.",
+      "validationMessageTooLong": "Please keep your description under {{max}} characters.",
+      "successTitle": "Feedback ticket created!",
+      "successBody": "Ticket {{id}} is now {{status}} in the Admin CMS feedback queue under {{code}}.",
+      "successBodyReceipt": "Ticket {{id}} has been received with status {{status}}. Our mission team will review it in the feedback queue.",
+      "openAdminCms": "View in Admin CMS",
+      "sendAnother": "Submit another ticket",
+      "statusLabels": {
+        "OPEN": "Open",
+        "IN_REVIEW": "In Review",
+        "RESOLVED": "Resolved"
+      },
+      "errors": {
+        "unauthorized": "Your session has expired or you are not signed in. Please sign in and try again.",
+        "forbidden": "This account does not have permission to submit feedback right now.",
+        "badRequest": "Please check your language and message fields and try again.",
+        "tooMany": "You've sent several tickets recently. Please wait a few minutes and try again. Your text has been kept.",
+        "generic": "Could not submit your feedback ticket right now. Your text has been kept—please try again."
+      }
+    }
   },
   "parentOnlyNotice": "Only a parent account can view or change these family settings.",
   "teacherPortal": {

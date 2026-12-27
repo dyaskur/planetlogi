@@ -454,4 +454,39 @@ describe("DiagramRenderer", () => {
       }
     }
   });
+
+  it("renders equilateral_triangle with equal side lengths without altering triangle", async () => {
+    const i18n = await makePlayerI18n("en");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "equilateral_triangle" } }} />
+        </I18nextProvider>
+      );
+    });
+    const eqPoints = (container.querySelector("polygon")?.getAttribute("points") ?? "")
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(",").map(Number) as [number, number]);
+    expect(eqPoints).toHaveLength(3);
+    const dist = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const s1 = dist(eqPoints[0]!, eqPoints[1]!);
+    const s2 = dist(eqPoints[1]!, eqPoints[2]!);
+    const s3 = dist(eqPoints[2]!, eqPoints[0]!);
+    expect(Math.abs(s1 - s2)).toBeLessThan(0.1);
+    expect(Math.abs(s2 - s3)).toBeLessThan(0.1);
+    expect(Math.abs(s3 - s1)).toBeLessThan(0.1);
+
+    // Ensure existing `triangle` shape remains untouched.
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "triangle" } }} />
+        </I18nextProvider>
+      );
+    });
+    expect(container.querySelector("polygon")?.getAttribute("points")).toBe("110,18 40,126 180,126");
+    act(() => root.unmount());
+  });
 });

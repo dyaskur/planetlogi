@@ -13,6 +13,8 @@
     "watchPlay": "1–2. Tonton & Mainkan"
   },
   "videoPlaceholder": "Pemutar video pelajaran bilingual (siap audio & subtitle EN/ID)",
+  "videoFallbackAction": "Video tidak termuat? Buka contoh langkah demi langkah",
+  "videoReloadFallbackAction": "Video tidak termuat? Tampilkan opsi muat ulang",
   "scrollEarnedBanner": "Gulungan Bintang diraih untuk pelajaran ini!",
   "extraPractice": "Latihan Tambahan di Latihan Galaksi →",
   "lessonNotFound": "Pelajaran ini tidak ditemukan. Mungkin sudah dipindahkan atau dihapus.",
@@ -28,6 +30,32 @@
   "actionError": "Jawabanmu belum tersimpan. Silakan coba lagi.",
   "retryScroll": "Coba Lagi Gulungan Bintang",
   "scrollRetryHint": "Keempat soal sudah selesai, tetapi kredit Gulungan Bintang belum berhasil.",
+  "media": {
+    "realVideoBadge": "Video Pelajaran",
+    "loadFailed": "Video ini belum bisa diputar sekarang. Periksa koneksi atau coba lagi.",
+    "loadFailedWithFallback": "Video ini belum bisa diputar sekarang, jadi kamu bisa belajar lewat panduan di bawah ini.",
+    "retryVideo": "Coba Putar Video Lagi"
+  },
+  "workedExample": {
+    "badge": "Contoh Soal",
+    "stepProgress": "Langkah {{current}} dari {{total}}",
+    "stepTabLabel": "Langkah {{num}}: {{label}}",
+    "stepUnderstand": "Pahami Soal",
+    "stepSolve": "Langkah {{num}}",
+    "stepAnswer": "Cek Jawaban",
+    "answerReady": "Bandingkan jawaban ini dengan langkah di atas, lalu coba latihan terbimbing di bawah.",
+    "problemLabel": "Contoh Soal",
+    "optionsLabel": "Pilihan jawaban",
+    "stepsLabel": "Langkah contoh soal",
+    "answerLabel": "Jawaban",
+    "readOnlyNote": "Contoh baca saja — tidak mengubah jawaban, progres, atau Gulungan Bintangmu.",
+    "prev": "Kembali",
+    "next": "Berikutnya",
+    "replay": "Ulangi",
+    "goToPractice": "Lanjut ke Latihan Terbimbing",
+    "loading": "Memuat contoh soal...",
+    "loadError": "Contoh soal belum bisa dimuat. Kamu bisa mencoba lagi atau langsung ke latihan terbimbing."
+  },
   "walkthrough": {
     "badge": "Panduan Interaktif",
     "stepProgress": "Langkah {{current}} dari {{total}}",
