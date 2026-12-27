@@ -13,6 +13,16 @@
     "mathengine": 165,
     "supplemental": 7
   },
+  "pendingSupplementalCount": 7,
+  "pendingSupplementalLessons": [
+    "g2-ms-l4",
+    "g3-ag-l3",
+    "g3-fr-l4",
+    "g4-ga-l2",
+    "g5-aa-l3",
+    "g6-ch-l5",
+    "g6-gvc-l3"
+  ],
   "lessons": [
     {
       "lessonCode": "g1-mm-l1",

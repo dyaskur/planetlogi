@@ -154,11 +154,13 @@ type ManifestEntry struct {
 
 // ManifestFile lists every lesson's worked-example metadata without bundling all lesson prose.
 type ManifestFile struct {
-	Version string          `json:"version"`
-	Total   int             `json:"total"`
-	ByGrade map[string]int  `json:"byGrade"`
-	BySrc   map[string]int  `json:"bySource"`
-	Lessons []ManifestEntry `json:"lessons"`
+	Version                    string          `json:"version"`
+	Total                      int             `json:"total"`
+	ByGrade                    map[string]int  `json:"byGrade"`
+	BySrc                      map[string]int  `json:"bySource"`
+	PendingSupplementalCount   int             `json:"pendingSupplementalCount"`
+	PendingSupplementalLessons []string        `json:"pendingSupplementalLessons"`
+	Lessons                    []ManifestEntry `json:"lessons"`
 }
 
 // seedForLessonQuestion MUST match apps/api/internal/modules/academy/service.go.
@@ -457,7 +459,12 @@ type generatedOutputs struct {
 	Manifest ManifestFile
 }
 
-func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
+// GeneratorOptions controls optional validation during worked-example generation.
+type GeneratorOptions struct {
+	RequireApprovedSupplemental bool
+}
+
+func generate(manifestRaw, supplementalRaw []byte, options GeneratorOptions) (generatedOutputs, error) {
 	var doc manifestDoc
 	if err := json.Unmarshal(manifestRaw, &doc); err != nil {
 		return generatedOutputs{}, fmt.Errorf("decode academy manifest: %w", err)
@@ -486,6 +493,7 @@ func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
 	byGrade := map[string]int{}
 	bySrc := map[string]int{"mathengine": 0, "supplemental": 0}
 	entries := make([]ManifestEntry, 0)
+	pendingSupplemental := make([]string, 0)
 	var errs []error
 
 	for _, tp := range doc.Topics {
@@ -646,6 +654,9 @@ func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
 			bundles["id"][tp.Grade].Examples[ls.Code] = idDTO
 			byGrade[fmt.Sprintf("%d", tp.Grade)]++
 			bySrc[enDTO.Source]++
+			if enDTO.Source == "supplemental" && strings.TrimSpace(enDTO.ReviewStatus) != "approved" {
+				pendingSupplemental = append(pendingSupplemental, ls.Code)
+			}
 
 			entries = append(entries, ManifestEntry{
 				LessonCode:   ls.Code,
@@ -677,6 +688,10 @@ func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
 	for _, code := range orphanKeys {
 		errs = append(errs, fmt.Errorf("supplemental example %q does not match any lesson in manifest", code))
 	}
+	sort.Strings(pendingSupplemental)
+	if options.RequireApprovedSupplemental && len(pendingSupplemental) > 0 {
+		errs = append(errs, fmt.Errorf("supplemental worked examples require reviewStatus \"approved\"; pending: %s", strings.Join(pendingSupplemental, ", ")))
+	}
 
 	if len(errs) > 0 {
 		return generatedOutputs{}, errors.Join(errs...)
@@ -692,11 +707,13 @@ func generate(manifestRaw, supplementalRaw []byte) (generatedOutputs, error) {
 	return generatedOutputs{
 		Bundles: bundles,
 		Manifest: ManifestFile{
-			Version: "1.0.0",
-			Total:   len(entries),
-			ByGrade: byGrade,
-			BySrc:   bySrc,
-			Lessons: entries,
+			Version:                    "1.0.0",
+			Total:                      len(entries),
+			ByGrade:                    byGrade,
+			BySrc:                      bySrc,
+			PendingSupplementalCount:   len(pendingSupplemental),
+			PendingSupplementalLessons: pendingSupplemental,
+			Lessons:                    entries,
 		},
 	}, nil
 }
@@ -728,6 +745,7 @@ func main() {
 	manifestPath := flag.String("manifest", "../../content/academy/g1-g6-lessons.json", "path to content/academy/g1-g6-lessons.json")
 	supplementalPath := flag.String("supplemental", "internal/modules/academy/examplesgen/supplemental_examples.json", "path to supplemental_examples.json")
 	outDir := flag.String("out", "../../apps/web/src/routes/$locale/academy/examples/data", "output directory for generated EN/ID worked example JSON chunks")
+	requireApprovedSupplemental := flag.Bool("require-approved-supplemental", false, "fail unless every supplemental example has reviewStatus \"approved\"")
 	flag.Parse()
 
 	manifestRaw, err := os.ReadFile(*manifestPath)
@@ -740,7 +758,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "examplesgen: read supplemental examples: %v\n", err)
 		os.Exit(1)
 	}
-	out, err := generate(manifestRaw, supplementalRaw)
+	out, err := generate(manifestRaw, supplementalRaw, GeneratorOptions{RequireApprovedSupplemental: *requireApprovedSupplemental})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "examplesgen: generation failed:\n%v\n", err)
 		os.Exit(1)

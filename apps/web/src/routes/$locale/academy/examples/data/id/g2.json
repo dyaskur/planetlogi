@@ -205,12 +205,12 @@
           "bars": [
             {
               "label": "Rina",
-              "units": 4,
+              "units": 20,
               "value": "20"
             },
             {
               "label": "Budi",
-              "units": 6,
+              "units": 38,
               "value": "?"
             }
           ]
@@ -225,12 +225,12 @@
               "bars": [
                 {
                   "label": "Rina",
-                  "units": 4,
+                  "units": 20,
                   "value": "20"
                 },
                 {
                   "label": "Budi",
-                  "units": 6,
+                  "units": 38,
                   "value": "20 + 18 = 38"
                 }
               ]

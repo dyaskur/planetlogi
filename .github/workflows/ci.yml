@@ -62,6 +62,8 @@ jobs:
                 GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
               content/academy/*|apps/api/internal/modules/academy/media.json)
                 GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
+              'apps/web/src/routes/$locale/academy/examples/data/'*)
+                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
               apps/api/*|content/*|docker/*|Makefile)
                 GO_CHANGED=true; CONTRACT_CHANGED=true ;;
               packages/api-client/*)

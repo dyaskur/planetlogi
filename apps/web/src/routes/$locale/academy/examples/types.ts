@@ -61,5 +61,7 @@ export interface WorkedExampleManifest {
   total: number;
   byGrade: Record<string, number>;
   bySource: Record<string, number>;
+  pendingSupplementalCount: number;
+  pendingSupplementalLessons: string[];
   lessons: WorkedExampleManifestEntry[];
 }

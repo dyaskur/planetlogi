@@ -592,7 +592,7 @@ func grade6ExpandedTemplates() []TemplateMeta {
 				ans := 180 - given
 				var angles []any
 				if sh.key == "trapezium" {
-					angles = []any{"", "", fmt.Sprintf("%d°", given), "?"}
+					angles = []any{"?", "", fmt.Sprintf("%d°", given), ""}
 				} else {
 					angles = []any{"", "", fmt.Sprintf("%d°", given), "?"}
 				}

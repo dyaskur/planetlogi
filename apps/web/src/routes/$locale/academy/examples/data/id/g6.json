@@ -638,10 +638,10 @@
         "type": "quad_angle_figure",
         "params": {
           "angles": [
-            "",
+            "?",
             "",
             "75°",
-            "?"
+            ""
           ],
           "shape": "trapezium"
         }

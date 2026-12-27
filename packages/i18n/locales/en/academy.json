@@ -13,6 +13,7 @@
     "watchPlay": "1–2. Watch & Play"
   },
   "videoPlaceholder": "Bilingual lesson video player (EN & ID audio/captions ready)",
+  "videoFallbackAction": "Video won't load? Open step-by-step worked example",
   "scrollEarnedBanner": "Star Scroll Earned for this lesson!",
   "extraPractice": "Practice More in Galaxy Training →",
   "lessonNotFound": "We couldn't find this lesson. It may have been moved or removed.",

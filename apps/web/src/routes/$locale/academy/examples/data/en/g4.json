@@ -506,7 +506,7 @@
       "stem": "How many lines of symmetry does an equilateral triangle have?",
       "conceptSummary": "A line of symmetry folds a shape into two matching halves. An equilateral triangle has 3 equal sides and 3 equal corners.",
       "hints": [
-        "Fold from each corner straight to the middle of the opposite side."
+        "Fold along the straight line from each corner to the midpoint of the opposite side."
       ],
       "diagram": {
         "type": "shape_figure",
@@ -534,7 +534,7 @@
       ],
       "steps": [
         {
-          "text": "Each of the 3 corners can be folded onto the midpoint of the opposite side so both halves match exactly."
+          "text": "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly."
         },
         {
           "text": "Counting one fold line per corner gives 3 lines of symmetry in total."

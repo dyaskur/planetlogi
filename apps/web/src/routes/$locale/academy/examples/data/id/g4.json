@@ -506,7 +506,7 @@
       "stem": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?",
       "conceptSummary": "Sumbu simetri lipat membagi bangun menjadi dua bagian sama persis. Segitiga sama sisi punya 3 sisi dan 3 sudut sama besar.",
       "hints": [
-        "Lipat dari setiap titik sudut tepat ke tengah sisi di hadapannya."
+        "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya."
       ],
       "diagram": {
         "type": "shape_figure",
@@ -534,7 +534,7 @@
       ],
       "steps": [
         {
-          "text": "Setiap dari 3 titik sudut dapat dilipat tepat ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
+          "text": "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
         },
         {
           "text": "Menghitung satu garis lipatan dari setiap sudut menghasilkan total 3 sumbu simetri lipat."

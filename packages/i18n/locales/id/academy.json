@@ -13,6 +13,7 @@
     "watchPlay": "1–2. Tonton & Mainkan"
   },
   "videoPlaceholder": "Pemutar video pelajaran bilingual (siap audio & subtitle EN/ID)",
+  "videoFallbackAction": "Video tidak termuat? Buka contoh langkah demi langkah",
   "scrollEarnedBanner": "Gulungan Bintang diraih untuk pelajaran ini!",
   "extraPractice": "Latihan Tambahan di Latihan Galaksi →",
   "lessonNotFound": "Pelajaran ini tidak ditemukan. Mungkin sudah dipindahkan atau dihapus.",

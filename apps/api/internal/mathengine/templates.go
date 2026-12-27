@@ -239,14 +239,14 @@ func buildBaseTemplates() []TemplateMeta {
 				ans := base + more
 				questionDiag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
 					"bars": []map[string]any{
-						{"label": "Rina", "units": 4, "value": fmt.Sprintf("%d", base)},
-						{"label": "Budi", "units": 6, "value": "?"},
+						{"label": "Rina", "units": base, "value": fmt.Sprintf("%d", base)},
+						{"label": "Budi", "units": ans, "value": "?"},
 					},
 				}}
 				solutionDiag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
 					"bars": []map[string]any{
-						{"label": "Rina", "units": 4, "value": fmt.Sprintf("%d", base)},
-						{"label": "Budi", "units": 6, "value": fmt.Sprintf("%d + %d = %d", base, more, ans)},
+						{"label": "Rina", "units": base, "value": fmt.Sprintf("%d", base)},
+						{"label": "Budi", "units": ans, "value": fmt.Sprintf("%d + %d = %d", base, more, ans)},
 					},
 				}}
 				stem := LocaleText{

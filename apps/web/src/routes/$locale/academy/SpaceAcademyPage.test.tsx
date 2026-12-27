@@ -415,6 +415,54 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     expect(container.textContent).not.toContain(resources.en.academy.stages.watchPlay);
   });
 
+  it("explicit YouTube fallback action switches to worked example and retries back to video", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    await renderLesson("en", "g1-wn-l4");
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    const fallbackBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.trim() === resources.en.academy.videoFallbackAction
+    );
+    expect(fallbackBtn).toBeDefined();
+    expect(fallbackBtn!.getAttribute("type")).toBe("button");
+    expect(fallbackBtn!.className).toContain("min-h-[44px]");
+
+    await act(async () => {
+      fallbackBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(0);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+    expect(container.textContent).toContain(resources.en.academy.media.loadFailedWithFallback);
+
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes(resources.en.academy.media.retryVideo)
+    );
+    expect(retryBtn).toBeDefined();
+
+    await act(async () => {
+      retryBtn!.click();
+    });
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      });
+    }
+
+    expect(container.querySelectorAll("iframe").length).toBe(1);
+    expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+  });
+
   it("hides empty Stage 2 card completely when no worked example exists, and uses compact loadFailed if real video fails", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-unknown-999"));
 

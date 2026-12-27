@@ -166,10 +166,10 @@
       },
       "hints": {
         "en": [
-          "Fold from each corner straight to the middle of the opposite side."
+          "Fold along the straight line from each corner to the midpoint of the opposite side."
         ],
         "id": [
-          "Lipat dari setiap titik sudut tepat ke tengah sisi di hadapannya."
+          "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya."
         ]
       },
       "diagram": {
@@ -187,8 +187,8 @@
       "steps": [
         {
           "text": {
-            "en": "Each of the 3 corners can be folded onto the midpoint of the opposite side so both halves match exactly.",
-            "id": "Setiap dari 3 titik sudut dapat dilipat tepat ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
+            "en": "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly.",
+            "id": "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
           }
         },
         {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -41,11 +42,11 @@ func TestGenerateRealManifestIsDeterministicAndFresh(t *testing.T) {
 		t.Fatalf("read supplemental_examples.json: %v", err)
 	}
 
-	first, err := generate(manifestRaw, supplementalRaw)
+	first, err := generate(manifestRaw, supplementalRaw, GeneratorOptions{})
 	if err != nil {
 		t.Fatalf("first generate failed: %v", err)
 	}
-	second, err := generate(manifestRaw, supplementalRaw)
+	second, err := generate(manifestRaw, supplementalRaw, GeneratorOptions{})
 	if err != nil {
 		t.Fatalf("second generate failed: %v", err)
 	}
@@ -61,6 +62,13 @@ func TestGenerateRealManifestIsDeterministicAndFresh(t *testing.T) {
 	}
 	if first.Manifest.BySrc["supplemental"] != 7 {
 		t.Fatalf("expected 7 supplemental examples (6 tiny pools + g3-fr-l4), got %d", first.Manifest.BySrc["supplemental"])
+	}
+	if first.Manifest.PendingSupplementalCount != 7 {
+		t.Fatalf("expected 7 pending supplemental examples, got %d", first.Manifest.PendingSupplementalCount)
+	}
+	pending := first.Manifest.PendingSupplementalLessons
+	if len(pending) != 7 || !sort.StringsAreSorted(pending) {
+		t.Fatalf("expected 7 sorted pending supplemental lessons, got %v", pending)
 	}
 
 	// Ensure committed generated files match freshly generated output byte-for-byte.
@@ -118,7 +126,7 @@ func TestGenerateRejectsMissingSupplementalForTinyPool(t *testing.T) {
 		}]
 	}`
 	emptySupplemental := `{"version":"1.0.0","examples":{}}`
-	_, err := generate([]byte(mini), []byte(emptySupplemental))
+	_, err := generate([]byte(mini), []byte(emptySupplemental), GeneratorOptions{})
 	if err == nil || !strings.Contains(err.Error(), "no supplemental example provided") {
 		t.Fatalf("expected tiny pool error, got: %v", err)
 	}
@@ -170,7 +178,7 @@ func TestGenerateRejectsDiagrammedNumericCollision(t *testing.T) {
 		}
 	}`, liveEN.Question.Stem, liveID.Question.Stem, string(diagJSON))
 
-	_, err := generate([]byte(mini), []byte(colliding))
+	_, err := generate([]byte(mini), []byte(colliding), GeneratorOptions{})
 	if err == nil || !strings.Contains(err.Error(), "collides with a live drill problem") {
 		t.Fatalf("expected diagrammed numeric collision error, got: %v", err)
 	}
@@ -217,7 +225,7 @@ func TestGenerateRejectsMCQStemAndAnswerLeak(t *testing.T) {
 			}
 		}
 	}`
-	_, err := generate([]byte(mini), []byte(leaking))
+	_, err := generate([]byte(mini), []byte(leaking), GeneratorOptions{})
 	if err == nil || !strings.Contains(err.Error(), "leaks a live drill stem and answer") {
 		t.Fatalf("expected MCQ stem+answer leak error, got: %v", err)
 	}
@@ -250,7 +258,7 @@ func TestGeneratedStepsAreReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := generate(loadRepoManifest(t), supplementalRaw)
+	out, err := generate(loadRepoManifest(t), supplementalRaw, GeneratorOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,5 +356,139 @@ func TestMCQCorrectLabelKeepsDecimalAnswers(t *testing.T) {
 	}
 	if got := supplementalMCQCorrectLabel("A. 0.5", opts); got != "0.5" {
 		t.Errorf("keyed decimal answer: got %q, want %q", got, "0.5")
+	}
+}
+
+func TestRequireApprovedSupplementalFlag(t *testing.T) {
+	mini := `{
+		"version": "1.0.0",
+		"topics": [{
+			"code": "g1-whole-numbers-1",
+			"grade": 1,
+			"ageBand": "6-8",
+			"lessons": [{
+				"code": "g1-wn-l1",
+				"ageBand": "6-8",
+				"templateCode": "g1_add_within_20",
+				"skillCode": "num-add-within-20",
+				"translations": {"en": "Add Within 20", "id": "Penjumlahan sampai 20"},
+				"storyVideo": {"en": "Story", "id": "Cerita"},
+				"conceptVideo": {"en": "Concept", "id": "Konsep"}
+			}]
+		}]
+	}`
+	supplementalWithStatus := func(status string) []byte {
+		return []byte(fmt.Sprintf(`{
+			"version": "1.0.0",
+			"examples": {
+				"g1-wn-l1": {
+					"reviewStatus": %q,
+					"stem": {"en": "Reviewed sample: what is 2 + 3?", "id": "Contoh ditinjau: berapa 2 + 3?"},
+					"conceptSummary": {"en": "Add two small numbers together.", "id": "Jumlahkan dua bilangan kecil."},
+					"hints": {"en": ["Count on from 2."], "id": ["Hitung maju dari 2."]},
+					"steps": [{"text": {"en": "2 + 3 = 5", "id": "2 + 3 = 5"}}],
+					"answer": {"en": "5", "id": "5"},
+					"recap": {"en": "Try another addition.", "id": "Coba penjumlahan lain."}
+				}
+			}
+		}`, status))
+	}
+
+	if _, err := generate([]byte(mini), supplementalWithStatus("pending"), GeneratorOptions{RequireApprovedSupplemental: true}); err == nil ||
+		!strings.Contains(err.Error(), "g1-wn-l1") || !strings.Contains(err.Error(), "approved") {
+		t.Fatalf("expected pending supplemental rejection listing g1-wn-l1, got: %v", err)
+	}
+
+	approved, err := generate([]byte(mini), supplementalWithStatus("approved"), GeneratorOptions{RequireApprovedSupplemental: true})
+	if err != nil {
+		t.Fatalf("expected approved supplemental to pass, got: %v", err)
+	}
+	if approved.Manifest.PendingSupplementalCount != 0 || len(approved.Manifest.PendingSupplementalLessons) != 0 {
+		t.Fatalf("approved supplemental should not be pending, got count=%d lessons=%v", approved.Manifest.PendingSupplementalCount, approved.Manifest.PendingSupplementalLessons)
+	}
+
+	mathengineOnly, err := generate([]byte(mini), []byte(`{"version":"1.0.0","examples":{}}`), GeneratorOptions{RequireApprovedSupplemental: true})
+	if err != nil {
+		t.Fatalf("normal mathengine examples must not be rejected, got: %v", err)
+	}
+	if got := mathengineOnly.Bundles["en"][1].Examples["g1-wn-l1"].Source; got != "mathengine" {
+		t.Fatalf("expected mathengine source, got %q", got)
+	}
+}
+
+func TestEquilateralTriangleFoldWording(t *testing.T) {
+	supplementalRaw, err := os.ReadFile("supplemental_examples.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := generate(loadRepoManifest(t), supplementalRaw, GeneratorOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wants := map[string]struct{ hint, step, contains, absent string }{
+		"en": {
+			hint:     "Fold along the straight line from each corner to the midpoint of the opposite side.",
+			step:     "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly.",
+			contains: "along the line",
+			absent:   "onto the midpoint",
+		},
+		"id": {
+			hint:     "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya.",
+			step:     "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna.",
+			contains: "sepanjang garis",
+			absent:   "dilipat tepat ke titik tengah",
+		},
+	}
+	for _, locale := range []string{"en", "id"} {
+		ex := out.Bundles[locale][4].Examples["g4-ga-l2"]
+		if len(ex.Hints) == 0 || ex.Hints[0] != wants[locale].hint {
+			t.Errorf("%s g4-ga-l2 hint = %v, want %q", locale, ex.Hints, wants[locale].hint)
+		}
+		if len(ex.Steps) == 0 || ex.Steps[0].Text != wants[locale].step {
+			t.Errorf("%s g4-ga-l2 step = %v, want %q", locale, ex.Steps, wants[locale].step)
+		}
+		all := strings.Join(append([]string{strings.Join(ex.Hints, "\n")}, stepTexts(ex.Steps)...), "\n")
+		if !strings.Contains(all, wants[locale].contains) {
+			t.Errorf("%s g4-ga-l2 must contain %q, got %q", locale, wants[locale].contains, all)
+		}
+		if strings.Contains(all, wants[locale].absent) {
+			t.Errorf("%s g4-ga-l2 must not contain %q, got %q", locale, wants[locale].absent, all)
+		}
+	}
+}
+
+func stepTexts(steps []WorkedExampleStep) []string {
+	out := make([]string, len(steps))
+	for i, st := range steps {
+		out[i] = st.Text
+	}
+	return out
+}
+
+func TestTrapeziumWorkedExampleAnglePlacement(t *testing.T) {
+	supplementalRaw, err := os.ReadFile("supplemental_examples.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := generate(loadRepoManifest(t), supplementalRaw, GeneratorOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, locale := range []string{"en", "id"} {
+		ex := out.Bundles[locale][6].Examples["g6-gvc-l2"]
+		if ex.Diagram == nil || ex.Diagram.Type != "quad_angle_figure" {
+			t.Fatalf("%s g6-gvc-l2 missing quad_angle_figure diagram: %#v", locale, ex.Diagram)
+		}
+		angles, ok := ex.Diagram.Params["angles"].([]any)
+		if !ok || len(angles) != 4 {
+			t.Fatalf("%s g6-gvc-l2 angles = %#v", locale, ex.Diagram.Params["angles"])
+		}
+		if angles[0] != "?" || angles[1] != "" || angles[3] != "" {
+			t.Fatalf("%s g6-gvc-l2 expected ?, empty, given, empty; got %#v", locale, angles)
+		}
+		given, ok := angles[2].(string)
+		if !ok || given == "" || !strings.HasSuffix(given, "°") {
+			t.Fatalf("%s g6-gvc-l2 angles[2] should be non-empty degree value, got %#v", locale, angles[2])
+		}
 	}
 }
