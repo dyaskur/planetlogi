@@ -833,21 +833,27 @@ func tokenizeJSObjectLiteral(src string) []jsToken {
 // symmetric omissions (one pair missing EN, another missing ID) cannot cancel out.
 func countLocalizedTextFieldPairs(block string) (enCount, idCount, incompletePairs int) {
 	type objectFrame struct {
-		skip         bool
-		sawEN, sawID bool
-		en, id       string
+		skip, required bool
+		sawEN, sawID   bool
+		en, id         string
 	}
 	toks := tokenizeJSObjectLiteral(block)
 	var stack []*objectFrame
 	for i := 0; i < len(toks); i++ {
 		t := toks[i]
 		if t.kind == jsTokenPunct && t.text == "{" {
+			propKey := ""
+			if i >= 2 && toks[i-1].kind == jsTokenPunct && toks[i-1].text == ":" &&
+				(toks[i-2].kind == jsTokenIdent || toks[i-2].kind == jsTokenString) {
+				propKey = toks[i-2].text
+			}
 			// audioUrl is optional Partial<LocalizedText> with speech fallback, so a
 			// single-locale audioUrl must not count as an incomplete mandatory text pair.
-			skip := i >= 2 && toks[i-1].kind == jsTokenPunct && toks[i-1].text == ":" &&
-				(toks[i-2].kind == jsTokenIdent || toks[i-2].kind == jsTokenString) &&
-				toks[i-2].text == "audioUrl"
-			stack = append(stack, &objectFrame{skip: skip})
+			skip := propKey == "audioUrl"
+			required := propKey == "problem" || propKey == "title" || propKey == "caption" ||
+				propKey == "firstLabel" || propKey == "secondLabel" ||
+				propKey == "leftLabel" || propKey == "rightLabel"
+			stack = append(stack, &objectFrame{skip: skip, required: required})
 			continue
 		}
 		if t.kind == jsTokenPunct && t.text == "}" {
@@ -856,7 +862,7 @@ func countLocalizedTextFieldPairs(block string) (enCount, idCount, incompletePai
 			}
 			f := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
-			if !f.skip && (f.sawEN || f.sawID) {
+			if !f.skip && (f.required || f.sawEN || f.sawID) {
 				enNonEmpty := strings.TrimSpace(f.en) != ""
 				idNonEmpty := strings.TrimSpace(f.id) != ""
 				if enNonEmpty {

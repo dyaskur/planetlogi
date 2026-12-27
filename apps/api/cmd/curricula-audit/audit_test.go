@@ -253,6 +253,52 @@ func TestParseWalkthroughCoverageSkipsOptionalSingleLocaleAudioURL(t *testing.T)
 	}
 }
 
+func TestParseWalkthroughCoverageFlagsEmptyRequiredLocalizedObject(t *testing.T) {
+	dir := t.TempDir()
+	wtPath := filepath.Join(dir, "conceptWalkthroughs.ts")
+	wtSrc := `export const CONCEPT_WALKTHROUGHS: Record<string, any> = {
+  "g1-n10-l1": {
+    problem: { en: "Valid problem", id: "Soal valid" },
+    steps: [{
+      title: { en: "Valid title", id: "Judul valid" },
+      audioUrl: { id: "/audio/x.mp3" },
+    }],
+  },
+  "g2-bm-l1": {
+    problem: { en: "Only problem", id: "Hanya soal" },
+    steps: [{
+      title: {},
+      audioUrl: { id: "/audio/x.mp3" },
+    }],
+  },
+};`
+	if err := os.WriteFile(wtPath, []byte(wtSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wts, err := ParseWalkthroughCoverage(wtPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := wts["g1-n10-l1"]
+	if valid.IncompletePairs != 0 {
+		t.Fatalf("single-locale audioUrl should remain valid, got %+v", valid)
+	}
+	invalid := wts["g2-bm-l1"]
+	if invalid.IncompletePairs == 0 {
+		t.Fatalf("empty required title object must count as an incomplete pair, got %+v", invalid)
+	}
+
+	in := baseValidInputs()
+	in.Walkthroughs = wts
+	report := RunAudit(in)
+	if hasFinding(report, FindingMissingTranslation, `walkthrough "g1-n10-l1" has unbalanced EN/ID strings`) {
+		t.Fatalf("single-locale audioUrl must not emit MISSING_TRANSLATION, got %+v", report.Findings)
+	}
+	if !hasFinding(report, FindingMissingTranslation, `walkthrough "g2-bm-l1" has unbalanced EN/ID strings`) {
+		t.Fatalf("empty required title object must emit MISSING_TRANSLATION, got %+v", report.Findings)
+	}
+}
+
 func TestScanRecordedAudioPropagatesIOErrorsButAllowsAbsentDirs(t *testing.T) {
 	missingRoot := filepath.Join(t.TempDir(), "missing")
 	got, err := scanRecordedAudio(missingRoot)
