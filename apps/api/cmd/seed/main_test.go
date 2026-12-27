@@ -187,6 +187,120 @@ func TestSeedStoresCuratedHeuristicCodesPG(t *testing.T) {
 	}
 }
 
+// A database seeded before a question moved to another skill must follow the
+// pack on the next seed, without replacing the row that attempts point to.
+func TestReseedMovesQuestionsToTheirCurrentSkillPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set; skipping reseed skill test")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	// The seed looks for content relative to apps/api, where the CLI runs.
+	t.Chdir("../..")
+	path, ok := resolveContentFile("content/questions/g1-g6-curated-pack.json")
+	if !ok {
+		t.Fatal("curated pack not found")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pack struct {
+		Questions []struct {
+			Code      string `json:"code"`
+			SkillCode string `json:"skillCode"`
+			Stem      struct {
+				EN string `json:"en"`
+			} `json:"stem"`
+		} `json:"questions"`
+	}
+	if err := json.Unmarshal(raw, &pack); err != nil {
+		t.Fatal(err)
+	}
+	if len(pack.Questions) == 0 {
+		t.Fatal("curated pack is empty")
+	}
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	seed := func() {
+		t.Helper()
+		if err := seedCore(ctx, pool, config.Config{AppEnv: "development"}, logger); err != nil {
+			t.Fatalf("seedCore: %v", err)
+		}
+	}
+	type row struct{ id, skill, stem string }
+	load := func() map[string]row {
+		t.Helper()
+		rows, err := pool.Query(ctx, `
+			SELECT q.code, q.id::text, s.canonical_code, COALESCE(q.translations->'stem'->>'en', '')
+			FROM questions q JOIN skills s ON s.id = q.skill_id
+			WHERE q.kind = 'STATIC'
+		`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		out := make(map[string]row)
+		for rows.Next() {
+			var code string
+			var r row
+			if err := rows.Scan(&code, &r.id, &r.skill, &r.stem); err != nil {
+				t.Fatal(err)
+			}
+			out[code] = r
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	seed()
+	// Put every question back on one old skill with an old text.
+	oldSkill := pack.Questions[0].SkillCode
+	if _, err := pool.Exec(ctx, `
+		UPDATE questions
+		SET skill_id = (SELECT id FROM skills WHERE canonical_code = $1 LIMIT 1),
+		    translations = '{"stem": {"en": "old question"}}'::jsonb
+		WHERE kind = 'STATIC'
+	`, oldSkill); err != nil {
+		t.Fatal(err)
+	}
+	before := load()
+	seed()
+	after := load()
+
+	moved := 0
+	for _, q := range pack.Questions {
+		got, ok := after[q.Code]
+		if !ok {
+			t.Errorf("%s: missing after reseed", q.Code)
+			continue
+		}
+		if got.skill != q.SkillCode {
+			t.Errorf("%s: skill = %q, want %q", q.Code, got.skill, q.SkillCode)
+		}
+		if got.stem != q.Stem.EN {
+			t.Errorf("%s: stem = %q, want %q", q.Code, got.stem, q.Stem.EN)
+		}
+		if got.id != before[q.Code].id {
+			t.Errorf("%s: row id changed on reseed", q.Code)
+		}
+		if q.SkillCode != oldSkill {
+			moved++
+		}
+	}
+	if moved == 0 {
+		t.Fatal("no question changed skill, so the test proves nothing")
+	}
+}
+
 func TestSeedLegacyCutoverBindsDemoTeacherAfterCoreSeedPG(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {

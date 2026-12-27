@@ -49,6 +49,10 @@ Jalankan dari root repo:
   ```bash
   make curated-sync
   ```
+- Sinkronkan satu file saja. Hanya lembar kelas yang soalnya ada di file itu (dan file gabungan) yang ditulis ulang, jadi suntingan di lembar kelas lain yang belum disinkronkan tetap aman:
+  ```bash
+  cd apps/api && go run ./cmd/curatedpack sync-csv --file ../../content/questions/review/g1-curated-review.csv
+  ```
 - Regenerasi awal (hanya bila diperlukan; akan mereset status ke `PENDING_HUMAN_QA`). **Jangan dijalankan lagi setelah revisi Kelas 1 dan Kelas 2**: perintah ini menimpa 246 soal Kelas 1 dan 253 soal Kelas 2 yang sudah ditulis ulang beserta gambarnya dengan soal dari generator:
   ```bash
   make curated-generate
