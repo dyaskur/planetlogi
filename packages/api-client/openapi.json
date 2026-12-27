@@ -5349,7 +5349,10 @@
           },
           "nationalAvgPct": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "proficiencyPct": {
             "format": "int64",

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"sync"
 	"testing"
@@ -61,6 +62,55 @@ func TestTrainingCurriculaProficiencyAndStars(t *testing.T) {
 	}
 	if found.ProficiencyPct != 90 || found.ProficiencyTier != TierMastery || found.BestStars != 3 {
 		t.Fatalf("expected 90%% Mastery 3 stars, got %+v", found)
+	}
+	if found.NationalAvgPct != nil {
+		t.Fatalf("expected nil NationalAvgPct without real cohort data, got %v", *found.NationalAvgPct)
+	}
+}
+
+func TestAllSkillsHaveNilNationalAvgPctWithoutRealData(t *testing.T) {
+	svc := NewService(nil)
+	for _, locale := range []string{"en", "id"} {
+		skills, err := svc.ListSkills("stu-empty", "ALL", 0, locale)
+		if err != nil {
+			t.Fatalf("ListSkills(ALL, %s): %v", locale, err)
+		}
+		if len(skills) == 0 {
+			t.Fatalf("locale %s: expected non-empty skill catalog", locale)
+		}
+		for _, sk := range skills {
+			if sk.NationalAvgPct != nil {
+				t.Errorf("locale %s skill %q: expected nil NationalAvgPct, got %d", locale, sk.Code, *sk.NationalAvgPct)
+			}
+			raw, err := json.Marshal(sk)
+			if err != nil {
+				t.Fatalf("marshal skill %q: %v", sk.Code, err)
+			}
+			var decoded map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &decoded); err != nil {
+				t.Fatalf("unmarshal skill %q: %v", sk.Code, err)
+			}
+			val, present := decoded["nationalAvgPct"]
+			if !present {
+				t.Errorf("locale %s skill %q: nationalAvgPct must be present as JSON null, not omitted", locale, sk.Code)
+			} else if string(val) != "null" {
+				t.Errorf("locale %s skill %q: expected nationalAvgPct=null in JSON, got %s", locale, sk.Code, string(val))
+			}
+		}
+
+		wheel, err := svc.GetHOTSWheel("stu-empty", "ALL", locale)
+		if err != nil {
+			t.Fatalf("GetHOTSWheel(ALL, %s): %v", locale, err)
+		}
+		for _, q := range wheel {
+			for _, h := range q.Heuristics {
+				for _, sk := range h.Skills {
+					if sk.NationalAvgPct != nil {
+						t.Errorf("locale %s HOTS skill %q: expected nil NationalAvgPct, got %d", locale, sk.Code, *sk.NationalAvgPct)
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -532,5 +582,292 @@ func TestHOTSWheelRoutesSumDiffAndOriginalPrice(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func probeTemplatePool(t *testing.T, templateCode string, maxSeeds int) map[string]bool {
+	t.Helper()
+	pool := make(map[string]bool)
+	for seed := int64(1); seed <= int64(maxSeeds); seed++ {
+		prob, ok := mathengine.GenerateByCode(templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("GenerateByCode(%s, %d, en) not found", templateCode, seed)
+		}
+		pool[questionFingerprint(prob.Question)] = true
+	}
+	return pool
+}
+
+func TestCatalogSkillsWithLargePoolsHaveNoRepeatedQuestions(t *testing.T) {
+	svc := NewService(nil)
+	templatePools := make(map[string]map[string]bool)
+	uniqueTemplates := make(map[string]bool)
+	for _, sk := range svc.catalog {
+		uniqueTemplates[sk.templateCode] = true
+	}
+	for templateCode := range uniqueTemplates {
+		templatePools[templateCode] = probeTemplatePool(t, templateCode, 300)
+	}
+
+	checked := 0
+	for _, sk := range svc.catalog {
+		if len(templatePools[sk.templateCode]) < practiceSessionQuestionCount {
+			continue
+		}
+		checked++
+		sess, err := svc.StartPracticeSession("stu-1", sk.code, "en")
+		if err != nil {
+			t.Fatalf("skill %s (%s): %v", sk.code, sk.templateCode, err)
+		}
+		if len(sess.Questions) != practiceSessionQuestionCount {
+			t.Fatalf("skill %s (%s): got %d questions, want %d", sk.code, sk.templateCode, len(sess.Questions), practiceSessionQuestionCount)
+		}
+		seen := make(map[string]int, len(sess.Questions))
+		for i, q := range sess.Questions {
+			fp := questionFingerprint(q)
+			if prev, dup := seen[fp]; dup {
+				t.Errorf("skill %s (%s): repeated question at positions %d and %d", sk.code, sk.templateCode, prev, i)
+			}
+			seen[fp] = i
+		}
+	}
+	if checked == 0 {
+		t.Fatal("expected at least one skill with a large question pool")
+	}
+}
+
+func TestNewServiceInstancesRandomizeFirstSessionSeeds(t *testing.T) {
+	first := NewService(nil)
+	second := NewService(nil)
+	sessA, err := first.StartPracticeSession("stu-1", "num-add-within-20", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessB, err := second.StartPracticeSession("stu-1", "num-add-within-20", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	seedsA := make([]int64, len(sessA.Questions))
+	seedsB := make([]int64, len(sessB.Questions))
+	for i, q := range sessA.Questions {
+		if q.Seed <= 0 {
+			t.Fatalf("session A seed %d is not positive: %d", i, q.Seed)
+		}
+		seedsA[i] = q.Seed
+	}
+	for i, q := range sessB.Questions {
+		if q.Seed <= 0 {
+			t.Fatalf("session B seed %d is not positive: %d", i, q.Seed)
+		}
+		seedsB[i] = q.Seed
+	}
+	if len(seedsA) == 0 || len(seedsB) == 0 {
+		t.Fatal("expected non-empty session seed lists")
+	}
+	if seedsA[0] == seedsB[0] {
+		t.Fatalf("expected different first-session seeds across service instances, both got %d", seedsA[0])
+	}
+	if seedsA[0] == 100101 {
+		t.Fatalf("first-session seed %d came from the legacy deterministic sequence", seedsA[0])
+	}
+}
+
+func TestPracticeSeedsStayWithinJavaScriptSafeIntegerRange(t *testing.T) {
+	const maxSafeSeed = int64(1<<53 - 1)
+
+	for i := 0; i < 1000; i++ {
+		seed := randomBaseSeed()
+		if seed < 1 || seed > maxSafeSeed {
+			t.Fatalf("randomBaseSeed draw %d = %d, want within [1, %d]", i, seed, maxSafeSeed)
+		}
+	}
+
+	svc := NewService(nil)
+	if len(svc.catalog) == 0 {
+		t.Fatal("expected non-empty skill catalog")
+	}
+	for _, sk := range svc.catalog {
+		sess, err := svc.StartPracticeSession("stu-1", sk.code, "en")
+		if err != nil {
+			t.Fatalf("skill %s: %v", sk.code, err)
+		}
+		if len(sess.Questions) != practiceSessionQuestionCount {
+			t.Fatalf("skill %s: got %d questions, want %d", sk.code, len(sess.Questions), practiceSessionQuestionCount)
+		}
+		for i, q := range sess.Questions {
+			if q.Seed < 1 || q.Seed > maxSafeSeed {
+				t.Errorf("skill %s question %d seed %d outside [1, %d]", sk.code, i, q.Seed, maxSafeSeed)
+			}
+		}
+	}
+}
+
+func TestPracticeSessionTinyPoolFallback(t *testing.T) {
+	svc := NewService(nil)
+	pool := probeTemplatePool(t, "g5_quad_properties_mcq", 100)
+	if len(pool) != 2 {
+		t.Fatalf("g5_quad_properties_mcq expected a 2-question pool, got %d", len(pool))
+	}
+	sess, err := svc.StartPracticeSession("stu-1", "geo-quadrilaterals", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sess.Questions) != practiceSessionQuestionCount {
+		t.Fatalf("got %d questions, want %d", len(sess.Questions), practiceSessionQuestionCount)
+	}
+	seen := make(map[string]bool)
+	uniqueInSession := make(map[string]bool)
+	firstRepeat := -1
+	prev := ""
+	for i, q := range sess.Questions {
+		fp := questionFingerprint(q)
+		if !pool[fp] {
+			t.Fatalf("question %d fingerprint %s not in the known template pool", i, fp)
+		}
+		if i > 0 && fp == prev {
+			t.Fatalf("question %d repeats the immediately preceding question", i)
+		}
+		if firstRepeat == -1 && seen[fp] {
+			firstRepeat = i
+		}
+		seen[fp] = true
+		uniqueInSession[fp] = true
+		prev = fp
+	}
+	if len(uniqueInSession) != len(pool) {
+		t.Fatalf("session discovered %d unique questions, want %d", len(uniqueInSession), len(pool))
+	}
+	if firstRepeat < len(pool) {
+		t.Fatalf("session repeated a question at index %d before using all %d unique questions", firstRepeat, len(pool))
+	}
+}
+
+func TestSelectPracticeSeedsTinyPoolFallbackAndRetryBound(t *testing.T) {
+	t.Run("two-question pool", func(t *testing.T) {
+		questions := []mathengine.RenderedQuestion{
+			{Stem: "Question A"},
+			{Stem: "Question B"},
+		}
+		calls := 0
+		fallbackCalls := 0
+		seeds, err := selectPracticeSeeds(practiceSessionQuestionCount, 100000, func(seed int64) (mathengine.RenderedQuestion, bool) {
+			calls++
+			return questions[seed%2], true
+		}, func(uniqueCount int) {
+			fallbackCalls++
+			if uniqueCount != 2 {
+				t.Errorf("fallback uniqueCount=%d, want 2", uniqueCount)
+			}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(seeds) != practiceSessionQuestionCount {
+			t.Fatalf("got %d seeds, want %d", len(seeds), practiceSessionQuestionCount)
+		}
+		if calls > practiceSessionQuestionCount*maxQuestionDedupAttempts {
+			t.Fatalf("generator called %d times, above retry bound %d", calls, practiceSessionQuestionCount*maxQuestionDedupAttempts)
+		}
+		if fallbackCalls == 0 {
+			t.Fatal("expected fallback to be used for a 2-question pool")
+		}
+		fps := make([]string, len(seeds))
+		for i, seed := range seeds {
+			fps[i] = questionFingerprint(questions[seed%2])
+		}
+		seen := make(map[string]bool)
+		firstRepeat := -1
+		for i, fp := range fps {
+			if i > 0 && fp == fps[i-1] {
+				t.Fatalf("consecutive repeat at position %d", i)
+			}
+			if firstRepeat == -1 && seen[fp] {
+				firstRepeat = i
+			}
+			seen[fp] = true
+		}
+		if len(seen) != 2 {
+			t.Fatalf("got %d unique questions, want 2", len(seen))
+		}
+		if firstRepeat != 2 {
+			t.Fatalf("first repeat at position %d, want 2", firstRepeat)
+		}
+	})
+
+	t.Run("one-question pool", func(t *testing.T) {
+		only := mathengine.RenderedQuestion{Stem: "Only question"}
+		calls := 0
+		fallbackCalls := 0
+		seeds, err := selectPracticeSeeds(practiceSessionQuestionCount, 100000, func(seed int64) (mathengine.RenderedQuestion, bool) {
+			calls++
+			return only, true
+		}, func(uniqueCount int) {
+			fallbackCalls++
+			if uniqueCount != 1 {
+				t.Errorf("fallback uniqueCount=%d, want 1", uniqueCount)
+			}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(seeds) != practiceSessionQuestionCount {
+			t.Fatalf("got %d seeds, want %d", len(seeds), practiceSessionQuestionCount)
+		}
+		if calls > practiceSessionQuestionCount*maxQuestionDedupAttempts {
+			t.Fatalf("generator called %d times, above retry bound %d", calls, practiceSessionQuestionCount*maxQuestionDedupAttempts)
+		}
+		if fallbackCalls != practiceSessionQuestionCount-1 {
+			t.Fatalf("fallback called %d times, want %d", fallbackCalls, practiceSessionQuestionCount-1)
+		}
+		for i, seed := range seeds {
+			if seed != seeds[0] {
+				t.Fatalf("seed %d = %d, want repeated unique seed %d", i, seed, seeds[0])
+			}
+		}
+	})
+}
+
+func TestLegacySavedPracticeSessionSeedsLoadAndGradeIdentically(t *testing.T) {
+	svc := NewService(nil)
+	seeds := make([]int64, practiceSessionQuestionCount)
+	for i := range seeds {
+		seeds[i] = 100101 + int64(i)
+	}
+	sess := &activePractice{
+		sessionID:    "trn-legacy-100101-100110",
+		studentID:    "stu-legacy",
+		skillCode:    "num-add-within-20",
+		templateCode: "g1_add_within_20",
+		seeds:        seeds,
+		answered:     make(map[int]bool),
+	}
+	svc.sessions[sess.sessionID] = sess
+
+	ctx := context.Background()
+	var finalView PracticeSession
+	for i, seed := range seeds {
+		prob, ok := mathengine.GenerateByCode(sess.templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("GenerateByCode(%s, %d, en) not found", sess.templateCode, seed)
+		}
+		want := mathengine.Grade(prob, prob.Solution.CorrectAnswers)
+		got, view, err := svc.SubmitPracticeAnswer(ctx, sess.studentID, sess.sessionID, i+1, "en", prob.Solution.CorrectAnswers)
+		if err != nil {
+			t.Fatalf("submit legacy seed %d: %v", seed, err)
+		}
+		if got.IsCorrect != want.IsCorrect || !reflect.DeepEqual(got.CorrectAnswers, want.CorrectAnswers) || !reflect.DeepEqual(got.WorkedSolution, want.WorkedSolution) {
+			t.Fatalf("legacy seed %d graded differently: got=%+v want=%+v", seed, got, want)
+		}
+		if !got.IsCorrect {
+			t.Fatalf("legacy seed %d correct answer was graded wrong", seed)
+		}
+		if view.Answered != i+1 || view.Correct != i+1 {
+			t.Fatalf("legacy seed %d view answered=%d correct=%d, want %d/%d", seed, view.Answered, view.Correct, i+1, i+1)
+		}
+		finalView = view
+	}
+	if finalView.StarsEarned != 3 {
+		t.Fatalf("legacy session stars=%d, want 3", finalView.StarsEarned)
 	}
 }
