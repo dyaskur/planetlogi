@@ -36,6 +36,12 @@ const (
 	TierMastery    ProficiencyTier = "MASTERY"
 )
 
+const (
+	MinBenchmarkAttemptsPerStudent = 10
+	MinBenchmarkQualifyingStudents = 50
+	BenchmarkMaxAge                = 48 * time.Hour
+)
+
 type CurriculumSummary struct {
 	Code        string `json:"code"`
 	Name        string `json:"name"`
@@ -120,14 +126,15 @@ type activePractice struct {
 }
 
 type Service struct {
-	mu       sync.Mutex
-	ledger   economy.Ledger
-	pool     *pgxpool.Pool
-	catalog  []skillCatalogEntry
-	stats    map[string]map[string]*skillStat // studentID -> skillCode -> stat
-	receipts map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
-	sessions map[string]*activePractice
-	nextSeq  int64
+	mu            sync.Mutex
+	ledger        economy.Ledger
+	pool          *pgxpool.Pool
+	catalog       []skillCatalogEntry
+	stats         map[string]map[string]*skillStat // studentID -> skillCode -> stat
+	receipts      map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
+	sessions      map[string]*activePractice
+	nextSeq       int64
+	beforeMemLock func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
 }
 
 func NewService(ledger economy.Ledger) *Service {
@@ -229,10 +236,53 @@ func (s *Service) IsParentLinked(ctx context.Context, parentID, studentID string
 }
 
 func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	stMap, err := s.ensureStatsLoadedPG(context.Background(), studentID)
+	return s.ListSkillsContext(context.Background(), studentID, curriculumCode, grade, locale)
+}
+
+func (s *Service) loadSkillStatsForRead(ctx context.Context, studentID string) (map[string]*skillStat, map[string]int, error) {
+	pgStats, avgMap, err := s.loadStatsAndAveragesOutsideLock(ctx, studentID)
 	if err != nil {
+		return nil, nil, err
+	}
+	if s.pool != nil && isUUID(studentID) {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+		return pgStats, avgMap, nil
+	}
+
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	if s.beforeMemLock != nil {
+		s.beforeMemLock()
+	}
+	s.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		s.mu.Unlock()
+		return nil, nil, err
+	}
+	raw := s.ensureMemoryStatsLocked(studentID)
+	cloned := make(map[string]*skillStat, len(raw))
+	for code, st := range raw {
+		win := make([]bool, len(st.recentWindow))
+		copy(win, st.recentWindow)
+		cloned[code] = &skillStat{
+			recentWindow:     win,
+			bestSessionScore: st.bestSessionScore,
+			bestStars:        st.bestStars,
+		}
+	}
+	s.mu.Unlock()
+	return cloned, avgMap, nil
+}
+
+func (s *Service) ListSkillsContext(ctx context.Context, studentID, curriculumCode string, grade int, locale string) ([]SkillView, error) {
+	stMap, avgMap, err := s.loadSkillStatsForRead(ctx, studentID)
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
@@ -244,16 +294,109 @@ func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale
 		if grade > 0 && entry.grade != grade {
 			continue
 		}
-		out = append(out, s.toSkillView(entry, stMap, locale))
+		out = append(out, s.toSkillView(entry, stMap, avgMap, locale))
 	}
 	return out, nil
 }
 
-func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	stMap, err := s.ensureStatsLoadedPG(context.Background(), studentID)
+func (s *Service) RefreshSkillAverages(ctx context.Context) (int, error) {
+	if s.pool == nil {
+		return 0, nil
+	}
+	type skillAverage struct {
+		skillCode string
+		avgPct    int
+		students  int
+	}
+	var averages []skillAverage
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			WITH validated AS (
+				SELECT
+					s.student_id,
+					s.skill_code,
+					COUNT(*) AS window_len,
+					COUNT(*) FILTER (WHERE elem.val = 'true'::jsonb) AS correct_cnt
+				FROM training_skill_stats s
+				CROSS JOIN LATERAL jsonb_array_elements(
+					CASE WHEN jsonb_typeof(s.recent_results) = 'array' THEN s.recent_results ELSE '[]'::jsonb END
+				) AS elem(val)
+				WHERE jsonb_typeof(s.recent_results) = 'array'
+				GROUP BY s.student_id, s.skill_code
+				HAVING BOOL_AND(jsonb_typeof(elem.val) = 'boolean')
+				   AND COUNT(*) >= $1
+			),
+			per_student AS (
+				SELECT
+					skill_code,
+					((correct_cnt * 100) / NULLIF(window_len, 0))::int AS proficiency_pct
+				FROM validated
+			)
+			SELECT
+				skill_code,
+				ROUND(AVG(proficiency_pct))::smallint AS avg_pct,
+				COUNT(*)::int AS qualifying_students
+			FROM per_student
+			GROUP BY skill_code
+			HAVING COUNT(*) >= $2
+		`, MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var row skillAverage
+			if err := rows.Scan(&row.skillCode, &row.avgPct, &row.students); err != nil {
+				rows.Close()
+				return err
+			}
+			averages = append(averages, row)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+
+		qualifyingCodes := make([]string, len(averages))
+		for i, row := range averages {
+			qualifyingCodes[i] = row.skillCode
+		}
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM training_skill_averages
+			WHERE skill_code <> ALL($1::text[])
+		`, qualifyingCodes); err != nil {
+			return err
+		}
+		for _, row := range averages {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO training_skill_averages (skill_code, avg_proficiency_pct, qualifying_students, computed_at)
+				VALUES ($1, $2, $3, NOW())
+				ON CONFLICT (skill_code) DO UPDATE SET
+					avg_proficiency_pct = EXCLUDED.avg_proficiency_pct,
+					qualifying_students = EXCLUDED.qualifying_students,
+					computed_at = NOW()
+			`, row.skillCode, row.avgPct, row.students); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if err != nil {
+		return 0, err
+	}
+	return len(averages), nil
+}
+
+func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
+	return s.GetHOTSWheelContext(context.Background(), studentID, ageBand, locale)
+}
+
+func (s *Service) GetHOTSWheelContext(ctx context.Context, studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
+	stMap, avgMap, err := s.loadSkillStatsForRead(ctx, studentID)
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
@@ -310,7 +453,7 @@ func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadran
 				if ageBand != "" && ageBand != "ALL" && sk.ageBand != "" && sk.ageBand != ageBand {
 					continue
 				}
-				skills = append(skills, s.toSkillView(sk, stMap, locale))
+				skills = append(skills, s.toSkillView(sk, stMap, avgMap, locale))
 			}
 			nodes = append(nodes, HeuristicNode{
 				Code:       h.code,
@@ -612,6 +755,9 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 
 // RecordSkillAttempt adds an external attempt to Proficiency once per student and attempt ID.
 func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, skillCode string, isCorrect bool) error {
+	if s.pool != nil && isUUID(studentID) {
+		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, 0)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0)
@@ -657,7 +803,7 @@ func (st *skillStat) record(isCorrect bool, sessionScore int) {
 	}
 }
 
-func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillStat, locale string) SkillView {
+func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillStat, avgMap map[string]int, locale string) SkillView {
 	var attempts, correct, pct, bestScore, bestStars int
 	tier := TierIncomplete
 	if stMap != nil {
@@ -673,6 +819,11 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 			bestStars = st.bestStars
 		}
 	}
+	var nationalAvg *int
+	if avg, ok := avgMap[entry.code]; ok {
+		value := avg
+		nationalAvg = &value
+	}
 	return SkillView{
 		Code:             entry.code,
 		Name:             entry.name.For(locale),
@@ -685,7 +836,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 		HeuristicCode:    entry.heuristicCode,
 		AgeBand:          entry.ageBand,
 		TemplateCode:     entry.templateCode,
-		NationalAvgPct:   nil,
+		NationalAvgPct:   nationalAvg,
 		AttemptsCount:    attempts,
 		CorrectCount:     correct,
 		ProficiencyPct:   pct,
@@ -912,7 +1063,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Skills []SkillView `json:"skills"`
 			}
 		}{}
-		out.Body.Skills, err = h.svc.ListSkills(studentID, in.Curriculum, in.Grade, locale)
+		out.Body.Skills, err = h.svc.ListSkillsContext(ctx, studentID, in.Curriculum, in.Grade, locale)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}
@@ -942,7 +1093,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Quadrants []HOTSQuadrant `json:"quadrants"`
 			}
 		}{}
-		out.Body.Quadrants, err = h.svc.GetHOTSWheel(studentID, in.AgeBand, locale)
+		out.Body.Quadrants, err = h.svc.GetHOTSWheelContext(ctx, studentID, in.AgeBand, locale)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}

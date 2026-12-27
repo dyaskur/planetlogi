@@ -3,6 +3,8 @@ package training
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,42 +21,120 @@ type pgPracticePayload struct {
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
 
-func (s *Service) ensureStatsLoadedPG(ctx context.Context, studentID string) (map[string]*skillStat, error) {
-	if s.pool != nil && isUUID(studentID) {
-		stMap := make(map[string]*skillStat)
-		rows, err := s.pool.Query(ctx, `
-			SELECT skill_code, recent_results, best_session_score, best_stars
-			FROM training_skill_stats
-			WHERE student_id = $1::uuid
-		`, studentID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var code string
-			var resultsRaw []byte
-			var bestScore, bestStars int
-			if err := rows.Scan(&code, &resultsRaw, &bestScore, &bestStars); err != nil {
-				return nil, err
-			}
-			var win []bool
-			if err := json.Unmarshal(resultsRaw, &win); err != nil {
-				return nil, err
-			}
-			stMap[code] = &skillStat{recentWindow: win, bestSessionScore: bestScore, bestStars: bestStars}
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		return stMap, nil
+func isContextErr(ctx context.Context, err error) bool {
+	return ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
+}
+
+func (s *Service) loadStatsAndAveragesOutsideLock(ctx context.Context, studentID string) (map[string]*skillStat, map[string]int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
 	}
+	var pgStats map[string]*skillStat
+	var avgMap map[string]int
+	var err error
+	if s.pool != nil && isUUID(studentID) {
+		pgStats, err = s.loadStatsPG(ctx, studentID)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	if s.pool != nil {
+		avgMap, err = s.loadNationalAveragesPG(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return pgStats, avgMap, nil
+}
+
+func (s *Service) loadNationalAveragesPG(ctx context.Context) (map[string]int, error) {
+	if s.pool == nil {
+		return nil, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT skill_code, avg_proficiency_pct
+		FROM training_skill_averages
+		WHERE qualifying_students >= $1
+		  AND computed_at >= NOW() - make_interval(secs => $2)
+	`, MinBenchmarkQualifyingStudents, BenchmarkMaxAge.Seconds())
+	if err != nil {
+		if isContextErr(ctx, err) {
+			return nil, err
+		}
+		slog.WarnContext(ctx, "training skill averages unavailable; omitting optional benchmark", "err", err)
+		return nil, nil
+	}
+	defer rows.Close()
+	averages := make(map[string]int)
+	for rows.Next() {
+		var code string
+		var pct int
+		if err := rows.Scan(&code, &pct); err != nil {
+			if isContextErr(ctx, err) {
+				return nil, err
+			}
+			slog.WarnContext(ctx, "training skill averages unavailable; omitting optional benchmark", "err", err)
+			return nil, nil
+		}
+		averages[code] = pct
+	}
+	if err := rows.Err(); err != nil {
+		if isContextErr(ctx, err) {
+			return nil, err
+		}
+		slog.WarnContext(ctx, "training skill averages unavailable; omitting optional benchmark", "err", err)
+		return nil, nil
+	}
+	return averages, nil
+}
+
+func (s *Service) loadStatsPG(ctx context.Context, studentID string) (map[string]*skillStat, error) {
+	stMap := make(map[string]*skillStat)
+	rows, err := s.pool.Query(ctx, `
+		SELECT skill_code, recent_results, best_session_score, best_stars
+		FROM training_skill_stats
+		WHERE student_id = $1::uuid
+	`, studentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var code string
+		var resultsRaw []byte
+		var bestScore, bestStars int
+		if err := rows.Scan(&code, &resultsRaw, &bestScore, &bestStars); err != nil {
+			return nil, err
+		}
+		var win []bool
+		if err := json.Unmarshal(resultsRaw, &win); err != nil {
+			return nil, err
+		}
+		stMap[code] = &skillStat{recentWindow: win, bestSessionScore: bestScore, bestStars: bestStars}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return stMap, nil
+}
+
+func (s *Service) ensureMemoryStatsLocked(studentID string) map[string]*skillStat {
 	if stMap, ok := s.stats[studentID]; ok {
-		return stMap, nil
+		return stMap
 	}
 	stMap := make(map[string]*skillStat)
 	s.stats[studentID] = stMap
-	return stMap, nil
+	return stMap
+}
+
+func (s *Service) ensureStatsLoadedPG(ctx context.Context, studentID string) (map[string]*skillStat, error) {
+	if s.pool != nil && isUUID(studentID) {
+		return s.loadStatsPG(ctx, studentID)
+	}
+	return s.ensureMemoryStatsLocked(studentID), nil
 }
 
 func (s *Service) recordSkillAttemptPG(ctx context.Context, studentID, attemptID, skillCode string, correct bool, sessionScore int) error {
