@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { CalendarDays, Flame } from "lucide-react";
 import { formatNumber, type Locale } from "@planetlogi/i18n";
 import {
   CurrencyPill,
@@ -90,6 +91,8 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const totalSp = user ? Math.max(user.totalSp ?? 0, todaySp) : 12 + todaySp;
   const astroCoins = user ? (user.astroCoins ?? 0) : 25;
   const cryoShields = streakQuery.data?.cryoShields ?? 2;
+  const streakCount =
+    streakQuery.data?.currentStreak ?? (user ? (user.currentStreak ?? 0) : 0);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -131,7 +134,12 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               params={{ locale }}
               className={galaxyButtonClass("secondary", "md", "w-full text-xs")}
             >
-              🔥 {streakQuery.data?.currentStreak ?? (user ? (user.currentStreak ?? 0) : 0)}d
+              {streakCount > 0 ? (
+                <Flame className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
+              ) : (
+                <CalendarDays className="h-4 w-4 text-slate-300" aria-hidden="true" />
+              )}
+              <span>{t("dashboard:streakDays", { count: streakCount })}</span>
             </Link>
             <Link
               to="/$locale/report"

@@ -85,6 +85,9 @@
     "scoreCol": "Skor",
     "youBadge": "KAMU",
     "hallOfFame": "Arsip Hall of Fame",
+    "emptyTitle": "Jadilah yang pertama!",
+    "emptyBody": "Belum ada pilot yang mencetak skor di papan ini. Mainkan Orbit Harian atau Latihan untuk merebut posisi teratas!",
+    "emptyCta": "Main Orbit Harian",
     "metrics": {
       "SP": "SP",
       "Class_SP": "SP Kelas",

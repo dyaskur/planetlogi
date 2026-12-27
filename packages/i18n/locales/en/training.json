@@ -6,6 +6,8 @@
   "modeProficiency": "Proficiency % Mode",
   "nationalAvg": "PlanetLogi Avg: {{pct}}%",
   "yourProficiency": "Your Proficiency: {{pct}}% ({{correct}}/{{attempts}})",
+  "masteryRemaining_one": "{{count}} more question to assess your mastery",
+  "masteryRemaining_other": "{{count}} more questions to assess your mastery",
   "practiceBtn": "Practice",
   "tutorialBtn": "Tutorial",
   "hotsTitle": "HOTS Constellation Wheel",

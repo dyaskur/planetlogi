@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Download, Printer } from "lucide-react";
+import { CalendarDays, Download, Flame, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
@@ -168,7 +168,18 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <GalaxyCard className="text-center">
-              <p className="text-2xl font-extrabold text-orange-300">🔥 {ov.streakDays}d</p>
+              <p
+                className={`flex items-center justify-center gap-1.5 text-2xl font-extrabold ${
+                  ov.streakDays > 0 ? "text-orange-300" : "text-slate-300"
+                }`}
+              >
+                {ov.streakDays > 0 ? (
+                  <Flame className="h-5 w-5 text-[#F97316]" aria-hidden="true" />
+                ) : (
+                  <CalendarDays className="h-5 w-5 text-slate-300" aria-hidden="true" />
+                )}
+                <span>{t("dashboard:streakDays", { count: ov.streakDays })}</span>
+              </p>
               <p className="text-xs text-slate-300">{t("common:nav.streak")}</p>
             </GalaxyCard>
             <GalaxyCard className="text-center">

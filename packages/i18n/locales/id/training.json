@@ -6,6 +6,8 @@
   "modeProficiency": "Mode Kemahiran %",
   "nationalAvg": "Rata-rata PlanetLogi: {{pct}}%",
   "yourProficiency": "Kemahiranmu: {{pct}}% ({{correct}}/{{attempts}})",
+  "masteryRemaining_one": "{{count}} soal lagi untuk menilai kemahiranmu",
+  "masteryRemaining_other": "{{count}} soal lagi untuk menilai kemahiranmu",
   "practiceBtn": "Latihan",
   "tutorialBtn": "Tutorial",
   "hotsTitle": "Roda Konstelasi HOTS",

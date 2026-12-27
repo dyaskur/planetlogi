@@ -332,3 +332,69 @@ it("hides cached parent report data when a profile-children refetch fails", asyn
   expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
   expect(container.querySelectorAll(".planetlogi-tabular")).toHaveLength(0);
 });
+
+it("opens a student's report on their own grade while keeping all grades selectable", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 3 } as User);
+  const prof = vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "student-1",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  });
+  const high = vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "student-1",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 3, "en", undefined));
+  await vi.waitFor(() => expect(high).toHaveBeenLastCalledWith("ALL", 3, "en", undefined));
+  const gradeSelect = container.querySelector<HTMLSelectElement>(
+    'select[aria-label="Grade filter"]'
+  );
+  expect(gradeSelect?.value).toBe("3");
+  expect(gradeSelect?.querySelector('option[value="0"]')).toBeTruthy();
+
+  await act(async () => {
+    gradeSelect!.value = "0";
+    gradeSelect!.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 0, "en", undefined));
+});
+
+it("keeps all grades selected when the signed-in user has no grade", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "teacher-1", role: "TEACHER" } as User);
+  const prof = vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "teacher-1",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  });
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "teacher-1",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 0, "en", undefined));
+  const gradeSelect = container.querySelector<HTMLSelectElement>(
+    'select[aria-label="Grade filter"]'
+  );
+  expect(gradeSelect?.value).toBe("0");
+});

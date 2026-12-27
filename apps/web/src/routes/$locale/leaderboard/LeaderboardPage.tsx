@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Award, Clock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyCard } from "@planetlogi/ui";
+import { GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
 import { apiClient } from "../../../store/authStore";
 
@@ -175,51 +176,67 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-indigo-400/20 text-xs uppercase text-slate-400">
-                  <th className="py-2 pr-3">{t("leaderboard.rankCol")}</th>
-                  <th className="py-2 pr-3">{t("leaderboard.pilotCol")}</th>
-                  <th className="py-2 pr-3">{t("leaderboard.gradeCol")}</th>
-                  <th className="py-2 text-right">{t("leaderboard.scoreCol")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-indigo-400/10">
-                {(board?.entries ?? []).slice(0, 50).map((row) => (
-                  <tr
-                    key={`${row.rank}-${row.studentId}`}
-                    className={row.isCurrent ? "bg-indigo-500/20 font-bold" : ""}
-                  >
-                    <td className="py-2.5 pr-3 font-extrabold text-amber-300 planetlogi-tabular">
-                      #{row.rank}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <div className="flex items-center gap-2">
-                        <AstroBuddyAvatar config={{ colorHex: row.buddyColor }} size={32} />
-                        <span className="text-white">{row.maskedName}</span>
-                        {row.isCurrent ? (
-                          <span className="rounded bg-cyan-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-cyan-200">
-                            {t("leaderboard.youBadge")}
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-300">G{row.grade}</td>
-                    <td className="py-2.5 text-right font-extrabold text-cyan-200 planetlogi-tabular">
-                      {row.score}{" "}
-                      {board?.challenge.metricLabel
-                        ? t(
-                            `leaderboard.metrics.${board.challenge.metricLabel.replace(/\s+/g, "_")}`,
-                            { defaultValue: board.challenge.metricLabel }
-                          )
-                        : null}
-                    </td>
+          {boardQuery.isSuccess && (board?.entries ?? []).length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center">
+              <p className="text-xl font-extrabold text-white">
+                {t("leaderboard.emptyTitle")}
+              </p>
+              <p className="text-sm text-slate-300">{t("leaderboard.emptyBody")}</p>
+              <Link
+                to="/$locale/daily-orbit"
+                params={{ locale }}
+                className={galaxyButtonClass("primary", "md")}
+              >
+                {t("leaderboard.emptyCta")}
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-indigo-400/20 text-xs uppercase text-slate-400">
+                    <th className="py-2 pr-3">{t("leaderboard.rankCol")}</th>
+                    <th className="py-2 pr-3">{t("leaderboard.pilotCol")}</th>
+                    <th className="py-2 pr-3">{t("leaderboard.gradeCol")}</th>
+                    <th className="py-2 text-right">{t("leaderboard.scoreCol")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-indigo-400/10">
+                  {(board?.entries ?? []).slice(0, 50).map((row) => (
+                    <tr
+                      key={`${row.rank}-${row.studentId}`}
+                      className={row.isCurrent ? "bg-indigo-500/20 font-bold" : ""}
+                    >
+                      <td className="py-2.5 pr-3 font-extrabold text-amber-300 planetlogi-tabular">
+                        #{row.rank}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <div className="flex items-center gap-2">
+                          <AstroBuddyAvatar config={{ colorHex: row.buddyColor }} size={32} />
+                          <span className="text-white">{row.maskedName}</span>
+                          {row.isCurrent ? (
+                            <span className="rounded bg-cyan-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-cyan-200">
+                              {t("leaderboard.youBadge")}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="py-2.5 pr-3 text-slate-300">G{row.grade}</td>
+                      <td className="py-2.5 text-right font-extrabold text-cyan-200 planetlogi-tabular">
+                        {row.score}{" "}
+                        {board?.challenge.metricLabel
+                          ? t(
+                              `leaderboard.metrics.${board.challenge.metricLabel.replace(/\s+/g, "_")}`,
+                              { defaultValue: board.challenge.metricLabel }
+                            )
+                          : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </GalaxyCard>
 
         {/* Hall of Fame Archive */}
