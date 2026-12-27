@@ -23,8 +23,8 @@ type openAPIDoc struct {
 		SecuritySchemes map[string]json.RawMessage `json:"securitySchemes"`
 	} `json:"components"`
 	Paths map[string]map[string]struct {
-		OperationID string                     `json:"operationId"`
-		Security    []map[string][]string      `json:"security"`
+		OperationID string                `json:"operationId"`
+		Security    []map[string][]string `json:"security"`
 		Parameters  []struct {
 			Name string `json:"name"`
 			In   string `json:"in"`

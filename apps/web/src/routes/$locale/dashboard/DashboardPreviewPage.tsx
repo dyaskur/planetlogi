@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -40,12 +40,12 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
     !tourDismissed;
   const tourOpen = manualTourOpen || shouldAutoOpenTour;
 
-  function handleCloseTour() {
+  const handleCloseTour = useCallback(() => {
     sessionDismissedAccounts.add(account);
     setManualTourOpen(false);
     setDismissedAccounts((prev) => ({ ...prev, [account]: true }));
     markOnboardingDismissed(account);
-  }
+  }, [account]);
   const tabRefs = useRef<Record<PillarKey, HTMLButtonElement | null>>({
     challenges: null,
     training: null,

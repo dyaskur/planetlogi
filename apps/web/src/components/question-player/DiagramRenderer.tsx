@@ -1125,7 +1125,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           );
         })}
         <text x={right + 12} y={bottom + 4} fontSize="12" fontWeight="800" fill="#0F172A">x</text>
-        <text x={left} y={top - 6} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">y</text>
+        <text x={left} y={top - 2} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">y</text>
         {points.map((p, i) => {
           const px = left + Number(p.x) * stepX;
           const py = bottom - Number(p.y) * stepY;

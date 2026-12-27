@@ -965,6 +965,7 @@ func TestCommittedPackG5(t *testing.T) {
 		"PL-CUR-G5-109": "pie_chart",
 		"PL-CUR-G5-129": "bar_chart",
 		"PL-CUR-G5-180": "angle_figure",
+		"PL-CUR-G5-188": "shape_figure",
 		"PL-CUR-G5-189": "shape_figure",
 		"PL-CUR-G5-197": "angle_figure",
 		"PL-CUR-G5-205": "rectangle_grid",
@@ -1044,6 +1045,17 @@ func TestCommittedPackG5(t *testing.T) {
 		if want, usesDiagram := requiredDiagrams[q.Code]; usesDiagram &&
 			(q.Diagram == nil || q.Diagram.Type != want) {
 			t.Errorf("%s prompt requires a %s diagram", q.Code, want)
+		}
+		if q.Code == "PL-CUR-G5-188" || q.Code == "PL-CUR-G5-189" {
+			if q.Diagram == nil || q.Diagram.Type != "shape_figure" {
+				t.Errorf("%s must use a shape_figure cube diagram", q.Code)
+			} else {
+				shape, _ := q.Diagram.Params["shape"].(string)
+				label, _ := q.Diagram.Params["label"].(string)
+				if shape != "cube" || strings.TrimSpace(label) == "" {
+					t.Errorf("%s must have shape=cube and a non-empty edge label, got shape=%q label=%q", q.Code, shape, label)
+				}
+			}
 		}
 		if q.Diagram != nil {
 			diagramTypes[q.Diagram.Type] = true

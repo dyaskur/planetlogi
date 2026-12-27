@@ -6,6 +6,7 @@ import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAuthStore } from "../../../store/authStore";
 import { OnboardingTourModal, isOnboardingDismissed, markOnboardingDismissed } from "./OnboardingTourModal";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,9 +31,11 @@ describe("OnboardingTourModal", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     window.localStorage.clear();
+    useAuthStore.setState({ sessionExpired: false });
   });
 
   afterEach(() => {
+    useAuthStore.setState({ sessionExpired: false });
     container.remove();
   });
 
@@ -116,5 +119,91 @@ describe("OnboardingTourModal", () => {
 
     act(() => root.unmount());
     opener.remove();
+  });
+
+  it("suspends focus trapping and Escape handling while sessionExpired is true", async () => {
+    const i18n = await makeI18n("en");
+    const onClose = vi.fn();
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <OnboardingTourModal open onClose={onClose} />
+        </I18nextProvider>
+      );
+    });
+    const dialog = container.querySelector('[role="dialog"]')!;
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    const sessionInput = document.createElement("input");
+    sessionInput.id = "session-expired-input";
+    document.body.appendChild(sessionInput);
+    sessionInput.focus();
+    act(() => {
+      useAuthStore.setState({ sessionExpired: true });
+    });
+
+    expect(document.activeElement).toBe(sessionInput);
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+
+    const escapeEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(escapeEvent);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+
+    const tabEvent = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(tabEvent);
+    });
+    expect(tabEvent.defaultPrevented).toBe(false);
+
+    act(() => root.unmount());
+    sessionInput.remove();
+  });
+
+  it("resumes focus trapping when sessionExpired returns to false while the tour remains open", async () => {
+    const i18n = await makeI18n("en");
+    const onClose = vi.fn();
+    const sessionInput = document.createElement("input");
+    document.body.appendChild(sessionInput);
+    sessionInput.focus();
+    useAuthStore.setState({ sessionExpired: true });
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <OnboardingTourModal open onClose={onClose} />
+        </I18nextProvider>
+      );
+    });
+    expect(document.activeElement).toBe(sessionInput);
+
+    act(() => {
+      useAuthStore.setState({ sessionExpired: false });
+    });
+    const dialog = container.querySelector('[role="dialog"]')!;
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>("button"));
+    const first = buttons[0]!;
+    const last = buttons[buttons.length - 1]!;
+    last.focus();
+    const tabEvent = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(tabEvent);
+    });
+    expect(tabEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    act(() => root.unmount());
+    sessionInput.remove();
   });
 });
