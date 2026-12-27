@@ -568,15 +568,8 @@ func generate(manifestRaw, supplementalRaw []byte, options GeneratorOptions) (ge
 			liveIDStems := map[string]bool{}
 			liveENMCQAns := map[string]bool{}
 			liveIDMCQAns := map[string]bool{}
-
-			for _, s := range lessonQuestionSeeds(ls.Code, ls.TemplateCode) {
+			recordLiveDrill := func(s int64, pe, pi mathengine.GeneratedProblem) {
 				liveSeeds[s] = true
-				pe, okE := mathengine.GenerateByCode(ls.TemplateCode, s, "en")
-				pi, okI := mathengine.GenerateByCode(ls.TemplateCode, s, "id")
-				if !okE || !okI {
-					errs = append(errs, fmt.Errorf("lesson %s: mathengine.GenerateByCode(%q, %d) failed", ls.Code, ls.TemplateCode, s))
-					continue
-				}
 				ke := problemFingerprint(pe.Question.Stem, pe.Question.Diagram, generatedOptionLabels(pe.Question.Options))
 				ki := problemFingerprint(pi.Question.Stem, pi.Question.Diagram, generatedOptionLabels(pi.Question.Options))
 				liveENKeys[ke] = true
@@ -593,6 +586,26 @@ func generate(manifestRaw, supplementalRaw []byte, options GeneratorOptions) (ge
 						liveIDMCQAns[mcqStemAnswerKey(pi.Question.Stem, lbl)] = true
 					}
 				}
+			}
+
+			for _, s := range lessonQuestionSeeds(ls.Code, ls.TemplateCode) {
+				pe, okE := mathengine.GenerateByCode(ls.TemplateCode, s, "en")
+				pi, okI := mathengine.GenerateByCode(ls.TemplateCode, s, "id")
+				if !okE || !okI {
+					errs = append(errs, fmt.Errorf("lesson %s: mathengine.GenerateByCode(%q, %d) failed", ls.Code, ls.TemplateCode, s))
+					continue
+				}
+				recordLiveDrill(s, pe, pi)
+			}
+			for idx := 1; idx <= 4; idx++ {
+				s := seedForLessonQuestion(ls.Code, idx)
+				pe, okE := mathengine.GenerateByCodeVersion(ls.TemplateCode, 0, s, "en")
+				pi, okI := mathengine.GenerateByCodeVersion(ls.TemplateCode, 0, s, "id")
+				if !okE || !okI {
+					errs = append(errs, fmt.Errorf("lesson %s: mathengine.GenerateByCodeVersion(%q, 0, %d) failed", ls.Code, ls.TemplateCode, s))
+					continue
+				}
+				recordLiveDrill(s, pe, pi)
 			}
 
 			var enDTO, idDTO WorkedExampleDTO

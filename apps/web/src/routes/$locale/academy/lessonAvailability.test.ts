@@ -280,7 +280,8 @@ describe("Space Academy worked example quality & manifest coverage", () => {
     expect(bundles.en["g3-fr-l4"]?.source).toBe("supplemental");
     expect(bundles.en["g3-fr-l4"]?.answer).toBe("C. 5/6");
     expect(bundles.id["g3-fr-l4"]?.answer).toBe("C. 5/6");
-    expect(bundles.en["g4-ga-l2"]?.diagram?.params?.shape).toBe("square");
+    expect(bundles.en["g4-ga-l2"]?.source).toBe("mathengine");
+    expect(bundles.en["g4-ga-l2"]?.answer).toBe("D. 1");
     expect(bundles.id["g5-rv-l4"]?.answer).toBe("2.744 m³");
     expect(bundles.en["g5-rv-l4"]?.answer).toBe("2,744 m³");
     expect(bundles.id["g4-fm-l1"]?.steps[0]?.text).toContain("Kelipatan");

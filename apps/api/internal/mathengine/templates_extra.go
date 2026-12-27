@@ -164,17 +164,25 @@ func extraTemplates() []TemplateMeta {
 						ID: fmt.Sprintf("Bilangan apa yang jika ditambah %d hasilnya 10? (___ + %d = 10)", a, a),
 					}.For(locale)
 				default:
-					items := []LocaleText{
-						{EN: "stars", ID: "bintang"},
-						{EN: "stickers", ID: "stiker"},
-						{EN: "marbles", ID: "kelereng"},
+					items := []struct {
+						enPlural   string
+						enSingular string
+						id         string
+					}{
+						{enPlural: "stars", enSingular: "star", id: "bintang"},
+						{enPlural: "stickers", enSingular: "sticker", id: "stiker"},
+						{enPlural: "marbles", enSingular: "marble", id: "kelereng"},
 					}
 					item := items[rng.Intn(len(items))]
+					enStem := fmt.Sprintf("A box holds 10 %s. There are %d %s inside now. How many more are needed to make 10?", item.enPlural, a, item.enPlural)
+					if a == 1 {
+						enStem = fmt.Sprintf("A box holds 10 %s. There is 1 %s inside now. How many more are needed to make 10?", item.enPlural, item.enSingular)
+					}
 					stem = LocaleText{
-						EN: fmt.Sprintf("A box holds 10 %s. There are %d %s inside now. How many more are needed to make 10?", item.EN, a, item.EN),
-						ID: fmt.Sprintf("Sebuah kotak berisi 10 %s. Sekarang sudah ada %d %s di dalamnya. Berapa lagi yang dibutuhkan agar menjadi 10?", item.ID, a, item.ID),
+						EN: enStem,
+						ID: fmt.Sprintf("Sebuah kotak dapat menampung 10 %s. Sekarang sudah ada %d %s di dalamnya. Berapa lagi yang dibutuhkan agar menjadi 10?", item.id, a, item.id),
 					}.For(locale)
-					suffix = item.For(locale)
+					suffix = LocaleText{EN: item.enPlural, ID: item.id}.For(locale)
 				}
 				return buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
@@ -228,18 +236,24 @@ func extraTemplates() []TemplateMeta {
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				n := 1 + rng.Intn(10)
 				ans := n * 2
+				fuelPodsEN := fmt.Sprintf("%d fuel pods", n)
+				starApplesEN := fmt.Sprintf("%d star apples", n)
+				if n == 1 {
+					fuelPodsEN = "1 fuel pod"
+					starApplesEN = "1 star apple"
+				}
 				contexts := []struct {
 					en     string
 					id     string
 					suffix LocaleText
 				}{
 					{
-						en:     fmt.Sprintf("Two twin rockets each carry %d fuel pods. How many fuel pods are there in total?", n),
+						en:     fmt.Sprintf("Two twin rockets each carry %s. How many fuel pods are there in total?", fuelPodsEN),
 						id:     fmt.Sprintf("Dua roket kembar masing-masing membawa %d kapsul bahan bakar. Berapa total kapsul bahan bakar?", n),
 						suffix: LocaleText{EN: "pods", ID: "kapsul"},
 					},
 					{
-						en:     fmt.Sprintf("Two baskets each hold %d star apples. How many star apples are there altogether?", n),
+						en:     fmt.Sprintf("Two baskets each hold %s. How many star apples are there altogether?", starApplesEN),
 						id:     fmt.Sprintf("Dua keranjang masing-masing berisi %d apel bintang. Berapa jumlah apel bintang seluruhnya?", n),
 						suffix: LocaleText{EN: "apples", ID: "apel"},
 					},

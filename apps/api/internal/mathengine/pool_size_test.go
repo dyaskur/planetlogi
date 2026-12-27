@@ -612,6 +612,70 @@ func TestWidenedTemplatesLocalizationAndFormatting(t *testing.T) {
 		}
 	})
 
+	t.Run("g1_number_bonds_10_wording_and_singular", func(t *testing.T) {
+		sawBoxID := false
+		sawBoxSingularEN := false
+		sawBoxPluralEN := false
+		for seed := int64(1); seed <= 500; seed++ {
+			en, okE := GenerateByCode("g1_number_bonds_10", seed, "en")
+			id, okI := GenerateByCode("g1_number_bonds_10", seed, "id")
+			if !okE || !okI {
+				t.Fatalf("g1_number_bonds_10 seed %d failed", seed)
+			}
+			if strings.Contains(id.Question.Stem, "berisi 10") {
+				t.Fatalf("g1_number_bonds_10 seed %d ID used forbidden 'berisi 10': %q", seed, id.Question.Stem)
+			}
+			if strings.Contains(id.Question.Stem, "Sebuah kotak") {
+				sawBoxID = true
+				if !strings.Contains(id.Question.Stem, "dapat menampung 10") {
+					t.Fatalf("g1_number_bonds_10 seed %d ID box stem missing 'dapat menampung 10': %q", seed, id.Question.Stem)
+				}
+			}
+			if strings.Contains(en.Question.Stem, "A box holds 10 ") {
+				if en.Solution.CorrectAnswers["answer"] == "9" {
+					sawBoxSingularEN = true
+					if !strings.Contains(en.Question.Stem, "There is 1 ") {
+						t.Fatalf("g1_number_bonds_10 seed %d EN box stem with a=1 missing 'There is 1 ': %q", seed, en.Question.Stem)
+					}
+				} else {
+					sawBoxPluralEN = true
+					if !strings.Contains(en.Question.Stem, "There are ") {
+						t.Fatalf("g1_number_bonds_10 seed %d EN box stem with a>1 missing 'There are ': %q", seed, en.Question.Stem)
+					}
+				}
+			}
+		}
+		if !sawBoxID || !sawBoxSingularEN || !sawBoxPluralEN {
+			t.Fatalf("g1_number_bonds_10: missing expected samples boxID=%v singularEN=%v pluralEN=%v", sawBoxID, sawBoxSingularEN, sawBoxPluralEN)
+		}
+	})
+
+	t.Run("all_widened_no_english_singular_plural_errors", func(t *testing.T) {
+		reBadPlural := regexp.MustCompile(`\b1 (?:hours|units|fuel pods|star apples|stars|stickers|marbles)\b`)
+		for code := range widenedTemplates {
+			code := code
+			t.Run(code, func(t *testing.T) {
+				for seed := int64(1); seed <= 500; seed++ {
+					en, ok := GenerateByCode(code, seed, "en")
+					if !ok {
+						t.Fatalf("GenerateByCode(%s, %d, en) failed", code, seed)
+					}
+					texts := make([]string, 0, 1+len(en.Question.Hints)+len(en.Solution.Steps))
+					texts = append(texts, en.Question.Stem)
+					texts = append(texts, en.Question.Hints...)
+					for _, st := range en.Solution.Steps {
+						texts = append(texts, st.Text)
+					}
+					for _, txt := range texts {
+						if m := reBadPlural.FindString(txt); m != "" {
+							t.Fatalf("%s seed %d (en): bad singular/plural %q in %q", code, seed, m, txt)
+						}
+					}
+				}
+			})
+		}
+	})
+
 	t.Run("all_widened_no_raw_large_ints_or_english_leakage", func(t *testing.T) {
 		reRawLargeInt := regexp.MustCompile(`\b\d{4,}\b`)
 		reENUnits := regexp.MustCompile(`(?i)\bunits\b`)

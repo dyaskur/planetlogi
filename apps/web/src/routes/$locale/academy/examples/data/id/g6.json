@@ -213,8 +213,8 @@
       "title": "Luas Seperempat Lingkaran",
       "conceptTitle": "Menghitung Seperempat dari π × r²",
       "source": "mathengine",
-      "seed": 835798,
-      "stem": "Hitung luas seperempat lingkaran berjari-jari 14 cm. (Gunakan π = 22/7.)",
+      "seed": 836089,
+      "stem": "Hitung luas seperempat lingkaran berjari-jari 168 cm. (Gunakan π = 22/7.)",
       "conceptSummary": "Luas seperempat lingkaran = (1/4) × π × r × r.",
       "hints": [
         "Luas seperempat lingkaran = (1/4) × π × r × r."
@@ -223,15 +223,15 @@
         "type": "circle_figure",
         "params": {
           "mode": "quarter",
-          "radiusLabel": "14 cm"
+          "radiusLabel": "168 cm"
         }
       },
       "steps": [
         {
-          "text": "(1/4) × (22/7) × 14 × 14 = 154 cm²"
+          "text": "(1/4) × (22/7) × 168 × 168 = 22.176 cm²"
         }
       ],
-      "answer": "154 cm²",
+      "answer": "22.176 cm²",
       "recap": "Sekarang coba soal serupa untuk Luas Seperempat Lingkaran di Latihan Terbimbing."
     },
     "g6-ch-l6": {

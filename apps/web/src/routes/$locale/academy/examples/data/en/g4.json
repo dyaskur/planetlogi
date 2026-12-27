@@ -502,42 +502,36 @@
       "title": "Counting Lines of Symmetry",
       "conceptTitle": "Folding Shapes to Check Symmetry",
       "source": "mathengine",
-      "seed": 813980,
-      "stem": "How many lines of symmetry does a square have?",
+      "seed": 814077,
+      "stem": "How many lines of symmetry does a kite (non-rhombus) have?",
       "conceptSummary": "Count all folds where both halves match exactly.",
       "hints": [
         "Count all folds where both halves match exactly."
       ],
-      "diagram": {
-        "type": "shape_figure",
-        "params": {
-          "shape": "square"
-        }
-      },
       "options": [
         {
           "key": "A",
-          "label": "3"
+          "label": "4"
         },
         {
           "key": "B",
-          "label": "5"
+          "label": "6"
         },
         {
           "key": "C",
-          "label": "0"
+          "label": "3"
         },
         {
           "key": "D",
-          "label": "4"
+          "label": "1"
         }
       ],
       "steps": [
         {
-          "text": "A square has 4 lines of symmetry."
+          "text": "A kite (non-rhombus) has 1 line of symmetry."
         }
       ],
-      "answer": "D. 4",
+      "answer": "D. 1",
       "recap": "Now try similar problems for Counting Lines of Symmetry in Guided Practice."
     },
     "g4-ga-l3": {

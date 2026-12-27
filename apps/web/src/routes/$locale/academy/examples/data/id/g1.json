@@ -255,8 +255,8 @@
       "title": "Mengenal Bangun Datar",
       "conceptTitle": "Mengenali Lingkaran, Segitiga, Persegi \u0026 Persegi Panjang",
       "source": "mathengine",
-      "seed": 793726,
-      "stem": "Apa nama bangun datar yang ditampilkan di bawah ini?",
+      "seed": 793823,
+      "stem": "Bangun datar manakah yang ditunjukkan gambar di bawah ini?",
       "conceptSummary": "Hitung sisi lurus dan sudutnya.",
       "hints": [
         "Hitung sisi lurus dan sudutnya."
@@ -264,7 +264,7 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "triangle"
+          "shape": "rectangle"
         }
       },
       "options": [
@@ -282,15 +282,15 @@
         },
         {
           "key": "D",
-          "label": "Segitiga"
+          "label": "Lingkaran"
         }
       ],
       "steps": [
         {
-          "text": "Hitung pada gambar: bangun memiliki 3 sisi lurus dan 3 sudut, jadi ini adalah segitiga."
+          "text": "Hitung pada gambar: bangun memiliki 4 sisi lurus dan 4 sudut, jadi ini adalah persegi panjang."
         }
       ],
-      "answer": "D. Segitiga",
+      "answer": "A. Persegi Panjang",
       "recap": "Sekarang coba soal serupa untuk Mengenal Bangun Datar di Latihan Terbimbing."
     },
     "g1-sh-l3": {

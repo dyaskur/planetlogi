@@ -255,8 +255,8 @@
       "title": "Identifying 2D Shapes",
       "conceptTitle": "Spotting Circles, Triangles, Squares and Rectangles",
       "source": "mathengine",
-      "seed": 793726,
-      "stem": "What is the name of the 2D shape shown below?",
+      "seed": 793823,
+      "stem": "Which 2D shape is shown in the figure below?",
       "conceptSummary": "Count the straight sides and corners.",
       "hints": [
         "Count the straight sides and corners."
@@ -264,7 +264,7 @@
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "triangle"
+          "shape": "rectangle"
         }
       },
       "options": [
@@ -282,15 +282,15 @@
         },
         {
           "key": "D",
-          "label": "Triangle"
+          "label": "Circle"
         }
       ],
       "steps": [
         {
-          "text": "Count on the diagram: the shape has 3 straight sides and 3 corners, so it is a triangle."
+          "text": "Count on the diagram: the shape has 4 straight sides and 4 corners, so it is a rectangle."
         }
       ],
-      "answer": "D. Triangle",
+      "answer": "A. Rectangle",
       "recap": "Now try similar problems for Identifying 2D Shapes in Guided Practice."
     },
     "g1-sh-l3": {

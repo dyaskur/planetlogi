@@ -213,8 +213,8 @@
       "title": "Area of a Quarter Circle",
       "conceptTitle": "Taking One-Quarter of π × r²",
       "source": "mathengine",
-      "seed": 835798,
-      "stem": "Find the area of a quarter circle with radius 14 cm. (Use π = 22/7.)",
+      "seed": 836089,
+      "stem": "Find the area of a quarter circle with radius 168 cm. (Use π = 22/7.)",
       "conceptSummary": "Quarter circle area = (1/4) × π × r × r.",
       "hints": [
         "Quarter circle area = (1/4) × π × r × r."
@@ -223,15 +223,15 @@
         "type": "circle_figure",
         "params": {
           "mode": "quarter",
-          "radiusLabel": "14 cm"
+          "radiusLabel": "168 cm"
         }
       },
       "steps": [
         {
-          "text": "(1/4) × (22/7) × 14 × 14 = 154 cm²"
+          "text": "(1/4) × (22/7) × 168 × 168 = 22,176 cm²"
         }
       ],
-      "answer": "154 cm²",
+      "answer": "22,176 cm²",
       "recap": "Now try similar problems for Area of a Quarter Circle in Guided Practice."
     },
     "g6-ch-l6": {

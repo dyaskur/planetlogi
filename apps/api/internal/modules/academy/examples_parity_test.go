@@ -101,6 +101,10 @@ func parityMCQCorrectLabel(answer string, opts []generatedExampleOption) string 
 }
 
 func checkWorkedExampleAgainstLiveDrills(lsCode, loc string, ex generatedExampleDTO, detail LessonDetail) error {
+	return checkWorkedExampleAgainstLiveDrillsVersion(lsCode, loc, ex, detail, -1)
+}
+
+func checkWorkedExampleAgainstLiveDrillsVersion(lsCode, loc string, ex generatedExampleDTO, detail LessonDetail, generatorVersion int) error {
 	exOpts := make([]string, len(ex.Options))
 	for i, o := range ex.Options {
 		exOpts[i] = o.Label
@@ -125,7 +129,12 @@ func checkWorkedExampleAgainstLiveDrills(lsCode, loc string, ex generatedExample
 			return fmt.Errorf("lesson %s (%s): text-only worked example stem matches live drill Q%d", lsCode, loc, q.Index)
 		}
 		if q.Question.InputType == mathengine.InputMCQ && len(ex.Options) > 0 && exNormStem == parityNormalizeStem(q.Question.Stem) {
-			prob, _ := mathengine.GenerateByCode(q.Question.TemplateCode, q.Question.Seed, loc)
+			var prob mathengine.GeneratedProblem
+			if generatorVersion >= 0 {
+				prob, _ = mathengine.GenerateByCodeVersion(q.Question.TemplateCode, generatorVersion, q.Question.Seed, loc)
+			} else {
+				prob, _ = mathengine.GenerateByCode(q.Question.TemplateCode, q.Question.Seed, loc)
+			}
 			key := strings.TrimSpace(prob.Solution.CorrectAnswers["choice"])
 			if key == "" {
 				key = strings.TrimSpace(prob.Solution.CorrectAnswers["answer"])
@@ -188,10 +197,22 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	legacySvc := NewService(nil)
+	legacySvc.progress["example-parity-legacy"] = map[string]*lessonProgress{}
 	checked := 0
 	for _, tp := range topics {
 		for _, ls := range tp.Lessons {
 			checked++
+			legacySvc.progress["example-parity-legacy"][ls.Code] = &lessonProgress{
+				generatorVersion:   0,
+				seedVersion:        0,
+				drafts:             map[int]map[string]string{},
+				draftUpdatedAt:     map[int]int64{},
+				solved:             map[int]bool{},
+				lastWrong:          map[int]bool{},
+				selfChecked:        map[string]bool{},
+				selfCheckUpdatedAt: map[string]int64{},
+			}
 			for _, loc := range []string{"en", "id"} {
 				ex, ok := byLocale[loc][ls.Code]
 				if !ok {
@@ -209,6 +230,13 @@ func TestGeneratedWorkedExamplesNeverLeakLiveDrills(t *testing.T) {
 				}
 				if err := checkWorkedExampleAgainstLiveDrills(ls.Code, loc, ex, detail); err != nil {
 					t.Fatal(err)
+				}
+				legacyDetail, err := legacySvc.GetLesson(ctx, "example-parity-legacy", ls.Code, loc)
+				if err != nil {
+					t.Fatalf("legacy GetLesson(%s, %s): %v", ls.Code, loc, err)
+				}
+				if err := checkWorkedExampleAgainstLiveDrillsVersion(ls.Code, loc, ex, legacyDetail, 0); err != nil {
+					t.Fatalf("legacy progress collision: %v", err)
 				}
 			}
 		}

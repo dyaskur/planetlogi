@@ -502,42 +502,36 @@
       "title": "Menghitung Sumbu Simetri",
       "conceptTitle": "Melipat Bangun untuk Cek Simetri",
       "source": "mathengine",
-      "seed": 813980,
-      "stem": "Berapa banyak sumbu simetri lipat pada persegi?",
+      "seed": 814077,
+      "stem": "Berapa banyak sumbu simetri lipat pada layang-layang (bukan belah ketupat)?",
       "conceptSummary": "Hitung lipatan di mana kedua sisi saling menutupi sempurna.",
       "hints": [
         "Hitung lipatan di mana kedua sisi saling menutupi sempurna."
       ],
-      "diagram": {
-        "type": "shape_figure",
-        "params": {
-          "shape": "square"
-        }
-      },
       "options": [
         {
           "key": "A",
-          "label": "3"
+          "label": "4"
         },
         {
           "key": "B",
-          "label": "5"
+          "label": "6"
         },
         {
           "key": "C",
-          "label": "0"
+          "label": "3"
         },
         {
           "key": "D",
-          "label": "4"
+          "label": "1"
         }
       ],
       "steps": [
         {
-          "text": "Bangun persegi memiliki 4 sumbu simetri lipat."
+          "text": "Bangun layang-layang (bukan belah ketupat) memiliki 1 sumbu simetri lipat."
         }
       ],
-      "answer": "D. 4",
+      "answer": "D. 1",
       "recap": "Sekarang coba soal serupa untuk Menghitung Sumbu Simetri di Latihan Terbimbing."
     },
     "g4-ga-l3": {

@@ -138,20 +138,22 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("The ratio of blue to gold tokens was %d : %d. After %d more blue tokens were added, the ratio became %d : %d. How many gold tokens were there?", a1, b, added, a2, b),
 					ID: fmt.Sprintf("Rasio token biru dan emas mula-mula %d : %d. Setelah ditambah %d token biru, rasionya menjadi %d : %d. Berapa banyak token emas?", a1, b, added, a2, b),
 				}.For(locale)
-				diffUnitEN := "units"
-				if diffUnits == 1 {
-					diffUnitEN = "unit"
+				unitEN := func(n int) string {
+					if n == 1 {
+						return "1 unit"
+					}
+					return fmt.Sprintf("%d units", n)
 				}
 				return buildSingleNumeric("g6_ratio_before_after", seed, 6, "ratio-before-after",
 					LocaleText{EN: "Before-After Ratio Problems", ID: "Soal Rasio Sebelum-Sesudah"}, "CHALLENGING_MATHS", 5,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", bFinal), LocaleText{EN: "tokens", ID: "token"}.For(locale),
 					[]string{LocaleText{
-						EN: fmt.Sprintf("Gold units stayed unchanged (%d units). Blue grew from %d units to %d units.", b, a1, a2),
+						EN: fmt.Sprintf("Gold units stayed unchanged (%s). Blue grew from %s to %s.", unitEN(b), unitEN(a1), unitEN(a2)),
 						ID: fmt.Sprintf("Unit emas tetap (%d unit). Unit biru naik dari %d ke %d unit.", b, a1, a2),
 					}.For(locale)}, nil,
 					[]SolutionStep{{Text: LocaleText{
-						EN: fmt.Sprintf("%d %s = %d → 1 unit = %d → %d units = %d", diffUnits, diffUnitEN, added, u, b, bFinal),
+						EN: fmt.Sprintf("%s = %d → 1 unit = %d → %s = %d", unitEN(diffUnits), added, u, unitEN(b), bFinal),
 						ID: fmt.Sprintf("%d unit = %d → 1 unit = %d → %d unit = %d", diffUnits, added, u, b, bFinal),
 					}.For(locale)}})
 			},
@@ -248,8 +250,16 @@ func grade6ExpandedTemplates() []TemplateMeta {
 				totalDist := avg * (t1 + t2)
 				d1 := (avg - 10) * t1
 				d2 := totalDist - d1
+				t1LabelEN := fmt.Sprintf("%d hours", t1)
+				if t1 == 1 {
+					t1LabelEN = "1 hour"
+				}
+				t2LabelEN := fmt.Sprintf("%d hours", t2)
+				if t2 == 1 {
+					t2LabelEN = "1 hour"
+				}
 				stem := LocaleText{
-					EN: fmt.Sprintf("A rover travels %d km in %d hours, then %d km in %d hours. Find its average speed for the whole trip.", d1, t1, d2, t2),
+					EN: fmt.Sprintf("A rover travels %d km in %s, then %d km in %s. Find its average speed for the whole trip.", d1, t1LabelEN, d2, t2LabelEN),
 					ID: fmt.Sprintf("Rover menempuh %d km dalam %d jam, lalu %d km dalam %d jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.", d1, t1, d2, t2),
 				}.For(locale)
 				return buildSingleNumeric("g6_speed_average_trip", seed, 6, "rate-avg-speed",
@@ -266,8 +276,16 @@ func grade6ExpandedTemplates() []TemplateMeta {
 				totalDist := avg * (t1 + t2)
 				d1 := (avg - 10) * t1
 				d2 := totalDist - d1
+				t1LabelEN := fmt.Sprintf("%d hours", t1)
+				if t1 == 1 {
+					t1LabelEN = "1 hour"
+				}
+				t2LabelEN := fmt.Sprintf("%d hours", t2)
+				if t2 == 1 {
+					t2LabelEN = "1 hour"
+				}
 				stem := LocaleText{
-					EN: fmt.Sprintf("A rover travels %d km in %d hours, then %d km in %d hours. Find its average speed for the whole trip.", d1, t1, d2, t2),
+					EN: fmt.Sprintf("A rover travels %d km in %s, then %d km in %s. Find its average speed for the whole trip.", d1, t1LabelEN, d2, t2LabelEN),
 					ID: fmt.Sprintf("Rover menempuh %d km dalam %d jam, lalu %d km dalam %d jam. Hitung kecepatan rata-ratanya untuk seluruh perjalanan.", d1, t1, d2, t2),
 				}.For(locale)
 				speedUnit := LocaleText{EN: "km/h", ID: "km/jam"}.For(locale)
