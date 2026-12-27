@@ -30,6 +30,38 @@
     "astroCoins": "Astro Coins",
     "cryoShields": "Cryo Shields"
   },
+  "weeklyGoal": {
+    "title": "Weekly Practice Goal",
+    "weekRange": "{{start}} – {{end}}",
+    "editBtn": "Edit Goal",
+    "cancelBtn": "Cancel",
+    "saveBtn": "Save Goal",
+    "savingBtn": "Saving...",
+    "goalTypeLabel": "Goal Type",
+    "typeQuestions": "Questions Solved",
+    "typeActiveDays": "Active Days",
+    "targetLabel": "Weekly Target",
+    "progressQuestions": "{{current}} / {{target}} questions",
+    "progressDays": "{{current}} / {{target}} active days",
+    "completedBadge": "Target reached!",
+    "sourceDailyOrbit": "Daily Orbit: {{count}}",
+    "sourceTraining": "Training: {{count}}",
+    "sourceSpeedDrill": "Speed Drills: {{count}}",
+    "dayNames": {
+      "mon": "M",
+      "tue": "T",
+      "wed": "W",
+      "thu": "T",
+      "fri": "F",
+      "sat": "S",
+      "sun": "S"
+    },
+    "practiceLink": "Practice in Galaxy Training",
+    "loadError": "Couldn't load your weekly goal right now.",
+    "saveError": "Couldn't save your weekly goal. Please check the target and try again.",
+    "validationQuestions": "Choose a target between 5 and 500 questions.",
+    "validationDays": "Choose a target between 1 and 7 active days."
+  },
   "onboarding": {
     "openBtn": "Guided Tour",
     "stepCounter": "{{current}} / {{total}}",
