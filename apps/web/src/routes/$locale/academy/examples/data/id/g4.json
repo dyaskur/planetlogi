@@ -216,18 +216,18 @@
       "title": "Kode 2 Angka (Membuat Daftar)",
       "conceptTitle": "Mendaftar Semua Kode Valid Secara Teratur",
       "source": "mathengine",
-      "seed": 852052,
-      "stem": "Dari 5 angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
-      "conceptSummary": "Pilih 5 angka untuk puluhan, lalu 4 sisa angka untuk satuan.",
+      "seed": 851955,
+      "stem": "Dari 5 angka berbeda (bukan nol) dengan pengulangan diperbolehkan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
+      "conceptSummary": "Masing-masing dari 2 tempat dapat diisi salah satu dari 5 angka.",
       "hints": [
-        "Pilih 5 angka untuk puluhan, lalu 4 sisa angka untuk satuan."
+        "Masing-masing dari 2 tempat dapat diisi salah satu dari 5 angka."
       ],
       "steps": [
         {
-          "text": "5 × 4 = 20"
+          "text": "5 × 5 = 25"
         }
       ],
-      "answer": "20 kode",
+      "answer": "25 kode",
       "recap": "Sekarang coba soal serupa untuk Kode 2 Angka (Membuat Daftar) di Latihan Terbimbing."
     },
     "g4-dh-l4": {
@@ -261,18 +261,18 @@
       "title": "Menyelaraskan Mercusuar Antariksa dengan KPK",
       "conceptTitle": "Menentukan Kelipatan Persekutuan Terkecil",
       "source": "mathengine",
-      "seed": 848047,
-      "stem": "Mercusuar A menyala tiap 6 detik dan Mercusuar B tiap 9 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
+      "seed": 847950,
+      "stem": "Mercusuar A menyala tiap 4 detik dan Mercusuar B tiap 9 detik. Jika keduanya menyala bersamaan sekarang, berapa detik lagi keduanya menyala bersamaan?",
       "conceptSummary": "Cari Kelipatan Persekutuan Terkecil (KPK).",
       "hints": [
         "Cari Kelipatan Persekutuan Terkecil (KPK)."
       ],
       "steps": [
         {
-          "text": "Kelipatan 6: 6, 12, 18. Kelipatan 9: 9, 18. Kelipatan persekutuan terkecil (KPK) = 18."
+          "text": "Kelipatan 4: 4, 8, 12, 16, 20, 24, 28, 32, 36. Kelipatan 9: 9, 18, 27, 36. Kelipatan persekutuan terkecil (KPK) = 36."
         }
       ],
-      "answer": "18 detik",
+      "answer": "36 detik",
       "recap": "Sekarang coba soal serupa untuk Menyelaraskan Mercusuar Antariksa dengan KPK di Latihan Terbimbing."
     },
     "g4-fm-l2": {
@@ -283,17 +283,17 @@
       "conceptTitle": "Mendaftar Pasangan Faktor Secara Teratur",
       "source": "mathengine",
       "seed": 847951,
-      "stem": "Berapa banyak faktor bulat positif dari bilangan 16 seluruhnya?",
+      "stem": "Berapa banyak faktor bulat positif dari bilangan 24 seluruhnya?",
       "conceptSummary": "Daftarkan pasangan perkalian mulai dari 1 × bilangan tersebut.",
       "hints": [
         "Daftarkan pasangan perkalian mulai dari 1 × bilangan tersebut."
       ],
       "steps": [
         {
-          "text": "Faktor positif dari 16: 1, 2, 4, 8, 16 → seluruhnya ada 5 faktor."
+          "text": "Faktor positif dari 24: 1, 2, 3, 4, 6, 8, 12, 24 → seluruhnya ada 8 faktor."
         }
       ],
-      "answer": "5 faktor",
+      "answer": "8 faktor",
       "recap": "Sekarang coba soal serupa untuk Menghitung Banyak Faktor Bilangan di Latihan Terbimbing."
     },
     "g4-fm-l3": {
@@ -333,27 +333,27 @@
       "options": [
         {
           "key": "A",
-          "label": "19"
+          "label": "23"
         },
         {
           "key": "B",
-          "label": "12"
+          "label": "28"
         },
         {
           "key": "C",
-          "label": "27"
+          "label": "24"
         },
         {
           "key": "D",
-          "label": "21"
+          "label": "27"
         }
       ],
       "steps": [
         {
-          "text": "19 hanya memiliki tepat 2 faktor (1 dan 19 sendiri), sehingga 19 adalah bilangan prima."
+          "text": "23 hanya memiliki tepat 2 faktor (1 dan 23 sendiri), sehingga 23 adalah bilangan prima."
         }
       ],
-      "answer": "A. 19",
+      "answer": "A. 23",
       "recap": "Sekarang coba soal serupa untuk Bilangan Prima \u0026 Komposit di Latihan Terbimbing."
     },
     "g4-fm-l5": {
@@ -501,47 +501,44 @@
       "skillCode": "geo-line-symmetry",
       "title": "Menghitung Sumbu Simetri",
       "conceptTitle": "Melipat Bangun untuk Cek Simetri",
-      "source": "supplemental",
-      "reviewStatus": "pending",
-      "stem": "Berapa banyak sumbu simetri lipat pada segitiga sama sisi?",
-      "conceptSummary": "Sumbu simetri lipat membagi bangun menjadi dua bagian sama persis. Segitiga sama sisi punya 3 sisi dan 3 sudut sama besar.",
+      "source": "mathengine",
+      "seed": 813980,
+      "stem": "Berapa banyak sumbu simetri lipat pada persegi?",
+      "conceptSummary": "Hitung lipatan di mana kedua sisi saling menutupi sempurna.",
       "hints": [
-        "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya."
+        "Hitung lipatan di mana kedua sisi saling menutupi sempurna."
       ],
       "diagram": {
         "type": "shape_figure",
         "params": {
-          "shape": "equilateral_triangle"
+          "shape": "square"
         }
       },
       "options": [
         {
           "key": "A",
-          "label": "1"
-        },
-        {
-          "key": "B",
-          "label": "2"
-        },
-        {
-          "key": "C",
           "label": "3"
         },
         {
+          "key": "B",
+          "label": "5"
+        },
+        {
+          "key": "C",
+          "label": "0"
+        },
+        {
           "key": "D",
-          "label": "6"
+          "label": "4"
         }
       ],
       "steps": [
         {
-          "text": "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna."
-        },
-        {
-          "text": "Menghitung satu garis lipatan dari setiap sudut menghasilkan total 3 sumbu simetri lipat."
+          "text": "4"
         }
       ],
-      "answer": "C. 3",
-      "recap": "Segi banyak beraturan punya sumbu simetri sebanyak sisinya (segitiga sama sisi → 3)."
+      "answer": "D. 4",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Sumbu Simetri di Latihan Terbimbing."
     },
     "g4-ga-l3": {
       "lessonCode": "g4-ga-l3",

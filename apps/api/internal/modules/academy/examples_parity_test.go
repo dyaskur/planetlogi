@@ -243,24 +243,37 @@ func TestParityCheckRejectsDiagrammedNumericAndMCQLeaks(t *testing.T) {
 		t.Fatal("expected parity check to reject diagrammed numeric collision even with Parts omitted")
 	}
 
-	// 2. MCQ stem + correct option label leak (g3-fr-l4 with altered distractor A).
+	// 2. MCQ stem + correct option label leak (g3-fr-l4 with altered distractor).
 	g3, err := svc.GetLesson(ctx, "parity-regress", "g3-fr-l4", "en")
 	if err != nil {
 		t.Fatal(err)
+	}
+	liveG3, ok := mathengine.GenerateByCode("g3_compare_unlike_frac_mcq", g3.DoAndLearn[0].Question.Seed, "en")
+	if !ok {
+		t.Fatal("failed to generate live g3-fr-l4 problem")
+	}
+	liveAnsKey := liveG3.Solution.CorrectAnswers["choice"]
+	liveAnsLabel := ""
+	opts := make([]generatedExampleOption, len(liveG3.Question.Options))
+	replaced := false
+	for i, o := range liveG3.Question.Options {
+		lbl := o.Label
+		if o.Key == liveAnsKey {
+			liveAnsLabel = o.Label
+		} else if !replaced {
+			lbl = "1/99"
+			replaced = true
+		}
+		opts[i] = generatedExampleOption{Key: o.Key, Label: lbl}
 	}
 	leakingMCQ := generatedExampleDTO{
 		LessonCode: "g3-fr-l4",
 		Source:     "mathengine",
 		Seed:       999999,
-		Stem:       g3.DoAndLearn[0].Question.Stem,
-		Options: []generatedExampleOption{
-			{Key: "A", Label: "1/7"},
-			{Key: "B", Label: "1/4"},
-			{Key: "C", Label: "1/3"},
-			{Key: "D", Label: "3/4"},
-		},
-		Answer: "D. 3/4",
-		Steps:  []generatedExampleStep{{Text: "Only 3/4 is greater than 1/2."}},
+		Stem:       liveG3.Question.Stem,
+		Options:    opts,
+		Answer:     liveAnsKey + ". " + liveAnsLabel,
+		Steps:      []generatedExampleStep{{Text: "Leak test step."}},
 	}
 	if err := checkWorkedExampleAgainstLiveDrills("g3-fr-l4", "en", leakingMCQ, g3); err == nil {
 		t.Fatal("expected parity check to reject MCQ stem + answer leak")

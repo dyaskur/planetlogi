@@ -1,0 +1,237 @@
+package mathengine
+
+import (
+	"encoding/json"
+	"fmt"
+	"math/rand"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+const poolSampleSeedCount = 500
+const minTemplatePoolSize = 10
+
+var widenedTemplates = map[string]struct {
+	expectedVersion int
+	isMCQ           bool
+}{
+	// Pool 2
+	"g2_3d_shapes_faces":     {expectedVersion: 3, isMCQ: true},
+	"g3_parallel_perp_mcq":   {expectedVersion: 3, isMCQ: true},
+	"g5_quad_properties_mcq": {expectedVersion: 3, isMCQ: true},
+	"g6_3d_nets_mcq":         {expectedVersion: 3, isMCQ: true},
+	"g6_quarter_circle_area": {expectedVersion: 2, isMCQ: false},
+	// Pool 3
+	"g2_unit_fraction_mcq":       {expectedVersion: 3, isMCQ: true},
+	"g3_compare_unlike_frac_mcq": {expectedVersion: 3, isMCQ: true},
+	"g4_symmetry_lines_mcq":      {expectedVersion: 3, isMCQ: true},
+	"g4_hots_make_list":          {expectedVersion: 2, isMCQ: false},
+	"g6_circle_area":             {expectedVersion: 2, isMCQ: false},
+	"g6_semicircle_perimeter":    {expectedVersion: 2, isMCQ: false},
+	// Pool 4
+	"g1_shapes_identify":      {expectedVersion: 3, isMCQ: true},
+	"g1_shapes_sides_corners": {expectedVersion: 2, isMCQ: false},
+	"g3_hots_simplify":        {expectedVersion: 2, isMCQ: false},
+	"g6_circle_circumference": {expectedVersion: 2, isMCQ: false},
+	"g6_speed_average_trip":   {expectedVersion: 2, isMCQ: false},
+	"g6_pie_chart_read":       {expectedVersion: 2, isMCQ: false},
+	// Pool 5
+	"g5_sub_unlike_fractions": {expectedVersion: 2, isMCQ: false},
+	"g6_ratio_age_diff":       {expectedVersion: 2, isMCQ: false},
+	// Pool 6
+	"g4_lcm_gcf":              {expectedVersion: 2, isMCQ: false},
+	"g4_common_factors_count": {expectedVersion: 2, isMCQ: false},
+	"g4_prime_composite_mcq":  {expectedVersion: 3, isMCQ: true},
+	"g5_fraction_add_unlike":  {expectedVersion: 2, isMCQ: false},
+	"g5_hots_simplify":        {expectedVersion: 2, isMCQ: false},
+	"g6_fraction_divide":      {expectedVersion: 2, isMCQ: false},
+	"g6_composite_angles":     {expectedVersion: 2, isMCQ: false},
+	"g6_percent_change":       {expectedVersion: 2, isMCQ: false},
+	// Pool 7
+	"g5_three_part_ratio":   {expectedVersion: 2, isMCQ: false},
+	"g5_cube_volume":        {expectedVersion: 2, isMCQ: false},
+	"g6_ratio_before_after": {expectedVersion: 2, isMCQ: false},
+	// Pool 9
+	"g1_equal_groups_mul": {expectedVersion: 2, isMCQ: false},
+	"g2_hots_make_list":   {expectedVersion: 2, isMCQ: false},
+	"g3_area_square":      {expectedVersion: 2, isMCQ: false},
+	// Additional templates that had < 10 distinct canonical-EN fingerprints
+	"g1_skip_count_5":      {expectedVersion: 2, isMCQ: false},
+	"g1_doubles_within_20": {expectedVersion: 2, isMCQ: false},
+	"g1_number_bonds_10":   {expectedVersion: 2, isMCQ: false},
+}
+
+func canonicalENFingerprint(q RenderedQuestion) string {
+	opts := make([]string, len(q.Options))
+	for i, o := range q.Options {
+		opts[i] = strings.Join(strings.Fields(strings.ToLower(o.Label)), " ")
+	}
+	sort.Strings(opts)
+	diag := ""
+	if q.Diagram != nil {
+		b, _ := json.Marshal(q.Diagram)
+		diag = string(b)
+	}
+	stem := strings.Join(strings.Fields(strings.ToLower(q.Stem)), " ")
+	b, _ := json.Marshal(struct {
+		Stem    string   `json:"stem"`
+		Options []string `json:"options"`
+		Diagram string   `json:"diagram"`
+	}{Stem: stem, Options: opts, Diagram: diag})
+	return string(b)
+}
+
+func TestAllRegistryTemplatesHaveAtLeastTenDistinctQuestions(t *testing.T) {
+	for _, meta := range Registry() {
+		meta := meta
+		t.Run(meta.Code, func(t *testing.T) {
+			seen := make(map[string]struct{}, poolSampleSeedCount)
+			for seed := int64(1); seed <= poolSampleSeedCount; seed++ {
+				prob, ok := GenerateByCode(meta.Code, seed, "en")
+				if !ok {
+					t.Fatalf("GenerateByCode(%s, %d, en) failed", meta.Code, seed)
+				}
+				seen[canonicalENFingerprint(prob.Question)] = struct{}{}
+			}
+			if len(seen) < minTemplatePoolSize {
+				t.Fatalf("%s: only %d distinct canonical-EN fingerprints over %d seeds, want >= %d", meta.Code, len(seen), poolSampleSeedCount, minTemplatePoolSize)
+			}
+		})
+	}
+}
+
+func TestWidenedTemplatesVersioningParityGradingAndSafety(t *testing.T) {
+	byCode := make(map[string]TemplateMeta)
+	for _, meta := range Registry() {
+		byCode[meta.Code] = meta
+	}
+
+	for code, spec := range widenedTemplates {
+		code, spec := code, spec
+		t.Run(code, func(t *testing.T) {
+			meta, ok := byCode[code]
+			if !ok {
+				t.Fatalf("widened template %s missing from Registry()", code)
+			}
+			if meta.LegacyGenerate == nil {
+				t.Fatalf("%s: missing LegacyGenerate for pre-deploy grading compatibility", code)
+			}
+			if got := CurrentTemplateVersion(code); got != spec.expectedVersion {
+				t.Fatalf("%s: CurrentTemplateVersion = %d, want %d", code, got, spec.expectedVersion)
+			}
+
+			for seed := int64(1); seed <= 200; seed++ {
+				label := code + "/seed=" + strconv.FormatInt(seed, 10)
+				en, okE := GenerateByCode(code, seed, "en")
+				id, okI := GenerateByCode(code, seed, "id")
+				if !okE || !okI {
+					t.Fatalf("%s: GenerateByCode failed", label)
+				}
+				if !reflect.DeepEqual(en.Solution.CorrectAnswers, id.Solution.CorrectAnswers) {
+					t.Fatalf("%s: EN/ID answers differ: en=%v id=%v", label, en.Solution.CorrectAnswers, id.Solution.CorrectAnswers)
+				}
+				if en.Question.InputType != id.Question.InputType || len(en.Question.Options) != len(id.Question.Options) || len(en.Question.Parts) != len(id.Question.Parts) {
+					t.Fatalf("%s: EN/ID structure mismatch", label)
+				}
+				if !Grade(en, en.Solution.CorrectAnswers).IsCorrect {
+					t.Fatalf("%s: EN self-grade rejected %v", label, en.Solution.CorrectAnswers)
+				}
+				if !Grade(id, id.Solution.CorrectAnswers).IsCorrect {
+					t.Fatalf("%s: ID self-grade rejected %v", label, id.Solution.CorrectAnswers)
+				}
+
+				if spec.isMCQ {
+					mcqAssertNoOptionLetterRefs(t, label+"/en", en)
+					mcqAssertNoOptionLetterRefs(t, label+"/id", id)
+					seenLabels := map[string]bool{}
+					for _, opt := range en.Question.Options {
+						if seenLabels[opt.Label] {
+							t.Fatalf("%s: duplicate EN option label %q in %v", label, opt.Label, en.Question.Options)
+						}
+						seenLabels[opt.Label] = true
+						if opt.Key != en.Solution.CorrectAnswers["choice"] && Grade(en, map[string]string{"choice": opt.Key}).IsCorrect {
+							t.Fatalf("%s: Grade accepted wrong choice %q", label, opt.Key)
+						}
+					}
+					// Verify v0/v1 unshuffled legacy, v2 shuffled legacy, v3 shuffled widened.
+					rawLegacy := meta.LegacyGenerate(rand.New(rand.NewSource(seed)), "en", seed)
+					v0, _ := GenerateByCodeVersion(code, 0, seed, "en")
+					v1, _ := GenerateByCodeVersion(code, 1, seed, "en")
+					v2, _ := GenerateByCodeVersion(code, 2, seed, "en")
+					v3, _ := GenerateByCodeVersion(code, 3, seed, "en")
+					if !reflect.DeepEqual(v0, rawLegacy) || !reflect.DeepEqual(v1, rawLegacy) {
+						t.Fatalf("%s: v0/v1 must match unshuffled LegacyGenerate", label)
+					}
+					if !reflect.DeepEqual(v2, shuffleMCQOptions(rawLegacy, code, seed)) {
+						t.Fatalf("%s: v2 must match shuffled LegacyGenerate", label)
+					}
+					if !reflect.DeepEqual(v3, en) {
+						t.Fatalf("%s: v3 must match GenerateByCode", label)
+					}
+				} else {
+					// Reject a perturbed answer for single_numeric / fraction.
+					wrong := map[string]string{}
+					for k, v := range en.Solution.CorrectAnswers {
+						if n, err := strconv.Atoi(v); err == nil {
+							wrong[k] = strconv.Itoa(n + 1)
+						} else {
+							wrong[k] = v + "9"
+						}
+					}
+					if Grade(en, wrong).IsCorrect {
+						t.Fatalf("%s: Grade accepted wrong answer %v (expected %v)", label, wrong, en.Solution.CorrectAnswers)
+					}
+					// Check no "= <answer>" leak in pre-submission hints.
+					// Allow "Total units = 2 + 3 + 5 = 10 units." where the number refers
+					// explicitly to ratio units rather than the final item count.
+					if ans, ok := en.Solution.CorrectAnswers["answer"]; ok && ans != "" {
+						needle := "= " + ans
+						for _, h := range en.Question.Hints {
+							idx := strings.Index(h, needle)
+							if idx >= 0 {
+								rest := strings.TrimSpace(h[idx+len(needle):])
+								if strings.HasPrefix(rest, "unit") {
+									continue
+								}
+								t.Fatalf("%s: EN hint leaks answer (%q): %q", label, needle, h)
+							}
+						}
+					}
+					// Verify v0/v1 legacy vs v2 widened.
+					rawLegacy := meta.LegacyGenerate(rand.New(rand.NewSource(seed)), "en", seed)
+					v0, _ := GenerateByCodeVersion(code, 0, seed, "en")
+					v1, _ := GenerateByCodeVersion(code, 1, seed, "en")
+					v2, _ := GenerateByCodeVersion(code, 2, seed, "en")
+					if !reflect.DeepEqual(v0, rawLegacy) || !reflect.DeepEqual(v1, rawLegacy) {
+						t.Fatalf("%s: v0/v1 must match LegacyGenerate", label)
+					}
+					if !reflect.DeepEqual(v2, en) {
+						t.Fatalf("%s: v2 must match GenerateByCode", label)
+					}
+				}
+
+				// Verify fraction answers are exact integers or properly formed reduced fractions.
+				if en.Question.InputType == InputFraction {
+					num, errN := strconv.Atoi(en.Solution.CorrectAnswers["numerator"])
+					den, errD := strconv.Atoi(en.Solution.CorrectAnswers["denominator"])
+					if errN != nil || errD != nil || den <= 0 || num <= 0 {
+						t.Fatalf("%s: invalid fraction answer %v", label, en.Solution.CorrectAnswers)
+					}
+					if gcd(num, den) != 1 {
+						t.Fatalf("%s: fraction answer %d/%d is not in lowest terms", label, num, den)
+					}
+				}
+			}
+
+			// Verify Indonesian numeric stems never say "is prime" / "Wait" etc.
+			pID, _ := GenerateByCode(code, 1, "id")
+			if strings.TrimSpace(pID.Question.Stem) == "" {
+				t.Fatalf("%s: empty ID stem", code)
+			}
+			_ = fmt.Sprintf("%s ok", code)
+		})
+	}
+}

@@ -705,11 +705,37 @@ func TestPracticeSeedsStayWithinJavaScriptSafeIntegerRange(t *testing.T) {
 	}
 }
 
+func TestAllCatalogSkillsProduceTenUniqueQuestionsOver100Sessions(t *testing.T) {
+	svc := NewService(nil)
+	if len(svc.catalog) < 167 {
+		t.Fatalf("expected at least 167 catalog skills, got %d", len(svc.catalog))
+	}
+	for _, sk := range svc.catalog {
+		for s := 0; s < 100; s++ {
+			sess, err := svc.StartPracticeSession("stu-norepeat", sk.code, "en")
+			if err != nil {
+				t.Fatalf("skill %s (%s) session %d: %v", sk.code, sk.templateCode, s, err)
+			}
+			if len(sess.Questions) != practiceSessionQuestionCount {
+				t.Fatalf("skill %s (%s) session %d: got %d questions, want %d", sk.code, sk.templateCode, s, len(sess.Questions), practiceSessionQuestionCount)
+			}
+			seen := make(map[string]int, practiceSessionQuestionCount)
+			for i, q := range sess.Questions {
+				fp := questionFingerprint(q)
+				if prev, dup := seen[fp]; dup {
+					t.Fatalf("skill %s (%s) session %d: repeated question at positions %d and %d", sk.code, sk.templateCode, s, prev, i)
+				}
+				seen[fp] = i
+			}
+		}
+	}
+}
+
 func TestPracticeSessionTinyPoolFallback(t *testing.T) {
 	svc := NewService(nil)
-	pool := probeTemplatePool(t, "g5_quad_properties_mcq", 100)
-	if len(pool) != 2 {
-		t.Fatalf("g5_quad_properties_mcq expected a 2-question pool, got %d", len(pool))
+	pool := probeTemplatePool(t, "g5_quad_properties_mcq", 500)
+	if len(pool) < practiceSessionQuestionCount {
+		t.Fatalf("g5_quad_properties_mcq expected >= %d unique questions after #82 Part 2, got %d", practiceSessionQuestionCount, len(pool))
 	}
 	sess, err := svc.StartPracticeSession("stu-1", "geo-quadrilaterals", "en")
 	if err != nil {
@@ -718,31 +744,80 @@ func TestPracticeSessionTinyPoolFallback(t *testing.T) {
 	if len(sess.Questions) != practiceSessionQuestionCount {
 		t.Fatalf("got %d questions, want %d", len(sess.Questions), practiceSessionQuestionCount)
 	}
-	seen := make(map[string]bool)
-	uniqueInSession := make(map[string]bool)
-	firstRepeat := -1
-	prev := ""
+	uniqueInSession := make(map[string]bool, practiceSessionQuestionCount)
 	for i, q := range sess.Questions {
 		fp := questionFingerprint(q)
 		if !pool[fp] {
 			t.Fatalf("question %d fingerprint %s not in the known template pool", i, fp)
 		}
-		if i > 0 && fp == prev {
-			t.Fatalf("question %d repeats the immediately preceding question", i)
+		if uniqueInSession[fp] {
+			t.Fatalf("question %d repeats an earlier question in geo-quadrilaterals session", i)
 		}
-		if firstRepeat == -1 && seen[fp] {
-			firstRepeat = i
-		}
-		seen[fp] = true
 		uniqueInSession[fp] = true
-		prev = fp
 	}
-	if len(uniqueInSession) != len(pool) {
-		t.Fatalf("session discovered %d unique questions, want %d", len(uniqueInSession), len(pool))
+	if len(uniqueInSession) != practiceSessionQuestionCount {
+		t.Fatalf("session discovered %d unique questions, want %d", len(uniqueInSession), practiceSessionQuestionCount)
 	}
-	if firstRepeat < len(pool) {
-		t.Fatalf("session repeated a question at index %d before using all %d unique questions", firstRepeat, len(pool))
+}
+
+func TestTrainingWidenedMCQVersionsGradeLegacyAndCurrent(t *testing.T) {
+	const code = "g5_quad_properties_mcq"
+	if got := mathengine.CurrentTemplateVersion(code); got != 3 {
+		t.Fatalf("%s CurrentTemplateVersion = %d, want 3", code, got)
 	}
+	var seed int64
+	var v1Key, v2Key, v3Key string
+	for s := int64(1); s <= 500; s++ {
+		p0, ok0 := mathengine.GenerateByCodeVersion(code, 0, s, "en")
+		p1, ok1 := mathengine.GenerateByCodeVersion(code, 1, s, "en")
+		p2, ok2 := mathengine.GenerateByCodeVersion(code, 2, s, "en")
+		p3, ok3 := mathengine.GenerateByCodeVersion(code, 3, s, "en")
+		if !ok0 || !ok1 || !ok2 || !ok3 {
+			t.Fatalf("%s seed %d: missing version", code, s)
+		}
+		k0 := p0.Solution.CorrectAnswers["choice"]
+		k1 := p1.Solution.CorrectAnswers["choice"]
+		k2 := p2.Solution.CorrectAnswers["choice"]
+		k3 := p3.Solution.CorrectAnswers["choice"]
+		if k0 == k1 && k1 != k2 && p3.Question.Stem != p0.Question.Stem {
+			seed, v1Key, v2Key, v3Key = s, k1, k2, k3
+			break
+		}
+	}
+	if seed == 0 {
+		t.Fatalf("no seed found where %s differs across v0/v1, v2, and v3", code)
+	}
+
+	makeSession := func(id, student string, version int) *activePractice {
+		return &activePractice{
+			sessionID:        id,
+			studentID:        student,
+			skillCode:        "geo-quadrilaterals",
+			templateCode:     code,
+			generatorVersion: version,
+			seeds:            []int64{seed},
+			answered:         map[int]bool{},
+		}
+	}
+	check := func(name string, version int, choice string, wantCorrect bool) {
+		t.Helper()
+		svc := NewService(nil)
+		svc.sessions[name] = makeSession(name, "stu-"+name, version)
+		res, _, err := svc.SubmitPracticeAnswer(context.Background(), "stu-"+name, name, 1, "en", map[string]string{"choice": choice})
+		if err != nil {
+			t.Fatalf("%s: SubmitPracticeAnswer err=%v", name, err)
+		}
+		if res.IsCorrect != wantCorrect {
+			t.Fatalf("%s (v%d choice=%q): IsCorrect=%v, want %v", name, version, choice, res.IsCorrect, wantCorrect)
+		}
+	}
+	check("v0-accepts-legacy", 0, v1Key, true)
+	check("v0-rejects-v2", 0, v2Key, false)
+	check("v1-accepts-legacy", 1, v1Key, true)
+	check("v1-rejects-v2", 1, v2Key, false)
+	check("v2-accepts-shuffled-legacy", 2, v2Key, true)
+	check("v2-rejects-unshuffled-legacy", 2, v1Key, false)
+	check("v3-accepts-widened", 3, v3Key, true)
 }
 
 func TestSelectPracticeSeedsTinyPoolFallbackAndRetryBound(t *testing.T) {

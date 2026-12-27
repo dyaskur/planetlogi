@@ -60,15 +60,15 @@ func TestGenerateRealManifestIsDeterministicAndFresh(t *testing.T) {
 	if first.Manifest.Total < 172 {
 		t.Fatalf("expected at least 172 lessons, got %d", first.Manifest.Total)
 	}
-	if first.Manifest.BySrc["supplemental"] != 7 {
-		t.Fatalf("expected 7 supplemental examples (6 tiny pools + g3-fr-l4), got %d", first.Manifest.BySrc["supplemental"])
+	if first.Manifest.BySrc["supplemental"] != 4 {
+		t.Fatalf("expected 4 supplemental examples (g3-ag-l3, g3-fr-l4, g5-aa-l3, g6-gvc-l3), got %d", first.Manifest.BySrc["supplemental"])
 	}
-	if first.Manifest.PendingSupplementalCount != 7 {
-		t.Fatalf("expected 7 pending supplemental examples, got %d", first.Manifest.PendingSupplementalCount)
+	if first.Manifest.PendingSupplementalCount != 4 {
+		t.Fatalf("expected 4 pending supplemental examples, got %d", first.Manifest.PendingSupplementalCount)
 	}
 	pending := first.Manifest.PendingSupplementalLessons
-	if len(pending) != 7 || !sort.StringsAreSorted(pending) {
-		t.Fatalf("expected 7 sorted pending supplemental lessons, got %v", pending)
+	if len(pending) != 4 || !sort.StringsAreSorted(pending) {
+		t.Fatalf("expected 4 sorted pending supplemental lessons, got %v", pending)
 	}
 
 	// Ensure committed generated files match freshly generated output byte-for-byte.
@@ -107,7 +107,7 @@ func TestGenerateRealManifestIsDeterministicAndFresh(t *testing.T) {
 	}
 }
 
-func TestGenerateRejectsMissingSupplementalForTinyPool(t *testing.T) {
+func TestWidened3DShapesGeneratesMathengineExampleWithoutSupplemental(t *testing.T) {
 	mini := `{
 		"version": "1.0.0",
 		"topics": [{
@@ -126,9 +126,12 @@ func TestGenerateRejectsMissingSupplementalForTinyPool(t *testing.T) {
 		}]
 	}`
 	emptySupplemental := `{"version":"1.0.0","examples":{}}`
-	_, err := generate([]byte(mini), []byte(emptySupplemental), GeneratorOptions{})
-	if err == nil || !strings.Contains(err.Error(), "no supplemental example provided") {
-		t.Fatalf("expected tiny pool error, got: %v", err)
+	out, err := generate([]byte(mini), []byte(emptySupplemental), GeneratorOptions{})
+	if err != nil {
+		t.Fatalf("expected widened g2_3d_shapes_faces to generate without supplemental, got: %v", err)
+	}
+	if got := out.Bundles["en"][2].Examples["g2-ms-l4"].Source; got != "mathengine" {
+		t.Fatalf("expected mathengine source for g2-ms-l4, got %q", got)
 	}
 }
 
@@ -185,6 +188,29 @@ func TestGenerateRejectsDiagrammedNumericCollision(t *testing.T) {
 }
 
 func TestGenerateRejectsMCQStemAndAnswerLeak(t *testing.T) {
+	liveSeeds := lessonQuestionSeeds("g3-fr-l4", "g3_compare_unlike_frac_mcq")
+	liveEN, ok := mathengine.GenerateByCode("g3_compare_unlike_frac_mcq", liveSeeds[0], "en")
+	if !ok {
+		t.Fatal("failed to generate live g3-fr-l4 EN drill")
+	}
+	liveID, ok := mathengine.GenerateByCode("g3_compare_unlike_frac_mcq", liveSeeds[0], "id")
+	if !ok {
+		t.Fatal("failed to generate live g3-fr-l4 ID drill")
+	}
+	liveKey := liveEN.Solution.CorrectAnswers["choice"]
+	liveLabel := ""
+	optsJSON := make([]string, len(liveEN.Question.Options))
+	replaced := false
+	for i, o := range liveEN.Question.Options {
+		lbl := o.Label
+		if o.Key == liveKey {
+			liveLabel = o.Label
+		} else if !replaced {
+			lbl = "1/99"
+			replaced = true
+		}
+		optsJSON[i] = fmt.Sprintf(`{"key": %q, "en": %q, "id": %q}`, o.Key, lbl, lbl)
+	}
 	mini := `{
 		"version": "1.0.0",
 		"topics": [{
@@ -202,29 +228,24 @@ func TestGenerateRejectsMCQStemAndAnswerLeak(t *testing.T) {
 			}]
 		}]
 	}`
-	leaking := `{
+	leaking := fmt.Sprintf(`{
 		"version": "1.0.0",
 		"examples": {
 			"g3-fr-l4": {
 				"note": "regression test MCQ answer leak with altered distractor",
 				"stem": {
-					"en": "Which of the following fractions is the greatest?",
-					"id": "Pecahan manakah yang nilainya paling besar?"
+					"en": %q,
+					"id": %q
 				},
 				"conceptSummary": {"en": "Compare with 1/2.", "id": "Bandingkan dengan 1/2."},
 				"hints": {"en": ["Hint"], "id": ["Petunjuk"]},
-				"options": [
-					{"key": "A", "en": "1/7", "id": "1/7"},
-					{"key": "B", "en": "1/4", "id": "1/4"},
-					{"key": "C", "en": "1/3", "id": "1/3"},
-					{"key": "D", "en": "3/4", "id": "3/4"}
-				],
+				"options": [%s],
 				"steps": [{"text": {"en": "Compare against 1/2.", "id": "Bandingkan dengan 1/2."}}],
-				"answer": {"en": "D. 3/4", "id": "D. 3/4"},
+				"answer": {"en": %q, "id": %q},
 				"recap": {"en": "Recap.", "id": "Ringkasan."}
 			}
 		}
-	}`
+	}`, liveEN.Question.Stem, liveID.Question.Stem, strings.Join(optsJSON, ","), liveKey+". "+liveLabel, liveKey+". "+liveLabel)
 	_, err := generate([]byte(mini), []byte(leaking), GeneratorOptions{})
 	if err == nil || !strings.Contains(err.Error(), "leaks a live drill stem and answer") {
 		t.Fatalf("expected MCQ stem+answer leak error, got: %v", err)
@@ -269,7 +290,7 @@ func TestGeneratedStepsAreReadable(t *testing.T) {
 		{"id", "g3-ap-l3", "Lebar = 48 ÷ 12 = 4 m → Keliling = 2 × (12 + 4) = 32 m"},
 		{"id", "g4-fm-l3", "Angka 4 berada pada tempat ratusan: 4 × 100 = 400."},
 		{"en", "g4-fm-l3", "The digit 4 is in the hundreds place: 4 × 100 = 400."},
-		{"id", "g4-fm-l1", "Kelipatan 6: 6, 12, 18. Kelipatan 9: 9, 18. Kelipatan persekutuan terkecil (KPK) = 18."},
+		{"id", "g4-fm-l1", "Kelipatan 4: 4, 8, 12, 16, 20, 24, 28, 32, 36. Kelipatan 9: 9, 18, 27, 36. Kelipatan persekutuan terkecil (KPK) = 36."},
 		{"id", "g3-mt-l1", "13:15 − 11:00 = 2 jam 15 menit"},
 	} {
 		grade := int(tc.lesson[1] - '0')
@@ -416,44 +437,13 @@ func TestRequireApprovedSupplementalFlag(t *testing.T) {
 	}
 }
 
-func TestEquilateralTriangleFoldWording(t *testing.T) {
-	supplementalRaw, err := os.ReadFile("supplemental_examples.json")
+func TestWidenedSymmetryLessonUsesMathengine(t *testing.T) {
+	out, err := generate(loadRepoManifest(t), []byte(`{"version":"1.0.0","examples":{}}`), GeneratorOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := generate(loadRepoManifest(t), supplementalRaw, GeneratorOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	wants := map[string]struct{ hint, step, contains, absent string }{
-		"en": {
-			hint:     "Fold along the straight line from each corner to the midpoint of the opposite side.",
-			step:     "Fold along the line from each of the 3 vertices to the midpoint of the opposite side so both halves match exactly.",
-			contains: "along the line",
-			absent:   "onto the midpoint",
-		},
-		"id": {
-			hint:     "Lipat sepanjang garis lurus dari setiap titik sudut ke titik tengah sisi di hadapannya.",
-			step:     "Lipat sepanjang garis dari setiap 3 titik sudut ke titik tengah sisi di hadapannya sehingga kedua belahan saling menutupi sempurna.",
-			contains: "sepanjang garis",
-			absent:   "dilipat tepat ke titik tengah",
-		},
-	}
-	for _, locale := range []string{"en", "id"} {
-		ex := out.Bundles[locale][4].Examples["g4-ga-l2"]
-		if len(ex.Hints) == 0 || ex.Hints[0] != wants[locale].hint {
-			t.Errorf("%s g4-ga-l2 hint = %v, want %q", locale, ex.Hints, wants[locale].hint)
-		}
-		if len(ex.Steps) == 0 || ex.Steps[0].Text != wants[locale].step {
-			t.Errorf("%s g4-ga-l2 step = %v, want %q", locale, ex.Steps, wants[locale].step)
-		}
-		all := strings.Join(append([]string{strings.Join(ex.Hints, "\n")}, stepTexts(ex.Steps)...), "\n")
-		if !strings.Contains(all, wants[locale].contains) {
-			t.Errorf("%s g4-ga-l2 must contain %q, got %q", locale, wants[locale].contains, all)
-		}
-		if strings.Contains(all, wants[locale].absent) {
-			t.Errorf("%s g4-ga-l2 must not contain %q, got %q", locale, wants[locale].absent, all)
-		}
+	if got := out.Bundles["en"][4].Examples["g4-ga-l2"].Source; got != "mathengine" {
+		t.Fatalf("expected widened g4-ga-l2 to come from mathengine, got %q", got)
 	}
 }
 

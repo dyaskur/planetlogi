@@ -116,17 +116,17 @@
       "conceptTitle": "Using π = 22/7 to Find Circumference",
       "source": "mathengine",
       "seed": 835794,
-      "stem": "A circular orbit ring has a radius of 21 cm. Take π = 22/7. Find its circumference.",
+      "stem": "A circular orbit ring has a radius of 42 cm. Take π = 22/7. Find its circumference.",
       "conceptSummary": "Circumference = 2 × π × radius.",
       "hints": [
         "Circumference = 2 × π × radius."
       ],
       "steps": [
         {
-          "text": "2 × (22/7) × 21 = 132 cm"
+          "text": "2 × (22/7) × 42 = 264 cm"
         }
       ],
-      "answer": "132 cm",
+      "answer": "264 cm",
       "recap": "Now try similar problems for Measuring Orbit Ring Circumference in Guided Practice."
     },
     "g6-ch-l2": {
@@ -136,8 +136,8 @@
       "title": "Radius \u0026 Diameter of a Circle",
       "conceptTitle": "Linking Diameter d = 2 × r",
       "source": "mathengine",
-      "seed": 835795,
-      "stem": "A circle has a radius of 7 cm. What is its diameter?",
+      "seed": 835892,
+      "stem": "A circle has a radius of 8 cm. What is its diameter?",
       "conceptSummary": "Diameter = 2 × radius.",
       "hints": [
         "Diameter = 2 × radius."
@@ -146,15 +146,15 @@
         "type": "circle_figure",
         "params": {
           "mode": "full",
-          "radiusLabel": "7 cm"
+          "radiusLabel": "8 cm"
         }
       },
       "steps": [
         {
-          "text": "2 × 7 = 14 cm"
+          "text": "2 × 8 = 16 cm"
         }
       ],
-      "answer": "14 cm",
+      "answer": "16 cm",
       "recap": "Now try similar problems for Radius \u0026 Diameter of a Circle in Guided Practice."
     },
     "g6-ch-l3": {
@@ -165,17 +165,17 @@
       "conceptTitle": "Using Area = π × r × r",
       "source": "mathengine",
       "seed": 835796,
-      "stem": "A circular radar dish has radius 21 cm. Using π = 22/7, find its area in cm².",
-      "conceptSummary": "Area = π × r × r.",
+      "stem": "A circular radar dish has diameter 14 cm. Using π = 22/7, find its area in cm².",
+      "conceptSummary": "First find radius r = diameter ÷ 2, then Area = π × r × r.",
       "hints": [
-        "Area = π × r × r."
+        "First find radius r = diameter ÷ 2, then Area = π × r × r."
       ],
       "steps": [
         {
-          "text": "(22/7) × 21 × 21 = 1,386 cm²"
+          "text": "r = 14 ÷ 2 = 7 cm → (22/7) × 7 × 7 = 154 cm²"
         }
       ],
-      "answer": "1,386 cm²",
+      "answer": "154 cm²",
       "recap": "Now try similar problems for Finding the Area of a Circle in Guided Practice."
     },
     "g6-ch-l4": {
@@ -185,8 +185,8 @@
       "title": "Perimeter of a Semicircle",
       "conceptTitle": "Curved Arc Plus the Straight Diameter",
       "source": "mathengine",
-      "seed": 835991,
-      "stem": "Find the perimeter of a semicircle of diameter 14 cm. (Use π = 22/7.)",
+      "seed": 835797,
+      "stem": "Find the perimeter of a semicircle of diameter 168 cm. (Use π = 22/7.)",
       "conceptSummary": "Add the curved half-circumference AND the straight diameter.",
       "hints": [
         "Add the curved half-circumference AND the straight diameter."
@@ -194,16 +194,16 @@
       "diagram": {
         "type": "circle_figure",
         "params": {
-          "diameterLabel": "14 cm",
+          "diameterLabel": "168 cm",
           "mode": "semicircle"
         }
       },
       "steps": [
         {
-          "text": "(7/2 × 22/7 × 2) + 14 = 22 + 14 = 36 cm"
+          "text": "(84/2 × 22/7 × 2) + 168 = 264 + 168 = 432 cm"
         }
       ],
-      "answer": "36 cm",
+      "answer": "432 cm",
       "recap": "Now try similar problems for Perimeter of a Semicircle in Guided Practice."
     },
     "g6-ch-l5": {
@@ -212,30 +212,27 @@
       "skillCode": "geo-quarter-circle-area",
       "title": "Area of a Quarter Circle",
       "conceptTitle": "Taking One-Quarter of π × r²",
-      "source": "supplemental",
-      "reviewStatus": "pending",
-      "stem": "Find the area of a quarter circle with radius 42 cm. (Use π = 22/7.)",
-      "conceptSummary": "A quarter circle is 1/4 of a full circle, so its area is (1/4) × π × r × r.",
+      "source": "mathengine",
+      "seed": 835798,
+      "stem": "Find the area of a quarter circle with radius 14 cm. (Use π = 22/7.)",
+      "conceptSummary": "Quarter circle area = (1/4) × π × r × r.",
       "hints": [
-        "Cancel 7 with 42 first so the multiplication stays simple!"
+        "Quarter circle area = (1/4) × π × r × r."
       ],
       "diagram": {
         "type": "circle_figure",
         "params": {
           "mode": "quarter",
-          "radiusLabel": "42 cm"
+          "radiusLabel": "14 cm"
         }
       },
       "steps": [
         {
-          "text": "Substitute r = 42 and π = 22/7: Area = (1/4) × (22/7) × 42 × 42."
-        },
-        {
-          "text": "Simplify 42 ÷ 7 = 6. Then (22 × 6 × 42) ÷ 4 = 5,544 ÷ 4 = 1,386 cm²."
+          "text": "(1/4) × (22/7) × 14 × 14 = 154 cm²"
         }
       ],
-      "answer": "1,386 cm²",
-      "recap": "Always simplify fractions before multiplying large radii."
+      "answer": "154 cm²",
+      "recap": "Now try similar problems for Area of a Quarter Circle in Guided Practice."
     },
     "g6-ch-l6": {
       "lessonCode": "g6-ch-l6",
@@ -273,10 +270,10 @@
       "conceptTitle": "Converting Slice Percentages to Counts",
       "source": "mathengine",
       "seed": 797643,
-      "stem": "A survey of 300 students is shown in the pie chart. How many students chose Math (35%)?",
-      "conceptSummary": "Compute 35% of 300.",
+      "stem": "A survey of 600 students is shown in the pie chart. How many students chose Math (35%)?",
+      "conceptSummary": "Compute 35% of 600.",
       "hints": [
-        "Compute 35% of 300."
+        "Compute 35% of 600."
       ],
       "diagram": {
         "type": "pie_chart",
@@ -307,10 +304,10 @@
       },
       "steps": [
         {
-          "text": "(35/100) × 300 = 105"
+          "text": "(35/100) × 600 = 210"
         }
       ],
-      "answer": "105 students",
+      "answer": "210 students",
       "recap": "Now try similar problems for Interpreting Percentage Pie Charts in Guided Practice."
     },
     "g6-dp-l2": {
@@ -449,18 +446,18 @@
       "title": "Constant Age Difference Problems",
       "conceptTitle": "Why Age Difference Never Changes",
       "source": "mathengine",
-      "seed": 797941,
-      "stem": "Commander Nova is 35 years old and Pilot Raka is 14 years old. In how many years will Commander Nova's age be twice Pilot Raka's age?",
-      "conceptSummary": "The age difference never changes! When Nova is 2× Raka, Raka's age equals the difference.",
+      "seed": 797650,
+      "stem": "Commander Nova is 58 years old and Pilot Raka is 7 years old. In how many years will Commander Nova's age be 4 times Pilot Raka's age?",
+      "conceptSummary": "The age difference never changes! When Commander Nova is 4× Pilot Raka, the difference equals 3× Pilot Raka's future age.",
       "hints": [
-        "The age difference never changes! When Nova is 2× Raka, Raka's age equals the difference."
+        "The age difference never changes! When Commander Nova is 4× Pilot Raka, the difference equals 3× Pilot Raka's future age."
       ],
       "steps": [
         {
-          "text": "Diff = 35 − 14 = 21 → 21 − 14 = 7 years"
+          "text": "Diff = 58 − 7 = 51 → 51 ÷ 3 = 17 → 17 − 7 = 10 years"
         }
       ],
-      "answer": "7 years",
+      "answer": "10 years",
       "recap": "Now try similar problems for Constant Age Difference Problems in Guided Practice."
     },
     "g6-fpr-l1": {
@@ -471,17 +468,17 @@
       "conceptTitle": "Keep, Flip \u0026 Multiply",
       "source": "mathengine",
       "seed": 847939,
-      "stem": "Write (2/5) ÷ (1/3) as a fraction.",
+      "stem": "Write (1/4) ÷ (3/8) as a fraction.",
       "conceptSummary": "Multiply by the reciprocal of the second fraction.",
       "hints": [
         "Multiply by the reciprocal of the second fraction."
       ],
       "steps": [
         {
-          "text": "(2/5) × (3/1) = 6/5"
+          "text": "(1/4) × (8/3) = 8/12 = 2/3"
         }
       ],
-      "answer": "Numerator: 6 • Denominator: 5",
+      "answer": "Numerator: 2 • Denominator: 3",
       "recap": "Now try similar problems for Dividing Fractions by Fractions in Guided Practice."
     },
     "g6-fpr-l2": {
@@ -534,17 +531,17 @@
       "conceptTitle": "Change Divided by Original Times 100%",
       "source": "mathengine",
       "seed": 847942,
-      "stem": "Energy output rose from 200 units to 250 units. What was the percentage increase?",
+      "stem": "Energy output rose from 300 units to 420 units. What was the percentage increase?",
       "conceptSummary": "(Change ÷ Original) × 100%.",
       "hints": [
         "(Change ÷ Original) × 100%."
       ],
       "steps": [
         {
-          "text": "(50 ÷ 200) × 100% = 25%"
+          "text": "(120 ÷ 300) × 100% = 40%"
         }
       ],
-      "answer": "25%",
+      "answer": "40%",
       "recap": "Now try similar problems for Finding Percentage Change in Guided Practice."
     },
     "g6-fpr-l5": {
@@ -575,18 +572,18 @@
       "title": "Before-and-After Ratio Problems",
       "conceptTitle": "Tracking What Stays Unchanged in Ratios",
       "source": "mathengine",
-      "seed": 848041,
-      "stem": "The ratio of blue to gold tokens was 2 : 3. After 18 more blue tokens were added, the ratio became 4 : 3. How many gold tokens were there?",
-      "conceptSummary": "Gold units stayed unchanged (3 units). Blue grew from 2 units to 4 units.",
+      "seed": 847944,
+      "stem": "The ratio of blue to gold tokens was 2 : 5. After 20 more blue tokens were added, the ratio became 4 : 5. How many gold tokens were there?",
+      "conceptSummary": "Gold units stayed unchanged (5 units). Blue grew from 2 units to 4 units.",
       "hints": [
-        "Gold units stayed unchanged (3 units). Blue grew from 2 units to 4 units."
+        "Gold units stayed unchanged (5 units). Blue grew from 2 units to 4 units."
       ],
       "steps": [
         {
-          "text": "2 units = 18 → 1 unit = 9 → 3 units = 27"
+          "text": "2 units = 20 → 1 unit = 10 → 5 units = 50"
         }
       ],
-      "answer": "27 tokens",
+      "answer": "50 tokens",
       "recap": "Now try similar problems for Before-and-After Ratio Problems in Guided Practice."
     },
     "g6-gvc-l1": {
@@ -597,7 +594,7 @@
       "conceptTitle": "Equal Base Angles \u0026 180° Triangle Sum",
       "source": "mathengine",
       "seed": 871351,
-      "stem": "An isosceles triangle has a top angle of 40°. What is the size of each equal base angle?",
+      "stem": "An isosceles triangle has a top angle of 36°. What is the size of each equal base angle?",
       "conceptSummary": "Subtract the top angle from 180°, then divide by 2.",
       "hints": [
         "Subtract the top angle from 180°, then divide by 2."
@@ -606,7 +603,7 @@
         "type": "angle_figure",
         "params": {
           "angles": [
-            "40°",
+            "36°",
             "?",
             "?"
           ],
@@ -615,10 +612,10 @@
       },
       "steps": [
         {
-          "text": "(180° − 40°) ÷ 2 = 70°"
+          "text": "(180° − 36°) ÷ 2 = 72°"
         }
       ],
-      "answer": "70°",
+      "answer": "72°",
       "recap": "Now try similar problems for Angles in Isosceles Triangles in Guided Practice."
     },
     "g6-gvc-l2": {
@@ -823,17 +820,17 @@
       "conceptTitle": "Total Distance Divided by Total Time",
       "source": "mathengine",
       "seed": 861088,
-      "stem": "A rover travels 120 km in 2 hours, then 230 km in 3 hours. Find its average speed for the whole trip.",
+      "stem": "A rover travels 120 km in 3 hours, then 230 km in 4 hours. Find its average speed for the whole trip.",
       "conceptSummary": "Average Speed = Total Distance ÷ Total Time.",
       "hints": [
         "Average Speed = Total Distance ÷ Total Time."
       ],
       "steps": [
         {
-          "text": "(120 + 230) ÷ (2 + 3) = 350 ÷ 5 = 70 km/h"
+          "text": "(120 + 230) ÷ (3 + 4) = 350 ÷ 7 = 50 km/h"
         }
       ],
-      "answer": "70 km/h",
+      "answer": "50 km/h",
       "recap": "Now try similar problems for Average Speed of a Journey in Guided Practice."
     }
   }

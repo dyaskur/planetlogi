@@ -200,8 +200,8 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Compare Fractions", ID: "Membandingkan Pecahan Berbeda"},
 			TopicCode: "g3-fractions", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 3, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				small := []string{"1/6", "1/8", "1/5"}[rng.Intn(3)]
 				mid1 := "1/4"
 				mid2 := "1/3"
@@ -220,6 +220,59 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Compare Fractions", ID: "Membandingkan Pecahan Berbeda"}, "CAMBRIDGE_0096", 3, locale, stem, opts, "D",
 					[]string{LocaleText{EN: "Compare each fraction with 1/2.", ID: "Bandingkan setiap pecahan dengan 1/2."}.For(locale)},
 					[]SolutionStep{{Text: LocaleText{EN: "Only 3/4 is greater than 1/2.", ID: "Hanya 3/4 yang lebih besar dari 1/2."}.For(locale)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type fracItem struct {
+					n, d int
+				}
+				// Pairwise distinct proper fractions (no equivalent duplicates).
+				pool := []fracItem{
+					{1, 10}, {1, 8}, {1, 6}, {1, 5}, {1, 4}, {1, 3}, {3, 8},
+					{2, 5}, {1, 2}, {3, 5}, {5, 8}, {2, 3}, {3, 4}, {4, 5},
+					{5, 6}, {7, 8},
+				}
+				idxs := rng.Perm(len(pool))[:4]
+				chosen := []fracItem{pool[idxs[0]], pool[idxs[1]], pool[idxs[2]], pool[idxs[3]]}
+				askGreatest := rng.Intn(2) == 0
+				bestIdx := 0
+				for i := 1; i < len(chosen); i++ {
+					cmp := chosen[i].n*chosen[bestIdx].d - chosen[bestIdx].n*chosen[i].d
+					if (askGreatest && cmp > 0) || (!askGreatest && cmp < 0) {
+						bestIdx = i
+					}
+				}
+				keys := []string{"A", "B", "C", "D"}
+				opts := make([]MCQOption, 4)
+				for i, f := range chosen {
+					opts[i] = MCQOption{Key: keys[i], Label: fmt.Sprintf("%d/%d", f.n, f.d)}
+				}
+				best := chosen[bestIdx]
+				commonDen := 1
+				for _, f := range chosen {
+					commonDen = (commonDen * f.d) / gcd(commonDen, f.d)
+				}
+				stem := LocaleText{
+					EN: "Which of the following fractions is the greatest?",
+					ID: "Pecahan manakah yang nilainya paling besar?",
+				}.For(locale)
+				step := LocaleText{
+					EN: fmt.Sprintf("Using common denominator %d, %d/%d (= %d/%d) is the greatest.", commonDen, best.n, best.d, best.n*(commonDen/best.d), commonDen),
+					ID: fmt.Sprintf("Dengan penyebut sama %d, %d/%d (= %d/%d) adalah yang paling besar.", commonDen, best.n, best.d, best.n*(commonDen/best.d), commonDen),
+				}.For(locale)
+				if !askGreatest {
+					stem = LocaleText{
+						EN: "Which of the following fractions is the smallest?",
+						ID: "Pecahan manakah yang nilainya paling kecil?",
+					}.For(locale)
+					step = LocaleText{
+						EN: fmt.Sprintf("Using common denominator %d, %d/%d (= %d/%d) is the smallest.", commonDen, best.n, best.d, best.n*(commonDen/best.d), commonDen),
+						ID: fmt.Sprintf("Dengan penyebut sama %d, %d/%d (= %d/%d) adalah yang paling kecil.", commonDen, best.n, best.d, best.n*(commonDen/best.d), commonDen),
+					}.For(locale)
+				}
+				return buildMCQ("g3_compare_unlike_frac_mcq", seed, 3, "frac-compare-unlike",
+					LocaleText{EN: "Compare Fractions", ID: "Membandingkan Pecahan Berbeda"}, "CAMBRIDGE_0096", 3, locale, stem, opts, keys[bestIdx],
+					[]string{LocaleText{EN: "Compare each fraction with 1/2 or convert to a common denominator.", ID: "Bandingkan setiap pecahan dengan 1/2 atau samakan penyebutnya."}.For(locale)},
+					[]SolutionStep{{Text: step}})
 			},
 		},
 		{
@@ -350,8 +403,8 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Area of a Square", ID: "Luas Persegi"},
 			TopicCode: "g3-area-perimeter", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
-			Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				s := 4 + rng.Intn(9)
 				area := s * s
 				diag := &DiagramSpec{Type: "rectangle_grid", Params: map[string]any{"length": s, "width": s, "unit": "cm"}}
@@ -365,6 +418,31 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Area of a square = side × side.", ID: "Luas persegi = sisi × sisi."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d cm²", s, s, area)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				s := 2 + rng.Intn(19) // 2..20
+				area := s * s
+				unit := "cm"
+				if rng.Intn(2) == 1 {
+					unit = "m"
+				}
+				nouns := []LocaleText{
+					{EN: "tile", ID: "ubin"},
+					{EN: "solar panel", ID: "panel surya"},
+					{EN: "garden plot", ID: "taman"},
+				}
+				noun := nouns[rng.Intn(len(nouns))]
+				diag := &DiagramSpec{Type: "rectangle_grid", Params: map[string]any{"length": s, "width": s, "unit": unit}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Find the area of a square %s with side %d %s.", noun.EN, s, unit),
+					ID: fmt.Sprintf("Hitung luas %s persegi dengan panjang sisi %d %s.", noun.ID, s, unit),
+				}.For(locale)
+				return buildSingleNumeric("g3_area_square", seed, 3, "geo-area-square",
+					LocaleText{EN: "Area of a Square", ID: "Luas Persegi"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", area), unit+"²",
+					[]string{LocaleText{EN: "Area of a square = side × side.", ID: "Luas persegi = sisi × sisi."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d %s²", s, s, area, unit)}})
 			},
 		},
 		{
@@ -434,8 +512,8 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Parallel & Perpendicular Lines", ID: "Garis Sejajar & Tegak Lurus"},
 			TopicCode: "g3-angles-graphs", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE",
-			Difficulty: 2, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				askParallel := rng.Intn(2) == 0
 				if askParallel {
 					opts := []MCQOption{
@@ -465,6 +543,51 @@ func grade3ExpandedTemplates() []TemplateMeta {
 				}.For(locale)
 				return buildMCQ("g3_parallel_perp_mcq", seed, 3, "geo-parallel-perp",
 					LocaleText{EN: "Parallel & Perpendicular Lines", ID: "Garis Sejajar & Tegak Lurus"}, "SINGAPORE_MOE", 2, locale, stem, opts, "B",
+					[]string{LocaleText{EN: "Lines forming a 90° corner are perpendicular.", ID: "Garis yang membentuk sudut 90° saling tegak lurus."}.For(locale)},
+					[]SolutionStep{{Text: LocaleText{EN: "They are perpendicular lines.", ID: "Keduanya adalah garis tegak lurus."}.For(locale)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type lineScenario struct {
+					parallel bool
+					stem     LocaleText
+				}
+				scenarios := []lineScenario{
+					{true, LocaleText{EN: "Two straight railway tracks stay the same distance apart and never meet. What kind of lines are they?", ID: "Dua rel lurus selalu berjarak sama dan tidak pernah bertemu. Disebut garis apakah keduanya?"}},
+					{true, LocaleText{EN: "The opposite long edges of a rectangular table never meet and stay equal distance apart. What kind of lines are they?", ID: "Kedua tepi panjang yang berhadapan pada meja persegi panjang tidak pernah bertemu dan berjarak sama. Disebut garis apakah keduanya?"}},
+					{true, LocaleText{EN: "The horizontal rungs of a straight ladder stay the same distance apart. What kind of lines are they?", ID: "Anak tangga mendatar pada sebuah tangga lurus selalu berjarak sama. Disebut garis apakah semuanya?"}},
+					{true, LocaleText{EN: "The ruled lines on a notebook page run straight side by side and never cross. What kind of lines are they?", ID: "Garis-garis lurus pada kertas buku tulis berjajar rata dan tidak pernah berpotongan. Disebut garis apakah garis-garis itu?"}},
+					{true, LocaleText{EN: "The left and right edges of a rectangular door stay the same distance apart. What kind of lines are they?", ID: "Tepi kiri dan tepi kanan sebuah pintu persegi panjang selalu berjarak sama. Disebut garis apakah keduanya?"}},
+					{true, LocaleText{EN: "Two straight lane markings on a highway never meet even if extended forever. What kind of lines are they?", ID: "Dua garis marka jalan lurus tidak pernah bertemu meskipun diperpanjang terus. Disebut garis apakah keduanya?"}},
+					{true, LocaleText{EN: "The top and bottom edges of a square tile stay the same distance apart. What kind of lines are they?", ID: "Tepi atas dan tepi bawah sebuah ubin persegi selalu berjarak sama. Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "Two straight lines meet to form a right angle (90°). What kind of lines are they?", ID: "Dua garis lurus bertemu membentuk sudut siku-siku (90°). Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "The top edge and side edge of a rectangular book meet at a 90° corner. What kind of lines are they?", ID: "Tepi atas dan tepi samping sebuah buku persegi panjang bertemu di sudut 90°. Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "The two straight strokes of a plus sign (+) cross at a 90° right angle. What kind of lines are they?", ID: "Dua garis lurus pada tanda tambah (+) berpotongan membentuk sudut siku-siku 90°. Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "A vertical wall and a flat floor meet to form a 90° angle. What kind of lines are they?", ID: "Dinding tegak dan lantai datar bertemu membentuk sudut 90°. Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "The two straight lines of a capital letter L meet at a square 90° corner. What kind of lines are they?", ID: "Dua garis lurus pada huruf kapital L bertemu di sudut siku-siku 90°. Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "Two straight roads cross at an intersection forming four 90° right angles. What kind of lines are they?", ID: "Dua jalan lurus berpotongan di persimpangan membentuk empat sudut siku-siku 90°. Disebut garis apakah keduanya?"}},
+					{false, LocaleText{EN: "Two neighboring edges of a square frame meet at a 90° corner. What kind of lines are they?", ID: "Dua tepi berdekatan pada bingkai persegi bertemu di sudut 90°. Disebut garis apakah keduanya?"}},
+				}
+				sc := scenarios[rng.Intn(len(scenarios))]
+				if sc.parallel {
+					opts := []MCQOption{
+						{Key: "A", Label: LocaleText{EN: "Parallel lines", ID: "Garis sejajar"}.For(locale)},
+						{Key: "B", Label: LocaleText{EN: "Perpendicular lines", ID: "Garis tegak lurus"}.For(locale)},
+						{Key: "C", Label: LocaleText{EN: "Curved lines", ID: "Garis lengkung"}.For(locale)},
+						{Key: "D", Label: LocaleText{EN: "Intersecting at 45°", ID: "Berpotongan 45°"}.For(locale)},
+					}
+					return buildMCQ("g3_parallel_perp_mcq", seed, 3, "geo-parallel-perp",
+						LocaleText{EN: "Parallel & Perpendicular Lines", ID: "Garis Sejajar & Tegak Lurus"}, "SINGAPORE_MOE", 2, locale, sc.stem.For(locale), opts, "A",
+						[]string{LocaleText{EN: "Lines that never meet and stay the same distance apart are parallel.", ID: "Garis yang tidak pernah berpotongan dan berjarak sama adalah garis sejajar."}.For(locale)},
+						[]SolutionStep{{Text: LocaleText{EN: "They are parallel lines.", ID: "Keduanya adalah garis sejajar."}.For(locale)}})
+				}
+				opts := []MCQOption{
+					{Key: "A", Label: LocaleText{EN: "Parallel lines", ID: "Garis sejajar"}.For(locale)},
+					{Key: "B", Label: LocaleText{EN: "Perpendicular lines", ID: "Garis tegak lurus"}.For(locale)},
+					{Key: "C", Label: LocaleText{EN: "Diagonal curves", ID: "Lengkungan diagonal"}.For(locale)},
+					{Key: "D", Label: LocaleText{EN: "Intersecting at 45°", ID: "Berpotongan 45°"}.For(locale)},
+				}
+				return buildMCQ("g3_parallel_perp_mcq", seed, 3, "geo-parallel-perp",
+					LocaleText{EN: "Parallel & Perpendicular Lines", ID: "Garis Sejajar & Tegak Lurus"}, "SINGAPORE_MOE", 2, locale, sc.stem.For(locale), opts, "B",
 					[]string{LocaleText{EN: "Lines forming a 90° corner are perpendicular.", ID: "Garis yang membentuk sudut 90° saling tegak lurus."}.For(locale)},
 					[]SolutionStep{{Text: LocaleText{EN: "They are perpendicular lines.", ID: "Keduanya adalah garis tegak lurus."}.For(locale)}})
 			},
@@ -532,9 +655,23 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g3-numbers-10000", CurriculumCode: "HOTS_WHEEL",
 			Curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS"}, Category: "HOTS", AgeBand: "8-11",
 			Difficulty: 4, HeuristicCode: "SIMPLIFY_PROBLEM", HeuristicName: LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
-			InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				n := 10 + rng.Intn(4)*2 // even: 10, 12, 14, 16
+				sum := n * (n + 1) / 2
+				stem := LocaleText{
+					EN: fmt.Sprintf("Find the sum of all whole numbers from 1 to %d.", n),
+					ID: fmt.Sprintf("Hitung jumlah semua bilangan bulat dari 1 sampai %d.", n),
+				}.For(locale)
+				return buildSingleNumeric("g3_hots_simplify", seed, 3, "hots-simplify-sum-g3",
+					LocaleText{EN: "Sum Pairing (Simplify the Problem)", ID: "Pasangan Bilangan (Menyederhanakan Masalah)"}, "HOTS_WHEEL", 4,
+					"SIMPLIFY_PROBLEM", LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
+					locale, stem, fmt.Sprintf("%d", sum), "",
+					[]string{LocaleText{EN: fmt.Sprintf("Pair 1 + %d, 2 + %d, and so on.", n, n-1), ID: fmt.Sprintf("Pasangkan 1 + %d, 2 + %d, dan seterusnya.", n, n-1)}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d ÷ 2) × (1 + %d) = %d × %d = %d", n, n, n/2, n+1, sum)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				n := 6 + rng.Intn(23)*2 // even: 6, 8, ..., 50 (23 distinct sums)
 				sum := n * (n + 1) / 2
 				stem := LocaleText{
 					EN: fmt.Sprintf("Find the sum of all whole numbers from 1 to %d.", n),

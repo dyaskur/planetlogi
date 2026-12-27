@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -160,8 +162,11 @@ type topicDef struct {
 	title   mathengine.LocaleText
 }
 
+const currentLessonSeedVersion = 1
+
 type lessonProgress struct {
 	generatorVersion   int
+	seedVersion        int
 	drafts             map[int]map[string]string
 	draftUpdatedAt     map[int]int64
 	solved             map[int]bool
@@ -227,6 +232,7 @@ type academyState struct {
 
 type lessonProgressDTO struct {
 	GeneratorVersion   int                       `json:"generatorVersion,omitempty"`
+	SeedVersion        int                       `json:"seedVersion,omitempty"`
 	Drafts             map[int]map[string]string `json:"drafts"`
 	DraftUpdatedAt     map[int]int64             `json:"draftUpdatedAt,omitempty"`
 	Solved             map[int]bool              `json:"solved"`
@@ -267,6 +273,7 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 	}
 	return lessonProgressDTO{
 		GeneratorVersion: p.generatorVersion,
+		SeedVersion:      p.seedVersion,
 		Drafts:           drafts, DraftUpdatedAt: draftUpdatedAt, Solved: solved, LastWrong: lastWrong,
 		SelfChecked: selfChecked, SelfCheckUpdatedAt: selfCheckUpdatedAt, ScrollEarned: p.scrollEarned,
 	}
@@ -275,6 +282,7 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 func (d lessonProgressDTO) toProgress() *lessonProgress {
 	p := &lessonProgress{
 		generatorVersion: d.GeneratorVersion,
+		seedVersion:      d.SeedVersion,
 		drafts:           d.Drafts, draftUpdatedAt: d.DraftUpdatedAt, solved: d.Solved, lastWrong: d.LastWrong,
 		selfChecked: d.SelfChecked, selfCheckUpdatedAt: d.SelfCheckUpdatedAt, scrollEarned: d.ScrollEarned,
 	}
@@ -441,6 +449,7 @@ func (s *Service) getProgLocked(studentID string, l lessonDef) *lessonProgress {
 	if p == nil {
 		p = &lessonProgress{
 			generatorVersion:   mathengine.CurrentTemplateVersion(l.templateCode),
+			seedVersion:        currentLessonSeedVersion,
 			drafts:             make(map[int]map[string]string),
 			draftUpdatedAt:     make(map[int]int64),
 			solved:             make(map[int]bool),
@@ -535,6 +544,78 @@ func seedForLessonQuestion(lessonCode string, idx int) int64 {
 	return h%100000 + int64(idx*17)
 }
 
+func normalizeFingerprintText(s string) string {
+	return strings.Join(strings.Fields(strings.ToLower(s)), " ")
+}
+
+func questionFingerprint(q mathengine.RenderedQuestion) string {
+	options := make([]string, 0, len(q.Options))
+	for _, opt := range q.Options {
+		options = append(options, normalizeFingerprintText(opt.Label))
+	}
+	sort.Strings(options)
+	diagram := ""
+	if q.Diagram != nil {
+		if raw, err := json.Marshal(q.Diagram); err == nil {
+			diagram = string(raw)
+		} else {
+			diagram = fmt.Sprintf("%+v", q.Diagram)
+		}
+	}
+	stem := normalizeFingerprintText(q.Stem)
+	raw, err := json.Marshal(struct {
+		Stem    string   `json:"stem"`
+		Options []string `json:"options"`
+		Diagram string   `json:"diagram"`
+	}{Stem: stem, Options: options, Diagram: diagram})
+	if err != nil {
+		return fmt.Sprintf("%s|%v|%s", stem, options, diagram)
+	}
+	return string(raw)
+}
+
+const maxLessonSeedDedupAttempts = 200
+
+// lessonQuestionSeeds returns the 4 Do & Learn seeds for a lesson.
+// Legacy progress (seedVersion < currentLessonSeedVersion) keeps the original
+// fixed formula; new progress keeps each non-colliding seed and advances any
+// colliding slot deterministically until all 4 canonical-EN fingerprints differ.
+func lessonQuestionSeeds(lessonCode, templateCode string, generatorVersion, seedVersion int) [4]int64 {
+	var seeds [4]int64
+	if seedVersion < currentLessonSeedVersion {
+		for i := 0; i < 4; i++ {
+			seeds[i] = seedForLessonQuestion(lessonCode, i+1)
+		}
+		return seeds
+	}
+	seenFP := make(map[string]bool, 4)
+	usedSeed := make(map[int64]bool, 4)
+	for i := 0; i < 4; i++ {
+		base := seedForLessonQuestion(lessonCode, i+1)
+		chosen := base
+		for attempt := 0; attempt < maxLessonSeedDedupAttempts; attempt++ {
+			cand := base + int64(attempt)
+			if usedSeed[cand] {
+				continue
+			}
+			prob, ok := mathengine.GenerateByCodeVersion(templateCode, generatorVersion, cand, "en")
+			if !ok {
+				chosen = cand
+				break
+			}
+			fp := questionFingerprint(prob.Question)
+			if !seenFP[fp] {
+				chosen = cand
+				seenFP[fp] = true
+				break
+			}
+		}
+		usedSeed[chosen] = true
+		seeds[i] = chosen
+	}
+	return seeds
+}
+
 func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale string) (LessonDetail, error) {
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return LessonDetail{}, err
@@ -611,7 +692,8 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 		p.drafts[questionIndex] = copied
 		p.draftUpdatedAt[questionIndex] = time.Now().UnixNano()
 
-		seed := seedForLessonQuestion(l.code, questionIndex)
+		seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
+		seed := seeds[questionIndex-1]
 		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
 		gradeRes := mathengine.Grade(prob, answers)
 
@@ -783,9 +865,10 @@ func (s *Service) ToggleSelfCheck(ctx context.Context, studentID, lessonCode, it
 
 func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale string) LessonDetail {
 	qs := make([]DoLearnQuestion, 4)
+	seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
 	for i := 0; i < 4; i++ {
 		idx := i + 1
-		seed := seedForLessonQuestion(l.code, idx)
+		seed := seeds[i]
 		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
 		item := DoLearnQuestion{
 			Index:       idx,

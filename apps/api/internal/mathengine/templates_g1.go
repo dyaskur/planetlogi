@@ -298,8 +298,8 @@ func grade1ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Identify 2D Shapes", ID: "Mengenal Bangun Datar"},
 			TopicCode: "g1-shapes-patterns", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 1, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 1, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				type shapeDef struct {
 					code string
 					name LocaleText
@@ -329,14 +329,60 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					diag,
 					[]SolutionStep{{Text: target.name.For(locale)}})
 			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type shapeDef struct {
+					code string
+					name LocaleText
+				}
+				defs := []shapeDef{
+					{"triangle", LocaleText{EN: "Triangle", ID: "Segitiga"}},
+					{"square", LocaleText{EN: "Square", ID: "Persegi"}},
+					{"rectangle", LocaleText{EN: "Rectangle", ID: "Persegi Panjang"}},
+					{"circle", LocaleText{EN: "Circle", ID: "Lingkaran"}},
+					{"pentagon", LocaleText{EN: "Pentagon", ID: "Segi Lima"}},
+					{"hexagon", LocaleText{EN: "Hexagon", ID: "Segi Enam"}},
+				}
+				pick := rng.Intn(len(defs))
+				target := defs[pick]
+				others := make([]shapeDef, 0, len(defs)-1)
+				for i, d := range defs {
+					if i != pick {
+						others = append(others, d)
+					}
+				}
+				rng.Shuffle(len(others), func(i, j int) { others[i], others[j] = others[j], others[i] })
+				chosen := []shapeDef{target, others[0], others[1], others[2]}
+				rng.Shuffle(len(chosen), func(i, j int) { chosen[i], chosen[j] = chosen[j], chosen[i] })
+				keys := []string{"A", "B", "C", "D"}
+				opts := make([]MCQOption, 4)
+				correctKey := "A"
+				for i, c := range chosen {
+					opts[i] = MCQOption{Key: keys[i], Label: c.name.For(locale)}
+					if c.code == target.code {
+						correctKey = keys[i]
+					}
+				}
+				prompts := []LocaleText{
+					{EN: "What is the name of the 2D shape shown below?", ID: "Apa nama bangun datar yang ditampilkan di bawah ini?"},
+					{EN: "Which 2D shape is shown in the figure below?", ID: "Bangun datar manakah yang ditunjukkan gambar di bawah ini?"},
+				}
+				stem := prompts[rng.Intn(len(prompts))].For(locale)
+				diag := &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": target.code}}
+				return buildMCQWithDiagram("g1_shapes_identify", seed, 1, "geo-2d-shapes-identify",
+					LocaleText{EN: "Identify 2D Shapes", ID: "Mengenal Bangun Datar"}, "CAMBRIDGE_0096", 1, "", LocaleText{},
+					locale, stem, opts, correctKey,
+					[]string{LocaleText{EN: "Count the straight sides and corners.", ID: "Hitung sisi lurus dan sudutnya."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: target.name.For(locale)}})
+			},
 		},
 		{
 			Code: "g1_shapes_sides_corners", Grade: 1, SkillCode: "geo-2d-sides-corners",
 			SkillName: LocaleText{EN: "Sides of 2D Shapes", ID: "Jumlah Sisi Bangun Datar"},
 			TopicCode: "g1-shapes-patterns", CurriculumCode: "KURIKULUM_MERDEKA",
 			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				type poly struct {
 					code  string
 					sides int
@@ -354,6 +400,42 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Trace around the edge and count each straight segment.", ID: "Telusuri tepinya dan hitung setiap garis lurus."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: LocaleText{EN: fmt.Sprintf("This shape has %d straight sides.", p.sides), ID: fmt.Sprintf("Bangun ini memiliki %d sisi lurus.", p.sides)}.For(locale)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type poly struct {
+					code  string
+					sides int
+				}
+				polys := []poly{
+					{"triangle", 3}, {"square", 4}, {"rectangle", 4},
+					{"pentagon", 5}, {"hexagon", 6}, {"parallelogram", 4},
+					{"trapezium", 4}, {"circle", 0},
+				}
+				p := polys[rng.Intn(len(polys))]
+				askSides := rng.Intn(2) == 0
+				diag := &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": p.code}}
+				if askSides {
+					stem := LocaleText{
+						EN: "How many straight sides does the shape shown below have?",
+						ID: "Berapa banyak sisi lurus pada bangun datar di bawah ini?",
+					}.For(locale)
+					return buildSingleNumeric("g1_shapes_sides_corners", seed, 1, "geo-2d-sides-corners",
+						LocaleText{EN: "Sides of 2D Shapes", ID: "Jumlah Sisi Bangun Datar"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
+						locale, stem, fmt.Sprintf("%d", p.sides), LocaleText{EN: "sides", ID: "sisi"}.For(locale),
+						[]string{LocaleText{EN: "Trace around the edge and count each straight segment.", ID: "Telusuri tepinya dan hitung setiap garis lurus."}.For(locale)},
+						diag,
+						[]SolutionStep{{Text: LocaleText{EN: fmt.Sprintf("This shape has %d straight sides.", p.sides), ID: fmt.Sprintf("Bangun ini memiliki %d sisi lurus.", p.sides)}.For(locale)}})
+				}
+				stem := LocaleText{
+					EN: "How many corners does the shape shown below have?",
+					ID: "Berapa banyak sudut (pojok) pada bangun datar di bawah ini?",
+				}.For(locale)
+				return buildSingleNumeric("g1_shapes_sides_corners", seed, 1, "geo-2d-sides-corners",
+					LocaleText{EN: "Sides of 2D Shapes", ID: "Jumlah Sisi Bangun Datar"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", p.sides), LocaleText{EN: "corners", ID: "sudut"}.For(locale),
+					[]string{LocaleText{EN: "Count each sharp corner where two straight sides meet.", ID: "Hitung setiap pojok tempat dua sisi lurus bertemu."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: LocaleText{EN: fmt.Sprintf("This shape has %d corners.", p.sides), ID: fmt.Sprintf("Bangun ini memiliki %d sudut.", p.sides)}.For(locale)}})
 			},
 		},
 		{
@@ -469,8 +551,8 @@ func grade1ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Equal Groups & Repeated Addition", ID: "Kelompok Sama & Penjumlahan Berulang"},
 			TopicCode: "g1-mul-div-graphs", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE",
-			Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				groups := 2 + rng.Intn(3)
 				perGroup := 2 + rng.Intn(3)
 				total := groups * perGroup
@@ -482,6 +564,33 @@ func grade1ExpandedTemplates() []TemplateMeta {
 				return buildSingleNumeric("g1_equal_groups_mul", seed, 1, "num-equal-groups",
 					LocaleText{EN: "Equal Groups & Repeated Addition", ID: "Kelompok Sama & Penjumlahan Berulang"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "stars", ID: "bintang"}.For(locale),
+					[]string{LocaleText{EN: "Add the number in one pod repeatedly.", ID: "Jumlahkan isi tiap kapsul secara berulang."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", groups, perGroup, total)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				groups := 2 + rng.Intn(5)   // 2..6
+				perGroup := 2 + rng.Intn(4) // 2..5 (max total = 30 <= 40)
+				total := groups * perGroup
+				items := []struct {
+					icon string
+					name LocaleText
+				}{
+					{"star", LocaleText{EN: "stars", ID: "bintang"}},
+					{"planet", LocaleText{EN: "planets", ID: "planet"}},
+					{"rocket", LocaleText{EN: "rockets", ID: "roket"}},
+					{"gem", LocaleText{EN: "gems", ID: "permata"}},
+					{"cube", LocaleText{EN: "cubes", ID: "kubus"}},
+				}
+				it := items[rng.Intn(len(items))]
+				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": total, "groups": groups, "perGroup": perGroup}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("There are %d equal pods with %d %s in each pod. How many %s are there altogether?", groups, perGroup, it.name.EN, it.name.EN),
+					ID: fmt.Sprintf("Ada %d kapsul sama besar yang masing-masing berisi %d %s. Berapa jumlah %s seluruhnya?", groups, perGroup, it.name.ID, it.name.ID),
+				}.For(locale)
+				return buildSingleNumeric("g1_equal_groups_mul", seed, 1, "num-equal-groups",
+					LocaleText{EN: "Equal Groups & Repeated Addition", ID: "Kelompok Sama & Penjumlahan Berulang"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", total), it.name.For(locale),
 					[]string{LocaleText{EN: "Add the number in one pod repeatedly.", ID: "Jumlahkan isi tiap kapsul secara berulang."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", groups, perGroup, total)}})

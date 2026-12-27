@@ -77,8 +77,8 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Subtract Unlike Fractions", ID: "Pengurangan Pecahan Beda Penyebut"},
 			TopicCode: "g5-fractions-decimals", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
-			Difficulty: 3, InputType: InputFraction,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputFraction, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				pairs := [][4]int{{3, 4, 1, 3}, {5, 6, 1, 4}, {7, 8, 1, 3}, {4, 5, 1, 2}, {2, 3, 1, 4}}
 				p := pairs[rng.Intn(len(pairs))]
 				num := p[0]*p[3] - p[2]*p[1]
@@ -92,6 +92,42 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Subtract Unlike Fractions", ID: "Pengurangan Pecahan Beda Penyebut"}, "SINGAPORE_MOE", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Find a common denominator before subtracting.", ID: "Samakan penyebut dengan KPK sebelum mengurangkan."}.For(locale)},
 					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − %d/%d = %d/%d", p[0]*p[3], den, p[2]*p[1], den, num/g, den/g)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				dens := []int{2, 3, 4, 5, 6, 8, 9, 10, 12}
+				var a, b, c, d int
+				for {
+					b = dens[rng.Intn(len(dens))]
+					d = dens[rng.Intn(len(dens))]
+					if b == d {
+						continue
+					}
+					common := (b * d) / gcd(b, d)
+					if common > 36 {
+						continue
+					}
+					a = 1 + rng.Intn(b-1)
+					c = 1 + rng.Intn(d-1)
+					if gcd(a, b) != 1 || gcd(c, d) != 1 {
+						continue
+					}
+					if a*d > c*b {
+						break
+					}
+				}
+				commonDen := (b * d) / gcd(b, d)
+				n1 := a * (commonDen / b)
+				n2 := c * (commonDen / d)
+				num := n1 - n2
+				g := gcd(num, commonDen)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Subtract: %d/%d − %d/%d = ?", a, b, c, d),
+					ID: fmt.Sprintf("Kurangkan: %d/%d − %d/%d = ?", a, b, c, d),
+				}.For(locale)
+				return buildFraction("g5_sub_unlike_fractions", seed, 5, "frac-sub-unlike",
+					LocaleText{EN: "Subtract Unlike Fractions", ID: "Pengurangan Pecahan Beda Penyebut"}, "SINGAPORE_MOE", 3, locale, stem, num/g, commonDen/g,
+					[]string{LocaleText{EN: fmt.Sprintf("Find a common denominator (%d) before subtracting.", commonDen), ID: fmt.Sprintf("Samakan penyebut (%d) sebelum mengurangkan.", commonDen)}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − %d/%d = %s", n1, commonDen, n2, commonDen, simplifiedText(num, commonDen))}})
 			},
 		},
 		{
@@ -294,8 +330,8 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g5-ratio-rate", CurriculumCode: "CHALLENGING_MATHS",
 			Curricula: []string{"CHALLENGING_MATHS", "SINGAPORE_MOE", "HOTS_WHEEL"}, Category: "WORD_PROBLEM", AgeBand: "8-11",
 			HeuristicCode: "DRAW_MODELS", HeuristicName: LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
-			Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				unit := 4 + rng.Intn(7)
 				r1, r2, r3 := 2, 3, 5
 				total := (r1 + r2 + r3) * unit
@@ -312,6 +348,36 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					[]SolutionStep{{Text: LocaleText{
 						EN: fmt.Sprintf("1 unit = %d ÷ 10 = %d → 5 units = %d", total, unit, ans),
 						ID: fmt.Sprintf("1 unit = %d ÷ 10 = %d → 5 unit = %d", total, unit, ans),
+					}.For(locale)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				ratios := [][3]int{{2, 3, 5}, {1, 2, 3}, {1, 3, 4}, {2, 3, 4}, {1, 2, 5}, {3, 4, 5}}
+				r := ratios[rng.Intn(len(ratios))]
+				sumUnits := r[0] + r[1] + r[2]
+				unit := 2 + rng.Intn(11) // 2..12
+				total := sumUnits * unit
+				ans := r[2] * unit
+				items := []LocaleText{
+					{EN: "stars", ID: "bintang"},
+					{EN: "marbles", ID: "kelereng"},
+					{EN: "gems", ID: "permata"},
+				}
+				it := items[rng.Intn(len(items))]
+				stem := LocaleText{
+					EN: fmt.Sprintf("%d %s are shared among three teams in the ratio %d : %d : %d. How many %s does the largest share receive?", total, it.EN, r[0], r[1], r[2], it.EN),
+					ID: fmt.Sprintf("%d %s dibagi ke tiga tim dengan rasio %d : %d : %d. Berapa banyak %s yang diterima bagian terbesar?", total, it.ID, r[0], r[1], r[2], it.ID),
+				}.For(locale)
+				return buildSingleNumeric("g5_three_part_ratio", seed, 5, "ratio-three-quantities",
+					LocaleText{EN: "Three-Quantity Ratio Sharing", ID: "Rasio Tiga Kuantitas"}, "CHALLENGING_MATHS", 4,
+					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
+					locale, stem, fmt.Sprintf("%d", ans), it.For(locale),
+					[]string{LocaleText{
+						EN: fmt.Sprintf("Total units = %d + %d + %d = %d units.", r[0], r[1], r[2], sumUnits),
+						ID: fmt.Sprintf("Total unit = %d + %d + %d = %d unit.", r[0], r[1], r[2], sumUnits),
+					}.For(locale)}, nil,
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("1 unit = %d ÷ %d = %d → %d units = %d", total, sumUnits, unit, r[2], ans),
+						ID: fmt.Sprintf("1 unit = %d ÷ %d = %d → %d unit = %d", total, sumUnits, unit, r[2], ans),
 					}.For(locale)}})
 			},
 		},
@@ -346,8 +412,8 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Volume of a Cube", ID: "Volume Kubus"},
 			TopicCode: "g5-geometry-volume", CurriculumCode: "KURIKULUM_MERDEKA",
 			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
-			Difficulty: 3, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				e := 3 + rng.Intn(7)
 				vol := e * e * e
 				diag := &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": "cube", "label": fmt.Sprintf("%d cm", e)}}
@@ -361,6 +427,25 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Volume of a cube = edge × edge × edge.", ID: "Volume kubus = rusuk × rusuk × rusuk."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d × %d = %d cm³", e, e, e, vol)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				e := 2 + rng.Intn(14) // 2..15
+				vol := e * e * e
+				unit := "cm"
+				if rng.Intn(2) == 1 {
+					unit = "m"
+				}
+				diag := &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": "cube", "label": fmt.Sprintf("%d %s", e, unit)}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Find the volume of a cube with edge length %d %s.", e, unit),
+					ID: fmt.Sprintf("Hitung volume kubus dengan panjang rusuk %d %s.", e, unit),
+				}.For(locale)
+				return buildSingleNumeric("g5_cube_volume", seed, 5, "geo-cube-volume",
+					LocaleText{EN: "Volume of a Cube", ID: "Volume Kubus"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", vol), unit+"³",
+					[]string{LocaleText{EN: "Volume of a cube = edge × edge × edge.", ID: "Volume kubus = rusuk × rusuk × rusuk."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d × %d = %d %s³", e, e, e, vol, unit)}})
 			},
 		},
 		{
@@ -410,8 +495,8 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Properties of Quadrilaterals", ID: "Sifat Segi Empat"},
 			TopicCode: "g5-geometry-volume", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
-			Difficulty: 3, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				isTrap := rng.Intn(2) == 0
 				opts := []MCQOption{
 					{Key: "A", Label: LocaleText{EN: "Parallelogram", ID: "Jajar genjang"}.For(locale)},
@@ -443,6 +528,84 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Opposite sides of a parallelogram are parallel and equal.", ID: "Sisi berhadapan jajar genjang sejajar dan sama panjang."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: opts[0].Label}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type quadQ struct {
+					code string
+					diag string
+					ans  LocaleText
+					stem LocaleText
+					hint LocaleText
+					opts [4]LocaleText
+					key  string
+				}
+				items := []quadQ{
+					{"trapezium", "trapezium", LocaleText{EN: "Trapezium", ID: "Trapesium"},
+						LocaleText{EN: "Which 4-sided figure has EXACTLY one pair of parallel sides?", ID: "Bangun segi empat manakah yang hanya memiliki TEPAT satu pasang sisi sejajar?"},
+						LocaleText{EN: "Look for a quadrilateral with only one pair of opposite sides that never meet.", ID: "Cari segi empat yang hanya memiliki satu pasang sisi berhadapan sejajar."},
+						[4]LocaleText{{EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Square", ID: "Persegi"}}, "B"},
+					{"trapezium", "", LocaleText{EN: "Isosceles trapezium", ID: "Trapesium sama kaki"},
+						LocaleText{EN: "Which quadrilateral has exactly one pair of parallel sides and equal non-parallel legs?", ID: "Segi empat manakah yang memiliki tepat satu pasang sisi sejajar dan kaki yang sama panjang?"},
+						LocaleText{EN: "Think of a trapezium that is symmetric left to right.", ID: "Bayangkan trapesium yang simetris kiri dan kanan."},
+						[4]LocaleText{{EN: "Isosceles trapezium", ID: "Trapesium sama kaki"}, {EN: "Rhombus", ID: "Belah ketupat"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Kite", ID: "Layang-layang"}}, "A"},
+					{"parallelogram", "parallelogram", LocaleText{EN: "Parallelogram", ID: "Jajar genjang"},
+						LocaleText{EN: "Which 4-sided figure has two pairs of parallel opposite sides (slanted)?", ID: "Bangun segi empat manakah yang memiliki dua pasang sisi berhadapan sejajar dan miring?"},
+						LocaleText{EN: "Opposite sides are equal and parallel, and opposite angles are equal.", ID: "Sisi berhadapan sama panjang dan sejajar, serta sudut berhadapan sama besar."},
+						[4]LocaleText{{EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Triangle", ID: "Segitiga"}, {EN: "Pentagon", ID: "Segi lima"}}, "A"},
+					{"parallelogram", "parallelogram", LocaleText{EN: "Parallelogram", ID: "Jajar genjang"},
+						LocaleText{EN: "A slanted 4-sided figure has opposite angles equal and opposite sides parallel. What is it?", ID: "Sebuah segi empat miring memiliki sudut berhadapan sama besar dan sisi berhadapan sejajar. Bangun apakah itu?"},
+						LocaleText{EN: "Compare its slanted corners with a rectangle's 90° corners.", ID: "Bandingkan sudut miringnya dengan sudut 90° persegi panjang."},
+						[4]LocaleText{{EN: "Kite", ID: "Layang-layang"}, {EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Square", ID: "Persegi"}}, "B"},
+					{"rectangle", "rectangle", LocaleText{EN: "Rectangle", ID: "Persegi panjang"},
+						LocaleText{EN: "Which quadrilateral has four 90° right angles and unequal adjacent sides?", ID: "Segi empat manakah yang memiliki empat sudut siku-siku 90° dengan sisi berdekatan tidak sama panjang?"},
+						LocaleText{EN: "All four corners are right angles, while length and width differ.", ID: "Keempat sudutnya siku-siku, sedangkan panjang dan lebarnya berbeda."},
+						[4]LocaleText{{EN: "Square", ID: "Persegi"}, {EN: "Rhombus", ID: "Belah ketupat"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Trapezium", ID: "Trapesium"}}, "C"},
+					{"rectangle", "", LocaleText{EN: "Rectangle", ID: "Persegi panjang"},
+						LocaleText{EN: "Which quadrilateral has two pairs of parallel sides, four right angles, and longer length than width?", ID: "Segi empat manakah yang memiliki dua pasang sisi sejajar, empat sudut siku-siku, dan panjang lebih besar dari lebar?"},
+						LocaleText{EN: "Opposite sides are equal and every corner measures 90°.", ID: "Sisi berhadapan sama panjang dan semua sudutnya 90°."},
+						[4]LocaleText{{EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Kite", ID: "Layang-layang"}, {EN: "Trapezium", ID: "Trapesium"}}, "B"},
+					{"square", "square", LocaleText{EN: "Square", ID: "Persegi"},
+						LocaleText{EN: "Which quadrilateral has four equal sides AND four 90° right angles?", ID: "Segi empat manakah yang memiliki empat sisi sama panjang DAN empat sudut siku-siku 90°?"},
+						LocaleText{EN: "Both all sides equal and all angles equal to 90° must be true.", ID: "Keempat sisi harus sama panjang dan keempat sudutnya 90°."},
+						[4]LocaleText{{EN: "Rhombus", ID: "Belah ketupat"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Square", ID: "Persegi"}}, "D"},
+					{"square", "", LocaleText{EN: "Square", ID: "Persegi"},
+						LocaleText{EN: "Which special rectangle has all four sides of the same length?", ID: "Persegi panjang khusus manakah yang keempat sisinya sama panjang?"},
+						LocaleText{EN: "It keeps four 90° corners and makes all four edges equal.", ID: "Tetap punya empat sudut 90° dengan semua sisinya sama panjang."},
+						[4]LocaleText{{EN: "Square", ID: "Persegi"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Kite", ID: "Layang-layang"}, {EN: "Pentagon", ID: "Segi lima"}}, "A"},
+					{"rhombus", "", LocaleText{EN: "Rhombus", ID: "Belah ketupat"},
+						LocaleText{EN: "Which quadrilateral has four equal sides, opposite sides parallel, and does NOT need 90° angles?", ID: "Segi empat manakah yang keempat sisinya sama panjang, sisi berhadapan sejajar, dan tidak harus bersudut 90°?"},
+						LocaleText{EN: "Think of a diamond-like parallelogram with equal edges.", ID: "Bayangkan jajar genjang yang keempat sisinya sama panjang."},
+						[4]LocaleText{{EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Rhombus", ID: "Belah ketupat"}, {EN: "Kite", ID: "Layang-layang"}}, "C"},
+					{"rhombus", "", LocaleText{EN: "Rhombus", ID: "Belah ketupat"},
+						LocaleText{EN: "A quadrilateral has four equal sides and diagonals that cross at 90°. It has no 90° corners. What is it?", ID: "Sebuah segi empat memiliki empat sisi sama panjang dan diagonal berpotongan tegak lurus 90°, tetapi sudut-sudutnya bukan 90°. Bangun apakah itu?"},
+						LocaleText{EN: "Check which equal-sided shape has slanted corners.", ID: "Cari bangun bersisi sama panjang yang sudutnya miring."},
+						[4]LocaleText{{EN: "Square", ID: "Persegi"}, {EN: "Rhombus", ID: "Belah ketupat"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Trapezium", ID: "Trapesium"}}, "B"},
+					{"kite", "", LocaleText{EN: "Kite", ID: "Layang-layang"},
+						LocaleText{EN: "Which quadrilateral has two pairs of equal adjacent sides and no parallel opposite sides?", ID: "Segi empat manakah yang memiliki dua pasang sisi berdekatan sama panjang dan tidak memiliki sisi sejajar?"},
+						LocaleText{EN: "Picture the classic flying toy shape with two short sides on top and two long sides below.", ID: "Bayangkan mainan terbang dengan dua sisi pendek di atas dan dua sisi panjang di bawah."},
+						[4]LocaleText{{EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Trapezium", ID: "Trapesium"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Kite", ID: "Layang-layang"}}, "D"},
+					{"kite", "", LocaleText{EN: "Kite", ID: "Layang-layang"},
+						LocaleText{EN: "Which 4-sided shape has diagonals crossing at 90°, with exactly one diagonal split in half?", ID: "Bangun segi empat manakah yang diagonalnya berpotongan 90° dan tepat satu diagonal terbagi dua sama panjang?"},
+						LocaleText{EN: "It has two pairs of neighboring equal sides and one line of symmetry.", ID: "Memiliki dua pasang sisi berdekatan sama panjang dan satu sumbu simetri."},
+						[4]LocaleText{{EN: "Kite", ID: "Layang-layang"}, {EN: "Rectangle", ID: "Persegi panjang"}, {EN: "Parallelogram", ID: "Jajar genjang"}, {EN: "Trapezium", ID: "Trapesium"}}, "A"},
+				}
+				q := items[rng.Intn(len(items))]
+				opts := []MCQOption{
+					{Key: "A", Label: q.opts[0].For(locale)},
+					{Key: "B", Label: q.opts[1].For(locale)},
+					{Key: "C", Label: q.opts[2].For(locale)},
+					{Key: "D", Label: q.opts[3].For(locale)},
+				}
+				var diag *DiagramSpec
+				if q.diag != "" {
+					diag = &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": q.diag}}
+				}
+				return buildMCQWithDiagram("g5_quad_properties_mcq", seed, 5, "geo-quadrilaterals",
+					LocaleText{EN: "Properties of Quadrilaterals", ID: "Sifat Segi Empat"}, "CAMBRIDGE_0096", 3, "", LocaleText{},
+					locale, q.stem.For(locale), opts, q.key,
+					[]string{q.hint.For(locale)},
+					diag,
+					[]SolutionStep{{Text: q.ans.For(locale)}})
 			},
 		},
 		{
@@ -499,8 +662,8 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g5-average-hots", CurriculumCode: "HOTS_WHEEL",
 			Curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, Category: "HOTS", AgeBand: "10-13",
 			Difficulty: 5, HeuristicCode: "SIMPLIFY_PROBLEM", HeuristicName: LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
-			InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				n := 5 + rng.Intn(6) // 5..10
 				ans := n * (n - 1) / 2
 				stem := LocaleText{
@@ -511,6 +674,37 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"}, "HOTS_WHEEL", 5,
 					"SIMPLIFY_PROBLEM", LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "handshakes", ID: "jabat tangan"}.For(locale),
+					[]string{LocaleText{EN: "Use formula n × (n − 1) ÷ 2.", ID: "Gunakan pola n × (n − 1) ÷ 2."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d ÷ 2 = %d", n, n-1, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				n := 4 + rng.Intn(17) // 4..20
+				ans := n * (n - 1) / 2
+				contexts := []struct {
+					en, id string
+					suffix LocaleText
+				}{
+					{
+						en:     fmt.Sprintf("At a space summit, %d astronauts each shake hands once with every other astronaut. How many handshakes take place in total?", n),
+						id:     fmt.Sprintf("Dalam pertemuan antariksa, %d astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?", n),
+						suffix: LocaleText{EN: "handshakes", ID: "jabat tangan"},
+					},
+					{
+						en:     fmt.Sprintf("In a chess club, %d players each play one match against every other player. How many matches are played in total?", n),
+						id:     fmt.Sprintf("Di klub catur, %d pemain masing-masing bertanding sekali melawan setiap pemain lain. Berapa total pertandingan yang terjadi?", n),
+						suffix: LocaleText{EN: "matches", ID: "pertandingan"},
+					},
+					{
+						en:     fmt.Sprintf("At a galaxy tournament, %d teams each play every other team once. How many games are played in total?", n),
+						id:     fmt.Sprintf("Pada turnamen galaksi, %d tim masing-masing bertanding sekali melawan setiap tim lain. Berapa total laga yang dimainkan?", n),
+						suffix: LocaleText{EN: "games", ID: "laga"},
+					},
+				}
+				ctx := contexts[rng.Intn(len(contexts))]
+				return buildSingleNumeric("g5_hots_simplify", seed, 5, "hots-simplify-handshakes-g5",
+					LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"}, "HOTS_WHEEL", 5,
+					"SIMPLIFY_PROBLEM", LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
+					locale, LocaleText{EN: ctx.en, ID: ctx.id}.For(locale), fmt.Sprintf("%d", ans), ctx.suffix.For(locale),
 					[]string{LocaleText{EN: "Use formula n × (n − 1) ÷ 2.", ID: "Gunakan pola n × (n − 1) ÷ 2."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d ÷ 2 = %d", n, n-1, ans)}})
 			},

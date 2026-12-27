@@ -163,8 +163,8 @@ type ManifestFile struct {
 	Lessons                    []ManifestEntry `json:"lessons"`
 }
 
-// seedForLessonQuestion MUST match apps/api/internal/modules/academy/service.go.
-// A parity test in package academy guards against drift.
+// seedForLessonQuestion and lessonQuestionSeeds MUST match
+// apps/api/internal/modules/academy/service.go.
 func seedForLessonQuestion(lessonCode string, idx int) int64 {
 	var h int64 = 500
 	for _, ch := range lessonCode {
@@ -174,6 +174,67 @@ func seedForLessonQuestion(lessonCode string, idx int) int64 {
 		h = -h
 	}
 	return h%100000 + int64(idx*17)
+}
+
+func normalizeFingerprintText(s string) string {
+	return strings.Join(strings.Fields(strings.ToLower(s)), " ")
+}
+
+func canonicalQuestionFingerprint(q mathengine.RenderedQuestion) string {
+	options := make([]string, 0, len(q.Options))
+	for _, opt := range q.Options {
+		options = append(options, normalizeFingerprintText(opt.Label))
+	}
+	sort.Strings(options)
+	diagram := ""
+	if q.Diagram != nil {
+		if raw, err := json.Marshal(q.Diagram); err == nil {
+			diagram = string(raw)
+		} else {
+			diagram = fmt.Sprintf("%+v", q.Diagram)
+		}
+	}
+	stem := normalizeFingerprintText(q.Stem)
+	raw, err := json.Marshal(struct {
+		Stem    string   `json:"stem"`
+		Options []string `json:"options"`
+		Diagram string   `json:"diagram"`
+	}{Stem: stem, Options: options, Diagram: diagram})
+	if err != nil {
+		return fmt.Sprintf("%s|%v|%s", stem, options, diagram)
+	}
+	return string(raw)
+}
+
+func lessonQuestionSeeds(lessonCode, templateCode string) [4]int64 {
+	var seeds [4]int64
+	seenFP := make(map[string]bool, 4)
+	usedSeed := make(map[int64]bool, 4)
+	ver := mathengine.CurrentTemplateVersion(templateCode)
+	for i := 0; i < 4; i++ {
+		base := seedForLessonQuestion(lessonCode, i+1)
+		chosen := base
+		for attempt := 0; attempt < 200; attempt++ {
+			cand := base + int64(attempt)
+			if usedSeed[cand] {
+				continue
+			}
+			prob, ok := mathengine.GenerateByCodeVersion(templateCode, ver, cand, "en")
+			if !ok {
+				chosen = cand
+				break
+			}
+			fp := canonicalQuestionFingerprint(prob.Question)
+			if !seenFP[fp] {
+				chosen = cand
+				seenFP[fp] = true
+				break
+			}
+		}
+		usedSeed[chosen] = true
+		seeds[i] = chosen
+	}
+	return seeds
 }
 
 var (
@@ -508,8 +569,7 @@ func generate(manifestRaw, supplementalRaw []byte, options GeneratorOptions) (ge
 			liveENMCQAns := map[string]bool{}
 			liveIDMCQAns := map[string]bool{}
 
-			for idx := 1; idx <= 4; idx++ {
-				s := seedForLessonQuestion(ls.Code, idx)
+			for _, s := range lessonQuestionSeeds(ls.Code, ls.TemplateCode) {
 				liveSeeds[s] = true
 				pe, okE := mathengine.GenerateByCode(ls.TemplateCode, s, "en")
 				pi, okI := mathengine.GenerateByCode(ls.TemplateCode, s, "id")

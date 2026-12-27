@@ -425,8 +425,8 @@ func grade2ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "3D Shapes & Flat Faces", ID: "Bangun Ruang & Sisi Datar"},
 			TopicCode: "g2-shapes-graphs", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 2, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				shapes := []struct {
 					code   string
 					prompt LocaleText
@@ -449,6 +449,83 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Count top, bottom, front, back, left, and right.", ID: "Hitung sisi atas, bawah, depan, belakang, kiri, dan kanan."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: LocaleText{EN: "A box-like 3D solid has 6 flat faces.", ID: "Kubus dan balok memiliki 6 sisi datar."}.For(locale)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type solidQ struct {
+					diagShape string
+					prompt    LocaleText
+					opts      [4]string
+					ansKey    string
+					hint      LocaleText
+					step      LocaleText
+				}
+				items := []solidQ{
+					{"cube", LocaleText{EN: "How many flat square faces does a cube have?", ID: "Berapa banyak sisi datar berbentuk persegi pada kubus?"}, [4]string{"4", "5", "6", "8"}, "C",
+						LocaleText{EN: "Count top, bottom, front, back, left, and right.", ID: "Hitung sisi atas, bawah, depan, belakang, kiri, dan kanan."},
+						LocaleText{EN: "A cube has 6 flat square faces.", ID: "Kubus memiliki 6 sisi datar berbentuk persegi."}},
+					{"cube", LocaleText{EN: "How many corners (vertices) does a cube have?", ID: "Berapa banyak titik sudut pada kubus?"}, [4]string{"6", "8", "10", "12"}, "B",
+						LocaleText{EN: "Count the 4 corners on the top face and the 4 on the bottom face.", ID: "Hitung 4 titik sudut di bagian atas dan 4 di bagian bawah."},
+						LocaleText{EN: "A cube has 8 corners (vertices).", ID: "Kubus memiliki 8 titik sudut."}},
+					{"cube", LocaleText{EN: "How many straight edges does a cube have?", ID: "Berapa banyak rusuk lurus pada kubus?"}, [4]string{"6", "8", "10", "12"}, "D",
+						LocaleText{EN: "Count 4 edges on top, 4 on bottom, and 4 standing up.", ID: "Hitung 4 rusuk di atas, 4 di bawah, dan 4 rusuk tegak."},
+						LocaleText{EN: "A cube has 12 straight edges.", ID: "Kubus memiliki 12 rusuk lurus."}},
+					{"cuboid", LocaleText{EN: "How many flat rectangular faces does a cuboid have?", ID: "Berapa banyak sisi datar berbentuk persegi panjang pada balok?"}, [4]string{"4", "5", "6", "8"}, "C",
+						LocaleText{EN: "Count top, bottom, front, back, left, and right.", ID: "Hitung sisi atas, bawah, depan, belakang, kiri, dan kanan."},
+						LocaleText{EN: "A cuboid has 6 flat faces.", ID: "Balok memiliki 6 sisi datar."}},
+					{"cuboid", LocaleText{EN: "How many corners (vertices) does a cuboid have?", ID: "Berapa banyak titik sudut pada balok?"}, [4]string{"4", "6", "8", "12"}, "C",
+						LocaleText{EN: "Look at the top corners and the bottom corners of a box.", ID: "Hitung sudut bagian atas dan bagian bawah sebuah kotak."},
+						LocaleText{EN: "A cuboid has 8 corners (vertices).", ID: "Balok memiliki 8 titik sudut."}},
+					{"cuboid", LocaleText{EN: "How many straight edges does a cuboid have?", ID: "Berapa banyak rusuk lurus pada balok?"}, [4]string{"6", "8", "10", "12"}, "D",
+						LocaleText{EN: "Count the edges along the length, width, and height.", ID: "Hitung rusuk sepanjang panjang, lebar, dan tinggi balok."},
+						LocaleText{EN: "A cuboid has 12 straight edges.", ID: "Balok memiliki 12 rusuk lurus."}},
+					{"", LocaleText{EN: "How many flat circular faces does a cylinder have?", ID: "Berapa banyak sisi datar berbentuk lingkaran pada tabung?"}, [4]string{"0", "1", "2", "3"}, "C",
+						LocaleText{EN: "Picture a soup can: count the flat circles on top and bottom.", ID: "Bayangkan kaleng susu: hitung lingkaran datar di alas dan tutup."},
+						LocaleText{EN: "A cylinder has 2 flat circular faces.", ID: "Tabung memiliki 2 sisi datar berbentuk lingkaran."}},
+					{"", LocaleText{EN: "How many curved surfaces does a cylinder have?", ID: "Berapa banyak sisi lengkung pada tabung?"}, [4]string{"0", "1", "2", "3"}, "B",
+						LocaleText{EN: "Think of the round wall wrapping around a can.", ID: "Bayangkan bagian samping melingkar yang menyelimuti kaleng."},
+						LocaleText{EN: "A cylinder has 1 curved surface.", ID: "Tabung memiliki 1 sisi lengkung."}},
+					{"", LocaleText{EN: "How many flat circular faces does a cone have?", ID: "Berapa banyak sisi datar berbentuk lingkaran pada kerucut?"}, [4]string{"0", "1", "2", "3"}, "B",
+						LocaleText{EN: "Picture an ice-cream cone standing upside down on its round base.", ID: "Bayangkan topi ulang tahun yang berdiri di atas alas lingkarannya."},
+						LocaleText{EN: "A cone has 1 flat circular face.", ID: "Kerucut memiliki 1 sisi datar berbentuk lingkaran."}},
+					{"", LocaleText{EN: "How many curved surfaces does a cone have?", ID: "Berapa banyak sisi lengkung pada kerucut?"}, [4]string{"0", "1", "2", "4"}, "B",
+						LocaleText{EN: "The sloping side going up to the tip is curved.", ID: "Bagian selimut miring menuju puncak berbentuk melengkung."},
+						LocaleText{EN: "A cone has 1 curved surface.", ID: "Kerucut memiliki 1 sisi lengkung."}},
+					{"", LocaleText{EN: "How many flat faces does a sphere have?", ID: "Berapa banyak sisi datar pada bola?"}, [4]string{"0", "1", "2", "6"}, "A",
+						LocaleText{EN: "Think of a soccer ball: can it rest flat on a table without rolling?", ID: "Bayangkan sebuah bola: apakah memiliki permukaan rata?"},
+						LocaleText{EN: "A sphere has 0 flat faces.", ID: "Bola memiliki 0 sisi datar."}},
+					{"", LocaleText{EN: "How many curved surfaces does a sphere have?", ID: "Berapa banyak sisi lengkung pada bola?"}, [4]string{"0", "1", "2", "3"}, "B",
+						LocaleText{EN: "A ball is wrapped by one smooth curved surface.", ID: "Seluruh permukaan bola adalah satu sisi lengkung mulus."},
+						LocaleText{EN: "A sphere has 1 curved surface.", ID: "Bola memiliki 1 sisi lengkung."}},
+					{"", LocaleText{EN: "How many flat faces does a square pyramid have in total?", ID: "Berapa jumlah seluruh sisi datar pada limas segi empat?"}, [4]string{"3", "4", "5", "6"}, "C",
+						LocaleText{EN: "Count the 1 square base plus the triangle faces going up to the tip.", ID: "Hitung 1 alas persegi ditambah sisi-sisi segitiga di sekelilingnya."},
+						LocaleText{EN: "A square pyramid has 5 flat faces (1 square + 4 triangles).", ID: "Limas segi empat memiliki 5 sisi datar (1 persegi + 4 segitiga)."}},
+					{"", LocaleText{EN: "How many triangular faces does a square pyramid have?", ID: "Berapa banyak sisi segitiga pada limas segi empat?"}, [4]string{"2", "3", "4", "5"}, "C",
+						LocaleText{EN: "Each edge of the square base holds one triangle going to the top.", ID: "Setiap tepi alas persegi menopang satu sisi segitiga menuju puncak."},
+						LocaleText{EN: "A square pyramid has 4 triangular faces.", ID: "Limas segi empat memiliki 4 sisi segitiga."}},
+					{"", LocaleText{EN: "How many flat faces does a triangular prism have in total?", ID: "Berapa jumlah seluruh sisi datar pada prisma segitiga?"}, [4]string{"3", "4", "5", "6"}, "C",
+						LocaleText{EN: "Count the 2 triangle ends plus the rectangle faces joining them.", ID: "Hitung 2 sisi segitiga di ujung ditambah sisi persegi panjang di samping."},
+						LocaleText{EN: "A triangular prism has 5 flat faces (2 triangles + 3 rectangles).", ID: "Prisma segitiga memiliki 5 sisi datar (2 segitiga + 3 persegi panjang)."}},
+					{"", LocaleText{EN: "How many flat triangular faces does a triangular pyramid have?", ID: "Berapa banyak sisi datar segitiga pada limas segitiga?"}, [4]string{"2", "3", "4", "5"}, "C",
+						LocaleText{EN: "It has 1 triangle base and 3 triangles meeting at the top point.", ID: "Terdiri dari 1 alas segitiga dan 3 segitiga yang bertemu di puncak."},
+						LocaleText{EN: "A triangular pyramid has 4 flat triangular faces.", ID: "Limas segitiga memiliki 4 sisi datar berbentuk segitiga."}},
+				}
+				pick := items[rng.Intn(len(items))]
+				opts := []MCQOption{
+					{Key: "A", Label: pick.opts[0]},
+					{Key: "B", Label: pick.opts[1]},
+					{Key: "C", Label: pick.opts[2]},
+					{Key: "D", Label: pick.opts[3]},
+				}
+				var diag *DiagramSpec
+				if pick.diagShape != "" {
+					diag = &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": pick.diagShape}}
+				}
+				return buildMCQWithDiagram("g2_3d_shapes_faces", seed, 2, "geo-3d-shapes-faces",
+					LocaleText{EN: "3D Shapes & Flat Faces", ID: "Bangun Ruang & Sisi Datar"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
+					locale, pick.prompt.For(locale), opts, pick.ansKey,
+					[]string{pick.hint.For(locale)},
+					diag,
+					[]SolutionStep{{Text: pick.step.For(locale)}})
 			},
 		},
 		{
@@ -485,8 +562,8 @@ func grade2ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g2-shapes-graphs", CurriculumCode: "HOTS_WHEEL",
 			Curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS"}, Category: "HOTS", AgeBand: "6-9",
 			Difficulty: 3, HeuristicCode: "MAKE_A_LIST", HeuristicName: LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
-			InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				helmets := 2 + rng.Intn(3)
 				suits := 2 + rng.Intn(3)
 				ans := helmets * suits
@@ -500,6 +577,46 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "outfits", ID: "kombinasi"}.For(locale),
 					[]string{LocaleText{EN: "Pair each helmet with every suit systematically.", ID: "Pasangkan setiap helm dengan semua baju secara teratur."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", helmets, suits, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				a := 2 + rng.Intn(5) // 2..6
+				b := 2 + rng.Intn(5) // 2..6
+				ans := a * b
+				contexts := []struct {
+					en, id string
+					hintEN string
+					hintID string
+					suffix LocaleText
+				}{
+					{
+						en:     fmt.Sprintf("A pilot has %d helmets and %d space suits. How many different helmet-and-suit outfits can be made?", a, b),
+						id:     fmt.Sprintf("Seorang pilot memiliki %d helm dan %d baju antariksa. Berapa banyak kombinasi helm dan baju berbeda yang bisa dibuat?", a, b),
+						hintEN: "Pair each helmet with every suit systematically.",
+						hintID: "Pasangkan setiap helm dengan semua baju secara teratur.",
+						suffix: LocaleText{EN: "outfits", ID: "kombinasi"},
+					},
+					{
+						en:     fmt.Sprintf("A space cafe offers %d drinks and %d snacks. How many different drink-and-snack pairs can you order?", a, b),
+						id:     fmt.Sprintf("Kafe antariksa menawarkan %d minuman dan %d camilan. Berapa banyak pasangan minuman dan camilan berbeda yang bisa dipilih?", a, b),
+						hintEN: "Pair each drink with every snack systematically.",
+						hintID: "Pasangkan setiap minuman dengan semua camilan secara teratur.",
+						suffix: LocaleText{EN: "pairs", ID: "pasangan"},
+					},
+					{
+						en:     fmt.Sprintf("There are %d shirts and %d hats. How many different shirt-and-hat outfits can be made?", a, b),
+						id:     fmt.Sprintf("Ada %d kemeja dan %d topi. Berapa banyak kombinasi kemeja dan topi berbeda yang bisa dibuat?", a, b),
+						hintEN: "Pair each shirt with every hat systematically.",
+						hintID: "Pasangkan setiap kemeja dengan semua topi secara teratur.",
+						suffix: LocaleText{EN: "outfits", ID: "kombinasi"},
+					},
+				}
+				ctx := contexts[rng.Intn(len(contexts))]
+				return buildSingleNumeric("g2_hots_make_list", seed, 2, "hots-make-list-g2",
+					LocaleText{EN: "Count Combinations (Make a List)", ID: "Menghitung Kombinasi (Membuat Daftar)"}, "HOTS_WHEEL", 3,
+					"MAKE_A_LIST", LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
+					locale, LocaleText{EN: ctx.en, ID: ctx.id}.For(locale), fmt.Sprintf("%d", ans), ctx.suffix.For(locale),
+					[]string{LocaleText{EN: ctx.hintEN, ID: ctx.hintID}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", a, b, ans)}})
 			},
 		},
 	}

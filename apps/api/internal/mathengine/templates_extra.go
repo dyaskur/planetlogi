@@ -133,8 +133,8 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g1_number_bonds_10", Grade: 1, SkillCode: "num-add-within-20",
 			SkillName:      LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"},
-			CurriculumCode: "SINGAPORE_MOE", Difficulty: 1, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "SINGAPORE_MOE", Difficulty: 1, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 1 + rng.Intn(9)
 				ans := 10 - a
 				stem := LocaleText{
@@ -144,6 +144,41 @@ func extraTemplates() []TemplateMeta {
 				return buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
+					[]string{LocaleText{EN: "Count from the number up to 10.", ID: "Hitung maju sampai 10."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("10 − %d = %d", a, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				a := 1 + rng.Intn(9)
+				ans := 10 - a
+				mode := rng.Intn(3)
+				var stem, suffix string
+				switch mode {
+				case 0:
+					stem = LocaleText{
+						EN: fmt.Sprintf("What number makes 10 together with %d? (%d + ___ = 10)", a, a),
+						ID: fmt.Sprintf("Bilangan apa yang berpasangan dengan %d untuk menjadi 10? (%d + ___ = 10)", a, a),
+					}.For(locale)
+				case 1:
+					stem = LocaleText{
+						EN: fmt.Sprintf("What number added to %d equals 10? (___ + %d = 10)", a, a),
+						ID: fmt.Sprintf("Bilangan apa yang jika ditambah %d hasilnya 10? (___ + %d = 10)", a, a),
+					}.For(locale)
+				default:
+					items := []LocaleText{
+						{EN: "stars", ID: "bintang"},
+						{EN: "stickers", ID: "stiker"},
+						{EN: "marbles", ID: "kelereng"},
+					}
+					item := items[rng.Intn(len(items))]
+					stem = LocaleText{
+						EN: fmt.Sprintf("A box holds 10 %s. There are %d %s inside now. How many more are needed to make 10?", item.EN, a, item.EN),
+						ID: fmt.Sprintf("Sebuah kotak berisi 10 %s. Sekarang sudah ada %d %s di dalamnya. Berapa lagi yang dibutuhkan agar menjadi 10?", item.ID, a, item.ID),
+					}.For(locale)
+					suffix = item.For(locale)
+				}
+				return buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
+					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), suffix,
 					[]string{LocaleText{EN: "Count from the number up to 10.", ID: "Hitung maju sampai 10."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("10 − %d = %d", a, ans)}})
 			},
@@ -176,8 +211,8 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g1_doubles_within_20", Grade: 1, SkillCode: "num-add-within-20",
 			SkillName:      LocaleText{EN: "Doubles Facts", ID: "Penjumlahan Bilangan Kembar"},
-			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				n := 3 + rng.Intn(8)
 				ans := n * 2
 				stem := LocaleText{
@@ -187,6 +222,37 @@ func extraTemplates() []TemplateMeta {
 				return buildSingleNumeric("g1_doubles_within_20", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Doubles Facts", ID: "Penjumlahan Bilangan Kembar"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "pods", ID: "kapsul"}.For(locale),
+					[]string{LocaleText{EN: "Add the number to itself.", ID: "Jumlahkan bilangan itu dengan dirinya sendiri."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", n, n, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				n := 1 + rng.Intn(10)
+				ans := n * 2
+				contexts := []struct {
+					en     string
+					id     string
+					suffix LocaleText
+				}{
+					{
+						en:     fmt.Sprintf("Two twin rockets each carry %d fuel pods. How many fuel pods are there in total?", n),
+						id:     fmt.Sprintf("Dua roket kembar masing-masing membawa %d kapsul bahan bakar. Berapa total kapsul bahan bakar?", n),
+						suffix: LocaleText{EN: "pods", ID: "kapsul"},
+					},
+					{
+						en:     fmt.Sprintf("Two baskets each hold %d star apples. How many star apples are there altogether?", n),
+						id:     fmt.Sprintf("Dua keranjang masing-masing berisi %d apel bintang. Berapa jumlah apel bintang seluruhnya?", n),
+						suffix: LocaleText{EN: "apples", ID: "apel"},
+					},
+					{
+						en:     fmt.Sprintf("What is double %d? (%d + %d = ___)", n, n, n),
+						id:     fmt.Sprintf("Berapakah dua kali %d? (%d + %d = ___)", n, n, n),
+						suffix: LocaleText{},
+					},
+				}
+				ctx := contexts[rng.Intn(len(contexts))]
+				return buildSingleNumeric("g1_doubles_within_20", seed, 1, "num-add-within-20",
+					LocaleText{EN: "Doubles Facts", ID: "Penjumlahan Bilangan Kembar"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
+					locale, LocaleText{EN: ctx.en, ID: ctx.id}.For(locale), fmt.Sprintf("%d", ans), ctx.suffix.For(locale),
 					[]string{LocaleText{EN: "Add the number to itself.", ID: "Jumlahkan bilangan itu dengan dirinya sendiri."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", n, n, ans)}})
 			},
@@ -213,8 +279,8 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g1_skip_count_5", Grade: 1, SkillCode: "hots-look-for-patterns-g1",
 			SkillName:      LocaleText{EN: "Skip Counting by 5s", ID: "Membilang Loncat 5"},
-			CurriculumCode: "EXPLORER_SERIES", Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "EXPLORER_SERIES", Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				start := (1 + rng.Intn(6)) * 5
 				ans := start + 15
 				stem := LocaleText{
@@ -226,6 +292,31 @@ func extraTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: "Add 5 to the last number.", ID: "Tambahkan 5 ke bilangan terakhir."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d + 5 = %d", start+10, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				start := (1 + rng.Intn(16)) * 5 // 5..80 (sequence stays within 100)
+				if rng.Intn(2) == 0 {
+					ans := start + 15
+					stem := LocaleText{
+						EN: fmt.Sprintf("A rover hops by 5s: %d, %d, %d, ___. What number comes next?", start, start+5, start+10),
+						ID: fmt.Sprintf("Sebuah rover melompat 5 demi 5: %d, %d, %d, ___. Bilangan berapa berikutnya?", start, start+5, start+10),
+					}.For(locale)
+					return buildSingleNumeric("g1_skip_count_5", seed, 1, "hots-look-for-patterns-g1",
+						LocaleText{EN: "Skip Counting by 5s", ID: "Membilang Loncat 5"}, "EXPLORER_SERIES", 2, "", LocaleText{},
+						locale, stem, fmt.Sprintf("%d", ans), "",
+						[]string{LocaleText{EN: "Add 5 to the last number.", ID: "Tambahkan 5 ke bilangan terakhir."}.For(locale)}, nil,
+						[]SolutionStep{{Text: fmt.Sprintf("%d + 5 = %d", start+10, ans)}})
+				}
+				ans := start + 5
+				stem := LocaleText{
+					EN: fmt.Sprintf("A rover hops by 5s: %d, ___, %d, %d. What number is missing?", start, start+10, start+15),
+					ID: fmt.Sprintf("Sebuah rover melompat 5 demi 5: %d, ___, %d, %d. Bilangan berapa yang hilang?", start, start+10, start+15),
+				}.For(locale)
+				return buildSingleNumeric("g1_skip_count_5", seed, 1, "hots-look-for-patterns-g1",
+					LocaleText{EN: "Skip Counting by 5s", ID: "Membilang Loncat 5"}, "EXPLORER_SERIES", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), "",
+					[]string{LocaleText{EN: "Add 5 to the first number.", ID: "Tambahkan 5 ke bilangan pertama."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d + 5 = %d", start, ans)}})
 			},
 		},
 		{
@@ -634,8 +725,8 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g5_fraction_add_unlike", Grade: 5, SkillCode: "frac-add-unlike",
 			SkillName:      LocaleText{EN: "Unlike Fraction Addition", ID: "Penjumlahan Pecahan Beda Penyebut"},
-			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 3, InputType: InputFraction,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "CAMBRIDGE_0096", Difficulty: 3, InputType: InputFraction, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 1 + rng.Intn(2)
 				b := 1 + rng.Intn(3)
 				num := a*4 + b*3
@@ -649,6 +740,30 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Unlike Fraction Addition", ID: "Penjumlahan Pecahan Beda Penyebut"}, "CAMBRIDGE_0096", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Use common denominator 12.", ID: "Samakan penyebut menjadi 12."}.For(locale)},
 					[]SolutionStep{{Text: fmt.Sprintf("%d/12 + %d/12 = %d/%d", a*4, b*3, num/g, den/g)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				pairs := [][4]int{
+					{1, 3, 1, 4}, {1, 3, 1, 2}, {2, 3, 1, 4}, {1, 3, 3, 4}, {2, 3, 1, 2},
+					{1, 2, 1, 5}, {1, 2, 2, 5}, {1, 2, 3, 5}, {1, 3, 1, 5}, {2, 3, 1, 5},
+					{1, 3, 2, 5}, {1, 4, 1, 5}, {1, 4, 2, 5}, {3, 4, 1, 5}, {1, 4, 1, 6},
+					{1, 4, 5, 6}, {3, 4, 1, 6}, {1, 3, 1, 8}, {2, 3, 1, 8}, {1, 3, 3, 8},
+					{1, 5, 1, 6}, {2, 5, 1, 6}, {1, 2, 1, 7}, {1, 4, 3, 10}, {1, 5, 3, 10},
+					{2, 5, 1, 4}, {1, 6, 3, 8}, {5, 6, 1, 4},
+				}
+				p := pairs[rng.Intn(len(pairs))]
+				commonDen := (p[1] * p[3]) / gcd(p[1], p[3])
+				n1 := p[0] * (commonDen / p[1])
+				n2 := p[2] * (commonDen / p[3])
+				num := n1 + n2
+				g := gcd(num, commonDen)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Write %d/%d + %d/%d as a fraction.", p[0], p[1], p[2], p[3]),
+					ID: fmt.Sprintf("Tuliskan hasil %d/%d + %d/%d dalam bentuk pecahan.", p[0], p[1], p[2], p[3]),
+				}.For(locale)
+				return buildFraction("g5_fraction_add_unlike", seed, 5, "frac-add-unlike",
+					LocaleText{EN: "Unlike Fraction Addition", ID: "Penjumlahan Pecahan Beda Penyebut"}, "CAMBRIDGE_0096", 3, locale, stem, num/g, commonDen/g,
+					[]string{LocaleText{EN: fmt.Sprintf("Use common denominator %d.", commonDen), ID: fmt.Sprintf("Samakan penyebut menjadi %d.", commonDen)}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d + %d/%d = %s", n1, commonDen, n2, commonDen, simplifiedText(num, commonDen))}})
 			},
 		},
 		{
@@ -778,8 +893,8 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g6_fraction_divide", Grade: 6, SkillCode: "frac-divide",
 			SkillName:      LocaleText{EN: "Dividing Fractions", ID: "Pembagian Pecahan"},
-			CurriculumCode: "SINGAPORE_MOE", Difficulty: 4, InputType: InputFraction,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "SINGAPORE_MOE", Difficulty: 4, InputType: InputFraction, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 2 + rng.Intn(3)
 				b := 5
 				c := 1 + rng.Intn(2)
@@ -796,12 +911,39 @@ func extraTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Multiply by the reciprocal of the second fraction.", ID: "Kalikan dengan kebalikan pecahan kedua."}.For(locale)},
 					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × (%d/%d) = %d/%d", a, b, d, c, num/g, den/g)}})
 			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				dens := []int{3, 4, 5, 6, 7, 8, 9, 10}
+				var b, d, a, c int
+				for {
+					b = dens[rng.Intn(len(dens))]
+					d = dens[rng.Intn(len(dens))]
+					if b == d {
+						continue
+					}
+					a = 1 + rng.Intn(b-1)
+					c = 1 + rng.Intn(d-1)
+					if gcd(a, b) == 1 && gcd(c, d) == 1 {
+						break
+					}
+				}
+				num := a * d
+				den := b * c
+				g := gcd(num, den)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Write (%d/%d) ÷ (%d/%d) as a fraction.", a, b, c, d),
+					ID: fmt.Sprintf("Tuliskan hasil (%d/%d) ÷ (%d/%d) dalam bentuk pecahan.", a, b, c, d),
+				}.For(locale)
+				return buildFraction("g6_fraction_divide", seed, 6, "frac-divide",
+					LocaleText{EN: "Dividing Fractions", ID: "Pembagian Pecahan"}, "SINGAPORE_MOE", 4, locale, stem, num/g, den/g,
+					[]string{LocaleText{EN: "Multiply by the reciprocal of the second fraction.", ID: "Kalikan dengan kebalikan pecahan kedua."}.For(locale)},
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × (%d/%d) = %s", a, b, d, c, simplifiedText(num, den))}})
+			},
 		},
 		{
 			Code: "g6_circle_area", Grade: 6, SkillCode: "geo-circle-area",
 			SkillName:      LocaleText{EN: "Area of a Circle", ID: "Luas Lingkaran"},
-			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 4, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "KURIKULUM_MERDEKA", Difficulty: 4, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				r := 7 * (1 + rng.Intn(3))
 				area := 22 * r * r / 7
 				stem := LocaleText{
@@ -813,6 +955,34 @@ func extraTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", area), "cm²",
 					[]string{LocaleText{EN: "Area = π × r × r.", ID: "Luas = π × r × r."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("(22/7) × %d × %d = %d cm²", r, r, area)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				giveRadius := rng.Intn(2) == 0
+				if giveRadius {
+					r := 7 * (1 + rng.Intn(12)) // 7..84 cm
+					area := 22 * r * r / 7
+					stem := LocaleText{
+						EN: fmt.Sprintf("A circular radar dish has radius %d cm. Using π = 22/7, find its area in cm².", r),
+						ID: fmt.Sprintf("Antena radar berbentuk lingkaran memiliki jari-jari %d cm. Dengan π = 22/7, hitung luasnya dalam cm².", r),
+					}.For(locale)
+					return buildSingleNumeric("g6_circle_area", seed, 6, "geo-circle-area",
+						LocaleText{EN: "Area of a Circle", ID: "Luas Lingkaran"}, "KURIKULUM_MERDEKA", 4, "", LocaleText{},
+						locale, stem, fmt.Sprintf("%d", area), "cm²",
+						[]string{LocaleText{EN: "Area = π × r × r.", ID: "Luas = π × r × r."}.For(locale)}, nil,
+						[]SolutionStep{{Text: fmt.Sprintf("(22/7) × %d × %d = %d cm²", r, r, area)}})
+				}
+				r := 7 * (1 + rng.Intn(10)) // 7..70 cm
+				d := 2 * r
+				area := 22 * r * r / 7
+				stem := LocaleText{
+					EN: fmt.Sprintf("A circular radar dish has diameter %d cm. Using π = 22/7, find its area in cm².", d),
+					ID: fmt.Sprintf("Antena radar berbentuk lingkaran memiliki diameter %d cm. Dengan π = 22/7, hitung luasnya dalam cm².", d),
+				}.For(locale)
+				return buildSingleNumeric("g6_circle_area", seed, 6, "geo-circle-area",
+					LocaleText{EN: "Area of a Circle", ID: "Luas Lingkaran"}, "KURIKULUM_MERDEKA", 4, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", area), "cm²",
+					[]string{LocaleText{EN: "First find radius r = diameter ÷ 2, then Area = π × r × r.", ID: "Cari jari-jari r = diameter ÷ 2 dulu, lalu Luas = π × r × r."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("r = %d ÷ 2 = %d cm → (22/7) × %d × %d = %d cm²", d, r, r, r, area)}})
 			},
 		},
 		{
@@ -862,8 +1032,8 @@ func extraTemplates() []TemplateMeta {
 		{
 			Code: "g6_ratio_age_diff", Grade: 6, SkillCode: "wp-constant-age-diff",
 			SkillName:      LocaleText{EN: "Constant Age Difference", ID: "Selisih Umur Tetap"},
-			CurriculumCode: "CHALLENGING_MATHS", Difficulty: 5, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			CurriculumCode: "CHALLENGING_MATHS", Difficulty: 5, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				unit := 3 + rng.Intn(5)
 				child := 2 * unit
 				parent := 5 * unit
@@ -878,6 +1048,51 @@ func extraTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "years", ID: "tahun"}.For(locale),
 					[]string{LocaleText{EN: "The age difference never changes! When Nova is 2× Raka, Raka's age equals the difference.", ID: "Selisih umur tidak pernah berubah! Saat umur Nova 2× Raka, umur Raka sama dengan selisihnya."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("Diff = %d − %d = %d → %d − %d = %d years", parent, child, diff, diff, child, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				specs := []struct {
+					mult      int
+					word      LocaleText
+					unitParts int
+				}{
+					{2, LocaleText{EN: "twice", ID: "dua kali"}, 1},
+					{3, LocaleText{EN: "3 times", ID: "3 kali"}, 2},
+					{4, LocaleText{EN: "4 times", ID: "4 kali"}, 3},
+				}
+				sp := specs[rng.Intn(len(specs))]
+				pairs := []struct {
+					older LocaleText
+					young LocaleText
+				}{
+					{LocaleText{EN: "Commander Nova", ID: "Komandan Nova"}, LocaleText{EN: "Pilot Raka", ID: "Pilot Raka"}},
+					{LocaleText{EN: "Captain Maya", ID: "Kapten Maya"}, LocaleText{EN: "Cadet Budi", ID: "Kadet Budi"}},
+					{LocaleText{EN: "Coach Nadia", ID: "Pelatih Nadia"}, LocaleText{EN: "Ethan", ID: "Ethan"}},
+				}
+				names := pairs[rng.Intn(len(pairs))]
+				var futureChild, child, parent, diff, ans int
+				for {
+					futureChild = 8 + rng.Intn(16)
+					diff = (sp.mult - 1) * futureChild
+					ans = 2 + rng.Intn(9)
+					child = futureChild - ans
+					parent = child + diff
+					if child >= 3 && child <= 18 && parent <= 75 {
+						break
+					}
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("%s is %d years old and %s is %d years old. In how many years will %s's age be %s %s's age?", names.older.EN, parent, names.young.EN, child, names.older.EN, sp.word.EN, names.young.EN),
+					ID: fmt.Sprintf("%s berumur %d tahun dan %s berumur %d tahun. Berapa tahun lagi umur %s menjadi %s umur %s?", names.older.ID, parent, names.young.ID, child, names.older.ID, sp.word.ID, names.young.ID),
+				}.For(locale)
+				hint := LocaleText{
+					EN: fmt.Sprintf("The age difference never changes! When %s is %d× %s, the difference equals %d× %s's future age.", names.older.EN, sp.mult, names.young.EN, sp.unitParts, names.young.EN),
+					ID: fmt.Sprintf("Selisih umur tidak pernah berubah! Saat umur %s %d× umur %s, selisihnya sama dengan %d× umur %s nanti.", names.older.ID, sp.mult, names.young.ID, sp.unitParts, names.young.ID),
+				}.For(locale)
+				return buildSingleNumeric("g6_ratio_age_diff", seed, 6, "wp-constant-age-diff",
+					LocaleText{EN: "Constant Age Difference", ID: "Selisih Umur Tetap"}, "CHALLENGING_MATHS", 5, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "years", ID: "tahun"}.For(locale),
+					[]string{hint}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("Diff = %d − %d = %d → %d ÷ %d = %d → %d − %d = %d years", parent, child, diff, diff, sp.unitParts, futureChild, futureChild, child, ans)}})
 			},
 		},
 	}

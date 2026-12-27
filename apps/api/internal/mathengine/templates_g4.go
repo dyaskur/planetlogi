@@ -86,8 +86,8 @@ func grade4ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Counting Factors of a Number", ID: "Menghitung Banyak Faktor Bilangan"},
 			TopicCode: "g4-numbers-factors", CurriculumCode: "KURIKULUM_MERDEKA",
 			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CHALLENGING_MATHS"}, Category: "CORE",
-			Difficulty: 3, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				choices := []struct{ n, cnt int }{{12, 6}, {16, 5}, {18, 6}, {20, 6}, {24, 8}, {30, 8}}
 				p := choices[rng.Intn(len(choices))]
 				stem := LocaleText{
@@ -100,14 +100,37 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "List factor pairs starting from 1 × number.", ID: "Daftarkan pasangan perkalian mulai dari 1 × bilangan tersebut."}.For(locale)}, nil,
 					[]SolutionStep{{Text: LocaleText{EN: fmt.Sprintf("%d has %d factors.", p.n, p.cnt), ID: fmt.Sprintf("%d memiliki %d faktor.", p.n, p.cnt)}.For(locale)}})
 			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				nums := []int{12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48, 50, 54, 56, 60, 64, 72, 80, 90}
+				n := nums[rng.Intn(len(nums))]
+				cnt := 0
+				for d := 1; d*d <= n; d++ {
+					if n%d == 0 {
+						if d*d == n {
+							cnt++
+						} else {
+							cnt += 2
+						}
+					}
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("How many positive whole-number factors does %d have in total?", n),
+					ID: fmt.Sprintf("Berapa banyak faktor bulat positif dari bilangan %d seluruhnya?", n),
+				}.For(locale)
+				return buildSingleNumeric("g4_common_factors_count", seed, 4, "num-count-factors",
+					LocaleText{EN: "Counting Factors of a Number", ID: "Menghitung Banyak Faktor Bilangan"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", cnt), LocaleText{EN: "factors", ID: "faktor"}.For(locale),
+					[]string{LocaleText{EN: "List factor pairs starting from 1 × number.", ID: "Daftarkan pasangan perkalian mulai dari 1 × bilangan tersebut."}.For(locale)}, nil,
+					[]SolutionStep{{Text: LocaleText{EN: fmt.Sprintf("%d has %d factors.", n, cnt), ID: fmt.Sprintf("%d memiliki %d faktor.", n, cnt)}.For(locale)}})
+			},
 		},
 		{
 			Code: "g4_prime_composite_mcq", Grade: 4, SkillCode: "num-prime-numbers",
 			SkillName: LocaleText{EN: "Identify Prime Numbers", ID: "Mengenal Bilangan Prima"},
 			TopicCode: "g4-numbers-factors", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "KURIKULUM_MERDEKA", "CHALLENGING_MATHS"}, Category: "CORE",
-			Difficulty: 3, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				primes := []int{11, 13, 17, 19, 23, 29}
 				composites := []int{12, 15, 21, 25, 27, 33}
 				p := primes[rng.Intn(len(primes))]
@@ -119,6 +142,26 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					{Key: "B", Label: fmt.Sprintf("%d", c2)},
 					{Key: "C", Label: fmt.Sprintf("%d", p)},
 					{Key: "D", Label: fmt.Sprintf("%d", c3)},
+				}
+				stem := LocaleText{
+					EN: "Which of the following numbers is a PRIME number?",
+					ID: "Manakah di antara bilangan berikut yang merupakan bilangan PRIMA?",
+				}.For(locale)
+				return buildMCQ("g4_prime_composite_mcq", seed, 4, "num-prime-numbers",
+					LocaleText{EN: "Identify Prime Numbers", ID: "Mengenal Bilangan Prima"}, "CAMBRIDGE_0096", 3, locale, stem, opts, "C",
+					[]string{LocaleText{EN: "A prime number has exactly two factors: 1 and itself.", ID: "Bilangan prima hanya memiliki tepat dua faktor: 1 dan dirinya sendiri."}.For(locale)},
+					[]SolutionStep{{Text: LocaleText{EN: fmt.Sprintf("%d is prime.", p), ID: fmt.Sprintf("%d adalah bilangan prima.", p)}.For(locale)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				primes := []int{11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59}
+				composites := []int{12, 15, 18, 20, 21, 24, 25, 27, 28, 33, 35, 39, 45, 49, 51, 55, 57}
+				p := primes[rng.Intn(len(primes))]
+				cIdx := rng.Perm(len(composites))[:3]
+				opts := []MCQOption{
+					{Key: "A", Label: fmt.Sprintf("%d", composites[cIdx[0]])},
+					{Key: "B", Label: fmt.Sprintf("%d", composites[cIdx[1]])},
+					{Key: "C", Label: fmt.Sprintf("%d", p)},
+					{Key: "D", Label: fmt.Sprintf("%d", composites[cIdx[2]])},
 				}
 				stem := LocaleText{
 					EN: "Which of the following numbers is a PRIME number?",
@@ -441,8 +484,8 @@ func grade4ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Lines of Symmetry", ID: "Simetri Lipat"},
 			TopicCode: "g4-geometry-time", CurriculumCode: "CAMBRIDGE_0096",
 			Curricula: []string{"CAMBRIDGE_0096", "KURIKULUM_MERDEKA", "SINGAPORE_MOE"}, Category: "CORE",
-			Difficulty: 3, InputType: InputMCQ,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputMCQ, Version: 3,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				shapes := []struct {
 					code  string
 					name  LocaleText
@@ -476,6 +519,59 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Count all folds where both halves match exactly.", ID: "Hitung lipatan di mana kedua sisi saling menutupi sempurna."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: s.lines}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				shapes := []struct {
+					code  string
+					name  LocaleText
+					lines int
+				}{
+					{"square", LocaleText{EN: "square", ID: "persegi"}, 4},
+					{"rectangle", LocaleText{EN: "rectangle (non-square)", ID: "persegi panjang (bukan persegi)"}, 2},
+					{"equilateral_triangle", LocaleText{EN: "equilateral triangle", ID: "segitiga sama sisi"}, 3},
+					{"pentagon", LocaleText{EN: "regular pentagon", ID: "segi lima beraturan"}, 5},
+					{"hexagon", LocaleText{EN: "regular hexagon", ID: "segi enam beraturan"}, 6},
+					{"parallelogram", LocaleText{EN: "parallelogram (non-rectangle)", ID: "jajar genjang (bukan persegi panjang)"}, 0},
+					{"trapezium", LocaleText{EN: "isosceles trapezium", ID: "trapesium sama kaki"}, 1},
+					{"", LocaleText{EN: "regular heptagon", ID: "segi tujuh beraturan"}, 7},
+					{"", LocaleText{EN: "regular octagon", ID: "segi delapan beraturan"}, 8},
+					{"", LocaleText{EN: "rhombus (non-square)", ID: "belah ketupat (bukan persegi)"}, 2},
+					{"", LocaleText{EN: "kite (non-rhombus)", ID: "layang-layang (bukan belah ketupat)"}, 1},
+				}
+				s := shapes[rng.Intn(len(shapes))]
+				allChoices := []int{0, 1, 2, 3, 4, 5, 6, 7, 8}
+				distractors := make([]int, 0, len(allChoices)-1)
+				for _, v := range allChoices {
+					if v != s.lines {
+						distractors = append(distractors, v)
+					}
+				}
+				rng.Shuffle(len(distractors), func(i, j int) { distractors[i], distractors[j] = distractors[j], distractors[i] })
+				chosen := []int{s.lines, distractors[0], distractors[1], distractors[2]}
+				rng.Shuffle(len(chosen), func(i, j int) { chosen[i], chosen[j] = chosen[j], chosen[i] })
+				keys := []string{"A", "B", "C", "D"}
+				opts := make([]MCQOption, 4)
+				correctKey := "A"
+				for i, v := range chosen {
+					opts[i] = MCQOption{Key: keys[i], Label: fmt.Sprintf("%d", v)}
+					if v == s.lines {
+						correctKey = keys[i]
+					}
+				}
+				var diag *DiagramSpec
+				if s.code != "" {
+					diag = &DiagramSpec{Type: "shape_figure", Params: map[string]any{"shape": s.code}}
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("How many lines of symmetry does a %s have?", s.name.EN),
+					ID: fmt.Sprintf("Berapa banyak sumbu simetri lipat pada %s?", s.name.ID),
+				}.For(locale)
+				return buildMCQWithDiagram("g4_symmetry_lines_mcq", seed, 4, "geo-line-symmetry",
+					LocaleText{EN: "Lines of Symmetry", ID: "Simetri Lipat"}, "CAMBRIDGE_0096", 3, "", LocaleText{},
+					locale, stem, opts, correctKey,
+					[]string{LocaleText{EN: "Count all folds where both halves match exactly.", ID: "Hitung lipatan di mana kedua sisi saling menutupi sempurna."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d", s.lines)}})
 			},
 		},
 		{
@@ -518,8 +614,8 @@ func grade4ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g4-data-hots", CurriculumCode: "HOTS_WHEEL",
 			Curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS"}, Category: "HOTS", AgeBand: "8-11",
 			Difficulty: 4, HeuristicCode: "MAKE_A_LIST", HeuristicName: LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
-			InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				digits := 3 + rng.Intn(3) // 3, 4, or 5 non-zero digits
 				ans := digits * (digits - 1)
 				stem := LocaleText{
@@ -532,6 +628,50 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "codes", ID: "kode"}.For(locale),
 					[]string{LocaleText{EN: fmt.Sprintf("Choose from %d digits first, then %d remaining digits.", digits, digits-1), ID: fmt.Sprintf("Pilih %d angka untuk puluhan, lalu %d sisa angka untuk satuan.", digits, digits-1)}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", digits, digits-1, ans)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				mode := rng.Intn(3)
+				switch mode {
+				case 0:
+					digits := 3 + rng.Intn(7) // 3..9
+					ans := digits * (digits - 1)
+					stem := LocaleText{
+						EN: fmt.Sprintf("Using %d distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?", digits),
+						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?", digits),
+					}.For(locale)
+					return buildSingleNumeric("g4_hots_make_list", seed, 4, "hots-make-list-g4",
+						LocaleText{EN: "2-Digit Codes (Make a List)", ID: "Kode 2 Angka (Membuat Daftar)"}, "HOTS_WHEEL", 4,
+						"MAKE_A_LIST", LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
+						locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "codes", ID: "kode"}.For(locale),
+						[]string{LocaleText{EN: fmt.Sprintf("Choose from %d digits first, then %d remaining digits.", digits, digits-1), ID: fmt.Sprintf("Pilih %d angka untuk puluhan, lalu %d sisa angka untuk satuan.", digits, digits-1)}.For(locale)}, nil,
+						[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", digits, digits-1, ans)}})
+				case 1:
+					digits := 3 + rng.Intn(7) // 3..9
+					ans := digits * digits
+					stem := LocaleText{
+						EN: fmt.Sprintf("Using %d distinct non-zero digits where repetition is allowed, how many different 2-digit lock codes can be formed?", digits),
+						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) dengan pengulangan diperbolehkan, berapa banyak kode 2 angka berbeda yang dapat dibuat?", digits),
+					}.For(locale)
+					return buildSingleNumeric("g4_hots_make_list", seed, 4, "hots-make-list-g4",
+						LocaleText{EN: "2-Digit Codes (Make a List)", ID: "Kode 2 Angka (Membuat Daftar)"}, "HOTS_WHEEL", 4,
+						"MAKE_A_LIST", LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
+						locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "codes", ID: "kode"}.For(locale),
+						[]string{LocaleText{EN: fmt.Sprintf("Each of the 2 places can use any of the %d digits.", digits), ID: fmt.Sprintf("Masing-masing dari 2 tempat dapat diisi salah satu dari %d angka.", digits)}.For(locale)}, nil,
+						[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", digits, digits, ans)}})
+				default:
+					digits := 3 + rng.Intn(4) // 3..6
+					ans := digits * (digits - 1) * (digits - 2)
+					stem := LocaleText{
+						EN: fmt.Sprintf("Using %d distinct non-zero digits without repetition, how many different 3-digit lock codes can be formed?", digits),
+						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 3 angka berbeda yang dapat dibuat?", digits),
+					}.For(locale)
+					return buildSingleNumeric("g4_hots_make_list", seed, 4, "hots-make-list-g4",
+						LocaleText{EN: "2-Digit Codes (Make a List)", ID: "Kode 2 Angka (Membuat Daftar)"}, "HOTS_WHEEL", 4,
+						"MAKE_A_LIST", LocaleText{EN: "Make a List", ID: "Membuat Daftar Teratur"},
+						locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "codes", ID: "kode"}.For(locale),
+						[]string{LocaleText{EN: fmt.Sprintf("Multiply choices for each place: %d, then %d, then %d.", digits, digits-1, digits-2), ID: fmt.Sprintf("Kalikan pilihan tiap tempat: %d, lalu %d, lalu %d.", digits, digits-1, digits-2)}.For(locale)}, nil,
+						[]SolutionStep{{Text: fmt.Sprintf("%d × %d × %d = %d", digits, digits-1, digits-2, ans)}})
+				}
 			},
 		},
 		{
