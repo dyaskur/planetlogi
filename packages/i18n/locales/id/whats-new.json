@@ -1,7 +1,7 @@
 {
   "title": "Apa yang Baru",
   "subtitle": "Pembaruan terbaru, pelajaran baru, dan peningkatan untuk siswa, orang tua, dan guru.",
-  "cadenceNote": "Kami membagikan rangkuman mingguan serta sorotan khusus setiap ada rilis besar.",
+  "cadenceNote": "Pembaruan hanya kami terbitkan bila perubahannya sudah cukup banyak dan penting untuk dibagikan.",
   "filterLabel": "Saring pembaruan",
   "filters": {
     "all": "Semua",
@@ -11,7 +11,7 @@
     "fix": "Perbaikan"
   },
   "kind": {
-    "weekly": "Rangkuman Mingguan",
+    "update": "Pembaruan",
     "release": "Rilis Besar"
   },
   "compare": {

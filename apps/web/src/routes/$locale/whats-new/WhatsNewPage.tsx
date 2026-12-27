@@ -140,7 +140,7 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
             <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="flex items-center gap-2 text-sm font-semibold text-cyan-200"><CalendarDays size={16} />{t("kind." + entry.kind)} · {t("count", { count: items.length })}</p>
-                <h2 className="mt-1 text-xl font-extrabold">{entry.start ? date.formatRange(new Date(entry.start), new Date(entry.date)) : date.format(new Date(entry.date))}</h2>
+                <h2 className="mt-1 text-xl font-extrabold">{date.format(new Date(entry.date))}</h2>
               </div>
               <Share id={entry.id} />
             </header>

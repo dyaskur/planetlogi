@@ -1,5 +1,5 @@
 // Run with a local PlanetLogi dev server and Playwright Chromium installed.
-// node scripts/capture-changelog.mjs weekly-2026-12-27 http://127.0.0.1:5193
+// node scripts/capture-changelog.mjs update-2026-12-27 http://127.0.0.1:5193
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import { buildApiFixtureResponse } from "./ci/capture-and-compare-shots.mjs";

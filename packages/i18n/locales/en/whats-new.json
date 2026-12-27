@@ -1,7 +1,7 @@
 {
   "title": "What's New",
   "subtitle": "Latest improvements, new lessons, and helpful updates for students, parents, and teachers.",
-  "cadenceNote": "We share weekly summaries plus special highlights whenever a big update lands.",
+  "cadenceNote": "We publish an update only when there are enough meaningful changes to share.",
   "filterLabel": "Filter updates",
   "filters": {
     "all": "All Updates",
@@ -11,7 +11,7 @@
     "fix": "Fixes"
   },
   "kind": {
-    "weekly": "Weekly Digest",
+    "update": "Update",
     "release": "Major Release"
   },
   "compare": {
