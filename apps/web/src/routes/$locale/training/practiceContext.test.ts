@@ -353,4 +353,20 @@ describe("practiceContext helpers", () => {
       recoveryTarget: { curriculum: "KURIKULUM_MERDEKA", grade: 3, skill: "num-div-remainder" },
     });
   });
+
+  it("parses and builds optional difficulty filter without breaking bare URLs", () => {
+    expect(parseTrainingSearch({ difficulty: "easy" })).toEqual({ difficulty: "easy" });
+    expect(parseTrainingSearch({ difficulty: "HARD" })).toEqual({ difficulty: "hard" });
+    expect(parseTrainingSearch({ difficulty: "all" })).toEqual({});
+    expect(parseTrainingSearch({ difficulty: "invalid" })).toEqual({});
+    expect(buildTrainingSearch({ curriculum: "SINGAPORE_MOE", grade: 2, difficulty: "challenge" })).toEqual({
+      curriculum: "SINGAPORE_MOE",
+      grade: 2,
+      difficulty: "challenge",
+    });
+    expect(buildTrainingSearch({ curriculum: "SINGAPORE_MOE", grade: 2, difficulty: "all" })).toEqual({
+      curriculum: "SINGAPORE_MOE",
+      grade: 2,
+    });
+  });
 });
