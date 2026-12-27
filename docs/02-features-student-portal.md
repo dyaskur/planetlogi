@@ -155,7 +155,7 @@ Students can toggle every curriculum skill list between two visual modes:
   - **Competent** (`60–79%`, Blue)
   - **Beginning** (`0–59%`, Amber)
   - **Incomplete** (`<10 questions answered`, Slate)
-  - Displays **Your Proficiency % (`X out of Y`)**; only shows a peer/national average beside it when a real value computed from qualifying student data is available (hidden when `nationalAvgPct` is `null` — never displays a static or fallback benchmark as an average).
+  - Displays **Your Proficiency % (`X out of Y`)**; only shows **PlanetLogi Avg** (`PlanetLogi Avg: X%` / `Rata-rata PlanetLogi: X%`) beside it when a real value computed from qualifying student data is available (`>= 10` attempts per student, minimum `50` qualifying students per skill, refreshed nightly), and hides it when `nationalAvgPct` is `null` — never displays a static or fallback benchmark as an average.
 - Each skill row includes direct **Video Tutorial** modal button and **Practice** CTA (launches a 10-question Galaxy Training session with progress bar *"Complete 10 questions to unlock rewards"*).
 
 ---

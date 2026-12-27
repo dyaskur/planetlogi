@@ -16,13 +16,15 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/billing"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 )
 
 const (
-	TaskLeaderboardRefresh  = "leaderboard:refresh"
-	TaskMidnightStreakCheck = "streak:midnight_reconcile"
-	TaskAnnualGradeRollover = "school:annual_rollover"
-	TaskPrivacyJobReconcile = "privacy:reconcile_jobs"
+	TaskLeaderboardRefresh   = "leaderboard:refresh"
+	TaskMidnightStreakCheck  = "streak:midnight_reconcile"
+	TaskAnnualGradeRollover  = "school:annual_rollover"
+	TaskPrivacyJobReconcile  = "privacy:reconcile_jobs"
+	TaskSkillAveragesRefresh = "training:refresh_skill_averages"
 )
 
 func main() {
@@ -37,6 +39,7 @@ func main() {
 	defer pool.Close()
 
 	streakSvc := streak.NewServiceWithPG(pool)
+	trainingSvc := training.NewServiceWithPG(pool, nil)
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:     cfg.RedisAddr,
 		Password: cfg.RedisPassword,
@@ -91,6 +94,15 @@ func main() {
 		}
 		return nil
 	})
+	mux.HandleFunc(TaskSkillAveragesRefresh, func(ctx context.Context, _ *asynq.Task) error {
+		published, err := trainingSvc.RefreshSkillAverages(ctx)
+		if err != nil {
+			logger.Error("training skill averages refresh failed", "error", err)
+			return err
+		}
+		logger.Info("completed training skill averages refresh job", "publishedSkills", published)
+		return nil
+	})
 
 	scheduler := asynq.NewScheduler(redisOpt, nil)
 	if _, err := scheduler.Register("@hourly", asynq.NewTask(TaskMidnightStreakCheck, nil), asynq.Queue("default")); err != nil {
@@ -99,6 +111,10 @@ func main() {
 	}
 	if _, err := scheduler.Register("@every 1m", asynq.NewTask(TaskPrivacyJobReconcile, nil), asynq.Queue("critical")); err != nil {
 		logger.Error("failed to register privacy job reconcile scheduler", "error", err)
+		os.Exit(1)
+	}
+	if _, err := scheduler.Register("@daily", asynq.NewTask(TaskSkillAveragesRefresh, nil), asynq.Queue("low")); err != nil {
+		logger.Error("failed to register training skill averages scheduler", "error", err)
 		os.Exit(1)
 	}
 

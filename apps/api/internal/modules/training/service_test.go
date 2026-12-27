@@ -3,12 +3,14 @@ package training
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"sort"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -869,5 +871,72 @@ func TestLegacySavedPracticeSessionSeedsLoadAndGradeIdentically(t *testing.T) {
 	}
 	if finalView.StarsEarned != 3 {
 		t.Fatalf("legacy session stars=%d, want 3", finalView.StarsEarned)
+	}
+}
+
+func TestRefreshSkillAveragesWithoutPool(t *testing.T) {
+	svc := NewService(nil)
+	count, err := svc.RefreshSkillAverages(context.Background())
+	if err != nil || count != 0 {
+		t.Fatalf("expected 0, nil without a pool, got count=%d err=%v", count, err)
+	}
+	if MinBenchmarkAttemptsPerStudent != 10 || MinBenchmarkQualifyingStudents != 50 || BenchmarkMaxAge != 48*time.Hour {
+		t.Fatalf("unexpected benchmark constants: attempts=%d students=%d maxAge=%v", MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents, BenchmarkMaxAge)
+	}
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := svc.ListSkillsContext(canceledCtx, "stu-1", "ALL", 0, "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ListSkillsContext(canceled) err=%v, want context.Canceled", err)
+	}
+	if _, err := svc.GetHOTSWheelContext(canceledCtx, "stu-1", "ALL", "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("GetHOTSWheelContext(canceled) err=%v, want context.Canceled", err)
+	}
+}
+
+func TestInMemoryReadsCheckContextAfterWaitingOnMutex(t *testing.T) {
+	cases := []struct {
+		name string
+		call func(svc *Service, ctx context.Context) error
+	}{
+		{
+			name: "ListSkillsContext",
+			call: func(svc *Service, ctx context.Context) error {
+				_, err := svc.ListSkillsContext(ctx, "stu-wait", "ALL", 0, "en")
+				return err
+			},
+		},
+		{
+			name: "GetHOTSWheelContext",
+			call: func(svc *Service, ctx context.Context) error {
+				_, err := svc.GetHOTSWheelContext(ctx, "stu-wait", "ALL", "en")
+				return err
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := NewService(nil)
+			ctx, cancel := context.WithCancel(context.Background())
+			passedPreLock := make(chan struct{})
+
+			svc.mu.Lock()
+			svc.beforeMemLock = func() {
+				close(passedPreLock)
+			}
+
+			errCh := make(chan error, 1)
+			go func() {
+				errCh <- tc.call(svc, ctx)
+			}()
+
+			<-passedPreLock
+			cancel()
+			svc.mu.Unlock()
+
+			if err := <-errCh; !errors.Is(err, context.Canceled) {
+				t.Fatalf("%s canceled after passing pre-lock check: err=%v, want context.Canceled", tc.name, err)
+			}
+		})
 	}
 }

@@ -656,7 +656,7 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 	if queryGrade < 0 || queryGrade > 6 {
 		queryGrade = 0
 	}
-	prof, err := h.BuildProficiency(targetStudentID, curriculum, queryGrade, locale)
+	prof, err := h.BuildProficiencyContext(ctx, targetStudentID, curriculum, queryGrade, locale)
 	if err != nil {
 		return StudentReportCard{}, err
 	}

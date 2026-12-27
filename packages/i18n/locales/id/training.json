@@ -4,7 +4,7 @@
   "gradeSelector": "Kelas {{grade}}",
   "modeHighScore": "Mode Skor Tertinggi",
   "modeProficiency": "Mode Kemahiran %",
-  "nationalAvg": "Rata-rata Nasional: {{pct}}%",
+  "nationalAvg": "Rata-rata PlanetLogi: {{pct}}%",
   "yourProficiency": "Kemahiranmu: {{pct}}% ({{correct}}/{{attempts}})",
   "practiceBtn": "Latihan",
   "tutorialBtn": "Tutorial",

@@ -1477,7 +1477,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   });
 
   it.each(["en", "id"] as const)(
-    "hides National Avg when null and renders it when a numeric value is provided (%s)",
+    "hides PlanetLogi Avg when null and renders it when a numeric value is provided (%s)",
     async (locale) => {
       const nullSkill: SkillView = {
         ...SKILLS[1]!, // num-div-remainder: 8/10 (80% MASTERY)
@@ -1510,7 +1510,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       expect(numericRow).toBeTruthy();
 
       const expectedPrefix =
-        locale === "en" ? "National Avg:" : "Rata-rata Nasional:";
+        locale === "en" ? "PlanetLogi Avg:" : "Rata-rata PlanetLogi:";
       const expectedOwnPrefix =
         locale === "en" ? "Your Proficiency: 80% (8/10)" : "Kemahiranmu: 80% (8/10)";
 

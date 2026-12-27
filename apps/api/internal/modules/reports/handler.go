@@ -179,7 +179,11 @@ func mapReportError(ctx context.Context, err error, logMsg string) error {
 }
 
 func (h *Handler) BuildProficiency(studentID, curriculum string, grade int, locale string) (ProficiencySummary, error) {
-	skills, err := h.trainingSvc.ListSkills(studentID, curriculum, grade, locale)
+	return h.BuildProficiencyContext(context.Background(), studentID, curriculum, grade, locale)
+}
+
+func (h *Handler) BuildProficiencyContext(ctx context.Context, studentID, curriculum string, grade int, locale string) (ProficiencySummary, error) {
+	skills, err := h.trainingSvc.ListSkillsContext(ctx, studentID, curriculum, grade, locale)
 	if err != nil {
 		return ProficiencySummary{}, err
 	}
@@ -200,7 +204,11 @@ func (h *Handler) BuildProficiency(studentID, curriculum string, grade int, loca
 }
 
 func (h *Handler) BuildHighScores(studentID, curriculum string, grade int, locale string) (HighScoreBuckets, error) {
-	skills, err := h.trainingSvc.ListSkills(studentID, curriculum, grade, locale)
+	return h.BuildHighScoresContext(context.Background(), studentID, curriculum, grade, locale)
+}
+
+func (h *Handler) BuildHighScoresContext(ctx context.Context, studentID, curriculum string, grade int, locale string) (HighScoreBuckets, error) {
+	skills, err := h.trainingSvc.ListSkillsContext(ctx, studentID, curriculum, grade, locale)
 	if err != nil {
 		return HighScoreBuckets{}, err
 	}
@@ -241,7 +249,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, mapResolveError(ctx, err)
 		}
-		report, err := h.BuildProficiency(studentID, in.Curriculum, in.Grade, locale)
+		report, err := h.BuildProficiencyContext(ctx, studentID, in.Curriculum, in.Grade, locale)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("report unavailable")
 		}
@@ -259,7 +267,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, mapResolveError(ctx, err)
 		}
-		report, err := h.BuildHighScores(studentID, in.Curriculum, in.Grade, locale)
+		report, err := h.BuildHighScoresContext(ctx, studentID, in.Curriculum, in.Grade, locale)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("report unavailable")
 		}
