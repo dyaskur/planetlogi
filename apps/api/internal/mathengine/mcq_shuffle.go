@@ -3,6 +3,7 @@ package mathengine
 import (
 	"hash/fnv"
 	"math/rand"
+	"strings"
 )
 
 const mcqShuffleVersion = 2
@@ -20,17 +21,26 @@ func mcqOptionLetter(index int) string {
 }
 
 func shuffleMCQOptions(prob GeneratedProblem, code string, seed int64) GeneratedProblem {
-	if prob.Question.InputType != InputMCQ || len(prob.Question.Options) <= 1 {
+	original := prob.Question.Options
+	if prob.Question.InputType != InputMCQ || len(original) <= 1 || len(original) > 26 {
 		return prob
 	}
 
-	original := prob.Question.Options
-	correctKey := prob.Solution.CorrectAnswers["choice"]
+	normCorrectKey := strings.ToUpper(normalizeToken(prob.Solution.CorrectAnswers["choice"]))
+	if normCorrectKey == "" {
+		return prob
+	}
+
+	seenKeys := make(map[string]bool, len(original))
 	correctIdx := -1
 	for i, opt := range original {
-		if opt.Key == correctKey {
+		normKey := strings.ToUpper(normalizeToken(opt.Key))
+		if normKey == "" || seenKeys[normKey] {
+			return prob
+		}
+		seenKeys[normKey] = true
+		if normKey == normCorrectKey {
 			correctIdx = i
-			break
 		}
 	}
 	if correctIdx < 0 {

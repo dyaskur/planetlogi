@@ -297,3 +297,188 @@ func TestMCQTemplateVersioningAndLegacyGenerators(t *testing.T) {
 		}
 	}
 }
+
+func TestShuffleMCQOptionsEdgeCases(t *testing.T) {
+	makeProb := func(opts []MCQOption, choice string) GeneratedProblem {
+		return GeneratedProblem{
+			Question: RenderedQuestion{
+				InputType: InputMCQ,
+				Stem:      "Pick the right value",
+				Options:   opts,
+			},
+			Solution: WorkedSolution{
+				CorrectAnswers: map[string]string{"choice": choice},
+			},
+			GradingStrategy: "mcq",
+		}
+	}
+
+	twentySeven := make([]MCQOption, 27)
+	for i := range twentySeven {
+		twentySeven[i] = MCQOption{Key: strconv.Itoa(i + 1), Label: "opt-" + strconv.Itoa(i+1)}
+	}
+
+	skipCases := []struct {
+		name string
+		prob GeneratedProblem
+	}{
+		{
+			name: "exact duplicate option keys",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "A", Label: "two"},
+				{Key: "B", Label: "three"},
+			}, "A"),
+		},
+		{
+			name: "case-equivalent duplicate option keys",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "a", Label: "two"},
+				{Key: "B", Label: "three"},
+			}, "A"),
+		},
+		{
+			name: "whitespace-equivalent duplicate option keys",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: " a ", Label: "two"},
+				{Key: "B", Label: "three"},
+			}, "A"),
+		},
+		{
+			name: "duplicate non-correct option keys",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "B", Label: "two"},
+				{Key: " b ", Label: "three"},
+			}, "A"),
+		},
+		{
+			name: "empty option key",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "", Label: "two"},
+				{Key: "C", Label: "three"},
+			}, "A"),
+		},
+		{
+			name: "empty choice key",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "B", Label: "two"},
+			}, ""),
+		},
+		{
+			name: "whitespace-only choice key",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "B", Label: "two"},
+			}, "   "),
+		},
+		{
+			name: "unmatched choice key",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "one"},
+				{Key: "B", Label: "two"},
+			}, "Z"),
+		},
+		{
+			name: "single option",
+			prob: makeProb([]MCQOption{
+				{Key: "A", Label: "only"},
+			}, "A"),
+		},
+		{
+			name: "more than 26 options",
+			prob: makeProb(twentySeven, "1"),
+		},
+	}
+
+	for _, tc := range skipCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := shuffleMCQOptions(tc.prob, "edge_case", 42)
+			if !reflect.DeepEqual(got, tc.prob) {
+				t.Fatalf("expected prob unchanged for %s\ngot=%+v\nwant=%+v", tc.name, got, tc.prob)
+			}
+		})
+	}
+
+	caseMismatchCases := []struct {
+		name         string
+		opts         []MCQOption
+		choice       string
+		correctLabel string
+	}{
+		{
+			name: "lowercase options with uppercase choice",
+			opts: []MCQOption{
+				{Key: "a", Label: "alpha"},
+				{Key: "b", Label: "beta"},
+				{Key: "c", Label: "gamma"},
+			},
+			choice:       "A",
+			correctLabel: "alpha",
+		},
+		{
+			name: "uppercase options with lowercase choice",
+			opts: []MCQOption{
+				{Key: "A", Label: "alpha"},
+				{Key: "B", Label: "beta"},
+				{Key: "C", Label: "gamma"},
+			},
+			choice:       "a",
+			correctLabel: "alpha",
+		},
+	}
+
+	for _, tc := range caseMismatchCases {
+		t.Run(tc.name, func(t *testing.T) {
+			orig := makeProb(tc.opts, tc.choice)
+			got := shuffleMCQOptions(orig, "case_mismatch", 1)
+			repeat := shuffleMCQOptions(orig, "case_mismatch", 1)
+			if !reflect.DeepEqual(got, repeat) {
+				t.Fatalf("shuffleMCQOptions is not deterministic")
+			}
+
+			// Verify determinism and that at least one seed permutes option order.
+			orderChanged := false
+			for seed := int64(1); seed <= 20; seed++ {
+				cand := shuffleMCQOptions(orig, "case_mismatch", seed)
+				if !reflect.DeepEqual(mcqLabelMultiset(cand.Question.Options), mcqLabelMultiset(orig.Question.Options)) {
+					t.Fatalf("seed %d: label multiset changed", seed)
+				}
+				for i, opt := range cand.Question.Options {
+					if opt.Label != orig.Question.Options[i].Label {
+						orderChanged = true
+						break
+					}
+				}
+				if orderChanged {
+					break
+				}
+			}
+			if !orderChanged {
+				t.Fatalf("expected at least one seed to change option order")
+			}
+
+			mcqAssertSequentialKeys(t, tc.name, got.Question.Options)
+			if gotLabel := mcqCorrectLabel(t, tc.name, got); gotLabel != tc.correctLabel {
+				t.Fatalf("correct option label = %q, want %q", gotLabel, tc.correctLabel)
+			}
+
+			newKey := got.Solution.CorrectAnswers["choice"]
+			if !Grade(got, map[string]string{"choice": newKey}).IsCorrect {
+				t.Fatalf("Grade rejected new correct key %q", newKey)
+			}
+			for _, opt := range got.Question.Options {
+				if opt.Key == newKey {
+					continue
+				}
+				if Grade(got, map[string]string{"choice": opt.Key}).IsCorrect {
+					t.Fatalf("Grade accepted wrong option key %q (correct=%q)", opt.Key, newKey)
+				}
+			}
+		})
+	}
+}
