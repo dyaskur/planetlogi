@@ -1006,7 +1006,7 @@
                   },
                   {
                     "en": "Remainder: 22 − 20 = 2 crystals left over. Check: 2 is smaller than 4, so no more full boxes. Answer: 5 remainder 2.",
-                    "id": "Sisa: 22 − 20 = 2 kristal tersisa. Periksa: 2 lebih kecil daripada 4, jadi tidak ada kotak penuh lagi."
+                    "id": "Sisa: 22 − 20 = 2 kristal tersisa. Periksa: 2 lebih kecil daripada 4, jadi tidak ada kotak penuh lagi. Jawaban: 5 sisa 2."
                   }
                 ],
                 "answer": "5 remainder 2"
@@ -1027,7 +1027,7 @@
                   },
                   {
                     "en": "17 − 15 = 2 students sit in the last, not-full row. Answer: 3 remainder 2.",
-                    "id": "17 − 15 = 2 siswa duduk di barisan terakhir yang tidak penuh."
+                    "id": "17 − 15 = 2 siswa duduk di barisan terakhir yang tidak penuh. Jawaban: 3 sisa 2."
                   }
                 ],
                 "answer": "3 remainder 2"

@@ -5,7 +5,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { DiagramRenderer } from "../../../components/question-player/DiagramRenderer";
 
 function normalizeAnswer(value: string): string {
-  return value.trim().toLowerCase().replace(",", ".").replace(/\s+/g, " ");
+  return value.trim().toLowerCase().replaceAll(",", ".").replace(/\s+/g, " ");
 }
 
 function TryItItem({ item }: { item: AcademyTeachingBody["tryIt"][number] }) {
@@ -13,29 +13,45 @@ function TryItItem({ item }: { item: AcademyTeachingBody["tryIt"][number] }) {
   const [value, setValue] = useState("");
   const [state, setState] = useState<"idle" | "hint" | "wrong" | "correct">("idle");
   const accepted = [item.answer, ...(item.accepted ?? [])].map(normalizeAnswer);
+  const normalized = normalizeAnswer(value);
+
+  const checkAnswer = () => {
+    if (!normalized) return;
+    setState(accepted.includes(normalized) ? "correct" : "wrong");
+  };
 
   return (
     <div className="space-y-2 rounded-xl border border-indigo-400/20 bg-[#1E2A55]/70 px-3.5 py-3">
       <p className="text-sm font-bold text-white">{item.question}</p>
-      <div className="flex flex-wrap items-center gap-2">
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          checkAnswer();
+        }}
+      >
         <input
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (state !== "idle") setState("idle");
+          }}
           aria-label={t("teaching.yourAnswer")}
           className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
         />
-        <GalaxyButton
-          variant="secondary"
-          onClick={() =>
-            setState(accepted.includes(normalizeAnswer(value)) ? "correct" : "wrong")
-          }
-        >
+        <GalaxyButton type="submit" variant="secondary" disabled={!normalized}>
           {t("teaching.check")}
         </GalaxyButton>
-        <GalaxyButton variant="secondary" onClick={() => setState("hint")}>
+        <GalaxyButton
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            if (state !== "correct") setState("hint");
+          }}
+        >
           {t("teaching.hint")}
         </GalaxyButton>
-      </div>
+      </form>
       {state === "hint" ? <p className="text-sm text-cyan-200">{item.hint}</p> : null}
       {state === "wrong" ? (
         <p role="alert" className="text-sm text-amber-200">

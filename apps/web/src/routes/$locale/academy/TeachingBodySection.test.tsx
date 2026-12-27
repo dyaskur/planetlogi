@@ -77,16 +77,38 @@ describe("TeachingBodySection", () => {
     expect(container.textContent).toContain("Fewer cuts, bigger pieces.");
 
     const input = container.querySelector("input")!;
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype,
-        "value",
-      )!.set!;
-      setter.call(input, "1/7");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    const checkButton = buttons.find((b) => b.textContent === "Check");
-    await act(async () => checkButton!.click());
+    const checkButton = buttons.find((b) => b.textContent === "Check")!;
+    expect(checkButton.disabled).toBe(true);
+
+    const setValue = async (next: string) => {
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype,
+          "value",
+        )!.set!;
+        setter.call(input, next);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+
+    await setValue("1/7");
+    expect(checkButton.disabled).toBe(false);
+    await act(async () => checkButton.click());
     expect(container.textContent).toContain("The bigger denominator means smaller pieces.");
+
+    // Editing after a wrong check clears the alert cleanly.
+    await setValue("1/3");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+
+    // Pressing Enter submits the form cleanly.
+    const form = container.querySelector("form")!;
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(container.textContent).toContain("Correct — well done!");
+
+    // Clicking Hint after solving keeps the correct state intact.
+    await act(async () => hintButton!.click());
+    expect(container.textContent).toContain("Correct — well done!");
   });
 });

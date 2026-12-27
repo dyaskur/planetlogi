@@ -168,6 +168,26 @@ func (b *teachingBody) toDTO(locale string) *TeachingBodyDTO {
 	return dto
 }
 
+var supportedTeachingDiagramTypes = map[string]bool{
+	"number_line":       true,
+	"bar_model":         true,
+	"fraction_bar":      true,
+	"rectangle_grid":    true,
+	"object_count":      true,
+	"clock":             true,
+	"shape_figure":      true,
+	"pictograph":        true,
+	"bar_chart":         true,
+	"angle_figure":      true,
+	"circle_figure":     true,
+	"pie_chart":         true,
+	"composite_rect":    true,
+	"composite_circle":  true,
+	"cube_net":          true,
+	"quad_angle_figure": true,
+	"coord_grid":        true,
+}
+
 func localeComplete(text mathengine.LocaleText) bool {
 	return strings.TrimSpace(text.EN) != "" && strings.TrimSpace(text.ID) != ""
 }
@@ -200,6 +220,9 @@ func validateTeachingBody(code string, b *teachingBody) error {
 		case "diagram":
 			if r.Diagram == nil || r.Diagram.Type == "" {
 				return fmt.Errorf("lesson %s: representation %d is diagram kind without a diagram", code, i)
+			}
+			if !supportedTeachingDiagramTypes[r.Diagram.Type] {
+				return fmt.Errorf("lesson %s: representation %d unsupported diagram type %q", code, i, r.Diagram.Type)
 			}
 			diagrams++
 		case "text":

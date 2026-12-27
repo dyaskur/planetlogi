@@ -49,6 +49,7 @@ type manifestLesson struct {
 	StoryVideo   map[string]string   `json:"storyVideo"`
 	ConceptVideo map[string]string   `json:"conceptVideo"`
 	SelfCheck    []manifestSelfCheck `json:"selfCheck"`
+	TeachingBody json.RawMessage     `json:"teachingBody,omitempty"`
 }
 
 type manifestSelfCheck struct {

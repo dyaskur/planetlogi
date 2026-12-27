@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -42,8 +43,8 @@ func TestTeachingBodyPilotsComplete(t *testing.T) {
 		// worked-example step must state the answer in both languages.
 		for i, ex := range body.WorkedExamples {
 			last := ex.Steps[len(ex.Steps)-1]
-			if !containsAnswer(last.EN, ex.Answer) && !containsAnswer(last.ID, ex.Answer) {
-				t.Errorf("lesson %s worked example %d final step does not state answer %q", code, i, ex.Answer)
+			if !containsAnswer(last.EN, ex.Answer) || !containsAnswer(last.ID, ex.Answer) {
+				t.Errorf("lesson %s worked example %d final step must state answer %q in both en and id", code, i, ex.Answer)
 			}
 		}
 	}
@@ -52,12 +53,27 @@ func TestTeachingBodyPilotsComplete(t *testing.T) {
 	}
 }
 
+func isAnswerTokenChar(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+}
+
 func containsAnswer(text, answer string) bool {
-	// Answers may be localized with a decimal comma in Indonesian text.
-	for _, variant := range []string{answer, commaDecimal(answer)} {
+	// Answers may be localized with a decimal comma or Indonesian remainder word.
+	variants := []string{
+		answer,
+		commaDecimal(answer),
+		strings.ReplaceAll(answer, "remainder", "sisa"),
+	}
+	for _, variant := range variants {
 		if variant != "" && len(text) >= len(variant) {
 			for i := 0; i+len(variant) <= len(text); i++ {
-				if text[i:i+len(variant)] == variant {
+				if text[i:i+len(variant)] != variant {
+					continue
+				}
+				leftOK := i == 0 || !isAnswerTokenChar(text[i-1])
+				end := i + len(variant)
+				rightOK := end == len(text) || !isAnswerTokenChar(text[end])
+				if leftOK && rightOK {
 					return true
 				}
 			}
