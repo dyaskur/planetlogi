@@ -2,6 +2,8 @@ package admincms_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -425,8 +427,13 @@ func TestHelpFeedbackRedisLimiterAcrossReplicas(t *testing.T) {
 	}
 
 	rawStudentID := "stu-private-uuid-1234"
+	rawOtherID := "stu-other-uuid-5678"
 	tokA := makeTok(rawStudentID, auth.RoleStudent)
-	tokB := makeTok("stu-other-uuid-5678", auth.RoleStudent)
+	tokB := makeTok(rawOtherID, auth.RoleStudent)
+	hashActor := func(id string) string {
+		sum := sha256.Sum256([]byte(id))
+		return hex.EncodeToString(sum[:])
+	}
 
 	// 3 requests on replica 1 + 2 requests on replica 2 hit the shared limit of 5.
 	for i := 0; i < 3; i++ {
@@ -444,15 +451,25 @@ func TestHelpFeedbackRedisLimiterAcrossReplicas(t *testing.T) {
 		t.Fatalf("6th req across replicas = %d, want 429: %s", rec.Code, rec.Body.String())
 	}
 
-	// Keys stored in Redis must be hashed and never contain the raw student ID.
+	// Keys stored in Redis must use the versioned v2 prefix with the hashed actor ID and never raw IDs.
 	fake.mu.Lock()
-	for _, k := range fake.keys {
-		if strings.Contains(k, rawStudentID) {
-			fake.mu.Unlock()
-			t.Fatalf("redis rate-limit key leaked raw student ID: %q", k)
+	recordedKeys := append([]string(nil), fake.keys...)
+	fake.mu.Unlock()
+	if len(recordedKeys) == 0 {
+		t.Fatal("expected Redis limiter to record rate-limit keys")
+	}
+	expectedKeys := map[string]bool{
+		"help:feedback:rl:v2:" + hashActor(rawStudentID): true,
+		"help:feedback:rl:v2:" + hashActor(rawOtherID):   true,
+	}
+	for _, k := range recordedKeys {
+		if strings.Contains(k, rawStudentID) || strings.Contains(k, rawOtherID) {
+			t.Fatalf("redis rate-limit key leaked raw actor ID: %q", k)
+		}
+		if !strings.HasPrefix(k, "help:feedback:rl:v2:") || !expectedKeys[k] {
+			t.Fatalf("unexpected redis rate-limit key %q; want help:feedback:rl:v2: + hashed actor ID", k)
 		}
 	}
-	fake.mu.Unlock()
 
 	// Independent actor is unaffected.
 	if rec := post(app2, tokB); rec.Code != http.StatusCreated {
@@ -861,6 +878,82 @@ func TestHelpFeedbackRefundFreesSlotAfterConcurrentReservations(t *testing.T) {
 				if rec.Code != http.StatusCreated {
 					t.Fatalf("remaining in-flight submission %d = %d, want 201: %s", i, rec.Code, rec.Body.String())
 				}
+			}
+		})
+	}
+}
+
+func TestHelpFeedbackReservationReleaseIsIdempotent(t *testing.T) {
+	ctx := context.Background()
+	cases := []struct {
+		name       string
+		newLimiter func() admincms.HelpFeedbackRateLimiter
+	}{
+		{
+			name: "memory",
+			newLimiter: func() admincms.HelpFeedbackRateLimiter {
+				return admincms.NewMemoryHelpFeedbackLimiterForTest(2, admincms.HelpFeedbackWindow)
+			},
+		},
+		{
+			name: "redis",
+			newLimiter: func() admincms.HelpFeedbackRateLimiter {
+				fake := &fakeRedisScripter{
+					now:     time.Date(2026, 12, 26, 22, 0, 0, 0, time.UTC),
+					entries: make(map[string]fakeRedisEntry),
+				}
+				return admincms.NewRedisHelpFeedbackLimiter(fake, 2, admincms.HelpFeedbackWindow)
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			limiter := tc.newLimiter()
+			const actorID = "stu-repeat-release"
+
+			res1, err := limiter.Allow(ctx, actorID)
+			if err != nil {
+				t.Fatalf("first Allow: %v", err)
+			}
+			res2, err := limiter.Allow(ctx, actorID)
+			if err != nil {
+				t.Fatalf("second Allow: %v", err)
+			}
+			if !res1.Allowed || !res2.Allowed {
+				t.Fatalf("first two reservations allowed = (%v, %v), want (true, true)", res1.Allowed, res2.Allowed)
+			}
+
+			// Release res1 twice (original + copied value, concurrently) and ensure only one slot is refunded.
+			copied := res1
+			var wg sync.WaitGroup
+			wg.Add(2)
+			go func() {
+				defer wg.Done()
+				if err := res1.Release(ctx); err != nil {
+					t.Errorf("res1 Release: %v", err)
+				}
+			}()
+			go func() {
+				defer wg.Done()
+				if err := copied.Release(ctx); err != nil {
+					t.Errorf("copied res1 Release: %v", err)
+				}
+			}()
+			wg.Wait()
+
+			res3, err := limiter.Allow(ctx, actorID)
+			if err != nil {
+				t.Fatalf("third Allow: %v", err)
+			}
+			if !res3.Allowed {
+				t.Fatal("third Allow was rejected; repeated Release should refund exactly one slot")
+			}
+			res4, err := limiter.Allow(ctx, actorID)
+			if err != nil {
+				t.Fatalf("fourth Allow: %v", err)
+			}
+			if res4.Allowed {
+				t.Fatal("fourth Allow succeeded; repeated Release refunded more than one slot")
 			}
 		})
 	}

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -36,7 +37,7 @@ const (
 	// surrogate pairs) plus the JSON envelope while keeping a finite bound.
 	MaxHelpFeedbackBodyBytes      = 16384
 	maxHelpFeedbackLimiterEntries = 4096
-	helpFeedbackRedisKeyPrefix    = "help:feedback:rl:"
+	helpFeedbackRedisKeyPrefix    = "help:feedback:rl:v2:"
 )
 
 var (
@@ -107,12 +108,24 @@ type HelpFeedbackReceipt struct {
 // HelpFeedbackReservation is an admission decision from HelpFeedbackRateLimiter.
 // When allowed, Release refunds this reservation's slot only while it still belongs to the same window.
 type HelpFeedbackReservation struct {
-	Allowed bool
-	release func(context.Context) error
+	Allowed  bool
+	released *atomic.Bool
+	release  func(context.Context) error
+}
+
+func newAllowedHelpFeedbackReservation(release func(context.Context) error) HelpFeedbackReservation {
+	return HelpFeedbackReservation{
+		Allowed:  true,
+		released: &atomic.Bool{},
+		release:  release,
+	}
 }
 
 func (r HelpFeedbackReservation) Release(ctx context.Context) error {
 	if !r.Allowed || r.release == nil {
+		return nil
+	}
+	if r.released != nil && !r.released.CompareAndSwap(false, true) {
 		return nil
 	}
 	return r.release(ctx)
@@ -186,12 +199,9 @@ func (l *redisHelpFeedbackLimiter) Allow(ctx context.Context, actorID string) (H
 	if !ok || windowToken == "" {
 		return HelpFeedbackReservation{}, errors.New("unexpected help feedback window token")
 	}
-	return HelpFeedbackReservation{
-		Allowed: true,
-		release: func(ctx context.Context) error {
-			return helpFeedbackReleaseScript.Run(ctx, l.client, []string{key}, windowToken).Err()
-		},
-	}, nil
+	return newAllowedHelpFeedbackReservation(func(ctx context.Context) error {
+		return helpFeedbackReleaseScript.Run(ctx, l.client, []string{key}, windowToken).Err()
+	}), nil
 }
 
 type helpFeedbackRateWindow struct {
@@ -218,6 +228,11 @@ func newMemoryHelpFeedbackLimiter(limit int, window time.Duration) *memoryHelpFe
 		window:  window,
 		entries: make(map[string]helpFeedbackRateWindow),
 	}
+}
+
+// NewMemoryHelpFeedbackLimiterForTest exposes the in-memory limiter with custom limits for unit tests.
+func NewMemoryHelpFeedbackLimiterForTest(limit int, window time.Duration) HelpFeedbackRateLimiter {
+	return newMemoryHelpFeedbackLimiter(limit, window)
 }
 
 func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (HelpFeedbackReservation, error) {
@@ -259,26 +274,23 @@ func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (He
 }
 
 func (l *memoryHelpFeedbackLimiter) newReservation(key string, windowID uint64) HelpFeedbackReservation {
-	return HelpFeedbackReservation{
-		Allowed: true,
-		release: func(_ context.Context) error {
-			l.mu.Lock()
-			defer l.mu.Unlock()
+	return newAllowedHelpFeedbackReservation(func(_ context.Context) error {
+		l.mu.Lock()
+		defer l.mu.Unlock()
 
-			now := l.now()
-			entry, ok := l.entries[key]
-			if !ok || entry.windowID != windowID || !now.Before(entry.resetAt) || entry.count <= 0 {
-				return nil
-			}
-			entry.count--
-			if entry.count <= 0 {
-				delete(l.entries, key)
-			} else {
-				l.entries[key] = entry
-			}
+		now := l.now()
+		entry, ok := l.entries[key]
+		if !ok || entry.windowID != windowID || !now.Before(entry.resetAt) || entry.count <= 0 {
 			return nil
-		},
-	}
+		}
+		entry.count--
+		if entry.count <= 0 {
+			delete(l.entries, key)
+		} else {
+			l.entries[key] = entry
+		}
+		return nil
+	})
 }
 
 func (l *memoryHelpFeedbackLimiter) setClock(fn func() time.Time) {
