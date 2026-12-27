@@ -325,6 +325,84 @@ export interface CsvDownloadResult {
   filename: string;
 }
 
+export type ParentActivityKind =
+  | "PICTURE_GRAPH"
+  | "DATA_CHART"
+  | "AVERAGE"
+  | "LENGTH"
+  | "MASS_VOLUME"
+  | "TIME"
+  | "MONEY"
+  | "AREA_PERIMETER"
+  | "NUMBER_SENSE"
+  | "ARITHMETIC"
+  | "FRACTIONS"
+  | "DECIMALS_PERCENT"
+  | "GENERIC";
+
+export type ParentPriorityReason = "WEAK_BEGINNING" | "SPARSE_EVIDENCE" | "NEEDS_REINFORCE";
+
+export type ParentInsightsStatus =
+  | "NO_HISTORY"
+  | "SPARSE_EVIDENCE"
+  | "NEEDS_SUPPORT"
+  | "ALL_MASTERED";
+
+export interface PrioritySkillInsight {
+  skillCode: string;
+  skillName: string;
+  topicCode: string;
+  topicName: string;
+  grade: number;
+  proficiencyTier: "INCOMPLETE" | "BEGINNING" | "COMPETENT" | "MASTERY";
+  proficiencyPct: number | null;
+  attemptsCount: number;
+  correctCount: number;
+  sampleTarget: number;
+  lastPracticedAt?: string;
+  priorityReason: ParentPriorityReason;
+  explanationKey: string;
+  explanation: string;
+  activityKind: ParentActivityKind;
+  activityKey: string;
+  homeActivity: string;
+  lessonCode?: string;
+  lessonTitle?: string;
+  lessonTopicTitle?: string;
+  lessonGrade?: number;
+}
+
+export interface UnattemptedSkillPreview {
+  skillCode: string;
+  skillName: string;
+  topicCode: string;
+  topicName: string;
+  grade: number;
+  activityKind: ParentActivityKind;
+  activityKey: string;
+  homeActivity: string;
+  lessonCode?: string;
+  lessonTitle?: string;
+  lessonTopicTitle?: string;
+}
+
+export interface ParentSkillInsights {
+  studentId: string;
+  studentName: string;
+  grade: number;
+  locale: string;
+  curriculum: string;
+  generatedAt: string;
+  status: ParentInsightsStatus;
+  attemptedSkillsCount: number;
+  weakSkillsCount: number;
+  sparseSkillsCount: number;
+  masteredSkillsCount: number;
+  unattemptedCount: number;
+  prioritySkills: PrioritySkillInsight[];
+  neverAttempted: UnattemptedSkillPreview[];
+}
+
 export interface AcademyLessonSummary {
   code: string;
   title: string;
@@ -1562,6 +1640,19 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       sp.set("locale", params.locale === "id" ? "id" : "en");
       if (params.childId) sp.set("childId", params.childId);
       return request<StudentReportCard>(`/api/v1/reports/report-card?${sp.toString()}`);
+    },
+    getParentSkillInsights(params: {
+      curriculum?: string;
+      grade?: number;
+      locale?: string;
+      childId?: string;
+    }) {
+      const sp = new URLSearchParams();
+      sp.set("curriculum", params.curriculum || "ALL");
+      sp.set("grade", String(params.grade ?? 0));
+      sp.set("locale", params.locale === "id" ? "id" : "en");
+      if (params.childId) sp.set("childId", params.childId);
+      return request<ParentSkillInsights>(`/api/v1/reports/parent-insights?${sp.toString()}`);
     },
     downloadStudentReportCsv(params: {
       curriculum?: string;

@@ -8,6 +8,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "../report/downloadCsv";
+import { ParentSkillInsightsSection } from "./ParentSkillInsightsSection";
 
 export function ParentPortalPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["portals", "common", "dashboard", "reports"]);
@@ -30,6 +31,7 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
     enabled: isParent,
   });
   const children = childrenQuery.data?.children ?? [];
+  const selectedChildId = childId || children[0]?.studentId || "";
 
   const overviewQuery = useQuery({
     queryKey: ["parent-overview", account, childId, locale],
@@ -37,9 +39,32 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
     enabled: isParent,
   });
 
-  const ov = overviewQuery.data;
-  const activeChildId = childId || ov?.child.studentId || children[0]?.studentId || "";
-  const activeChildGrade = ov?.child.grade ?? children.find((c) => c.studentId === activeChildId)?.grade ?? 0;
+  // Never flash a previous sibling's overview while switching children.
+  const ov =
+    overviewQuery.data && (!childId || overviewQuery.data.child.studentId === childId)
+      ? overviewQuery.data
+      : undefined;
+  const activeChildId = childId || ov?.child.studentId || selectedChildId || "";
+  const activeChildGrade =
+    ov?.child.grade ?? children.find((c) => c.studentId === activeChildId)?.grade ?? 0;
+
+  const insightsQuery = useQuery({
+    queryKey: ["parent-insights", account, activeChildId, activeChildGrade, locale],
+    queryFn: () =>
+      apiClient.getParentSkillInsights({
+        curriculum: "ALL",
+        grade: activeChildGrade,
+        locale,
+        childId: activeChildId || undefined,
+      }),
+    enabled: isParent && Boolean(activeChildId),
+  });
+
+  // Guard against any transient cross-child mismatch so stale data never renders.
+  const insights =
+    insightsQuery.data && insightsQuery.data.studentId === activeChildId
+      ? insightsQuery.data
+      : undefined;
 
   async function handleExportCsv() {
     const targetId = activeChildId;
@@ -225,6 +250,17 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
             </GalaxyCard>
           </div>
         </>
+      ) : null}
+
+      {isParent && activeChildId ? (
+        <ParentSkillInsightsSection
+          key={activeChildId}
+          insights={insights}
+          isPending={insightsQuery.isPending}
+          isError={insightsQuery.isError}
+          error={insightsQuery.error}
+          onRetry={() => void insightsQuery.refetch()}
+        />
       ) : null}
     </div>
   );
