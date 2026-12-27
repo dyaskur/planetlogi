@@ -1,0 +1,679 @@
+{
+  "version": "1.0.0",
+  "locale": "en",
+  "grade": 1,
+  "examples": {
+    "g1-mm-l1": {
+      "lessonCode": "g1-mm-l1",
+      "grade": 1,
+      "skillCode": "measure-clock-oclock-half",
+      "title": "Telling Time (O'Clock \u0026 Half Past)",
+      "conceptTitle": "Reading the Hour and Minute Hands",
+      "source": "mathengine",
+      "seed": 801554,
+      "stem": "What time is shown on the station clock?",
+      "conceptSummary": "Short hand shows hours; long hand at 12 is :00 and at 6 is :30.",
+      "hints": [
+        "Short hand shows hours; long hand at 12 is :00 and at 6 is :30."
+      ],
+      "diagram": {
+        "type": "clock",
+        "params": {
+          "hour": 6,
+          "minute": 30
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "6:30"
+        },
+        {
+          "key": "B",
+          "label": "6:00"
+        },
+        {
+          "key": "C",
+          "label": "7:30"
+        },
+        {
+          "key": "D",
+          "label": "5:00"
+        }
+      ],
+      "steps": [
+        {
+          "text": "The short hand is past 6 and the long hand points to 6 (30 minutes), so the time is 6:30."
+        }
+      ],
+      "answer": "A. 6:30",
+      "recap": "Now try similar problems for Telling Time (O'Clock \u0026 Half Past) in Guided Practice."
+    },
+    "g1-mm-l2": {
+      "lessonCode": "g1-mm-l2",
+      "grade": 1,
+      "skillCode": "measure-length-compare",
+      "title": "Measuring Length in Units",
+      "conceptTitle": "Counting Equal Non-Standard Units End to End",
+      "source": "mathengine",
+      "seed": 801555,
+      "stem": "A red rocket ruler is 9 units long. A blue rocket ruler is 14 units long. How many units longer is the blue ruler?",
+      "conceptSummary": "Subtract the shorter length from the longer length.",
+      "hints": [
+        "Subtract the shorter length from the longer length."
+      ],
+      "steps": [
+        {
+          "text": "14 − 9 = 5"
+        }
+      ],
+      "answer": "5 units",
+      "recap": "Now try similar problems for Measuring Length in Units in Guided Practice."
+    },
+    "g1-mm-l3": {
+      "lessonCode": "g1-mm-l3",
+      "grade": 1,
+      "skillCode": "measure-money-coins",
+      "title": "Counting Coins Total",
+      "conceptTitle": "Adding Coin Values Step by Step",
+      "source": "mathengine",
+      "seed": 801653,
+      "stem": "A space cadet has 3 ten-coin tokens, 2 five-coin tokens, and 4 one-coin tokens. How many coins is that in total?",
+      "conceptSummary": "Add the tens, then fives, then ones.",
+      "hints": [
+        "Add the tens, then fives, then ones."
+      ],
+      "steps": [
+        {
+          "text": "30 + 10 + 4 = 44"
+        }
+      ],
+      "answer": "44 coins",
+      "recap": "Now try similar problems for Counting Coins Total in Guided Practice."
+    },
+    "g1-n10-l1": {
+      "lessonCode": "g1-n10-l1",
+      "grade": 1,
+      "skillCode": "num-count-objects-10",
+      "title": "Counting Cosmic Objects to 10",
+      "conceptTitle": "One-to-One Counting up to 10",
+      "source": "mathengine",
+      "seed": 862563,
+      "stem": "Count the cosmic objects shown below. How many objects are there?",
+      "conceptSummary": "Touch and count each object once from left to right.",
+      "hints": [
+        "Touch and count each object once from left to right."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 4,
+          "icon": "gem"
+        }
+      },
+      "steps": [
+        {
+          "text": "Counting each item gives 4 objects."
+        }
+      ],
+      "answer": "4 objects",
+      "recap": "Now try similar problems for Counting Cosmic Objects to 10 in Guided Practice."
+    },
+    "g1-n10-l2": {
+      "lessonCode": "g1-n10-l2",
+      "grade": 1,
+      "skillCode": "num-concept-zero",
+      "title": "Understanding Zero",
+      "conceptTitle": "What Zero Means When Nothing Is Left",
+      "source": "mathengine",
+      "seed": 862564,
+      "stem": "Nadia had 4 energy orbs and used all 4 of them. How many energy orbs are left?",
+      "conceptSummary": "When nothing is left, the number is 0.",
+      "hints": [
+        "When nothing is left, the number is 0."
+      ],
+      "steps": [
+        {
+          "text": "4 − 4 = 0"
+        }
+      ],
+      "answer": "0 orbs",
+      "recap": "Now try similar problems for Understanding Zero in Guided Practice."
+    },
+    "g1-n10-l3": {
+      "lessonCode": "g1-n10-l3",
+      "grade": 1,
+      "skillCode": "num-one-more-less",
+      "title": "1 More and 1 Less",
+      "conceptTitle": "Finding One More and One Less",
+      "source": "mathengine",
+      "seed": 862565,
+      "stem": "Write the number that is 1 less than 4 and the number that is 1 more than 4.",
+      "conceptSummary": "Subtract 1 for less, add 1 for more.",
+      "hints": [
+        "Subtract 1 for less, add 1 for more."
+      ],
+      "steps": [
+        {
+          "text": "4 − 1 = 3 ; 4 + 1 = 5"
+        }
+      ],
+      "answer": "1 less: 3 • 1 more: 5",
+      "recap": "Now try similar problems for 1 More and 1 Less in Guided Practice."
+    },
+    "g1-n10-l4": {
+      "lessonCode": "g1-n10-l4",
+      "grade": 1,
+      "skillCode": "num-ordinal-position",
+      "title": "Ordinal Positions (1st to 10th)",
+      "conceptTitle": "Reading First, Second, Third and Beyond",
+      "source": "mathengine",
+      "seed": 862566,
+      "stem": "In a line of astronauts, 3 people stand in front of Ethan and 7 people stand behind Ethan. How many astronauts are in the line?",
+      "conceptSummary": "Remember to count the astronaut in the middle too!",
+      "hints": [
+        "Remember to count the astronaut in the middle too!"
+      ],
+      "steps": [
+        {
+          "text": "3 + 1 + 7 = 11"
+        }
+      ],
+      "answer": "11 astronauts",
+      "recap": "Now try similar problems for Ordinal Positions (1st to 10th) in Guided Practice."
+    },
+    "g1-n10-l5": {
+      "lessonCode": "g1-n10-l5",
+      "grade": 1,
+      "skillCode": "num-words-10",
+      "title": "Numbers to 10 in Words",
+      "conceptTitle": "Matching Digits to Number Words",
+      "source": "mathengine",
+      "seed": 862664,
+      "stem": "Which word matches the numeral 3?",
+      "conceptSummary": "Read the numeral aloud slowly.",
+      "hints": [
+        "Read the numeral aloud slowly."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "three"
+        },
+        {
+          "key": "B",
+          "label": "six"
+        },
+        {
+          "key": "C",
+          "label": "eight"
+        },
+        {
+          "key": "D",
+          "label": "ten"
+        }
+      ],
+      "steps": [
+        {
+          "text": "The numeral 3 is written in words as \"three\"."
+        }
+      ],
+      "answer": "A. three",
+      "recap": "Now try similar problems for Numbers to 10 in Words in Guided Practice."
+    },
+    "g1-sh-l1": {
+      "lessonCode": "g1-sh-l1",
+      "grade": 1,
+      "skillCode": "geo-2d-sides-corners",
+      "title": "Exploring Sides of 2D Shapes",
+      "conceptTitle": "Counting Straight Sides on Polygons",
+      "source": "mathengine",
+      "seed": 793822,
+      "stem": "How many straight sides does the shape shown below have?",
+      "conceptSummary": "Trace around the edge and count each straight segment.",
+      "hints": [
+        "Trace around the edge and count each straight segment."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "triangle"
+        }
+      },
+      "steps": [
+        {
+          "text": "This shape has 3 straight sides."
+        }
+      ],
+      "answer": "3 sides",
+      "recap": "Now try similar problems for Exploring Sides of 2D Shapes in Guided Practice."
+    },
+    "g1-sh-l2": {
+      "lessonCode": "g1-sh-l2",
+      "grade": 1,
+      "skillCode": "geo-2d-shapes-identify",
+      "title": "Identifying 2D Shapes",
+      "conceptTitle": "Spotting Circles, Triangles, Squares and Rectangles",
+      "source": "mathengine",
+      "seed": 793823,
+      "stem": "What is the name of the 2D shape shown below?",
+      "conceptSummary": "Count the straight sides and corners.",
+      "hints": [
+        "Count the straight sides and corners."
+      ],
+      "diagram": {
+        "type": "shape_figure",
+        "params": {
+          "shape": "rectangle"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Triangle"
+        },
+        {
+          "key": "B",
+          "label": "Square"
+        },
+        {
+          "key": "C",
+          "label": "Rectangle"
+        },
+        {
+          "key": "D",
+          "label": "Circle"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Count on the diagram: the shape has 4 straight sides and 4 corners, so it is a rectangle."
+        }
+      ],
+      "answer": "C. Rectangle",
+      "recap": "Now try similar problems for Identifying 2D Shapes in Guided Practice."
+    },
+    "g1-sh-l3": {
+      "lessonCode": "g1-sh-l3",
+      "grade": 1,
+      "skillCode": "hots-draw-diagram-g1",
+      "title": "Line Queue Positions (Draw It)",
+      "conceptTitle": "Drawing Dots to Count People in a Line",
+      "source": "mathengine",
+      "seed": 793727,
+      "stem": "In a rocket queue, 5 pilots stand in front of Nadia and 3 pilots stand behind Nadia. How many pilots are in the queue altogether?",
+      "conceptSummary": "Remember to count Nadia too!",
+      "hints": [
+        "Remember to count Nadia too!"
+      ],
+      "steps": [
+        {
+          "text": "5 + 1 + 3 = 9"
+        }
+      ],
+      "answer": "9 pilots",
+      "recap": "Now try similar problems for Line Queue Positions (Draw It) in Guided Practice."
+    },
+    "g1-sh-l4": {
+      "lessonCode": "g1-sh-l4",
+      "grade": 1,
+      "skillCode": "hots-look-for-patterns-g1",
+      "title": "Number Patterns",
+      "conceptTitle": "Finding the Repeating Step Rule",
+      "source": "mathengine",
+      "seed": 793728,
+      "stem": "Find the next number in the star pattern: 5, 8, 11, 14, ___",
+      "conceptSummary": "Notice how much is added each time (+3).",
+      "hints": [
+        "Notice how much is added each time (+3)."
+      ],
+      "steps": [
+        {
+          "text": "14 + 3 = 17"
+        }
+      ],
+      "answer": "17",
+      "recap": "Now try similar problems for Number Patterns in Guided Practice."
+    },
+    "g1-sp-l1": {
+      "lessonCode": "g1-sp-l1",
+      "grade": 1,
+      "skillCode": "num-sub-within-20",
+      "title": "Taking Away within 20",
+      "conceptTitle": "Counting Backwards to Subtract",
+      "source": "mathengine",
+      "seed": 832053,
+      "stem": "Rina had 19 space stickers and gave 9 stickers to a friend. How many stickers are left?",
+      "conceptSummary": "Subtract the stickers given away from the total.",
+      "hints": [
+        "Subtract the stickers given away from the total."
+      ],
+      "steps": [
+        {
+          "text": "19 − 9 = 10"
+        }
+      ],
+      "answer": "10 stickers",
+      "recap": "Now try similar problems for Taking Away within 20 in Guided Practice."
+    },
+    "g1-sp-l2": {
+      "lessonCode": "g1-sp-l2",
+      "grade": 1,
+      "skillCode": "num-sub-within-100",
+      "title": "Subtraction within 100",
+      "conceptTitle": "Subtracting Tens and Ones Separately",
+      "source": "mathengine",
+      "seed": 832054,
+      "stem": "Calculate 47 − 22 = ?",
+      "conceptSummary": "Subtract the ones, then subtract the tens.",
+      "hints": [
+        "Subtract the ones, then subtract the tens."
+      ],
+      "steps": [
+        {
+          "text": "47 − 22 = 25"
+        }
+      ],
+      "answer": "25",
+      "recap": "Now try similar problems for Subtraction within 100 in Guided Practice."
+    },
+    "g1-sp-l3": {
+      "lessonCode": "g1-sp-l3",
+      "grade": 1,
+      "skillCode": "wp-missing-addend-20",
+      "title": "Missing Addend within 20",
+      "conceptTitle": "Counting On to Find the Missing Part",
+      "source": "mathengine",
+      "seed": 832055,
+      "stem": "Fill in the blank: 7 + ? = 10",
+      "conceptSummary": "Subtract the known part from the total.",
+      "hints": [
+        "Subtract the known part from the total."
+      ],
+      "steps": [
+        {
+          "text": "10 − 7 = 3"
+        }
+      ],
+      "answer": "3",
+      "recap": "Now try similar problems for Missing Addend within 20 in Guided Practice."
+    },
+    "g1-tg-l1": {
+      "lessonCode": "g1-tg-l1",
+      "grade": 1,
+      "skillCode": "data-pictograph-read",
+      "title": "Reading Star Picture Graphs",
+      "conceptTitle": "Adding Rows in a Picture Graph",
+      "source": "mathengine",
+      "seed": 787455,
+      "stem": "Each ★ stands for 1 star badge. How many star badges are shown in total?",
+      "conceptSummary": "Add the counts from all three rows.",
+      "hints": [
+        "Add the counts from all three rows."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Blue"
+            },
+            {
+              "count": 6,
+              "label": "Gold"
+            },
+            {
+              "count": 4,
+              "label": "Teal"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "2 + 6 + 4 = 12"
+        }
+      ],
+      "answer": "12 badges",
+      "recap": "Now try similar problems for Reading Star Picture Graphs in Guided Practice."
+    },
+    "g1-tg-l2": {
+      "lessonCode": "g1-tg-l2",
+      "grade": 1,
+      "skillCode": "hots-act-it-out-g1",
+      "title": "Trading Tokens (Act It Out)",
+      "conceptTitle": "Acting Out Each Step One Trade at a Time",
+      "source": "mathengine",
+      "seed": 787456,
+      "stem": "Ethan starts with 6 star cards, wins 5 more cards, then gives 2 cards to a teammate. How many star cards does Ethan have now?",
+      "conceptSummary": "Follow each step in order: add first, then subtract.",
+      "hints": [
+        "Follow each step in order: add first, then subtract."
+      ],
+      "steps": [
+        {
+          "text": "6 + 5 = 11 → 11 − 2 = 9"
+        }
+      ],
+      "answer": "9 cards",
+      "recap": "Now try similar problems for Trading Tokens (Act It Out) in Guided Practice."
+    },
+    "g1-tg-l3": {
+      "lessonCode": "g1-tg-l3",
+      "grade": 1,
+      "skillCode": "num-equal-groups",
+      "title": "Equal Groups \u0026 Repeated Addition",
+      "conceptTitle": "Counting Equal Groups by Adding Again",
+      "source": "mathengine",
+      "seed": 787457,
+      "stem": "There are 4 equal pods with 3 stars in each pod. How many stars are there altogether?",
+      "conceptSummary": "Add the number in one pod repeatedly.",
+      "hints": [
+        "Add the number in one pod repeatedly."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 12,
+          "groups": 4,
+          "icon": "star",
+          "perGroup": 3
+        }
+      },
+      "steps": [
+        {
+          "text": "4 × 3 = 12"
+        }
+      ],
+      "answer": "12 stars",
+      "recap": "Now try similar problems for Equal Groups \u0026 Repeated Addition in Guided Practice."
+    },
+    "g1-wn-l1": {
+      "lessonCode": "g1-wn-l1",
+      "grade": 1,
+      "skillCode": "num-add-within-20",
+      "title": "Counting On \u0026 Adding within 20",
+      "conceptTitle": "Using a Number Line to Add",
+      "source": "mathengine",
+      "seed": 866555,
+      "stem": "Raka collects 5 blue stars and 5 gold stars. How many stars does Raka have altogether?",
+      "conceptSummary": "Count on from the larger number.",
+      "hints": [
+        "Count on from the larger number."
+      ],
+      "diagram": {
+        "type": "number_line",
+        "params": {
+          "end": "?",
+          "jump": 5,
+          "start": 5
+        }
+      },
+      "steps": [
+        {
+          "text": "Start at 5 on the number line and jump forward 5 steps.",
+          "diagram": {
+            "type": "number_line",
+            "params": {
+              "end": 10,
+              "jump": 5,
+              "start": 5
+            }
+          }
+        },
+        {
+          "text": "5 + 5 = 10"
+        }
+      ],
+      "answer": "10 stars",
+      "recap": "Now try similar problems for Counting On \u0026 Adding within 20 in Guided Practice."
+    },
+    "g1-wn-l2": {
+      "lessonCode": "g1-wn-l2",
+      "grade": 1,
+      "skillCode": "num-place-value-100",
+      "title": "Tens and Ones up to 100",
+      "conceptTitle": "Breaking Numbers into Tens and Ones",
+      "source": "mathengine",
+      "seed": 866556,
+      "stem": "Break down the number 68 into tens and ones.",
+      "conceptSummary": "The first digit shows tens; the second digit shows ones.",
+      "hints": [
+        "The first digit shows tens; the second digit shows ones."
+      ],
+      "steps": [
+        {
+          "text": "68 = 6 tens and 8 ones (60 + 8)."
+        }
+      ],
+      "answer": "Tens: 6 • Ones: 8",
+      "recap": "Now try similar problems for Tens and Ones up to 100 in Guided Practice."
+    },
+    "g1-wn-l3": {
+      "lessonCode": "g1-wn-l3",
+      "grade": 1,
+      "skillCode": "num-before-after-20",
+      "title": "Number Just Before \u0026 After",
+      "conceptTitle": "Using the Number Line to Look Ahead and Back",
+      "source": "mathengine",
+      "seed": 866557,
+      "stem": "What number comes just before 6?",
+      "conceptSummary": "Count back 1 step.",
+      "hints": [
+        "Count back 1 step."
+      ],
+      "steps": [
+        {
+          "text": "6 − 1 = 5"
+        }
+      ],
+      "answer": "5",
+      "recap": "Now try similar problems for Number Just Before \u0026 After in Guided Practice."
+    },
+    "g1-wn-l4": {
+      "lessonCode": "g1-wn-l4",
+      "grade": 1,
+      "skillCode": "num-order-within-20",
+      "title": "Greatest \u0026 Smallest within 20",
+      "conceptTitle": "Comparing Numbers up to 20",
+      "source": "mathengine",
+      "seed": 866558,
+      "stem": "Which is the greatest number among 12, 9, 18, and 15?",
+      "conceptSummary": "Order the four numbers from smallest to greatest.",
+      "hints": [
+        "Order the four numbers from smallest to greatest."
+      ],
+      "options": [
+        {
+          "key": "A",
+          "label": "9"
+        },
+        {
+          "key": "B",
+          "label": "12"
+        },
+        {
+          "key": "C",
+          "label": "15"
+        },
+        {
+          "key": "D",
+          "label": "18"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Order from smallest to greatest: 9 \u003c 12 \u003c 15 \u003c 18 → greatest 18. The rightmost value is the greatest."
+        }
+      ],
+      "answer": "D. 18",
+      "recap": "Now try similar problems for Greatest \u0026 Smallest within 20 in Guided Practice."
+    },
+    "g1-wn-l5": {
+      "lessonCode": "g1-wn-l5",
+      "grade": 1,
+      "skillCode": "num-add-three-1digit",
+      "title": "Adding Three Numbers",
+      "conceptTitle": "Grouping Two Numbers First to Add",
+      "source": "mathengine",
+      "seed": 866559,
+      "stem": "Find the sum: 7 + 7 + 4 = ?",
+      "conceptSummary": "Add the first two numbers, then add the third.",
+      "hints": [
+        "Add the first two numbers, then add the third."
+      ],
+      "steps": [
+        {
+          "text": "(7 + 7) + 4 = 14 + 4 = 18"
+        }
+      ],
+      "answer": "18",
+      "recap": "Now try similar problems for Adding Three Numbers in Guided Practice."
+    },
+    "g1-wn-l6": {
+      "lessonCode": "g1-wn-l6",
+      "grade": 1,
+      "skillCode": "num-add-within-100",
+      "title": "Addition within 100",
+      "conceptTitle": "Adding Tens and Ones Separately",
+      "source": "mathengine",
+      "seed": 866560,
+      "stem": "Calculate 22 + 42 = ?",
+      "conceptSummary": "Add the ones first, then add the tens.",
+      "hints": [
+        "Add the ones first, then add the tens."
+      ],
+      "steps": [
+        {
+          "text": "(20 + 40) + (2 + 2) = 60 + 4 = 64"
+        }
+      ],
+      "answer": "64",
+      "recap": "Now try similar problems for Addition within 100 in Guided Practice."
+    },
+    "g1-wn-l7": {
+      "lessonCode": "g1-wn-l7",
+      "grade": 1,
+      "skillCode": "num-make-10-strategy",
+      "title": "Making 10 to Add",
+      "conceptTitle": "Split and Complete a Ten First",
+      "source": "mathengine",
+      "seed": 866561,
+      "stem": "Use making 10 to solve: 7 + 5 = ?",
+      "conceptSummary": "Split 5 into 3 and 2 so 7 + 3 = 10.",
+      "hints": [
+        "Split 5 into 3 and 2 so 7 + 3 = 10."
+      ],
+      "steps": [
+        {
+          "text": "(7 + 3) + 2 = 10 + 2 = 12"
+        }
+      ],
+      "answer": "12",
+      "recap": "Now try similar problems for Making 10 to Add in Guided Practice."
+    }
+  }
+}

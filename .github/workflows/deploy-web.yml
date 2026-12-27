@@ -156,6 +156,19 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         run: pnpm install --frozen-lockfile
 
+      - uses: actions/setup-go@v5
+        if: steps.check.outputs.configured == 'true'
+        with:
+          go-version: "1.27"
+          cache-dependency-path: apps/api/go.sum
+
+      - name: Verify worked-example freshness & live-drill parity
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          cd apps/api
+          CI=true go test -count=1 ./internal/modules/academy/...
+
       - name: Build static Cloudflare Pages bundle
         if: steps.check.outputs.configured == 'true'
         env:

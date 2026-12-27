@@ -404,6 +404,89 @@ func TestQuestionDiagramsDoNotLeakAnswers(t *testing.T) {
 	}
 }
 
+func TestBarModelCompareScalesUnitsToGeneratedValues(t *testing.T) {
+	for _, locale := range []string{"en", "id"} {
+		for seed := int64(1); seed <= 30; seed++ {
+			prob, ok := GenerateByCode("g2_bar_model_compare", seed, locale)
+			if !ok {
+				t.Fatalf("missing g2_bar_model_compare template")
+			}
+			if prob.Question.Diagram == nil {
+				t.Fatalf("missing g2_bar_model_compare question diagram")
+			}
+			qBars, ok := prob.Question.Diagram.Params["bars"].([]map[string]any)
+			if !ok || len(qBars) != 2 {
+				t.Fatalf("unexpected question bars: %#v", prob.Question.Diagram.Params["bars"])
+			}
+			baseStr, ok := qBars[0]["value"].(string)
+			if !ok {
+				t.Fatalf("unexpected Rina value type: %#v", qBars[0]["value"])
+			}
+			base, err := strconv.Atoi(baseStr)
+			if err != nil {
+				t.Fatalf("invalid base value %q: %v", baseStr, err)
+			}
+			ans, err := strconv.Atoi(prob.Solution.CorrectAnswers["answer"])
+			if err != nil {
+				t.Fatalf("invalid answer %q: %v", prob.Solution.CorrectAnswers["answer"], err)
+			}
+			if got, ok := qBars[0]["units"].(int); !ok || got != base {
+				t.Fatalf("seed=%d locale=%s Rina question units = %#v, want %d", seed, locale, qBars[0]["units"], base)
+			}
+			if got, ok := qBars[1]["units"].(int); !ok || got != ans {
+				t.Fatalf("seed=%d locale=%s Budi question units = %#v, want %d", seed, locale, qBars[1]["units"], ans)
+			}
+			if len(prob.Solution.Steps) == 0 || prob.Solution.Steps[0].Diagram == nil {
+				t.Fatalf("missing g2_bar_model_compare solution diagram")
+			}
+			sBars, ok := prob.Solution.Steps[0].Diagram.Params["bars"].([]map[string]any)
+			if !ok || len(sBars) != 2 {
+				t.Fatalf("unexpected solution bars: %#v", prob.Solution.Steps[0].Diagram.Params["bars"])
+			}
+			if got, ok := sBars[0]["units"].(int); !ok || got != base {
+				t.Fatalf("seed=%d locale=%s Rina solution units = %#v, want %d", seed, locale, sBars[0]["units"], base)
+			}
+			if got, ok := sBars[1]["units"].(int); !ok || got != ans {
+				t.Fatalf("seed=%d locale=%s Budi solution units = %#v, want %d", seed, locale, sBars[1]["units"], ans)
+			}
+		}
+	}
+}
+
+func TestG6QuadAnglesTrapeziumAnglePlacement(t *testing.T) {
+	found := 0
+	for _, locale := range []string{"en", "id"} {
+		for seed := int64(1); seed <= 200; seed++ {
+			prob, ok := GenerateByCode("g6_quad_angles", seed, locale)
+			if !ok {
+				t.Fatalf("missing g6_quad_angles template")
+			}
+			if prob.Question.Diagram == nil || prob.Question.Diagram.Type != "quad_angle_figure" {
+				t.Fatalf("expected quad_angle_figure diagram (seed=%d locale=%s)", seed, locale)
+			}
+			shape, _ := prob.Question.Diagram.Params["shape"].(string)
+			if shape != "trapezium" {
+				continue
+			}
+			found++
+			angles, ok := prob.Question.Diagram.Params["angles"].([]any)
+			if !ok || len(angles) != 4 {
+				t.Fatalf("unexpected trapezium angles: %#v", prob.Question.Diagram.Params["angles"])
+			}
+			if angles[0] != "?" || angles[1] != "" || angles[3] != "" {
+				t.Fatalf("seed=%d locale=%s trapezium angles = %#v, want [?, \"\", given, \"\"]", seed, locale, angles)
+			}
+			given, ok := angles[2].(string)
+			if !ok || given == "" || !strings.HasSuffix(given, "°") {
+				t.Fatalf("seed=%d locale=%s trapezium given angle = %#v, want degree value", seed, locale, angles[2])
+			}
+		}
+	}
+	if found == 0 {
+		t.Fatal("expected at least one trapezium sample across seeds")
+	}
+}
+
 func TestHOTSTemplateMetaMatchesGeneratedQuestions(t *testing.T) {
 	byCode := make(map[string]TemplateMeta)
 	for _, tm := range Registry() {
