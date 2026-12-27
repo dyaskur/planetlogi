@@ -211,6 +211,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
       void navigate({ to: "/$locale/login", params: { locale: nextLocale } });
     } else if (rest === "academy") {
       void navigate({ to: "/$locale/academy", params: { locale: nextLocale }, search: true });
+    } else if (rest === "whats-new") {
+      void navigate({ to: "/$locale/whats-new", params: { locale: nextLocale }, hash: true });
     } else if (rest === "training") {
       void navigate({ to: "/$locale/training", params: { locale: nextLocale }, search: true });
     } else {
@@ -501,6 +503,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       { label: t("nav.settings"), slug: "profile-settings" },
                       { label: t("nav.mySubscription"), slug: "profile-settings/subscription" },
                       { label: t("nav.help"), slug: "help" },
+                      { label: t("nav.whatsNew"), slug: "whats-new" },
                     ].map((item) => (
                       <Link
                         key={item.label}

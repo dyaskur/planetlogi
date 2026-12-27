@@ -34,6 +34,7 @@ import { AssignmentsPage } from "./routes/$locale/assignments/AssignmentsPage";
 import { ProfileSettingsPage } from "./routes/$locale/profile-settings/ProfileSettingsPage";
 import { ParentPortalPage } from "./routes/$locale/parent/ParentPortalPage";
 import { HelpPage } from "./routes/$locale/help/HelpPage";
+import { WhatsNewPage } from "./routes/$locale/whats-new/WhatsNewPage";
 import { SuperNovaPage } from "./routes/$locale/super-nova/SuperNovaPage";
 import { PlanetStoriesPage } from "./routes/$locale/stories/PlanetStoriesPage";
 import { AstroBuddyPage } from "./routes/$locale/astro-buddy/AstroBuddyPage";
@@ -296,6 +297,15 @@ const parentPortalRoute = createRoute({
   },
 });
 
+const whatsNewRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/whats-new",
+  component: function WhatsNewRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/whats-new" });
+    return <WhatsNewPage locale={normalizeLocale(locale)} />;
+  },
+});
+
 const helpRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/help",
@@ -462,6 +472,7 @@ const routeTree = rootRoute.addChildren([
       profileSettingsRoute,
       parentPortalRoute,
       helpRoute,
+      whatsNewRoute,
       superNovaRoute,
       storiesRoute,
       astroBuddyRoute,

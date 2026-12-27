@@ -1,0 +1,36 @@
+{
+  "title": "What's New",
+  "subtitle": "Latest improvements, new lessons, and helpful updates for students, parents, and teachers.",
+  "cadenceNote": "We share weekly summaries plus special highlights whenever a big update lands.",
+  "filterLabel": "Filter updates",
+  "filters": {
+    "all": "All Updates",
+    "feature": "New Feature",
+    "content": "Lessons & Content",
+    "improvement": "Improvement",
+    "fix": "Fixes"
+  },
+  "kind": {
+    "weekly": "Weekly Digest",
+    "release": "Major Release"
+  },
+  "compare": {
+    "before": "Before",
+    "after": "After",
+    "sliderLabel": "Slide to compare before and after"
+  },
+  "media": {
+    "zoom": "View larger",
+    "close": "Close preview"
+  },
+  "actions": {
+    "tryNow": "Try it now →",
+    "copyLink": "Copy link",
+    "copied": "Link copied!"
+  },
+  "footerHelpLink": "Visit Help Center →",
+  "more": "More updates",
+  "fixes": "Issues fixed ({{count}})",
+  "count": "{{count}} updates",
+  "count_one": "{{count}} update"
+}
