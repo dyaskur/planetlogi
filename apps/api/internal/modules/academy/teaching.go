@@ -35,10 +35,11 @@ type teachingBody struct {
 // DiagramSpec is attached (rendered by the existing DiagramRenderer) or
 // "text" for a described model such as a place-value chart.
 type representation struct {
-	Kind    string                  `json:"kind"`
-	Title   mathengine.LocaleText   `json:"title"`
-	Text    mathengine.LocaleText   `json:"text"`
-	Diagram *mathengine.DiagramSpec `json:"diagram,omitempty"`
+	Kind      string                  `json:"kind"`
+	Title     mathengine.LocaleText   `json:"title"`
+	Text      mathengine.LocaleText   `json:"text"`
+	Diagram   *mathengine.DiagramSpec `json:"diagram,omitempty"`
+	DiagramID *mathengine.DiagramSpec `json:"diagramId,omitempty"`
 }
 
 type workedExample struct {
@@ -126,6 +127,26 @@ type TryItDTO struct {
 	FeedbackWrong string   `json:"feedbackWrong"`
 }
 
+func formatDisplayAnswer(answer, locale string) string {
+	if !strings.EqualFold(locale, "id") {
+		return answer
+	}
+	localized := strings.ReplaceAll(answer, "remainder", "sisa")
+	var b strings.Builder
+	b.Grow(len(localized))
+	for i := 0; i < len(localized); i++ {
+		c := localized[i]
+		if c == '.' && i > 0 && i+1 < len(localized) &&
+			localized[i-1] >= '0' && localized[i-1] <= '9' &&
+			localized[i+1] >= '0' && localized[i+1] <= '9' {
+			b.WriteByte(',')
+			continue
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
+}
+
 func (b *teachingBody) toDTO(locale string) *TeachingBodyDTO {
 	if b == nil {
 		return nil
@@ -135,6 +156,9 @@ func (b *teachingBody) toDTO(locale string) *TeachingBodyDTO {
 		PrerequisiteSkillCode: b.PrerequisiteSkillCode,
 		Prerequisite:          b.Prerequisite.For(locale),
 		Concept:               b.Concept.For(locale),
+		Representations:       make([]RepresentationDTO, 0, len(b.Representations)),
+		WorkedExamples:        make([]WorkedExampleDTO, 0, len(b.WorkedExamples)),
+		TryIt:                 make([]TryItDTO, 0, len(b.TryIt)),
 		Misconception: MisconceptionDTO{
 			Mistake:    b.Misconception.Mistake.For(locale),
 			Correction: b.Misconception.Correction.For(locale),
@@ -142,9 +166,14 @@ func (b *teachingBody) toDTO(locale string) *TeachingBodyDTO {
 		TalkPrompt: b.TalkPrompt.For(locale),
 		HandsOn:    b.HandsOn.For(locale),
 	}
+	isID := strings.EqualFold(locale, "id")
 	for _, r := range b.Representations {
+		diag := r.Diagram
+		if isID && r.DiagramID != nil {
+			diag = r.DiagramID
+		}
 		dto.Representations = append(dto.Representations, RepresentationDTO{
-			Kind: r.Kind, Title: r.Title.For(locale), Text: r.Text.For(locale), Diagram: r.Diagram,
+			Kind: r.Kind, Title: r.Title.For(locale), Text: r.Text.For(locale), Diagram: diag,
 		})
 	}
 	for _, ex := range b.WorkedExamples {
@@ -153,7 +182,7 @@ func (b *teachingBody) toDTO(locale string) *TeachingBodyDTO {
 			steps[i] = step.For(locale)
 		}
 		dto.WorkedExamples = append(dto.WorkedExamples, WorkedExampleDTO{
-			Prompt: ex.Prompt.For(locale), Steps: steps, Answer: ex.Answer,
+			Prompt: ex.Prompt.For(locale), Steps: steps, Answer: formatDisplayAnswer(ex.Answer, locale),
 		})
 	}
 	for _, item := range b.TryIt {
@@ -223,6 +252,9 @@ func validateTeachingBody(code string, b *teachingBody) error {
 			}
 			if !supportedTeachingDiagramTypes[r.Diagram.Type] {
 				return fmt.Errorf("lesson %s: representation %d unsupported diagram type %q", code, i, r.Diagram.Type)
+			}
+			if r.DiagramID != nil && !supportedTeachingDiagramTypes[r.DiagramID.Type] {
+				return fmt.Errorf("lesson %s: representation %d unsupported Indonesian diagram type %q", code, i, r.DiagramID.Type)
 			}
 			diagrams++
 		case "text":

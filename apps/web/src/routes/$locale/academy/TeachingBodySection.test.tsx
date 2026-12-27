@@ -70,11 +70,15 @@ describe("TeachingBodySection", () => {
     expect(container.textContent).toContain("Which is larger, 1/4 or 1/6?");
     expect(container.querySelector('[role="img"]')).not.toBeNull();
 
+    const statusRegion = container.querySelector('[role="status"]');
+    expect(statusRegion).not.toBeNull();
+    expect(statusRegion?.getAttribute("aria-live")).toBe("polite");
+
     const buttons = [...container.querySelectorAll("button")];
     const hintButton = buttons.find((b) => b.textContent === "Hint");
     expect(hintButton).toBeDefined();
     await act(async () => hintButton!.click());
-    expect(container.textContent).toContain("Fewer cuts, bigger pieces.");
+    expect(statusRegion?.textContent).toContain("Fewer cuts, bigger pieces.");
 
     const input = container.querySelector("input")!;
     const checkButton = buttons.find((b) => b.textContent === "Check")!;
@@ -105,10 +109,22 @@ describe("TeachingBodySection", () => {
     await act(async () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
-    expect(container.textContent).toContain("Correct — well done!");
+    expect(statusRegion?.textContent).toContain("Correct — well done!");
+
+    // Equivalent fraction input also counts as correct.
+    await setValue("2/6");
+    await act(async () => checkButton.click());
+    expect(statusRegion?.textContent).toContain("Correct — well done!");
+
+    // Zero denominator fraction is rejected safely.
+    await setValue("1/0");
+    await act(async () => checkButton.click());
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
 
     // Clicking Hint after solving keeps the correct state intact.
+    await setValue("2/6");
+    await act(async () => checkButton.click());
     await act(async () => hintButton!.click());
-    expect(container.textContent).toContain("Correct — well done!");
+    expect(statusRegion?.textContent).toContain("Correct — well done!");
   });
 });

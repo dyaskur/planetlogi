@@ -8,16 +8,45 @@ function normalizeAnswer(value: string): string {
   return value.trim().toLowerCase().replaceAll(",", ".").replace(/\s+/g, " ");
 }
 
+function parseNumericValue(raw: string): number | null {
+  const s = normalizeAnswer(raw);
+  if (!s) return null;
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  const fracMatch = /^([+-]?\d+(?:\.\d+)?)\s*\/\s*([+-]?\d+(?:\.\d+)?)$/.exec(s);
+  if (fracMatch) {
+    const num = Number(fracMatch[1]);
+    const den = Number(fracMatch[2]);
+    if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return null;
+    return num / den;
+  }
+  return null;
+}
+
+function answersMatch(userInput: string, candidate: string): boolean {
+  const userNorm = normalizeAnswer(userInput);
+  const candNorm = normalizeAnswer(candidate);
+  if (userNorm === candNorm) return true;
+  const userNum = parseNumericValue(userNorm);
+  const candNum = parseNumericValue(candNorm);
+  if (userNum !== null && candNum !== null) {
+    return Math.abs(userNum - candNum) < 1e-9;
+  }
+  return false;
+}
+
 function TryItItem({ item }: { item: AcademyTeachingBody["tryIt"][number] }) {
   const { t } = useTranslation("academy");
   const [value, setValue] = useState("");
   const [state, setState] = useState<"idle" | "hint" | "wrong" | "correct">("idle");
-  const accepted = [item.answer, ...(item.accepted ?? [])].map(normalizeAnswer);
+  const accepted = [item.answer, ...(item.accepted ?? [])];
   const normalized = normalizeAnswer(value);
 
   const checkAnswer = () => {
     if (!normalized) return;
-    setState(accepted.includes(normalized) ? "correct" : "wrong");
+    setState(accepted.some((cand) => answersMatch(normalized, cand)) ? "correct" : "wrong");
   };
 
   return (
@@ -52,14 +81,16 @@ function TryItItem({ item }: { item: AcademyTeachingBody["tryIt"][number] }) {
           {t("teaching.hint")}
         </GalaxyButton>
       </form>
-      {state === "hint" ? <p className="text-sm text-cyan-200">{item.hint}</p> : null}
+      <div role="status" aria-live="polite" className="min-h-5">
+        {state === "hint" ? <p className="text-sm text-cyan-200">{item.hint}</p> : null}
+        {state === "correct" ? (
+          <p className="text-sm font-bold text-emerald-300">{t("teaching.correct")}</p>
+        ) : null}
+      </div>
       {state === "wrong" ? (
         <p role="alert" className="text-sm text-amber-200">
           {item.feedbackWrong}
         </p>
-      ) : null}
-      {state === "correct" ? (
-        <p className="text-sm font-bold text-emerald-300">{t("teaching.correct")}</p>
       ) : null}
     </div>
   );

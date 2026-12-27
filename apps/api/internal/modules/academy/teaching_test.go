@@ -31,6 +31,7 @@ func TestTeachingBodyPilotsComplete(t *testing.T) {
 		}
 		if err := validateTeachingBody(code, body); err != nil {
 			t.Error(err)
+			continue
 		}
 		if body.PrerequisiteSkillCode != "" && !skillCodes[body.PrerequisiteSkillCode] {
 			t.Errorf("lesson %s prerequisite skill %q not in catalog", code, body.PrerequisiteSkillCode)
@@ -57,6 +58,14 @@ func isAnswerTokenChar(b byte) bool {
 	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
+func isDigit(b byte) bool {
+	return b >= '0' && b <= '9'
+}
+
+func isNumericJoiner(b byte) bool {
+	return b == '.' || b == ',' || b == '/'
+}
+
 func containsAnswer(text, answer string) bool {
 	// Answers may be localized with a decimal comma or Indonesian remainder word.
 	variants := []string{
@@ -71,8 +80,14 @@ func containsAnswer(text, answer string) bool {
 					continue
 				}
 				leftOK := i == 0 || !isAnswerTokenChar(text[i-1])
+				if leftOK && i >= 2 && isNumericJoiner(text[i-1]) && isDigit(text[i-2]) {
+					leftOK = false
+				}
 				end := i + len(variant)
 				rightOK := end == len(text) || !isAnswerTokenChar(text[end])
+				if rightOK && end+1 < len(text) && isNumericJoiner(text[end]) && isDigit(text[end+1]) {
+					rightOK = false
+				}
 				if leftOK && rightOK {
 					return true
 				}
@@ -148,5 +163,47 @@ func TestTeachingBodyDTO_localizesAndAbsentIsNil(t *testing.T) {
 	var absent *teachingBody
 	if absent.toDTO("en") != nil {
 		t.Fatal("absent body must produce nil DTO")
+	}
+}
+
+func TestContainsAnswerBoundaries(t *testing.T) {
+	cases := []struct {
+		text, answer string
+		want         bool
+	}{
+		{"Answer: 5.", "5", true},
+		{"List: 5, 6.", "5", true},
+		{"Result is 5 sisa 2.", "5 remainder 2", true},
+		{"Value is 0,6.", "0.6", true},
+		{"Value is 0.5.", "5", false},
+		{"Value is 0,5.", "5", false},
+		{"Fraction is 1/5.", "5", false},
+		{"Result is 15.", "5", false},
+		{"Result is 52.", "5", false},
+		{"Ratio 5/2.", "5", false},
+	}
+	for _, tc := range cases {
+		if got := containsAnswer(tc.text, tc.answer); got != tc.want {
+			t.Errorf("containsAnswer(%q, %q) = %v, want %v", tc.text, tc.answer, got, tc.want)
+		}
+	}
+}
+
+func TestTeachingBodyLocalizesDiagramAndAnswer(t *testing.T) {
+	g3ID := teachingBodies["g3-md-l1"].toDTO("id")
+	if g3ID.WorkedExamples[0].Answer != "5 sisa 2" {
+		t.Fatalf("g3 id answer = %q, want %q", g3ID.WorkedExamples[0].Answer, "5 sisa 2")
+	}
+	bars, ok := g3ID.Representations[0].Diagram.Params["bars"].([]any)
+	if !ok || len(bars) != 2 {
+		t.Fatalf("g3 id diagram bars unexpected: %#v", g3ID.Representations[0].Diagram.Params)
+	}
+	first := bars[0].(map[string]any)
+	if first["label"] != "5 kotak" {
+		t.Fatalf("g3 id bar label = %q, want %q", first["label"], "5 kotak")
+	}
+	g4ID := teachingBodies["g4-dec-l4"].toDTO("id")
+	if g4ID.WorkedExamples[0].Answer != "0,6" {
+		t.Fatalf("g4 id answer = %q, want %q", g4ID.WorkedExamples[0].Answer, "0,6")
 	}
 }

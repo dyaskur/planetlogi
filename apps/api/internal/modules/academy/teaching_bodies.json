@@ -50,8 +50,8 @@
       "workedExamples": [
         {
           "prompt": {
-            "en": "How many tens and ones are in 63?",
-            "id": "Ada berapa puluhan dan satuan pada 63?"
+            "en": "What number is 6 tens and 3 ones?",
+            "id": "Bilangan apa yang terdiri dari 6 puluhan dan 3 satuan?"
           },
           "steps": [
             {
@@ -241,7 +241,7 @@
               "id": "Maya makan lebih banyak, karena 1/2 > 1/8."
             }
           ],
-          "answer": "1/2"
+          "answer": "Maya"
         }
       ],
       "misconception": {
@@ -319,6 +319,40 @@
           "text": {
             "en": "Pack 22 crystals into boxes of 4. Fill one box at a time: 4, 8, 12, 16, 20 — that is 5 full boxes, and 2 crystals cannot fill another box.",
             "id": "Kemas 22 kristal ke dalam kotak berisi 4. Isi satu kotak setiap kali: 4, 8, 12, 16, 20 — itu 5 kotak penuh, dan 2 kristal tidak bisa mengisi kotak lagi."
+          },
+          "diagram": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "5 boxes",
+                  "units": 10,
+                  "value": 20
+                },
+                {
+                  "label": "left",
+                  "units": 1,
+                  "value": 2
+                }
+              ]
+            }
+          },
+          "diagramId": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "5 kotak",
+                  "units": 10,
+                  "value": 20
+                },
+                {
+                  "label": "sisa",
+                  "units": 1,
+                  "value": 2
+                }
+              ]
+            }
           }
         },
         {
@@ -560,8 +594,8 @@
       "tryIt": [
         {
           "question": {
-            "en": "How many tenths are in 4.7? Type just the number of tenths.",
-            "id": "Ada berapa persepuluhan pada 4,7? Ketik jumlah persepuluhannya saja."
+            "en": "What digit is in the tenths place in 4.7? Type just that digit.",
+            "id": "Angka berapa yang menempati nilai persepuluhan pada 4,7? Ketik angkanya saja."
           },
           "answer": "7",
           "hint": {
@@ -569,8 +603,8 @@
             "id": "Persepuluhan adalah tempat pertama setelah koma desimal."
           },
           "feedbackWrong": {
-            "en": "The digit right after the point counts tenths: 4.7 has 7 tenths. Try again!",
-            "id": "Angka tepat setelah koma menghitung persepuluhan: 4,7 memiliki 7 persepuluhan. Coba lagi!"
+            "en": "The tenths place is the first digit right after the decimal point: in 4.7, that digit is 7. Try again!",
+            "id": "Nilai persepuluhan adalah angka pertama tepat setelah koma desimal: pada 4,7, angkanya adalah 7. Coba lagi!"
           }
         },
         {
