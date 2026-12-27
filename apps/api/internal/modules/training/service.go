@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -140,13 +141,14 @@ type Service struct {
 	weeklyGoals      map[string]weeklyGoalConfig
 	weeklyProgress   map[string]map[string]*weeklyDayRecord
 	studentTimezones map[string]string
-	nextSeq          int64
+	studentTZLookup  func(ctx context.Context, studentID string) string
+	nextSeq          atomic.Int64
 	nowClock         func() time.Time
 	beforeMemLock    func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
 }
 
 func NewService(ledger economy.Ledger) *Service {
-	return &Service{
+	svc := &Service{
 		ledger:           ledger,
 		catalog:          buildDefaultCatalog(),
 		stats:            make(map[string]map[string]*skillStat),
@@ -156,9 +158,10 @@ func NewService(ledger economy.Ledger) *Service {
 		weeklyGoals:      make(map[string]weeklyGoalConfig),
 		weeklyProgress:   make(map[string]map[string]*weeklyDayRecord),
 		studentTimezones: make(map[string]string),
-		nextSeq:          1000,
 		nowClock:         time.Now,
 	}
+	svc.nextSeq.Store(1000)
+	return svc
 }
 
 func StarsForScore(scoreOutOf10 int) int {
@@ -636,8 +639,15 @@ func normalizeFingerprintText(s string) string {
 }
 
 func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (PracticeSession, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.StartPracticeSessionContext(context.Background(), studentID, skillCode, locale)
+}
+
+// StartPracticeSessionContext starts a 10-question practice session using ctx for
+// PostgreSQL persistence without holding s.mu across database I/O.
+func (s *Service) StartPracticeSessionContext(ctx context.Context, studentID, skillCode, locale string) (PracticeSession, error) {
+	if err := ctx.Err(); err != nil {
+		return PracticeSession{}, err
+	}
 
 	var target *skillCatalogEntry
 	for i := range s.catalog {
@@ -647,13 +657,13 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 		}
 	}
 	if target == nil {
-		return PracticeSession{}, fmt.Errorf("skill %q not found", skillCode)
+		return PracticeSession{}, fmt.Errorf("%w: %q", ErrSkillNotFound, skillCode)
 	}
 
-	s.nextSeq++
+	seq := s.nextSequence()
 	var rnd [4]byte
 	_, _ = rand.Read(rnd[:])
-	sessID := fmt.Sprintf("trn-%d-%s-%d", time.Now().UnixMilli(), hex.EncodeToString(rnd[:]), s.nextSeq)
+	sessID := fmt.Sprintf("trn-%d-%s-%d", time.Now().UnixMilli(), hex.EncodeToString(rnd[:]), seq)
 	baseSeed := randomBaseSeed()
 	seeds, err := selectPracticeSeeds(practiceSessionQuestionCount, baseSeed, func(seed int64) (mathengine.RenderedQuestion, bool) {
 		prob, ok := mathengine.GenerateByCode(target.templateCode, seed, "en")
@@ -689,11 +699,18 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 		bookmarked:       make(map[int]bool),
 		submitted:        make(map[int]map[string]string),
 	}
-	if err := s.saveSessionPG(context.Background(), sess, target.grade); err != nil {
-		return PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
-	}
-	if s.pool == nil || !isUUID(studentID) {
+
+	usePG := s.pool != nil && isUUID(studentID)
+	if usePG {
+		if err := s.saveSessionPG(ctx, sess, target.grade); err != nil {
+			return PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
+		}
+	} else {
+		if err := s.lockMemoryForCtx(ctx); err != nil {
+			return PracticeSession{}, err
+		}
 		s.sessions[sessID] = sess
+		s.mu.Unlock()
 	}
 
 	return PracticeSession{
@@ -812,6 +829,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		}, nil
 	}
 
+	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return mathengine.GradeResult{}, PracticeSession{}, err
 	}
@@ -864,12 +882,11 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		if err := s.recordSkillAttemptLocked(ctx, studentID, "", sess.skillCode, gradeRes.IsCorrect, sessionScore); err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist skill stats: %w", err)
 		}
-		resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
-		if tz != "" {
+		if isValidIANATZ(strings.TrimSpace(tz)) {
 			if s.studentTimezones == nil {
 				s.studentTimezones = make(map[string]string)
 			}
-			s.studentTimezones[studentID] = tz
+			s.studentTimezones[studentID] = strings.TrimSpace(tz)
 		}
 		s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceTraining, resolvedTZ, s.nowTime())
 	}
@@ -887,10 +904,15 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 
 // RecordSkillAttempt adds an external attempt to Proficiency once per student and attempt ID.
 func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, skillCode string, isCorrect bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if s.pool != nil && isUUID(studentID) {
 		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, 0)
 	}
-	s.mu.Lock()
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return err
+	}
 	defer s.mu.Unlock()
 	return s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0)
 }
@@ -1093,6 +1115,14 @@ type Handler struct {
 }
 
 func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
+	if svc != nil && authSvc != nil {
+		svc.mu.Lock()
+		alreadySet := svc.studentTZLookup != nil
+		svc.mu.Unlock()
+		if !alreadySet {
+			svc.SetStudentTimezoneLookup(authSvc.LookupStudentTimezone)
+		}
+	}
 	return &Handler{svc: svc, authSvc: authSvc}
 }
 
@@ -1278,9 +1308,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if p.Role == auth.RoleStudent && p.Timezone != "" {
 			h.svc.SetStudentTimezone(p.ID, p.Timezone)
 		}
-		sess, err := h.svc.StartPracticeSession(p.ID, in.Body.SkillCode, locale)
+		sess, err := h.svc.StartPracticeSessionContext(ctx, p.ID, in.Body.SkillCode, locale)
 		if err != nil {
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, ErrSkillNotFound) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("unable to start practice session")
 		}
 		return &struct{ Body PracticeSession }{Body: sess}, nil
 	})

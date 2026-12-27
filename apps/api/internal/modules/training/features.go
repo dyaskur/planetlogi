@@ -67,6 +67,7 @@ var (
 	ErrInvalidQuestionIndex  = errors.New("question index out of range")
 	ErrInvalidWeeklyGoal     = errors.New("invalid weekly practice goal")
 	ErrSessionNotFound       = errors.New("practice session not found")
+	ErrSkillNotFound         = errors.New("skill not found")
 )
 
 // NormalizeDifficultyFilter validates and normalizes a difficulty tier filter.
@@ -294,11 +295,7 @@ func cloneStringMap(in map[string]string) map[string]string {
 }
 
 func (s *Service) nextSequence() int64 {
-	s.mu.Lock()
-	s.nextSeq++
-	seq := s.nextSeq
-	s.mu.Unlock()
-	return seq
+	return s.nextSeq.Add(1)
 }
 
 // SetStudentTimezone records a student's configured timezone for in-memory weekly goal bucketing.
@@ -315,14 +312,42 @@ func (s *Service) SetStudentTimezone(studentID, tz string) {
 	s.mu.Unlock()
 }
 
-func (s *Service) resolveStudentTimezoneMemoryLocked(studentID, fallbackTZ string) string {
-	if tz := strings.TrimSpace(fallbackTZ); tz != "" {
+// SetStudentTimezoneLookup registers an authoritative resolver (e.g., auth.Service.LookupStudentTimezone)
+// so cold in-memory parent requests resolve a child's real configured timezone.
+func (s *Service) SetStudentTimezoneLookup(fn func(ctx context.Context, studentID string) string) {
+	s.mu.Lock()
+	s.studentTZLookup = fn
+	s.mu.Unlock()
+}
+
+func isValidIANATZ(tz string) bool {
+	if tz == "" {
+		return false
+	}
+	_, err := time.LoadLocation(tz)
+	return err == nil
+}
+
+func (s *Service) resolveStudentTimezoneMemory(ctx context.Context, studentID, fallbackTZ string) string {
+	if tz := strings.TrimSpace(fallbackTZ); isValidIANATZ(tz) {
 		return tz
 	}
-	if s.studentTimezones != nil {
-		if tz := strings.TrimSpace(s.studentTimezones[studentID]); tz != "" {
+	s.mu.Lock()
+	lookup := s.studentTZLookup
+	s.mu.Unlock()
+	if lookup != nil {
+		if tz := strings.TrimSpace(lookup(ctx, studentID)); isValidIANATZ(tz) {
 			return tz
 		}
+	}
+	s.mu.Lock()
+	var cached string
+	if s.studentTimezones != nil {
+		cached = strings.TrimSpace(s.studentTimezones[studentID])
+	}
+	s.mu.Unlock()
+	if isValidIANATZ(cached) {
+		return cached
 	}
 	return "Asia/Jakarta"
 }
@@ -1242,6 +1267,7 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 		}, nil
 	}
 
+	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return SpeedDrillAnswerResponse{}, err
 	}
@@ -1308,12 +1334,11 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 	if err := s.recordSkillAttemptLocked(ctx, studentID, "", item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
 		return SpeedDrillAnswerResponse{}, err
 	}
-	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
-	if tz != "" {
+	if isValidIANATZ(strings.TrimSpace(tz)) {
 		if s.studentTimezones == nil {
 			s.studentTimezones = make(map[string]string)
 		}
-		s.studentTimezones[studentID] = tz
+		s.studentTimezones[studentID] = strings.TrimSpace(tz)
 	}
 	s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceSpeedDrill, resolvedTZ, now)
 
@@ -1628,16 +1653,16 @@ func (s *Service) GetWeeklyGoal(ctx context.Context, studentID, tz string) (Week
 		return s.buildWeeklyGoalView(cfg, dayMap, resolvedTZ, now), nil
 	}
 
+	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return WeeklyGoalView{}, err
 	}
 	defer s.mu.Unlock()
-	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
-	if tz != "" {
+	if isValidIANATZ(strings.TrimSpace(tz)) {
 		if s.studentTimezones == nil {
 			s.studentTimezones = make(map[string]string)
 		}
-		s.studentTimezones[studentID] = tz
+		s.studentTimezones[studentID] = strings.TrimSpace(tz)
 	}
 	var cfg weeklyGoalConfig
 	if s.weeklyGoals != nil {
@@ -1692,16 +1717,16 @@ func (s *Service) UpdateWeeklyGoal(ctx context.Context, studentID, tz, actorRole
 		return s.buildWeeklyGoalView(loadedCfg, dayMap, resolvedTZ, now), nil
 	}
 
+	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return WeeklyGoalView{}, err
 	}
 	defer s.mu.Unlock()
-	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
-	if tz != "" {
+	if isValidIANATZ(strings.TrimSpace(tz)) {
 		if s.studentTimezones == nil {
 			s.studentTimezones = make(map[string]string)
 		}
-		s.studentTimezones[studentID] = tz
+		s.studentTimezones[studentID] = strings.TrimSpace(tz)
 	}
 	if s.weeklyGoals == nil {
 		s.weeklyGoals = make(map[string]weeklyGoalConfig)
@@ -1725,6 +1750,7 @@ func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, att
 			return s.RecordSkillAttemptWithMetaTx(ctx, tx, studentID, attemptID, skillCode, source, tz, isCorrect)
 		})
 	}
+	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return err
 	}
@@ -1738,12 +1764,11 @@ func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, att
 	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0); err != nil {
 		return err
 	}
-	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
-	if tz != "" {
+	if isValidIANATZ(strings.TrimSpace(tz)) {
 		if s.studentTimezones == nil {
 			s.studentTimezones = make(map[string]string)
 		}
-		s.studentTimezones[studentID] = tz
+		s.studentTimezones[studentID] = strings.TrimSpace(tz)
 	}
 	s.recordWeeklyProgressMemoryLocked(studentID, source, resolvedTZ, s.nowTime())
 	return nil

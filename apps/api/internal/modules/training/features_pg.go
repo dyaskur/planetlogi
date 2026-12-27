@@ -23,8 +23,8 @@ type rowQuerier interface {
 }
 
 func (s *Service) resolveStudentTimezonePG(ctx context.Context, q rowQuerier, studentID, fallbackTZ string) (string, error) {
-	if fallbackTZ != "" {
-		return fallbackTZ, nil
+	if tz := fallbackTZ; isValidIANATZ(tz) {
+		return tz, nil
 	}
 	if q == nil || !isUUID(studentID) {
 		return "Asia/Jakarta", nil
@@ -40,7 +40,7 @@ func (s *Service) resolveStudentTimezonePG(ctx context.Context, q rowQuerier, st
 		}
 		return "", err
 	}
-	if tz == "" {
+	if !isValidIANATZ(tz) {
 		return "Asia/Jakarta", nil
 	}
 	return tz, nil

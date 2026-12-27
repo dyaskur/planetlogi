@@ -3,8 +3,10 @@ package training
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,9 +15,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"golang.org/x/crypto/bcrypt"
 
+	dbmigrations "github.com/dyaskur/planetlogi/apps/api/db"
 	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
@@ -294,36 +299,121 @@ func TestWeeklyProgressGracefulWithoutTablePG(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set; skipping PG test")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
+	adminPool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(adminPool.Close)
+
+	schema := fmt.Sprintf("training_no_weekly_%d", time.Now().UnixNano())
+	quotedSchema := pgx.Identifier{schema}.Sanitize()
+	if _, err := adminPool.Exec(ctx, `CREATE SCHEMA `+quotedSchema); err != nil {
+		t.Fatalf("create isolated schema %s: %v", schema, err)
+	}
+	t.Cleanup(func() {
+		if _, err := adminPool.Exec(context.Background(), `DROP SCHEMA IF EXISTS `+quotedSchema+` CASCADE`); err != nil {
+			t.Errorf("drop isolated schema %s: %v", schema, err)
+		}
+	})
+
+	scopedDSN, err := trainingTestScopedDSN(dsn, schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migrateDB, err := sql.Open("pgx", scopedDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migErr := dbmigrations.Up(ctx, migrateDB)
+	_ = migrateDB.Close()
+	if migErr != nil {
+		t.Fatalf("dbmigrations.Up in schema %s: %v", schema, migErr)
+	}
+
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.ConnConfig.RuntimeParams == nil {
+		cfg.ConnConfig.RuntimeParams = map[string]string{}
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
 
-	var studentID string
+	// Explicitly drop the weekly goal tables inside the isolated schema so PostgreSQL emits real 42P01.
+	if _, err := pool.Exec(ctx, `DROP TABLE student_weekly_progress, student_weekly_goals`); err != nil {
+		t.Fatalf("drop weekly tables in isolated schema: %v", err)
+	}
+	var bothMissing bool
+	if err := pool.QueryRow(ctx, `SELECT to_regclass('student_weekly_progress') IS NULL AND to_regclass('student_weekly_goals') IS NULL`).Scan(&bothMissing); err != nil {
+		t.Fatalf("check missing tables: %v", err)
+	}
+	if !bothMissing {
+		t.Fatal("expected student_weekly_progress and student_weekly_goals to be missing in isolated schema")
+	}
+
+	var parentID, studentID string
 	if err := pool.QueryRow(ctx, `
-		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
-		SELECT parent_account_id, 'test-wk-' || gen_random_uuid(), password_hash, 'Week Pilot', 'Week Pilot', 1,
-			left(replace(gen_random_uuid()::text, '-', ''), 9)
-		FROM student_profiles WHERE login_id = 'pilot1'
+		INSERT INTO user_accounts (role, email, display_name, password_hash)
+		VALUES ('PARENT', $1, 'Missing Table Parent', 'synthetic-hash')
 		RETURNING id::text
-	`).Scan(&studentID); err != nil {
+	`, fmt.Sprintf("missing-weekly-%d@example.invalid", time.Now().UnixNano())).Scan(&parentID); err != nil {
+		t.Fatalf("create synthetic parent: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, timezone, crew_code)
+		VALUES ($1::uuid, $2, 'synthetic-hash', 'Week Pilot', 'Week Pilot', 1, 'Asia/Jakarta', $3)
+		RETURNING id::text
+	`, parentID, fmt.Sprintf("test-wk-%d", time.Now().UnixNano()), fmt.Sprintf("%09d", time.Now().UnixNano()%1000000000)).Scan(&studentID); err != nil {
 		t.Fatalf("create test student: %v", err)
 	}
-	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM student_profiles WHERE id = $1::uuid`, studentID)
-	})
 
 	svc := NewServiceWithPG(pool, nil)
-	if err := svc.RecordSkillAttemptWithMeta(ctx, studentID, "wk-test-1", "num-add-within-20", WeeklySourceDailyOrbit, "Asia/Jakarta", true); err != nil {
-		t.Fatalf("RecordSkillAttemptWithMeta should succeed even if weekly progress table is missing: %v", err)
-	}
+
+	// (a) GetWeeklyGoal hits real 42P01 and degrades gracefully to defaults.
 	goal, err := svc.GetWeeklyGoal(ctx, studentID, "Asia/Jakarta")
 	if err != nil {
-		t.Fatalf("GetWeeklyGoal should degrade gracefully: %v", err)
+		t.Fatalf("GetWeeklyGoal should degrade gracefully on 42P01: %v", err)
 	}
-	if goal.TargetValue <= 0 {
-		t.Fatalf("expected positive default target, got %+v", goal)
+	if goal.GoalType != WeeklyGoalTypeQuestions || goal.TargetValue != DefaultWeeklyGoalTarget || goal.QuestionsSolvedThisWeek != 0 {
+		t.Fatalf("unexpected fallback goal: %+v", goal)
+	}
+
+	// (b) UpdateWeeklyGoal MUST propagate real 42P01 instead of faking a save.
+	if _, err := svc.UpdateWeeklyGoal(ctx, studentID, "Asia/Jakarta", "STUDENT", WeeklyGoalTypeQuestions, 25); err == nil {
+		t.Fatal("UpdateWeeklyGoal must propagate 42P01 when student_weekly_goals does not exist")
+	} else if !isUndefinedTableErr(err) {
+		t.Fatalf("expected SQLSTATE 42P01, got: %v", err)
+	}
+
+	// (c) SubmitPracticeAnswer hits real 42P01 inside savepoint, rolls back only savepoint,
+	// commits surrounding tx, and persists practice session + training_skill_stats rows cleanly.
+	sess, err := svc.StartPracticeSessionContext(ctx, studentID, "num-add-within-20", "en")
+	if err != nil {
+		t.Fatalf("StartPracticeSessionContext: %v", err)
+	}
+	if _, _, err := svc.SubmitPracticeAnswer(ctx, studentID, sess.SessionID, 1, "en", map[string]string{"answer": "0"}); err != nil {
+		t.Fatalf("SubmitPracticeAnswer should succeed despite missing weekly progress table (42P01): %v", err)
+	}
+	var sessionAnswered bool
+	if err := pool.QueryRow(ctx, `SELECT (answered->'answered'->>'1')::boolean FROM training_practice_sessions WHERE id = $1`, sess.SessionID).Scan(&sessionAnswered); err != nil || !sessionAnswered {
+		t.Fatalf("expected practice answer committed despite 42P01 savepoint rollback, answered=%v err=%v", sessionAnswered, err)
+	}
+	var statWindowCount int
+	if err := pool.QueryRow(ctx, `SELECT recent_window_count FROM training_skill_stats WHERE student_id = $1::uuid AND skill_code = 'num-add-within-20'`, studentID).Scan(&statWindowCount); err != nil || statWindowCount != 1 {
+		t.Fatalf("expected training_skill_stats persisted despite 42P01, count=%d err=%v", statWindowCount, err)
+	}
+
+	// (d) RecordSkillAttemptWithMeta hits real 42P01 inside savepoint and commits stats + receipt.
+	if err := svc.RecordSkillAttemptWithMeta(ctx, studentID, "wk-42p01-1", "num-add-within-20", WeeklySourceDailyOrbit, "Asia/Jakarta", true); err != nil {
+		t.Fatalf("RecordSkillAttemptWithMeta should succeed on 42P01: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT recent_window_count FROM training_skill_stats WHERE student_id = $1::uuid AND skill_code = 'num-add-within-20'`, studentID).Scan(&statWindowCount); err != nil || statWindowCount != 2 {
+		t.Fatalf("expected training_skill_stats count=2 after external attempt despite 42P01, count=%d err=%v", statWindowCount, err)
 	}
 }
 
@@ -420,7 +510,123 @@ func TestInMemoryOperationsHonorContextCancellation(t *testing.T) {
 	if _, err := svc.SubmitSpeedDrillAnswer(postCtx2, "stu-ctx", drill.DrillID, "UTC", "en", 1, map[string]string{"answer": "1"}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("SubmitSpeedDrillAnswer post-lock ctx err = %v", err)
 	}
+	if err := svc.RecordSkillAttempt(canceled, "stu-ctx", "att-pre", "num-add-within-20", true); !errors.Is(err, context.Canceled) {
+		t.Fatalf("RecordSkillAttempt pre-lock ctx err = %v", err)
+	}
+	postCtx3, postCancel3 := context.WithCancel(context.Background())
+	svc.beforeMemLock = func() { postCancel3() }
+	if err := svc.RecordSkillAttempt(postCtx3, "stu-ctx", "att-post", "num-add-within-20", true); !errors.Is(err, context.Canceled) {
+		t.Fatalf("RecordSkillAttempt post-lock ctx err = %v", err)
+	}
+	if _, err := svc.StartPracticeSessionContext(canceled, "stu-ctx", "num-add-within-20", "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("StartPracticeSessionContext pre-lock ctx err = %v", err)
+	}
+	postCtx4, postCancel4 := context.WithCancel(context.Background())
+	svc.beforeMemLock = func() { postCancel4() }
+	if _, err := svc.StartPracticeSessionContext(postCtx4, "stu-ctx", "num-add-within-20", "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("StartPracticeSessionContext post-lock ctx err = %v", err)
+	}
+	// Deterministic contention test: cancel ctx while goroutine is waiting on s.mu (no time.Sleep).
+	waitCtx, waitCancel := context.WithCancel(context.Background())
+	entered := make(chan struct{})
+	svc.beforeMemLock = func() { close(entered) }
+	svc.mu.Lock()
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- svc.RecordSkillAttempt(waitCtx, "stu-ctx", "att-wait", "num-add-within-20", true)
+	}()
+	<-entered
+	waitCancel()
+	svc.mu.Unlock()
+	if err := <-errCh; !errors.Is(err, context.Canceled) {
+		t.Fatalf("RecordSkillAttempt canceled while waiting on s.mu err = %v", err)
+	}
 	svc.beforeMemLock = nil
+}
+
+func TestColdInMemoryParentWeeklyGoalUsesAuthoritativeStudentTimezone(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("pass123"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &stubAuthStore{
+		users: map[string]*auth.CredentialRecord{
+			"parent1": {
+				Principal: auth.Principal{
+					ID: "demo-parent", Role: auth.RoleParent, DisplayName: "Parent JKT",
+					PreferredLocale: "en", Timezone: "Asia/Jakarta",
+				},
+				PasswordHash: string(hash),
+			},
+			"pilot1": {
+				Principal: auth.Principal{
+					ID: "demo-pilot1", Role: auth.RoleStudent, DisplayName: "Pilot Auckland",
+					Grade: 2, PreferredLocale: "en", Timezone: "Pacific/Auckland",
+				},
+				PasswordHash: string(hash),
+			},
+		},
+	}
+	cfg := config.Config{
+		AppEnv:           "test",
+		JWTAccessSecret:  "test-access-secret-key-for-issue-100-cold-tz!",
+		JWTRefreshSecret: "test-refresh-secret-key-for-issue-100-cold-tz!",
+		JWTAccessTTL:     15 * time.Minute,
+		JWTRefreshTTL:    24 * time.Hour,
+	}
+	authSvc := auth.NewService(cfg, store, nil, nil)
+	svc := NewService(nil)
+	// 2026-12-27 12:00 UTC == Monday 2026-12-28 01:00 Pacific/Auckland (week 2026-12-28..2027-01-03)
+	//                     == Sunday 2026-12-27 19:00 Asia/Jakarta     (week 2026-12-21..2026-12-27)
+	svc.nowClock = func() time.Time { return time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC) }
+
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, authSvc).RegisterRoutes},
+	})
+	_, parentPair, err := authSvc.Login(context.Background(), "parent1", "pass123")
+	if err != nil {
+		t.Fatalf("parent login: %v", err)
+	}
+
+	// Cold GET (zero prior student training calls)
+	getReq := httptest.NewRequest(http.MethodGet, "/api/v1/training/weekly-goal?studentId=demo-pilot1", nil)
+	getReq.Header.Set("Authorization", "Bearer "+parentPair.AccessToken)
+	getRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK {
+		t.Fatalf("cold parent GET status=%d body=%s", getRec.Code, getRec.Body.String())
+	}
+	var gotView WeeklyGoalView
+	if err := json.Unmarshal(getRec.Body.Bytes(), &gotView); err != nil {
+		t.Fatalf("unmarshal GET view: %v", err)
+	}
+	if gotView.Timezone != "Pacific/Auckland" || gotView.LocalDate != "2026-12-28" || gotView.WeekStartDate != "2026-12-28" || gotView.WeekEndDate != "2027-01-03" {
+		t.Fatalf("cold parent GET resolved wrong TZ/week: %+v", gotView)
+	}
+
+	// Cold PUT
+	var buf bytes.Buffer
+	_ = json.NewEncoder(&buf).Encode(map[string]any{
+		"studentId":   "demo-pilot1",
+		"goalType":    "QUESTIONS",
+		"targetValue": 35,
+	})
+	putReq := httptest.NewRequest(http.MethodPut, "/api/v1/training/weekly-goal", &buf)
+	putReq.Header.Set("Content-Type", "application/json")
+	putReq.Header.Set("Authorization", "Bearer "+parentPair.AccessToken)
+	putRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(putRec, putReq)
+	if putRec.Code != http.StatusOK {
+		t.Fatalf("cold parent PUT status=%d body=%s", putRec.Code, putRec.Body.String())
+	}
+	var putView WeeklyGoalView
+	if err := json.Unmarshal(putRec.Body.Bytes(), &putView); err != nil {
+		t.Fatalf("unmarshal PUT view: %v", err)
+	}
+	if putView.Timezone != "Pacific/Auckland" || putView.LocalDate != "2026-12-28" || putView.WeekStartDate != "2026-12-28" || putView.TargetValue != 35 {
+		t.Fatalf("cold parent PUT resolved wrong TZ/week: %+v", putView)
+	}
 }
 
 func TestPrivateNoStoreHeadersAcrossStatuses(t *testing.T) {
@@ -517,6 +723,51 @@ func TestPrivateNoStoreHeadersAcrossStatuses(t *testing.T) {
 	assertHeaders(t, "POST pause 200", do(http.MethodPost, "/api/v1/training/speed-drills/"+drillView.DrillID+"/pause", stuPair.AccessToken, nil), http.StatusOK)
 	assertHeaders(t, "POST answer while paused 409", do(http.MethodPost, "/api/v1/training/speed-drills/"+drillView.DrillID+"/answer", stuPair.AccessToken, map[string]any{"questionIndex": 1, "answers": map[string]string{"answer": "1"}}), http.StatusConflict)
 	assertHeaders(t, "PUT weekly-goal 422 bad enum", do(http.MethodPut, "/api/v1/training/weekly-goal", stuPair.AccessToken, map[string]any{"goalType": "NOPE", "targetValue": 20}), http.StatusUnprocessableEntity)
+
+	// 503 closed PG pool on weekly-goal GET/PUT and speed-drill GET
+	uuidStuID := "00000000-0000-4000-8000-000000000099"
+	uuidStore := &stubAuthStore{
+		users: map[string]*auth.CredentialRecord{
+			"uuidpilot": {
+				Principal: auth.Principal{
+					ID: uuidStuID, Role: auth.RoleStudent, DisplayName: "UUID Pilot",
+					Grade: 1, PreferredLocale: "en", Timezone: "Asia/Jakarta",
+				},
+				PasswordHash: string(hash),
+			},
+		},
+	}
+	uuidAuthSvc := auth.NewService(cfg, uuidStore, nil, nil)
+	closedPool, err := pgxpool.New(context.Background(), "postgres://invalid:invalid@127.0.0.1:1/none?sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closedPool.Close()
+	errApp := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(NewServiceWithPG(closedPool, nil), uuidAuthSvc).RegisterRoutes},
+	})
+	_, uuidPair, err := uuidAuthSvc.Login(context.Background(), "uuidpilot", "pass123")
+	if err != nil {
+		t.Fatalf("uuid student login: %v", err)
+	}
+	doErr := func(method, path string, body any) *httptest.ResponseRecorder {
+		var buf bytes.Buffer
+		if body != nil {
+			_ = json.NewEncoder(&buf).Encode(body)
+		}
+		req := httptest.NewRequest(method, path, &buf)
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		req.Header.Set("Authorization", "Bearer "+uuidPair.AccessToken)
+		rec := httptest.NewRecorder()
+		errApp.Router.ServeHTTP(rec, req)
+		return rec
+	}
+	assertHeaders(t, "GET weekly-goal 503", doErr(http.MethodGet, "/api/v1/training/weekly-goal", nil), http.StatusServiceUnavailable)
+	assertHeaders(t, "PUT weekly-goal 503", doErr(http.MethodPut, "/api/v1/training/weekly-goal", map[string]any{"goalType": "QUESTIONS", "targetValue": 25}), http.StatusServiceUnavailable)
+	assertHeaders(t, "GET speed-drill 503", doErr(http.MethodGet, "/api/v1/training/speed-drills/any-id", nil), http.StatusServiceUnavailable)
 }
 
 type stubAuthStore struct {
@@ -648,6 +899,10 @@ func TestPGPostLockTimestampNoMutexHoldAndErrorPropagation(t *testing.T) {
 			done <- err
 			return
 		}
+		if _, err := svc.StartPracticeSessionContext(ctx, studentID, "num-add-within-20", "en"); err != nil {
+			done <- err
+			return
+		}
 		done <- nil
 	}()
 	select {
@@ -659,6 +914,13 @@ func TestPGPostLockTimestampNoMutexHoldAndErrorPropagation(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		svc.mu.Unlock()
 		t.Fatal("PG operation deadlocked waiting on s.mu")
+	}
+
+	// StartPracticeSessionContext must honor canceled ctx in PG mode.
+	preCanceled, preCancel := context.WithCancel(ctx)
+	preCancel()
+	if _, err := svc.StartPracticeSessionContext(preCanceled, studentID, "num-add-within-20", "en"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("StartPracticeSessionContext PG canceled err=%v, want context.Canceled", err)
 	}
 
 	// 2. Post-lock timestamp capture: hold FOR UPDATE lock on the drill while clock advances past deadline.
