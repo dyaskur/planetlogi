@@ -197,6 +197,7 @@ export type PracticeSessionProgress = Pick<
 >;
 
 export interface ProficiencyReport {
+  studentId?: string;
   masteryCount: number;
   competentCount: number;
   beginningCount: number;
@@ -205,11 +206,123 @@ export interface ProficiencyReport {
 }
 
 export interface HighScoreReport {
+  studentId?: string;
   tier9To10: SkillView[];
   tier6To8: SkillView[];
   tier4To5: SkillView[];
   tier1To3: SkillView[];
   unplayed: SkillView[];
+}
+
+export interface WeeklyDayEntry {
+  date: string;
+  status: string;
+  orbitCompleted: boolean;
+}
+
+export interface WeeklyConsistency {
+  windowDays: number;
+  activeDays: number;
+  orbitCompletedDays: number;
+  frozenDays: number;
+  hasRecordedHistory: boolean;
+  days: WeeklyDayEntry[];
+}
+
+export interface StreakSnapshot {
+  currentStreak: number;
+  longestStreak: number;
+  cryoShields: number;
+  maxCryoShields: number;
+  todayCorrectCount: number;
+  dailyMilestoneTarget: number;
+  hasRecord: boolean;
+}
+
+export interface RecommendedLesson {
+  lessonCode: string;
+  title: string;
+  topicCode: string;
+  topicTitle: string;
+  grade: number;
+  skillCode: string;
+  skillName: string;
+  proficiencyTier: string;
+  proficiencyPct: number;
+  completionPct: number;
+  scrollEarned: boolean;
+}
+
+export interface StudentReportCard {
+  generatedAt: string;
+  locale: string;
+  curriculum: string;
+  grade: number;
+  studentName: string;
+  schoolName?: string;
+  timezone: string;
+  localDate: string;
+  masteryCount: number;
+  competentCount: number;
+  beginningCount: number;
+  incompleteCount: number;
+  totalSkills: number;
+  attemptedSkills: number;
+  overallProficiencyPct: number;
+  weeklyConsistency: WeeklyConsistency;
+  streak: StreakSnapshot;
+  strengths: SkillView[];
+  focusAreas: SkillView[];
+  recommendedLessons: RecommendedLesson[];
+  skills: SkillView[];
+}
+
+export interface ClassStudentReportRow {
+  maskedName: string;
+  grade: number;
+  alumni: boolean;
+  starPoints: number;
+  currentStreak: number;
+  weeklyActiveDays: number;
+  attemptedSkills: number;
+  masteryCount: number;
+  competentCount: number;
+  beginningCount: number;
+  avgMasteryPct: number;
+}
+
+export interface ClassReportSummary {
+  activeStudents: number;
+  alumniStudents: number;
+  attemptedStudents: number;
+  totalSkillCells: number;
+  attemptedSkillCells: number;
+  avgMasteryPct: number;
+  avgWeeklyActiveDays: number;
+  hasWeeklyHistory: boolean;
+  totalFocusTopics: number;
+}
+
+export interface ClassReportCard {
+  generatedAt: string;
+  locale: string;
+  schoolName: string;
+  className: string;
+  grade: number;
+  academicYear: number;
+  timezone: string;
+  localDate: string;
+  summary: ClassReportSummary;
+  students: ClassStudentReportRow[];
+  heatmap: TopicHeatmapCell[];
+  strengthTopics: TopicHeatmapCell[];
+  focusTopics: TopicHeatmapCell[];
+  recommendedLessons: RecommendedLesson[];
+}
+
+export interface CsvDownloadResult {
+  blob: Blob;
+  filename: string;
 }
 
 export interface AcademyLessonSummary {
@@ -1159,13 +1272,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     return refreshInFlight;
   }
 
-  async function request<T>(path: string, init?: RequestInit, allowRefresh = true): Promise<T> {
+  async function fetchWithAuth(path: string, init?: RequestInit, allowRefresh = true): Promise<Response> {
     const reqToken = options?.captureSessionToken?.();
     const res = await fetch(`${cleanBase}${path}`, {
       ...init,
       credentials: "include",
       headers: {
-        "Content-Type": "application/json",
         ...(init?.headers ?? {}),
       },
     });
@@ -1189,7 +1301,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
               options?.captureSessionToken !== undefined &&
               options.captureSessionToken() !== reqToken;
             if (!changedDuringRefresh) {
-              return request<T>(path, init, false);
+              return fetchWithAuth(path, init, false);
             }
             throw await parseApiError(res, false);
           } else if (outcome.unauthenticated) {
@@ -1208,7 +1320,58 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       }
       throw await parseApiError(res, false);
     }
+    return res;
+  }
+
+  async function request<T>(path: string, init?: RequestInit, allowRefresh = true): Promise<T> {
+    const res = await fetchWithAuth(
+      path,
+      {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(init?.headers ?? {}),
+        },
+      },
+      allowRefresh
+    );
     return (await res.json()) as T;
+  }
+
+  async function downloadCsv(path: string, fallbackFilename: string): Promise<CsvDownloadResult> {
+    const initialSessionToken = options?.captureSessionToken?.();
+    const sessionChanged = () =>
+      options?.captureSessionToken !== undefined &&
+      options.captureSessionToken() !== initialSessionToken;
+    const res = await fetchWithAuth(path, {
+      method: "GET",
+      headers: { Accept: "text/csv, application/json" },
+    });
+    if (sessionChanged()) {
+      throw new ApiError(401, "Session changed during download");
+    }
+    const contentType =
+      (res.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+    if (contentType !== "text/csv") {
+      throw new ApiError(
+        res.ok ? 502 : res.status,
+        `unexpected response content type: ${contentType || "unknown"}`
+      );
+    }
+    const disposition = res.headers.get("Content-Disposition") ?? "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const rawName = match?.[1]?.trim() ?? "";
+    const safeName =
+      rawName &&
+      !rawName.includes("..") &&
+      /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.csv$/.test(rawName)
+        ? rawName
+        : fallbackFilename;
+    const blob = await res.blob();
+    if (sessionChanged()) {
+      throw new ApiError(401, "Session changed during download");
+    }
+    return { blob, filename: safeName };
   }
 
   return {
@@ -1350,14 +1513,60 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
 
     // Reports
-    getProficiencyReport(curriculum: string, grade: number, locale: string) {
+    getProficiencyReport(curriculum: string, grade: number, locale: string, childId?: string) {
       return request<ProficiencyReport>(
-        `/api/v1/reports/proficiency?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}`
+        `/api/v1/reports/proficiency?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}${childId ? `&childId=${encodeURIComponent(childId)}` : ""}`
       );
     },
-    getHighScoreReport(curriculum: string, grade: number, locale: string) {
+    getHighScoreReport(curriculum: string, grade: number, locale: string, childId?: string) {
       return request<HighScoreReport>(
-        `/api/v1/reports/high-score?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}`
+        `/api/v1/reports/high-score?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}${childId ? `&childId=${encodeURIComponent(childId)}` : ""}`
+      );
+    },
+    getStudentReportCard(params: {
+      curriculum?: string;
+      grade?: number;
+      locale?: string;
+      childId?: string;
+    }) {
+      const sp = new URLSearchParams();
+      sp.set("curriculum", params.curriculum || "ALL");
+      sp.set("grade", String(params.grade ?? 0));
+      sp.set("locale", params.locale === "id" ? "id" : "en");
+      if (params.childId) sp.set("childId", params.childId);
+      return request<StudentReportCard>(`/api/v1/reports/report-card?${sp.toString()}`);
+    },
+    downloadStudentReportCsv(params: {
+      curriculum?: string;
+      grade?: number;
+      locale?: string;
+      childId?: string;
+    }) {
+      const sp = new URLSearchParams();
+      const loc = params.locale === "id" ? "id" : "en";
+      const g = params.grade ?? 0;
+      sp.set("curriculum", params.curriculum || "ALL");
+      sp.set("grade", String(g));
+      sp.set("locale", loc);
+      if (params.childId) sp.set("childId", params.childId);
+      const gradeTok = g >= 1 && g <= 6 ? `g${g}` : "all";
+      return downloadCsv(
+        `/api/v1/reports/export/csv?${sp.toString()}`,
+        `planetlogi-student-progress-${gradeTok}-${loc}.csv`
+      );
+    },
+    getClassReportCard(classId: string, locale = "en") {
+      const loc = locale === "id" ? "id" : "en";
+      return request<ClassReportCard>(
+        `/api/v1/reports/classes/${encodeURIComponent(classId)}/report-card?locale=${loc}`
+      );
+    },
+    downloadClassReportCsv(classId: string, locale = "en", grade = 0) {
+      const loc = locale === "id" ? "id" : "en";
+      const gradeTok = grade >= 1 && grade <= 6 ? `g${grade}` : "all";
+      return downloadCsv(
+        `/api/v1/reports/classes/${encodeURIComponent(classId)}/export/csv?locale=${loc}`,
+        `planetlogi-class-progress-${gradeTok}-${loc}.csv`
       );
     },
 

@@ -220,3 +220,47 @@ describe("CMS authenticated writes", () => {
     expect(expired).toHaveBeenCalledTimes(expiryCount);
   });
 });
+
+describe("CSV download session binding", () => {
+  it("rejects a download when the session changes during fetch", async () => {
+    let epoch = 1;
+    const api = createApiClient(base, { captureSessionToken: () => epoch });
+    const fetchMock = vi.fn(async () => {
+      epoch = 2;
+      return new Response("Date,Student\r\n", {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="planetlogi-student-progress-all-en.csv"',
+        },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      api.downloadStudentReportCsv({ curriculum: "ALL", grade: 0, locale: "en" })
+    ).rejects.toMatchObject({ status: 401, message: "Session changed during download" });
+  });
+
+  it("rejects a download when the session changes during blob read", async () => {
+    let epoch = 1;
+    const api = createApiClient(base, { captureSessionToken: () => epoch });
+    const csvResponse = new Response("Date,Student\r\n", {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="planetlogi-student-progress-all-en.csv"',
+      },
+    });
+    vi.spyOn(csvResponse, "blob").mockImplementation(async () => {
+      epoch = 3;
+      return new Blob(["Date,Student\r\n"], { type: "text/csv" });
+    });
+    const fetchMock = vi.fn(async () => csvResponse);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      api.downloadStudentReportCsv({ curriculum: "ALL", grade: 0, locale: "en" })
+    ).rejects.toMatchObject({ status: 401, message: "Session changed during download" });
+  });
+});
