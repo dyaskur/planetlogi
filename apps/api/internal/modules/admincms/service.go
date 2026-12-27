@@ -117,14 +117,15 @@ type AuditLogEntry struct {
 }
 
 type Service struct {
-	mu        sync.Mutex
-	pool      *pgxpool.Pool
-	questions map[string]*CMSQuestion
-	qOrder    []string
-	feedback  map[string]*FeedbackTicket
-	fbOrder   []string
-	auditLogs []AuditLogEntry
-	seq       int
+	mu                 sync.Mutex
+	pool               *pgxpool.Pool
+	questions          map[string]*CMSQuestion
+	qOrder             []string
+	feedback           map[string]*FeedbackTicket
+	fbOrder            []string
+	auditLogs          []AuditLogEntry
+	seq                int
+	feedbackCreateHook func(context.Context, string, string, FeedbackCreateInput) (FeedbackTicket, error)
 }
 
 // NewServiceWithPG creates a PostgreSQL-backed CMS service where every read
@@ -139,6 +140,13 @@ func NewServiceWithPG(pool *pgxpool.Pool) *Service {
 		questions: make(map[string]*CMSQuestion),
 		feedback:  make(map[string]*FeedbackTicket),
 	}
+}
+
+// SetFeedbackCreateHookForTest overrides feedback creation for deterministic failure injection in tests.
+func (s *Service) SetFeedbackCreateHookForTest(fn func(context.Context, string, string, FeedbackCreateInput) (FeedbackTicket, error)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.feedbackCreateHook = fn
 }
 
 // NewService creates an in-memory CMS service for isolated unit tests.
@@ -901,6 +909,12 @@ func (s *Service) ListFeedbackContext(ctx context.Context) ([]FeedbackTicket, er
 }
 
 func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole string, input FeedbackCreateInput) (FeedbackTicket, error) {
+	s.mu.Lock()
+	hook := s.feedbackCreateHook
+	s.mu.Unlock()
+	if hook != nil {
+		return hook(ctx, actorID, actorRole, input)
+	}
 	qCode := strings.TrimSpace(input.QuestionCode)
 	loc := strings.ToLower(strings.TrimSpace(input.Locale))
 	msg := strings.TrimSpace(input.Message)

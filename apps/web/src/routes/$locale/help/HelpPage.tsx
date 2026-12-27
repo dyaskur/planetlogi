@@ -82,6 +82,19 @@ const FEEDBACK_CATEGORIES: readonly { key: FeedbackCategoryKey; defaultCode: str
 const MAX_FEEDBACK_LENGTH = 1000;
 const MAX_CODE_LENGTH = 64;
 
+function codePointLength(value: string): number {
+  return Array.from(value).length;
+}
+
+function clampToCodePoints(value: string, max: number): string {
+  return Array.from(value).slice(0, max).join("");
+}
+
+interface ValidationError {
+  key: string;
+  values?: Record<string, number>;
+}
+
 interface CreatedTicketSummary {
   id: string;
   status: string;
@@ -121,7 +134,7 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
   const [customCode, setCustomCode] = useState("");
   const [localeOverride, setLocaleOverride] = useState<"en" | "id" | null>(null);
   const [message, setMessage] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<ValidationError | null>(null);
   const [submitErrorKey, setSubmitErrorKey] = useState<string | null>(null);
   const [createdTicket, setCreatedTicket] = useState<CreatedTicketSummary | null>(null);
 
@@ -192,15 +205,18 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
     if (submitInFlightRef.current || createTicketMutation.isPending) return;
 
     const trimmedMessage = message.trim();
-    if (trimmedMessage.length === 0) {
+    if (codePointLength(trimmedMessage) === 0) {
       setSubmitErrorKey(null);
-      setValidationError(t("help.feedback.validationMessageRequired"));
+      setValidationError({ key: "help.feedback.validationMessageRequired" });
       messageInputRef.current?.focus();
       return;
     }
-    if (trimmedMessage.length > MAX_FEEDBACK_LENGTH) {
+    if (codePointLength(trimmedMessage) > MAX_FEEDBACK_LENGTH) {
       setSubmitErrorKey(null);
-      setValidationError(t("help.feedback.validationMessageTooLong", { max: MAX_FEEDBACK_LENGTH }));
+      setValidationError({
+        key: "help.feedback.validationMessageTooLong",
+        values: { max: MAX_FEEDBACK_LENGTH },
+      });
       messageInputRef.current?.focus();
       return;
     }
@@ -406,12 +422,11 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
           ref={messageInputRef}
           id="help-feedback-message"
           rows={4}
-          maxLength={MAX_FEEDBACK_LENGTH}
           autoComplete="off"
           value={message}
           disabled={isSubmitting}
           onChange={(e) => {
-            setMessage(e.target.value);
+            setMessage(clampToCodePoints(e.target.value, MAX_FEEDBACK_LENGTH));
             if (validationError) setValidationError(null);
             if (submitErrorKey) setSubmitErrorKey(null);
           }}
@@ -422,7 +437,9 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
         />
         {validationError ? (
           <p id="help-feedback-validation" role="alert" className="text-sm font-semibold text-rose-300">
-            {validationError}
+            {validationError.values
+              ? t(validationError.key, validationError.values)
+              : t(validationError.key)}
           </p>
         ) : null}
       </div>

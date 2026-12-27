@@ -109,8 +109,8 @@ func TestHelpFeedbackHandlerEndToEnd(t *testing.T) {
 			loc = "id"
 		}
 		rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"`+loc+`","message":"Audio stalled on tablet."}`, makeTok(subject, role), i == 0)
-		if rec.Code != http.StatusOK {
-			t.Fatalf("role %s: got %d, want 200: %s", role, rec.Code, rec.Body.String())
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("role %s: got %d, want 201: %s", role, rec.Code, rec.Body.String())
 		}
 		var raw map[string]any
 		if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
@@ -234,8 +234,8 @@ func TestHelpFeedbackHandlerEndToEnd(t *testing.T) {
 
 	// 8. Per-actor rate limit: invalid requests above did not consume quota; 5 valid succeed, 6th gets 429.
 	for i := 0; i < admincms.MaxHelpFeedbackPerWindow; i++ {
-		if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"Valid report"}`, stuTok, false); rec.Code != http.StatusOK {
-			t.Fatalf("rate-limit request %d: got %d, want 200: %s", i+1, rec.Code, rec.Body.String())
+		if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"Valid report"}`, stuTok, false); rec.Code != http.StatusCreated {
+			t.Fatalf("rate-limit request %d: got %d, want 201: %s", i+1, rec.Code, rec.Body.String())
 		}
 	}
 	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"One too many"}`, stuTok, false); rec.Code != http.StatusTooManyRequests {
@@ -244,14 +244,14 @@ func TestHelpFeedbackHandlerEndToEnd(t *testing.T) {
 
 	// Different actor is isolated from the first actor's rate limit.
 	otherTok := makeTok("stu-other", auth.RoleStudent)
-	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"id","message":"Laporan lain"}`, otherTok, false); rec.Code != http.StatusOK {
+	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"id","message":"Laporan lain"}`, otherTok, false); rec.Code != http.StatusCreated {
 		t.Fatalf("other actor should not be limited: got %d: %s", rec.Code, rec.Body.String())
 	}
 
 	// Advancing clock past window allows submission again.
 	now = now.Add(admincms.HelpFeedbackWindow + time.Second)
-	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"After window"}`, stuTok, false); rec.Code != http.StatusOK {
-		t.Fatalf("after window reset: got %d, want 200: %s", rec.Code, rec.Body.String())
+	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"After window"}`, stuTok, false); rec.Code != http.StatusCreated {
+		t.Fatalf("after window reset: got %d, want 201: %s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -278,12 +278,32 @@ func (f *fakeRedisScripter) Eval(ctx context.Context, _ string, keys []string, a
 		cmd.SetErr(f.err)
 		return cmd
 	}
-	if len(keys) != 1 || len(args) != 1 {
+	if len(keys) != 1 {
 		cmd.SetErr(errors.New("unexpected script args"))
 		return cmd
 	}
 	key := keys[0]
 	f.keys = append(f.keys, key)
+	if len(args) == 0 {
+		cur, ok := f.entries[key]
+		if !ok || !f.now.Before(cur.expiresAt) || cur.count <= 0 {
+			cmd.SetVal(int64(0))
+			return cmd
+		}
+		cur.count--
+		if cur.count <= 0 {
+			delete(f.entries, key)
+			cmd.SetVal(int64(0))
+			return cmd
+		}
+		f.entries[key] = cur
+		cmd.SetVal(cur.count)
+		return cmd
+	}
+	if len(args) != 1 {
+		cmd.SetErr(errors.New("unexpected script args"))
+		return cmd
+	}
 	var ttlMS int64
 	switch v := args[0].(type) {
 	case int64:
@@ -381,13 +401,13 @@ func TestHelpFeedbackRedisLimiterAcrossReplicas(t *testing.T) {
 
 	// 3 requests on replica 1 + 2 requests on replica 2 hit the shared limit of 5.
 	for i := 0; i < 3; i++ {
-		if rec := post(app1, tokA); rec.Code != http.StatusOK {
-			t.Fatalf("app1 req %d = %d, want 200: %s", i+1, rec.Code, rec.Body.String())
+		if rec := post(app1, tokA); rec.Code != http.StatusCreated {
+			t.Fatalf("app1 req %d = %d, want 201: %s", i+1, rec.Code, rec.Body.String())
 		}
 	}
 	for i := 0; i < 2; i++ {
-		if rec := post(app2, tokA); rec.Code != http.StatusOK {
-			t.Fatalf("app2 req %d = %d, want 200: %s", i+1, rec.Code, rec.Body.String())
+		if rec := post(app2, tokA); rec.Code != http.StatusCreated {
+			t.Fatalf("app2 req %d = %d, want 201: %s", i+1, rec.Code, rec.Body.String())
 		}
 	}
 	// 6th request on replica 1 is rejected across replicas with 429.
@@ -406,16 +426,16 @@ func TestHelpFeedbackRedisLimiterAcrossReplicas(t *testing.T) {
 	fake.mu.Unlock()
 
 	// Independent actor is unaffected.
-	if rec := post(app2, tokB); rec.Code != http.StatusOK {
-		t.Fatalf("independent actor = %d, want 200: %s", rec.Code, rec.Body.String())
+	if rec := post(app2, tokB); rec.Code != http.StatusCreated {
+		t.Fatalf("independent actor = %d, want 201: %s", rec.Code, rec.Body.String())
 	}
 
 	// Expiry reset allows actor A again.
 	fake.mu.Lock()
 	fake.now = fake.now.Add(admincms.HelpFeedbackWindow + time.Second)
 	fake.mu.Unlock()
-	if rec := post(app1, tokA); rec.Code != http.StatusOK {
-		t.Fatalf("after expiry reset = %d, want 200: %s", rec.Code, rec.Body.String())
+	if rec := post(app1, tokA); rec.Code != http.StatusCreated {
+		t.Fatalf("after expiry reset = %d, want 201: %s", rec.Code, rec.Body.String())
 	}
 
 	// Redis failure fails closed with sanitized 503 and zero error leakage.
@@ -430,6 +450,142 @@ func TestHelpFeedbackRedisLimiterAcrossReplicas(t *testing.T) {
 		strings.Contains(errRec.Body.String(), "secret://") ||
 		strings.Contains(errRec.Body.String(), "6379") {
 		t.Fatalf("redis error response not sanitized: %s", errRec.Body.String())
+	}
+}
+
+func TestHelpFeedbackAcceptsEscapedJSONMessage(t *testing.T) {
+	cfg := config.Config{JWTAccessSecret: "help-escaped-test-secret"}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	handler := admincms.NewHandler(admincms.NewService(), authSvc)
+	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{handler.RegisterRoutes}})
+
+	claims := auth.TokenClaims{
+		Role:      auth.RoleStudent,
+		TokenType: "access",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   "stu-escaped",
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := `{"locale":"en","message":"` + strings.Repeat(`\u00e9`, 700) + `"}`
+	if len(body) <= 4096 {
+		t.Fatalf("expected escaped payload (%d bytes) to exceed the old 4096-byte cap", len(body))
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("escaped 700-code-point message = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHelpFeedbackRefundsRateLimitSlotOnInsertFailure(t *testing.T) {
+	cfg := config.Config{JWTAccessSecret: "help-refund-memory-secret"}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	cmsSvc := admincms.NewService()
+	attempts := 0
+	cmsSvc.SetFeedbackCreateHookForTest(func(context.Context, string, string, admincms.FeedbackCreateInput) (admincms.FeedbackTicket, error) {
+		attempts++
+		if attempts <= admincms.MaxHelpFeedbackPerWindow {
+			return admincms.FeedbackTicket{}, errors.New("feedback insert failed")
+		}
+		return admincms.FeedbackTicket{ID: "fb-after-refund", Status: "OPEN"}, nil
+	})
+	handler := admincms.NewHandler(cmsSvc, authSvc)
+	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{handler.RegisterRoutes}})
+
+	claims := auth.TokenClaims{
+		Role:      auth.RoleStudent,
+		TokenType: "access",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   "stu-refund",
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(`{"locale":"en","message":"Valid report"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	for i := 0; i < admincms.MaxHelpFeedbackPerWindow; i++ {
+		if rec := post(); rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("insert failure %d = %d, want 503: %s", i+1, rec.Code, rec.Body.String())
+		}
+	}
+	if rec := post(); rec.Code != http.StatusCreated {
+		t.Fatalf("submission after refunded insert failures = %d, want 201 (not 429): %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHelpFeedbackRedisLimiterRefundsOnInsertFailure(t *testing.T) {
+	cfg := config.Config{JWTAccessSecret: "help-refund-redis-secret"}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	fake := &fakeRedisScripter{
+		now:     time.Date(2026, 12, 26, 22, 0, 0, 0, time.UTC),
+		entries: make(map[string]fakeRedisEntry),
+	}
+	cmsSvc := admincms.NewService()
+	attempts := 0
+	cmsSvc.SetFeedbackCreateHookForTest(func(context.Context, string, string, admincms.FeedbackCreateInput) (admincms.FeedbackTicket, error) {
+		attempts++
+		if attempts <= admincms.MaxHelpFeedbackPerWindow {
+			return admincms.FeedbackTicket{}, errors.New("feedback insert failed")
+		}
+		return admincms.FeedbackTicket{ID: "fb-redis-refund", Status: "OPEN"}, nil
+	})
+	handler := admincms.NewHandlerWithRedis(cmsSvc, authSvc, nil)
+	handler.SetHelpFeedbackLimiter(admincms.NewRedisHelpFeedbackLimiter(fake, admincms.MaxHelpFeedbackPerWindow, admincms.HelpFeedbackWindow))
+	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{handler.RegisterRoutes}})
+
+	claims := auth.TokenClaims{
+		Role:      auth.RoleStudent,
+		TokenType: "access",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   "stu-redis-refund",
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(`{"locale":"en","message":"Valid report"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	for i := 0; i < admincms.MaxHelpFeedbackPerWindow; i++ {
+		if rec := post(); rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("redis insert failure %d = %d, want 503: %s", i+1, rec.Code, rec.Body.String())
+		}
+	}
+	fake.mu.Lock()
+	remaining := len(fake.entries)
+	fake.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("expected refunded redis limiter keys to be cleared, got %d entries", remaining)
+	}
+	if rec := post(); rec.Code != http.StatusCreated {
+		t.Fatalf("submission after refunded redis failures = %d, want 201 (not 429): %s", rec.Code, rec.Body.String())
 	}
 }
 

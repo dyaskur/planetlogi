@@ -160,7 +160,7 @@ describe("HelpPage", () => {
         </QueryClientProvider>
       );
     });
-    return { router };
+    return { router, i18n };
   }
 
   it("keeps EN and ID help keys aligned and preserves legacy q1..q3 keys", () => {
@@ -334,12 +334,12 @@ describe("HelpPage", () => {
       const submitBtn = container.querySelector<HTMLButtonElement>('[data-testid="help-feedback-submit"]')!;
       const form = submitBtn.closest("form")!;
 
-      // Validation > 1000 chars moves focus to message and blocks API call
+      // Empty/whitespace message triggers validation, moves focus, and blocks API call
       await act(async () => {
-        setInputValue(message, "x".repeat(1001));
+        setInputValue(message, "   ");
         form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       });
-      expect(container.textContent).toContain("1000");
+      expect(container.querySelector("#help-feedback-validation")).not.toBeNull();
       expect(document.activeElement).toBe(message);
       expect(mocks.submitHelpFeedback).not.toHaveBeenCalled();
 
@@ -461,5 +461,65 @@ describe("HelpPage", () => {
       setInputValue(message, "Typo in Indonesian fraction label (updated).");
     });
     expect(container.querySelector('[data-testid="help-feedback-error"]')).toBeNull();
+  });
+
+  it("translates validation errors live when switching EN to ID while mounted", async () => {
+    mocks.state.user = { id: "stu-validate-i18n", role: "STUDENT", displayName: "Raka" };
+    const { i18n } = await renderHelp("en");
+
+    const submitBtn = container.querySelector<HTMLButtonElement>('[data-testid="help-feedback-submit"]')!;
+    const form = submitBtn.closest("form")!;
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    const validation = container.querySelector("#help-feedback-validation")!;
+    expect(validation.textContent).toBe(
+      resources.en.portals.help.feedback.validationMessageRequired
+    );
+
+    await act(async () => {
+      await i18n.changeLanguage("id");
+    });
+    expect(validation.textContent).toBe(
+      resources.id.portals.help.feedback.validationMessageRequired
+    );
+    expect(validation.textContent).not.toBe(
+      resources.en.portals.help.feedback.validationMessageRequired
+    );
+  });
+
+  it("counts Unicode code points, clamps without splitting surrogate pairs, and accepts 501 emoji", async () => {
+    mocks.state.user = { id: "stu-emoji", role: "STUDENT", displayName: "Raka" };
+    mocks.submitHelpFeedback.mockResolvedValueOnce({ id: "fb-emoji", status: "OPEN" });
+    await renderHelp("en");
+
+    const message = container.querySelector<HTMLTextAreaElement>("#help-feedback-message")!;
+    expect(message.getAttribute("maxlength")).toBeNull();
+
+    const emoji501 = "😀".repeat(501);
+    const emoji1001 = "😀".repeat(1001);
+    await act(async () => {
+      setInputValue(message, emoji501);
+    });
+    expect(message.value).toBe(emoji501);
+    expect(Array.from(message.value).length).toBe(501);
+
+    await act(async () => {
+      setInputValue(message, emoji1001);
+    });
+    expect(Array.from(message.value).length).toBe(1000);
+    expect(message.value).toBe("😀".repeat(1000));
+    expect(message.value.endsWith("😀")).toBe(true);
+
+    await act(async () => {
+      setInputValue(message, emoji501);
+      const form = message.closest("form")!;
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(mocks.submitHelpFeedback).toHaveBeenCalledTimes(1);
+    expect(mocks.submitHelpFeedback).toHaveBeenCalledWith({
+      locale: "en",
+      message: emoji501,
+    });
   });
 });

@@ -169,7 +169,7 @@
       },
       "teacherAssignments": {
         "q": "How do class assignments and mastery heatmaps work?",
-        "a": "Use the Teacher Portal to deliver grade-validated math skills to all active students in your classroom. The mastery heatmap highlights focus topics whenever more than 40% of students need extra support.",
+        "a": "Use the Teacher Portal to deliver grade-validated math skills to all active students in your classroom. The mastery heatmap highlights focus topics whenever more than 40% of students who attempted that skill need extra support (counted among students who attempted the skill, not total classroom enrollment).",
         "keywords": "teacher class assignment bulk heatmap mastery focus 40% skills"
       },
       "teacherRollover": {

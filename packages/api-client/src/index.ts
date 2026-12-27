@@ -1196,8 +1196,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
             options?.onSessionExpired?.(reqToken);
             throw await parseApiError(res, true);
           } else {
-            // Transient refresh failure (503 / network / abort): never flag confirmed session expiry.
-            throw await parseApiError(res, false);
+            // Transient refresh failure (503 / network / abort): propagate the refresh failure
+            // instead of reporting the original 401, and never flag confirmed session expiry.
+            throw outcome.error;
           }
         } else {
           // Retry after a successful refresh still returned 401: treat session as expired.

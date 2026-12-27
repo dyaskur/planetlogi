@@ -169,7 +169,7 @@
       },
       "teacherAssignments": {
         "q": "Bagaimana tugas kelas dan peta panas kemahiran bekerja?",
-        "a": "Gunakan Portal Guru untuk mengirim latihan kemampuan matematika tervalidasi ke seluruh siswa aktif di kelas Anda. Peta panas kemahiran menandai topik fokus ketika lebih dari 40% siswa memerlukan bimbingan tambahan.",
+        "a": "Gunakan Portal Guru untuk mengirim latihan kemampuan matematika tervalidasi ke seluruh siswa aktif di kelas Anda. Peta panas kemahiran menandai topik fokus ketika lebih dari 40% siswa yang mencoba kemampuan tersebut memerlukan bimbingan tambahan (dihitung dari siswa yang mencoba kemampuan itu, bukan seluruh siswa di kelas).",
         "keywords": "guru tugas kelas massal peta panas kemahiran fokus 40%"
       },
       "teacherRollover": {

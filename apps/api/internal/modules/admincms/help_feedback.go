@@ -28,10 +28,12 @@ const (
 	// identifiers are never persisted outside family privacy export/erasure pipelines.
 	HelpFeedbackNonStaffAuditActorID = "help-portal-user"
 
-	MaxHelpFeedbackMessageRunes   = 1000
-	MaxHelpFeedbackPerWindow      = 5
-	HelpFeedbackWindow            = 10 * time.Minute
-	MaxHelpFeedbackBodyBytes      = 4096
+	MaxHelpFeedbackMessageRunes = 1000
+	MaxHelpFeedbackPerWindow    = 5
+	HelpFeedbackWindow          = 10 * time.Minute
+	// MaxHelpFeedbackBodyBytes accommodates 1,000 JSON-escaped code points (up to 12 bytes each for
+	// surrogate pairs) plus the JSON envelope while keeping a finite bound.
+	MaxHelpFeedbackBodyBytes      = 16384
 	maxHelpFeedbackLimiterEntries = 4096
 	helpFeedbackRedisKeyPrefix    = "help:feedback:rl:"
 )
@@ -56,6 +58,25 @@ if c == 1 or redis.call("PTTL", KEYS[1]) < 0 then
 end
 return c
 `)
+
+	// Atomic refund for a reserved slot: decrement only while the current window key exists,
+	// still has a positive TTL, and a positive counter; drop the key when the counter reaches zero.
+	helpFeedbackReleaseScript = redis.NewScript(`
+local c = tonumber(redis.call("GET", KEYS[1]))
+if not c or c <= 0 then
+	return 0
+end
+local pttl = redis.call("PTTL", KEYS[1])
+if pttl <= 0 then
+	return 0
+end
+local next = redis.call("DECR", KEYS[1])
+if next <= 0 then
+	redis.call("DEL", KEYS[1])
+	return 0
+end
+return next
+`)
 )
 
 // HelpFeedbackInput is the minimal payload accepted from any signed-in user on POST /api/v1/help/feedback.
@@ -74,6 +95,7 @@ type HelpFeedbackReceipt struct {
 // HelpFeedbackRateLimiter enforces per-actor fixed-window submission limits.
 type HelpFeedbackRateLimiter interface {
 	Allow(ctx context.Context, actorID string) (bool, error)
+	Release(ctx context.Context, actorID string) error
 }
 
 func hashHelpFeedbackActor(actorID string) string {
@@ -114,6 +136,14 @@ func (l *redisHelpFeedbackLimiter) Allow(ctx context.Context, actorID string) (b
 		return false, err
 	}
 	return count <= l.limit, nil
+}
+
+func (l *redisHelpFeedbackLimiter) Release(ctx context.Context, actorID string) error {
+	if l.client == nil {
+		return errors.New("redis limiter client is nil")
+	}
+	key := helpFeedbackRedisKeyPrefix + hashHelpFeedbackActor(actorID)
+	return helpFeedbackReleaseScript.Run(ctx, l.client, []string{key}).Err()
 }
 
 type helpFeedbackRateWindow struct {
@@ -173,6 +203,29 @@ func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (bo
 		resetAt: now.Add(l.window),
 	}
 	return true, nil
+}
+
+func (l *memoryHelpFeedbackLimiter) Release(_ context.Context, actorID string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	now := l.now()
+	key := hashHelpFeedbackActor(actorID)
+	entry, ok := l.entries[key]
+	if !ok {
+		return nil
+	}
+	if !now.Before(entry.resetAt) {
+		delete(l.entries, key)
+		return nil
+	}
+	if entry.count > 1 {
+		entry.count--
+		l.entries[key] = entry
+		return nil
+	}
+	delete(l.entries, key)
+	return nil
 }
 
 func (l *memoryHelpFeedbackLimiter) setClock(fn func() time.Time) {
@@ -251,12 +304,13 @@ func validateHelpFeedbackInput(in HelpFeedbackInput) (string, string, error) {
 
 func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 	huma.Register(api, huma.Operation{
-		OperationID:  "help-submit-feedback",
-		Method:       http.MethodPost,
-		Path:         "/api/v1/help/feedback",
-		Summary:      "Submit a Help Center feedback ticket as any signed-in user (no listing or triage access)",
-		Tags:         []string{"Help"},
-		MaxBodyBytes: MaxHelpFeedbackBodyBytes,
+		OperationID:   "help-submit-feedback",
+		Method:        http.MethodPost,
+		Path:          "/api/v1/help/feedback",
+		Summary:       "Submit a Help Center feedback ticket as any signed-in user (no listing or triage access)",
+		Tags:          []string{"Help"},
+		DefaultStatus: http.StatusCreated,
+		MaxBodyBytes:  MaxHelpFeedbackBodyBytes,
 		Errors: []int{
 			http.StatusBadRequest,
 			http.StatusUnauthorized,
@@ -291,6 +345,8 @@ func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 			Message:      msg,
 		})
 		if err != nil {
+			// Refund the reserved rate-limit slot only when ticket creation failed.
+			_ = h.ensureHelpLimiter().Release(ctx, actor.ID)
 			if errors.Is(err, ErrInvalidFeedback) {
 				return nil, huma.Error400BadRequest(ErrHelpFeedbackInvalid.Error())
 			}
