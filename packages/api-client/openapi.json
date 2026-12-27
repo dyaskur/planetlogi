@@ -4784,6 +4784,97 @@
         ],
         "type": "object"
       },
+      "ParentSkillInsights": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ParentSkillInsights.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attemptedSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "curriculum": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "masteredSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "neverAttempted": {
+            "items": {
+              "$ref": "#/components/schemas/UnattemptedSkillPreview"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "prioritySkills": {
+            "items": {
+              "$ref": "#/components/schemas/PrioritySkillInsight"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sparseSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "unattemptedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "weakSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "grade",
+          "locale",
+          "curriculum",
+          "generatedAt",
+          "status",
+          "attemptedSkillsCount",
+          "weakSkillsCount",
+          "sparseSkillsCount",
+          "masteredSkillsCount",
+          "unattemptedCount",
+          "prioritySkills",
+          "neverAttempted"
+        ],
+        "type": "object"
+      },
       "PlanTier": {
         "additionalProperties": false,
         "properties": {
@@ -5162,6 +5253,103 @@
           "category",
           "questions",
           "answerKeyAvailable"
+        ],
+        "type": "object"
+      },
+      "PrioritySkillInsight": {
+        "additionalProperties": false,
+        "properties": {
+          "activityKey": {
+            "type": "string"
+          },
+          "activityKind": {
+            "type": "string"
+          },
+          "attemptsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "correctCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "explanationKey": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "homeActivity": {
+            "type": "string"
+          },
+          "lastPracticedAt": {
+            "description": "Last practice date (YYYY-MM-DD in student timezone) when available",
+            "type": "string"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "lessonGrade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonTitle": {
+            "type": "string"
+          },
+          "lessonTopicTitle": {
+            "type": "string"
+          },
+          "priorityReason": {
+            "type": "string"
+          },
+          "proficiencyPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "proficiencyTier": {
+            "type": "string"
+          },
+          "sampleTarget": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "topicName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skillCode",
+          "skillName",
+          "topicCode",
+          "topicName",
+          "grade",
+          "proficiencyTier",
+          "proficiencyPct",
+          "attemptsCount",
+          "correctCount",
+          "sampleTarget",
+          "priorityReason",
+          "explanationKey",
+          "explanation",
+          "activityKind",
+          "activityKey",
+          "homeActivity"
         ],
         "type": "object"
       },
@@ -7930,6 +8118,64 @@
         "required": [
           "text",
           "locale"
+        ],
+        "type": "object"
+      },
+      "UnattemptedSkillPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "activityKey": {
+            "type": "string"
+          },
+          "activityKind": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "homeActivity": {
+            "type": "string"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "lessonTitle": {
+            "type": "string"
+          },
+          "lessonTopicTitle": {
+            "type": "string"
+          },
+          "proficiencyPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "topicName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skillCode",
+          "skillName",
+          "topicCode",
+          "topicName",
+          "grade",
+          "proficiencyPct",
+          "activityKind",
+          "activityKey",
+          "homeActivity"
         ],
         "type": "object"
       },
@@ -14286,6 +14532,111 @@
           }
         },
         "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3)",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/parent-insights": {
+      "get": {
+        "operationId": "reports-parent-insights",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "curriculum",
+            "schema": {
+              "default": "ALL",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentSkillInsights"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get read-only bilingual weak-skill explanations, home activities, and matching lesson titles for a parent's linked child",
         "tags": [
           "Reports"
         ]

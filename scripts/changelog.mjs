@@ -27,13 +27,8 @@ for (const entry of entries) {
   date(entry.date);
   assert(!previous || entry.date <= previous, "Newest entries go first");
   previous = entry.date;
-  if (entry.kind === "weekly") {
-    date(entry.start);
-    assert(entry.start <= entry.date);
-  } else {
-    assert.equal(entry.kind, "release");
-    assert.equal(entry.start, undefined);
-  }
+  assert(["update", "release"].includes(entry.kind));
+  assert.equal(entry.start, undefined);
   assert(Array.isArray(entry.items) && entry.items.length);
   for (const item of entry.items) {
     assert(["content", "feature", "improvement", "fix"].includes(item.category));

@@ -1347,6 +1347,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/parent-insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get read-only bilingual weak-skill explanations, home activities, and matching lesson titles for a parent's linked child */
+        get: operations["reports-parent-insights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/proficiency": {
         parameters: {
             query?: never;
@@ -3619,6 +3636,34 @@ export interface components {
             maskedPhone: string;
             name: string;
         };
+        ParentSkillInsights: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ParentSkillInsights.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            attemptedSkillsCount: number;
+            curriculum: string;
+            generatedAt: string;
+            /** Format: int64 */
+            grade: number;
+            locale: string;
+            /** Format: int64 */
+            masteredSkillsCount: number;
+            neverAttempted: components["schemas"]["UnattemptedSkillPreview"][] | null;
+            prioritySkills: components["schemas"]["PrioritySkillInsight"][] | null;
+            /** Format: int64 */
+            sparseSkillsCount: number;
+            status: string;
+            studentId: string;
+            studentName: string;
+            /** Format: int64 */
+            unattemptedCount: number;
+            /** Format: int64 */
+            weakSkillsCount: number;
+        };
         PlanTier: {
             billingCycle: string;
             code: string;
@@ -3728,6 +3773,36 @@ export interface components {
             paperCode: string;
             questions: components["schemas"]["RenderedQuestion"][] | null;
             title: string;
+        };
+        PrioritySkillInsight: {
+            activityKey: string;
+            activityKind: string;
+            /** Format: int64 */
+            attemptsCount: number;
+            /** Format: int64 */
+            correctCount: number;
+            explanation: string;
+            explanationKey: string;
+            /** Format: int64 */
+            grade: number;
+            homeActivity: string;
+            /** @description Last practice date (YYYY-MM-DD in student timezone) when available */
+            lastPracticedAt?: string;
+            lessonCode?: string;
+            /** Format: int64 */
+            lessonGrade?: number;
+            lessonTitle?: string;
+            lessonTopicTitle?: string;
+            priorityReason: string;
+            /** Format: int64 */
+            proficiencyPct: number | null;
+            proficiencyTier: string;
+            /** Format: int64 */
+            sampleTarget: number;
+            skillCode: string;
+            skillName: string;
+            topicCode: string;
+            topicName: string;
         };
         ProficiencySummary: {
             /**
@@ -4649,6 +4724,22 @@ export interface components {
             /** @default en */
             locale: string;
             text: string;
+        };
+        UnattemptedSkillPreview: {
+            activityKey: string;
+            activityKind: string;
+            /** Format: int64 */
+            grade: number;
+            homeActivity: string;
+            lessonCode?: string;
+            lessonTitle?: string;
+            lessonTopicTitle?: string;
+            /** Format: int64 */
+            proficiencyPct: number | null;
+            skillCode: string;
+            skillName: string;
+            topicCode: string;
+            topicName: string;
         };
         UpdateSettingsInput: {
             /**
@@ -8248,6 +8339,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HighScoreBuckets"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "reports-parent-insights": {
+        parameters: {
+            query?: {
+                curriculum?: string;
+                grade?: number;
+                locale?: string;
+                /** @description Optional linked child ID for parent accounts; must match the caller's linked child */
+                childId?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentSkillInsights"];
                 };
             };
             /** @description Error */
