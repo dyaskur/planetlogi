@@ -304,10 +304,10 @@
       "conceptTitle": "Ten-Thousands, Thousands, Hundreds, Tens, Ones",
       "source": "mathengine",
       "seed": 847952,
-      "stem": "What is the value of the digit 4 in 76459?",
-      "conceptSummary": "The digit 4 is in the hundreds place, so its value is 4 × 100 = 400.",
+      "stem": "What is the value of the digit 4 in 76,459?",
+      "conceptSummary": "Find which place the digit 4 holds: it is in the hundreds place (worth 100 each).",
       "hints": [
-        "The digit 4 is in the hundreds place, so its value is 4 × 100 = 400."
+        "Find which place the digit 4 holds: it is in the hundreds place (worth 100 each)."
       ],
       "steps": [
         {

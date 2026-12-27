@@ -129,13 +129,14 @@ type sightState struct {
 }
 
 type warpState struct {
-	id         string
-	studentID  string
-	isPractice bool
-	templates  []string
-	seeds      []int64
-	score      int
-	finished   bool
+	id               string
+	studentID        string
+	isPractice       bool
+	templates        []string
+	templateVersions []int
+	seeds            []int64
+	score            int
+	finished         bool
 	// graded means the answers were graded once and the score is frozen;
 	// new input is no longer accepted, retries only (re)record the score.
 	graded   bool
@@ -395,22 +396,25 @@ func (s *Service) StartSuperWarp(studentID, tz, locale string, grade int, isPrac
 	tmpls := mathengine.TemplatesForGrade(grade)
 	qs := make([]WarpQuestion, 15)
 	codes := make([]string, 15)
+	versions := make([]int, 15)
 	seeds := make([]int64, 15)
 	for i := 0; i < 15; i++ {
 		t := tmpls[i%len(tmpls)]
 		seed := randSeed()
 		codes[i] = t.Code
+		versions[i] = mathengine.CurrentTemplateVersion(t.Code)
 		seeds[i] = seed
-		prob, _ := mathengine.GenerateByCode(t.Code, seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(t.Code, versions[i], seed, locale)
 		qs[i] = WarpQuestion{Index: i + 1, Question: prob.Question}
 	}
 	s.warpSess[id] = &warpState{
-		id:         id,
-		studentID:  studentID,
-		isPractice: isPractice,
-		templates:  codes,
-		seeds:      seeds,
-		deadline:   s.nowClock().Add((WarpDurationS + WarpFinishGraceS) * time.Second),
+		id:               id,
+		studentID:        studentID,
+		isPractice:       isPractice,
+		templates:        codes,
+		templateVersions: versions,
+		seeds:            seeds,
+		deadline:         s.nowClock().Add((WarpDurationS + WarpFinishGraceS) * time.Second),
 	}
 	return SuperWarpStart{
 		SessionID:  id,
@@ -476,7 +480,11 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	}
 	score := 0
 	for i, code := range ws.templates {
-		prob, _ := mathengine.GenerateByCode(code, ws.seeds[i], locale)
+		version := 0
+		if i < len(ws.templateVersions) {
+			version = ws.templateVersions[i]
+		}
+		prob, _ := mathengine.GenerateByCodeVersion(code, version, ws.seeds[i], locale)
 		if mathengine.Grade(prob, answers[i+1]).IsCorrect {
 			score++
 		}

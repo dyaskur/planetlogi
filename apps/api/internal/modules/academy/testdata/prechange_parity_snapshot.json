@@ -5564,7 +5564,7 @@
         "conceptVideoTitle": "Ten-Thousands, Thousands, Hundreds, Tens, Ones",
         "doAndLearn": [
           {
-            "stem": "What is the value of the digit 9 in 67693?",
+            "stem": "What is the value of the digit 9 in 67,693?",
             "index": 1,
             "questionId": "PL-G4-g4_place_value_100k-70162",
             "templateCode": "g4_place_value_100k",
@@ -5573,7 +5573,7 @@
             "skillCode": "num-place-value-100k"
           },
           {
-            "stem": "What is the value of the digit 8 in 68139?",
+            "stem": "What is the value of the digit 8 in 68,139?",
             "index": 2,
             "questionId": "PL-G4-g4_place_value_100k-70179",
             "templateCode": "g4_place_value_100k",
@@ -5582,7 +5582,7 @@
             "skillCode": "num-place-value-100k"
           },
           {
-            "stem": "What is the value of the digit 8 in 66548?",
+            "stem": "What is the value of the digit 8 in 66,548?",
             "index": 3,
             "questionId": "PL-G4-g4_place_value_100k-70196",
             "templateCode": "g4_place_value_100k",
@@ -5591,7 +5591,7 @@
             "skillCode": "num-place-value-100k"
           },
           {
-            "stem": "What is the value of the digit 8 in 58395?",
+            "stem": "What is the value of the digit 8 in 58,395?",
             "index": 4,
             "questionId": "PL-G4-g4_place_value_100k-70213",
             "templateCode": "g4_place_value_100k",
@@ -8320,7 +8320,7 @@
         "conceptVideoTitle": "Thousands, Hundreds, Tens and Ones",
         "doAndLearn": [
           {
-            "stem": "What is the value of the digit 9 in the number 9071?",
+            "stem": "What is the value of the digit 9 in the number 9,071?",
             "index": 1,
             "questionId": "PL-G3-g3_place_value_10000-90715",
             "templateCode": "g3_place_value_10000",
@@ -8329,7 +8329,7 @@
             "skillCode": "num-place-value-10000"
           },
           {
-            "stem": "What is the value of the digit 5 in the number 5449?",
+            "stem": "What is the value of the digit 5 in the number 5,449?",
             "index": 2,
             "questionId": "PL-G3-g3_place_value_10000-90732",
             "templateCode": "g3_place_value_10000",
@@ -8338,7 +8338,7 @@
             "skillCode": "num-place-value-10000"
           },
           {
-            "stem": "What is the value of the digit 8 in the number 3618?",
+            "stem": "What is the value of the digit 8 in the number 3,618?",
             "index": 3,
             "questionId": "PL-G3-g3_place_value_10000-90749",
             "templateCode": "g3_place_value_10000",
@@ -8347,7 +8347,7 @@
             "skillCode": "num-place-value-10000"
           },
           {
-            "stem": "What is the value of the digit 3 in the number 3475?",
+            "stem": "What is the value of the digit 3 in the number 3,475?",
             "index": 4,
             "questionId": "PL-G3-g3_place_value_10000-90766",
             "templateCode": "g3_place_value_10000",
@@ -9645,7 +9645,7 @@
         "conceptVideoTitle": "Reading Millions, Thousands and Ones Periods",
         "doAndLearn": [
           {
-            "stem": "What is the value of the digit 9 in 4415891?",
+            "stem": "What is the value of the digit 9 in 4,415,891?",
             "index": 1,
             "questionId": "PL-G5-g5_millions_place_value-33281",
             "templateCode": "g5_millions_place_value",
@@ -9654,7 +9654,7 @@
             "skillCode": "num-millions-pv"
           },
           {
-            "stem": "What is the value of the digit 3 in 1893656?",
+            "stem": "What is the value of the digit 3 in 1,893,656?",
             "index": 2,
             "questionId": "PL-G5-g5_millions_place_value-33298",
             "templateCode": "g5_millions_place_value",
@@ -9663,7 +9663,7 @@
             "skillCode": "num-millions-pv"
           },
           {
-            "stem": "What is the value of the digit 5 in 7925866?",
+            "stem": "What is the value of the digit 5 in 7,925,866?",
             "index": 3,
             "questionId": "PL-G5-g5_millions_place_value-33315",
             "templateCode": "g5_millions_place_value",
@@ -9672,7 +9672,7 @@
             "skillCode": "num-millions-pv"
           },
           {
-            "stem": "What is the value of the digit 6 in 3833167?",
+            "stem": "What is the value of the digit 6 in 3,833,167?",
             "index": 4,
             "questionId": "PL-G5-g5_millions_place_value-33332",
             "templateCode": "g5_millions_place_value",
@@ -14690,7 +14690,7 @@
         "conceptVideoTitle": "Puluh Ribuan sampai Satuan",
         "doAndLearn": [
           {
-            "stem": "Berapa nilai angka 9 pada bilangan 67693?",
+            "stem": "Berapa nilai angka 9 pada bilangan 67.693?",
             "index": 1,
             "questionId": "PL-G4-g4_place_value_100k-70162",
             "templateCode": "g4_place_value_100k",
@@ -14699,7 +14699,7 @@
             "skillCode": "num-place-value-100k"
           },
           {
-            "stem": "Berapa nilai angka 8 pada bilangan 68139?",
+            "stem": "Berapa nilai angka 8 pada bilangan 68.139?",
             "index": 2,
             "questionId": "PL-G4-g4_place_value_100k-70179",
             "templateCode": "g4_place_value_100k",
@@ -14708,7 +14708,7 @@
             "skillCode": "num-place-value-100k"
           },
           {
-            "stem": "Berapa nilai angka 8 pada bilangan 66548?",
+            "stem": "Berapa nilai angka 8 pada bilangan 66.548?",
             "index": 3,
             "questionId": "PL-G4-g4_place_value_100k-70196",
             "templateCode": "g4_place_value_100k",
@@ -14717,7 +14717,7 @@
             "skillCode": "num-place-value-100k"
           },
           {
-            "stem": "Berapa nilai angka 8 pada bilangan 58395?",
+            "stem": "Berapa nilai angka 8 pada bilangan 58.395?",
             "index": 4,
             "questionId": "PL-G4-g4_place_value_100k-70213",
             "templateCode": "g4_place_value_100k",
@@ -17446,7 +17446,7 @@
         "conceptVideoTitle": "Ribuan, Ratusan, Puluhan dan Satuan",
         "doAndLearn": [
           {
-            "stem": "Berapa nilai angka 9 pada bilangan 9071?",
+            "stem": "Berapa nilai angka 9 pada bilangan 9.071?",
             "index": 1,
             "questionId": "PL-G3-g3_place_value_10000-90715",
             "templateCode": "g3_place_value_10000",
@@ -17455,7 +17455,7 @@
             "skillCode": "num-place-value-10000"
           },
           {
-            "stem": "Berapa nilai angka 5 pada bilangan 5449?",
+            "stem": "Berapa nilai angka 5 pada bilangan 5.449?",
             "index": 2,
             "questionId": "PL-G3-g3_place_value_10000-90732",
             "templateCode": "g3_place_value_10000",
@@ -17464,7 +17464,7 @@
             "skillCode": "num-place-value-10000"
           },
           {
-            "stem": "Berapa nilai angka 8 pada bilangan 3618?",
+            "stem": "Berapa nilai angka 8 pada bilangan 3.618?",
             "index": 3,
             "questionId": "PL-G3-g3_place_value_10000-90749",
             "templateCode": "g3_place_value_10000",
@@ -17473,7 +17473,7 @@
             "skillCode": "num-place-value-10000"
           },
           {
-            "stem": "Berapa nilai angka 3 pada bilangan 3475?",
+            "stem": "Berapa nilai angka 3 pada bilangan 3.475?",
             "index": 4,
             "questionId": "PL-G3-g3_place_value_10000-90766",
             "templateCode": "g3_place_value_10000",
@@ -18771,7 +18771,7 @@
         "conceptVideoTitle": "Membaca Kelompok Jutaan, Ribuan dan Satuan",
         "doAndLearn": [
           {
-            "stem": "Berapa nilai angka 9 pada bilangan 4415891?",
+            "stem": "Berapa nilai angka 9 pada bilangan 4.415.891?",
             "index": 1,
             "questionId": "PL-G5-g5_millions_place_value-33281",
             "templateCode": "g5_millions_place_value",
@@ -18780,7 +18780,7 @@
             "skillCode": "num-millions-pv"
           },
           {
-            "stem": "Berapa nilai angka 3 pada bilangan 1893656?",
+            "stem": "Berapa nilai angka 3 pada bilangan 1.893.656?",
             "index": 2,
             "questionId": "PL-G5-g5_millions_place_value-33298",
             "templateCode": "g5_millions_place_value",
@@ -18789,7 +18789,7 @@
             "skillCode": "num-millions-pv"
           },
           {
-            "stem": "Berapa nilai angka 5 pada bilangan 7925866?",
+            "stem": "Berapa nilai angka 5 pada bilangan 7.925.866?",
             "index": 3,
             "questionId": "PL-G5-g5_millions_place_value-33315",
             "templateCode": "g5_millions_place_value",
@@ -18798,7 +18798,7 @@
             "skillCode": "num-millions-pv"
           },
           {
-            "stem": "Berapa nilai angka 6 pada bilangan 3833167?",
+            "stem": "Berapa nilai angka 6 pada bilangan 3.833.167?",
             "index": 4,
             "questionId": "PL-G5-g5_millions_place_value-33332",
             "templateCode": "g5_millions_place_value",

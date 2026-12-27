@@ -3,6 +3,8 @@ package mathengine
 import (
 	"fmt"
 	"math/rand"
+	"strconv"
+	"strings"
 )
 
 type placeValueSpec struct {
@@ -74,18 +76,54 @@ func generatePlaceValueSpec(rng *rand.Rand, digits int) placeValueSpec {
 	}
 }
 
+func formatLocaleInt(n int, locale string) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	raw := strconv.Itoa(n)
+	if len(raw) <= 3 {
+		if neg {
+			return "-" + raw
+		}
+		return raw
+	}
+	sep := ","
+	if locale == "id" {
+		sep = "."
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	rem := len(raw) % 3
+	if rem > 0 {
+		b.WriteString(raw[:rem])
+		if len(raw) > rem {
+			b.WriteString(sep)
+		}
+	}
+	for i := rem; i < len(raw); i += 3 {
+		if i > rem {
+			b.WriteString(sep)
+		}
+		b.WriteString(raw[i : i+3])
+	}
+	return b.String()
+}
+
 func (s placeValueSpec) Hint() LocaleText {
 	name := placeValueNames[s.PlaceIndex]
 	return LocaleText{
-		EN: fmt.Sprintf("The digit %d is in the %s place, so its value is %d × %d = %d.", s.Digit, name.EN, s.Digit, s.PlaceValue, s.Answer),
-		ID: fmt.Sprintf("Angka %d berada pada tempat %s, sehingga nilainya %d × %d = %d.", s.Digit, name.ID, s.Digit, s.PlaceValue, s.Answer),
+		EN: fmt.Sprintf("Find which place the digit %d holds: it is in the %s place (worth %s each).", s.Digit, name.EN, formatLocaleInt(s.PlaceValue, "en")),
+		ID: fmt.Sprintf("Perhatikan nilai tempat angka %d: angka ini berada pada tempat %s (masing-masing bernilai %s).", s.Digit, name.ID, formatLocaleInt(s.PlaceValue, "id")),
 	}
 }
 
 func (s placeValueSpec) Step() LocaleText {
 	name := placeValueNames[s.PlaceIndex]
 	return LocaleText{
-		EN: fmt.Sprintf("The digit %d is in the %s place: %d × %d = %d.", s.Digit, name.EN, s.Digit, s.PlaceValue, s.Answer),
-		ID: fmt.Sprintf("Angka %d berada pada tempat %s: %d × %d = %d.", s.Digit, name.ID, s.Digit, s.PlaceValue, s.Answer),
+		EN: fmt.Sprintf("The digit %d is in the %s place: %d × %s = %s.", s.Digit, name.EN, s.Digit, formatLocaleInt(s.PlaceValue, "en"), formatLocaleInt(s.Answer, "en")),
+		ID: fmt.Sprintf("Angka %d berada pada tempat %s: %d × %s = %s.", s.Digit, name.ID, s.Digit, formatLocaleInt(s.PlaceValue, "id"), formatLocaleInt(s.Answer, "id")),
 	}
 }

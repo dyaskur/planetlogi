@@ -679,10 +679,10 @@
       "conceptTitle": "Thousands, Hundreds, Tens and Ones",
       "source": "mathengine",
       "seed": 868505,
-      "stem": "What is the value of the digit 4 in the number 5194?",
-      "conceptSummary": "The digit 4 is in the ones place, so its value is 4 × 1 = 4.",
+      "stem": "What is the value of the digit 4 in the number 5,194?",
+      "conceptSummary": "Find which place the digit 4 holds: it is in the ones place (worth 1 each).",
       "hints": [
-        "The digit 4 is in the ones place, so its value is 4 × 1 = 4."
+        "Find which place the digit 4 holds: it is in the ones place (worth 1 each)."
       ],
       "steps": [
         {

@@ -602,10 +602,10 @@
       "conceptTitle": "Reading Millions, Thousands and Ones Periods",
       "source": "mathengine",
       "seed": 811071,
-      "stem": "What is the value of the digit 4 in 7488819?",
-      "conceptSummary": "The digit 4 is in the hundred thousands place, so its value is 4 × 100000 = 400000.",
+      "stem": "What is the value of the digit 4 in 7,488,819?",
+      "conceptSummary": "Find which place the digit 4 holds: it is in the hundred thousands place (worth 100,000 each).",
       "hints": [
-        "The digit 4 is in the hundred thousands place, so its value is 4 × 100000 = 400000."
+        "Find which place the digit 4 holds: it is in the hundred thousands place (worth 100,000 each)."
       ],
       "steps": [
         {

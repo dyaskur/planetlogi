@@ -109,15 +109,16 @@ type SessionView struct {
 }
 
 type internalSlot struct {
-	index        int
-	stageName    string
-	nodeShape    string
-	rewardSP     int
-	templateCode string
-	seed         int64
-	status       SlotStatus
-	earnedSP     int
-	submitted    map[string]string
+	index            int
+	stageName        string
+	nodeShape        string
+	rewardSP         int
+	templateCode     string
+	generatorVersion int
+	seed             int64
+	status           SlotStatus
+	earnedSP         int
+	submitted        map[string]string
 }
 
 type studentPrefs struct {
@@ -350,13 +351,14 @@ func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localD
 		stage, shape, sp := stageForIndex(idx)
 		tmpl := templates[i%len(templates)]
 		slots[i] = &internalSlot{
-			index:        idx,
-			stageName:    stage,
-			nodeShape:    shape,
-			rewardSP:     sp,
-			templateCode: tmpl.Code,
-			seed:         deriveSlotSeed(studentID, localDate, idx, prefs.tier),
-			status:       SlotPending,
+			index:            idx,
+			stageName:        stage,
+			nodeShape:        shape,
+			rewardSP:         sp,
+			templateCode:     tmpl.Code,
+			generatorVersion: mathengine.CurrentTemplateVersion(tmpl.Code),
+			seed:             deriveSlotSeed(studentID, localDate, idx, prefs.tier),
+			status:           SlotPending,
 		}
 	}
 
@@ -420,7 +422,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 			return ErrQuestionReplaced
 		}
 
-		prob, _ := mathengine.GenerateByCode(slot.templateCode, slot.seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(slot.templateCode, slot.generatorVersion, slot.seed, locale)
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		xpDelta := int64(1)
@@ -665,6 +667,7 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 			return ErrNoReplacementAvailable
 		}
 		slot.templateCode = picked.Code
+		slot.generatorVersion = mathengine.CurrentTemplateVersion(picked.Code)
 		slot.seed += 313
 		sess.changeQuestionUsed++
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
@@ -707,6 +710,7 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 			for i, sl := range sess.slots {
 				if sl.status == SlotPending {
 					sl.templateCode = filtered[i%len(filtered)].Code
+					sl.generatorVersion = mathengine.CurrentTemplateVersion(sl.templateCode)
 				}
 			}
 		}
@@ -752,6 +756,7 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 			for i, sl := range sess.slots {
 				if sl.status == SlotPending {
 					sl.templateCode = filtered[i%len(filtered)].Code
+					sl.generatorVersion = mathengine.CurrentTemplateVersion(sl.templateCode)
 				}
 			}
 		}
@@ -777,7 +782,7 @@ func (s *Service) renderViewLocked(sess *internalSession, prefs *studentPrefs, e
 
 	slots := make([]SlotView, len(sess.slots))
 	for i, sl := range sess.slots {
-		prob, _ := mathengine.GenerateByCode(sl.templateCode, sl.seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(sl.templateCode, sl.generatorVersion, sl.seed, locale)
 		q := prob.Question
 		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
 			q.VideoTutorialID = lc

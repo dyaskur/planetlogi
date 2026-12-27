@@ -679,10 +679,10 @@
       "conceptTitle": "Ribuan, Ratusan, Puluhan dan Satuan",
       "source": "mathengine",
       "seed": 868505,
-      "stem": "Berapa nilai angka 4 pada bilangan 5194?",
-      "conceptSummary": "Angka 4 berada pada tempat satuan, sehingga nilainya 4 × 1 = 4.",
+      "stem": "Berapa nilai angka 4 pada bilangan 5.194?",
+      "conceptSummary": "Perhatikan nilai tempat angka 4: angka ini berada pada tempat satuan (masing-masing bernilai 1).",
       "hints": [
-        "Angka 4 berada pada tempat satuan, sehingga nilainya 4 × 1 = 4."
+        "Perhatikan nilai tempat angka 4: angka ini berada pada tempat satuan (masing-masing bernilai 1)."
       ],
       "steps": [
         {

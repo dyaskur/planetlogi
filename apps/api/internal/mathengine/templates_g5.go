@@ -13,11 +13,34 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g5-whole-ops", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
 			Difficulty: 2, InputType: InputSingleNumeric,
+			Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				m := 2 + rng.Intn(7)
+				pickOther := func() int {
+					d := rng.Intn(9)
+					if d >= m {
+						return d + 1
+					}
+					return d
+				}
+				rest := pickOther()*100000 + pickOther()*10000 + pickOther()*1000 + pickOther()*100 + pickOther()*10 + pickOther()
+				num := m*1000000 + rest
+				ans := m * 1000000
+				stem := LocaleText{
+					EN: fmt.Sprintf("What is the value of the digit %d in %d?", m, num),
+					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %d?", m, num),
+				}.For(locale)
+				return buildSingleNumeric("g5_millions_place_value", seed, 5, "num-millions-pv",
+					LocaleText{EN: "Numbers up to 10 Million", ID: "Bilangan sampai 10 Juta"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), "",
+					[]string{LocaleText{EN: "The millions place has 6 zeros after the digit.", ID: "Nilai tempat jutaan diikuti 6 angka di belakangnya."}.For(locale)}, nil,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × 1000000 = %d", m, ans)}})
+			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				spec := generatePlaceValueSpec(rng, 7)
 				stem := LocaleText{
-					EN: fmt.Sprintf("What is the value of the digit %d in %d?", spec.Digit, spec.Number),
-					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %d?", spec.Digit, spec.Number),
+					EN: fmt.Sprintf("What is the value of the digit %d in %s?", spec.Digit, formatLocaleInt(spec.Number, "en")),
+					ID: fmt.Sprintf("Berapa nilai angka %d pada bilangan %s?", spec.Digit, formatLocaleInt(spec.Number, "id")),
 				}.For(locale)
 				return buildSingleNumeric("g5_millions_place_value", seed, 5, "num-millions-pv",
 					LocaleText{EN: "Numbers up to 10 Million", ID: "Bilangan sampai 10 Juta"}, "SINGAPORE_MOE", 2, "", LocaleText{},

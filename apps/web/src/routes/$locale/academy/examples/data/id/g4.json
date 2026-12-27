@@ -304,10 +304,10 @@
       "conceptTitle": "Puluh Ribuan sampai Satuan",
       "source": "mathengine",
       "seed": 847952,
-      "stem": "Berapa nilai angka 4 pada bilangan 76459?",
-      "conceptSummary": "Angka 4 berada pada tempat ratusan, sehingga nilainya 4 × 100 = 400.",
+      "stem": "Berapa nilai angka 4 pada bilangan 76.459?",
+      "conceptSummary": "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratusan (masing-masing bernilai 100).",
       "hints": [
-        "Angka 4 berada pada tempat ratusan, sehingga nilainya 4 × 100 = 400."
+        "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratusan (masing-masing bernilai 100)."
       ],
       "steps": [
         {

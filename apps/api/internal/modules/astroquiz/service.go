@@ -129,6 +129,7 @@ type attemptState struct {
 	status           string
 	elapsedSec       int       // server-measured, see tickLocked
 	lastTick         time.Time // last open/save/submit while IN_PROGRESS
+	templateVersions []int
 	drafts           map[int]map[string]string
 	draftUpdatedAt   map[int]int64
 	score            int
@@ -177,6 +178,7 @@ type attemptStateDTO struct {
 	Status           string                    `json:"status"`
 	ElapsedSec       int                       `json:"elapsedSec"`
 	LastTick         time.Time                 `json:"lastTick,omitempty"`
+	TemplateVersions []int                     `json:"templateVersions,omitempty"`
 	Drafts           map[int]map[string]string `json:"drafts"`
 	DraftUpdatedAt   map[int]int64             `json:"draftUpdatedAt,omitempty"`
 	Score            int                       `json:"score"`
@@ -198,8 +200,13 @@ func (st *attemptState) toDTO() attemptStateDTO {
 	for idx, at := range st.draftUpdatedAt {
 		draftUpdatedAt[idx] = at
 	}
+	var versions []int
+	if st.templateVersions != nil {
+		versions = append([]int(nil), st.templateVersions...)
+	}
 	return attemptStateDTO{
-		Status: st.status, ElapsedSec: st.elapsedSec, LastTick: st.lastTick, Drafts: drafts,
+		Status: st.status, ElapsedSec: st.elapsedSec, LastTick: st.lastTick,
+		TemplateVersions: versions, Drafts: drafts,
 		DraftUpdatedAt: draftUpdatedAt,
 		Score:          st.score, SupplyPodAwarded: st.supplyPodAwarded, RewardClaimed: st.rewardClaimed,
 		ClaimWeek: st.claimWeek,
@@ -207,8 +214,13 @@ func (st *attemptState) toDTO() attemptStateDTO {
 }
 
 func (d attemptStateDTO) toState() *attemptState {
+	var versions []int
+	if d.TemplateVersions != nil {
+		versions = append([]int(nil), d.TemplateVersions...)
+	}
 	st := &attemptState{
-		status: d.Status, elapsedSec: d.ElapsedSec, lastTick: d.LastTick, drafts: d.Drafts,
+		status: d.Status, elapsedSec: d.ElapsedSec, lastTick: d.LastTick,
+		templateVersions: versions, drafts: d.Drafts,
 		draftUpdatedAt: d.DraftUpdatedAt,
 		score:          d.Score, supplyPodAwarded: d.SupplyPodAwarded, rewardClaimed: d.RewardClaimed,
 		claimWeek: d.ClaimWeek,
@@ -340,6 +352,11 @@ func mergeQuizState(currentRaw []byte, snapshot quizState) (any, error) {
 		if existing.ClaimWeek != "" {
 			merged.ClaimWeek = existing.ClaimWeek
 		}
+		if existing.Status == "SUBMITTED" {
+			merged.TemplateVersions = existing.TemplateVersions
+		} else if existing.TemplateVersions != nil {
+			merged.TemplateVersions = existing.TemplateVersions
+		}
 		current.Attempts[code] = merged
 	}
 	for key, claimed := range snapshot.Weekly {
@@ -421,11 +438,26 @@ func mergeDraftsAt(dst map[int]map[string]string, updatedAt map[int]int64, draft
 	}
 }
 
-func gradePaperDrafts(p paperDef, drafts map[int]map[string]string, locale string) int {
+func versionAt(versions []int, i int) int {
+	if i < 0 || i >= len(versions) {
+		return 0
+	}
+	return versions[i]
+}
+
+func templateVersionsFor(templates []string) []int {
+	versions := make([]int, len(templates))
+	for i, tpl := range templates {
+		versions[i] = mathengine.CurrentTemplateVersion(tpl)
+	}
+	return versions
+}
+
+func gradePaperDrafts(p paperDef, templateVersions []int, drafts map[int]map[string]string, locale string) int {
 	score := 0
 	for i := 0; i < len(p.templates); i++ {
 		idx := i + 1
-		prob, _ := mathengine.GenerateByCode(p.templates[i], seedForPaperQ(p.code, idx), locale)
+		prob, _ := mathengine.GenerateByCodeVersion(p.templates[i], versionAt(templateVersions, i), seedForPaperQ(p.code, idx), locale)
 		if mathengine.Grade(prob, drafts[idx]).IsCorrect {
 			score++
 		}
@@ -457,8 +489,11 @@ func mergeSubmissionAttempt(dto attemptStateDTO, p paperDef, drafts map[int]map[
 			}
 		}
 		dto.LastTick = now
+		if dto.Status == "" && dto.TemplateVersions == nil {
+			dto.TemplateVersions = templateVersionsFor(p.templates)
+		}
 		mergeDraftsAt(dto.Drafts, dto.DraftUpdatedAt, drafts, len(p.templates), now.UnixNano())
-		dto.Score = gradePaperDrafts(p, dto.Drafts, locale)
+		dto.Score = gradePaperDrafts(p, dto.TemplateVersions, dto.Drafts, locale)
 		dto.Status = "SUBMITTED"
 	}
 	if dto.ClaimWeek == "" {
@@ -562,11 +597,11 @@ func (s *Service) submitAtomic(ctx context.Context, studentID string, p paperDef
 
 func (s *Service) submitLocal(ctx context.Context, studentID string, p paperDef, drafts map[int]map[string]string, locale, claimWeek string) (attemptStateDTO, error) {
 	s.mu.Lock()
-	st := s.getOrCreateAttemptLocked(studentID, p.code)
+	st := s.getOrCreateAttemptLocked(studentID, p)
 	if st.status != "SUBMITTED" {
 		s.tickLocked(st)
 		mergeDrafts(st.drafts, st.draftUpdatedAt, drafts, len(p.templates))
-		st.score = gradePaperDrafts(p, st.drafts, locale)
+		st.score = gradePaperDrafts(p, st.templateVersions, st.drafts, locale)
 		st.status = "SUBMITTED"
 	}
 	if st.claimWeek == "" {
@@ -641,7 +676,7 @@ func (s *Service) OpenPaper(ctx context.Context, studentID, paperCode, locale st
 		s.mu.Unlock()
 		return PaperAttemptView{}, fmt.Errorf("%w: %q", ErrPaperNotFound, paperCode)
 	}
-	st := s.getOrCreateAttemptLocked(studentID, paperCode)
+	st := s.getOrCreateAttemptLocked(studentID, p)
 	if st.status == "IN_PROGRESS" {
 		// Opening/resuming starts a new timing window; time away is not counted.
 		st.lastTick = s.nowClock()
@@ -668,7 +703,7 @@ func (s *Service) SavePaper(ctx context.Context, studentID, paperCode, locale st
 		s.mu.Unlock()
 		return PaperAttemptView{}, fmt.Errorf("%w: %q", ErrPaperNotFound, paperCode)
 	}
-	st := s.getOrCreateAttemptLocked(studentID, paperCode)
+	st := s.getOrCreateAttemptLocked(studentID, p)
 	if st.status == "SUBMITTED" {
 		view := s.renderAttemptLocked(ctx, studentID, p, st, locale)
 		s.mu.Unlock()
@@ -734,7 +769,7 @@ func (s *Service) SubmitPaper(ctx context.Context, studentID, paperCode, locale 
 	// The submitted attempt is durable now. Settle the weekly pod from the
 	// canonical claim week and the paper that reserved it.
 	s.mu.Lock()
-	st := s.getOrCreateAttemptLocked(studentID, p.code)
+	st := s.getOrCreateAttemptLocked(studentID, p)
 	claimWeek = st.claimWeek
 	wkKey := studentID + ":" + claimWeek
 	weeklyClaimed := s.weeklySupplyPod[wkKey]
@@ -749,7 +784,7 @@ func (s *Service) SubmitPaper(ctx context.Context, studentID, paperCode, locale 
 			// Another paper earned this week; this paper may submit but
 			// must not receive the pod badge.
 			s.mu.Lock()
-			st = s.getOrCreateAttemptLocked(studentID, p.code)
+			st = s.getOrCreateAttemptLocked(studentID, p)
 			st.rewardClaimed = true
 			view = s.renderAttemptLocked(ctx, studentID, p, st, locale)
 			s.mu.Unlock()
@@ -760,7 +795,7 @@ func (s *Service) SubmitPaper(ctx context.Context, studentID, paperCode, locale 
 			// The credit is already settled. Only the paper that reserved
 			// the week may carry the badge.
 			s.mu.Lock()
-			st = s.getOrCreateAttemptLocked(studentID, p.code)
+			st = s.getOrCreateAttemptLocked(studentID, p)
 			st.rewardClaimed = true
 			if weeklyPaper == p.code {
 				st.supplyPodAwarded = true
@@ -773,7 +808,7 @@ func (s *Service) SubmitPaper(ctx context.Context, studentID, paperCode, locale 
 		default:
 			if s.ledger == nil {
 				s.mu.Lock()
-				st = s.getOrCreateAttemptLocked(studentID, p.code)
+				st = s.getOrCreateAttemptLocked(studentID, p)
 				s.weeklySupplyPod[wkKey] = true
 				s.weeklyPaper[wkKey] = p.code
 				st.rewardClaimed = true
@@ -795,7 +830,7 @@ func (s *Service) SubmitPaper(ctx context.Context, studentID, paperCode, locale 
 					return PaperAttemptView{}, fmt.Errorf("%w: %v", ErrRewardUnavailable, err)
 				}
 				s.mu.Lock()
-				st = s.getOrCreateAttemptLocked(studentID, p.code)
+				st = s.getOrCreateAttemptLocked(studentID, p)
 				s.weeklySupplyPod[wkKey] = true
 				s.weeklyPaper[wkKey] = p.code
 				st.rewardClaimed = true
@@ -856,18 +891,19 @@ func (s *Service) GetPrintablePaper(ctx context.Context, studentID, paperCode, l
 	}, nil
 }
 
-func (s *Service) getOrCreateAttemptLocked(studentID, paperCode string) *attemptState {
+func (s *Service) getOrCreateAttemptLocked(studentID string, p paperDef) *attemptState {
 	if s.attempts[studentID] == nil {
 		s.attempts[studentID] = make(map[string]*attemptState)
 	}
-	st := s.attempts[studentID][paperCode]
+	st := s.attempts[studentID][p.code]
 	if st == nil {
 		st = &attemptState{
-			status:         "IN_PROGRESS",
-			drafts:         make(map[int]map[string]string),
-			draftUpdatedAt: make(map[int]int64),
+			status:           "IN_PROGRESS",
+			templateVersions: templateVersionsFor(p.templates),
+			drafts:           make(map[int]map[string]string),
+			draftUpdatedAt:   make(map[int]int64),
 		}
-		s.attempts[studentID][paperCode] = st
+		s.attempts[studentID][p.code] = st
 	}
 	return st
 }
@@ -895,7 +931,7 @@ func (s *Service) renderAttemptLocked(ctx context.Context, studentID string, p p
 	qs := make([]PaperQuestion, len(p.templates))
 	for i := 0; i < len(p.templates); i++ {
 		idx := i + 1
-		prob, _ := mathengine.GenerateByCode(p.templates[i], seedForPaperQ(p.code, idx), locale)
+		prob, _ := mathengine.GenerateByCodeVersion(p.templates[i], versionAt(st.templateVersions, i), seedForPaperQ(p.code, idx), locale)
 		pq := PaperQuestion{
 			Index:       idx,
 			Question:    prob.Question,
