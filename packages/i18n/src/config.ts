@@ -19,6 +19,7 @@ export const I18N_NAMESPACES = [
   "teacher-admin",
   "marketing",
   "reports",
+  "whats-new",
 ] as const;
 export type I18nNamespace = (typeof I18N_NAMESPACES)[number];
 

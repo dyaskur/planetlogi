@@ -234,6 +234,7 @@ export function LandingView({
             <p className="text-xs text-slate-400">{copy.termsBody}</p>
           </GalaxyCard>
         </section>
+        <a className={`mx-auto flex min-h-11 w-fit items-center font-bold text-cyan-300 hover:underline ${focusRing}`} href={`/${locale}/whats-new`}>{resources[locale].common.nav.whatsNew}</a>
       </main>
     </div>
   );
