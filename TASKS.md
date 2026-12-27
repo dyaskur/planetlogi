@@ -7,6 +7,11 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **ISSUE-160** `[BE/FE/SHARED]` Send "Report question" to the Admin CMS instead of discarding it (#160) *(Owner: agent-issue-160 | Done: 2026-12-27T23:34Z)*
+  - **Scope**: `apps/api/internal/modules/admincms/`, `apps/api/db/migrations/`, `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/admin/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/player.json`, `tests/e2e/`, `TASKS.md`.
+  - **Refs #160** (#155 owns the full helpdesk).
+  - **Handoff**: Added `POST /api/v1/help/question-reports` (`apps/api/internal/modules/admincms/question_report.go`): any signed-in role, server-checked template code, 64-bit seed as a decimal string, mode, quick reason and/or message, sharing the Help Center rate limit (5 per 10 minutes) and non-identifying audit actor. Tickets keep the fixed source `question-report` and store the question in new nullable columns. `QuestionReportDialog.tsx` replaces the local-only modal in `QuestionPlayer` with sending/error/success states and keeps unsent text; Admin CMS feedback shows mode, seed and reason, with a button that opens the question in Generator Tester. New migration: `202612280001_question_report_reference.sql` (additive, applied by the deploy's `seed` step). No env vars.
+  - **Verified**: `go vet ./...`, `go test -race` for `admincms` with PostgreSQL 16, OpenAPI/TS regenerated, `i18n:check`, `typecheck`, `lint`, `test`, `build`; reports from Daily Orbit, Training, Academy, AstroQuiz and an assignment against a local seeded API. The new live Playwright test (`admin-cms-durable.spec.ts`, `E2E_LIVE_API=1`) was not run because no browser was available.
 - [x] **WHATS-NEW-5** Refine editorial tone and remove label repetition on What's New *(Owner: agent-fe-news | Done: 2026-12-27T13:55Z)*
   - Scope: apps/web, packages/i18n, tests/e2e, TASKS.md. Spec: docs/07.
 - [x] **WHATS-NEW-4** Make changelog event-based and remove weekly digest framing *(Owner: agent-fe-news | Done: 2026-12-27T13:42Z)*
