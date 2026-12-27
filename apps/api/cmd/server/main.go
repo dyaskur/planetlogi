@@ -139,7 +139,7 @@ func main() {
 			leaderboards.NewHandler(lbSvc, authSvc).RegisterRoutes,
 			braingalaxy.NewHandler(brainSvc, authSvc).RegisterRoutes,
 			school.NewHandler(schoolSvc, authSvc).RegisterRoutes,
-			admincms.NewHandler(cmsSvc, authSvc).RegisterRoutes,
+			admincms.NewHandlerWithRedis(cmsSvc, authSvc, rdb).RegisterRoutes,
 			tts.NewHandler(ttsSvc).RegisterRoutes,
 			billing.NewHandler(billingSvc, authSvc).RegisterRoutes,
 		},

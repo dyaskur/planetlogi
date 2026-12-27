@@ -299,7 +299,10 @@ const parentPortalRoute = createRoute({
 const helpRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/help",
-  component: HelpPage,
+  component: function HelpRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/help" });
+    return <HelpPage locale={normalizeLocale(locale)} />;
+  },
 });
 
 const superNovaRoute = createRoute({
