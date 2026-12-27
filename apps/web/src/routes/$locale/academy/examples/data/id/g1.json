@@ -78,17 +78,26 @@
       "conceptTitle": "Menjumlahkan Nilai Koin Langkah demi Langkah",
       "source": "mathengine",
       "seed": 801653,
-      "stem": "Kadet antariksa memiliki 3 keping koin 10-an, 2 keping koin 5-an, dan 4 keping koin 1-an. Berapa total koin seluruhnya?",
-      "conceptSummary": "Jumlahkan nilai 10-an, lalu 5-an, lalu 1-an.",
+      "stem": "Kadet antariksa memiliki 3 keping koin bernilai 10, 2 keping koin bernilai 5, dan 4 keping koin bernilai 1. Berapa nilai semua koin itu?",
+      "conceptSummary": "Kalikan tiap kelompok dulu: 3 × 10 = 30, 2 × 5 = 10, dan 4 × 1 = 4. Lalu jumlahkan ketiga nilainya.",
       "hints": [
-        "Jumlahkan nilai 10-an, lalu 5-an, lalu 1-an."
+        "Kalikan tiap kelompok dulu: 3 × 10 = 30, 2 × 5 = 10, dan 4 × 1 = 4. Lalu jumlahkan ketiga nilainya."
       ],
       "steps": [
+        {
+          "text": "Koin bernilai 10: 3 × 10 = 30"
+        },
+        {
+          "text": "Koin bernilai 5: 2 × 5 = 10"
+        },
+        {
+          "text": "Koin bernilai 1: 4 × 1 = 4"
+        },
         {
           "text": "30 + 10 + 4 = 44"
         }
       ],
-      "answer": "44 koin",
+      "answer": "44 kredit orbit",
       "recap": "Sekarang coba soal serupa untuk Menghitung Total Koin di Latihan Terbimbing."
     },
     "g1-n10-l1": {
