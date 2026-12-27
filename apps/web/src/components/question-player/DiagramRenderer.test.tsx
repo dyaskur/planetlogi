@@ -21,6 +21,58 @@ async function makePlayerI18n(locale: "en" | "id") {
   return i18n;
 }
 
+function parseArcPath(d: string) {
+  const numbers = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  expect(numbers).toHaveLength(9);
+  const [startX, startY, rx, ry, rotation, largeArc, sweep, endX, endY] = numbers;
+  return {
+    startX: startX!,
+    startY: startY!,
+    rx: rx!,
+    ry: ry!,
+    rotation: rotation!,
+    largeArc: largeArc!,
+    sweep: sweep!,
+    endX: endX!,
+    endY: endY!,
+  };
+}
+
+function segmentIntersectsBox(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number
+) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - minX, maxX - x1, y1 - minY, maxY - y1];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 4; i += 1) {
+    const pi = p[i]!;
+    const qi = q[i]!;
+    if (pi === 0) {
+      if (qi < 0) return false;
+    } else {
+      const r = qi / pi;
+      if (pi < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
 describe("DiagramRenderer", () => {
   let container: HTMLDivElement;
 
@@ -43,6 +95,69 @@ describe("DiagramRenderer", () => {
       root.render(<DiagramRenderer diagram={{ type: "number_line", params }} />);
     });
     return { root, svg: container.querySelector("svg") };
+  }
+
+  async function renderClassifyAngle(label: string, locale: "en" | "id" = "en") {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{ type: "angle_figure", params: { kind: "classify", angles: [label] } }}
+          />
+        </I18nextProvider>
+      );
+    });
+    return { root, svg: container.querySelector("svg") };
+  }
+
+  function expectClassifyLabelClear(svg: Element | null) {
+    const width = 280;
+    const height = 155;
+    const labelEl = svg?.querySelector("text");
+    expect(labelEl).not.toBeNull();
+    expect(labelEl?.getAttribute("dominant-baseline")).toBe("middle");
+    const text = labelEl?.textContent ?? "";
+    const labelHalfWidth = Math.max(16, Math.ceil(text.length * 4.5));
+    const labelHalfHeight = 8;
+    const labelX = Number(labelEl?.getAttribute("x"));
+    const labelY = Number(labelEl?.getAttribute("y"));
+    const minX = labelX - labelHalfWidth;
+    const maxX = labelX + labelHalfWidth;
+    const minY = labelY - labelHalfHeight;
+    const maxY = labelY + labelHalfHeight;
+    expect(minX).toBeGreaterThanOrEqual(4);
+    expect(maxX).toBeLessThanOrEqual(276);
+    expect(minY).toBeGreaterThanOrEqual(8);
+    expect(maxY).toBeLessThanOrEqual(146);
+    expect(minX).toBeGreaterThan(0);
+    expect(maxX).toBeLessThan(width);
+    expect(minY).toBeGreaterThan(0);
+    expect(maxY).toBeLessThan(height);
+    for (const line of Array.from(svg?.querySelectorAll("line") ?? [])) {
+      const intersects = segmentIntersectsBox(
+        Number(line.getAttribute("x1")),
+        Number(line.getAttribute("y1")),
+        Number(line.getAttribute("x2")),
+        Number(line.getAttribute("y2")),
+        minX,
+        minY,
+        maxX,
+        maxY
+      );
+      expect(intersects).toBe(false);
+    }
+    const square = svg?.querySelector("rect");
+    if (square) {
+      const rx = Number(square.getAttribute("x"));
+      const ry = Number(square.getAttribute("y"));
+      const rw = Number(square.getAttribute("width"));
+      const rh = Number(square.getAttribute("height"));
+      const overlaps = maxX > rx && minX < rx + rw && maxY > ry && minY < ry + rh;
+      expect(overlaps).toBe(false);
+    }
+    return { text, labelX, labelY };
   }
 
   it("renders '?' and does not leak sum when end is '?'", () => {
@@ -487,6 +602,312 @@ describe("DiagramRenderer", () => {
       );
     });
     expect(container.querySelector("polygon")?.getAttribute("points")).toBe("110,18 40,126 180,126");
+    act(() => root.unmount());
+  });
+
+  it.each([35, 74, 90, 105, 117, 159])(
+    "draws a classify angle of %i° to scale inside the view box",
+    async (degrees) => {
+      const i18n = await makePlayerI18n("en");
+      const root = createRoot(container);
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <DiagramRenderer
+              diagram={{ type: "angle_figure", params: { kind: "classify", angles: [`${degrees}°`] } }}
+            />
+          </I18nextProvider>
+        );
+      });
+      const svg = container.querySelector("svg");
+      expect(svg).not.toBeNull();
+      const lines = Array.from(svg?.querySelectorAll("line") ?? []);
+      expect(lines).toHaveLength(2);
+      const base = lines[0]!;
+      const ray = lines[1]!;
+      const vx = Number(base.getAttribute("x1"));
+      const vy = Number(base.getAttribute("y1"));
+      expect(Number(base.getAttribute("x2"))).toBeCloseTo(vx + 100, 5);
+      expect(Number(base.getAttribute("y2"))).toBeCloseTo(vy, 5);
+      const dx = Number(ray.getAttribute("x2")) - vx;
+      const dy = vy - Number(ray.getAttribute("y2"));
+      const drawnDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      expect(Math.abs(drawnDeg - degrees)).toBeLessThanOrEqual(1);
+
+      const rects = Array.from(svg?.querySelectorAll("rect") ?? []);
+      const arcs = Array.from(svg?.querySelectorAll("path") ?? []);
+      if (degrees === 90) {
+        expect(rects).toHaveLength(1);
+        expect(arcs).toHaveLength(0);
+      } else {
+        expect(rects).toHaveLength(0);
+        expect(arcs).toHaveLength(1);
+      }
+
+      const [, , width, height] = (svg?.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
+      expect(width).toBe(280);
+      expect(height).toBe(155);
+      const inside = (x: number, y: number) =>
+        x >= 0 && x <= width! && y >= 0 && y <= height!;
+      for (const line of lines) {
+        expect(inside(Number(line.getAttribute("x1")), Number(line.getAttribute("y1")))).toBe(true);
+        expect(inside(Number(line.getAttribute("x2")), Number(line.getAttribute("y2")))).toBe(true);
+      }
+      for (const rect of rects) {
+        const x = Number(rect.getAttribute("x"));
+        const y = Number(rect.getAttribute("y"));
+        const w = Number(rect.getAttribute("width"));
+        const h = Number(rect.getAttribute("height"));
+        expect(inside(x, y)).toBe(true);
+        expect(inside(x + w, y + h)).toBe(true);
+      }
+      const texts = Array.from(svg?.querySelectorAll("text") ?? []);
+      expect(texts).toHaveLength(1);
+      for (const text of texts) {
+        const x = Number(text.getAttribute("x"));
+        const y = Number(text.getAttribute("y"));
+        expect(inside(x, y)).toBe(true);
+        expect(x - 20).toBeGreaterThanOrEqual(0);
+        expect(x + 20).toBeLessThanOrEqual(width!);
+        expect(y - 14).toBeGreaterThanOrEqual(0);
+      }
+      for (const arc of arcs) {
+        const numbers = (arc.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+        expect(numbers.length).toBeGreaterThan(0);
+        for (const n of numbers) {
+          expect(n).toBeGreaterThanOrEqual(0);
+          expect(n).toBeLessThanOrEqual(width!);
+        }
+      }
+      for (const circle of Array.from(svg?.querySelectorAll("circle") ?? [])) {
+        const cx = Number(circle.getAttribute("cx"));
+        const cy = Number(circle.getAttribute("cy"));
+        const r = Number(circle.getAttribute("r"));
+        expect(inside(cx - r, cy - r)).toBe(true);
+        expect(inside(cx + r, cy + r)).toBe(true);
+      }
+      act(() => root.unmount());
+    }
+  );
+
+  it("falls back to a not-to-scale schematic when the classify angle is unreadable", async () => {
+    const i18n = await makePlayerI18n("en");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "angle_figure", params: { kind: "classify", angles: ["?"] } }} />
+        </I18nextProvider>
+      );
+    });
+    const svg = container.querySelector("svg");
+    expect(svg?.textContent).toContain("Not drawn to scale");
+    expect(svg?.textContent).toContain("?");
+    expect(svg?.querySelectorAll("rect")).toHaveLength(0);
+    expect(svg?.querySelectorAll("path")).toHaveLength(1);
+    const label = svg?.getAttribute("aria-label")?.toLowerCase() ?? "";
+    expect(label).not.toMatch(/acute|right|obtuse|lancip|siku-siku|tumpul/);
+    act(() => root.unmount());
+  });
+
+  it.each(["straight_line", "right_angle", "triangle", "point_360"] as const)(
+    "marks the %s schematic as not drawn to scale in en and id",
+    async (kind) => {
+      const cases = [
+        { locale: "en" as const, note: "Not drawn to scale" },
+        { locale: "id" as const, note: "Gambar tidak sesuai skala" },
+      ];
+      for (const { locale, note } of cases) {
+        const i18n = await makePlayerI18n(locale);
+        const root = createRoot(container);
+        act(() => {
+          root.render(
+            <I18nextProvider i18n={i18n}>
+              <DiagramRenderer diagram={{ type: "angle_figure", params: { kind, angles: ["65°", "?"] } }} />
+            </I18nextProvider>
+          );
+        });
+        expect(container.querySelector("svg")?.textContent).toContain(note);
+        act(() => root.unmount());
+      }
+    }
+  );
+
+  it("labels angle diagrams accessibly in en and id without leaking kind names or answer types", async () => {
+    const kinds = ["classify", "straight_line", "right_angle", "triangle", "point_360"] as const;
+    for (const kind of kinds) {
+      const angleCases: Array<Array<string>> =
+        kind === "classify" ? [["35°"], ["90°"], ["117°"], ["159°"]] : [["65°", "?"]];
+      let enLabel = "";
+      let idLabel = "";
+      for (const angles of angleCases) {
+        for (const locale of ["en", "id"] as const) {
+          const i18n = await makePlayerI18n(locale);
+          const root = createRoot(container);
+          act(() => {
+            root.render(
+              <I18nextProvider i18n={i18n}>
+                <DiagramRenderer diagram={{ type: "angle_figure", params: { kind, angles } }} />
+              </I18nextProvider>
+            );
+          });
+          const label = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+          expect(label.trim().length).toBeGreaterThan(3);
+          expect(label).not.toMatch(/classify|straight_line|right_angle|point_360|triangle/i);
+          expect(label).not.toMatch(/acute|obtuse|right angle|lancip|siku-siku|tumpul/i);
+          expect(label).not.toContain("diagram.");
+          if (locale === "en") {
+            enLabel = label;
+          } else {
+            idLabel = label;
+          }
+          act(() => root.unmount());
+        }
+      }
+      expect(enLabel).toContain("Angle diagram");
+      expect(idLabel).toContain("Diagram sudut");
+      expect(enLabel).not.toBe(idLabel);
+    }
+  });
+
+  it.each([
+    "0.0001°",
+    "0.5°",
+    "1°",
+    "15°",
+    "15.5°",
+    "29.5°",
+    "35.125°",
+    "45.1234°",
+    "89.9995°",
+    "90.0005°",
+    "179°",
+    "179.5°",
+    "179.9999°",
+  ])(
+    "draws the boundary valid classify angle %s to scale without a not-to-scale note",
+    async (label) => {
+      const { root, svg } = await renderClassifyAngle(label);
+      expect(svg?.textContent).not.toContain("Not drawn to scale");
+      const lines = Array.from(svg?.querySelectorAll("line") ?? []);
+      expect(lines).toHaveLength(2);
+      const base = lines[0]!;
+      const ray = lines[1]!;
+      const vx = Number(base.getAttribute("x1"));
+      const vy = Number(base.getAttribute("y1"));
+      const dx = Number(ray.getAttribute("x2")) - vx;
+      const dy = vy - Number(ray.getAttribute("y2"));
+      const drawnDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      expect(drawnDeg).toBeCloseTo(Number.parseFloat(label), 5);
+      act(() => root.unmount());
+    }
+  );
+
+  it.each(["0°", "180°", "-5°", "?"])(
+    "falls back with a not-to-scale note for invalid classify angle %s",
+    async (label) => {
+      const { root, svg } = await renderClassifyAngle(label);
+      expect(svg?.textContent).toContain("Not drawn to scale");
+      expect(svg?.textContent).toContain("?");
+      act(() => root.unmount());
+    }
+  );
+
+  it("falls back safely for an overlong decimal label", async () => {
+    const label = "0.0000000000000000000001°";
+    const { root, svg } = await renderClassifyAngle(label);
+    expect(svg?.textContent).toContain("Not drawn to scale");
+    expect(svg?.textContent).not.toContain(label);
+    const { text } = expectClassifyLabelClear(svg);
+    expect(text).toBe("?");
+    act(() => root.unmount());
+  });
+
+  it("normalizes whitespace between the angle number and degree symbol", async () => {
+    const cases = [
+      { label: `1${" ".repeat(300)}°`, expected: "1°" },
+      { label: "90 °", expected: "90°" },
+    ];
+    for (const { label, expected } of cases) {
+      const { root, svg } = await renderClassifyAngle(label);
+      expect(svg?.getAttribute("viewBox")).toBe("0 0 280 155");
+      const { text } = expectClassifyLabelClear(svg);
+      expect(text).toBe(expected);
+      act(() => root.unmount());
+    }
+  });
+
+  it("draws a square only for exact 90° and an arc for near-90° angles", async () => {
+    const cases = [
+      { label: "89.9995°", square: false },
+      { label: "90°", square: true },
+      { label: "90.0005°", square: false },
+    ];
+    for (const { label, square } of cases) {
+      const { root, svg } = await renderClassifyAngle(label);
+      expect(svg?.querySelectorAll("rect")).toHaveLength(square ? 1 : 0);
+      expect(svg?.querySelectorAll("path")).toHaveLength(square ? 0 : 1);
+      act(() => root.unmount());
+    }
+  });
+
+  it.each([
+    "0.5°",
+    "1°",
+    "15°",
+    "25°",
+    "30°",
+    "35°",
+    "74°",
+    "89.9995°",
+    "90.0005°",
+    "105°",
+    "117°",
+    "159°",
+    "179°",
+    "179.5°",
+  ])("draws the arc path from the base ray to the labelled ray for %s", async (label) => {
+    const { root, svg } = await renderClassifyAngle(label);
+    const arcs = Array.from(svg?.querySelectorAll("path") ?? []);
+    expect(arcs).toHaveLength(1);
+    const arc = parseArcPath(arcs[0]!.getAttribute("d") ?? "");
+    const vx = 140;
+    const vy = 120;
+    const theta = (Number.parseFloat(label) * Math.PI) / 180;
+    expect(arc.startX).toBeCloseTo(vx + 28, 5);
+    expect(arc.startY).toBeCloseTo(vy, 5);
+    expect(arc.rx).toBe(28);
+    expect(arc.ry).toBe(28);
+    expect(arc.rotation).toBe(0);
+    expect(arc.largeArc).toBe(0);
+    expect(arc.sweep).toBe(0);
+    expect(Math.abs(arc.endX - (vx + 28 * Math.cos(theta)))).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(arc.endY - (vy - 28 * Math.sin(theta)))).toBeLessThanOrEqual(0.1);
+    act(() => root.unmount());
+  });
+
+  it.each([
+    "0.0001°",
+    "0.5°",
+    "1°",
+    "15°",
+    "15.5°",
+    "29.5°",
+    "35°",
+    "35.125°",
+    "45.1234°",
+    "74°",
+    "89.9995°",
+    "90°",
+    "90.0005°",
+    "105°",
+    "117°",
+    "159°",
+    "179°",
+    "179.9999°",
+  ])("keeps the classify label inside the view box and clear of rays at %s", async (label) => {
+    const { root, svg } = await renderClassifyAngle(label);
+    expectClassifyLabelClear(svg);
     act(() => root.unmount());
   });
 });
