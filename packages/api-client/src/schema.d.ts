@@ -7623,6 +7623,8 @@ export interface operations {
                 curriculum?: string;
                 grade?: number;
                 locale?: string;
+                /** @description Optional linked child ID for parent accounts; defaults to the first linked child */
+                childId?: string;
             };
             header?: {
                 Authorization?: string;
@@ -7660,6 +7662,8 @@ export interface operations {
                 curriculum?: string;
                 grade?: number;
                 locale?: string;
+                /** @description Optional linked child ID for parent accounts; defaults to the first linked child */
+                childId?: string;
             };
             header?: {
                 Authorization?: string;

@@ -13114,6 +13114,16 @@
               "default": "en",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13187,6 +13197,16 @@
             "name": "locale",
             "schema": {
               "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; defaults to the first linked child",
               "type": "string"
             }
           }

@@ -30,6 +30,8 @@ export function ReportPage({ locale }: { locale: Locale }) {
   });
   const children = childrenQuery.data?.children ?? [];
   const selectedChildId = isParent ? (childId || children[0]?.studentId || undefined) : undefined;
+  // Parents see the selected child's numbers, so wait until the linked children are known.
+  const childReady = !isParent || !childrenQuery.isPending;
 
   async function handleExportCsv() {
     setExportStatus(null);
@@ -55,13 +57,15 @@ export function ReportPage({ locale }: { locale: Locale }) {
   }
 
   const profQuery = useQuery({
-    queryKey: ["reports", "proficiency", userId, curriculum, grade, locale],
-    queryFn: () => apiClient.getProficiencyReport(curriculum, grade, locale),
+    queryKey: ["reports", "proficiency", userId, selectedChildId ?? "", curriculum, grade, locale],
+    queryFn: () => apiClient.getProficiencyReport(curriculum, grade, locale, selectedChildId),
+    enabled: childReady,
   });
 
   const hsQuery = useQuery({
-    queryKey: ["reports", "high-score", userId, curriculum, grade, locale],
-    queryFn: () => apiClient.getHighScoreReport(curriculum, grade, locale),
+    queryKey: ["reports", "high-score", userId, selectedChildId ?? "", curriculum, grade, locale],
+    queryFn: () => apiClient.getHighScoreReport(curriculum, grade, locale, selectedChildId),
+    enabled: childReady,
   });
 
   const prof = profQuery.data;
@@ -141,7 +145,10 @@ export function ReportPage({ locale }: { locale: Locale }) {
           {isParent && children.length > 1 ? (
             <select
               value={selectedChildId ?? ""}
-              onChange={(e) => setChildId(e.target.value)}
+              onChange={(e) => {
+                setChildId(e.target.value);
+                setExportStatus(null);
+              }}
               aria-label={t("portals:assignments.childLabel")}
               className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
             >

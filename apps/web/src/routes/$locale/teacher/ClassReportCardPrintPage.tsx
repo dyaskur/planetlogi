@@ -334,7 +334,7 @@ export function ClassReportCardPrintPage({
                             : t("reports:classCard.statusActive")}
                         </td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.starPoints}</td>
-                        <td className="py-2 pr-2 text-right planetlogi-tabular">{st.currentStreak}d</td>
+                        <td className="py-2 pr-2 text-right planetlogi-tabular">{t("reports:studentCard.streakDays", { count: st.currentStreak })}</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.weeklyActiveDays}/7</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.attemptedSkills}</td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">{st.masteryCount}</td>

@@ -86,6 +86,10 @@ type StudentReportCard struct {
 	FocusAreas            []training.SkillView `json:"focusAreas"`
 	RecommendedLessons    []RecommendedLesson  `json:"recommendedLessons"`
 	Skills                []training.SkillView `json:"skills"`
+
+	// openLessonTitles maps a skill code to the localized title of its Space Academy
+	// lesson while that lesson is not finished yet. CSV export only, never serialized.
+	openLessonTitles map[string]string
 }
 
 type ClassStudentReportRow struct {
@@ -472,11 +476,10 @@ func (h *Handler) loadAcademyLookup(ctx context.Context, studentID, locale strin
 	return lookup
 }
 
-func (h *Handler) recommendLessonsForSkills(ctx context.Context, studentID string, skills []training.SkillView, locale string, limit int) []RecommendedLesson {
+func (h *Handler) recommendLessonsForSkills(lookup map[string]academyLessonMeta, skills []training.SkillView, limit int) []RecommendedLesson {
 	if limit <= 0 {
 		return []RecommendedLesson{}
 	}
-	lookup := h.loadAcademyLookup(ctx, studentID, locale)
 
 	// Priority: BEGINNING (lowest %), COMPETENT (lowest %), INCOMPLETE (curriculum order).
 	ranked := make([]training.SkillView, 0, len(skills))
@@ -698,7 +701,14 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 			recSkills = gradeFiltered
 		}
 	}
-	recs := h.recommendLessonsForSkills(ctx, targetStudentID, recSkills, locale, 5)
+	lookup := h.loadAcademyLookup(ctx, targetStudentID, locale)
+	recs := h.recommendLessonsForSkills(lookup, recSkills, 5)
+	openLessonTitles := make(map[string]string)
+	for _, sk := range prof.Skills {
+		if meta, ok := lookup[academy.LessonCodeForSkill(sk.Code)]; ok && !meta.scrollEarned {
+			openLessonTitles[sk.Code] = meta.title
+		}
+	}
 
 	displayGrade := queryGrade
 	if displayGrade == 0 {
@@ -727,6 +737,7 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 		FocusAreas:            focusCandidates,
 		RecommendedLessons:    recs,
 		Skills:                prof.Skills,
+		openLessonTitles:      openLessonTitles,
 	}, nil
 }
 
@@ -864,17 +875,11 @@ func RenderStudentProgressCSV(card StudentReportCard) ([]byte, error) {
 			"Hari Aktif Mingguan (/7)", "Rekomendasi Pelajaran Academy",
 		}
 	}
-	recBySkill := make(map[string]string, len(card.RecommendedLessons))
-	for _, r := range card.RecommendedLessons {
-		recBySkill[r.SkillCode] = r.Title
-	}
 	rows := make([][]string, 0, len(card.Skills))
 	for _, sk := range card.Skills {
-		recTitle := recBySkill[sk.Code]
-		if recTitle == "" && sk.ProficiencyTier != training.TierMastery {
-			if lc := academy.LessonCodeForSkill(sk.Code); lc != "" {
-				recTitle = lc
-			}
+		recTitle := ""
+		if sk.ProficiencyTier != training.TierMastery {
+			recTitle = card.openLessonTitles[sk.Code]
 		}
 		rows = append(rows, []string{
 			card.LocalDate,

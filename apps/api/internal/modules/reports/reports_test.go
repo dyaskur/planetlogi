@@ -205,6 +205,9 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	}{
 		{"student requests other student report", "/api/v1/reports/report-card?childId=demo-pilot1", otherStudentTok},
 		{"student requests other student csv", "/api/v1/reports/export/csv?childId=demo-pilot1", otherStudentTok},
+		{"student requests other student proficiency", "/api/v1/reports/proficiency?childId=demo-pilot1", otherStudentTok},
+		{"other parent requests family A child proficiency", "/api/v1/reports/proficiency?childId=demo-pilot1", otherParentTok},
+		{"other parent requests family A child high score", "/api/v1/reports/high-score?childId=demo-pilot1", otherParentTok},
 		{"student requests class report", "/api/v1/reports/classes/cls-3a/report-card", studentTok},
 		{"student requests class csv", "/api/v1/reports/classes/cls-3a/export/csv", studentTok},
 		{"other parent requests family A child report", "/api/v1/reports/report-card?childId=demo-pilot1", otherParentTok},
@@ -306,5 +309,81 @@ func TestReportEndpointsAuthorizationAndExports(t *testing.T) {
 	}
 	if len(cc.FocusTopics) != 1 || cc.FocusTopics[0].SkillCode != "num-mul-6-7-8-9" {
 		t.Fatalf("expected focus topic num-mul-6-7-8-9, got %+v", cc.FocusTopics)
+	}
+}
+
+func getProficiency(t *testing.T, ts *httptest.Server, path, token string) ProficiencySummary {
+	t.Helper()
+	resp := doAuthGet(t, ts, path, token)
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s: got %d, want 200", path, resp.StatusCode)
+	}
+	var out ProficiencySummary
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestParentReportPageFollowsLinkedChild(t *testing.T) {
+	ts, trn, _ := newTestServer(t)
+	sess, err := trn.StartPracticeSession("demo-pilot1", "num-add-within-20", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, q := range sess.Questions {
+		prob, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+		if _, _, err := trn.SubmitPracticeAnswer(context.Background(), "demo-pilot1", sess.SessionID, i+1, "en", prob.Solution.CorrectAnswers); err != nil {
+			t.Fatal(err)
+		}
+	}
+	parentTok := mintTestToken(t, "demo-parent", string(auth.RoleParent), "", 0)
+	for _, path := range []string{"/api/v1/reports/proficiency", "/api/v1/reports/proficiency?childId=demo-pilot1"} {
+		if got := getProficiency(t, ts, path, parentTok).MasteryCount; got != 1 {
+			t.Errorf("GET %s as parent: masteryCount %d, want the child's 1", path, got)
+		}
+	}
+	// A parent without a linked child keeps an empty report instead of an error.
+	if got := getProficiency(t, ts, "/api/v1/reports/proficiency", mintTestToken(t, "other-parent", string(auth.RoleParent), "", 0)); got.MasteryCount != 0 {
+		t.Errorf("unlinked parent: masteryCount %d, want 0", got.MasteryCount)
+	}
+	resp := doAuthGet(t, ts, "/api/v1/reports/proficiency", "invalid-jwt")
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("invalid token: got %d, want 401", resp.StatusCode)
+	}
+}
+
+func TestStudentCSVRecommendsLessonTitlesNotCodes(t *testing.T) {
+	h := NewHandler(training.NewService(nil), nil)
+	h.SetAcademyService(academy.NewService(nil))
+	for _, locale := range []string{"en", "id"} {
+		card, err := h.BuildStudentReportCard(context.Background(), auth.Principal{ID: "stu-new", Role: auth.RoleStudent, Grade: 3}, "stu-new", "ALL", 3, locale)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := RenderStudentProgressCSV(card)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(raw, []byte(utf8BOM)))).ReadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		filled := 0
+		for i, row := range rows[1:] {
+			title := row[len(row)-1]
+			if title == "" {
+				continue
+			}
+			filled++
+			if title == academy.LessonCodeForSkill(card.Skills[i].Code) {
+				t.Errorf("%s %s: CSV shows the lesson code %q instead of its title", locale, card.Skills[i].Code, title)
+			}
+		}
+		if filled != len(card.Skills) {
+			t.Errorf("%s: %d of %d unmastered skills have a lesson title", locale, filled, len(card.Skills))
+		}
 	}
 }

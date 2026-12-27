@@ -1482,14 +1482,14 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
 
     // Reports
-    getProficiencyReport(curriculum: string, grade: number, locale: string) {
+    getProficiencyReport(curriculum: string, grade: number, locale: string, childId?: string) {
       return request<ProficiencyReport>(
-        `/api/v1/reports/proficiency?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}`
+        `/api/v1/reports/proficiency?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}${childId ? `&childId=${encodeURIComponent(childId)}` : ""}`
       );
     },
-    getHighScoreReport(curriculum: string, grade: number, locale: string) {
+    getHighScoreReport(curriculum: string, grade: number, locale: string, childId?: string) {
       return request<HighScoreReport>(
-        `/api/v1/reports/high-score?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}`
+        `/api/v1/reports/high-score?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}${childId ? `&childId=${encodeURIComponent(childId)}` : ""}`
       );
     },
     getStudentReportCard(params: {

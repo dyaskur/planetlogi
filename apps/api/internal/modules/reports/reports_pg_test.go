@@ -189,6 +189,14 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 	adminATok := mintTestToken(t, adminA, "SCHOOL_ADMIN", "Admin A", 0)
 	unassignedTok := mintTestToken(t, unassigned, "SCHOOL_ADMIN", "Unassigned", 0)
 
+	// The on-screen report follows the selected child, same as the exports.
+	if got := getProficiency(t, ts, "/api/v1/reports/proficiency?childId="+childA1, parentATok); got.MasteryCount != 1 || got.BeginningCount != 1 {
+		t.Fatalf("parent A reading child A1: got %d mastery / %d beginning, want 1 / 1", got.MasteryCount, got.BeginningCount)
+	}
+	if got := getProficiency(t, ts, "/api/v1/reports/proficiency?childId="+childA2, parentATok); got.MasteryCount != 0 {
+		t.Fatalf("parent A reading child A2: got %d mastery, want 0", got.MasteryCount)
+	}
+
 	// Cross-family & cross-class isolation
 	for _, tc := range []struct {
 		name, path, tok string
@@ -196,6 +204,9 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 		{"parent A cannot view family B child", "/api/v1/reports/report-card?childId=" + childB, parentATok},
 		{"parent A cannot export family B csv", "/api/v1/reports/export/csv?childId=" + childB, parentATok},
 		{"parent B cannot view family A child", "/api/v1/reports/report-card?childId=" + childA1, parentBTok},
+		{"parent A cannot read family B proficiency", "/api/v1/reports/proficiency?childId=" + childB, parentATok},
+		{"parent B cannot read family A high scores", "/api/v1/reports/high-score?childId=" + childA1, parentBTok},
+		{"student A1 cannot read sibling A2 proficiency", "/api/v1/reports/proficiency?childId=" + childA2, stuA1Tok},
 		{"student A1 cannot view sibling A2", "/api/v1/reports/report-card?childId=" + childA2, stuA1Tok},
 		{"teacher A1 cannot export school B class", "/api/v1/reports/classes/" + classB + "/export/csv", teacherA1Tok},
 		{"admin A cannot export school B class", "/api/v1/reports/classes/" + classB + "/export/csv", adminATok},

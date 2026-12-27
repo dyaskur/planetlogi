@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -75,6 +76,7 @@ type reportQuery struct {
 	Curriculum    string `query:"curriculum" default:"ALL"`
 	Grade         int    `query:"grade" default:"0"`
 	Locale        string `query:"locale" default:"en"`
+	ChildID       string `query:"childId,omitempty" doc:"Optional linked child ID for parent accounts; defaults to the first linked child"`
 }
 
 type scopedReportQuery struct {
@@ -104,7 +106,18 @@ func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, s
 			if err != nil {
 				return "", "", auth.ErrInvalidCredentials
 			}
-			return p.ID, locale, nil
+			if p.Role != auth.RoleParent && strings.TrimSpace(in.ChildID) == "" {
+				return p.ID, locale, nil
+			}
+			// Parents read a linked child's progress, scoped exactly like the export endpoints.
+			targetID, err := h.authorizePersonalReport(ctx, *p, in.ChildID)
+			if err != nil {
+				if strings.TrimSpace(in.ChildID) == "" && (errors.Is(err, ErrNoLinkedChild) || errors.Is(err, ErrForbidden)) {
+					return p.ID, locale, nil // no linked child yet: keep the empty report
+				}
+				return "", "", err
+			}
+			return targetID, locale, nil
 		}
 	}
 	return "demo-pilot1", locale, nil
@@ -123,6 +136,13 @@ func (h *Handler) requirePrincipal(ctx context.Context, cookieAccess, authHeader
 		return auth.Principal{}, huma.Error503ServiceUnavailable("unable to verify session")
 	}
 	return *p, nil
+}
+
+func mapResolveError(ctx context.Context, err error) error {
+	if errors.Is(err, auth.ErrInvalidCredentials) {
+		return huma.Error401Unauthorized("unauthenticated")
+	}
+	return mapReportError(ctx, err, "authorize student report failed")
 }
 
 func mapReportError(ctx context.Context, err error, logMsg string) error {
@@ -197,7 +217,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *reportQuery) (*struct{ Body ProficiencySummary }, error) {
 		studentID, locale, err := h.resolveStudent(ctx, *in)
 		if err != nil {
-			return nil, huma.Error401Unauthorized("unauthenticated")
+			return nil, mapResolveError(ctx, err)
 		}
 		report, err := h.BuildProficiency(studentID, in.Curriculum, in.Grade, locale)
 		if err != nil {
@@ -215,7 +235,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *reportQuery) (*struct{ Body HighScoreBuckets }, error) {
 		studentID, locale, err := h.resolveStudent(ctx, *in)
 		if err != nil {
-			return nil, huma.Error401Unauthorized("unauthenticated")
+			return nil, mapResolveError(ctx, err)
 		}
 		report, err := h.BuildHighScores(studentID, in.Curriculum, in.Grade, locale)
 		if err != nil {
