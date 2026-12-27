@@ -39,6 +39,9 @@ type Status struct {
 	LastCompletedDate    string `json:"lastCompletedDate,omitempty"`
 	ReminderEnabled      bool   `json:"reminderEnabled"`
 	ReminderTimeLocal    string `json:"reminderTimeLocal,omitempty"`
+	// TodayLocalDate is the local date that TodayCorrectCount belongs to.
+	// It is internal only and never serialized to API responses.
+	TodayLocalDate string `json:"-"`
 }
 
 type CalendarEntry struct {
@@ -159,6 +162,50 @@ func (s *Service) GetCalendar(studentID, monthPrefix string) ([]CalendarEntry, e
 		}
 	}
 	return entries, nil
+}
+
+// PeekStatus returns the stored status without creating default in-memory
+// records or mutating PostgreSQL. The bool reports whether a record exists.
+// PG callers must use their own read-only SQL projections.
+func (s *Service) PeekStatus(studentID, tz string) (Status, bool) {
+	out := Status{
+		MaxCryoShields:       MaxCryoShields,
+		DailyMilestoneTarget: DailyStreakMilestone,
+	}
+	_ = tz
+	if s.isPG(studentID) {
+		return out, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.records[studentID]
+	if !ok || r == nil {
+		return out, false
+	}
+	out = r.status
+	out.MaxCryoShields = MaxCryoShields
+	out.DailyMilestoneTarget = DailyStreakMilestone
+	out.TodayLocalDate = r.todayDate
+	return out, true
+}
+
+// PeekCalendar returns recorded calendar entries without creating default
+// in-memory records or mutating PostgreSQL. PG callers must use read-only SQL.
+func (s *Service) PeekCalendar(studentID string) []CalendarEntry {
+	if s.isPG(studentID) {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.records[studentID]
+	if !ok || r == nil || len(r.calendar) == 0 {
+		return nil
+	}
+	entries := make([]CalendarEntry, 0, len(r.calendar))
+	for dt, st := range r.calendar {
+		entries = append(entries, CalendarEntry{Date: dt, Status: st})
+	}
+	return entries
 }
 
 // RecordDailyOrbitProgress updates today's correct count and advances the Orbit Streak

@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, Flame, Printer, Upload, Users } from "lucide-react";
+import { ClipboardList, Download, Flame, Printer, Upload, Users } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
+import { triggerCsvDownload } from "../report/downloadCsv";
 import { resolveGradeSkills } from "./curriculumSkills";
 import {
   reissueStudentCredential,
@@ -17,10 +19,16 @@ import {
 } from "./teacherApi";
 
 export function TeacherPortalPage({ locale }: { locale: Locale }) {
-  const { t } = useTranslation(["teacher-admin", "portals"]);
+  const { t } = useTranslation(["teacher-admin", "portals", "reports"]);
   const qc = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
   const account = useAccountScope();
+  const [downloadingClassCsv, setDownloadingClassCsv] = useState(false);
+  const [classExportStatus, setClassExportStatus] = useState<{
+    targetId: string;
+    kind: "ok" | "err";
+    msg: string;
+  } | null>(null);
 
   const [tab, setTab] = useState<"roster" | "heatmap" | "assignments" | "slips">("roster");
   const [selectedClassId, setSelectedClassId] = useState<string>("");
@@ -235,6 +243,30 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
   const canRunRollover = role === "ADMIN" || role === "SCHOOL_ADMIN";
 
+  async function handleExportClassCsv() {
+    if (!activeClass) return;
+    const targetId = activeClass.id;
+    setClassExportStatus(null);
+    setDownloadingClassCsv(true);
+    try {
+      const result = await apiClient.downloadClassReportCsv(
+        targetId,
+        locale,
+        activeClass.grade
+      );
+      triggerCsvDownload(result);
+      setClassExportStatus({ targetId, kind: "ok", msg: t("reports:actions.csvReady") });
+    } catch (err) {
+      const msg =
+        err instanceof ApiError && (err.status === 401 || err.status === 403)
+          ? t("reports:actions.unauthorized")
+          : t("reports:actions.exportError");
+      setClassExportStatus({ targetId, kind: "err", msg });
+    } finally {
+      setDownloadingClassCsv(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -255,6 +287,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               setRolloverMsg(null);
               setRolloverErrorMsg(null);
               setCredentialMsg(null);
+              setClassExportStatus(null);
               setActionError(null);
             }}
             className="min-h-11 rounded-xl border border-indigo-400/35 bg-[#131B3A] px-3.5 text-sm font-bold text-white"
@@ -266,6 +299,28 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               </option>
             ))}
           </select>
+          {activeClass ? (
+            <>
+              <GalaxyButton
+                variant="secondary"
+                disabled={downloadingClassCsv}
+                onClick={() => void handleExportClassCsv()}
+              >
+                <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                {downloadingClassCsv
+                  ? t("reports:actions.downloadingCsv")
+                  : t("reports:actions.exportClassCsv")}
+              </GalaxyButton>
+              <Link
+                to="/$locale/teacher/classes/$classId/report/print"
+                params={{ locale, classId: activeClass.id }}
+                className={galaxyButtonClass("primary", "md")}
+              >
+                <Printer className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                {t("reports:actions.printClassReport")}
+              </Link>
+            </>
+          ) : null}
           {canRunRollover && activeClass ? (
             <GalaxyButton
               variant="secondary"
@@ -327,6 +382,19 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
                 ? t("teacher-admin:teacher.actionError")
                 : t("teacher-admin:teacher.queryError")}
         </p>
+      ) : null}
+
+      {classExportStatus && classExportStatus.targetId === classId ? (
+        <div
+          role={classExportStatus.kind === "err" ? "alert" : "status"}
+          className={`rounded-xl px-4 py-2.5 text-sm font-bold ${
+            classExportStatus.kind === "err"
+              ? "bg-rose-500/20 text-rose-200"
+              : "bg-emerald-500/20 text-emerald-200"
+          }`}
+        >
+          {classExportStatus.msg}
+        </div>
       ) : null}
 
       {rolloverMsg ? (

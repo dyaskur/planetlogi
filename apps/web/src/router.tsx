@@ -21,6 +21,11 @@ import { StreakPage } from "./routes/$locale/streak/StreakPage";
 import { TrainingPage } from "./routes/$locale/training/TrainingPage";
 import { parseAcademySearch, parseTrainingSearch } from "./routes/$locale/training/practiceContext";
 import { ReportPage } from "./routes/$locale/report/ReportPage";
+import {
+  StudentReportCardPrintPage,
+  parseStudentReportPrintSearch,
+} from "./routes/$locale/report/StudentReportCardPrintPage";
+import { ClassReportCardPrintPage } from "./routes/$locale/teacher/ClassReportCardPrintPage";
 import { ExpLevelPage } from "./routes/$locale/exp-level/ExpLevelPage";
 import { SpaceAcademyPage } from "./routes/$locale/academy/SpaceAcademyPage";
 import { AstroQuizPage } from "./routes/$locale/astro-quiz/AstroQuizPage";
@@ -161,6 +166,29 @@ const astroQuizPrintRoute = createRoute({
   component: function AstroQuizPrintView() {
     const { locale, paperCode } = useParams({ from: "/$locale/astro-quiz/print/$paperCode" });
     return <AstroQuizPrintPage locale={normalizeLocale(locale)} paperCode={paperCode} />;
+  },
+});
+
+// Dedicated chromeless A4 Report Card Print Routes
+const studentReportPrintRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/report/print",
+  validateSearch: parseStudentReportPrintSearch,
+  component: function StudentReportPrintView() {
+    const { locale } = useParams({ from: "/$locale/report/print" });
+    const search = studentReportPrintRoute.useSearch();
+    return <StudentReportCardPrintPage locale={normalizeLocale(locale)} search={search} />;
+  },
+});
+
+const classReportPrintRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/teacher/classes/$classId/report/print",
+  component: function ClassReportPrintView() {
+    const { locale, classId } = useParams({
+      from: "/$locale/teacher/classes/$classId/report/print",
+    });
+    return <ClassReportCardPrintPage locale={normalizeLocale(locale)} classId={classId} />;
   },
 });
 
@@ -419,6 +447,8 @@ const routeTree = rootRoute.addChildren([
     localeIndexRoute,
     landingRoute,
     astroQuizPrintRoute,
+    studentReportPrintRoute,
+    classReportPrintRoute,
     appShellRoute.addChildren([
       dashboardRoute,
       dailyOrbitRoute,
