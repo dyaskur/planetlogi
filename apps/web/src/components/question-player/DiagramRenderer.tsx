@@ -11,6 +11,49 @@ const ICON_GLYPHS: Record<string, string> = {
 
 const SLICE_FALLBACK_COLORS = ["#6366F1", "#22D3EE", "#FBBF24", "#10B981", "#F97316", "#EC4899"];
 
+function boxInViewBox(minX: number, minY: number, maxX: number, maxY: number) {
+  return minX >= 4 && maxX <= 276 && minY >= 8 && maxY <= 146;
+}
+
+function boxIntersectsSegment(
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - minX, maxX - x1, y1 - minY, maxY - y1];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 4; i += 1) {
+    const pi = p[i]!;
+    const qi = q[i]!;
+    if (pi === 0) {
+      if (qi < 0) return false;
+    } else {
+      const r = qi / pi;
+      if (pi < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
 type ChartBar = { label: string; value: number };
 
 function ScaledBarChart({
@@ -566,76 +609,199 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const a0 = angles[0] ?? "?";
     const a1 = angles[1] ?? "?";
     const a2 = angles[2] ?? "?";
-    const parsedDeg = Number.parseFloat(a0.replace(/[^\d.-]/g, ""));
-    const classifyDeg = Number.isFinite(parsedDeg) ? Math.max(10, Math.min(170, parsedDeg)) : 40;
+    const angleSummary = angles.length > 0 ? angles.join(", ") : "?";
+    const notToScale = t("diagram.notDrawnToScale", { defaultValue: "Not drawn to scale" });
     const vx = 140;
     const vy = 120;
-    const rayLen = 90;
-    const classifyRad = (classifyDeg * Math.PI) / 180;
-    const rayX = vx + Math.cos(classifyRad) * rayLen;
-    const rayY = vy - Math.sin(classifyRad) * rayLen;
-    const bisRad = classifyRad / 2;
-    const labelX = vx + Math.cos(bisRad) * 42;
-    const labelY = vy - Math.sin(bisRad) * 42;
-    const angleSummary = angles.join(", ");
+
+    if (
+      kind === "straight_line" ||
+      kind === "right_angle" ||
+      kind === "triangle" ||
+      kind === "point_360"
+    ) {
+      const schematicLabel =
+        kind === "straight_line"
+          ? t("diagram.angleOnLine", {
+              angles: angleSummary,
+              defaultValue: `Angle diagram on a line with labeled angles ${angleSummary}`,
+            })
+          : kind === "right_angle"
+            ? t("diagram.angleCorner", {
+                angles: angleSummary,
+                defaultValue: `Angle diagram at a corner with labeled angles ${angleSummary}`,
+              })
+            : kind === "triangle"
+              ? t("diagram.angleThreeCorners", {
+                  angles: angleSummary,
+                  defaultValue: `Angle diagram with three corners labeled ${angleSummary}`,
+                })
+              : t("diagram.angleAroundPoint", {
+                  angles: angleSummary,
+                  defaultValue: `Angle diagram around a point with labeled angles ${angleSummary}`,
+                });
+      return (
+        <svg
+          viewBox="0 0 280 155"
+          className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
+          role="img"
+          aria-label={schematicLabel}
+        >
+          {kind === "straight_line" ? (
+            <g>
+              <line x1="25" y1="115" x2="255" y2="115" stroke="#1E293B" strokeWidth="3.5" />
+              <line x1="140" y1="115" x2="205" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
+              <circle cx="140" cy="115" r="4" fill="#F97316" />
+              <text x="104" y="96" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="172" y="102" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+            </g>
+          ) : kind === "right_angle" ? (
+            <g>
+              <line x1="65" y1="25" x2="65" y2="125" stroke="#1E293B" strokeWidth="3.5" />
+              <line x1="65" y1="125" x2="215" y2="125" stroke="#1E293B" strokeWidth="3.5" />
+              <line x1="65" y1="125" x2="175" y2="48" stroke="#4F46E5" strokeWidth="3.5" />
+              <rect x="65" y="109" width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
+              <text x="98" y="68" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="135" y="114" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+            </g>
+          ) : kind === "triangle" ? (
+            <g>
+              <polygon points="140,22 45,126 235,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
+              <text x="140" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="78" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
+              <text x="202" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a2}</text>
+            </g>
+          ) : (
+            <g>
+              <circle cx="140" cy="78" r="24" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 3" />
+              <line x1="140" y1="78" x2="140" y2="18" stroke="#1E293B" strokeWidth="3" />
+              <line x1="140" y1="78" x2="210" y2="112" stroke="#1E293B" strokeWidth="3" />
+              <line x1="140" y1="78" x2="72" y2="115" stroke="#4F46E5" strokeWidth="3" />
+              <circle cx="140" cy="78" r="4.5" fill="#F97316" />
+              <text x="174" y="58" fontSize="12" fontWeight="800" fill="#0F172A">{a0}</text>
+              <text x="140" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">{a1}</text>
+              <text x="86" y="58" fontSize="12" fontWeight="800" fill="#4F46E5">{a2}</text>
+            </g>
+          )}
+          <text x="140" y="147" textAnchor="middle" fontSize="10" fontWeight="600" fill="#64748B">
+            {notToScale}
+          </text>
+        </svg>
+      );
+    }
+
+    const rawAngle = a0.trim();
+    const angleMatch = /^(\d{1,3}(?:\.\d{1,4})?)\s*(°)?$/.exec(rawAngle);
+    const parsedDeg = angleMatch ? Number(angleMatch[1]) : Number.NaN;
+    const classifyDeg =
+      Number.isFinite(parsedDeg) && parsedDeg > 0 && parsedDeg < 180 ? parsedDeg : null;
+    const displayAngle =
+      classifyDeg !== null && angleMatch ? `${angleMatch[1]}${angleMatch[2] ?? ""}` : "?";
+    const drawnDeg = classifyDeg ?? 40;
+    const theta = (drawnDeg * Math.PI) / 180;
+    const rayLen = 100;
+    const rayX = vx + Math.cos(theta) * rayLen;
+    const rayY = vy - Math.sin(theta) * rayLen;
+    const isRightAngle = classifyDeg === 90;
+    const arcRadius = 28;
+    const arcEndX = vx + Math.cos(theta) * arcRadius;
+    const arcEndY = vy - Math.sin(theta) * arcRadius;
+    const bisector = theta / 2;
+    const labelHalfWidth = Math.max(16, Math.ceil(displayAngle.length * 4.5));
+    const labelHalfHeight = 8;
+    const squareMinX = vx;
+    const squareMinY = vy - 16;
+    const squareMaxX = vx + 16;
+    const squareMaxY = vy;
+    const candidateFits = (x: number, y: number) => {
+      const minX = x - labelHalfWidth;
+      const maxX = x + labelHalfWidth;
+      const minY = y - labelHalfHeight;
+      const maxY = y + labelHalfHeight;
+      if (!boxInViewBox(minX, minY, maxX, maxY)) return false;
+      if (boxIntersectsSegment(minX, minY, maxX, maxY, vx, vy, vx + rayLen, vy)) return false;
+      if (boxIntersectsSegment(minX, minY, maxX, maxY, vx, vy, rayX, rayY)) return false;
+      if (
+        isRightAngle &&
+        minX <= squareMaxX &&
+        maxX >= squareMinX &&
+        minY <= squareMaxY &&
+        maxY >= squareMinY
+      ) {
+        return false;
+      }
+      return true;
+    };
+    const candidates: Array<{ x: number; y: number }> = [];
+    if (drawnDeg >= 30) {
+      const labelRadius = drawnDeg < 55 ? 76 : 56;
+      candidates.push({
+        x: vx + Math.cos(bisector) * labelRadius,
+        y: vy - Math.sin(bisector) * labelRadius,
+      });
+    }
+    if (drawnDeg < 90) {
+      const x = clamp(vx + 58, labelHalfWidth + 4, 280 - labelHalfWidth - 4);
+      candidates.push({
+        x,
+        y: Math.max(
+          labelHalfHeight + 6,
+          vy - Math.max(0, x + labelHalfWidth - vx) * Math.tan(theta) - labelHalfHeight - 6
+        ),
+      });
+      candidates.push({
+        x: clamp(vx + 72, labelHalfWidth + 4, 280 - labelHalfWidth - 4),
+        y: vy - 24,
+      });
+      candidates.push({ x: 140, y: 18 });
+    } else {
+      candidates.push({ x: vx + 54, y: vy - 54 });
+      candidates.push({ x: vx - 54, y: vy - 54 });
+      candidates.push({ x: 140, y: 18 });
+    }
+    const chosen = candidates.find(({ x, y }) => candidateFits(x, y)) ?? candidates[candidates.length - 1]!;
+    const labelX = chosen.x;
+    const labelY = chosen.y;
+    const classifyLabel = t("diagram.angleClassify", {
+      angle: displayAngle,
+      defaultValue: `Angle diagram with labeled angle ${displayAngle}`,
+    });
     return (
       <svg
         viewBox="0 0 280 155"
         className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2"
         role="img"
-        aria-label={t("diagram.angle", {
-          angles: angleSummary,
-          defaultValue: `Angle diagram: ${angleSummary}`,
-        })}
+        aria-label={classifyLabel}
       >
-        {kind === "straight_line" ? (
-          <g>
-            <line x1="25" y1="115" x2="255" y2="115" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="140" y1="115" x2="205" y2="38" stroke="#4F46E5" strokeWidth="3.5" />
-            <circle cx="140" cy="115" r="4" fill="#F97316" />
-            <text x="104" y="96" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="172" y="102" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
-          </g>
-        ) : kind === "right_angle" ? (
-          <g>
-            <line x1="65" y1="25" x2="65" y2="125" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="65" y1="125" x2="215" y2="125" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="65" y1="125" x2="175" y2="48" stroke="#4F46E5" strokeWidth="3.5" />
-            <rect x="65" y="109" width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
-            <text x="98" y="68" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="135" y="114" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
-          </g>
-        ) : kind === "triangle" ? (
-          <g>
-            <polygon points="140,22 45,126 235,126" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="3" />
-            <text x="140" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="78" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a1}</text>
-            <text x="202" y="117" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4F46E5">{a2}</text>
-          </g>
-        ) : kind === "point_360" ? (
-          <g>
-            <circle cx="140" cy="78" r="24" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 3" />
-            <line x1="140" y1="78" x2="140" y2="18" stroke="#1E293B" strokeWidth="3" />
-            <line x1="140" y1="78" x2="210" y2="112" stroke="#1E293B" strokeWidth="3" />
-            <line x1="140" y1="78" x2="72" y2="115" stroke="#4F46E5" strokeWidth="3" />
-            <circle cx="140" cy="78" r="4.5" fill="#F97316" />
-            <text x="174" y="58" fontSize="12" fontWeight="800" fill="#0F172A">{a0}</text>
-            <text x="140" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">{a1}</text>
-            <text x="86" y="58" fontSize="12" fontWeight="800" fill="#4F46E5">{a2}</text>
-          </g>
+        <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#1E293B" strokeWidth="3.5" />
+        <line x1={vx} y1={vy} x2={rayX} y2={rayY} stroke="#4F46E5" strokeWidth="3.5" />
+        {isRightAngle ? (
+          <rect x={vx} y={vy - 16} width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
         ) : (
-          <g>
-            <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#1E293B" strokeWidth="3.5" />
-            <line x1={vx} y1={vy} x2={rayX} y2={rayY} stroke="#4F46E5" strokeWidth="3.5" />
-            {Math.round(classifyDeg) === 90 ? (
-              <rect x={vx} y={vy - 16} width="16" height="16" fill="none" stroke="#64748B" strokeWidth="2" />
-            ) : null}
-            <circle cx={vx} cy={vy} r="4" fill="#F97316" />
-            <text x={labelX} y={labelY} textAnchor="middle" fontSize="14" fontWeight="800" fill="#4F46E5">
-              {a0}
-            </text>
-          </g>
+          <path
+            d={`M ${vx + arcRadius} ${vy} A ${arcRadius} ${arcRadius} 0 0 0 ${arcEndX} ${arcEndY}`}
+            fill="none"
+            stroke="#64748B"
+            strokeWidth="2"
+          />
         )}
+        <circle cx={vx} cy={vy} r="4" fill="#F97316" />
+        <text
+          x={labelX}
+          y={labelY}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize="14"
+          fontWeight="800"
+          fill="#4F46E5"
+        >
+          {displayAngle}
+        </text>
+        {classifyDeg === null ? (
+          <text x="140" y="147" textAnchor="middle" fontSize="10" fontWeight="600" fill="#64748B">
+            {notToScale}
+          </text>
+        ) : null}
       </svg>
     );
   }

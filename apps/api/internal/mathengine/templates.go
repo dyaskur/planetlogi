@@ -21,7 +21,9 @@ type TemplateMeta struct {
 	HeuristicCode  string
 	HeuristicName  LocaleText
 	InputType      InputType
+	Version        int
 	Generate       func(rng *rand.Rand, locale string, seed int64) GeneratedProblem
+	LegacyGenerate func(rng *rand.Rand, locale string, seed int64) GeneratedProblem
 }
 
 var (
@@ -765,18 +767,49 @@ func buildSingleNumeric(
 	}
 }
 
-// GenerateByCode deterministically constructs a problem from (templateCode, seed, locale).
-func GenerateByCode(code string, seed int64, locale string) (GeneratedProblem, bool) {
+// CurrentTemplateVersion returns the current generator version for code.
+// Unversioned templates are version 1; unknown templates return 0.
+func CurrentTemplateVersion(code string) int {
+	for _, tmpl := range Registry() {
+		if tmpl.Code == code {
+			if tmpl.Version > 1 {
+				return tmpl.Version
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+// GenerateByCodeVersion deterministically constructs a problem using the
+// requested generator version. Version 0 (legacy persisted rows) and 1 use the
+// template's LegacyGenerate when present; newer versions use Generate.
+func GenerateByCodeVersion(code string, version int, seed int64, locale string) (GeneratedProblem, bool) {
 	if locale != "id" {
 		locale = "en"
 	}
 	for _, tmpl := range Registry() {
 		if tmpl.Code == code {
 			rng := rand.New(rand.NewSource(seed))
-			return tmpl.Generate(rng, locale, seed), true
+			var prob GeneratedProblem
+			if version <= 1 && tmpl.LegacyGenerate != nil {
+				prob = tmpl.LegacyGenerate(rng, locale, seed)
+			} else {
+				prob = tmpl.Generate(rng, locale, seed)
+			}
+			if version >= mcqShuffleVersion {
+				prob = shuffleMCQOptions(prob, code, seed)
+			}
+			return prob, true
 		}
 	}
 	return GeneratedProblem{}, false
+}
+
+// GenerateByCode deterministically constructs a problem from (templateCode, seed, locale)
+// using the template's current generator version.
+func GenerateByCode(code string, seed int64, locale string) (GeneratedProblem, bool) {
+	return GenerateByCodeVersion(code, CurrentTemplateVersion(code), seed, locale)
 }
 
 // TemplatesForGrade returns templates matching the given elementary grade (1..6).

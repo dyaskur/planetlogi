@@ -55,13 +55,22 @@ export function OnboardingTourModal({ open, onClose }: OnboardingTourModalProps)
     if (!open) return;
     if (!wasOpenRef.current) {
       wasOpenRef.current = true;
-      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const active = document.activeElement;
+      openerRef.current =
+        !useAuthStore.getState().sessionExpired &&
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        active !== document.documentElement &&
+        !dialogRef.current?.contains(active) &&
+        !active.closest('[role="dialog"]')
+          ? active
+          : null;
     }
     return () => {
       wasOpenRef.current = false;
       const opener = openerRef.current;
       openerRef.current = null;
-      if (opener && opener.isConnected) {
+      if (!useAuthStore.getState().sessionExpired && opener && opener.isConnected) {
         opener.focus();
       }
     };

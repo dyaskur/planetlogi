@@ -82,19 +82,19 @@
       "options": [
         {
           "key": "A",
-          "label": "1"
-        },
-        {
-          "key": "B",
           "label": "0.1"
         },
         {
+          "key": "B",
+          "label": "1"
+        },
+        {
           "key": "C",
-          "label": "0.01"
+          "label": "0.001"
         },
         {
           "key": "D",
-          "label": "0.001"
+          "label": "0.01"
         }
       ],
       "steps": [
@@ -102,7 +102,7 @@
           "text": "A digit in the hundredths place represents multiples of 0.01, so its value is 0.01."
         }
       ],
-      "answer": "C. 0.01",
+      "answer": "D. 0.01",
       "recap": "Now try similar problems for Decimal Place Value (Tenths \u0026 Hundredths) in Guided Practice."
     },
     "g4-dec-l5": {
@@ -304,17 +304,17 @@
       "conceptTitle": "Ten-Thousands, Thousands, Hundreds, Tens, Ones",
       "source": "mathengine",
       "seed": 847952,
-      "stem": "What is the value of the digit 4 in 43956?",
-      "conceptSummary": "Count the digits to the right to see the place value.",
+      "stem": "What is the value of the digit 4 in 76,459?",
+      "conceptSummary": "Find which place the digit 4 holds: it is in the hundreds place (worth 100 each).",
       "hints": [
-        "Count the digits to the right to see the place value."
+        "Find which place the digit 4 holds: it is in the hundreds place (worth 100 each)."
       ],
       "steps": [
         {
-          "text": "4 × 10,000 = 40,000"
+          "text": "The digit 4 is in the hundreds place: 4 × 100 = 400."
         }
       ],
-      "answer": "40,000",
+      "answer": "400",
       "recap": "Now try similar problems for Place Value up to 100,000 in Guided Practice."
     },
     "g4-fm-l4": {
@@ -333,19 +333,19 @@
       "options": [
         {
           "key": "A",
-          "label": "12"
-        },
-        {
-          "key": "B",
-          "label": "21"
-        },
-        {
-          "key": "C",
           "label": "19"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "12"
+        },
+        {
+          "key": "C",
           "label": "27"
+        },
+        {
+          "key": "D",
+          "label": "21"
         }
       ],
       "steps": [
@@ -353,7 +353,7 @@
           "text": "19 has exactly 2 factors (1 and 19 itself), so 19 is a prime number."
         }
       ],
-      "answer": "C. 19",
+      "answer": "A. 19",
       "recap": "Now try similar problems for Prime \u0026 Composite Numbers in Guided Practice."
     },
     "g4-fm-l5": {
@@ -611,7 +611,7 @@
       "options": [
         {
           "key": "A",
-          "label": "69°"
+          "label": "89°"
         },
         {
           "key": "B",
@@ -619,7 +619,7 @@
         },
         {
           "key": "C",
-          "label": "89°"
+          "label": "69°"
         },
         {
           "key": "D",
@@ -650,19 +650,19 @@
       "options": [
         {
           "key": "A",
-          "label": "15:00"
-        },
-        {
-          "key": "B",
-          "label": "16:00"
-        },
-        {
-          "key": "C",
           "label": "04:00"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "15:00"
+        },
+        {
+          "key": "C",
           "label": "17:00"
+        },
+        {
+          "key": "D",
+          "label": "16:00"
         }
       ],
       "steps": [
@@ -670,7 +670,7 @@
           "text": "4 + 12 = 16 → 16:00"
         }
       ],
-      "answer": "B. 16:00",
+      "answer": "D. 16:00",
       "recap": "Now try similar problems for 24-Hour Clock Conversion in Guided Practice."
     },
     "g4-wo-l1": {

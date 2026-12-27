@@ -77,8 +77,9 @@ type AssignmentDetail struct {
 }
 
 type itemSpec struct {
-	templateCode string
-	seed         int64
+	templateCode     string
+	generatorVersion int
+	seed             int64
 }
 
 type assignmentRecord struct {
@@ -152,14 +153,15 @@ type assignmentRecordDTO struct {
 }
 
 type itemSpecDTO struct {
-	TemplateCode string `json:"templateCode"`
-	Seed         int64  `json:"seed"`
+	TemplateCode     string `json:"templateCode"`
+	GeneratorVersion int    `json:"generatorVersion,omitempty"`
+	Seed             int64  `json:"seed"`
 }
 
 func toRecordDTO(r *assignmentRecord) assignmentRecordDTO {
 	items := make([]itemSpecDTO, len(r.items))
 	for i, item := range r.items {
-		items[i] = itemSpecDTO{TemplateCode: item.templateCode, Seed: item.seed}
+		items[i] = itemSpecDTO{TemplateCode: item.templateCode, GeneratorVersion: item.generatorVersion, Seed: item.seed}
 	}
 	submitted := make(map[int]map[string]string, len(r.submitted))
 	for q, answers := range r.submitted {
@@ -189,7 +191,7 @@ func toRecordDTO(r *assignmentRecord) assignmentRecordDTO {
 func (d assignmentRecordDTO) toRecord() *assignmentRecord {
 	items := make([]itemSpec, len(d.Items))
 	for i, item := range d.Items {
-		items[i] = itemSpec{templateCode: item.TemplateCode, seed: item.Seed}
+		items[i] = itemSpec{templateCode: item.TemplateCode, generatorVersion: item.GeneratorVersion, seed: item.Seed}
 	}
 	submitted := d.Submitted
 	if submitted == nil {
@@ -376,7 +378,7 @@ func sameAssignmentItems(a, b []itemSpecDTO) bool {
 		return false
 	}
 	for i := range a {
-		if a[i].TemplateCode != b[i].TemplateCode || a[i].Seed != b[i].Seed {
+		if a[i].TemplateCode != b[i].TemplateCode || a[i].GeneratorVersion != b[i].GeneratorVersion || a[i].Seed != b[i].Seed {
 			return false
 		}
 	}
@@ -559,10 +561,10 @@ func (s *Service) seedDefaults(studentID string) {
 		dueDate:        "2026-12-03",
 		rewardAC:       5,
 		items: []itemSpec{
-			{templateCode: "g1_add_within_20", seed: 701},
-			{templateCode: "g1_sub_within_20", seed: 702},
-			{templateCode: "g1_place_value_tens_ones", seed: 703},
-			{templateCode: "g1_pattern_hots", seed: 704},
+			{templateCode: "g1_add_within_20", generatorVersion: mathengine.CurrentTemplateVersion("g1_add_within_20"), seed: 701},
+			{templateCode: "g1_sub_within_20", generatorVersion: mathengine.CurrentTemplateVersion("g1_sub_within_20"), seed: 702},
+			{templateCode: "g1_place_value_tens_ones", generatorVersion: mathengine.CurrentTemplateVersion("g1_place_value_tens_ones"), seed: 703},
+			{templateCode: "g1_pattern_hots", generatorVersion: mathengine.CurrentTemplateVersion("g1_pattern_hots"), seed: 704},
 		},
 		submitted:   make(map[int]map[string]string),
 		submittedAt: make(map[int]int64),
@@ -696,7 +698,7 @@ func (s *Service) CreateParentCustomAssignment(ctx context.Context, parentID, pa
 				// a local retry and the durable alias describe different items.
 				seed = assignmentSeed(requestID, i)
 			}
-			items = append(items, itemSpec{templateCode: code, seed: seed})
+			items = append(items, itemSpec{templateCode: code, generatorVersion: mathengine.CurrentTemplateVersion(code), seed: seed})
 		}
 		if dueDate == "" {
 			dueDate = time.Now().UTC().AddDate(0, 0, 7).Format("2006-01-02")
@@ -851,13 +853,13 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 			// are returned (never overwritten), so a client retrying after a failed response gets
 			// the real outcome instead of an error.
 			item := rec.items[qIndex-1]
-			prob, _ := mathengine.GenerateByCode(item.templateCode, item.seed, locale)
+			prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
 			gradedAnswers = rec.submitted[qIndex]
 			res = mathengine.Grade(prob, gradedAnswers)
 			return renderDetail(rec, locale), nil
 		}
 		item := rec.items[qIndex-1]
-		prob, _ := mathengine.GenerateByCode(item.templateCode, item.seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
 		gradedAnswers = answers
 		res = mathengine.Grade(prob, gradedAnswers)
 		rec.submitted[qIndex] = answers
@@ -1011,7 +1013,7 @@ func renderDetail(r *assignmentRecord, locale string) AssignmentDetail {
 	qs := make([]AssignmentQuestionView, len(r.items))
 	for i, item := range r.items {
 		idx := i + 1
-		prob, _ := mathengine.GenerateByCode(item.templateCode, item.seed, locale)
+		prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
 		qv := AssignmentQuestionView{
 			Index:           idx,
 			Question:        prob.Question,

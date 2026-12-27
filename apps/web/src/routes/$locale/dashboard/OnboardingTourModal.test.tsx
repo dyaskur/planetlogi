@@ -206,4 +206,129 @@ describe("OnboardingTourModal", () => {
     act(() => root.unmount());
     sessionInput.remove();
   });
+
+  it("does not steal focus back to opener when closing or unmounting while sessionExpired is true", async () => {
+    const i18n = await makeI18n("en");
+    const opener = document.createElement("button");
+    opener.textContent = "Guided Tour";
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const sessionInput = document.createElement("input");
+    sessionInput.id = "session-expired-input";
+    document.body.appendChild(sessionInput);
+
+    // Close (open -> false) while sessionExpired === true.
+    let open = true;
+    const rootClose = createRoot(container);
+    const renderClose = () =>
+      act(() => {
+        rootClose.render(
+          <I18nextProvider i18n={i18n}>
+            <OnboardingTourModal open={open} onClose={vi.fn()} />
+          </I18nextProvider>
+        );
+      });
+
+    renderClose();
+    act(() => {
+      useAuthStore.setState({ sessionExpired: true });
+    });
+    sessionInput.focus();
+    open = false;
+    renderClose();
+    expect(document.activeElement).toBe(sessionInput);
+    act(() => rootClose.unmount());
+
+    // Unmount while sessionExpired === true.
+    useAuthStore.setState({ sessionExpired: false });
+    opener.focus();
+    const rootUnmount = createRoot(container);
+    act(() => {
+      rootUnmount.render(
+        <I18nextProvider i18n={i18n}>
+          <OnboardingTourModal open onClose={vi.fn()} />
+        </I18nextProvider>
+      );
+    });
+    act(() => {
+      useAuthStore.setState({ sessionExpired: true });
+    });
+    sessionInput.focus();
+    act(() => rootUnmount.unmount());
+    expect(document.activeElement).toBe(sessionInput);
+
+    sessionInput.remove();
+    opener.remove();
+  });
+
+  it("does not capture a session dialog or sessionInput as opener when opened while sessionExpired is true", async () => {
+    const i18n = await makeI18n("en");
+    const sessionDialog = document.createElement("div");
+    sessionDialog.setAttribute("role", "dialog");
+    const sessionInput = document.createElement("input");
+    sessionDialog.appendChild(sessionInput);
+    document.body.appendChild(sessionDialog);
+    sessionInput.focus();
+    useAuthStore.setState({ sessionExpired: true });
+
+    let open = true;
+    const root = createRoot(container);
+    const renderModal = () =>
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <OnboardingTourModal open={open} onClose={vi.fn()} />
+          </I18nextProvider>
+        );
+      });
+
+    renderModal();
+    act(() => {
+      useAuthStore.setState({ sessionExpired: false });
+    });
+    const tourDialog = container.querySelector('[role="dialog"]')!;
+    expect(tourDialog.contains(document.activeElement)).toBe(true);
+
+    open = false;
+    renderModal();
+    expect(document.activeElement).not.toBe(sessionInput);
+    expect(sessionDialog.contains(document.activeElement)).toBe(false);
+
+    act(() => root.unmount());
+    sessionDialog.remove();
+  });
+
+  it("restores focus to original opener after transient sessionExpired clears before close", async () => {
+    const i18n = await makeI18n("en");
+    const opener = document.createElement("button");
+    opener.textContent = "Guided Tour";
+    document.body.appendChild(opener);
+    opener.focus();
+
+    let open = true;
+    const root = createRoot(container);
+    const renderModal = () =>
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <OnboardingTourModal open={open} onClose={vi.fn()} />
+          </I18nextProvider>
+        );
+      });
+
+    renderModal();
+    act(() => {
+      useAuthStore.setState({ sessionExpired: true });
+    });
+    act(() => {
+      useAuthStore.setState({ sessionExpired: false });
+    });
+    open = false;
+    renderModal();
+    expect(document.activeElement).toBe(opener);
+
+    act(() => root.unmount());
+    opener.remove();
+  });
 });

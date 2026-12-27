@@ -34,7 +34,7 @@ var (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: curatedpack <generate|sync-csv|status> [--root path] [--file csv] [--sign-off]")
+		fmt.Fprintln(os.Stderr, "usage: curatedpack <generate|sync-csv|status> [--root path] [--file csv] [--sign-off] [--force]")
 		os.Exit(1)
 	}
 	sub := os.Args[1]
@@ -42,6 +42,7 @@ func main() {
 	rootFlag := fs.String("root", "", "repository root path (auto-detected if empty)")
 	fileFlag := fs.String("file", "", "single CSV file to sync (default: all g1..g6 review CSVs)")
 	signOffFlag := fs.Bool("sign-off", false, "set bilingualQaSignedOff=true when 100% of items are APPROVED with reviewer")
+	forceFlag := fs.Bool("force", false, "allow generate to overwrite an existing committed curated pack")
 	_ = fs.Parse(os.Args[2:])
 
 	root, err := resolveRoot(*rootFlag)
@@ -52,13 +53,9 @@ func main() {
 
 	switch sub {
 	case "generate":
-		pack, err := buildPack(root)
+		pack, err := runGenerate(root, *forceFlag)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "generate failed: %v\n", err)
-			os.Exit(1)
-		}
-		if err := writePackAndCSVs(root, pack); err != nil {
-			fmt.Fprintf(os.Stderr, "write failed: %v\n", err)
 			os.Exit(1)
 		}
 		printStatus(pack)
@@ -84,6 +81,28 @@ func main() {
 		fmt.Fprintf(os.Stderr, "unknown subcommand %q (expected generate, sync-csv, or status)\n", sub)
 		os.Exit(1)
 	}
+}
+
+func runGenerate(root string, force bool) (CuratedPack, error) {
+	packPath := filepath.Join(root, "content", "questions", "g1-g6-curated-pack.json")
+	if !force {
+		if _, err := os.Stat(packPath); err == nil {
+			return CuratedPack{}, fmt.Errorf(
+				"refusing to overwrite existing curated pack at %s without --force; edit content/questions/review/*.csv and run curatedpack sync-csv to preserve reviewed wording, or pass --force only to bootstrap from scratch",
+				packPath,
+			)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return CuratedPack{}, fmt.Errorf("stat curated pack: %w", err)
+		}
+	}
+	pack, err := buildPack(root)
+	if err != nil {
+		return CuratedPack{}, err
+	}
+	if err := writePackAndCSVs(root, pack); err != nil {
+		return CuratedPack{}, err
+	}
+	return pack, nil
 }
 
 func resolveRoot(explicit string) (string, error) {

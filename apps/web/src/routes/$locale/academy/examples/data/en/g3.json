@@ -28,19 +28,19 @@
       "options": [
         {
           "key": "A",
-          "label": "Acute angle"
-        },
-        {
-          "key": "B",
           "label": "Right angle"
         },
         {
+          "key": "B",
+          "label": "Acute angle"
+        },
+        {
           "key": "C",
-          "label": "Obtuse angle"
+          "label": "Straight angle"
         },
         {
           "key": "D",
-          "label": "Straight angle"
+          "label": "Obtuse angle"
         }
       ],
       "steps": [
@@ -48,7 +48,7 @@
           "text": "141° is between 90° and 180°, so it is an obtuse angle."
         }
       ],
-      "answer": "C. Obtuse angle",
+      "answer": "D. Obtuse angle",
       "recap": "Now try similar problems for Acute, Right \u0026 Obtuse Angles in Guided Practice."
     },
     "g3-ag-l2": {
@@ -417,19 +417,19 @@
       "options": [
         {
           "key": "A",
-          "label": "44"
-        },
-        {
-          "key": "B",
-          "label": "47"
-        },
-        {
-          "key": "C",
           "label": "45"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "44"
+        },
+        {
+          "key": "C",
           "label": "46"
+        },
+        {
+          "key": "D",
+          "label": "47"
         }
       ],
       "steps": [
@@ -437,7 +437,7 @@
           "text": "45 ÷ 9 = 5 (no remainder)"
         }
       ],
-      "answer": "C. 45",
+      "answer": "A. 45",
       "recap": "Now try similar problems for Multiples Check in Guided Practice."
     },
     "g3-md-l4": {
@@ -679,17 +679,17 @@
       "conceptTitle": "Thousands, Hundreds, Tens and Ones",
       "source": "mathengine",
       "seed": 868505,
-      "stem": "What is the value of the digit 1 in the number 1492?",
-      "conceptSummary": "The first digit of a 4-digit number stands for thousands.",
+      "stem": "What is the value of the digit 4 in the number 5,194?",
+      "conceptSummary": "Find which place the digit 4 holds: it is in the ones place (worth 1 each).",
       "hints": [
-        "The first digit of a 4-digit number stands for thousands."
+        "Find which place the digit 4 holds: it is in the ones place (worth 1 each)."
       ],
       "steps": [
         {
-          "text": "1 × 1,000 = 1,000"
+          "text": "The digit 4 is in the ones place: 4 × 1 = 4."
         }
       ],
-      "answer": "1,000",
+      "answer": "4",
       "recap": "Now try similar problems for Place Value up to 10,000 in Guided Practice."
     },
     "g3-n10k-l5": {

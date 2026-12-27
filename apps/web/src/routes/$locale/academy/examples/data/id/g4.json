@@ -82,19 +82,19 @@
       "options": [
         {
           "key": "A",
-          "label": "1"
-        },
-        {
-          "key": "B",
           "label": "0,1"
         },
         {
+          "key": "B",
+          "label": "1"
+        },
+        {
           "key": "C",
-          "label": "0,01"
+          "label": "0,001"
         },
         {
           "key": "D",
-          "label": "0,001"
+          "label": "0,01"
         }
       ],
       "steps": [
@@ -102,7 +102,7 @@
           "text": "Angka di tempat perseratusan bernilai dikali 0,01, sehingga nilainya adalah 0,01."
         }
       ],
-      "answer": "C. 0,01",
+      "answer": "D. 0,01",
       "recap": "Sekarang coba soal serupa untuk Nilai Tempat Desimal di Latihan Terbimbing."
     },
     "g4-dec-l5": {
@@ -304,17 +304,17 @@
       "conceptTitle": "Puluh Ribuan sampai Satuan",
       "source": "mathengine",
       "seed": 847952,
-      "stem": "Berapa nilai angka 4 pada bilangan 43956?",
-      "conceptSummary": "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat.",
+      "stem": "Berapa nilai angka 4 pada bilangan 76.459?",
+      "conceptSummary": "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratusan (masing-masing bernilai 100).",
       "hints": [
-        "Hitung banyak angka di sebelah kanannya untuk mengetahui nilai tempat."
+        "Perhatikan nilai tempat angka 4: angka ini berada pada tempat ratusan (masing-masing bernilai 100)."
       ],
       "steps": [
         {
-          "text": "4 × 10.000 = 40.000"
+          "text": "Angka 4 berada pada tempat ratusan: 4 × 100 = 400."
         }
       ],
-      "answer": "40.000",
+      "answer": "400",
       "recap": "Sekarang coba soal serupa untuk Nilai Tempat sampai 100.000 di Latihan Terbimbing."
     },
     "g4-fm-l4": {
@@ -333,19 +333,19 @@
       "options": [
         {
           "key": "A",
-          "label": "12"
-        },
-        {
-          "key": "B",
-          "label": "21"
-        },
-        {
-          "key": "C",
           "label": "19"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "12"
+        },
+        {
+          "key": "C",
           "label": "27"
+        },
+        {
+          "key": "D",
+          "label": "21"
         }
       ],
       "steps": [
@@ -353,7 +353,7 @@
           "text": "19 hanya memiliki tepat 2 faktor (1 dan 19 sendiri), sehingga 19 adalah bilangan prima."
         }
       ],
-      "answer": "C. 19",
+      "answer": "A. 19",
       "recap": "Sekarang coba soal serupa untuk Bilangan Prima \u0026 Komposit di Latihan Terbimbing."
     },
     "g4-fm-l5": {
@@ -611,7 +611,7 @@
       "options": [
         {
           "key": "A",
-          "label": "69°"
+          "label": "89°"
         },
         {
           "key": "B",
@@ -619,7 +619,7 @@
         },
         {
           "key": "C",
-          "label": "89°"
+          "label": "69°"
         },
         {
           "key": "D",
@@ -650,19 +650,19 @@
       "options": [
         {
           "key": "A",
-          "label": "15:00"
-        },
-        {
-          "key": "B",
-          "label": "16:00"
-        },
-        {
-          "key": "C",
           "label": "04:00"
         },
         {
-          "key": "D",
+          "key": "B",
+          "label": "15:00"
+        },
+        {
+          "key": "C",
           "label": "17:00"
+        },
+        {
+          "key": "D",
+          "label": "16:00"
         }
       ],
       "steps": [
@@ -670,7 +670,7 @@
           "text": "4 + 12 = 16 → 16:00"
         }
       ],
-      "answer": "B. 16:00",
+      "answer": "D. 16:00",
       "recap": "Sekarang coba soal serupa untuk Konversi Waktu 24 Jam di Latihan Terbimbing."
     },
     "g4-wo-l1": {

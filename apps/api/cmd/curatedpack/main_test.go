@@ -71,6 +71,86 @@ func TestBuildPackInvariantsAndDeterminism(t *testing.T) {
 	}
 }
 
+func TestGeneratePreservesExistingCommittedPackWithoutForce(t *testing.T) {
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	tmp := t.TempDir()
+	copyFile(t,
+		filepath.Join(repoRoot, "content", "curricula", "g1-g6-curricula.json"),
+		filepath.Join(tmp, "content", "curricula", "g1-g6-curricula.json"),
+	)
+	committedPack, err := readPack(repoRoot)
+	if err != nil {
+		t.Fatalf("readPack: %v", err)
+	}
+	const sentinel = "Custom reviewed stem for PL-CUR-G5-191 — do not overwrite without force"
+	found := false
+	for i := range committedPack.Questions {
+		if committedPack.Questions[i].Code == "PL-CUR-G5-191" {
+			committedPack.Questions[i].Stem.EN = sentinel
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("PL-CUR-G5-191 not found in committed pack")
+	}
+	if err := writePackAndCSVs(tmp, committedPack); err != nil {
+		t.Fatalf("writePackAndCSVs: %v", err)
+	}
+	packPath := filepath.Join(tmp, "content", "questions", "g1-g6-curated-pack.json")
+	beforeBytes, err := os.ReadFile(packPath)
+	if err != nil {
+		t.Fatalf("read before bytes: %v", err)
+	}
+
+	if _, err := runGenerate(tmp, false); err == nil {
+		t.Fatal("expected runGenerate(tmp, false) to refuse overwriting an existing pack")
+	} else if !strings.Contains(err.Error(), "sync-csv") || !strings.Contains(err.Error(), "--force") {
+		t.Fatalf("expected error to mention sync-csv and --force, got: %v", err)
+	}
+	afterRefusalBytes, err := os.ReadFile(packPath)
+	if err != nil {
+		t.Fatalf("read after refusal bytes: %v", err)
+	}
+	if string(beforeBytes) != string(afterRefusalBytes) {
+		t.Fatal("runGenerate(tmp, false) modified existing curated pack despite returning an error")
+	}
+	preserved, err := readPack(tmp)
+	if err != nil {
+		t.Fatalf("readPack after refusal: %v", err)
+	}
+	preservedSentinel := false
+	for _, q := range preserved.Questions {
+		if q.Code == "PL-CUR-G5-191" && q.Stem.EN == sentinel {
+			preservedSentinel = true
+			break
+		}
+	}
+	if !preservedSentinel {
+		t.Fatal("PL-CUR-G5-191 custom edit was not preserved when force=false")
+	}
+
+	generated, err := runGenerate(tmp, true)
+	if err != nil {
+		t.Fatalf("expected runGenerate(tmp, true) to succeed, got: %v", err)
+	}
+	if len(generated.Questions) != TargetTotal {
+		t.Fatalf("expected %d generated questions, got %d", TargetTotal, len(generated.Questions))
+	}
+	overwritten, err := readPack(tmp)
+	if err != nil {
+		t.Fatalf("readPack after force generate: %v", err)
+	}
+	for _, q := range overwritten.Questions {
+		if q.Code == "PL-CUR-G5-191" && q.Stem.EN == sentinel {
+			t.Fatal("expected runGenerate(tmp, true) to overwrite the existing pack")
+		}
+	}
+}
+
 func TestSyncCSVRoundTripAndValidation(t *testing.T) {
 	repoRoot, err := resolveRoot("")
 	if err != nil {
@@ -974,6 +1054,7 @@ func TestCommittedPackG5(t *testing.T) {
 		"PL-CUR-G5-242": "bar_chart",
 	}
 	count, challenges := 0, 0
+	quadWording := map[string]CuratedQuestion{}
 
 	for _, q := range pack.Questions {
 		if q.Grade != 5 {
@@ -1057,9 +1138,56 @@ func TestCommittedPackG5(t *testing.T) {
 				}
 			}
 		}
+		if q.Code == "PL-CUR-G5-191" || q.Code == "PL-CUR-G5-192" {
+			quadWording[q.Code] = q
+			if !strings.Contains(strings.ToLower(q.Stem.EN), "most specific name") {
+				t.Errorf("%s EN stem must ask for \"most specific name\", got %q", q.Code, q.Stem.EN)
+			}
+			if !strings.Contains(strings.ToLower(q.SolutionText.EN), "most specific name") {
+				t.Errorf("%s EN solution must explain \"most specific name\", got %q", q.Code, q.SolutionText.EN)
+			}
+			if !strings.Contains(strings.ToLower(q.Stem.ID), "nama paling spesifik") {
+				t.Errorf("%s ID stem must ask for \"nama paling spesifik\", got %q", q.Code, q.Stem.ID)
+			}
+			if !strings.Contains(strings.ToLower(q.SolutionText.ID), "nama paling spesifik") {
+				t.Errorf("%s ID solution must explain \"nama paling spesifik\", got %q", q.Code, q.SolutionText.ID)
+			}
+		}
 		if q.Diagram != nil {
 			diagramTypes[q.Diagram.Type] = true
 			checkG5Diagram(t, q)
+		}
+	}
+	for _, code := range []string{"PL-CUR-G5-191", "PL-CUR-G5-192"} {
+		if _, ok := quadWording[code]; !ok {
+			t.Errorf("missing expected quadrilateral question %s", code)
+		}
+	}
+	for _, relCSV := range []string{
+		filepath.Join("content", "questions", "review", "g5-curated-review.csv"),
+		filepath.Join("content", "questions", "review", "all-g1-g6-curated-review.csv"),
+	} {
+		records, err := readCSVRecords(filepath.Join(root, relCSV))
+		if err != nil {
+			t.Fatalf("readCSVRecords(%s): %v", relCSV, err)
+		}
+		matched := map[string]bool{}
+		for _, rec := range records {
+			code := rec["code"]
+			want, ok := quadWording[code]
+			if !ok {
+				continue
+			}
+			matched[code] = true
+			if rec["stem_en"] != want.Stem.EN || rec["stem_id"] != want.Stem.ID ||
+				rec["solution_en"] != want.SolutionText.EN || rec["solution_id"] != want.SolutionText.ID {
+				t.Errorf("%s row %s does not match committed pack stem/solution", relCSV, code)
+			}
+		}
+		for _, code := range []string{"PL-CUR-G5-191", "PL-CUR-G5-192"} {
+			if !matched[code] {
+				t.Errorf("%s missing row %s", relCSV, code)
+			}
 		}
 	}
 	if count != TargetPerGrade || len(levels) != 27 {

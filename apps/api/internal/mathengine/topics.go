@@ -213,6 +213,9 @@ func enrichTemplateMeta(t TemplateMeta) TemplateMeta {
 			t.TopicName = meta.Name
 		}
 	}
+	if t.InputType == InputMCQ && t.Version < mcqShuffleVersion {
+		t.Version = mcqShuffleVersion
+	}
 	return t
 }
 

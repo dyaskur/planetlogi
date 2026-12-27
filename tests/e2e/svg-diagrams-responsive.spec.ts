@@ -590,8 +590,10 @@ async function inspectDiagram(page: Page) {
       }
       const viewBox = svg.viewBox?.baseVal;
       if (viewBox && viewBox.width > 0 && viewBox.height > 0) {
+        const textBoxes: Array<{ text: string; bbox: SVGRect }> = [];
         for (const text of Array.from(svg.querySelectorAll("text"))) {
-          if (!text.textContent?.trim()) continue;
+          const content = text.textContent?.trim();
+          if (!content) continue;
           const bbox = text.getBBox();
           if (
             bbox.x < viewBox.x - 0.5 ||
@@ -600,8 +602,22 @@ async function inspectDiagram(page: Page) {
             bbox.y + bbox.height > viewBox.y + viewBox.height + 0.5
           ) {
             issues.push(
-              `text "${text.textContent}" bbox [${bbox.x.toFixed(1)}, ${bbox.y.toFixed(1)}, ${bbox.width.toFixed(1)}, ${bbox.height.toFixed(1)}] overflows viewBox [${viewBox.x}, ${viewBox.y}, ${viewBox.width}, ${viewBox.height}]`
+              `text "${content}" bbox [${bbox.x.toFixed(1)}, ${bbox.y.toFixed(1)}, ${bbox.width.toFixed(1)}, ${bbox.height.toFixed(1)}] overflows viewBox [${viewBox.x}, ${viewBox.y}, ${viewBox.width}, ${viewBox.height}]`
             );
+          }
+          textBoxes.push({ text: content, bbox });
+        }
+        for (let i = 0; i < textBoxes.length; i += 1) {
+          for (let j = i + 1; j < textBoxes.length; j += 1) {
+            const a = textBoxes[i]!;
+            const b = textBoxes[j]!;
+            const overlapX = Math.min(a.bbox.x + a.bbox.width, b.bbox.x + b.bbox.width) - Math.max(a.bbox.x, b.bbox.x);
+            const overlapY = Math.min(a.bbox.y + a.bbox.height, b.bbox.y + b.bbox.height) - Math.max(a.bbox.y, b.bbox.y);
+            if (overlapX > 1.5 && overlapY > 1.5) {
+              issues.push(
+                `text "${a.text}" overlaps "${b.text}" (${overlapX.toFixed(1)}×${overlapY.toFixed(1)} SVG units)`
+              );
+            }
           }
         }
       }

@@ -40,7 +40,7 @@
       "options": [
         {
           "key": "A",
-          "label": "581"
+          "label": "626"
         },
         {
           "key": "B",
@@ -48,11 +48,11 @@
         },
         {
           "key": "C",
-          "label": "626"
+          "label": "671"
         },
         {
           "key": "D",
-          "label": "671"
+          "label": "581"
         }
       ],
       "steps": [
@@ -60,7 +60,7 @@
           "text": "Compare hundreds, tens, then ones: 671 \u003e 626 \u003e 599 \u003e 581. Therefore the greatest number is 671."
         }
       ],
-      "answer": "D. 671",
+      "answer": "C. 671",
       "recap": "Now try similar problems for Comparing Numbers up to 1,000 in Guided Practice."
     },
     "g2-a1k-l3": {
@@ -83,7 +83,7 @@
         },
         {
           "key": "B",
-          "label": "98"
+          "label": "103"
         },
         {
           "key": "C",
@@ -91,7 +91,7 @@
         },
         {
           "key": "D",
-          "label": "103"
+          "label": "98"
         }
       ],
       "steps": [
@@ -99,7 +99,7 @@
           "text": "98 ÷ 2 = 49"
         }
       ],
-      "answer": "B. 98",
+      "answer": "D. 98",
       "recap": "Now try similar problems for Odd and Even Numbers in Guided Practice."
     },
     "g2-a1k-l4": {
@@ -801,11 +801,11 @@
         },
         {
           "key": "C",
-          "label": "1:20"
+          "label": "1:35"
         },
         {
           "key": "D",
-          "label": "1:35"
+          "label": "1:20"
         }
       ],
       "steps": [
