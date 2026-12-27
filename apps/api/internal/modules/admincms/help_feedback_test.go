@@ -256,8 +256,9 @@ func TestHelpFeedbackHandlerEndToEnd(t *testing.T) {
 }
 
 type fakeRedisEntry struct {
-	count     int64
-	expiresAt time.Time
+	count       int64
+	expiresAt   time.Time
+	windowToken string
 }
 
 // fakeRedisScripter implements redis.Scripter in memory to verify shared fixed-window behavior,
@@ -268,6 +269,17 @@ type fakeRedisScripter struct {
 	entries map[string]fakeRedisEntry
 	keys    []string
 	err     error
+}
+
+func fakeRedisInt64(v interface{}) (int64, error) {
+	switch n := v.(type) {
+	case int64:
+		return n, nil
+	case string:
+		return strconv.ParseInt(n, 10, 64)
+	default:
+		return 0, errors.New("unexpected integer type")
+	}
 }
 
 func (f *fakeRedisScripter) Eval(ctx context.Context, _ string, keys []string, args ...interface{}) *redis.Cmd {
@@ -284,49 +296,66 @@ func (f *fakeRedisScripter) Eval(ctx context.Context, _ string, keys []string, a
 	}
 	key := keys[0]
 	f.keys = append(f.keys, key)
-	if len(args) == 0 {
-		cur, ok := f.entries[key]
-		if !ok || !f.now.Before(cur.expiresAt) || cur.count <= 0 {
-			cmd.SetVal(int64(0))
+	switch len(args) {
+	case 3:
+		newToken, ok := args[0].(string)
+		if !ok {
+			cmd.SetErr(errors.New("unexpected window token type"))
 			return cmd
 		}
-		cur.count--
-		if cur.count <= 0 {
-			delete(f.entries, key)
-			cmd.SetVal(int64(0))
-			return cmd
-		}
-		f.entries[key] = cur
-		cmd.SetVal(cur.count)
-		return cmd
-	}
-	if len(args) != 1 {
-		cmd.SetErr(errors.New("unexpected script args"))
-		return cmd
-	}
-	var ttlMS int64
-	switch v := args[0].(type) {
-	case int64:
-		ttlMS = v
-	case string:
-		parsed, err := strconv.ParseInt(v, 10, 64)
+		ttlMS, err := fakeRedisInt64(args[1])
 		if err != nil {
 			cmd.SetErr(err)
 			return cmd
 		}
-		ttlMS = parsed
+		limit, err := fakeRedisInt64(args[2])
+		if err != nil {
+			cmd.SetErr(err)
+			return cmd
+		}
+		cur, exists := f.entries[key]
+		if !exists || !f.now.Before(cur.expiresAt) {
+			cur = fakeRedisEntry{
+				count:       1,
+				expiresAt:   f.now.Add(time.Duration(ttlMS) * time.Millisecond),
+				windowToken: newToken,
+			}
+			f.entries[key] = cur
+			cmd.SetVal([]interface{}{int64(1), newToken})
+			return cmd
+		}
+		if cur.count >= limit {
+			cmd.SetVal([]interface{}{int64(0), ""})
+			return cmd
+		}
+		cur.count++
+		f.entries[key] = cur
+		cmd.SetVal([]interface{}{int64(1), cur.windowToken})
+		return cmd
+	case 1:
+		winToken, ok := args[0].(string)
+		if !ok {
+			cmd.SetErr(errors.New("unexpected window token type"))
+			return cmd
+		}
+		cur, exists := f.entries[key]
+		if !exists || cur.windowToken != winToken || cur.count <= 0 {
+			cmd.SetVal(int64(0))
+			return cmd
+		}
+		if cur.count <= 1 {
+			delete(f.entries, key)
+			cmd.SetVal(int64(0))
+			return cmd
+		}
+		cur.count--
+		f.entries[key] = cur
+		cmd.SetVal(cur.count)
+		return cmd
 	default:
-		cmd.SetErr(errors.New("unexpected ttl type"))
+		cmd.SetErr(errors.New("unexpected script args"))
 		return cmd
 	}
-	cur, ok := f.entries[key]
-	if !ok || !f.now.Before(cur.expiresAt) {
-		cur = fakeRedisEntry{count: 0, expiresAt: f.now.Add(time.Duration(ttlMS) * time.Millisecond)}
-	}
-	cur.count++
-	f.entries[key] = cur
-	cmd.SetVal(cur.count)
-	return cmd
 }
 
 func (f *fakeRedisScripter) EvalSha(ctx context.Context, sha string, keys []string, args ...interface{}) *redis.Cmd {
@@ -586,6 +615,254 @@ func TestHelpFeedbackRedisLimiterRefundsOnInsertFailure(t *testing.T) {
 	}
 	if rec := post(); rec.Code != http.StatusCreated {
 		t.Fatalf("submission after refunded redis failures = %d, want 201 (not 429): %s", rec.Code, rec.Body.String())
+	}
+}
+
+type helpFeedbackGate struct {
+	started chan struct{}
+	finish  chan error
+}
+
+func newHelpFeedbackGate() *helpFeedbackGate {
+	return &helpFeedbackGate{
+		started: make(chan struct{}),
+		finish:  make(chan error, 1),
+	}
+}
+
+func gatedFeedbackCreateHook(gates chan<- *helpFeedbackGate) func(context.Context, string, string, admincms.FeedbackCreateInput) (admincms.FeedbackTicket, error) {
+	return func(context.Context, string, string, admincms.FeedbackCreateInput) (admincms.FeedbackTicket, error) {
+		gate := newHelpFeedbackGate()
+		gates <- gate
+		close(gate.started)
+		if err := <-gate.finish; err != nil {
+			return admincms.FeedbackTicket{}, err
+		}
+		return admincms.FeedbackTicket{ID: "fb-gated", Status: "OPEN"}, nil
+	}
+}
+
+func awaitHelpFeedbackGate(t *testing.T, gates <-chan *helpFeedbackGate) *helpFeedbackGate {
+	t.Helper()
+	select {
+	case gate := <-gates:
+		<-gate.started
+		return gate
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for feedback insert hook")
+		return nil
+	}
+}
+
+func awaitHelpFeedbackResponse(t *testing.T, ch <-chan *httptest.ResponseRecorder) *httptest.ResponseRecorder {
+	t.Helper()
+	select {
+	case rec := <-ch:
+		return rec
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for feedback response")
+		return nil
+	}
+}
+
+func newHelpFeedbackTestToken(t *testing.T, cfg config.Config, subject string, role auth.Role) string {
+	t.Helper()
+	claims := auth.TokenClaims{
+		Role:      role,
+		TokenType: "access",
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   subject,
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func newHelpFeedbackTestApp(cfg config.Config, handler *admincms.Handler) *server.App {
+	return server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{handler.RegisterRoutes}})
+}
+
+func postHelpFeedbackTest(app *server.App, token string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(`{"locale":"en","message":"Valid report"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rec, req)
+	return rec
+}
+
+type helpFeedbackRefundHarness struct {
+	name  string
+	setup func(config.Config, *auth.Service, *admincms.Service) (*admincms.Handler, func())
+}
+
+func helpFeedbackRefundHarnesses() []helpFeedbackRefundHarness {
+	return []helpFeedbackRefundHarness{
+		{
+			name: "memory",
+			setup: func(cfg config.Config, authSvc *auth.Service, cmsSvc *admincms.Service) (*admincms.Handler, func()) {
+				handler := admincms.NewHandler(cmsSvc, authSvc)
+				now := time.Date(2026, 12, 26, 22, 0, 0, 0, time.UTC)
+				handler.SetHelpFeedbackClockForTest(func() time.Time { return now })
+				return handler, func() { now = now.Add(admincms.HelpFeedbackWindow + time.Second) }
+			},
+		},
+		{
+			name: "redis",
+			setup: func(cfg config.Config, authSvc *auth.Service, cmsSvc *admincms.Service) (*admincms.Handler, func()) {
+				fake := &fakeRedisScripter{
+					now:     time.Date(2026, 12, 26, 22, 0, 0, 0, time.UTC),
+					entries: make(map[string]fakeRedisEntry),
+				}
+				handler := admincms.NewHandlerWithRedis(cmsSvc, authSvc, nil)
+				handler.SetHelpFeedbackLimiter(admincms.NewRedisHelpFeedbackLimiter(fake, admincms.MaxHelpFeedbackPerWindow, admincms.HelpFeedbackWindow))
+				return handler, func() {
+					fake.mu.Lock()
+					fake.now = fake.now.Add(admincms.HelpFeedbackWindow + time.Second)
+					fake.mu.Unlock()
+				}
+			},
+		},
+	}
+}
+
+func TestHelpFeedbackLateRefundDoesNotAffectNextWindow(t *testing.T) {
+	for _, harness := range helpFeedbackRefundHarnesses() {
+		t.Run(harness.name, func(t *testing.T) {
+			cfg := config.Config{JWTAccessSecret: "help-late-refund-secret"}
+			authSvc := auth.NewService(cfg, nil, nil, nil)
+			cmsSvc := admincms.NewService()
+			handler, advanceClock := harness.setup(cfg, authSvc, cmsSvc)
+			app := newHelpFeedbackTestApp(cfg, handler)
+			tok := newHelpFeedbackTestToken(t, cfg, "stu-late-refund", auth.RoleStudent)
+
+			gates := make(chan *helpFeedbackGate, 16)
+			cmsSvc.SetFeedbackCreateHookForTest(gatedFeedbackCreateHook(gates))
+
+			// Window A reservation stays in flight while the window rolls over.
+			recA := make(chan *httptest.ResponseRecorder, 1)
+			go func() { recA <- postHelpFeedbackTest(app, tok) }()
+			gateA := awaitHelpFeedbackGate(t, gates)
+
+			advanceClock()
+
+			// Fill window B to the limit with successful submissions.
+			for i := 0; i < admincms.MaxHelpFeedbackPerWindow; i++ {
+				recCh := make(chan *httptest.ResponseRecorder, 1)
+				go func() { recCh <- postHelpFeedbackTest(app, tok) }()
+				gate := awaitHelpFeedbackGate(t, gates)
+				gate.finish <- nil
+				rec := awaitHelpFeedbackResponse(t, recCh)
+				if rec.Code != http.StatusCreated {
+					t.Fatalf("window B request %d = %d, want 201: %s", i+1, rec.Code, rec.Body.String())
+				}
+			}
+
+			// The late window A refund must not decrement window B's counter.
+			gateA.finish <- errors.New("insert failed")
+			recAOut := awaitHelpFeedbackResponse(t, recA)
+			if recAOut.Code != http.StatusServiceUnavailable {
+				t.Fatalf("window A failure = %d, want 503: %s", recAOut.Code, recAOut.Body.String())
+			}
+
+			nextRec := make(chan *httptest.ResponseRecorder, 1)
+			go func() { nextRec <- postHelpFeedbackTest(app, tok) }()
+			select {
+			case rec := <-nextRec:
+				if rec.Code != http.StatusTooManyRequests {
+					t.Fatalf("window B after late refund = %d, want 429: %s", rec.Code, rec.Body.String())
+				}
+			case gate := <-gates:
+				<-gate.started
+				gate.finish <- nil
+				<-nextRec
+				t.Fatal("late refund from window A freed a slot in window B")
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for late-refund rate-limit response")
+			}
+		})
+	}
+}
+
+func TestHelpFeedbackRefundFreesSlotAfterConcurrentReservations(t *testing.T) {
+	for _, harness := range helpFeedbackRefundHarnesses() {
+		t.Run(harness.name, func(t *testing.T) {
+			cfg := config.Config{JWTAccessSecret: "help-inflight-refund-secret"}
+			authSvc := auth.NewService(cfg, nil, nil, nil)
+			cmsSvc := admincms.NewService()
+			handler, _ := harness.setup(cfg, authSvc, cmsSvc)
+			app := newHelpFeedbackTestApp(cfg, handler)
+			tok := newHelpFeedbackTestToken(t, cfg, "stu-inflight-refund", auth.RoleStudent)
+
+			gates := make(chan *helpFeedbackGate, 16)
+			cmsSvc.SetFeedbackCreateHookForTest(gatedFeedbackCreateHook(gates))
+
+			type pendingRequest struct {
+				gate  *helpFeedbackGate
+				recCh chan *httptest.ResponseRecorder
+			}
+			pending := make([]pendingRequest, 0, admincms.MaxHelpFeedbackPerWindow)
+			for i := 0; i < admincms.MaxHelpFeedbackPerWindow; i++ {
+				recCh := make(chan *httptest.ResponseRecorder, 1)
+				go func() { recCh <- postHelpFeedbackTest(app, tok) }()
+				gate := awaitHelpFeedbackGate(t, gates)
+				pending = append(pending, pendingRequest{gate: gate, recCh: recCh})
+			}
+
+			// The 6th concurrent request is rejected without incrementing the counter.
+			recSixthCh := make(chan *httptest.ResponseRecorder, 1)
+			go func() { recSixthCh <- postHelpFeedbackTest(app, tok) }()
+			select {
+			case rec := <-recSixthCh:
+				if rec.Code != http.StatusTooManyRequests {
+					t.Fatalf("6th in-flight request = %d, want 429: %s", rec.Code, rec.Body.String())
+				}
+			case gate := <-gates:
+				<-gate.started
+				gate.finish <- nil
+				<-recSixthCh
+				t.Fatal("6th in-flight request was allowed past the limit")
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for 6th in-flight response")
+			}
+
+			// Refund one of the five reserved slots after its insert fails.
+			pending[0].gate.finish <- errors.New("insert failed")
+			recFailed := awaitHelpFeedbackResponse(t, pending[0].recCh)
+			if recFailed.Code != http.StatusServiceUnavailable {
+				t.Fatalf("failed insert = %d, want 503: %s", recFailed.Code, recFailed.Body.String())
+			}
+
+			recNextCh := make(chan *httptest.ResponseRecorder, 1)
+			go func() { recNextCh <- postHelpFeedbackTest(app, tok) }()
+			var gateNext *helpFeedbackGate
+			select {
+			case gateNext = <-gates:
+				<-gateNext.started
+			case rec := <-recNextCh:
+				t.Fatalf("submission after refunded in-flight failure = %d, want allowed 201: %s", rec.Code, rec.Body.String())
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for submission after refund")
+			}
+			gateNext.finish <- nil
+			recNext := awaitHelpFeedbackResponse(t, recNextCh)
+			if recNext.Code != http.StatusCreated {
+				t.Fatalf("submission after refunded in-flight failure = %d, want 201: %s", recNext.Code, recNext.Body.String())
+			}
+
+			// Release the remaining four in-flight submissions.
+			for i := 1; i < len(pending); i++ {
+				pending[i].gate.finish <- nil
+				rec := awaitHelpFeedbackResponse(t, pending[i].recCh)
+				if rec.Code != http.StatusCreated {
+					t.Fatalf("remaining in-flight submission %d = %d, want 201: %s", i, rec.Code, rec.Body.String())
+				}
+			}
+		})
 	}
 }
 

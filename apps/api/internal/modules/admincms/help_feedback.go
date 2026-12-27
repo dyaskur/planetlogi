@@ -2,6 +2,7 @@ package admincms
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -50,32 +51,43 @@ var (
 		auth.RoleAdmin:         true,
 	}
 
-	// Atomic fixed-window counter with guaranteed TTL (matches auth module pattern).
+	// Atomic fixed-window reservation. The key is a hash with fields "c" (count) and "w" (window token).
+	// A missing/expired key starts a fresh window with a caller-supplied token. When the count has
+	// reached the limit the script returns not-allowed without incrementing.
 	helpFeedbackIncrScript = redis.NewScript(`
-local c = redis.call("INCR", KEYS[1])
-if c == 1 or redis.call("PTTL", KEYS[1]) < 0 then
-	redis.call("PEXPIRE", KEYS[1], ARGV[1])
+local c = redis.call("HGET", KEYS[1], "c")
+local w = redis.call("HGET", KEYS[1], "w")
+local pttl = redis.call("PTTL", KEYS[1])
+if not c or pttl <= 0 then
+	local token = ARGV[1]
+	redis.call("DEL", KEYS[1])
+	redis.call("HSET", KEYS[1], "c", 1, "w", token)
+	redis.call("PEXPIRE", KEYS[1], ARGV[2])
+	return {1, token}
 end
-return c
+if tonumber(c) >= tonumber(ARGV[3]) then
+	return {0, ""}
+end
+redis.call("HINCRBY", KEYS[1], "c", 1)
+return {1, w or ""}
 `)
 
-	// Atomic refund for a reserved slot: decrement only while the current window key exists,
-	// still has a positive TTL, and a positive counter; drop the key when the counter reaches zero.
+	// Atomic refund bound to the reservation's window token: decrement only while the key exists,
+	// still belongs to the same window token, and has a positive counter; drop it at zero.
 	helpFeedbackReleaseScript = redis.NewScript(`
-local c = tonumber(redis.call("GET", KEYS[1]))
+local c = tonumber(redis.call("HGET", KEYS[1], "c"))
 if not c or c <= 0 then
 	return 0
 end
-local pttl = redis.call("PTTL", KEYS[1])
-if pttl <= 0 then
+if redis.call("HGET", KEYS[1], "w") ~= ARGV[1] then
 	return 0
 end
-local next = redis.call("DECR", KEYS[1])
-if next <= 0 then
+if c <= 1 then
 	redis.call("DEL", KEYS[1])
 	return 0
 end
-return next
+redis.call("HINCRBY", KEYS[1], "c", -1)
+return c - 1
 `)
 )
 
@@ -92,15 +104,36 @@ type HelpFeedbackReceipt struct {
 	Status string `json:"status" doc:"Initial ticket status (OPEN)"`
 }
 
+// HelpFeedbackReservation is an admission decision from HelpFeedbackRateLimiter.
+// When allowed, Release refunds this reservation's slot only while it still belongs to the same window.
+type HelpFeedbackReservation struct {
+	Allowed bool
+	release func(context.Context) error
+}
+
+func (r HelpFeedbackReservation) Release(ctx context.Context) error {
+	if !r.Allowed || r.release == nil {
+		return nil
+	}
+	return r.release(ctx)
+}
+
 // HelpFeedbackRateLimiter enforces per-actor fixed-window submission limits.
 type HelpFeedbackRateLimiter interface {
-	Allow(ctx context.Context, actorID string) (bool, error)
-	Release(ctx context.Context, actorID string) error
+	Allow(ctx context.Context, actorID string) (HelpFeedbackReservation, error)
 }
 
 func hashHelpFeedbackActor(actorID string) string {
 	sum := sha256.Sum256([]byte(actorID))
 	return hex.EncodeToString(sum[:])
+}
+
+func newHelpFeedbackWindowToken() (string, error) {
+	var buf [16]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf[:]), nil
 }
 
 func auditActorIDForHelpFeedback(actor auth.Principal) string {
@@ -126,39 +159,56 @@ func NewRedisHelpFeedbackLimiter(client redis.Scripter, limit int, window time.D
 	}
 }
 
-func (l *redisHelpFeedbackLimiter) Allow(ctx context.Context, actorID string) (bool, error) {
+func (l *redisHelpFeedbackLimiter) Allow(ctx context.Context, actorID string) (HelpFeedbackReservation, error) {
 	if l.client == nil {
-		return false, errors.New("redis limiter client is nil")
+		return HelpFeedbackReservation{}, errors.New("redis limiter client is nil")
 	}
-	key := helpFeedbackRedisKeyPrefix + hashHelpFeedbackActor(actorID)
-	count, err := helpFeedbackIncrScript.Run(ctx, l.client, []string{key}, l.window.Milliseconds()).Int64()
+	newToken, err := newHelpFeedbackWindowToken()
 	if err != nil {
-		return false, err
-	}
-	return count <= l.limit, nil
-}
-
-func (l *redisHelpFeedbackLimiter) Release(ctx context.Context, actorID string) error {
-	if l.client == nil {
-		return errors.New("redis limiter client is nil")
+		return HelpFeedbackReservation{}, err
 	}
 	key := helpFeedbackRedisKeyPrefix + hashHelpFeedbackActor(actorID)
-	return helpFeedbackReleaseScript.Run(ctx, l.client, []string{key}).Err()
+	raw, err := helpFeedbackIncrScript.Run(ctx, l.client, []string{key}, newToken, l.window.Milliseconds(), l.limit).Slice()
+	if err != nil {
+		return HelpFeedbackReservation{}, err
+	}
+	if len(raw) != 2 {
+		return HelpFeedbackReservation{}, errors.New("unexpected help feedback limiter response")
+	}
+	allowed, ok := raw[0].(int64)
+	if !ok {
+		return HelpFeedbackReservation{}, errors.New("unexpected help feedback limiter decision")
+	}
+	if allowed != 1 {
+		return HelpFeedbackReservation{Allowed: false}, nil
+	}
+	windowToken, ok := raw[1].(string)
+	if !ok || windowToken == "" {
+		return HelpFeedbackReservation{}, errors.New("unexpected help feedback window token")
+	}
+	return HelpFeedbackReservation{
+		Allowed: true,
+		release: func(ctx context.Context) error {
+			return helpFeedbackReleaseScript.Run(ctx, l.client, []string{key}, windowToken).Err()
+		},
+	}, nil
 }
 
 type helpFeedbackRateWindow struct {
-	count   int
-	resetAt time.Time
+	count    int
+	resetAt  time.Time
+	windowID uint64
 }
 
 // memoryHelpFeedbackLimiter is a bounded per-process fallback used only when Redis is not configured
 // (local development / unit tests).
 type memoryHelpFeedbackLimiter struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	limit   int
-	window  time.Duration
-	entries map[string]helpFeedbackRateWindow
+	mu           sync.Mutex
+	now          func() time.Time
+	limit        int
+	window       time.Duration
+	entries      map[string]helpFeedbackRateWindow
+	nextWindowID uint64
 }
 
 func newMemoryHelpFeedbackLimiter(limit int, window time.Duration) *memoryHelpFeedbackLimiter {
@@ -170,7 +220,7 @@ func newMemoryHelpFeedbackLimiter(limit int, window time.Duration) *memoryHelpFe
 	}
 }
 
-func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (bool, error) {
+func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (HelpFeedbackReservation, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -178,11 +228,11 @@ func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (bo
 	key := hashHelpFeedbackActor(actorID)
 	if entry, ok := l.entries[key]; ok && now.Before(entry.resetAt) {
 		if entry.count >= l.limit {
-			return false, nil
+			return HelpFeedbackReservation{Allowed: false}, nil
 		}
 		entry.count++
 		l.entries[key] = entry
-		return true, nil
+		return l.newReservation(key, entry.windowID), nil
 	}
 
 	// Keep memory bounded by pruning expired windows when capacity grows.
@@ -194,38 +244,41 @@ func (l *memoryHelpFeedbackLimiter) Allow(_ context.Context, actorID string) (bo
 		}
 		if len(l.entries) >= maxHelpFeedbackLimiterEntries {
 			// Refuse creating new unbounded entries while saturated.
-			return false, nil
+			return HelpFeedbackReservation{Allowed: false}, nil
 		}
 	}
 
+	l.nextWindowID++
+	windowID := l.nextWindowID
 	l.entries[key] = helpFeedbackRateWindow{
-		count:   1,
-		resetAt: now.Add(l.window),
+		count:    1,
+		resetAt:  now.Add(l.window),
+		windowID: windowID,
 	}
-	return true, nil
+	return l.newReservation(key, windowID), nil
 }
 
-func (l *memoryHelpFeedbackLimiter) Release(_ context.Context, actorID string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+func (l *memoryHelpFeedbackLimiter) newReservation(key string, windowID uint64) HelpFeedbackReservation {
+	return HelpFeedbackReservation{
+		Allowed: true,
+		release: func(_ context.Context) error {
+			l.mu.Lock()
+			defer l.mu.Unlock()
 
-	now := l.now()
-	key := hashHelpFeedbackActor(actorID)
-	entry, ok := l.entries[key]
-	if !ok {
-		return nil
+			now := l.now()
+			entry, ok := l.entries[key]
+			if !ok || entry.windowID != windowID || !now.Before(entry.resetAt) || entry.count <= 0 {
+				return nil
+			}
+			entry.count--
+			if entry.count <= 0 {
+				delete(l.entries, key)
+			} else {
+				l.entries[key] = entry
+			}
+			return nil
+		},
 	}
-	if !now.Before(entry.resetAt) {
-		delete(l.entries, key)
-		return nil
-	}
-	if entry.count > 1 {
-		entry.count--
-		l.entries[key] = entry
-		return nil
-	}
-	delete(l.entries, key)
-	return nil
 }
 
 func (l *memoryHelpFeedbackLimiter) setClock(fn func() time.Time) {
@@ -332,11 +385,11 @@ func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
-		allowed, err := h.ensureHelpLimiter().Allow(ctx, actor.ID)
+		reservation, err := h.ensureHelpLimiter().Allow(ctx, actor.ID)
 		if err != nil {
 			return nil, huma.Error503ServiceUnavailable("unable to submit feedback")
 		}
-		if !allowed {
+		if !reservation.Allowed {
 			return nil, huma.Error429TooManyRequests(ErrHelpFeedbackTooMany.Error())
 		}
 		fb, err := h.svc.CreateFeedbackContext(ctx, auditActorIDForHelpFeedback(actor), string(actor.Role), FeedbackCreateInput{
@@ -345,8 +398,8 @@ func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 			Message:      msg,
 		})
 		if err != nil {
-			// Refund the reserved rate-limit slot only when ticket creation failed.
-			_ = h.ensureHelpLimiter().Release(ctx, actor.ID)
+			// Refund this reservation's slot only when ticket creation failed.
+			_ = reservation.Release(ctx)
 			if errors.Is(err, ErrInvalidFeedback) {
 				return nil, huma.Error400BadRequest(ErrHelpFeedbackInvalid.Error())
 			}
