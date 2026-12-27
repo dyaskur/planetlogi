@@ -208,7 +208,7 @@ describe("useAuthStore session resilience", () => {
     expect(expiredSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("does not trigger sessionExpired on transient refresh network errors", async () => {
+  it("propagates transient refresh network errors without triggering sessionExpired", async () => {
     const expiredSpy = vi.fn();
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -219,7 +219,7 @@ describe("useAuthStore session resilience", () => {
     });
 
     const client = createApiClient("", { onSessionExpired: expiredSpy });
-    await expect(client.getDailyOrbitToday("id", 1)).rejects.toBeInstanceOf(ApiError);
+    await expect(client.getDailyOrbitToday("id", 1)).rejects.toBeInstanceOf(TypeError);
     expect(expiredSpy).not.toHaveBeenCalled();
   });
 

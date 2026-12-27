@@ -263,6 +263,43 @@ func TestAdminCMSPersistsAcrossRestartPG(t *testing.T) {
 		t.Fatalf("feedback ticket lost after restart: %+v", fbs)
 	}
 
+	// Non-staff help feedback uses non-identifying constant actor_id in cms_audit_logs while
+	// preserving role and ticket traceability; staff attribution keeps real actor_id.
+	rawStudentID := "stu-pg-privacy-uuid-9999"
+	authSvc := auth.NewService(config.Config{JWTAccessSecret: "pg-help-secret"}, nil, nil, nil)
+	helpHandler := admincms.NewHandler(svc2, authSvc)
+	helpApp := server.New(server.Dependencies{
+		Config:     config.Config{JWTAccessSecret: "pg-help-secret"},
+		Registrars: []server.ModuleRegistrar{helpHandler.RegisterRoutes},
+	})
+	stuReq := httptest.NewRequest(http.MethodPost, "/api/v1/help/feedback", strings.NewReader(`{"locale":"en","message":"Need help with audio."}`))
+	stuReq.Header.Set("Content-Type", "application/json")
+	stuReq.Header.Set("Authorization", "Bearer "+testToken(t, "pg-help-secret", rawStudentID, auth.RoleStudent))
+	stuRec := httptest.NewRecorder()
+	helpApp.Router.ServeHTTP(stuRec, stuReq)
+	if stuRec.Code != http.StatusCreated {
+		t.Fatalf("student help feedback = %d: %s", stuRec.Code, stuRec.Body.String())
+	}
+	var stuReceipt admincms.HelpFeedbackReceipt
+	if err := json.Unmarshal(stuRec.Body.Bytes(), &stuReceipt); err != nil {
+		t.Fatal(err)
+	}
+	var dbActorID, dbActorRole, dbSummary, dbDetails string
+	if err := pool.QueryRow(ctx, `
+		SELECT actor_id, actor_role, summary, details_json::text
+		FROM cms_audit_logs
+		WHERE action = 'CREATE_FEEDBACK' AND target_id = $1
+		LIMIT 1
+	`, stuReceipt.ID).Scan(&dbActorID, &dbActorRole, &dbSummary, &dbDetails); err != nil {
+		t.Fatalf("query student help audit row: %v", err)
+	}
+	if dbActorID != admincms.HelpFeedbackNonStaffAuditActorID || dbActorRole != string(auth.RoleStudent) {
+		t.Fatalf("unexpected student help audit actor=(%q,%q)", dbActorID, dbActorRole)
+	}
+	if strings.Contains(dbActorID+dbSummary+dbDetails, rawStudentID) {
+		t.Fatalf("raw student ID leaked into cms_audit_logs: actor=%q summary=%q details=%q", dbActorID, dbSummary, dbDetails)
+	}
+
 	// Editing published question in svc2 invalidates approval and persists DRAFT across svc3 restart.
 	editCopy := *foundQ
 	editCopy.StemEN = "What is 6 + 8 stars in total?"

@@ -73,13 +73,156 @@
   },
   "help": {
     "title": "Pusat Bantuan PlanetLogi",
-    "subtitle": "Pertanyaan yang sering diajukan oleh Siswa SD, Orang Tua, dan Sekolah.",
+    "subtitle": "Jawaban yang mudah dicari untuk Siswa SD, Orang Tua, dan Guru.",
     "q1": "Kapan jam buka Orbit Harian?",
     "a1": "Orbit Harian buka pukul 06.00 – 22.00 waktu lokal untuk membangun kebiasaan belajar sehat tanpa begadang.",
     "q2": "Bagaimana cara kerja Perisai Krio untuk menjaga Streak?",
     "a2": "Kamu dapat menyimpan hingga 3 Perisai Krio. Jika terlewat 1 hari, 1 perisai aktif otomatis saat tengah malam agar streak tetap aman.",
     "q3": "Apakah bahasa Inggris dan Indonesia bisa diganti kapan saja?",
-    "a3": "Ya! Baik antarmuka maupun soal matematika mendukung Bahasa Inggris dan Bahasa Indonesia secara penuh."
+    "a3": "Ya! Baik antarmuka maupun soal matematika mendukung Bahasa Inggris dan Bahasa Indonesia secara penuh.",
+    "jumpToFeedback": "Laporkan masalah / Kirim masukan",
+    "searchLabel": "Cari artikel bantuan",
+    "searchPlaceholder": "Cari Orbit Harian, SP, Perisai Krio, Duel Bintang, cetak, CSV...",
+    "clearSearch": "Hapus pencarian",
+    "clearFilters": "Hapus pencarian & tampilkan semua",
+    "resultsCount_one": "{{count}} pertanyaan ditemukan",
+    "resultsCount_other": "{{count}} pertanyaan ditemukan",
+    "noResultsTitle": "Tidak ada pertanyaan yang cocok",
+    "noResultsBody": "Coba kata kunci lain atau hapus filter. Masih butuh bantuan? Buka formulir laporan di bawah.",
+    "tabsLabel": "Kategori audiens FAQ",
+    "categories": {
+      "all": "Semua",
+      "student": "Siswa",
+      "parent": "Orang Tua",
+      "teacher": "Guru"
+    },
+    "groupDescriptions": {
+      "student": "Orbit Harian, hadiah, streak, Duel Bintang, dan pelajaran.",
+      "parent": "Batas waktu layar sehat, bahasa, keamanan OTP, cetak kuis, dan privasi.",
+      "teacher": "Lembar kerja cetak, impor CSV, tugas kelas, dan kenaikan kelas."
+    },
+    "items": {
+      "dailyOrbitHours": {
+        "q": "Kapan jam buka Orbit Harian?",
+        "a": "Orbit Harian buka pukul 06.00 – 22.00 setiap hari sesuai zona waktu lokalmu. Di luar jam tersebut, planet beristirahat agar kamu tetap menjaga kebiasaan belajar sehat tanpa begadang.",
+        "keywords": "orbit harian jam buka tutup jadwal 06:00 06.00 22:00 22.00 zona waktu tidur"
+      },
+      "spAcRewards": {
+        "q": "Bagaimana cara kerja hadiah Poin Bintang (SP) dan Koin Astro (AC)?",
+        "a": "Setiap misi Orbit Harian berisi 10 soal: Soal 1–5 bernilai 1 SP, Soal 6–8 bernilai 2 SP, dan Soal 9–10 bernilai 3 SP (maksimal 17 SP per hari). Menyelesaikan seluruh 10 soal memberi bonus +5 AC. Melewati soal dengan Lihat Jawaban memberi 0 SP dan menampilkan pembahasan lengkap.",
+        "keywords": "poin bintang sp koin astro ac hadiah bonus lewati lihat jawaban 17 5"
+      },
+      "changeQuestion": {
+        "q": "Apakah saya bisa mengganti soal di Orbit Harian?",
+        "a": "Ya! Sebelum mengirim jawaban, kamu dapat menggunakan fitur Ganti Soal hingga 3 kali per hari (sisa kuota 3/3 terlihat di layar). Batas direset setiap hari mengikuti zona waktu lokalmu.",
+        "keywords": "ganti soal tukar batas 3 per hari orbit harian"
+      },
+      "cryoShields": {
+        "q": "Bagaimana cara kerja Perisai Krio untuk menjaga Streak?",
+        "a": "Kamu dapat menyimpan hingga 3 Perisai Krio. Jika terlewat 1 hari kalender, 1 perisai akan aktif otomatis pada tengah malam agar Streak Orbit tetap aman.",
+        "keywords": "perisai krio cryo shield streak beku tengah malam lindungi terlewat 3"
+      },
+      "starDuelsEnergy": {
+        "q": "Bagaimana aturan energi harian Duel Bintang?",
+        "a": "Siswa mendapat 3 Energi Duel setiap hari (3/3). Memulai tantangan atau menerima Duel Bintang yang masuk menggunakan 1 energi. Energi direset setiap hari sesuai zona waktu lokalmu.",
+        "keywords": "duel bintang star duels energi 3 per hari tantangan reset"
+      },
+      "videoPlayback": {
+        "q": "Mengapa video atau narasi pelajaran tidak berputar otomatis?",
+        "a": "Di browser ponsel dan tablet (terutama iOS Safari), audio membutuhkan ketukan langsung pada tombol Putar untuk mulai. Pastikan perangkat tidak dibisukan, lalu ketuk Putar lagi. Kamu juga dapat mengganti bahasa narasi dan teks antara Bahasa Inggris dan Indonesia kapan saja dari bilah atas.",
+        "keywords": "video putar audio suara narasi film safari ios bisu akademi"
+      },
+      "brainGalaxyCap": {
+        "q": "Bagaimana batas harian dan jam buka Galaksi Otak bekerja?",
+        "a": "Galaksi Otak memiliki batas sehat bawaan 25 menit per hari dan setiap permainan berbiaya 1 AC per game per hari. Jam buka bawaan adalah 08.00 – 20.00 waktu lokal untuk akun individu (08.00 – 18.00 untuk akun sekolah). Orang tua dapat menurunkan batas harian (0–25 menit) di Profil & Pengaturan Keluarga.",
+        "keywords": "galaksi otak brain galaxy mini game batas 25 menit waktu layar 08:00 18:00 20:00 ac orang tua"
+      },
+      "languageSwitch": {
+        "q": "Apakah bahasa Inggris dan Indonesia bisa diganti kapan saja?",
+        "a": "Ya! Baik antarmuka maupun soal matematika mendukung Bahasa Inggris dan Bahasa Indonesia. Ganti langsung dari bilah navigasi atas (atau menu tambahan pada layar kecil) atau atur bahasa utama anak di Profil & Pengaturan Keluarga.",
+        "keywords": "bahasa inggris indonesia ganti en id pengaturan lokal"
+      },
+      "parentOtp": {
+        "q": "Apa itu keamanan OTP Orang Tua?",
+        "a": "Saat OTP Orang Tua aktif di Profil & Pengaturan Keluarga, perubahan pengaturan sensitif (seperti bahasa atau batas harian Galaksi Otak) memerlukan kode verifikasi 6 digit agar anak tidak mengubah kontrol keluarga secara tidak sengaja.",
+        "keywords": "otp orang tua keamanan kode 6 digit verifikasi pengaturan kunci"
+      },
+      "parentPrintQuizzes": {
+        "q": "Bagaimana cara mencetak lembar kerja AstroQuiz?",
+        "a": "Buka paket soal di AstroQuiz lalu pilih Cetak A4 untuk tata letak A4 hemat tinta dengan ruang coretan. Kunci jawaban tetap terkunci bagi siswa sebelum mengirim jawaban, sedangkan orang tua yang terhubung dapat menyertakan kunci jawaban untuk koreksi.",
+        "keywords": "cetak kuis astroquiz lembar kerja a4 kunci jawaban pdf orang tua"
+      },
+      "parentPrivacy": {
+        "q": "Bagaimana PlanetLogi melindungi privasi siswa?",
+        "a": "Papan peringkat publik, umpan aktivitas, dan pencocokan Duel Bintang tidak pernah menampilkan nama lengkap, email, atau nomor telepon siswa—hanya nama samaran dan avatar/Astro Buddy. Orang tua juga dapat membuat tugas khusus dari Portal Orang Tua sesuai tingkat kemahiran anak.",
+        "keywords": "privasi keamanan anak nama samaran papan peringkat email telepon tugas orang tua"
+      },
+      "teacherPrintQuizzes": {
+        "q": "Bagaimana guru mencetak paket AstroQuiz beserta kunci jawaban?",
+        "a": "Buka AstroQuiz lalu pilih Cetak A4 untuk menampilkan halaman A4 rapi berisi kolom Nama Siswa, Kelas, Tanggal, kotak Nilai, dan ruang coretan. Akun guru dapat menampilkan kunci jawaban untuk koreksi kelas.",
+        "keywords": "guru cetak kuis astroquiz lembar kerja a4 kunci jawaban koreksi kelas"
+      },
+      "teacherCsvSlips": {
+        "q": "Bagaimana impor CSV siswa dan slip login sementara bekerja?",
+        "a": "Impor daftar siswa melalui CSV di Portal Guru untuk membuat akun login. Sandi sementara sekali pakai hanya ditampilkan satu kali segera setelah impor, jadi cetak Slip Login sebelum berpindah atau memuat ulang halaman. Jika slip hilang, klik Terbitkan ulang sandi sementara pada baris siswa.",
+        "keywords": "csv impor daftar siswa sandi sementara slip login terbitkan ulang hilang guru"
+      },
+      "teacherAssignments": {
+        "q": "Bagaimana tugas kelas dan peta panas kemahiran bekerja?",
+        "a": "Gunakan Portal Guru untuk mengirim latihan kemampuan matematika tervalidasi ke seluruh siswa aktif di kelas Anda. Peta panas kemahiran menandai topik fokus ketika lebih dari 40% siswa yang mencoba kemampuan tersebut memerlukan bimbingan tambahan (dihitung dari siswa yang mencoba kemampuan itu, bukan seluruh siswa di kelas).",
+        "keywords": "guru tugas kelas massal peta panas kemahiran fokus 40%"
+      },
+      "teacherRollover": {
+        "q": "Siapa yang dapat melihat kelas dan menjalankan kenaikan tahun ajaran?",
+        "a": "Guru hanya dapat melihat dan mengelola kelas yang ditugaskan kepada mereka—kelas rekan maupun sekolah lain diblokir. Kenaikan kelas tahunan mengikuti kalender sekolah dan dibatasi hanya untuk izin Admin Sekolah atau Admin platform (guru tidak dapat menjalankannya secara manual).",
+        "keywords": "kenaikan kelas tahun ajaran rollover cakupan kelas izin admin guru"
+      }
+    },
+    "feedback": {
+      "title": "Laporkan masalah / Kirim masukan",
+      "subtitle": "Menemukan salah ketik, soal bermasalah, kendala audio, atau punya saran? Kirim tiket yang dapat dilacak ke antrean masukan tim misi kami.",
+      "privacyNotice": "Pengingat privasi siswa: Jangan masukkan nama lengkap siswa, email, nomor telepon, ID login, atau kata sandi. Gunakan penjelasan umum atau kode soal saja.",
+      "loadingSession": "Memeriksa akses akun...",
+      "signInRequired": "Masuk menggunakan akun PlanetLogi Anda (siswa, orang tua, guru, atau staf) untuk mengirim tiket masukan yang dapat dilacak.",
+      "signInAction": "Masuk",
+      "staffFieldsHint": "Akun staf dapat menandai topik atau kode soal tertentu di bawah ini.",
+      "categoryLabel": "Area / Topik",
+      "categories": {
+        "general": "Umum / Pusat Bantuan",
+        "question": "Soal atau jawaban matematika",
+        "videoAudio": "Pemutaran video / audio",
+        "printing": "Cetak kuis / lembar kerja",
+        "accountSettings": "Akun, OTP, atau batas waktu",
+        "other": "Masalah lainnya"
+      },
+      "questionCodeLabel": "Kode Soal atau Referensi (opsional)",
+      "questionCodePlaceholder": "cth. g3-fr-01 (kosongkan untuk memakai kode topik)",
+      "questionCodeHint": "Jika dikosongkan, tiket menggunakan {{code}}.",
+      "localeLabel": "Bahasa",
+      "messageLabel": "Jelaskan masalah atau masukan",
+      "messagePlaceholder": "Jelaskan apa yang terjadi dan langkah untuk mengulanginya (tanpa data pribadi siswa)...",
+      "submitBtn": "Kirim Tiket",
+      "submittingBtn": "Mengirim...",
+      "validationMessageRequired": "Harap tulis penjelasan singkat sebelum mengirim.",
+      "validationMessageTooLong": "Harap batasi penjelasan maksimal {{max}} karakter.",
+      "successTitle": "Tiket masukan berhasil dibuat!",
+      "successBody": "Tiket {{id}} kini berstatus {{status}} di antrean masukan CMS Admin dengan kode {{code}}.",
+      "successBodyReceipt": "Tiket {{id}} telah diterima dengan status {{status}}. Tim misi kami akan meninjaunya di antrean masukan.",
+      "openAdminCms": "Lihat di CMS Admin",
+      "sendAnother": "Kirim tiket lainnya",
+      "statusLabels": {
+        "OPEN": "Terbuka",
+        "IN_REVIEW": "Ditinjau",
+        "RESOLVED": "Selesai"
+      },
+      "errors": {
+        "unauthorized": "Sesi Anda berakhir atau belum masuk. Silakan masuk lalu coba lagi.",
+        "forbidden": "Akun ini tidak memiliki izin untuk mengirim masukan saat ini.",
+        "badRequest": "Periksa kembali pilihan bahasa dan isi pesan lalu coba lagi.",
+        "tooMany": "Anda sudah mengirim beberapa tiket dalam waktu singkat. Harap tunggu beberapa menit lalu coba lagi. Teks Anda tetap tersimpan.",
+        "generic": "Tiket masukan belum dapat dikirim saat ini. Teks Anda tetap tersimpan—silakan coba lagi."
+      }
+    }
   },
   "parentOnlyNotice": "Hanya akun orang tua yang dapat melihat atau mengubah pengaturan keluarga ini.",
   "teacherPortal": {
