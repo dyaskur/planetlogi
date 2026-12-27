@@ -129,33 +129,35 @@ type activePractice struct {
 }
 
 type Service struct {
-	mu             sync.Mutex
-	ledger         economy.Ledger
-	pool           *pgxpool.Pool
-	catalog        []skillCatalogEntry
-	stats          map[string]map[string]*skillStat // studentID -> skillCode -> stat
-	receipts       map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
-	sessions       map[string]*activePractice
-	speedDrills    map[string]*speedDrillState
-	weeklyGoals    map[string]weeklyGoalConfig
-	weeklyProgress map[string]map[string]*weeklyDayRecord
-	nextSeq        int64
-	nowClock       func() time.Time
-	beforeMemLock  func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
+	mu               sync.Mutex
+	ledger           economy.Ledger
+	pool             *pgxpool.Pool
+	catalog          []skillCatalogEntry
+	stats            map[string]map[string]*skillStat // studentID -> skillCode -> stat
+	receipts         map[[2]string]struct{}           // (studentID, attemptID), for in-memory students
+	sessions         map[string]*activePractice
+	speedDrills      map[string]*speedDrillState
+	weeklyGoals      map[string]weeklyGoalConfig
+	weeklyProgress   map[string]map[string]*weeklyDayRecord
+	studentTimezones map[string]string
+	nextSeq          int64
+	nowClock         func() time.Time
+	beforeMemLock    func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
 }
 
 func NewService(ledger economy.Ledger) *Service {
 	return &Service{
-		ledger:         ledger,
-		catalog:        buildDefaultCatalog(),
-		stats:          make(map[string]map[string]*skillStat),
-		receipts:       make(map[[2]string]struct{}),
-		sessions:       make(map[string]*activePractice),
-		speedDrills:    make(map[string]*speedDrillState),
-		weeklyGoals:    make(map[string]weeklyGoalConfig),
-		weeklyProgress: make(map[string]map[string]*weeklyDayRecord),
-		nextSeq:        1000,
-		nowClock:       time.Now,
+		ledger:           ledger,
+		catalog:          buildDefaultCatalog(),
+		stats:            make(map[string]map[string]*skillStat),
+		receipts:         make(map[[2]string]struct{}),
+		sessions:         make(map[string]*activePractice),
+		speedDrills:      make(map[string]*speedDrillState),
+		weeklyGoals:      make(map[string]weeklyGoalConfig),
+		weeklyProgress:   make(map[string]map[string]*weeklyDayRecord),
+		studentTimezones: make(map[string]string),
+		nextSeq:          1000,
+		nowClock:         time.Now,
 	}
 }
 
@@ -704,26 +706,118 @@ func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (Pra
 }
 
 func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID string, questionIndex int, locale string, submitted map[string]string) (mathengine.GradeResult, PracticeSession, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.SubmitPracticeAnswerWithTZ(ctx, studentID, sessionID, "", locale, questionIndex, submitted)
+}
 
-	sess := s.sessions[sessionID]
-	var tx pgx.Tx
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+// SubmitPracticeAnswerWithTZ grades a practice answer without holding s.mu across
+// PostgreSQL I/O and buckets weekly goal progress in the student's real timezone.
+func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, sessionID, tz, locale string, questionIndex int, submitted map[string]string) (mathengine.GradeResult, PracticeSession, error) {
+	if err := ctx.Err(); err != nil {
+		return mathengine.GradeResult{}, PracticeSession{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
+
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		sess, err = s.loadSessionPG(ctx, tx, sessionID)
+		sess, err := s.loadSessionPG(ctx, tx, sessionID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("practice session not found")
 		}
 		if err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("load practice session: %w", err)
 		}
+		if sess == nil || sess.studentID != studentID {
+			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("practice session not found")
+		}
+		if questionIndex < 1 || questionIndex > len(sess.seeds) {
+			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("question index must be 1..%d", len(sess.seeds))
+		}
+		now := s.nowTime()
+		seed := sess.seeds[questionIndex-1]
+		prob, _ := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
+		gradeRes := mathengine.Grade(prob, submitted)
+
+		if !sess.answered[questionIndex] {
+			if s.ledger != nil {
+				xp := int64(1)
+				if gradeRes.IsCorrect {
+					xp = 2
+				}
+				req := economy.MutationRequest{
+					StudentID:      studentID,
+					Currency:       economy.CurrencyXP,
+					Delta:          xp,
+					SourceType:     "GALAXY_TRAINING",
+					SourceID:       fmt.Sprintf("%s:q%d", sessionID, questionIndex),
+					IdempotencyKey: fmt.Sprintf("training:%s:%s:q%d", sessionID, studentID, questionIndex),
+				}
+				if ledger, ok := s.ledger.(*economy.PGLedger); ok {
+					_, err = ledger.ApplyBatchTx(ctx, tx, []economy.MutationRequest{req})
+				} else {
+					_, err = s.ledger.Apply(ctx, req)
+				}
+				if err != nil {
+					return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("award training XP: %w", err)
+				}
+			}
+			correct := sess.correct
+			if gradeRes.IsCorrect {
+				correct++
+			}
+			sess.answered[questionIndex] = true
+			if sess.submitted == nil {
+				sess.submitted = make(map[int]map[string]string)
+			}
+			sess.submitted[questionIndex] = cloneStringMap(submitted)
+			sess.correct = correct
+			sessionScore := 0
+			if len(sess.answered) == 10 {
+				sessionScore = correct
+			}
+			if err := recordSkillStatPG(ctx, tx, studentID, sess.skillCode, gradeRes.IsCorrect, sessionScore); err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist skill stats: %w", err)
+			}
+			if err := s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceTraining, tz, now); err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist skill stats: %w", err)
+			}
+			answeredRaw, err := json.Marshal(sess.answered)
+			if err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, err
+			}
+			submittedRaw, err := json.Marshal(sess.submitted)
+			if err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE training_practice_sessions
+				SET answered = jsonb_set(jsonb_set(COALESCE(answered, '{}'::jsonb), '{answered}', $2::jsonb, true), '{submitted}', $4::jsonb, true),
+				    correct_count = $3
+				WHERE id = $1`, sessionID, answeredRaw, correct, submittedRaw); err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return mathengine.GradeResult{}, PracticeSession{}, err
+		}
+		return gradeRes, PracticeSession{
+			SessionID:         sess.sessionID,
+			SkillCode:         sess.skillCode,
+			Answered:          len(sess.answered),
+			Correct:           sess.correct,
+			StarsEarned:       StarsForScore(sess.correct),
+			BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
+		}, nil
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return mathengine.GradeResult{}, PracticeSession{}, err
+	}
+	defer s.mu.Unlock()
+
+	sess := s.sessions[sessionID]
 	if sess == nil || sess.studentID != studentID {
 		return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("practice session not found")
 	}
@@ -749,13 +843,7 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 				SourceID:       fmt.Sprintf("%s:q%d", sessionID, questionIndex),
 				IdempotencyKey: fmt.Sprintf("training:%s:%s:q%d", sessionID, studentID, questionIndex),
 			}
-			var err error
-			if ledger, ok := s.ledger.(*economy.PGLedger); ok && tx != nil {
-				_, err = ledger.ApplyBatchTx(ctx, tx, []economy.MutationRequest{req})
-			} else {
-				_, err = s.ledger.Apply(ctx, req)
-			}
-			if err != nil {
+			if _, err := s.ledger.Apply(ctx, req); err != nil {
 				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("award training XP: %w", err)
 			}
 		}
@@ -769,47 +857,21 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID
 		}
 		sess.submitted[questionIndex] = cloneStringMap(submitted)
 		sess.correct = correct
-		// High Score stars reflect a completed 10-question session only.
 		sessionScore := 0
 		if len(sess.answered) == 10 {
 			sessionScore = correct
 		}
-		var err error
-		if tx != nil {
-			err = recordSkillStatPG(ctx, tx, studentID, sess.skillCode, gradeRes.IsCorrect, sessionScore)
-			if err == nil {
-				err = s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceTraining, "", s.nowTime())
-			}
-		} else {
-			err = s.recordSkillAttemptLocked(ctx, studentID, "", sess.skillCode, gradeRes.IsCorrect, sessionScore)
-			if err == nil {
-				s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceTraining, "", s.nowTime())
-			}
-		}
-		if err != nil {
+		if err := s.recordSkillAttemptLocked(ctx, studentID, "", sess.skillCode, gradeRes.IsCorrect, sessionScore); err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist skill stats: %w", err)
 		}
-		if tx != nil {
-			answeredRaw, err := json.Marshal(sess.answered)
-			if err != nil {
-				return mathengine.GradeResult{}, PracticeSession{}, err
+		resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
+		if tz != "" {
+			if s.studentTimezones == nil {
+				s.studentTimezones = make(map[string]string)
 			}
-			submittedRaw, err := json.Marshal(sess.submitted)
-			if err != nil {
-				return mathengine.GradeResult{}, PracticeSession{}, err
-			}
-			if _, err := tx.Exec(ctx, `UPDATE training_practice_sessions
-				SET answered = jsonb_set(jsonb_set(COALESCE(answered, '{}'::jsonb), '{answered}', $2::jsonb, true), '{submitted}', $4::jsonb, true),
-				    correct_count = $3
-				WHERE id = $1`, sessionID, answeredRaw, correct, submittedRaw); err != nil {
-				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist practice session: %w", err)
-			}
+			s.studentTimezones[studentID] = tz
 		}
-	}
-	if tx != nil {
-		if err := tx.Commit(ctx); err != nil {
-			return mathengine.GradeResult{}, PracticeSession{}, err
-		}
+		s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceTraining, resolvedTZ, s.nowTime())
 	}
 
 	view := PracticeSession{
@@ -1076,6 +1138,12 @@ func (h *Handler) resolveStudent(ctx context.Context, in AuthQuery, requireAuth 
 	return p.ID, locale, nil
 }
 
+func privateNoStoreMiddleware(ctx huma.Context, next func(huma.Context)) {
+	ctx.SetHeader("Cache-Control", "private, no-store")
+	ctx.SetHeader("Vary", "Cookie, Authorization")
+	next(ctx)
+}
+
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "training-curricula",
@@ -1203,11 +1271,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			SkillCode string `json:"skillCode" minLength:"1"`
 		}
 	}) (*struct{ Body PracticeSession }, error) {
-		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
-		sess, err := h.svc.StartPracticeSession(studentID, in.Body.SkillCode, locale)
+		if p.Role == auth.RoleStudent && p.Timezone != "" {
+			h.svc.SetStudentTimezone(p.ID, p.Timezone)
+		}
+		sess, err := h.svc.StartPracticeSession(p.ID, in.Body.SkillCode, locale)
 		if err != nil {
 			return nil, huma.Error404NotFound(err.Error())
 		}
@@ -1234,11 +1305,15 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Session PracticeSession        `json:"session"`
 		}
 	}, error) {
-		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
-		res, sess, err := h.svc.SubmitPracticeAnswer(ctx, studentID, in.Body.SessionID, in.Body.QuestionIndex, locale, in.Body.Answers)
+		tz := ""
+		if p.Role == auth.RoleStudent {
+			tz = p.Timezone
+		}
+		res, sess, err := h.svc.SubmitPracticeAnswerWithTZ(ctx, p.ID, in.Body.SessionID, tz, locale, in.Body.QuestionIndex, in.Body.Answers)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
@@ -1260,6 +1335,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Bookmark or unflag a question for post-session review",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {
@@ -1289,6 +1365,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Review a practice session including flagged questions (solutions shown only for answered items)",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		SessionID string `path:"sessionId" minLength:"1"`
@@ -1314,6 +1391,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Start a server-timed 2-minute or 5-minute fluency speed drill",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {
@@ -1327,6 +1405,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if p.Role == auth.RoleStudent && p.Timezone != "" {
+			h.svc.SetStudentTimezone(p.ID, p.Timezone)
 		}
 		grade := in.Body.Grade
 		if grade < 1 || grade > 6 {
@@ -1356,6 +1437,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Fetch current server-authoritative state of a speed drill",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
@@ -1381,6 +1463,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Pause an active speed drill using the server clock",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
@@ -1411,6 +1494,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Resume a paused speed drill using the server clock",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
@@ -1441,6 +1525,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Submit and server-grade a single answer in an active speed drill",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
@@ -1480,6 +1565,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Bookmark or unflag a speed drill question for post-sprint review",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
@@ -1509,6 +1595,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Finish a speed drill idempotently and return the server-computed summary",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
@@ -1534,6 +1621,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get the student's weekly practice goal and real-time progress across Daily Orbit and Training",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		StudentID string `query:"studentId,omitempty"`
@@ -1576,6 +1664,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Configure a student's weekly practice goal (questions solved or active days)",
 		Tags:        []string{"Training"},
 		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {

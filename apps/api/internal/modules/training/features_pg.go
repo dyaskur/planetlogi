@@ -22,18 +22,28 @@ type rowQuerier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-func (s *Service) resolveStudentTimezonePG(ctx context.Context, q rowQuerier, studentID, fallbackTZ string) string {
+func (s *Service) resolveStudentTimezonePG(ctx context.Context, q rowQuerier, studentID, fallbackTZ string) (string, error) {
 	if fallbackTZ != "" {
-		return fallbackTZ
+		return fallbackTZ, nil
 	}
 	if q == nil || !isUUID(studentID) {
-		return "Asia/Jakarta"
+		return "Asia/Jakarta", nil
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	var tz string
-	if err := q.QueryRow(ctx, `SELECT timezone FROM student_profiles WHERE id = $1::uuid`, studentID).Scan(&tz); err == nil && tz != "" {
-		return tz
+	err := q.QueryRow(ctx, `SELECT timezone FROM student_profiles WHERE id = $1::uuid`, studentID).Scan(&tz)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) || (isUndefinedTableErr(err) && ctx.Err() == nil) {
+			return "Asia/Jakarta", nil
+		}
+		return "", err
 	}
-	return "Asia/Jakarta"
+	if tz == "" {
+		return "Asia/Jakarta", nil
+	}
+	return tz, nil
 }
 
 func (s *Service) saveSpeedDrillPG(ctx context.Context, d *speedDrillState) error {
@@ -139,6 +149,9 @@ func (s *Service) updateSpeedDrillPG(ctx context.Context, tx pgx.Tx, d *speedDri
 }
 
 func (s *Service) loadWeeklyGoalAndProgressPG(ctx context.Context, studentID, weekStart, weekEnd string) (weeklyGoalConfig, map[string]*weeklyDayRecord, error) {
+	if err := ctx.Err(); err != nil {
+		return weeklyGoalConfig{}, nil, err
+	}
 	cfg := weeklyGoalConfig{
 		goalType:      WeeklyGoalTypeQuestions,
 		targetValue:   DefaultWeeklyGoalTarget,
@@ -178,6 +191,9 @@ func (s *Service) loadWeeklyGoalAndProgressPG(ctx context.Context, studentID, we
 }
 
 func (s *Service) saveWeeklyGoalPG(ctx context.Context, studentID string, cfg weeklyGoalConfig) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO student_weekly_goals (student_id, goal_type, target_value, updated_by_role, updated_at)
 		VALUES ($1::uuid, $2, $3, $4, NOW())
@@ -197,7 +213,10 @@ func (s *Service) recordWeeklyProgressPG(ctx context.Context, tx pgx.Tx, student
 	if tx == nil || !isUUID(studentID) {
 		return nil
 	}
-	resolvedTZ := s.resolveStudentTimezonePG(ctx, tx, studentID, tz)
+	resolvedTZ, err := s.resolveStudentTimezonePG(ctx, tx, studentID, tz)
+	if err != nil {
+		return err
+	}
 	localDate := timewindow.LocalDateString(now, resolvedTZ)
 	orbitDelta, trainDelta, speedDelta := 0, 0, 0
 	switch source {
@@ -212,7 +231,7 @@ func (s *Service) recordWeeklyProgressPG(ctx context.Context, tx pgx.Tx, student
 	if _, err := tx.Exec(ctx, `SAVEPOINT sp_weekly_progress`); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO student_weekly_progress (
 			student_id, local_date, questions_solved, daily_orbit_questions,
 			training_questions, speed_drill_questions, updated_at
@@ -225,7 +244,7 @@ func (s *Service) recordWeeklyProgressPG(ctx context.Context, tx pgx.Tx, student
 			updated_at = NOW()
 	`, studentID, localDate, orbitDelta, trainDelta, speedDelta)
 	if err != nil {
-		if isUndefinedTableErr(err) {
+		if isUndefinedTableErr(err) && ctx.Err() == nil {
 			_, _ = tx.Exec(ctx, `ROLLBACK TO SAVEPOINT sp_weekly_progress`)
 			_, _ = tx.Exec(ctx, `RELEASE SAVEPOINT sp_weekly_progress`)
 			slog.WarnContext(ctx, "student_weekly_progress table unavailable; skipping weekly goal update", "err", err)

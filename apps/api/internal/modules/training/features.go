@@ -293,28 +293,115 @@ func cloneStringMap(in map[string]string) map[string]string {
 	return out
 }
 
+func (s *Service) nextSequence() int64 {
+	s.mu.Lock()
+	s.nextSeq++
+	seq := s.nextSeq
+	s.mu.Unlock()
+	return seq
+}
+
+// SetStudentTimezone records a student's configured timezone for in-memory weekly goal bucketing.
+func (s *Service) SetStudentTimezone(studentID, tz string) {
+	tz = strings.TrimSpace(tz)
+	if studentID == "" || tz == "" {
+		return
+	}
+	s.mu.Lock()
+	if s.studentTimezones == nil {
+		s.studentTimezones = make(map[string]string)
+	}
+	s.studentTimezones[studentID] = tz
+	s.mu.Unlock()
+}
+
+func (s *Service) resolveStudentTimezoneMemoryLocked(studentID, fallbackTZ string) string {
+	if tz := strings.TrimSpace(fallbackTZ); tz != "" {
+		return tz
+	}
+	if s.studentTimezones != nil {
+		if tz := strings.TrimSpace(s.studentTimezones[studentID]); tz != "" {
+			return tz
+		}
+	}
+	return "Asia/Jakarta"
+}
+
+func (s *Service) lockMemoryForCtx(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if s.beforeMemLock != nil {
+		s.beforeMemLock()
+	}
+	s.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	return nil
+}
+
 // TogglePracticeBookmark toggles a review flag on one question of a practice session.
 func (s *Service) TogglePracticeBookmark(ctx context.Context, studentID, sessionID string, questionIndex int, bookmarked bool) (BookmarkResponse, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return BookmarkResponse{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	var tx pgx.Tx
-	sess := s.sessions[sessionID]
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return BookmarkResponse{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		sess, err = s.loadSessionPG(ctx, tx, sessionID)
+		sess, err := s.loadSessionPG(ctx, tx, sessionID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return BookmarkResponse{}, ErrSessionNotFound
 		}
 		if err != nil {
 			return BookmarkResponse{}, fmt.Errorf("load practice session: %w", err)
 		}
+		if sess == nil || sess.studentID != studentID {
+			return BookmarkResponse{}, ErrSessionNotFound
+		}
+		if questionIndex < 1 || questionIndex > len(sess.seeds) {
+			return BookmarkResponse{}, fmt.Errorf("%w: must be 1..%d", ErrInvalidQuestionIndex, len(sess.seeds))
+		}
+		if sess.bookmarked == nil {
+			sess.bookmarked = make(map[int]bool)
+		}
+		if bookmarked {
+			sess.bookmarked[questionIndex] = true
+		} else {
+			delete(sess.bookmarked, questionIndex)
+		}
+		bookmarkedRaw, err := json.Marshal(sess.bookmarked)
+		if err != nil {
+			return BookmarkResponse{}, err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE training_practice_sessions
+			SET answered = jsonb_set(COALESCE(answered, '{}'::jsonb), '{bookmarked}', $2::jsonb, true)
+			WHERE id = $1`, sessionID, bookmarkedRaw); err != nil {
+			return BookmarkResponse{}, fmt.Errorf("persist practice bookmark: %w", err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return BookmarkResponse{}, err
+		}
+		return BookmarkResponse{
+			SessionID:         sess.sessionID,
+			QuestionIndex:     questionIndex,
+			Bookmarked:        bookmarked,
+			BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
+		}, nil
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return BookmarkResponse{}, err
+	}
+	defer s.mu.Unlock()
+
+	sess := s.sessions[sessionID]
 	if sess == nil || sess.studentID != studentID {
 		return BookmarkResponse{}, ErrSessionNotFound
 	}
@@ -329,22 +416,6 @@ func (s *Service) TogglePracticeBookmark(ctx context.Context, studentID, session
 	} else {
 		delete(sess.bookmarked, questionIndex)
 	}
-
-	if tx != nil {
-		bookmarkedRaw, err := json.Marshal(sess.bookmarked)
-		if err != nil {
-			return BookmarkResponse{}, err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE training_practice_sessions
-			SET answered = jsonb_set(COALESCE(answered, '{}'::jsonb), '{bookmarked}', $2::jsonb, true)
-			WHERE id = $1`, sessionID, bookmarkedRaw); err != nil {
-			return BookmarkResponse{}, fmt.Errorf("persist practice bookmark: %w", err)
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return BookmarkResponse{}, err
-		}
-	}
-
 	return BookmarkResponse{
 		SessionID:         sess.sessionID,
 		QuestionIndex:     questionIndex,
@@ -356,11 +427,13 @@ func (s *Service) TogglePracticeBookmark(ctx context.Context, studentID, session
 // GetPracticeReview returns the review view for a practice session without leaking
 // answers or worked solutions for questions the student has not yet submitted.
 func (s *Service) GetPracticeReview(ctx context.Context, studentID, sessionID, locale string) (PracticeReviewView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return PracticeReviewView{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
 	var sess *activePractice
-	if s.pool != nil && isUUID(studentID) {
+	if usePG {
 		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return PracticeReviewView{}, err
@@ -373,12 +446,24 @@ func (s *Service) GetPracticeReview(ctx context.Context, studentID, sessionID, l
 		if err != nil {
 			return PracticeReviewView{}, fmt.Errorf("load practice session: %w", err)
 		}
-	} else {
-		sess = s.sessions[sessionID]
+		if sess == nil || sess.studentID != studentID {
+			return PracticeReviewView{}, ErrSessionNotFound
+		}
+		return s.buildPracticeReviewView(sess, locale)
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return PracticeReviewView{}, err
+	}
+	defer s.mu.Unlock()
+	sess = s.sessions[sessionID]
 	if sess == nil || sess.studentID != studentID {
 		return PracticeReviewView{}, ErrSessionNotFound
 	}
+	return s.buildPracticeReviewView(sess, locale)
+}
+
+func (s *Service) buildPracticeReviewView(sess *activePractice, locale string) (PracticeReviewView, error) {
 
 	skillName := sess.skillCode
 	for _, entry := range s.catalog {
@@ -742,6 +827,9 @@ func (s *Service) renderSpeedDrillView(d *speedDrillState, locale string, now ti
 
 // StartSpeedDrill creates and persists a new server-timed 2-minute or 5-minute fluency sprint.
 func (s *Service) StartSpeedDrill(ctx context.Context, studentID string, in StartSpeedDrillInput) (SpeedDrillView, error) {
+	if err := ctx.Err(); err != nil {
+		return SpeedDrillView{}, err
+	}
 	if in.DurationSec != SpeedDrill2MinSec && in.DurationSec != SpeedDrill5MinSec {
 		return SpeedDrillView{}, ErrInvalidDrillDuration
 	}
@@ -762,9 +850,6 @@ func (s *Service) StartSpeedDrill(ctx context.Context, studentID string, in Star
 		qCount = SpeedDrillQuestionsFor5Min
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	pool, err := s.pickSpeedDrillPool(StartSpeedDrillInput{
 		Grade:            grade,
 		Curriculum:       curriculum,
@@ -781,11 +866,11 @@ func (s *Service) StartSpeedDrill(ctx context.Context, studentID string, in Star
 		return SpeedDrillView{}, err
 	}
 
-	s.nextSeq++
+	seq := s.nextSequence()
 	var rnd [4]byte
 	_, _ = rand.Read(rnd[:])
 	now := s.nowTime()
-	drillID := fmt.Sprintf("spd-%d-%s-%d", now.UnixMilli(), hex.EncodeToString(rnd[:]), s.nextSeq)
+	drillID := fmt.Sprintf("spd-%d-%s-%d", now.UnixMilli(), hex.EncodeToString(rnd[:]), seq)
 	drill := &speedDrillState{
 		id:               drillID,
 		studentID:        studentID,
@@ -802,48 +887,51 @@ func (s *Service) StartSpeedDrill(ctx context.Context, studentID string, in Star
 		deadlineAt:       now.Add(time.Duration(in.DurationSec) * time.Second),
 	}
 
-	if err := s.saveSpeedDrillPG(ctx, drill); err != nil {
-		return SpeedDrillView{}, fmt.Errorf("persist speed drill: %w", err)
-	}
-	if s.pool == nil || !isUUID(studentID) {
-		if s.speedDrills == nil {
-			s.speedDrills = make(map[string]*speedDrillState)
+	usePG := s.pool != nil && isUUID(studentID)
+	if usePG {
+		if err := s.saveSpeedDrillPG(ctx, drill); err != nil {
+			return SpeedDrillView{}, fmt.Errorf("persist speed drill: %w", err)
 		}
-		s.speedDrills[drillID] = drill
+		return s.renderSpeedDrillView(drill, in.Locale, now)
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return SpeedDrillView{}, err
+	}
+	defer s.mu.Unlock()
+	if s.speedDrills == nil {
+		s.speedDrills = make(map[string]*speedDrillState)
+	}
+	s.speedDrills[drillID] = drill
 	return s.renderSpeedDrillView(drill, in.Locale, now)
 }
 
 // GetSpeedDrill fetches a speed drill, reconciling server clock expiry if needed.
 func (s *Service) GetSpeedDrill(ctx context.Context, studentID, drillID, locale string) (SpeedDrillView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return SpeedDrillView{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	now := s.nowTime()
-	var tx pgx.Tx
-	var drill *speedDrillState
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		drill, err = s.loadSpeedDrillPG(ctx, tx, drillID)
+		drill, err := s.loadSpeedDrillPG(ctx, tx, drillID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SpeedDrillView{}, ErrSpeedDrillNotFound
 		}
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
-	} else {
-		drill = s.speedDrills[drillID]
-	}
-	if drill == nil || drill.studentID != studentID {
-		return SpeedDrillView{}, ErrSpeedDrillNotFound
-	}
-	changed := s.reconcileSpeedDrill(drill, now)
-	if tx != nil {
+		if drill == nil || drill.studentID != studentID {
+			return SpeedDrillView{}, ErrSpeedDrillNotFound
+		}
+		// Capture server timestamp strictly AFTER acquiring the FOR UPDATE row lock.
+		now := s.nowTime()
+		changed := s.reconcileSpeedDrill(drill, now)
 		if changed {
 			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
 				return SpeedDrillView{}, err
@@ -852,45 +940,87 @@ func (s *Service) GetSpeedDrill(ctx context.Context, studentID, drillID, locale 
 		if err := tx.Commit(ctx); err != nil {
 			return SpeedDrillView{}, err
 		}
+		return s.renderSpeedDrillView(drill, locale, now)
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return SpeedDrillView{}, err
+	}
+	defer s.mu.Unlock()
+	drill := s.speedDrills[drillID]
+	if drill == nil || drill.studentID != studentID {
+		return SpeedDrillView{}, ErrSpeedDrillNotFound
+	}
+	now := s.nowTime()
+	s.reconcileSpeedDrill(drill, now)
 	return s.renderSpeedDrillView(drill, locale, now)
 }
 
 // PauseSpeedDrill pauses an active speed drill using the server clock.
 func (s *Service) PauseSpeedDrill(ctx context.Context, studentID, drillID, locale string) (SpeedDrillView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return SpeedDrillView{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	now := s.nowTime()
-	var tx pgx.Tx
-	var drill *speedDrillState
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		drill, err = s.loadSpeedDrillPG(ctx, tx, drillID)
+		drill, err := s.loadSpeedDrillPG(ctx, tx, drillID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SpeedDrillView{}, ErrSpeedDrillNotFound
 		}
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
-	} else {
-		drill = s.speedDrills[drillID]
-	}
-	if drill == nil || drill.studentID != studentID {
-		return SpeedDrillView{}, ErrSpeedDrillNotFound
-	}
-	if s.reconcileSpeedDrill(drill, now) {
-		if tx != nil {
+		if drill == nil || drill.studentID != studentID {
+			return SpeedDrillView{}, ErrSpeedDrillNotFound
+		}
+		// Capture server timestamp strictly AFTER acquiring the FOR UPDATE row lock.
+		now := s.nowTime()
+		if s.reconcileSpeedDrill(drill, now) {
 			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
 				return SpeedDrillView{}, err
 			}
-			_ = tx.Commit(ctx)
+			if err := tx.Commit(ctx); err != nil {
+				return SpeedDrillView{}, err
+			}
+			return SpeedDrillView{}, ErrSpeedDrillExpired
 		}
+		if drill.status == SpeedDrillStatusCompleted || drill.status == SpeedDrillStatusExpired {
+			return SpeedDrillView{}, ErrSpeedDrillFinished
+		}
+		if drill.status != SpeedDrillStatusActive {
+			return SpeedDrillView{}, ErrSpeedDrillNotActive
+		}
+		if drill.pauseCount >= SpeedDrillMaxPauses {
+			return SpeedDrillView{}, ErrSpeedDrillPauseLimit
+		}
+		drill.status = SpeedDrillStatusPaused
+		drill.pausedAt = &now
+		drill.pauseCount++
+		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
+			return SpeedDrillView{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return SpeedDrillView{}, err
+		}
+		return s.renderSpeedDrillView(drill, locale, now)
+	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return SpeedDrillView{}, err
+	}
+	defer s.mu.Unlock()
+	drill := s.speedDrills[drillID]
+	if drill == nil || drill.studentID != studentID {
+		return SpeedDrillView{}, ErrSpeedDrillNotFound
+	}
+	now := s.nowTime()
+	if s.reconcileSpeedDrill(drill, now) {
 		return SpeedDrillView{}, ErrSpeedDrillExpired
 	}
 	if drill.status == SpeedDrillStatusCompleted || drill.status == SpeedDrillStatusExpired {
@@ -905,52 +1035,76 @@ func (s *Service) PauseSpeedDrill(ctx context.Context, studentID, drillID, local
 	drill.status = SpeedDrillStatusPaused
 	drill.pausedAt = &now
 	drill.pauseCount++
-	if tx != nil {
-		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
-			return SpeedDrillView{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return SpeedDrillView{}, err
-		}
-	}
 	return s.renderSpeedDrillView(drill, locale, now)
 }
 
 // ResumeSpeedDrill resumes a paused speed drill and shifts the deadline by exact server-measured pause time.
 func (s *Service) ResumeSpeedDrill(ctx context.Context, studentID, drillID, locale string) (SpeedDrillView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return SpeedDrillView{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	now := s.nowTime()
-	var tx pgx.Tx
-	var drill *speedDrillState
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		drill, err = s.loadSpeedDrillPG(ctx, tx, drillID)
+		drill, err := s.loadSpeedDrillPG(ctx, tx, drillID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SpeedDrillView{}, ErrSpeedDrillNotFound
 		}
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
-	} else {
-		drill = s.speedDrills[drillID]
-	}
-	if drill == nil || drill.studentID != studentID {
-		return SpeedDrillView{}, ErrSpeedDrillNotFound
-	}
-	if s.reconcileSpeedDrill(drill, now) {
-		if tx != nil {
+		if drill == nil || drill.studentID != studentID {
+			return SpeedDrillView{}, ErrSpeedDrillNotFound
+		}
+		// Capture server timestamp strictly AFTER acquiring the FOR UPDATE row lock.
+		now := s.nowTime()
+		if s.reconcileSpeedDrill(drill, now) {
 			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
 				return SpeedDrillView{}, err
 			}
-			_ = tx.Commit(ctx)
+			if err := tx.Commit(ctx); err != nil {
+				return SpeedDrillView{}, err
+			}
+			return SpeedDrillView{}, ErrSpeedDrillExpired
 		}
+		if drill.status == SpeedDrillStatusCompleted || drill.status == SpeedDrillStatusExpired {
+			return SpeedDrillView{}, ErrSpeedDrillFinished
+		}
+		if drill.status != SpeedDrillStatusPaused || drill.pausedAt == nil {
+			return SpeedDrillView{}, ErrSpeedDrillNotPaused
+		}
+		pauseDelta := now.Sub(*drill.pausedAt)
+		if pauseDelta < 0 {
+			pauseDelta = 0
+		}
+		drill.elapsedPausedSec += int(math.Round(pauseDelta.Seconds()))
+		drill.deadlineAt = drill.deadlineAt.Add(pauseDelta)
+		drill.pausedAt = nil
+		drill.status = SpeedDrillStatusActive
+		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
+			return SpeedDrillView{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return SpeedDrillView{}, err
+		}
+		return s.renderSpeedDrillView(drill, locale, now)
+	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return SpeedDrillView{}, err
+	}
+	defer s.mu.Unlock()
+	drill := s.speedDrills[drillID]
+	if drill == nil || drill.studentID != studentID {
+		return SpeedDrillView{}, ErrSpeedDrillNotFound
+	}
+	now := s.nowTime()
+	if s.reconcileSpeedDrill(drill, now) {
 		return SpeedDrillView{}, ErrSpeedDrillExpired
 	}
 	if drill.status == SpeedDrillStatusCompleted || drill.status == SpeedDrillStatusExpired {
@@ -967,47 +1121,137 @@ func (s *Service) ResumeSpeedDrill(ctx context.Context, studentID, drillID, loca
 	drill.deadlineAt = drill.deadlineAt.Add(pauseDelta)
 	drill.pausedAt = nil
 	drill.status = SpeedDrillStatusActive
-
-	if tx != nil {
-		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
-			return SpeedDrillView{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return SpeedDrillView{}, err
-		}
-	}
 	return s.renderSpeedDrillView(drill, locale, now)
 }
 
 // SubmitSpeedDrillAnswer grades a single speed drill answer strictly server-side.
 // Submissions while paused or past the server deadline are rejected with sentinel errors.
 func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID, tz, locale string, questionIndex int, submitted map[string]string) (SpeedDrillAnswerResponse, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return SpeedDrillAnswerResponse{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	now := s.nowTime()
-	var tx pgx.Tx
-	var drill *speedDrillState
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return SpeedDrillAnswerResponse{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		drill, err = s.loadSpeedDrillPG(ctx, tx, drillID)
+		drill, err := s.loadSpeedDrillPG(ctx, tx, drillID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SpeedDrillAnswerResponse{}, ErrSpeedDrillNotFound
 		}
 		if err != nil {
 			return SpeedDrillAnswerResponse{}, err
 		}
-	} else {
-		drill = s.speedDrills[drillID]
+		if drill == nil || drill.studentID != studentID {
+			return SpeedDrillAnswerResponse{}, ErrSpeedDrillNotFound
+		}
+		// Capture server timestamp strictly AFTER acquiring the FOR UPDATE row lock.
+		now := s.nowTime()
+		if drill.status == SpeedDrillStatusPaused {
+			return SpeedDrillAnswerResponse{}, ErrSpeedDrillPaused
+		}
+		if drill.status == SpeedDrillStatusCompleted || drill.status == SpeedDrillStatusExpired {
+			return SpeedDrillAnswerResponse{}, ErrSpeedDrillFinished
+		}
+		if s.reconcileSpeedDrill(drill, now) {
+			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
+				return SpeedDrillAnswerResponse{}, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return SpeedDrillAnswerResponse{}, err
+			}
+			return SpeedDrillAnswerResponse{}, ErrSpeedDrillExpired
+		}
+		if questionIndex < 1 || questionIndex > len(drill.items) {
+			return SpeedDrillAnswerResponse{}, fmt.Errorf("%w: must be 1..%d", ErrInvalidQuestionIndex, len(drill.items))
+		}
+		if _, exists := drill.answers[questionIndex]; exists {
+			return SpeedDrillAnswerResponse{}, ErrQuestionAlreadyLocked
+		}
+
+		item := drill.items[questionIndex-1]
+		prob, ok := mathengine.GenerateByCodeVersion(item.TemplateCode, item.GeneratorVersion, item.Seed, locale)
+		if !ok {
+			return SpeedDrillAnswerResponse{}, fmt.Errorf("generate speed drill question %d: template %q not found", item.Index, item.TemplateCode)
+		}
+		gradeRes := mathengine.Grade(prob, submitted)
+
+		if s.ledger != nil {
+			xp := int64(1)
+			if gradeRes.IsCorrect {
+				xp = 2
+			}
+			req := economy.MutationRequest{
+				StudentID:      studentID,
+				Currency:       economy.CurrencyXP,
+				Delta:          xp,
+				SourceType:     "SPEED_DRILL",
+				SourceID:       fmt.Sprintf("%s:q%d", drillID, questionIndex),
+				IdempotencyKey: fmt.Sprintf("speed_drill:%s:%s:q%d", drillID, studentID, questionIndex),
+			}
+			if ledger, ok := s.ledger.(*economy.PGLedger); ok {
+				_, err = ledger.ApplyBatchTx(ctx, tx, []economy.MutationRequest{req})
+			} else {
+				_, err = s.ledger.Apply(ctx, req)
+			}
+			if err != nil {
+				return SpeedDrillAnswerResponse{}, fmt.Errorf("award speed drill XP: %w", err)
+			}
+		}
+
+		if drill.answers == nil {
+			drill.answers = make(map[int]SpeedDrillAnswerRecord)
+		}
+		drill.answers[questionIndex] = SpeedDrillAnswerRecord{
+			Submitted:   cloneStringMap(submitted),
+			IsCorrect:   gradeRes.IsCorrect,
+			SubmittedAt: now,
+		}
+		drill.totalAnswered = len(drill.answers)
+		if gradeRes.IsCorrect {
+			drill.correctCount++
+		}
+
+		if err := recordSkillStatPG(ctx, tx, studentID, item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
+			return SpeedDrillAnswerResponse{}, fmt.Errorf("persist speed drill skill stats: %w", err)
+		}
+		if err := s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceSpeedDrill, tz, now); err != nil {
+			return SpeedDrillAnswerResponse{}, fmt.Errorf("persist speed drill weekly progress: %w", err)
+		}
+		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
+			return SpeedDrillAnswerResponse{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return SpeedDrillAnswerResponse{}, err
+		}
+
+		rem, _ := s.speedDrillRemainingAndElapsed(drill, now)
+		return SpeedDrillAnswerResponse{
+			DrillID:       drill.id,
+			QuestionIndex: questionIndex,
+			IsCorrect:     gradeRes.IsCorrect,
+			CorrectAnswer: gradeRes.CorrectAnswers,
+			Status:        drill.status,
+			RemainingSec:  rem,
+			ServerNow:     now.UTC().Format(time.RFC3339),
+			TotalAnswered: drill.totalAnswered,
+			CorrectCount:  drill.correctCount,
+		}, nil
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return SpeedDrillAnswerResponse{}, err
+	}
+	defer s.mu.Unlock()
+
+	drill := s.speedDrills[drillID]
 	if drill == nil || drill.studentID != studentID {
 		return SpeedDrillAnswerResponse{}, ErrSpeedDrillNotFound
 	}
+	now := s.nowTime()
 	if drill.status == SpeedDrillStatusPaused {
 		return SpeedDrillAnswerResponse{}, ErrSpeedDrillPaused
 	}
@@ -1015,12 +1259,6 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 		return SpeedDrillAnswerResponse{}, ErrSpeedDrillFinished
 	}
 	if s.reconcileSpeedDrill(drill, now) {
-		if tx != nil {
-			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
-				return SpeedDrillAnswerResponse{}, err
-			}
-			_ = tx.Commit(ctx)
-		}
 		return SpeedDrillAnswerResponse{}, ErrSpeedDrillExpired
 	}
 	if questionIndex < 1 || questionIndex > len(drill.items) {
@@ -1050,13 +1288,7 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 			SourceID:       fmt.Sprintf("%s:q%d", drillID, questionIndex),
 			IdempotencyKey: fmt.Sprintf("speed_drill:%s:%s:q%d", drillID, studentID, questionIndex),
 		}
-		var err error
-		if ledger, ok := s.ledger.(*economy.PGLedger); ok && tx != nil {
-			_, err = ledger.ApplyBatchTx(ctx, tx, []economy.MutationRequest{req})
-		} else {
-			_, err = s.ledger.Apply(ctx, req)
-		}
-		if err != nil {
+		if _, err := s.ledger.Apply(ctx, req); err != nil {
 			return SpeedDrillAnswerResponse{}, fmt.Errorf("award speed drill XP: %w", err)
 		}
 	}
@@ -1073,26 +1305,17 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 	if gradeRes.IsCorrect {
 		drill.correctCount++
 	}
-
-	if tx != nil {
-		if err := recordSkillStatPG(ctx, tx, studentID, item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
-			return SpeedDrillAnswerResponse{}, fmt.Errorf("persist speed drill skill stats: %w", err)
-		}
-		if err := s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceSpeedDrill, tz, now); err != nil {
-			return SpeedDrillAnswerResponse{}, fmt.Errorf("persist speed drill weekly progress: %w", err)
-		}
-		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
-			return SpeedDrillAnswerResponse{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return SpeedDrillAnswerResponse{}, err
-		}
-	} else {
-		if err := s.recordSkillAttemptLocked(ctx, studentID, "", item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
-			return SpeedDrillAnswerResponse{}, err
-		}
-		s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceSpeedDrill, tz, now)
+	if err := s.recordSkillAttemptLocked(ctx, studentID, "", item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
+		return SpeedDrillAnswerResponse{}, err
 	}
+	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
+	if tz != "" {
+		if s.studentTimezones == nil {
+			s.studentTimezones = make(map[string]string)
+		}
+		s.studentTimezones[studentID] = tz
+	}
+	s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceSpeedDrill, resolvedTZ, now)
 
 	rem, _ := s.speedDrillRemainingAndElapsed(drill, now)
 	return SpeedDrillAnswerResponse{
@@ -1110,28 +1333,57 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 
 // ToggleSpeedDrillBookmark flags or unflags a question for review in the sprint summary.
 func (s *Service) ToggleSpeedDrillBookmark(ctx context.Context, studentID, drillID string, questionIndex int, bookmarked bool) (BookmarkResponse, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return BookmarkResponse{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	var tx pgx.Tx
-	var drill *speedDrillState
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return BookmarkResponse{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		drill, err = s.loadSpeedDrillPG(ctx, tx, drillID)
+		drill, err := s.loadSpeedDrillPG(ctx, tx, drillID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return BookmarkResponse{}, ErrSpeedDrillNotFound
 		}
 		if err != nil {
 			return BookmarkResponse{}, err
 		}
-	} else {
-		drill = s.speedDrills[drillID]
+		if drill == nil || drill.studentID != studentID {
+			return BookmarkResponse{}, ErrSpeedDrillNotFound
+		}
+		if questionIndex < 1 || questionIndex > len(drill.items) {
+			return BookmarkResponse{}, fmt.Errorf("%w: must be 1..%d", ErrInvalidQuestionIndex, len(drill.items))
+		}
+		if drill.bookmarks == nil {
+			drill.bookmarks = make(map[int]bool)
+		}
+		if bookmarked {
+			drill.bookmarks[questionIndex] = true
+		} else {
+			delete(drill.bookmarks, questionIndex)
+		}
+		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
+			return BookmarkResponse{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return BookmarkResponse{}, err
+		}
+		return BookmarkResponse{
+			SessionID:         drill.id,
+			QuestionIndex:     questionIndex,
+			Bookmarked:        bookmarked,
+			BookmarkedIndexes: sortedTrueIndexes(drill.bookmarks),
+		}, nil
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return BookmarkResponse{}, err
+	}
+	defer s.mu.Unlock()
+	drill := s.speedDrills[drillID]
 	if drill == nil || drill.studentID != studentID {
 		return BookmarkResponse{}, ErrSpeedDrillNotFound
 	}
@@ -1146,14 +1398,6 @@ func (s *Service) ToggleSpeedDrillBookmark(ctx context.Context, studentID, drill
 	} else {
 		delete(drill.bookmarks, questionIndex)
 	}
-	if tx != nil {
-		if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
-			return BookmarkResponse{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return BookmarkResponse{}, err
-		}
-	}
 	return BookmarkResponse{
 		SessionID:         drill.id,
 		QuestionIndex:     questionIndex,
@@ -1164,33 +1408,58 @@ func (s *Service) ToggleSpeedDrillBookmark(ctx context.Context, studentID, drill
 
 // FinishSpeedDrill finalizes a sprint idempotently and returns the server-computed summary.
 func (s *Service) FinishSpeedDrill(ctx context.Context, studentID, drillID, locale string) (SpeedDrillView, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return SpeedDrillView{}, err
+	}
+	usePG := s.pool != nil && isUUID(studentID)
 
-	now := s.nowTime()
-	var tx pgx.Tx
-	var drill *speedDrillState
-	if s.pool != nil && isUUID(studentID) {
-		var err error
-		tx, err = s.pool.Begin(ctx)
+	if usePG {
+		tx, err := s.pool.Begin(ctx)
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		drill, err = s.loadSpeedDrillPG(ctx, tx, drillID)
+		drill, err := s.loadSpeedDrillPG(ctx, tx, drillID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SpeedDrillView{}, ErrSpeedDrillNotFound
 		}
 		if err != nil {
 			return SpeedDrillView{}, err
 		}
-	} else {
-		drill = s.speedDrills[drillID]
+		if drill == nil || drill.studentID != studentID {
+			return SpeedDrillView{}, ErrSpeedDrillNotFound
+		}
+		// Capture server timestamp strictly AFTER acquiring the FOR UPDATE row lock.
+		now := s.nowTime()
+		if drill.status != SpeedDrillStatusCompleted && drill.status != SpeedDrillStatusExpired {
+			if !s.reconcileSpeedDrill(drill, now) {
+				end := now
+				if drill.status == SpeedDrillStatusPaused && drill.pausedAt != nil {
+					end = *drill.pausedAt
+					drill.pausedAt = nil
+				}
+				drill.status = SpeedDrillStatusCompleted
+				drill.submittedAt = &end
+			}
+			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
+				return SpeedDrillView{}, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return SpeedDrillView{}, err
+			}
+		}
+		return s.renderSpeedDrillView(drill, locale, now)
 	}
+
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return SpeedDrillView{}, err
+	}
+	defer s.mu.Unlock()
+	drill := s.speedDrills[drillID]
 	if drill == nil || drill.studentID != studentID {
 		return SpeedDrillView{}, ErrSpeedDrillNotFound
 	}
-
+	now := s.nowTime()
 	if drill.status != SpeedDrillStatusCompleted && drill.status != SpeedDrillStatusExpired {
 		if !s.reconcileSpeedDrill(drill, now) {
 			end := now
@@ -1200,14 +1469,6 @@ func (s *Service) FinishSpeedDrill(ctx context.Context, studentID, drillID, loca
 			}
 			drill.status = SpeedDrillStatusCompleted
 			drill.submittedAt = &end
-		}
-		if tx != nil {
-			if err := s.updateSpeedDrillPG(ctx, tx, drill); err != nil {
-				return SpeedDrillView{}, err
-			}
-			if err := tx.Commit(ctx); err != nil {
-				return SpeedDrillView{}, err
-			}
 		}
 	}
 	return s.renderSpeedDrillView(drill, locale, now)
@@ -1345,22 +1606,38 @@ func (s *Service) buildWeeklyGoalView(cfg weeklyGoalConfig, dayMap map[string]*w
 
 // GetWeeklyGoal returns the student's current ISO-week practice goal and daily breakdown.
 func (s *Service) GetWeeklyGoal(ctx context.Context, studentID, tz string) (WeeklyGoalView, error) {
+	if err := ctx.Err(); err != nil {
+		return WeeklyGoalView{}, err
+	}
 	now := s.nowTime()
-	if s.pool != nil && isUUID(studentID) {
-		resolvedTZ := s.resolveStudentTimezonePG(ctx, s.pool, studentID, tz)
+	usePG := s.pool != nil && isUUID(studentID)
+	if usePG {
+		resolvedTZ, err := s.resolveStudentTimezonePG(ctx, s.pool, studentID, tz)
+		if err != nil {
+			return WeeklyGoalView{}, err
+		}
 		weekStart, weekEnd, _, _ := weekBounds(now, resolvedTZ)
 		cfg, dayMap, err := s.loadWeeklyGoalAndProgressPG(ctx, studentID, weekStart, weekEnd)
 		if err != nil {
-			slog.WarnContext(ctx, "weekly goal unavailable; returning defaults", "err", err)
-			return s.buildWeeklyGoalView(weeklyGoalConfig{goalType: WeeklyGoalTypeQuestions, targetValue: DefaultWeeklyGoalTarget}, nil, resolvedTZ, now), nil
+			if isUndefinedTableErr(err) && ctx.Err() == nil {
+				slog.WarnContext(ctx, "weekly goal table unavailable; returning defaults", "err", err)
+				return s.buildWeeklyGoalView(weeklyGoalConfig{goalType: WeeklyGoalTypeQuestions, targetValue: DefaultWeeklyGoalTarget}, nil, resolvedTZ, now), nil
+			}
+			return WeeklyGoalView{}, err
 		}
 		return s.buildWeeklyGoalView(cfg, dayMap, resolvedTZ, now), nil
 	}
 
-	s.mu.Lock()
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return WeeklyGoalView{}, err
+	}
 	defer s.mu.Unlock()
-	if tz == "" {
-		tz = "Asia/Jakarta"
+	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
+	if tz != "" {
+		if s.studentTimezones == nil {
+			s.studentTimezones = make(map[string]string)
+		}
+		s.studentTimezones[studentID] = tz
 	}
 	var cfg weeklyGoalConfig
 	if s.weeklyGoals != nil {
@@ -1370,11 +1647,14 @@ func (s *Service) GetWeeklyGoal(ctx context.Context, studentID, tz string) (Week
 	if s.weeklyProgress != nil {
 		dayMap = s.weeklyProgress[studentID]
 	}
-	return s.buildWeeklyGoalView(cfg, dayMap, tz, now), nil
+	return s.buildWeeklyGoalView(cfg, dayMap, resolvedTZ, now), nil
 }
 
 // UpdateWeeklyGoal saves a student's or linked parent's weekly practice goal target.
 func (s *Service) UpdateWeeklyGoal(ctx context.Context, studentID, tz, actorRole, goalType string, targetValue int) (WeeklyGoalView, error) {
+	if err := ctx.Err(); err != nil {
+		return WeeklyGoalView{}, err
+	}
 	gt, target, err := validateWeeklyGoal(goalType, targetValue)
 	if err != nil {
 		return WeeklyGoalView{}, err
@@ -1391,23 +1671,37 @@ func (s *Service) UpdateWeeklyGoal(ctx context.Context, studentID, tz, actorRole
 		updatedAt:     now,
 	}
 
-	if s.pool != nil && isUUID(studentID) {
-		resolvedTZ := s.resolveStudentTimezonePG(ctx, s.pool, studentID, tz)
+	usePG := s.pool != nil && isUUID(studentID)
+	if usePG {
+		resolvedTZ, err := s.resolveStudentTimezonePG(ctx, s.pool, studentID, tz)
+		if err != nil {
+			return WeeklyGoalView{}, err
+		}
 		if err := s.saveWeeklyGoalPG(ctx, studentID, cfg); err != nil {
 			return WeeklyGoalView{}, err
 		}
 		weekStart, weekEnd, _, _ := weekBounds(now, resolvedTZ)
 		loadedCfg, dayMap, err := s.loadWeeklyGoalAndProgressPG(ctx, studentID, weekStart, weekEnd)
 		if err != nil {
-			return s.buildWeeklyGoalView(cfg, nil, resolvedTZ, now), nil
+			if isUndefinedTableErr(err) && ctx.Err() == nil {
+				slog.WarnContext(ctx, "weekly progress table unavailable; returning saved goal", "err", err)
+				return s.buildWeeklyGoalView(cfg, nil, resolvedTZ, now), nil
+			}
+			return WeeklyGoalView{}, err
 		}
 		return s.buildWeeklyGoalView(loadedCfg, dayMap, resolvedTZ, now), nil
 	}
 
-	s.mu.Lock()
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return WeeklyGoalView{}, err
+	}
 	defer s.mu.Unlock()
-	if tz == "" {
-		tz = "Asia/Jakarta"
+	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
+	if tz != "" {
+		if s.studentTimezones == nil {
+			s.studentTimezones = make(map[string]string)
+		}
+		s.studentTimezones[studentID] = tz
 	}
 	if s.weeklyGoals == nil {
 		s.weeklyGoals = make(map[string]weeklyGoalConfig)
@@ -1417,18 +1711,23 @@ func (s *Service) UpdateWeeklyGoal(ctx context.Context, studentID, tz, actorRole
 	if s.weeklyProgress != nil {
 		dayMap = s.weeklyProgress[studentID]
 	}
-	return s.buildWeeklyGoalView(cfg, dayMap, tz, now), nil
+	return s.buildWeeklyGoalView(cfg, dayMap, resolvedTZ, now), nil
 }
 
 // RecordSkillAttemptWithMeta records a deduplicated external skill attempt along with its
 // originating source (e.g., DAILY_ORBIT) and timezone so weekly goals stay in sync.
 func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, attemptID, skillCode, source, tz string, isCorrect bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if s.pool != nil && isUUID(studentID) {
 		return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 			return s.RecordSkillAttemptWithMetaTx(ctx, tx, studentID, attemptID, skillCode, source, tz, isCorrect)
 		})
 	}
-	s.mu.Lock()
+	if err := s.lockMemoryForCtx(ctx); err != nil {
+		return err
+	}
 	defer s.mu.Unlock()
 	key := [2]string{studentID, attemptID}
 	if attemptID != "" {
@@ -1439,7 +1738,14 @@ func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, att
 	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0); err != nil {
 		return err
 	}
-	s.recordWeeklyProgressMemoryLocked(studentID, source, tz, s.nowTime())
+	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(studentID, tz)
+	if tz != "" {
+		if s.studentTimezones == nil {
+			s.studentTimezones = make(map[string]string)
+		}
+		s.studentTimezones[studentID] = tz
+	}
+	s.recordWeeklyProgressMemoryLocked(studentID, source, resolvedTZ, s.nowTime())
 	return nil
 }
 
