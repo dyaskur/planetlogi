@@ -18,6 +18,34 @@ type pgPracticePayload struct {
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
 
+func (s *Service) loadNationalAveragesPG(ctx context.Context) (map[string]int, error) {
+	if s.pool == nil {
+		return nil, nil
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT skill_code, avg_proficiency_pct
+		FROM training_skill_averages
+		WHERE qualifying_students >= $1
+	`, MinBenchmarkQualifyingStudents)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	averages := make(map[string]int)
+	for rows.Next() {
+		var code string
+		var pct int
+		if err := rows.Scan(&code, &pct); err != nil {
+			return nil, err
+		}
+		averages[code] = pct
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return averages, nil
+}
+
 func (s *Service) ensureStatsLoadedPG(ctx context.Context, studentID string) (map[string]*skillStat, error) {
 	if s.pool != nil && isUUID(studentID) {
 		stMap := make(map[string]*skillStat)

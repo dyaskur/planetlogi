@@ -4,7 +4,7 @@
   "gradeSelector": "Grade {{grade}}",
   "modeHighScore": "High Score Mode",
   "modeProficiency": "Proficiency % Mode",
-  "nationalAvg": "National Avg: {{pct}}%",
+  "nationalAvg": "PlanetLogi Avg: {{pct}}%",
   "yourProficiency": "Your Proficiency: {{pct}}% ({{correct}}/{{attempts}})",
   "practiceBtn": "Practice",
   "tutorialBtn": "Tutorial",

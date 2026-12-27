@@ -86,7 +86,7 @@ To reflect current mastery accurately without permanently punishing early learni
   - **Beginning**: `0% – 59%` accuracy (`>= 10` attempts) — Amber badge.
   - **Competent**: `60% – 79%` accuracy (`>= 10` attempts) — Blue badge.
   - **Mastery**: `80% – 100%` accuracy (`>= 10` attempts) — Emerald badge.
-- **Peer / National Avg %**: Must only be displayed when computed from real qualifying student data (`>= 10` attempts per student, minimum `50` qualifying students per skill to protect privacy). Never fall back to a hardcoded or difficulty-derived static benchmark labelled as an average. Until the nightly aggregation job ships (see #85 Step 2), `nationalAvgPct` is `null` and the line is hidden in Galaxy Training.
+- **PlanetLogi Avg %** (`PlanetLogi Avg` / `Rata-rata PlanetLogi`): Computed nightly from `training_skill_stats` by the worker job `training:refresh_skill_averages`, including only students with `>= 10` attempts on the skill and publishing a figure only when at least `50` qualifying students exist (privacy threshold; figures are removed when the qualifying count drops below 50). Must only be displayed when computed from real qualifying student data; never fall back to a hardcoded or difficulty-derived static benchmark labelled as an average. Skills without a published figure return `nationalAvgPct: null` and the line is hidden in Galaxy Training.
 
 ### 4.2 High Score & 3-Star Rating Calculation
 Tracked per skill based on the student's **best 10-question Galaxy Training session** (`0` to `10` correct):

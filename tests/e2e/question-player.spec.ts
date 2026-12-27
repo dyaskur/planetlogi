@@ -253,6 +253,10 @@ test.describe("Question Player 4 Modes & 4 Input Types", () => {
     });
 
     await page.goto("/en/training");
+    await page.getByRole("button", { name: "Proficiency % Mode" }).click();
+    const skillRow = page.locator('[data-skill-row="num-add-within-20"]');
+    await expect(skillRow).toBeVisible();
+    await expect(skillRow).not.toContainText("PlanetLogi Avg:");
     await page.getByRole("button", { name: /practice|start/i }).first().click();
     await expect(page.getByText("6 + 7 = ?")).toBeVisible();
     await page.locator("#ans-answer").fill("13");

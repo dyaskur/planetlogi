@@ -871,3 +871,14 @@ func TestLegacySavedPracticeSessionSeedsLoadAndGradeIdentically(t *testing.T) {
 		t.Fatalf("legacy session stars=%d, want 3", finalView.StarsEarned)
 	}
 }
+
+func TestRefreshSkillAveragesWithoutPool(t *testing.T) {
+	svc := NewService(nil)
+	count, err := svc.RefreshSkillAverages(context.Background())
+	if err != nil || count != 0 {
+		t.Fatalf("expected 0, nil without a pool, got count=%d err=%v", count, err)
+	}
+	if MinBenchmarkAttemptsPerStudent != 10 || MinBenchmarkQualifyingStudents != 50 {
+		t.Fatalf("unexpected benchmark thresholds: attempts=%d students=%d", MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents)
+	}
+}

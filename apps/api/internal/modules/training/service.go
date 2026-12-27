@@ -36,6 +36,11 @@ const (
 	TierMastery    ProficiencyTier = "MASTERY"
 )
 
+const (
+	MinBenchmarkAttemptsPerStudent = 10
+	MinBenchmarkQualifyingStudents = 50
+)
+
 type CurriculumSummary struct {
 	Code        string `json:"code"`
 	Name        string `json:"name"`
@@ -234,6 +239,10 @@ func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale
 	if err != nil {
 		return nil, err
 	}
+	avgMap, err := s.loadNationalAveragesPG(context.Background())
+	if err != nil {
+		return nil, err
+	}
 
 	out := make([]SkillView, 0)
 	for _, entry := range s.catalog {
@@ -243,15 +252,84 @@ func (s *Service) ListSkills(studentID, curriculumCode string, grade int, locale
 		if grade > 0 && entry.grade != grade {
 			continue
 		}
-		out = append(out, s.toSkillView(entry, stMap, locale))
+		out = append(out, s.toSkillView(entry, stMap, avgMap, locale))
 	}
 	return out, nil
+}
+
+func (s *Service) RefreshSkillAverages(ctx context.Context) (int, error) {
+	if s.pool == nil {
+		return 0, nil
+	}
+	type skillAverage struct {
+		skillCode string
+		avgPct    int
+		students  int
+	}
+	var averages []skillAverage
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT skill_code, ROUND(AVG(proficiency_pct))::smallint, COUNT(*)::int
+			FROM training_skill_stats
+			WHERE recent_window_count >= $1
+			GROUP BY skill_code
+			HAVING COUNT(*) >= $2
+		`, MinBenchmarkAttemptsPerStudent, MinBenchmarkQualifyingStudents)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var row skillAverage
+			if err := rows.Scan(&row.skillCode, &row.avgPct, &row.students); err != nil {
+				rows.Close()
+				return err
+			}
+			averages = append(averages, row)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+
+		qualifyingCodes := make([]string, len(averages))
+		for i, row := range averages {
+			qualifyingCodes[i] = row.skillCode
+		}
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM training_skill_averages
+			WHERE skill_code <> ALL($1::text[])
+		`, qualifyingCodes); err != nil {
+			return err
+		}
+		for _, row := range averages {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO training_skill_averages (skill_code, avg_proficiency_pct, qualifying_students, computed_at)
+				VALUES ($1, $2, $3, NOW())
+				ON CONFLICT (skill_code) DO UPDATE SET
+					avg_proficiency_pct = EXCLUDED.avg_proficiency_pct,
+					qualifying_students = EXCLUDED.qualifying_students,
+					computed_at = NOW()
+			`, row.skillCode, row.avgPct, row.students); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(averages), nil
 }
 
 func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadrant, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	stMap, err := s.ensureStatsLoadedPG(context.Background(), studentID)
+	if err != nil {
+		return nil, err
+	}
+	avgMap, err := s.loadNationalAveragesPG(context.Background())
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +387,7 @@ func (s *Service) GetHOTSWheel(studentID, ageBand, locale string) ([]HOTSQuadran
 				if ageBand != "" && ageBand != "ALL" && sk.ageBand != "" && sk.ageBand != ageBand {
 					continue
 				}
-				skills = append(skills, s.toSkillView(sk, stMap, locale))
+				skills = append(skills, s.toSkillView(sk, stMap, avgMap, locale))
 			}
 			nodes = append(nodes, HeuristicNode{
 				Code:       h.code,
@@ -654,7 +732,7 @@ func (st *skillStat) record(isCorrect bool, sessionScore int) {
 	}
 }
 
-func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillStat, locale string) SkillView {
+func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillStat, avgMap map[string]int, locale string) SkillView {
 	var attempts, correct, pct, bestScore, bestStars int
 	tier := TierIncomplete
 	if stMap != nil {
@@ -670,6 +748,11 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 			bestStars = st.bestStars
 		}
 	}
+	var nationalAvg *int
+	if avg, ok := avgMap[entry.code]; ok {
+		value := avg
+		nationalAvg = &value
+	}
 	return SkillView{
 		Code:             entry.code,
 		Name:             entry.name.For(locale),
@@ -682,7 +765,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 		HeuristicCode:    entry.heuristicCode,
 		AgeBand:          entry.ageBand,
 		TemplateCode:     entry.templateCode,
-		NationalAvgPct:   nil,
+		NationalAvgPct:   nationalAvg,
 		AttemptsCount:    attempts,
 		CorrectCount:     correct,
 		ProficiencyPct:   pct,
