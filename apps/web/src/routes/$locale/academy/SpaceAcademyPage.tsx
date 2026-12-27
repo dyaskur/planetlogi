@@ -198,13 +198,8 @@ function LessonMediaSection({
     movieFailed,
   });
 
-  const shouldProbeConceptFallback =
-    availability.conceptSlot === "video" &&
-    hasValidConceptYouTube &&
-    !conceptHasWalkthrough;
-
   useEffect(() => {
-    if (!shouldProbeConceptFallback) return;
+    if (!conceptFallbackProbeApplies) return;
     let cancelled = false;
     loadWorkedExample(lesson.code, locale, resolvedLessonGrade)
       .then((example) => {
@@ -225,7 +220,7 @@ function LessonMediaSection({
     return () => {
       cancelled = true;
     };
-  }, [shouldProbeConceptFallback, lesson.code, locale, resolvedLessonGrade]);
+  }, [conceptFallbackProbeApplies, lesson.code, locale, resolvedLessonGrade]);
 
   const showStoryCard = availability.storySlot !== "hidden";
   const showConceptCard = availability.conceptSlot !== "hidden" || availability.showConceptFailureBanner;

@@ -9,6 +9,8 @@ import { resources, type Locale } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as loadWorkedExampleMod from "./examples/loadWorkedExample";
+import type { WorkedExampleDTO } from "./examples/types";
 import { SpaceAcademyPage } from "./SpaceAcademyPage";
 
 const mocks = vi.hoisted(() => ({
@@ -479,6 +481,71 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
     expect(container.querySelectorAll("iframe").length).toBe(1);
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+  });
+
+  it("keeps probing worked-example availability when concept video fails during pending probe", async () => {
+    let resolveProbe!: (value: WorkedExampleDTO | null) => void;
+    const deferredProbe = new Promise<WorkedExampleDTO | null>((resolve) => {
+      resolveProbe = resolve;
+    });
+    const probeSpy = vi
+      .spyOn(loadWorkedExampleMod, "loadWorkedExample")
+      .mockReturnValue(deferredProbe);
+    const deferredExample: WorkedExampleDTO = {
+      lessonCode: "g1-wn-l4",
+      grade: 1,
+      skillCode: "num-order-within-20",
+      title: "Sample Lesson",
+      conceptTitle: "Sample Concept",
+      source: "mathengine",
+      stem: "Deferred worked example prompt",
+      conceptSummary: "A summary confirmed after the concept video failed.",
+      steps: [{ text: "1 + 1 = 2" }],
+      answer: "2",
+    };
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(
+      makeLesson("g1-wn-l4", {
+        conceptYoutubeId: "12345678901",
+      })
+    );
+
+    try {
+      await renderLesson("en", "g1-wn-l4");
+
+      const reloadBtn = await screen.findByRole("button", {
+        name: resources.en.academy.videoReloadFallbackAction,
+      });
+      expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+      await act(async () => {
+        reloadBtn.click();
+      });
+      for (let i = 0; i < 6; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(container.querySelectorAll("iframe").length).toBe(0);
+      expect(container.textContent).toContain(resources.en.academy.media.loadFailed);
+      expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+
+      await act(async () => {
+        resolveProbe(deferredExample);
+        await deferredProbe;
+      });
+      for (let i = 0; i < 10; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(container.querySelector('[data-testid="worked-example-player"]')).not.toBeNull();
+      expect(container.textContent).toContain(deferredExample.stem);
+      expect(container.textContent).toContain(resources.en.academy.media.loadFailedWithFallback);
+    } finally {
+      probeSpy.mockRestore();
+    }
   });
 
   it("concept YouTube without walkthrough or worked example never promises worked example fallback", async () => {
