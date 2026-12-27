@@ -79,11 +79,23 @@ func TestPercentageTemplateExactnessGuardCoversRegistry(t *testing.T) {
 		}
 		registry[meta.Code] = true
 
-		code := strings.ToLower(meta.Code)
-		if strings.Contains(code, "percent") || strings.Contains(code, "pct") {
-			if !suite[meta.Code] {
-				t.Errorf("percentage template %q is not covered by the exactness suite", meta.Code)
+		metaName := strings.ToLower(meta.Code + " " + meta.SkillCode)
+		namedPercent := strings.Contains(metaName, "percent") || strings.Contains(metaName, "pct")
+		emitsPercent := false
+		for _, locale := range []string{"en", "id"} {
+			for seed := int64(1); seed <= 5; seed++ {
+				problem := generatePercentProblem(t, meta, seed, locale)
+				if problemEmitsPercentSymbol(problem) {
+					emitsPercent = true
+					break
+				}
 			}
+			if emitsPercent {
+				break
+			}
+		}
+		if (namedPercent || emitsPercent) && !suite[meta.Code] {
+			t.Errorf("percentage template %q (skill %q) is not covered by the exactness suite (named=%t emitsPercent=%t)", meta.Code, meta.SkillCode, namedPercent, emitsPercent)
 		}
 	}
 
@@ -92,6 +104,28 @@ func TestPercentageTemplateExactnessGuardCoversRegistry(t *testing.T) {
 			t.Errorf("exactness suite covers %q, which is missing from Registry()", code)
 		}
 	}
+}
+
+func problemEmitsPercentSymbol(problem GeneratedProblem) bool {
+	if strings.Contains(problem.Question.Stem, "%") {
+		return true
+	}
+	for _, part := range problem.Question.Parts {
+		if strings.Contains(part.Label, "%") || strings.Contains(part.Prefix, "%") || strings.Contains(part.Suffix, "%") {
+			return true
+		}
+	}
+	for _, hint := range problem.Question.Hints {
+		if strings.Contains(hint, "%") {
+			return true
+		}
+	}
+	for _, step := range problem.Solution.Steps {
+		if strings.Contains(step.Text, "%") {
+			return true
+		}
+	}
+	return false
 }
 
 func testG6PercentIncreaseExactness(t *testing.T) {
@@ -128,12 +162,9 @@ func testG6PercentIncreaseExactness(t *testing.T) {
 			if total != tc.base+increase {
 				t.Fatalf("%s: exact total %d != base %d + increase %d", label, total, tc.base, increase)
 			}
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.base, increase, total)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("%d + %d = %d", tc.base, increase, total))
 			requireHintPercentAndBase(t, label, tc.problem.Question.Hints, tc.pct, tc.base)
-			requireGradeAcceptsAndRejectsNext(t, label, tc.problem, total)
+			requireGradeChecks(t, label, tc.problem, total)
 		}
 	}
 
@@ -170,11 +201,11 @@ func testG5PercentageDiscountExactness(t *testing.T) {
 			if tc.price-discount != sale {
 				t.Fatalf("%s: exact sale %d != price %d - discount %d", label, sale, tc.price, discount)
 			}
-			if len(tc.problem.Solution.Steps) < 2 {
-				t.Fatalf("%s: expected 2 worked solution steps, got %d", label, len(tc.problem.Solution.Steps))
-			}
-			requireStepNumbers(t, label+" step 1", tc.problem.Solution.Steps[0], tc.pct, tc.price, discount)
-			requireStepNumbers(t, label+" step 2", tc.problem.Solution.Steps[1], tc.price, discount, sale)
+			requireExactStepTexts(t, label, tc.problem,
+				fmt.Sprintf("%d%% × %d = %d", tc.pct, tc.price, discount),
+				fmt.Sprintf("%d − %d = %d", tc.price, discount, sale),
+			)
+			requireGradeChecks(t, label, tc.problem, sale)
 		}
 	}
 }
@@ -201,10 +232,8 @@ func testG5PercentageIncreaseExactness(t *testing.T) {
 			label := fmt.Sprintf("g5_percentage_increase %s seed=%d", tc.locale, seed)
 			requireDivisibleBy100(t, label, tc.base, tc.pct)
 			total := requireExactAnswer(t, label, ratTimesRatio(tc.base, 100+tc.pct, 100), tc.problem.Solution.CorrectAnswers["answer"])
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.base, tc.pct, total)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("%d + (%d%% × %d) = %d", tc.base, tc.pct, tc.base, total))
+			requireGradeChecks(t, label, tc.problem, total)
 		}
 	}
 }
@@ -231,10 +260,8 @@ func testG5PercentOfQuantityExactness(t *testing.T) {
 			label := fmt.Sprintf("g5_percent_of_quantity %s seed=%d", tc.locale, seed)
 			requireDivisibleBy100(t, label, tc.total, tc.pct)
 			answer := requireExactAnswer(t, label, ratTimesPercent(tc.total, tc.pct), tc.problem.Solution.CorrectAnswers["answer"])
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.pct, tc.total, answer)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("(%d × %d) ÷ 100 = %d", tc.pct, tc.total, answer))
+			requireGradeChecks(t, label, tc.problem, answer)
 		}
 	}
 }
@@ -265,10 +292,12 @@ func testG5PercentTaxTotalExactness(t *testing.T) {
 			if total != tc.base+tax {
 				t.Fatalf("%s: exact total %d != base %d + tax %d", label, total, tc.base, tax)
 			}
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
+			expectedStep := fmt.Sprintf("Tax = %d → Total = %d + %d = %d", tax, tc.base, tax, total)
+			if tc.locale == "id" {
+				expectedStep = fmt.Sprintf("Pajak = %d → Total = %d + %d = %d", tax, tc.base, tax, total)
 			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.base, tax, total)
+			requireExactStepTexts(t, label, tc.problem, expectedStep)
+			requireGradeChecks(t, label, tc.problem, total)
 		}
 	}
 }
@@ -294,10 +323,8 @@ func testG6PercentDiscountOrigExactness(t *testing.T) {
 		for _, tc := range cases {
 			label := fmt.Sprintf("g6_percent_discount_orig %s seed=%d", tc.locale, seed)
 			orig := requireExactAnswer(t, label, ratTimesRatio(tc.sale, 100, 100-tc.discountPct), tc.problem.Solution.CorrectAnswers["answer"])
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], 100-tc.discountPct, tc.sale, orig)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("%d%% = %d → 100%% = %d ÷ 0.8 = %d", 100-tc.discountPct, tc.sale, tc.sale, orig))
+			requireGradeChecks(t, label, tc.problem, orig)
 		}
 	}
 }
@@ -323,10 +350,8 @@ func testG6PercentChangeExactness(t *testing.T) {
 		for _, tc := range cases {
 			label := fmt.Sprintf("g6_percent_change %s seed=%d", tc.locale, seed)
 			pct := requireExactAnswer(t, label, ratTimesRatio(tc.end-tc.base, 100, tc.base), tc.problem.Solution.CorrectAnswers["answer"])
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.end-tc.base, tc.base, pct)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("(%d ÷ %d) × 100%% = %d%%", tc.end-tc.base, tc.base, pct))
+			requireGradeChecks(t, label, tc.problem, pct)
 		}
 	}
 }
@@ -353,11 +378,9 @@ func testG6PieChartReadExactness(t *testing.T) {
 			label := fmt.Sprintf("g6_pie_chart_read %s seed=%d", tc.locale, seed)
 			requireDivisibleBy100(t, label, tc.total, tc.pct)
 			answer := requireExactAnswer(t, label, ratTimesPercent(tc.total, tc.pct), tc.problem.Solution.CorrectAnswers["answer"])
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.pct, tc.total, answer)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("(%d/100) × %d = %d", tc.pct, tc.total, answer))
 			requirePieChartSlices(t, label, tc.problem, tc.pct, tc.locale)
+			requireGradeChecks(t, label, tc.problem, answer)
 		}
 	}
 }
@@ -383,10 +406,8 @@ func testG5FracToPercentExactness(t *testing.T) {
 		for _, tc := range cases {
 			label := fmt.Sprintf("g5_frac_to_percent %s seed=%d", tc.locale, seed)
 			pct := requireExactAnswer(t, label, ratTimesRatio(tc.num, 100, tc.den), tc.problem.Solution.CorrectAnswers["answer"])
-			if len(tc.problem.Solution.Steps) == 0 {
-				t.Fatalf("%s: missing worked solution step", label)
-			}
-			requireStepNumbers(t, label, tc.problem.Solution.Steps[0], tc.num, tc.den, pct)
+			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("(%d/%d) × 100%% = %d%%", tc.num, tc.den, pct))
+			requireGradeChecks(t, label, tc.problem, pct)
 		}
 	}
 }
@@ -496,12 +517,15 @@ func textNumbers(text string) map[int]bool {
 	return numbers
 }
 
-func requireStepNumbers(t *testing.T, label string, step SolutionStep, want ...int) {
+func requireExactStepTexts(t *testing.T, label string, problem GeneratedProblem, want ...string) {
 	t.Helper()
-	numbers := textNumbers(step.Text)
-	for _, value := range want {
-		if !numbers[value] {
-			t.Fatalf("%s: worked solution step %q is missing expected number %d", label, step.Text, value)
+	steps := problem.Solution.Steps
+	if len(steps) != len(want) {
+		t.Fatalf("%s: got %d worked solution steps, want %d", label, len(steps), len(want))
+	}
+	for i, expected := range want {
+		if steps[i].Text != expected {
+			t.Fatalf("%s: worked solution step %d = %q, want exact %q", label, i+1, steps[i].Text, expected)
 		}
 	}
 }
@@ -524,13 +548,22 @@ func requireHintPercentAndBase(t *testing.T, label string, hints []string, pct, 
 	}
 }
 
-func requireGradeAcceptsAndRejectsNext(t *testing.T, label string, problem GeneratedProblem, answer int) {
+func requireGradeChecks(t *testing.T, label string, problem GeneratedProblem, answer int) {
 	t.Helper()
 	if !Grade(problem, map[string]string{"answer": strconv.Itoa(answer)}).IsCorrect {
-		t.Fatalf("%s: Grade rejected exact answer %d", label, answer)
+		t.Fatalf("%s: Grade rejected exact integer answer %d", label, answer)
 	}
-	if Grade(problem, map[string]string{"answer": strconv.Itoa(answer + 1)}).IsCorrect {
-		t.Fatalf("%s: Grade accepted off-by-one answer %d", label, answer+1)
+	wrongAnswers := []struct {
+		kind  string
+		value string
+	}{
+		{"off-by-one", strconv.Itoa(answer + 1)},
+		{"half-off decimal", fmt.Sprintf("%d.5", answer)},
+	}
+	for _, wrong := range wrongAnswers {
+		if Grade(problem, map[string]string{"answer": wrong.value}).IsCorrect {
+			t.Fatalf("%s: Grade accepted %s answer %q", label, wrong.kind, wrong.value)
+		}
 	}
 }
 
