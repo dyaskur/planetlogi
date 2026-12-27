@@ -96,8 +96,8 @@ export function ReportPage({ locale }: { locale: Locale }) {
     retry: retryReportQuery,
   });
 
-  const prof = profQuery.data;
-  const hs = hsQuery.data;
+  const prof = childReady ? profQuery.data : undefined;
+  const hs = childReady ? hsQuery.data : undefined;
   const profSkills = prof?.skills;
 
   const groupedProf = useMemo(() => {

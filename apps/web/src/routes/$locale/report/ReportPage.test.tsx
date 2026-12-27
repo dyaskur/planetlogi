@@ -29,7 +29,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function renderReportPage(): Promise<{ container: HTMLElement }> {
+async function renderReportPage(): Promise<{ container: HTMLElement; queryClient: QueryClient }> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
@@ -44,18 +44,17 @@ async function renderReportPage(): Promise<{ container: HTMLElement }> {
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root!.render(
       <I18nextProvider i18n={i18n}>
-        <QueryClientProvider
-          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-        >
+        <QueryClientProvider client={queryClient}>
           <RouterProvider router={router as never} />
         </QueryClientProvider>
       </I18nextProvider>
     );
   });
-  return { container };
+  return { container, queryClient };
 }
 
 it("shows a parent the selected child's numbers on screen, not only in the export", async () => {
@@ -221,6 +220,10 @@ it("does not fetch parent reports when linked children fail to load", async () =
   );
   expect(prof).not.toHaveBeenCalled();
   expect(high).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
+  expect(container.textContent).not.toContain(resources.en.common.proficiency.competent);
+  expect(container.textContent).not.toContain(resources.en.common.proficiency.beginning);
+  expect(container.querySelectorAll(".planetlogi-tabular")).toHaveLength(0);
   expect(container.textContent).not.toContain(resources.en.reports.actions.downloadCsv);
   expect(container.textContent).not.toContain(resources.en.reports.actions.printReportCard);
 });
@@ -244,4 +247,88 @@ it("does not fetch parent reports when the parent has no linked children", async
   expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
   expect(container.textContent).not.toContain(resources.en.reports.actions.downloadCsv);
   expect(container.textContent).not.toContain(resources.en.reports.actions.printReportCard);
+});
+
+it("hides cached parent report data when a profile-children refetch fails", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT" } as User);
+  vi.spyOn(apiClient, "getProfileChildren")
+    .mockResolvedValueOnce({
+      children: [{ studentId: "child-a", firstName: "Raka", grade: 3 }],
+    } as Awaited<ReturnType<typeof apiClient.getProfileChildren>>)
+    .mockRejectedValueOnce(new ApiError(500, "children failed"));
+  const cachedSkill = {
+    code: "num-mul-6-7-8-9",
+    name: "Cached Multiplication Skill",
+    grade: 3,
+    topicCode: "mul-div",
+    topicName: "Multiplication",
+    curricula: ["SINGAPORE_MOE"],
+    category: "CORE",
+    difficulty: 3,
+    templateCode: "g3_mul_6789",
+    attemptsCount: 10,
+    correctCount: 9,
+    proficiencyPct: 90,
+    proficiencyTier: "MASTERY",
+    bestSessionScore: 9,
+    bestStars: 3,
+    nationalAvgPct: null,
+  } as Awaited<ReturnType<typeof apiClient.getProficiencyReport>>["skills"][number];
+  vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "child-a",
+    masteryCount: 1,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [cachedSkill],
+  });
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "child-a",
+    tier9To10: [cachedSkill],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container, queryClient } = await renderReportPage();
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("Cached Multiplication Skill")
+  );
+  expect(container.textContent).toContain(resources.en.common.proficiency.mastery);
+  expect(container.textContent).toContain(resources.en.reports.actions.downloadCsv);
+  expect(container.textContent).toContain(resources.en.reports.actions.printReportCard);
+
+  const tabButton = (label: string) =>
+    Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(label)
+    );
+  await act(async () => {
+    tabButton(resources.en.training.reports.tabHighScore)!.click();
+  });
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("Cached Multiplication Skill")
+  );
+
+  await act(async () => {
+    await queryClient
+      .refetchQueries({ queryKey: ["profile-children"] })
+      .catch(() => undefined);
+  });
+  await vi.waitFor(() =>
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      resources.en.reports.actions.loadError
+    )
+  );
+  expect(container.textContent).not.toContain("Cached Multiplication Skill");
+  expect(container.textContent).not.toContain(resources.en.reports.actions.downloadCsv);
+  expect(container.textContent).not.toContain(resources.en.reports.actions.printReportCard);
+
+  await act(async () => {
+    tabButton(resources.en.training.reports.tabProficiency)!.click();
+  });
+  expect(container.textContent).not.toContain("Cached Multiplication Skill");
+  expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
+  expect(container.querySelectorAll(".planetlogi-tabular")).toHaveLength(0);
 });
