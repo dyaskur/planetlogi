@@ -863,8 +863,10 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     if (rawUrlCurriculum === ACADEMY_ALL_CURRICULA) {
       effectiveCurriculum = undefined;
       preserveAllOverrideInUrl = true;
-    } else if (hubCurriculaQuery.isPending || hubCurriculaQuery.isError) {
+    } else if (hubCurriculaQuery.isPending) {
       effectiveCurriculum = rawUrlCurriculum;
+    } else if (hubCurriculaQuery.isError) {
+      effectiveCurriculum = undefined;
     } else if (isKnownCurriculum(rawUrlCurriculum)) {
       effectiveCurriculum = rawUrlCurriculum;
     } else {

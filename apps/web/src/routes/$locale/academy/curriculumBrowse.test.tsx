@@ -476,6 +476,81 @@ describe("SpaceAcademyPage curriculum browsing (#113)", () => {
     expect(findButton(resources.en.common.common.retry)).toBeDefined();
   });
 
+  it("falls back to all grade topics when curricula list fails with a valid URL curriculum", async () => {
+    mocks.apiClient.getCurricula.mockRejectedValue(new Error("network down"));
+    mocks.apiClient.getAcademyTopics.mockImplementation(
+      async (grade: number, _locale: string, curriculum?: string) => ({
+        topics: curriculum
+          ? [
+              {
+                code: `g${grade}-filtered`,
+                grade,
+                title: "Filtered Only Topic",
+                ageBand: "8-10",
+                scrollsEarned: 0,
+                totalScrolls: 1,
+                lessons: [],
+              },
+            ]
+          : [
+              {
+                code: `g${grade}-all`,
+                grade,
+                title: "All Grade Topics Fallback",
+                ageBand: "8-10",
+                scrollsEarned: 0,
+                totalScrolls: 2,
+                lessons: [],
+              },
+            ],
+      })
+    );
+
+    await renderAt("/en/academy?grade=3&curriculum=SINGAPORE_MOE", "en");
+
+    expect(container.textContent).toContain(
+      resources.en.academy.curriculumFilter.loadError.replace("{{grade}}", "3")
+    );
+    expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledWith(3, "en");
+    expect(container.textContent).toContain("All Grade Topics Fallback");
+    expect(container.textContent).not.toContain("Filtered Only Topic");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("falls back to all grade topics without invalid-curriculum banner when curricula list fails with an invalid URL curriculum", async () => {
+    mocks.apiClient.getCurricula.mockRejectedValue(new Error("network down"));
+    mocks.apiClient.getAcademyTopics.mockImplementation(
+      async (grade: number, _locale: string, curriculum?: string) => ({
+        topics: curriculum
+          ? []
+          : [
+              {
+                code: `g${grade}-all`,
+                grade,
+                title: "All Grade Topics Recovered",
+                ageBand: "8-10",
+                scrollsEarned: 0,
+                totalScrolls: 2,
+                lessons: [],
+              },
+            ],
+      })
+    );
+
+    await renderAt("/en/academy?grade=3&curriculum=UNKNOWN_TRACK", "en");
+
+    expect(container.textContent).toContain(
+      resources.en.academy.curriculumFilter.loadError.replace("{{grade}}", "3")
+    );
+    expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledWith(3, "en");
+    expect(container.textContent).toContain("All Grade Topics Recovered");
+    expect(container.textContent).not.toContain(
+      resources.en.academy.curriculumFilter.emptyTitle
+    );
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.textContent).not.toContain("UNKNOWN_TRACK");
+  });
+
   it("supports keyboard focus and native button activation with >=44px touch targets", async () => {
     mocks.apiClient.getAcademyTopics.mockResolvedValue({ topics: [] });
 
