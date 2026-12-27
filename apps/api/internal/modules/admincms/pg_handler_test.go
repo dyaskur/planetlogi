@@ -277,7 +277,7 @@ func TestAdminCMSPersistsAcrossRestartPG(t *testing.T) {
 	stuReq.Header.Set("Authorization", "Bearer "+testToken(t, "pg-help-secret", rawStudentID, auth.RoleStudent))
 	stuRec := httptest.NewRecorder()
 	helpApp.Router.ServeHTTP(stuRec, stuReq)
-	if stuRec.Code != http.StatusOK {
+	if stuRec.Code != http.StatusCreated {
 		t.Fatalf("student help feedback = %d: %s", stuRec.Code, stuRec.Body.String())
 	}
 	var stuReceipt admincms.HelpFeedbackReceipt
