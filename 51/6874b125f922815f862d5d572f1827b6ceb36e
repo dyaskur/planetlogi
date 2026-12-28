@@ -1,0 +1,49 @@
+apps/api/internal/modules/stories/stories_pg_test.go
+  s_6cc18560aaea6c::t_f1fbc6ca498981 8,269-316
+packages/i18n/locales/en/stories.json
+  s_6cc18560aaea6c::t_f1fbc6ca498981 78-96
+packages/api-client/src/schema.d.ts
+  s_6cc18560aaea6c::t_f1fbc6ca498981 2953,2974
+TASKS.md
+  s_6cc18560aaea6c::t_f1fbc6ca498981 39-45,625-640,643-644,657-677
+  s_6cc18560aaea6c::t_4ffd561a8326d3 10
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.tsx
+  s_6cc18560aaea6c::t_f1fbc6ca498981 6,18,26-27,29-30,33-34,86-103,105-111,114,118-127,130-143,149,151,154-155,157,160,169,173,188-198,222,225-229,248,280,299-314,323,336,341-342,378-380,425,427,434,445
+apps/api/internal/modules/stories/service_test.go
+  s_6cc18560aaea6c::t_f1fbc6ca498981 304-326
+packages/i18n/locales/id/stories.json
+  s_6cc18560aaea6c::t_f1fbc6ca498981 78-96
+packages/api-client/openapi.json
+  s_6cc18560aaea6c::t_f1fbc6ca498981 1887-1889,1920-1921,1943-1945,1976
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.test.tsx
+  s_6cc18560aaea6c::t_f1fbc6ca498981 8,16-17,54,64,88,163,170,185-478,534-536,539,560-562,586-588
+apps/api/internal/modules/stories/service.go
+  s_6cc18560aaea6c::t_f1fbc6ca498981 41,59,88,102,114,185,189,193,203,248,252,263,295,318,334,342,365-370,384-389,394,410
+tests/e2e/stories-reader-responsive.spec.ts
+  s_6cc18560aaea6c::t_f1fbc6ca498981 1-29
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_6cc18560aaea6c::t_67b684e94b1a14 128-129,282
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_6cc18560aaea6c::t_8ced8da26d2915 1760
+  s_6cc18560aaea6c::t_67b684e94b1a14 1804,1811
+apps/api/db/migrations/202612280401_stories_completion.sql
+  s_6cc18560aaea6c::t_f1fbc6ca498981 1-14
+packages/api-client/src/index.ts
+  s_6cc18560aaea6c::t_f1fbc6ca498981 906,924
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "516874b125f922815f862d5d572f1827b6ceb36e",
+  "prompts": {},
+  "sessions": {
+    "s_6cc18560aaea6c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be7f-8ee8-7a21-a1be-bdac346aa49d",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
