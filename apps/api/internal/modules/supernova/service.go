@@ -393,6 +393,9 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 	return hit, renderSight(st, locale), nil
 }
 
+// warpQuestionCount is the number of questions in one sprint.
+const warpQuestionCount = 15
+
 func (s *Service) StartSuperWarp(studentID, tz, locale string, grade int, isPractice bool) (SuperWarpStart, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -402,13 +405,15 @@ func (s *Service) StartSuperWarp(studentID, tz, locale string, grade int, isPrac
 	}
 	s.seq++
 	id := newSessionID("warp")
-	tmpls := mathengine.TemplatesForGrade(grade)
-	qs := make([]WarpQuestion, 15)
-	codes := make([]string, 15)
-	versions := make([]int, 15)
-	seeds := make([]int64, 15)
-	for i := 0; i < 15; i++ {
-		t := tmpls[i%len(tmpls)]
+	picked := mathengine.PickTemplates(mathengine.TemplatesForGrade(grade), mathengine.PickRules{
+		Count: warpQuestionCount,
+		Seed:  randSeed(),
+	})
+	qs := make([]WarpQuestion, len(picked))
+	codes := make([]string, len(picked))
+	versions := make([]int, len(picked))
+	seeds := make([]int64, len(picked))
+	for i, t := range picked {
 		seed := randSeed()
 		codes[i] = t.Code
 		versions[i] = mathengine.CurrentTemplateVersion(t.Code)
