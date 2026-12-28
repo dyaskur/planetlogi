@@ -7,6 +7,9 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [~] **ISSUE-193/194/195** `[BE/FE/SHARED]` Super Warp server pause, answerable questions and pictures in every quick game (#193, #194, #195) *(Owner: agent-quick-games | Started: 2026-12-28T12:10Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §§5–6, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/supernova/`, `apps/api/internal/mathengine/` (tests only), `apps/web/src/components/question-player/{QuestionStem,AnswerFields}.tsx`, `apps/web/src/routes/$locale/{super-nova,star-duels,events}/`, `apps/web/src/routes/$locale/training/{SpeedDrillView,PracticeReviewView}.tsx`, `packages/i18n/locales/{en,id}/social.json`, `packages/api-client/`, `scripts/ci/`, `tests/e2e/`, `docs/`, `TASKS.md`. Which questions a game picks stays with #197.
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
