@@ -1,0 +1,37 @@
+packages/api-client/src/index.ts
+  s_4e94dd0c4cc4c7::t_d060c444dfc84a 214,1999-2000
+  s_4e94dd0c4cc4c7::t_ce53a4582c0dd8 2001
+apps/api/internal/modules/training/service.go
+  s_4e94dd0c4cc4c7::t_aa075bdd193027 101,130,752,793-850,1566-1585
+  s_4e94dd0c4cc4c7::t_17cefcee5a0343 1586-1588
+apps/api/internal/modules/training/pgstore.go
+  s_4e94dd0c4cc4c7::t_aa075bdd193027 214-224
+apps/api/internal/modules/training/pgstore_test.go
+  s_4e94dd0c4cc4c7::t_57286066d4078e 70-76
+TASKS.md
+  s_4e94dd0c4cc4c7::t_23bc53f35d7488 11-14
+  s_4e94dd0c4cc4c7::t_506959c60aa7d8 10,586
+  s_4e94dd0c4cc4c7::t_06da8a790d2976 587
+apps/api/internal/modules/training/active_session_test.go
+  s_4e94dd0c4cc4c7::t_d060c444dfc84a 1-44
+packages/api-client/openapi.json
+  s_4e94dd0c4cc4c7::t_e11bf65dbcef67 5974-5983,19025-19138
+packages/api-client/src/schema.d.ts
+  s_4e94dd0c4cc4c7::t_7d32b5fea222d5 1998-2014,4263,10976-11055
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3855eff42ba42be1ee5dcaa3e07e1f2a1652ad3d",
+  "prompts": {},
+  "sessions": {
+    "s_4e94dd0c4cc4c7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd19-dfbf-7a52-86e8-cec93c6af7e0",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
