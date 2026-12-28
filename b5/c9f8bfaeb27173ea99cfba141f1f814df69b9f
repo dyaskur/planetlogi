@@ -1,0 +1,19 @@
+TASKS.md
+  s_04056b3a0f0047::t_d30e4509c21370 193-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b5c9f8bfaeb27173ea99cfba141f1f814df69b9f",
+  "prompts": {},
+  "sessions": {
+    "s_04056b3a0f0047": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd0e-ac68-7a93-b3e6-7797ff71770e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
