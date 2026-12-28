@@ -11,6 +11,7 @@ const TEXT = {
     names: ["Addition within 20", "Subtraction within 20", "Ordinal Positions", "Number Bonds to 10", "Counting Coins", "Telling Time"],
     highScore: "High Score Report",
     practice: "Practice Now",
+    print: "Print / Save PDF Report Card",
   },
   id: {
     addSub: "Penjumlahan & Pengurangan",
@@ -19,6 +20,7 @@ const TEXT = {
     names: ["Penjumlahan sampai 20", "Pengurangan sampai 20", "Urutan Posisi", "Pasangan Bilangan 10", "Menghitung Total Koin", "Membaca Jam"],
     highScore: "Laporan Skor Tertinggi",
     practice: "Latih Sekarang",
+    print: "Cetak / Simpan PDF Rapor",
   },
 };
 
@@ -107,14 +109,24 @@ async function openHighScore(page, shotInfo) {
 async function openLastSkill(page, shotInfo) {
   await page.getByRole("link", { name: TEXT[shotInfo.locale].practice }).last().click();
   await page.waitForURL("**/training**");
-  await page.waitForLoadState("networkidle");
+  // The base build opens the page at the top, without a highlighted skill.
+  await page.locator('[data-focused-skill="true"]').waitFor({ state: "visible", timeout: 6_000 }).catch(() => {});
+  await page.waitForTimeout(1_000);
 }
 
-async function showAdvice(page) {
+// The card has no <main>, so every card shot starts on the report and follows its link.
+async function openCard(page, shotInfo) {
+  await page.getByRole("link", { name: TEXT[shotInfo.locale].print }).click();
+  await page.locator("article").waitFor({ state: "visible" });
+}
+
+async function showAdvice(page, shotInfo) {
+  await openCard(page, shotInfo);
   await page.locator("ol").first().evaluate((el) => el.scrollIntoView({ block: "center" }));
 }
 
-async function showScores(page) {
+async function showScores(page, shotInfo) {
+  await openCard(page, shotInfo);
   await page.locator("table").last().evaluate((el) => el.scrollIntoView({ block: "end" }));
 }
 
@@ -129,7 +141,6 @@ const shot = (id, locale, viewport, extra) => ({
   reportSkills: makeSkills(locale),
   ...extra,
 });
-const print = (locale, steps) => ({ route: `/${locale}/report/print?curriculum=ALL&grade=1`, readySelector: "article", readyText: null, steps });
 
 export const REPORT_SHOTS = [
   shot("high-score", "id", "mobile", { steps: openHighScore }),
@@ -137,9 +148,9 @@ export const REPORT_SHOTS = [
   shot("skills", "id", "mobile"),
   shot("practice-now", "id", "mobile", { steps: openLastSkill }),
   shot("practice-now", "en", "desktop", { steps: openLastSkill }),
-  shot("card-advice", "id", "tablet", print("id", showAdvice)),
-  shot("card-advice", "id", "mobile", print("id", showAdvice)),
-  shot("card-scores", "id", "tablet", print("id", showScores)),
+  shot("card-advice", "id", "tablet", { steps: showAdvice }),
+  shot("card-advice", "id", "mobile", { steps: showAdvice }),
+  shot("card-scores", "id", "tablet", { steps: showScores }),
 ];
 
 export function reportFixture(pathname, shotInfo) {
@@ -178,6 +189,26 @@ export function reportFixture(pathname, shotInfo) {
           { code: "SINGAPORE_MOE", name: "Singapore Math MOE", description: "", skillCount: skills.length },
           { code: "KURIKULUM_MERDEKA", name: "Kurikulum Merdeka", description: "", skillCount: skills.length },
         ],
+      };
+    case "/api/v1/training/review-queue":
+      return { localDate: "2026-01-15", timezone: "Asia/Jakarta", dueCount: 0, skills: [] };
+    case "/api/v1/training/weekly-goal":
+      return {
+        weekStartDate: "2026-01-12",
+        weekEndDate: "2026-01-18",
+        localDate: "2026-01-15",
+        timezone: "Asia/Jakarta",
+        goalType: "QUESTIONS",
+        targetValue: 30,
+        currentValue: 12,
+        progressPct: 40,
+        isCompleted: false,
+        questionsSolvedThisWeek: 12,
+        activeDaysThisWeek: 2,
+        dailyOrbitQuestions: 12,
+        trainingQuestions: 0,
+        speedDrillQuestions: 0,
+        updatedByRole: "STUDENT",
       };
     case "/api/v1/academy/topics":
       return { topics: [] };

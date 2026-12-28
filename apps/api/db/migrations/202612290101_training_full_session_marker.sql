@@ -5,15 +5,13 @@ ALTER TABLE training_skill_stats
 
 -- Best scores only ever came from finished sessions. Sessions with 0 right are found
 -- again through the 10 answered slots stored with them.
-UPDATE training_skill_stats AS stats
+UPDATE training_skill_stats
 SET has_full_session = TRUE
-WHERE stats.best_session_score > 0
-   OR EXISTS (
-        SELECT 1
+WHERE best_session_score > 0
+   OR (student_id, skill_code) IN (
+        SELECT sessions.student_id, sessions.skill_code
         FROM training_practice_sessions AS sessions
-        WHERE sessions.student_id = stats.student_id
-          AND sessions.skill_code = stats.skill_code
-          AND sessions.mode = 'PRACTICE'
+        WHERE sessions.mode = 'PRACTICE'
           AND (
                 SELECT COUNT(*)
                 FROM jsonb_each(

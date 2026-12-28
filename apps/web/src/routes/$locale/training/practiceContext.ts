@@ -388,8 +388,9 @@ export function resolveTrainingContext(input: {
       ? input.defaultGrade
       : 1;
   const curriculumMap = new Map(curricula.map((c) => [c.code, c]));
-  const defaultCurriculum = [input.savedCurriculum, input.profileCurriculum, input.locale === "id" ? "KURIKULUM_MERDEKA" : undefined, curricula[0]?.code]
-    .find((code): code is string => Boolean(code && curriculumMap.has(code))) ?? DEFAULT_CURRICULUM_CODE;
+  const ownCurriculum = [input.savedCurriculum, input.profileCurriculum, input.locale === "id" ? "KURIKULUM_MERDEKA" : undefined]
+    .find((code): code is string => Boolean(code && curriculumMap.has(code)));
+  const defaultCurriculum = ownCurriculum ?? curricula[0]?.code ?? DEFAULT_CURRICULUM_CODE;
 
   const hasCurriculum = Boolean(search.curriculum);
   const hasGrade = search.grade !== undefined;
@@ -497,10 +498,11 @@ export function resolveTrainingContext(input: {
     };
   }
 
+  // Links without a track stay on the student's own list track when it has the skill.
   const supportedCurriculum = pickSupportedCurriculum(
     matchedSkill,
     curricula,
-    undefined,
+    ownCurriculum === HOTS_CURRICULUM_CODE ? undefined : ownCurriculum,
     hotsWheelSkillCodes
   );
 
