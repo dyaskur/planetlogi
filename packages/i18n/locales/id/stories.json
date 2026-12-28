@@ -16,8 +16,12 @@
     "sightSceneA": "Gambar A (Asli)",
     "sightSceneB": "Gambar B (Ketuk 5 Perbedaan!)",
     "sightHit": "Mata jeli! Perbedaan ditemukan (+10 S)!",
+    "sightHitPractice": "Mata jeli! Perbedaan ditemukan (latihan — tanpa S).",
     "sightMiss": "Perhatikan lebih teliti! Bagian itu sama dengan Gambar A.",
     "sightComplete": "Super Sight Selesai!",
+    "sightPracticeScore": "Skor latihan: {{score}} — S mingguan tidak berubah",
+    "practiceHistoryScore": "Latihan: {{score}} S",
+    "scoreAward": "+{{score}} S",
     "warpTitle": "Super Warp",
     "warpDesc": "Sprint matematika cepat 2 menit dengan pengatur waktu 10 detik per soal!",
     "warpStart": "Mulai Super Warp",
@@ -39,7 +43,10 @@
     "submitAnswer": "Periksa",
     "historyOlder": "Muat lebih lama",
     "historyNewer": "Kembali ke terbaru",
-    "historyPageLabel": "Halaman {{page}} dari {{total}}"
+    "historyPageLabel": "Halaman {{page}} dari {{total}}",
+    "loading": "Memuat Super Nova…",
+    "loadError": "Super Nova belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   },
   "stories": {
     "title": "Cerita Planet",
@@ -77,6 +84,25 @@
     "avatarPacks": "8 Paket Tema Avatar",
     "saveButton": "Simpan Astro Buddy",
     "savedToast": "Astro Buddy kamu berhasil disimpan!",
+    "colorOption": "Warna: {{color}}",
+    "colorFallback": "Warna {{n}}",
+    "colors": {
+      "6366F1": "Indigo",
+      "22D3EE": "Biru Langit",
+      "10B981": "Hijau Zamrud",
+      "FBBF24": "Kuning Cerah",
+      "F97316": "Oranye Jeruk",
+      "EC4899": "Merah Muda Permen",
+      "A855F7": "Ungu Kosmik",
+      "3B82F6": "Biru Kobalt",
+      "14B8A6": "Hijau Toska",
+      "84CC16": "Hijau Limau",
+      "EF4444": "Merah Roket",
+      "F43F5E": "Merah Muda Mawar",
+      "8B5CF6": "Violet",
+      "06B6D4": "Biru Aqua",
+      "F59E0B": "Kuning Keemasan"
+    },
     "shapes": {
       "round": "Bulat Orbit",
       "star": "Bintang",
@@ -174,6 +200,16 @@
     "recoverConfirm": "Bayar 20 AC & Buka",
     "cancel": "Batal",
     "recoveredToast": "Lencana Bintang berhasil dibuka!",
-    "recoverError": "Astro Coins tidak cukup (butuh 20 AC)."
+    "recoverError": "Astro Coins tidak cukup (butuh 20 AC).",
+    "tiers": {
+      "TIER_0": "Terkunci",
+      "TIER_1": "Perunggu",
+      "TIER_2": "Perak",
+      "TIER_3": "Emas",
+      "TIER_4": "Hologram"
+    },
+    "loading": "Memuat lencana bintangmu…",
+    "loadError": "Lencana bintangmu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   }
 }

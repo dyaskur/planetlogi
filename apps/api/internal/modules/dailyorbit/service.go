@@ -429,6 +429,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 		}
 
 		prob, _ := mathengine.GenerateByCodeVersion(slot.templateCode, slot.generatorVersion, slot.seed, locale)
+		if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
+			return err
+		}
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		xpDelta := int64(1)
@@ -862,7 +865,7 @@ type CommonIn struct {
 	Grade         int    `query:"grade" default:"1"`
 }
 
-func (h *Handler) resolveUser(ctx context.Context, in CommonIn, requireAuth bool) (string, int, string, string, error) {
+func (h *Handler) resolveUser(ctx context.Context, in CommonIn) (string, int, string, string, error) {
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
@@ -887,9 +890,7 @@ func (h *Handler) resolveUser(ctx context.Context, in CommonIn, requireAuth bool
 			}
 			return p.ID, g, p.Timezone, locale, nil
 		}
-		if requireAuth {
-			return "", 0, "", "", auth.ErrInvalidCredentials
-		}
+		return "", 0, "", "", auth.ErrInvalidCredentials
 	}
 	return "demo-pilot1", grade, "Asia/Jakarta", locale, nil
 }
@@ -901,8 +902,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/daily-orbit/today",
 		Summary:     "Get today's 10-question Daily Orbit progression path",
 		Tags:        []string{"DailyOrbit"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *CommonIn) (*struct{ Body SessionView }, error) {
-		id, grade, tz, locale, err := h.resolveUser(ctx, *in, false)
+		id, grade, tz, locale, err := h.resolveUser(ctx, *in)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -934,7 +937,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Session SessionView `json:"session"`
 		}
 	}, error) {
-		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn, true)
+		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -945,7 +948,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error409Conflict(err.Error())
 			case errors.Is(err, ErrOutsideOperatingHours):
 				return nil, huma.Error403Forbidden(err.Error())
-			case errors.Is(err, ErrInvalidSlot):
+			case errors.Is(err, ErrInvalidSlot), errors.Is(err, mathengine.ErrBlankAnswer):
 				return nil, huma.Error400BadRequest(err.Error())
 			default:
 				return nil, huma.Error503ServiceUnavailable("daily orbit unavailable")
@@ -980,7 +983,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Session SessionView `json:"session"`
 		}
 	}, error) {
-		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn, true)
+		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1024,7 +1027,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Session SessionView `json:"session"`
 		}
 	}, error) {
-		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn, true)
+		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1061,7 +1064,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Tier Tier `json:"tier" enum:"ELEMENTARY,INTERMEDIATE,ADVANCED,MASTER"`
 		}
 	}) (*struct{ Body SessionView }, error) {
-		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn, true)
+		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1088,7 +1091,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Curricula []string `json:"curricula" minItems:"1"`
 		}
 	}) (*struct{ Body SessionView }, error) {
-		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn, true)
+		id, grade, tz, locale, err := h.resolveUser(ctx, in.CommonIn)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}

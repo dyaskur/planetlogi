@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Clock, Gift, Printer } from "lucide-react";
-import type { AstroQuizAttemptView } from "@planetlogi/api-client";
+import type { AstroQuizAttemptView, RenderedQuestion } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 
@@ -19,6 +20,23 @@ function formatTimer(sec: number): string {
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
   return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
+}
+
+function isQuestionBlank(
+  question: RenderedQuestion,
+  answer: Record<string, string> | undefined
+): boolean {
+  if (!answer) return true;
+  if (question.inputType === "mcq") {
+    const choice = answer.choice;
+    return typeof choice !== "string" || choice.trim() === "";
+  }
+  const parts =
+    question.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
+  return parts.some((part) => {
+    const value = answer[part.key];
+    return typeof value !== "string" || value.trim() === "";
+  });
 }
 
 
@@ -35,6 +53,8 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
   const [sessionSec, setSessionSec] = useState(0);
   const [draftEdits, setDraftEdits] = useState<Record<number, Record<string, string>>>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+  const submitInFlightRef = useRef(false);
 
   const papersQuery = useQuery({
     queryKey: ["astro-quiz-papers", account, grade, category, locale],
@@ -57,6 +77,13 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
     }
     return { ...merged, ...draftEdits };
   }, [attempt, draftEdits]);
+
+  const blankQuestionIndexes = useMemo(() => {
+    if (!attempt) return [];
+    return attempt.questions
+      .filter((pq) => isQuestionBlank(pq.question, drafts[pq.index] ?? pq.draftAnswer))
+      .map((pq) => pq.index);
+  }, [attempt, drafts]);
 
   // Server-measured elapsed time plus the seconds since the last server response, capped at the
   // server's 24-hour limit (display only: the server ignores the client's elapsedSec).
@@ -197,7 +224,26 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
     onError: (_err, p) => {
       if (p.paperCode === activePaperCode) setActionError(t("astro-quiz:submitError"));
     },
+    onSettled: () => {
+      submitInFlightRef.current = false;
+    },
   });
+
+  function submitPaperRequest() {
+    if (submitInFlightRef.current || submitMutation.isPending) return;
+    submitInFlightRef.current = true;
+    submitMutation.mutate(dirtyPayload());
+  }
+
+  function requestPaperSubmit() {
+    if (submitInFlightRef.current || submitMutation.isPending || saveMutation.isPending) return;
+    setSubmitConfirmOpen(true);
+  }
+
+  function confirmPaperSubmit() {
+    setSubmitConfirmOpen(false);
+    submitPaperRequest();
+  }
 
   // Periodic checkpoints keep the server-measured timer current even when
   // the learner works for more than the 15-minute idle gap without saving.
@@ -284,7 +330,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
                 </GalaxyButton>
                 <GalaxyButton
                   variant="gold"
-                  onClick={() => submitMutation.mutate(dirtyPayload())}
+                  onClick={requestPaperSubmit}
                   disabled={submitMutation.isPending || saveMutation.isPending}
                 >
                   {t("astro-quiz:submitPaper")}
@@ -292,7 +338,13 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
               </>
             ) : null}
 
-            <GalaxyButton variant="ghost" onClick={() => setActivePaperCode(null)}>
+            <GalaxyButton
+              variant="ghost"
+              onClick={() => {
+                setSubmitConfirmOpen(false);
+                setActivePaperCode(null);
+              }}
+            >
               {t("astro-quiz:backToPapers")}
             </GalaxyButton>
           </div>
@@ -325,7 +377,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
             ) : attempt.supplyPodRetryable ? (
               <GalaxyButton
                 variant="gold"
-                onClick={() => submitMutation.mutate(dirtyPayload())}
+                onClick={submitPaperRequest}
                 disabled={submitMutation.isPending}
               >
                 <Gift className="h-4 w-4" aria-hidden="true" />
@@ -407,6 +459,49 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
             activeQ.index < attempt.questions.length ? () => setQIdx(activeQ.index + 1) : undefined
           }
         />
+
+        <ConfirmDialog
+          open={submitConfirmOpen}
+          title={t("astro-quiz:submitConfirmTitle")}
+          description={
+            blankQuestionIndexes.length > 0
+              ? t("astro-quiz:submitConfirmUnanswered", {
+                  count: blankQuestionIndexes.length,
+                  total: attempt.questions.length,
+                })
+              : t("astro-quiz:submitConfirmAllAnswered")
+          }
+          cancelLabel={t("astro-quiz:submitConfirmCheckAgain")}
+          confirmLabel={t("astro-quiz:submitConfirmSubmit")}
+          confirmVariant="gold"
+          confirmDisabled={submitMutation.isPending}
+          onCancel={() => setSubmitConfirmOpen(false)}
+          onConfirm={confirmPaperSubmit}
+        >
+          {blankQuestionIndexes.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                {t("astro-quiz:submitConfirmUnansweredList")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {blankQuestionIndexes.map((index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    aria-label={t("astro-quiz:goToQuestion", { number: index })}
+                    onClick={() => {
+                      setSubmitConfirmOpen(false);
+                      setQIdx(index);
+                    }}
+                    className="min-h-11 min-w-11 rounded-xl border border-cyan-400/40 bg-[#1E2A55] px-3 text-sm font-bold text-cyan-100 hover:bg-[#2A3A73] cursor-pointer"
+                  >
+                    {index}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </ConfirmDialog>
       </div>
     );
   }
@@ -497,6 +592,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
               <GalaxyButton
                 className="flex-1"
                 onClick={() => {
+                  setSubmitConfirmOpen(false);
                   setActivePaperCode(paper.code);
                   setQIdx(1);
                   setSessionSec(0);

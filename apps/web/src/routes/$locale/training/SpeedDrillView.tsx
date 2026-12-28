@@ -29,6 +29,12 @@ function buildInitialDraft(q: RenderedQuestion): Record<string, string> {
   return {};
 }
 
+function firstBlankKey(q: RenderedQuestion, answers: Record<string, string>): string | null {
+  if (q.inputType === "mcq" && q.options) return answers.choice?.trim() ? null : "choice";
+  const keys = q.parts && q.parts.length > 0 ? q.parts.map((part) => part.key) : ["answer"];
+  return keys.find((key) => !answers[key]?.trim()) ?? null;
+}
+
 export function SpeedDrillView({
   locale,
   grade,
@@ -51,6 +57,8 @@ export function SpeedDrillView({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [lastFeedback, setLastFeedback] = useState<"correct" | "wrong" | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [answerRequired, setAnswerRequired] = useState(false);
+  const answerInputRefs = useRef<Record<string, HTMLInputElement | HTMLButtonElement | null>>({});
   const [reviewFilter, setReviewFilter] = useState<"ALL" | "FLAGGED">("ALL");
   const [tickRemaining, setTickRemaining] = useState<{
     drillId: string;
@@ -58,6 +66,13 @@ export function SpeedDrillView({
     rem: number;
   } | null>(null);
   const serverDeadlineOffsetRef = useRef<number>(0);
+
+  // Any change to the draft, including moving to another question, clears the
+  // "type your answer first" notice.
+  function updateAnswers(next: Parameters<typeof setAnswers>[0]) {
+    setAnswerRequired(false);
+    setAnswers(next);
+  }
 
   const isRunning = drill?.status === "ACTIVE" || drill?.status === "PAUSED";
   const isFinished = drill?.status === "COMPLETED" || drill?.status === "EXPIRED";
@@ -117,7 +132,7 @@ export function SpeedDrillView({
       setLastFeedback(null);
       setDrill(started);
       setQIdx(0);
-      setAnswers(started.questions[0] ? buildInitialDraft(started.questions[0]) : {});
+      updateAnswers(started.questions[0] ? buildInitialDraft(started.questions[0]) : {});
       setReviewFilter("ALL");
     },
     onError: () => {
@@ -201,7 +216,7 @@ export function SpeedDrillView({
       const nextIdx = qIdx + 1;
       if (drill && nextIdx < drill.questions.length) {
         setQIdx(nextIdx);
-        setAnswers(buildInitialDraft(drill.questions[nextIdx]!));
+        updateAnswers(buildInitialDraft(drill.questions[nextIdx]!));
       } else if (drill) {
         finishMutation.mutate();
       }
@@ -601,6 +616,12 @@ export function SpeedDrillView({
             onSubmit={(e) => {
               e.preventDefault();
               if (answerMutation.isPending) return;
+              const blankKey = firstBlankKey(currentQuestion, answers);
+              if (blankKey) {
+                setAnswerRequired(true);
+                answerInputRefs.current[blankKey]?.focus();
+                return;
+              }
               answerMutation.mutate({
                 questionIndex: qIdx + 1,
                 submitted: answers,
@@ -609,13 +630,16 @@ export function SpeedDrillView({
           >
             {currentQuestion.inputType === "mcq" && currentQuestion.options ? (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {currentQuestion.options.map((opt) => {
+                {currentQuestion.options.map((opt, optIdx) => {
                   const selected = answers.choice === opt.key;
                   return (
                     <button
                       key={opt.key}
                       type="button"
-                      onClick={() => setAnswers({ choice: opt.key })}
+                      ref={(el) => {
+                        if (optIdx === 0) answerInputRefs.current.choice = el;
+                      }}
+                      onClick={() => updateAnswers({ choice: opt.key })}
                       className={`min-h-12 rounded-xl border-2 px-4 py-2.5 text-left text-sm font-bold cursor-pointer ${
                         selected
                           ? "border-indigo-600 bg-indigo-50 text-indigo-950"
@@ -636,9 +660,12 @@ export function SpeedDrillView({
                     <input
                       type="text"
                       inputMode="decimal"
+                      ref={(el) => {
+                        answerInputRefs.current[part.key] = el;
+                      }}
                       value={answers[part.key] ?? ""}
                       onChange={(e) =>
-                        setAnswers((prev) => ({ ...prev, [part.key]: e.target.value }))
+                        updateAnswers((prev) => ({ ...prev, [part.key]: e.target.value }))
                       }
                       className="min-h-12 w-36 rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900 focus:border-indigo-600 focus:outline-none"
                     />
@@ -650,13 +677,25 @@ export function SpeedDrillView({
                 type="text"
                 inputMode="decimal"
                 autoFocus
+                ref={(el) => {
+                  answerInputRefs.current.answer = el;
+                }}
                 aria-label={t("player:answerPlaceholder")}
                 placeholder={t("player:answerPlaceholder")}
                 value={answers.answer ?? ""}
-                onChange={(e) => setAnswers({ answer: e.target.value })}
+                onChange={(e) => updateAnswers({ answer: e.target.value })}
                 className="min-h-12 w-full max-w-xs rounded-xl border-2 border-slate-300 bg-white px-4 text-lg font-bold text-slate-900 focus:border-indigo-600 focus:outline-none"
               />
             )}
+
+            {answerRequired ? (
+              <p
+                role="alert"
+                className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900"
+              >
+                {t("player:answerRequired")}
+              </p>
+            ) : null}
 
             <div className="flex flex-wrap gap-2">
               <GalaxyButton
@@ -674,7 +713,7 @@ export function SpeedDrillView({
                   const nextIdx = qIdx + 1;
                   if (nextIdx < drill.questions.length) {
                     setQIdx(nextIdx);
-                    setAnswers(buildInitialDraft(drill.questions[nextIdx]!));
+                    updateAnswers(buildInitialDraft(drill.questions[nextIdx]!));
                   } else {
                     finishMutation.mutate();
                   }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -15,9 +15,20 @@ export function ReportPage({ locale }: { locale: Locale }) {
   const userId = user?.id ?? "guest";
   const account = useAccountScope();
   const isParent = user?.role === "PARENT";
+  const defaultGrade =
+    typeof user?.grade === "number" &&
+    Number.isInteger(user.grade) &&
+    user.grade >= 1 &&
+    user.grade <= 6 &&
+    user.role !== "PARENT" &&
+    user.role !== "TEACHER"
+      ? user.grade
+      : 0;
   const [tab, setTab] = useState<"PROFICIENCY" | "HIGH_SCORE">("PROFICIENCY");
   const [curriculum, setCurriculum] = useState("ALL");
-  const [grade, setGrade] = useState(0);
+  const [grade, setGrade] = useState<number>(defaultGrade);
+  const gradeDefaultKey = `${userId}:${defaultGrade}`;
+  const lastGradeDefaultKeyRef = useRef(gradeDefaultKey);
   const [childId, setChildId] = useState("");
   const [downloadingCsv, setDownloadingCsv] = useState(false);
   const [exportStatus, setExportStatus] = useState<{
@@ -25,6 +36,12 @@ export function ReportPage({ locale }: { locale: Locale }) {
     kind: "ok" | "err";
     msg: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (lastGradeDefaultKeyRef.current === gradeDefaultKey) return;
+    lastGradeDefaultKeyRef.current = gradeDefaultKey;
+    setGrade(defaultGrade);
+  }, [gradeDefaultKey, defaultGrade]);
 
   const childrenQuery = useQuery({
     queryKey: ["profile-children", account],
@@ -144,22 +161,34 @@ export function ReportPage({ locale }: { locale: Locale }) {
           <select
             value={curriculum}
             onChange={(e) => setCurriculum(e.target.value)}
-            aria-label="Curriculum filter"
+            aria-label={t("reports:filters.curriculum")}
             className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
           >
             <option value="ALL">{t("training:reports.allCurricula")}</option>
-            <option value="KURIKULUM_MERDEKA">Kurikulum Merdeka</option>
-            <option value="SINGAPORE_MOE">Singapore Math MOE</option>
-            <option value="CAMBRIDGE_0096">Cambridge Primary 0096</option>
-            <option value="CHALLENGING_MATHS">Challenging Maths</option>
-            <option value="HOTS_WHEEL">HOTS Constellation</option>
-            <option value="EXPLORER_SERIES">Real-World Explorer Series</option>
+            <option value="KURIKULUM_MERDEKA">
+              {t("reports:studentCard.curricula.KURIKULUM_MERDEKA")}
+            </option>
+            <option value="SINGAPORE_MOE">
+              {t("reports:studentCard.curricula.SINGAPORE_MOE")}
+            </option>
+            <option value="CAMBRIDGE_0096">
+              {t("reports:studentCard.curricula.CAMBRIDGE_0096")}
+            </option>
+            <option value="CHALLENGING_MATHS">
+              {t("reports:studentCard.curricula.CHALLENGING_MATHS")}
+            </option>
+            <option value="HOTS_WHEEL">
+              {t("reports:studentCard.curricula.HOTS_WHEEL")}
+            </option>
+            <option value="EXPLORER_SERIES">
+              {t("reports:studentCard.curricula.EXPLORER_SERIES")}
+            </option>
           </select>
 
           <select
             value={grade}
             onChange={(e) => setGrade(Number(e.target.value))}
-            aria-label="Grade filter"
+            aria-label={t("reports:filters.grade")}
             className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
           >
             <option value={0}>{t("training:reports.allGrades")}</option>

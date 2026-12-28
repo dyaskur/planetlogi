@@ -323,7 +323,11 @@ func testG6PercentDiscountOrigExactness(t *testing.T) {
 		for _, tc := range cases {
 			label := fmt.Sprintf("g6_percent_discount_orig %s seed=%d", tc.locale, seed)
 			orig := requireExactAnswer(t, label, ratTimesRatio(tc.sale, 100, 100-tc.discountPct), tc.problem.Solution.CorrectAnswers["answer"])
-			requireExactStepTexts(t, label, tc.problem, fmt.Sprintf("%d%% = %d → 100%% = %d ÷ 0.8 = %d", 100-tc.discountPct, tc.sale, tc.sale, orig))
+			expectedStep := fmt.Sprintf("%d%% = %d → 100%% = %d ÷ 0.8 = %d", 100-tc.discountPct, tc.sale, tc.sale, orig)
+			if tc.locale == "id" {
+				expectedStep = fmt.Sprintf("%d%% = %d → 100%% = %d ÷ 0,8 = %d", 100-tc.discountPct, tc.sale, tc.sale, orig)
+			}
+			requireExactStepTexts(t, label, tc.problem, expectedStep)
 			requireGradeChecks(t, label, tc.problem, orig)
 		}
 	}

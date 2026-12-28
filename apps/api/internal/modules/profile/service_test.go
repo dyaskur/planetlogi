@@ -140,3 +140,15 @@ func TestListChildrenDemoFallbackIsRestricted(t *testing.T) {
 		t.Fatalf("unrelated parent should have no children, got %v", err)
 	}
 }
+
+func TestParentOverviewFallbackUsesZeroStreakDefaults(t *testing.T) {
+	svc := NewService(nil, nil, nil, false)
+	parent := auth.Principal{ID: "demo-parent", Role: auth.RoleParent, Timezone: "Asia/Jakarta"}
+	ov, err := svc.GetParentOverview(context.Background(), parent, "en", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ov.StreakDays != 0 || ov.CryoShields != streak.StartingCryoShields {
+		t.Fatalf("parent overview fallback = streak %d shields %d, want 0 and %d", ov.StreakDays, ov.CryoShields, streak.StartingCryoShields)
+	}
+}

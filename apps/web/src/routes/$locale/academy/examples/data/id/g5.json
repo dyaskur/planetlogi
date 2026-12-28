@@ -467,13 +467,13 @@
       "source": "mathengine",
       "seed": 802002,
       "stem": "Perbandingan permata merah dan permata biru adalah 3 : 4. Jumlah seluruh permata adalah 28. Berapa banyak permata biru?",
-      "conceptSummary": "Cari nilai 1 unit dengan membagi total dengan jumlah bagian rasio.",
+      "conceptSummary": "Cari nilai 1 bagian dengan membagi total dengan jumlah bagian rasio.",
       "hints": [
-        "Cari nilai 1 unit dengan membagi total dengan jumlah bagian rasio."
+        "Cari nilai 1 bagian dengan membagi total dengan jumlah bagian rasio."
       ],
       "steps": [
         {
-          "text": "3 + 4 = 7 satuan → 1 satuan = 28 ÷ 7 = 4"
+          "text": "3 + 4 = 7 bagian → 1 bagian = 28 ÷ 7 = 4"
         },
         {
           "text": "4 × 4 = 16"

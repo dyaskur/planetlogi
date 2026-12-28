@@ -362,4 +362,118 @@ describe("Issue #100 training & weekly goal UI", () => {
     expect(container.textContent).toContain("Latihan Cepat Selesai!");
     expect(container.textContent).toContain("100%");
   });
+
+  it("asks for an answer instead of sending an empty speed drill question", async () => {
+    const question = {
+      templateCode: "g2_add_within_1000",
+      seed: 9,
+      grade: 2,
+      skillCode: "num-add-1000",
+      skillName: "Addition within 1,000",
+      curriculumCode: "SINGAPORE_MOE",
+      difficulty: 2,
+      locale: "id",
+      ttsText: "",
+      hints: [],
+    };
+    mocks.apiClient.startSpeedDrill.mockResolvedValue({
+      drillId: "spd-2",
+      grade: 2,
+      curriculum: "SINGAPORE_MOE",
+      difficultyFilter: "easy",
+      status: "ACTIVE",
+      durationSec: 120,
+      remainingSec: 118,
+      elapsedSec: 2,
+      serverNow: "2026-12-28T09:00:02Z",
+      startedAt: "2026-12-28T09:00:00Z",
+      deadlineAt: "2026-12-28T09:02:00Z",
+      pauseCount: 0,
+      maxPauses: 3,
+      totalQuestions: 2,
+      totalAnswered: 0,
+      correctCount: 0,
+      accuracyPct: 0,
+      questionsPerMin: 0,
+      answeredIndexes: [],
+      correctIndexes: [],
+      bookmarkedIndexes: [],
+      questions: [
+        { ...question, id: "sq1", inputType: "single_numeric", stem: "120 + 30 = ?" },
+        {
+          ...question,
+          id: "sq2",
+          inputType: "mcq",
+          stem: "7 + 1 = ?",
+          options: [
+            { key: "A", label: "8" },
+            { key: "B", label: "9" },
+          ],
+        },
+      ],
+    });
+    mocks.apiClient.submitSpeedDrillAnswer.mockResolvedValue({
+      questionIndex: 1,
+      isCorrect: true,
+      totalAnswered: 1,
+      correctCount: 1,
+      remainingSec: 100,
+      serverNow: "2026-12-28T09:00:20Z",
+    });
+
+    await renderWithRouter(
+      <SpeedDrillView
+        locale="id"
+        grade={2}
+        curriculum="SINGAPORE_MOE"
+        difficulty="easy"
+        onBackToSkills={() => {}}
+      />,
+      "id"
+    );
+    const startBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Mulai Latihan Cepat")
+    )!;
+    await act(async () => {
+      startBtn.click();
+    });
+    await flush();
+
+    const submit = async () => {
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      });
+      await flush();
+    };
+    const typeAnswer = async (value: string) => {
+      const input = container.querySelector<HTMLInputElement>("form input")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    const notice = resources.id.player.answerRequired;
+
+    await submit();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(notice);
+    expect(document.activeElement).toBe(container.querySelector("form input"));
+
+    // Spaces only still count as empty.
+    await typeAnswer("  ");
+    expect(container.textContent).not.toContain(notice);
+    await submit();
+    expect(container.textContent).toContain(notice);
+    expect(mocks.apiClient.submitSpeedDrillAnswer).not.toHaveBeenCalled();
+
+    await typeAnswer("150");
+    await submit();
+    expect(mocks.apiClient.submitSpeedDrillAnswer).toHaveBeenCalledTimes(1);
+
+    // Multiple choice without a chosen option is stopped as well.
+    expect(container.textContent).toContain("7 + 1 = ?");
+    expect(container.textContent).not.toContain(notice);
+    await submit();
+    expect(container.textContent).toContain(notice);
+    expect(mocks.apiClient.submitSpeedDrillAnswer).toHaveBeenCalledTimes(1);
+  });
 });

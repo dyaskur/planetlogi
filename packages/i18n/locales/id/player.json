@@ -5,6 +5,7 @@
   "reportQuestion": "Lapor Soal",
   "submitAnswer": "Kirim Jawaban",
   "checkAnswer": "Periksa Jawaban",
+  "answerRequired": "Isi jawabanmu dulu, ya!",
   "tryAgain": "Coba Lagi",
   "saveDraft": "Simpan",
   "saved": "Tersimpan",
@@ -21,6 +22,7 @@
   "yourAnswer": "Jawabanmu",
   "correctAnswer": "Jawaban Benar",
   "recommendedHeuristic": "Strategi Disarankan: {{name}}",
+  "fractionPlaceholder": "mis. 3/4",
   "tools": {
     "title": "Alat Bantu Matematika",
     "sketchpad": "Coretan",
@@ -37,9 +39,27 @@
   },
   "feedbackModal": {
     "title": "Kirim Masukan Soal",
+    "reasonLabel": "Apa masalahnya?",
+    "reasons": {
+      "WRONG_ANSWER": "Jawabannya salah",
+      "UNCLEAR": "Soalnya membingungkan",
+      "PICTURE": "Gambarnya bermasalah",
+      "SOUND": "Suaranya bermasalah"
+    },
+    "messageLabel": "Ceritakan lebih lanjut (boleh kosong kalau sudah memilih masalah)",
     "placeholder": "Beri tahu jika ada salah ketik, gambar kurang jelas, atau terjemahan...",
+    "privacy": "Jangan tulis nama, sekolah, nomor telepon, atau kata sandimu di sini.",
     "send": "Kirim Masukan",
-    "sent": "Terima kasih! Tim misi kami sudah menerima masukanmu."
+    "sending": "Mengirim...",
+    "sent": "Terima kasih! Tim misi kami sudah menerima masukanmu.",
+    "close": "Tutup",
+    "errors": {
+      "empty": "Pilih masalahnya atau tulis pesan singkat dulu, ya.",
+      "unauthorized": "Masuk lagi dulu, lalu kirim laporanmu. Pesanmu masih ada di sini.",
+      "forbidden": "Akun ini belum bisa mengirim laporan.",
+      "tooMany": "Kamu sudah mengirim beberapa laporan. Tunggu beberapa menit, lalu coba lagi. Pesanmu masih ada di sini.",
+      "generic": "Laporanmu belum terkirim. Coba lagi, ya. Pesanmu masih ada di sini."
+    }
   },
   "diagram": {
     "numberLine": "Garis bilangan dari {{start}} melompat {{jump}} ke {{end}}",

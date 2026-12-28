@@ -90,11 +90,17 @@ function isAccountScopedQueryKey(key: readonly unknown[]): boolean {
   );
 }
 
-// Cached queries hold one account's data. Drop them whenever the signed-in identity changes,
-// on every path that can change it (login, hydration, refresh, logout).
+// Cached queries hold one account's data. Drop unused queries and restart the ones still
+// mounted so previous-account data is cleared immediately without leaving in-flight pages
+// waiting on a removed query, and re-run them on every path that can change identity.
+function resetAccountQueries() {
+  queryClient.removeQueries({ type: "inactive" });
+  void queryClient.resetQueries();
+}
+
 function clearIfAccountChanged(previous: Principal | null, next: Principal | null) {
   if ((previous?.id ?? null) !== (next?.id ?? null)) {
-    queryClient.clear();
+    resetAccountQueries();
   }
 }
 
@@ -102,7 +108,7 @@ function clearIfAccountChanged(previous: Principal | null, next: Principal | nul
 // but drop sensitive account-scoped cached data such as subscriptions, invoices, and children.
 // ONLY an actively observed assignment-detail query is exempt because AssignmentsPage keeps
 // unsaved QuestionPlayer answers in local component state; logout and account switches still
-// call queryClient.clear(), which wipes every query unconditionally.
+// reset every mounted query unconditionally and drop the rest.
 function clearAccountScopedQueries() {
   queryClient.removeQueries({
     predicate: (query) => {
@@ -262,7 +268,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ logoutError: true });
       return false;
     }
-    queryClient.clear();
+    resetAccountQueries();
     set({
       user: null,
       hydrated: true,

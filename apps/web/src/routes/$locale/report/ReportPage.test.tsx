@@ -29,16 +29,18 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function renderReportPage(): Promise<{ container: HTMLElement; queryClient: QueryClient }> {
+async function renderReportPage(
+  locale: "en" | "id" = "en"
+): Promise<{ container: HTMLElement; queryClient: QueryClient }> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
-    lng: "en",
+    lng: locale,
     fallbackLng: "en",
     interpolation: { escapeValue: false },
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <ReportPage locale="en" /> }),
+    routeTree: createRootRoute({ component: () => <ReportPage locale={locale} /> }),
     history: createMemoryHistory(),
   });
   const container = document.createElement("div");
@@ -331,4 +333,117 @@ it("hides cached parent report data when a profile-children refetch fails", asyn
   expect(container.textContent).not.toContain("Cached Multiplication Skill");
   expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
   expect(container.querySelectorAll(".planetlogi-tabular")).toHaveLength(0);
+});
+
+it("opens a student's report on their own grade while keeping all grades selectable", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 3 } as User);
+  const prof = vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "student-1",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  });
+  const high = vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "student-1",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 3, "en", undefined));
+  await vi.waitFor(() => expect(high).toHaveBeenLastCalledWith("ALL", 3, "en", undefined));
+  const gradeSelect = container.querySelector<HTMLSelectElement>(
+    'select[aria-label="Grade filter"]'
+  );
+  expect(gradeSelect?.value).toBe("3");
+  expect(gradeSelect?.querySelector('option[value="0"]')).toBeTruthy();
+
+  await act(async () => {
+    gradeSelect!.value = "0";
+    gradeSelect!.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 0, "en", undefined));
+});
+
+it("keeps all grades selected when the signed-in user has no grade", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "teacher-1", role: "TEACHER" } as User);
+  const prof = vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "teacher-1",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  });
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "teacher-1",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage();
+
+  await vi.waitFor(() => expect(prof).toHaveBeenLastCalledWith("ALL", 0, "en", undefined));
+  const gradeSelect = container.querySelector<HTMLSelectElement>(
+    'select[aria-label="Grade filter"]'
+  );
+  expect(gradeSelect?.value).toBe("0");
+});
+
+it("localizes curriculum options and filter labels for Indonesian", async () => {
+  vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "guest",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  } as Awaited<ReturnType<typeof apiClient.getProficiencyReport>>);
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "guest",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage("id");
+
+  const curriculumSelect = container.querySelector<HTMLSelectElement>(
+    `select[aria-label="${resources.id.reports.filters.curriculum}"]`
+  );
+  const gradeSelect = container.querySelector<HTMLSelectElement>(
+    `select[aria-label="${resources.id.reports.filters.grade}"]`
+  );
+  expect(curriculumSelect).toBeTruthy();
+  expect(gradeSelect).toBeTruthy();
+
+  const curriculumLabels = Array.from(curriculumSelect!.querySelectorAll("option")).map(
+    (option) => option.textContent?.trim()
+  );
+  expect(curriculumLabels).toEqual([
+    resources.id.training.reports.allCurricula,
+    resources.id.reports.studentCard.curricula.KURIKULUM_MERDEKA,
+    resources.id.reports.studentCard.curricula.SINGAPORE_MOE,
+    resources.id.reports.studentCard.curricula.CAMBRIDGE_0096,
+    resources.id.reports.studentCard.curricula.CHALLENGING_MATHS,
+    resources.id.reports.studentCard.curricula.HOTS_WHEEL,
+    resources.id.reports.studentCard.curricula.EXPLORER_SERIES,
+  ]);
+  expect(curriculumLabels).toContain("HOTS (Strategi Heuristik)");
+  expect(curriculumLabels).toContain("Seri Eksplorasi Dunia Nyata");
+  expect(container.textContent).not.toContain("HOTS Constellation");
+  expect(container.textContent).not.toContain("Real-World Explorer Series");
 });

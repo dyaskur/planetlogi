@@ -7,6 +7,7 @@ import {
   createRoute,
   createRouter,
   redirect,
+  useLocation,
   useParams,
 } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
@@ -71,9 +72,38 @@ function LocaleLayout() {
   return <Outlet />;
 }
 
+// Shell pages a signed-out visitor may open. Every other shell page shows personal student,
+// parent, teacher or admin data, so guests are sent to the login page instead of seeing
+// placeholder accounts. The API enforces the same rule with 401 responses.
+const GUEST_SHELL_SEGMENTS = new Set(["pricing", "help", "leaderboard", "whats-new"]);
+
+function isGuestShellPath(pathname: string): boolean {
+  const [, , segment] = pathname.split("/");
+  return segment !== undefined && GUEST_SHELL_SEGMENTS.has(segment);
+}
+
 function ShellLayout() {
   const params = useParams({ from: "/$locale" });
   const locale: Locale = normalizeLocale(params.locale);
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const { user, hydrated, hydrationError, hydrate } = useAuthStore();
+  const { t } = useTranslation("common");
+
+  if (!isGuestShellPath(pathname)) {
+    if (!hydrated && hydrationError) {
+      return (
+        <TopNavShell locale={locale}>
+          <GalaxyCard className="mx-auto max-w-xl space-y-4">
+            <p role="alert">{t("sessionError")}</p>
+            <GalaxyButton onClick={() => void hydrate()}>{t("sessionRetry")}</GalaxyButton>
+          </GalaxyCard>
+        </TopNavShell>
+      );
+    }
+    if (!hydrated) return null;
+    if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
+  }
+
   return (
     <TopNavShell locale={locale}>
       <Outlet />
@@ -220,7 +250,10 @@ const dailyOrbitRoute = createRoute({
 const streakRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/streak",
-  component: StreakPage,
+  component: function StreakRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/streak" });
+    return <StreakPage locale={normalizeLocale(locale)} />;
+  },
 });
 
 const trainingRoute = createRoute({

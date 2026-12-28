@@ -65,6 +65,7 @@ func (s *Service) queryRecordPG(ctx context.Context, db pgExecutor, studentID, l
 	var todayDate *time.Time
 	var todayCorrect int
 	var reminderTime string
+	exists := false
 	err = db.QueryRow(ctx, `
 		SELECT current_streak, longest_streak, cryo_shields, nova_pet_stage,
 		       last_completed_local_date, reminder_enabled, today_correct_count,
@@ -83,27 +84,11 @@ func (s *Service) queryRecordPG(ctx context.Context, db pgExecutor, studentID, l
 		&reminderTime,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		st = Status{
-			CurrentStreak:        3,
-			LongestStreak:        3,
-			CryoShields:          2,
-			MaxCryoShields:       MaxCryoShields,
-			NovaPetStage:         NovaPetStageForStreak(3),
-			DailyMilestoneTarget: DailyStreakMilestone,
-			ReminderTimeLocal:    "19:00",
-		}
-		_, err = db.Exec(ctx, `
-			INSERT INTO student_streaks
-				(student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage, reminder_enabled, today_correct_count, reminder_time_local)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, 0, $8)
-			ON CONFLICT (student_id, subject_id) DO NOTHING
-		`, studentID, subjID, st.CurrentStreak, st.LongestStreak, st.CryoShields, st.NovaPetStage, st.ReminderEnabled, st.ReminderTimeLocal)
-		if err != nil {
-			return nil, err
-		}
+		st = defaultStatus()
 	} else if err != nil {
 		return nil, err
 	} else {
+		exists = true
 		st.MaxCryoShields = MaxCryoShields
 		st.DailyMilestoneTarget = DailyStreakMilestone
 		st.TodayCorrectCount = todayCorrect
@@ -142,6 +127,7 @@ func (s *Service) queryRecordPG(ctx context.Context, db pgExecutor, studentID, l
 	rec := &record{
 		status:   st,
 		calendar: cal,
+		exists:   exists,
 	}
 	if todayDate != nil {
 		rec.todayDate = todayDate.Format("2006-01-02")
@@ -209,6 +195,7 @@ func (s *Service) writeRecordPG(ctx context.Context, db pgExecutor, studentID st
 		todayDt, rec.status.ReminderTimeLocal); err != nil {
 		return err
 	}
+	rec.exists = true
 
 	for _, changedDate := range changedDates {
 		if st, ok := rec.calendar[changedDate]; ok {
