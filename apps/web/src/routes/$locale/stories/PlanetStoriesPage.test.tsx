@@ -415,7 +415,10 @@ describe("PlanetStoriesPage", () => {
     await clickButton(container, "Read Chapter");
     await waitForAssertion(() => expect(container.textContent).toContain("Page 7 of 20"));
     await clickButton(container, "10");
-    await waitForAssertion(() => expect(container.textContent).toContain("Page 10 of 20"));
+    await waitForAssertion(() => {
+      expect(container.textContent).toContain("Page 10 of 20");
+      expect(apiClientMock.bookmarkStoryPage).toHaveBeenCalledExactlyOnceWith("terra_pebble-ch0", 10);
+    });
     await act(async () => {
       await i18n.changeLanguage("id");
       root.render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><PlanetStoriesPage locale="id" /></I18nextProvider></QueryClientProvider>);
@@ -424,6 +427,7 @@ describe("PlanetStoriesPage", () => {
       expect(apiClientMock.openStoryChapter).toHaveBeenCalledWith("terra_pebble-ch0", "id");
       expect(container.textContent).toContain("Halaman 10 dari 20");
       expect(container.textContent).toContain("Planet Kerikil");
+      expect(apiClientMock.bookmarkStoryPage).toHaveBeenCalledExactlyOnceWith("terra_pebble-ch0", 10);
     });
   });
 
