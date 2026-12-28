@@ -576,12 +576,14 @@
 
 ---
 
-- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-review-236 | Blocked: live student and parent navigation and complete route coverage remain unverified; browser test server failed during review)*
+- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-implementation-236 | Blocked: live student and parent navigation and complete route coverage remain unverified; authenticated live accounts/backend needed)*
   - Implemented role-aware shell links, dismissal, student read-only settings and bilingual copy; added unit and browser tests. No API, migration or environment changes.
   - Verified: web lint, build/typecheck, 588 unit tests (two workers), i18n parity, and mocked student launcher checks at 375/768/1440 in EN/ID. Live backend role navigation remains to verify.
 
 
 ## Section 7 — Handoff & Activity Log
+
+| 2026-12-28T16:22Z | `agent-implementation-236` | `ISSUE-208` | `[!]` | Student read-only profile now shows the parent-set Brain Galaxy window and live reminder status, with independent loading/error retry and EN/ID copy; no API, migration or env changes. Focused profile tests 9/9, web typecheck/lint/build, i18n checks and mocked Chromium shell tests 7/7 (375/768/1440, EN/ID) passed. Live authenticated role navigation remains unverified. |
 
 | 2026-12-28T14:50Z | `agent-review-236` | `ISSUE-208-REVIEW` | `[!]` | Fixed mobile backdrop dismissal and gift focus, parent-only subscription requests, student loading/copy, localized labels and profile plan copy; added role, loading and mobile interaction regressions. Focused Vitest, profile Go tests, i18n parity and web typecheck passed. Playwright server failed; live role navigation and full route coverage remain unverified. No contract, migration or env changes. |
 

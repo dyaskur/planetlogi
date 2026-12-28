@@ -55,16 +55,16 @@ const BUNDLE = {
   },
 } as Awaited<ReturnType<typeof apiClient.getProfileBundle>>;
 
-async function renderPage(subscription = false): Promise<HTMLElement> {
+async function renderPage(subscription = false, locale: "en" | "id" = "en"): Promise<HTMLElement> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
-    lng: "en",
+    lng: locale,
     fallbackLng: "en",
     interpolation: { escapeValue: false },
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => subscription ? <SubscriptionPage locale="en" /> : <ProfileSettingsPage locale="en" /> }),
+    routeTree: createRootRoute({ component: () => subscription ? <SubscriptionPage locale="en" /> : <ProfileSettingsPage locale={locale} /> }),
     history: createMemoryHistory(),
   });
   const container = document.createElement("div");
@@ -87,10 +87,13 @@ it("hides the parent portal link from students and explains who must sign in", a
   type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
   useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 3 } as User);
   vi.spyOn(apiClient, "getProfileBundle").mockResolvedValue(BUNDLE);
+  vi.spyOn(apiClient, "getStreakStatus").mockResolvedValue({ reminderEnabled: true, reminderTimeLocal: "18:00" } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
 
   const container = await renderPage();
 
   await vi.waitFor(() => expect(container.textContent).toContain("Raka"));
+  await vi.waitFor(() => expect(container.textContent).toContain("18:00"));
+  expect(container.textContent).toContain("08:00 – 20:00");
   expect(container.querySelector('a[href="/en/parent"]')).toBeNull();
   expect(container.textContent).toContain(resources.en.portals.profile.parentPortalGuidance);
   expect(container.querySelector("input, select")).toBeNull();
@@ -131,4 +134,30 @@ it.each(["STUDENT", "TEACHER", "ADMIN"])("does not request subscriptions for %s"
   const container = await renderPage(true);
   expect(request).not.toHaveBeenCalled();
   expect(container.textContent).toContain(resources.en.marketing.subscription.parentManaged);
+});
+
+it.each(["en", "id"] as const)("shows localized disabled reminder and window in %s", async (locale) => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT" } as User);
+  vi.spyOn(apiClient, "getProfileBundle").mockResolvedValue(BUNDLE);
+  vi.spyOn(apiClient, "getStreakStatus").mockResolvedValue({ reminderEnabled: false } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
+  const container = await renderPage(false, locale);
+  await vi.waitFor(() => expect(container.textContent).toContain(resources[locale].portals.profile.reminderOff));
+  expect(container.textContent).toContain(resources[locale].portals.profile.brainWindowLabel);
+  expect(container.textContent).toContain("08:00 – 20:00");
+  expect(container.querySelector("input, select")).toBeNull();
+});
+
+it("shows an independent reminder error and retries it", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT" } as User);
+  vi.spyOn(apiClient, "getProfileBundle").mockResolvedValue(BUNDLE);
+  const request = vi.spyOn(apiClient, "getStreakStatus").mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ reminderEnabled: true, reminderTimeLocal: "18:00" } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
+  const container = await renderPage();
+  await vi.waitFor(() => expect(container.textContent).toContain(resources.en.portals.profile.reminderLoadError));
+  expect(container.textContent).toContain("08:00 – 20:00");
+  const retry = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === resources.en.common.common.retry)!;
+  await act(async () => retry.click());
+  await vi.waitFor(() => expect(container.textContent).toContain("18:00"));
+  expect(request).toHaveBeenCalledTimes(2);
 });
