@@ -1,0 +1,59 @@
+apps/api/db/migrations/202612280501_training_active_session_index.sql
+  s_37d443e2b24b33::t_efa2dbcec32c3b 1-5
+apps/web/src/routes/$locale/training/practiceContext.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 381-383,391-392
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_37d443e2b24b33::t_efa2dbcec32c3b 34-35,373,382-384,503-564,570,868-869,1116,1123,1734-1735,1759-1821,1995-1996,2047-2048
+TASKS.md
+  s_37d443e2b24b33::t_efa2dbcec32c3b 18-46,233,235,660-675,1118-1121
+  s_37d443e2b24b33::t_403822695e70f7 1122-1123
+apps/web/src/store/authStore.test.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 704-716
+tests/e2e/academy-training-roundtrip.spec.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 148,154,206-207,209-211,228,355-385
+apps/api/internal/modules/training/pgstore.go
+  s_37d443e2b24b33::t_efa2dbcec32c3b 17,215-226,262,281
+apps/api/internal/modules/training/service.go
+  s_37d443e2b24b33::t_efa2dbcec32c3b 102,131-132,662-665,755-756,797-854,1546-1550,1561-1564,1578-1597
+  s_37d443e2b24b33::t_95f32040bb4630 1598-1600
+apps/web/src/routes/$locale/training/practiceContext.test.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 119-127,131
+packages/api-client/src/index.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 231,2011-2012,2014,2016,2030-2031
+  s_37d443e2b24b33::t_1c9bd9932f8729 2032
+apps/api/internal/modules/training/pgstore_test.go
+  s_37d443e2b24b33::t_efa2dbcec32c3b 58-64,71-94
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_37d443e2b24b33::t_efa2dbcec32c3b 75,129-130,148,156,278,283,351-356,391,427-439,488-491,496,498-502,678-679,736,787,823,834,842-856,922,939,946,1571,1574
+apps/api/internal/modules/training/active_session_test.go
+  s_37d443e2b24b33::t_efa2dbcec32c3b 1-48
+packages/i18n/locales/en/training.json
+  s_37d443e2b24b33::t_efa2dbcec32c3b 187-189
+packages/i18n/locales/id/training.json
+  s_37d443e2b24b33::t_efa2dbcec32c3b 187-189
+packages/api-client/openapi.json
+  s_37d443e2b24b33::t_efa2dbcec32c3b 6105-6114,9486-9488,19646-19754
+  s_37d443e2b24b33::t_c8e1db63efa7df 19755-19757
+apps/web/src/store/authStore.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 80
+apps/web/src/routes/$locale/training/adaptiveRecommendation.test.tsx
+  s_37d443e2b24b33::t_efa2dbcec32c3b 270-271,303-304
+packages/api-client/src/schema.d.ts
+  s_37d443e2b24b33::t_efa2dbcec32c3b 2064-2080,4374,5512,11307-11386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "84bc35b92eb77db730be19087619451e11a4137c",
+  "prompts": {},
+  "sessions": {
+    "s_37d443e2b24b33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbfe-a663-7963-b429-a1741f20bf08",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
