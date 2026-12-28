@@ -1,0 +1,31 @@
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_09c7433c9db279::t_41f91cfc96766c 385,493-496
+  s_09c7433c9db279::t_3f00ce1ecc2d72 841,843
+apps/web/src/routes/$locale/training/adaptiveRecommendation.test.tsx
+  s_09c7433c9db279::t_ec440aab2c2cbc 270-271,303-304
+apps/api/internal/modules/training/pgstore_test.go
+  s_09c7433c9db279::t_29f180d08a36f3 71-87
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_09c7433c9db279::t_400a4f2c381215 538
+  s_09c7433c9db279::t_11c66262fd199f 373
+  s_09c7433c9db279::t_3f00ce1ecc2d72 504,507,515,520
+  s_09c7433c9db279::t_62bf88f1686f02 533-537,539-564
+TASKS.md
+  s_09c7433c9db279::t_22b8f5d12ba082 605
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15e23f5a02e9f3d4870e42362ec0a6700d5fcd03",
+  "prompts": {},
+  "sessions": {
+    "s_09c7433c9db279": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd6e-7a45-7053-92ae-ef2c0918bfeb",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
