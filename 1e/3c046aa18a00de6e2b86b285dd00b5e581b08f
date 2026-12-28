@@ -1,0 +1,21 @@
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_ac940267b07bf9::t_08425addf7e014 1748-1799
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_ac940267b07bf9::t_77d8664bc20788 928,932-941
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1e3c046aa18a00de6e2b86b285dd00b5e581b08f",
+  "prompts": {},
+  "sessions": {
+    "s_ac940267b07bf9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d438232d6ffe5PGm9ful6pKfX0",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
