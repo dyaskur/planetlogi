@@ -9322,6 +9322,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "resumeEligible": {
+            "type": "boolean"
+          },
           "skillCode": {
             "minLength": 1,
             "type": "string"

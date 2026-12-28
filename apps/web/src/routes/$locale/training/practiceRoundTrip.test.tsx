@@ -514,6 +514,20 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
   });
 
+  it("hides cached resume data when refreshing fails", async () => {
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!;
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
+      questions: [question], answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
+    });
+    await mountAt("/en/training");
+    expect(container.textContent).toContain("Continue: Remainders");
+    mocks.apiClient.getActivePracticeSession.mockRejectedValue(new Error("not found"));
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ["training-active-session"] }); });
+    await flush();
+    expect(container.textContent).not.toContain("Continue: Remainders");
+  });
+
   it("keeps ordinary Training visits clean without fetching all skills or focusing a row", async () => {
     await mountAt("/en/training");
 
@@ -817,7 +831,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       "num-div-remainder",
       "en",
       undefined,
-      "KURIKULUM_MERDEKA"
+      "KURIKULUM_MERDEKA",
+      true
     );
 
     await act(async () => {
@@ -1682,7 +1697,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
         "num-div-remainder",
         locale,
         undefined,
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        false
       );
       expect(container.textContent).toContain(resources[locale].training.masteryCheck.title);
       expect(container.textContent).toContain(
@@ -1879,7 +1895,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
         "num-div-remainder",
         "en",
         undefined,
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        false
       );
     } finally {
       window.localStorage.removeItem("pl_training_difficulty");
@@ -1930,7 +1947,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
         "num-div-remainder",
         locale,
         undefined,
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        false
       );
       expect(container.querySelector('[role="alert"]')).toBeNull();
       expect(container.querySelector('[data-testid="mastery-check-active"]')).not.toBeNull();

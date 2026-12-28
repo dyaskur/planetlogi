@@ -128,6 +128,7 @@ type skillStat struct {
 
 type activePractice struct {
 	sequence         uint64
+	resumeEligible   bool
 	sessionID        string
 	studentID        string
 	skillCode        string
@@ -657,9 +658,10 @@ func normalizeFingerprintText(s string) string {
 // StartPracticeOptions carries explicit UI choices for the next practice set.
 // Difficulty is the manual difficulty filter (empty/"all" means no filter).
 type StartPracticeOptions struct {
-	Difficulty string
-	Curriculum string
-	Grade      int
+	ResumeEligible bool
+	Difficulty     string
+	Curriculum     string
+	Grade          int
 }
 
 func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (PracticeSession, error) {
@@ -750,6 +752,7 @@ func (s *Service) StartPracticeSessionWithOptionsContext(ctx context.Context, st
 
 	sess := &activePractice{
 		sequence:         uint64(seq),
+		resumeEligible:   opts.ResumeEligible,
 		sessionID:        sessID,
 		studentID:        studentID,
 		skillCode:        target.code,
@@ -819,7 +822,7 @@ func (s *Service) ActivePracticeSession(ctx context.Context, studentID, locale s
 		}
 		defer s.mu.Unlock()
 		for _, candidate := range s.sessions {
-			if candidate.studentID == studentID && len(candidate.answered) < len(candidate.seeds) && (sess == nil || candidate.sequence > sess.sequence) {
+			if candidate.studentID == studentID && candidate.resumeEligible && len(candidate.answered) < len(candidate.seeds) && (sess == nil || candidate.sequence > sess.sequence) {
 				sess = candidate
 			}
 		}
@@ -1533,10 +1536,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {
-			SkillCode  string `json:"skillCode" minLength:"1"`
-			Difficulty string `json:"difficulty,omitempty"`
-			Curriculum string `json:"curriculum,omitempty"`
-			Grade      int    `json:"grade,omitempty"`
+			ResumeEligible bool   `json:"resumeEligible,omitempty"`
+			SkillCode      string `json:"skillCode" minLength:"1"`
+			Difficulty     string `json:"difficulty,omitempty"`
+			Curriculum     string `json:"curriculum,omitempty"`
+			Grade          int    `json:"grade,omitempty"`
 		}
 	}) (*struct{ Body PracticeSession }, error) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
@@ -1547,9 +1551,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			h.svc.SetStudentTimezone(p.ID, p.Timezone)
 		}
 		sess, err := h.svc.StartPracticeSessionWithOptionsContext(ctx, p.ID, in.Body.SkillCode, locale, StartPracticeOptions{
-			Difficulty: in.Body.Difficulty,
-			Curriculum: in.Body.Curriculum,
-			Grade:      in.Body.Grade,
+			ResumeEligible: in.Body.ResumeEligible,
+			Difficulty:     in.Body.Difficulty,
+			Curriculum:     in.Body.Curriculum,
+			Grade:          in.Body.Grade,
 		})
 		if err != nil {
 			if errors.Is(err, ErrSkillNotFound) {

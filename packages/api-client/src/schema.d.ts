@@ -5419,6 +5419,7 @@ export interface components {
             difficulty?: string;
             /** Format: int64 */
             grade?: number;
+            resumeEligible?: boolean;
             skillCode: string;
         };
         "Training-submit-answerRequest": {

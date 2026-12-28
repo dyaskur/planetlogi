@@ -13,15 +13,19 @@ func TestActivePracticeRestoresLatestForStudent(t *testing.T) {
 	if _, err := svc.ActivePracticeSession(ctx, "one", "en"); !errors.Is(err, ErrSessionNotFound) {
 		t.Fatalf("empty: %v", err)
 	}
-	first, err := svc.StartPracticeSession("one", "num-add-within-20", "en")
+	first, err := svc.StartPracticeSessionWithOptions("one", "num-add-within-20", "en", StartPracticeOptions{ResumeEligible: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	latest, err := svc.StartPracticeSession("one", "num-add-within-20", "en")
+	latest, err := svc.StartPracticeSessionWithOptions("one", "num-add-within-20", "en", StartPracticeOptions{ResumeEligible: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.StartPracticeSession("other", "num-add-within-20", "en"); err != nil {
+	if _, err := svc.StartPracticeSessionWithOptions("other", "num-add-within-20", "en", StartPracticeOptions{ResumeEligible: true}); err != nil {
+		t.Fatal(err)
+	}
+	// Mastery and legacy sessions have no affirmative guided-practice marker.
+	if _, err := svc.StartPracticeSession("one", "num-add-within-20", "en"); err != nil {
 		t.Fatal(err)
 	}
 	svc.sessions[latest.SessionID].answered[3] = true

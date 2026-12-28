@@ -664,7 +664,8 @@ function TrainingPageContent({
         vars.skillCode,
         locale,
         difficulty,
-        activeCurriculum
+        activeCurriculum,
+        !isMasteryCheck
       );
     },
     onSuccess: (sess) => {
@@ -826,7 +827,7 @@ function TrainingPageContent({
 
   return (
     <div className="space-y-6">
-      {resumeQuery.data && !isMasteryCheck ? (
+      {resumeQuery.data && !resumeQuery.isFetching && !resumeQuery.isError && !isMasteryCheck ? (
         <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-bold text-white">{t("training:continuePractice", {
             skill: resumeQuery.data.skillName,

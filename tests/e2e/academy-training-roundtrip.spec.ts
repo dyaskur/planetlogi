@@ -380,6 +380,6 @@ for (const locale of ["en", "id"] as const) {
     await expect(skill).toBeVisible();
     const distance = await skill.evaluate((element) => Math.max(0, element.getBoundingClientRect().bottom - window.innerHeight));
     console.log(`first skill scroll distance (${locale}): ${distance}px`);
-    expect(distance).toBeLessThanOrEqual(844);
+    expect(distance).toBeLessThanOrEqual(422);
   });
 }

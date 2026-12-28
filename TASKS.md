@@ -195,9 +195,9 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-82-PART1, ISSUE-82-PART2, ISSUE-85, ISSUE-85-STEP2, ISSUE-86, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-83, ISSUE-81, ISSUE-97, ISSUE-113, ISSUE-114, ISSUE-122, WHATS-NEW, WHATS-NEW-2, WHATS-NEW-3, WHATS-NEW-4, WHATS-NEW-5, ISSUE-100) | 34 | 34 | 0 | 0 | 0 | Completed & verified follow-ups |
-| Section 7 | Handoff & Activity Log | 64 | 57 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **159** | **144** | **0** | **15** | **0** | **144/159 done, 15 blocked gates pending** |
+| Top-level | Top-level follow-up tasks | 43 | 42 | 0 | 1 | 0 | Includes blocked ISSUE-214 signup curriculum dependency |
+| Section 7 | Handoff & Activity Log | 65 | 58 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All task checkboxes in TASKS.md** | **169** | **153** | **0** | **16** | **0** | **153/169 done, 16 blocked gates pending** |
 
 ---
 
@@ -602,13 +602,14 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- 2026-12-28T16:14Z · `agent-training-214-review` · `ISSUE-214` `[!]` Review follow-up: lock active-session selection, exclude legacy/unknown and mastery sessions from resume using explicit guided eligibility, add lookup index migration and account-cache cleanup, hide stale resume cards, regenerate API contract. Signup curriculum remains unavailable. Focused Training Go tests/vet, web Vitest (77), typecheck and lint pass; PostgreSQL locking/migration and real-auth/responsive resume tests still need verification.
+
 - 2026-12-28T14:55Z · `agent-training-214-continuation` · `ISSUE-214` `[!]` Merged origin/main, preserving both task records; EN/ID Chromium account-switch regression with mocked authentication passes, and first skill in the 390×844 fixture requires 246.5px scrolling in each locale. Training Vitest 50/50 and existing EN/ID 375/768/1440 Chromium round trips 7/7 pass. Signup curriculum remains unavailable from the profile; use the existing single Daily Orbit fallback until that source exists. No new endpoint, migration or env var.
 
 - 2026-12-28T14:50Z · `agent-training-214-implementation` · `ISSUE-214` `[!]` Added account-keyed curriculum preference, compact selector, EN/ID resume card and active-session restoration; `GET /api/v1/training/sessions/active` from 3855eff, no migration or env vars. Profile has no signup curriculum field; single Daily Orbit selection is used as fallback. Vitest Training context/round-trip 50 passed, web typecheck/lint/build and i18n parity passed, Chromium round-trip 7 passed at 375/768/1440 EN/ID. Scroll-distance measurement and account-switch browser regression remain.
 - 2026-12-28T14:50Z · `agent-training-214-api` · `ISSUE-214-API` `[x]` Parent verified PostgreSQL 16 `TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres` and `TestActivePracticeRestoresLatestForStudent`; focused golangci-lint against 3855eff^ passed after rollback fix. Prior API generation, Go tests, vet and build passed.
 
 
-- 2026-12-28T14:50Z · `agent-training-214-api` · `ISSUE-214-API` `[!]` Implemented authenticated student-scoped GET /api/v1/training/sessions/active with restored questions, answered indexes and bookmarks, plus generated OpenAPI/client. No migration or env changes. Training Go tests, vet/build, API generation and client typecheck pass; PostgreSQL integration test requires seeded TEST_DATABASE_URL and golangci-lint is unavailable.
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
   - **Depends On**: `P0-01`, `PR6-CI-TEST-CONTENTION`

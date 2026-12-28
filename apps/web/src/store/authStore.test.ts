@@ -701,6 +701,19 @@ describe("useAuthStore session resilience", () => {
     expect(queryClient.getQueryData(["billing-subscription", "stu-1", "en"])).toBeUndefined();
   });
 
+  it("clears active Training sessions on confirmed session expiry", () => {
+    const key = ["training-active-session", "stu-1", "en"] as const;
+    useAuthStore.getState().setUser(demoStudent);
+    queryClient.setQueryData(key, { sessionId: "private-session" });
+    const stop = observeQuery(key);
+    try {
+      useAuthStore.getState().markSessionExpired();
+      expect(queryClient.getQueryData(key)).toBeUndefined();
+    } finally {
+      stop();
+    }
+  });
+
   it("clears print report-card queries on confirmed session expiry", () => {
     const studentCardKey = [
       "reports",

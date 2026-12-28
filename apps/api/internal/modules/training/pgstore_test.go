@@ -55,12 +55,13 @@ func TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres(t *testing.T) {
 	sessionID := "trn-legacy-pg-" + studentID
 	writer := NewServiceWithPG(pool, nil)
 	stored := &activePractice{
-		sessionID:    sessionID,
-		studentID:    studentID,
-		skillCode:    "num-add-within-20",
-		templateCode: "g1_add_within_20",
-		seeds:        seeds,
-		answered:     make(map[int]bool),
+		resumeEligible: true,
+		sessionID:      sessionID,
+		studentID:      studentID,
+		skillCode:      "num-add-within-20",
+		templateCode:   "g1_add_within_20",
+		seeds:          seeds,
+		answered:       make(map[int]bool),
 	}
 	if err := writer.saveSessionPG(ctx, stored, 1); err != nil {
 		t.Fatalf("save legacy practice session: %v", err)
