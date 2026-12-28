@@ -1,0 +1,45 @@
+apps/api/internal/modules/training/mistakes.go
+  s_37d443e2b24b33::t_c61a68ca4acc0a 36,57-58,61
+packages/api-client/src/schema.d.ts
+  s_37d443e2b24b33::t_c61a68ca4acc0a 9571
+apps/api/internal/modules/training/mistakes_test.go
+  s_37d443e2b24b33::t_06310f80687128 6,159-179
+  s_37d443e2b24b33::t_0036b883fe68ea 17,128,140
+TASKS.md
+  s_37d443e2b24b33::t_9a1760849568b5 10,626
+  s_37d443e2b24b33::t_199f45561f2b65 11-12
+packages/api-client/src/index.ts
+  s_37d443e2b24b33::t_c61a68ca4acc0a 2114
+apps/web/src/routes/$locale/training/MistakeBank.tsx
+  s_37d443e2b24b33::t_c61a68ca4acc0a 34-36,38
+  s_37d443e2b24b33::t_9359a1dc18b332 6,39-40,53-58
+packages/api-client/openapi.json
+  s_37d443e2b24b33::t_c61a68ca4acc0a 16460-16465
+  s_37d443e2b24b33::t_61432e1f30dbf8 16457-16459
+apps/api/internal/modules/academy/service.go
+  s_37d443e2b24b33::t_f811916445f016 18,815-829,832-834,1526-1531,1624
+apps/api/internal/modules/assignments/service.go
+  s_37d443e2b24b33::t_03d8f07d0c8782 18,503-521,523-524,839-844,1005
+apps/api/internal/modules/billing/privacy.go
+  s_37d443e2b24b33::t_ece725c683fc05 844-846
+apps/api/internal/platform/state/state_integration_test.go
+  s_37d443e2b24b33::t_f95ac440e5c704 12,246-278
+apps/api/internal/platform/state/store.go
+  s_37d443e2b24b33::t_cb5a9355d8ea12 188-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7de729f136b27d31c8d584dc4980351fbca7aa4",
+  "prompts": {},
+  "sessions": {
+    "s_37d443e2b24b33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbfe-a663-7963-b429-a1741f20bf08",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
