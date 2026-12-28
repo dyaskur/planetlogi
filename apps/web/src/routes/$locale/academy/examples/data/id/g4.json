@@ -217,7 +217,7 @@
       "conceptTitle": "Mendaftar Semua Kode Valid Secara Teratur",
       "source": "mathengine",
       "seed": 851955,
-      "stem": "Dari 5 angka berbeda (bukan nol) dengan pengulangan diperbolehkan, berapa banyak kode 2 angka berbeda yang dapat dibuat?",
+      "stem": "Dari 5 angka berbeda (bukan nol) dengan pengulangan diperbolehkan (misalnya 11 boleh dipakai), berapa banyak kode berbeda yang terdiri dari 2 angka yang dapat dibuat?",
       "conceptSummary": "Masing-masing dari 2 tempat dapat diisi salah satu dari 5 angka.",
       "hints": [
         "Masing-masing dari 2 tempat dapat diisi salah satu dari 5 angka."
