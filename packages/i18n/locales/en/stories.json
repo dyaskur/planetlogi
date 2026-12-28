@@ -96,9 +96,9 @@
     "nextChapterCost": "Next chapter ({{cost}} AC)"
   },
   "customization": {
-    "buddyTitle": "My Astro Buddy & Avatars",
+    "buddyTitle": "My Astro Buddy",
     "buddyFallbackName": "Astro Buddy",
-    "buddySubtitle": "Design your custom SVG space companion and pick your pilot avatar pack!",
+    "buddySubtitle": "Design your own space friend!",
     "livePreview": "Live Companion Preview",
     "bodyShape": "Body Shape",
     "cosmicColor": "15 Cosmic Colors",
@@ -204,7 +204,10 @@
       "Dreamy": "Dreamy",
       "Snappy": "Snappy",
       "Spunky": "Spunky"
-    }
+    },
+    "namePattern": "{{adjective}} {{name}}",
+    "unsavedWarning": "You have unsaved changes. Leave without saving?",
+    "saveError": "Could not save your Astro Buddy. Please try again."
   },
   "showcase": {
     "title": "Galaxy Showcase",
@@ -212,7 +215,13 @@
     "gradeFilter": "Grade {{grade}}",
     "rankLabel": "Rank #{{rank}}",
     "spLabel": "{{sp}} SP",
-    "empty": "No pilots with 1+ SP in this grade yet."
+    "empty": "No saved Astro Buddies are showing in this grade yet.",
+    "joinHint": "Save your Astro Buddy and earn at least 1 SP to join the showcase.",
+    "buddyLink": "Create your Astro Buddy",
+    "loading": "Loading the showcase…",
+    "error": "Could not load the showcase.",
+    "retry": "Try again",
+    "missingBuddy": "Save your Astro Buddy to join the showcase."
   },
   "badges": {
     "title": "Daily Star Badges",

@@ -96,9 +96,9 @@
     "nextChapterCost": "Bab berikutnya ({{cost}} AC)"
   },
   "customization": {
-    "buddyTitle": "Astro Buddy & Avatarku",
+    "buddyTitle": "Astro Buddy-ku",
     "buddyFallbackName": "Astro Buddy",
-    "buddySubtitle": "Rancang teman luar angkasa SVG milikmu dan pilih paket avatar pilot!",
+    "buddySubtitle": "Rancang teman luar angkasa milikmu!",
     "livePreview": "Pratinjau Langsung Temanmu",
     "bodyShape": "Bentuk Tubuh",
     "cosmicColor": "15 Warna Kosmik",
@@ -158,7 +158,7 @@
       "Cosmic": "Kosmik",
       "Turbo": "Turbo",
       "Nebula": "Nebula",
-      "Bouncy": "Ceria-loncat",
+      "Bouncy": "Lincah",
       "Solar": "Solar",
       "Lunar": "Lunar",
       "Sparkling": "Berkilau",
@@ -173,9 +173,9 @@
       "Crystal": "Kristal",
       "Velvet": "Beludru",
       "Sunny": "Cerah",
-      "Swift": "Linhai",
+      "Swift": "Gesit",
       "Clever": "Pintar",
-      "Mighty": "Sanggup",
+      "Mighty": "Perkasa",
       "Zippy": "Gesit",
       "Dazzling": "Mempesona",
       "Astro": "Astro",
@@ -185,12 +185,12 @@
       "Jolly": "Riang",
       "Hyper": "Super-energik",
       "Prism": "Prisma",
-      "Stellar": "Bintang-sabananya",
+      "Stellar": "Berbintang",
       "Glowing": "Bersinar",
       "Breezy": "Sepoi",
-      "Cheery": "Ceri",
-      "Zesty": "Zest",
-      "Nimble": "Linpas",
+      "Cheery": "Ceria",
+      "Zesty": "Bersemangat",
+      "Nimble": "Lincah",
       "Brave": "Berani",
       "Happy": "Bahagia",
       "Lucky": "Beruntung",
@@ -201,10 +201,13 @@
       "Flash": "Kilat",
       "Cloudy": "Berawan",
       "Misty": "Berkabut",
-      "Dreamy": "Mimpi",
+      "Dreamy": "Pemimpi",
       "Snappy": "Cepat",
-      "Spunky": "Semangat"
-    }
+      "Spunky": "Penuh Semangat"
+    },
+    "namePattern": "{{name}} {{adjective}}",
+    "unsavedWarning": "Perubahanmu belum disimpan. Tinggalkan halaman tanpa menyimpan?",
+    "saveError": "Astro Buddy belum bisa disimpan. Coba lagi."
   },
   "showcase": {
     "title": "Etalase Galaksi",
@@ -212,7 +215,13 @@
     "gradeFilter": "Kelas {{grade}}",
     "rankLabel": "Peringkat #{{rank}}",
     "spLabel": "{{sp}} SP",
-    "empty": "Belum ada pilot dengan 1+ SP di kelas ini."
+    "empty": "Belum ada Astro Buddy tersimpan yang tampil di kelas ini.",
+    "joinHint": "Simpan Astro Buddy-mu dan kumpulkan minimal 1 SP untuk tampil di etalase.",
+    "buddyLink": "Buat Astro Buddy-mu",
+    "loading": "Memuat etalase…",
+    "error": "Etalase belum bisa dimuat.",
+    "retry": "Coba lagi",
+    "missingBuddy": "Simpan Astro Buddy-mu untuk tampil di etalase."
   },
   "badges": {
     "title": "Lencana Bintang Harian",

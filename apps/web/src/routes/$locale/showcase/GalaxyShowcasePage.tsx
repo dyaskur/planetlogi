@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Trophy } from "lucide-react";
@@ -18,7 +19,15 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getGalaxyShowcase(grade),
   });
 
+  const buddyQuery = useQuery({
+    queryKey: ["customization-options", locale],
+    queryFn: () => apiClient.getCustomizationOptions(locale),
+    enabled: grade === (user?.grade ?? 1),
+  });
   const entries = showcaseQuery.data?.entries ?? [];
+  const ownGrade = grade === (user?.grade ?? 1);
+  const needBuddyStatus = ownGrade && entries.length === 0;
+
 
   return (
     <div className="space-y-6">
@@ -42,8 +51,28 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
         ))}
       </div>
 
-      {entries.length === 0 ? (
-        <GalaxyCard className="py-10 text-center text-slate-300">{t("showcase.empty")}</GalaxyCard>
+      {entries.length > 0 && ownGrade && buddyQuery.data && !buddyQuery.data.buddySaved ? (
+        <GalaxyCard className="text-center text-slate-300">
+          <p>{t("showcase.missingBuddy")}</p>
+          <p>{t("showcase.joinHint")}</p>
+          <Link className="inline-flex min-h-11 items-center underline" to="/$locale/astro-buddy" params={{ locale }}>{t("showcase.buddyLink")}</Link>
+        </GalaxyCard>
+      ) : null}
+      {showcaseQuery.isPending || (needBuddyStatus && buddyQuery.isPending) ? (
+        <GalaxyCard className="py-10 text-center text-slate-300">{t("showcase.loading")}</GalaxyCard>
+      ) : showcaseQuery.isError || (needBuddyStatus && buddyQuery.isError) ? (
+        <GalaxyCard className="py-10 text-center text-slate-300" role="alert">
+          <p>{t("showcase.error")}</p>
+          <button className="min-h-11 px-4 underline" onClick={() => { void showcaseQuery.refetch(); if (needBuddyStatus) void buddyQuery.refetch(); }}>{t("showcase.retry")}</button>
+        </GalaxyCard>
+      ) : entries.length === 0 ? (
+        <GalaxyCard className="py-10 text-center text-slate-300">
+          {needBuddyStatus && !buddyQuery.data?.buddySaved ? <>
+            <p>{t("showcase.missingBuddy")}</p>
+            <p>{t("showcase.joinHint")}</p>
+            <Link className="inline-flex min-h-11 items-center underline" to="/$locale/astro-buddy" params={{ locale }}>{t("showcase.buddyLink")}</Link>
+          </> : <p>{t("showcase.empty")}</p>}
+        </GalaxyCard>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {entries.map((entry) => (
@@ -61,7 +90,7 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
               </div>
               <AstroBuddyAvatar config={entry.buddy} size={120} />
               <div>
-                <p className="text-lg font-extrabold text-white">{entry.buddy.fullName}</p>
+                <p className="text-lg font-extrabold text-white">{t("customization.namePattern", { adjective: t(`customization.adjectives.${entry.buddy.adjective}`, { defaultValue: entry.buddy.adjective }), name: entry.maskedName.split(" ")[0] })}</p>
                 <p className="text-xs font-semibold text-slate-400">{entry.maskedName}</p>
               </div>
             </GalaxyCard>

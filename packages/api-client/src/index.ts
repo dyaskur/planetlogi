@@ -2494,6 +2494,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getCustomizationOptions(locale: string) {
       return request<{
         buddy: AstroBuddyConfig;
+        buddySaved: boolean;
         avatarPacks: AvatarPack[];
         colors: string[];
         adjectives: string[];

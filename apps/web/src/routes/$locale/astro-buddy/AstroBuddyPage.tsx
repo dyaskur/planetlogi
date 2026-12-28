@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBlocker } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check, Sparkles } from "lucide-react";
@@ -48,10 +49,21 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
     });
   };
 
+  const baseline = optionsQuery.data?.buddy ?? defaultDraft;
+  const dirty = draftOverride !== null && JSON.stringify(draftOverride) !== JSON.stringify(baseline);
+  useBlocker({
+    disabled: !dirty,
+    shouldBlockFn: () => !window.confirm(t("customization.unsavedWarning")),
+    enableBeforeUnload: dirty,
+  });
+
   const saveMut = useMutation({
     mutationFn: (cfg: AstroBuddyConfig) => apiClient.saveAstroBuddy(cfg),
-    onSuccess: (saved) => {
-      setDraft(saved);
+    onSuccess: (saved, submitted) => {
+      qc.setQueryData(["customization-options", locale], (old: typeof optionsQuery.data) =>
+        old ? { ...old, buddy: saved, buddySaved: true } : old,
+      );
+      setDraftOverride((current) => current && JSON.stringify({ ...current, fullName: submitted.fullName }) !== JSON.stringify(submitted) ? current : null);
       void qc.invalidateQueries({ queryKey: ["customization-options"] });
       void qc.invalidateQueries({ queryKey: ["galaxy-showcase"] });
       setSavedToast(true);
@@ -61,7 +73,9 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
 
   const colors = optionsQuery.data?.colors ?? ["#6366F1", "#22D3EE", "#10B981", "#FBBF24", "#EC4899"];
   const adjectives = optionsQuery.data?.adjectives ?? ["Starry", "Cosmic", "Turbo", "Nova"];
-  const packs = optionsQuery.data?.avatarPacks ?? [];
+  const buddyName = (adjective: string) => t("customization.namePattern", {
+    adjective: t(`customization.adjectives.${adjective}`, { defaultValue: adjective }), name: firstName,
+  });
 
   return (
     <div className="space-y-6">
@@ -78,8 +92,7 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
           </p>
           <AstroBuddyAvatar config={draft} size={180} />
           <h2 className="text-2xl font-extrabold text-white">
-            {t(`customization.adjectives.${draft.adjective}`, { defaultValue: draft.adjective })}{" "}
-            {firstName}
+            {buddyName(draft.adjective)}
           </h2>
           <GalaxyButton
             onClick={() =>
@@ -90,6 +103,7 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
             <Sparkles className="h-4 w-4 mr-1.5" />
             {t("customization.saveButton")}
           </GalaxyButton>
+          {saveMut.isError ? <p role="alert" className="text-sm font-bold text-rose-300">{t("customization.saveError")}</p> : null}
           {savedToast ? (
             <p className="flex items-center gap-1 text-sm font-bold text-emerald-300">
               <Check className="h-4 w-4" /> {t("customization.savedToast")}
@@ -229,7 +243,7 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
             >
               {adjectives.map((adj) => (
                 <option key={adj} value={adj}>
-                  {t(`customization.adjectives.${adj}`, { defaultValue: adj })} {firstName}
+                  {buddyName(adj)}
                 </option>
               ))}
             </select>
@@ -237,33 +251,6 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
       </div>
 
-      {/* 8 Theme Avatar Packs */}
-      <GalaxyCard className="space-y-4">
-        <h2 className="text-xl font-extrabold text-white">{t("customization.avatarPacks")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {packs.map((pack) => (
-            <div key={pack.id} className="rounded-2xl border border-indigo-400/20 bg-[#0B1026]/80 p-3 space-y-2">
-              <p className="text-sm font-bold text-cyan-200">{pack.name}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {pack.items.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setDraft((d) => ({ ...d, avatarPackId: pack.id, avatarItemId: item }))}
-                    className={`min-h-10 rounded-lg px-2.5 text-xs font-semibold cursor-pointer ${
-                      draft.avatarItemId === item
-                        ? "bg-[#6366F1] text-white"
-                        : "bg-white/10 text-slate-300 hover:bg-white/15"
-                    }`}
-                  >
-                    {item.replace(/_/g, " ")}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </GalaxyCard>
     </div>
   );
 }
