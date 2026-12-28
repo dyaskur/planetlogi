@@ -394,8 +394,43 @@ describe("DiagramRenderer", () => {
     expect(bars[1]! / bars[0]!).toBeCloseTo(2 / 3);
     const label = svg?.getAttribute("aria-label")?.toLowerCase();
     expect(label).toContain(axisLabel);
-    expect(label).toContain("c: 7");
+    expect(label).toContain("a, b, c");
+    expect(label).not.toContain("a: 15");
+    expect(label).not.toContain("b: 10");
+    expect(label).not.toContain("c: 7");
     expect(label).not.toContain("32");
+    act(() => root.unmount());
+  });
+
+  it("does not reveal scaled bar values or their difference in the aria-label", async () => {
+    const i18n = await makePlayerI18n("en");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "bar_chart",
+              params: {
+                orientation: "horizontal",
+                tickStep: 2,
+                tickCount: 6,
+                bars: [{ label: "A", value: 12 }, { label: "B", value: 8 }],
+              },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    const svg = container.querySelector("svg");
+    expect(Array.from(svg?.querySelectorAll("text") ?? [], (node) => node.textContent))
+      .toEqual(["0", "2", "4", "6", "8", "10", "12", "A", "B"]);
+    const label = svg?.getAttribute("aria-label") ?? "";
+    expect(label).toContain("steps of 2");
+    expect(label).toContain("A, B");
+    expect(label).not.toContain("12");
+    expect(label).not.toContain("8");
+    expect(label).not.toContain("4");
     act(() => root.unmount());
   });
 

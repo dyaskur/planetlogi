@@ -59,37 +59,39 @@
       "conceptTitle": "Membaca Tinggi Batang Sesuai Skala",
       "source": "mathengine",
       "seed": 847919,
-      "stem": "Berapa jumlah buku seluruhnya pada diagram batang berikut?",
-      "conceptSummary": "Baca nilai setiap batang lalu jumlahkan.",
+      "stem": "Diagram batang vertikal menunjukkan kristal yang dikumpulkan regu A, B, dan C. Berapa kristal yang terkumpul seluruhnya?",
+      "conceptSummary": "Baca setiap batang pada skala vertikal, lalu jumlahkan ketiga nilainya.",
       "hints": [
-        "Baca nilai setiap batang lalu jumlahkan."
+        "Baca setiap batang pada skala vertikal, lalu jumlahkan ketiga nilainya."
       ],
       "diagram": {
         "type": "bar_chart",
         "params": {
           "bars": [
             {
-              "label": "Merah",
-              "value": 25
+              "label": "A",
+              "value": 2
             },
             {
-              "label": "Biru",
-              "value": 25
+              "label": "B",
+              "value": 10
             },
             {
-              "label": "Emas",
-              "value": 15
+              "label": "C",
+              "value": 4
             }
           ],
-          "yLabel": "Buku"
+          "orientation": "vertical",
+          "tickCount": 5,
+          "tickStep": 2
         }
       },
       "steps": [
         {
-          "text": "25 + 25 + 15 = 65"
+          "text": "2 + 10 + 4 = 16"
         }
       ],
-      "answer": "65 buku",
+      "answer": "16 kristal",
       "recap": "Sekarang coba soal serupa untuk Membaca Diagram Batang di Latihan Terbimbing."
     },
     "g3-ag-l3": {
@@ -142,6 +144,131 @@
       ],
       "answer": "B. Garis tegak lurus",
       "recap": "Sejajar = tidak pernah bertemu. Tegak lurus = bertemu di sudut 90°."
+    },
+    "g3-ag-l4": {
+      "lessonCode": "g3-ag-l4",
+      "grade": 3,
+      "skillCode": "data-bar-chart-horizontal",
+      "title": "Membaca Diagram Batang Horizontal",
+      "conceptTitle": "Membaca Sumbu Horizontal Langkah demi Langkah",
+      "source": "mathengine",
+      "seed": 847921,
+      "stem": "Diagram batang horizontal menghitung kerang dengan skala 5 kerang per garis. Berapa kerang yang ditunjukkan batang B?",
+      "conceptSummary": "Mulai dari 0 pada sumbu horizontal dan hitung garis sampai ujung batang B, lalu kalikan dengan 5.",
+      "hints": [
+        "Mulai dari 0 pada sumbu horizontal dan hitung garis sampai ujung batang B, lalu kalikan dengan 5."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 20
+            },
+            {
+              "label": "B",
+              "value": 15
+            },
+            {
+              "label": "C",
+              "value": 15
+            }
+          ],
+          "orientation": "horizontal",
+          "tickCount": 4,
+          "tickStep": 5
+        }
+      },
+      "steps": [
+        {
+          "text": "Batang B berakhir pada garis 3 dengan skala 5: 3 × 5 = 15 kerang."
+        }
+      ],
+      "answer": "15 kerang",
+      "recap": "Sekarang coba soal serupa untuk Membaca Diagram Batang Horizontal di Latihan Terbimbing."
+    },
+    "g3-ag-l5": {
+      "lessonCode": "g3-ag-l5",
+      "grade": 3,
+      "skillCode": "data-bar-chart-compare",
+      "title": "Membandingkan Dua Nilai Batang",
+      "conceptTitle": "Mengurangkan Nilai Batang untuk Mencari Selisih",
+      "source": "mathengine",
+      "seed": 847922,
+      "stem": "Diagram batang mendatar menggunakan skala 5 buku per garis. Berapa selisih nilai batang A dan batang B?",
+      "conceptSummary": "Baca kedua batang pada skala bernomor, lalu kurangi nilai yang lebih kecil dari yang lebih besar.",
+      "hints": [
+        "Baca kedua batang pada skala bernomor, lalu kurangi nilai yang lebih kecil dari yang lebih besar."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 10
+            },
+            {
+              "label": "B",
+              "value": 0
+            }
+          ],
+          "orientation": "horizontal",
+          "tickCount": 5,
+          "tickStep": 5
+        }
+      },
+      "steps": [
+        {
+          "text": "Batang A = 10 dan batang B = 0: 10 − 0 = 10 buku."
+        }
+      ],
+      "answer": "10 buku",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Dua Nilai Batang di Latihan Terbimbing."
+    },
+    "g3-ag-l6": {
+      "lessonCode": "g3-ag-l6",
+      "grade": 3,
+      "skillCode": "data-bar-chart-story",
+      "title": "Soal Cerita Dua Langkah Diagram Batang",
+      "conceptTitle": "Gabungkan Batang Dulu, Lalu Kurangi yang Keluar",
+      "source": "mathengine",
+      "seed": 847923,
+      "stem": "Diagram batang mendatar menunjukkan kartu bintang yang dikumpulkan regu A, B, dan C. Semua kartu bintang digabung, lalu 4 kartu bintang diberikan. Berapa kartu bintang yang tersisa?",
+      "conceptSummary": "Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi 4 kartu bintang yang diberikan.",
+      "hints": [
+        "Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi 4 kartu bintang yang diberikan."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 10
+            },
+            {
+              "label": "B",
+              "value": 10
+            },
+            {
+              "label": "C",
+              "value": 4
+            }
+          ],
+          "orientation": "horizontal",
+          "tickCount": 5,
+          "tickStep": 2
+        }
+      },
+      "steps": [
+        {
+          "text": "10 + 10 + 4 = 24; 24 − 4 = 20 kartu bintang."
+        }
+      ],
+      "answer": "20 kartu",
+      "recap": "Sekarang coba soal serupa untuk Soal Cerita Dua Langkah Diagram Batang di Latihan Terbimbing."
     },
     "g3-ap-l1": {
       "lessonCode": "g3-ap-l1",
