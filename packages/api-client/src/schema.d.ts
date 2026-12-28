@@ -1347,6 +1347,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/parent-insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get read-only bilingual weak-skill explanations, home activities, and matching lesson titles for a parent's linked child */
+        get: operations["reports-parent-insights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/proficiency": {
         parameters: {
             query?: never;
@@ -1756,6 +1773,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/sessions/bookmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bookmark or unflag a question for post-session review */
+        post: operations["training-bookmark-question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/sessions/submit": {
         parameters: {
             query?: never;
@@ -1773,6 +1807,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/sessions/{sessionId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review a practice session including flagged questions (solutions shown only for answered items) */
+        get: operations["training-session-review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/skills": {
         parameters: {
             query?: never;
@@ -1783,6 +1834,143 @@ export interface paths {
         /** List skills for a curriculum and grade with High Score stars and Proficiency % */
         get: operations["training-skills"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a server-timed 2-minute or 5-minute fluency speed drill */
+        post: operations["training-speed-drill-start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/{drillId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch current server-authoritative state of a speed drill */
+        get: operations["training-speed-drill-get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/{drillId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit and server-grade a single answer in an active speed drill */
+        post: operations["training-speed-drill-answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/{drillId}/bookmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bookmark or unflag a speed drill question for post-sprint review */
+        post: operations["training-speed-drill-bookmark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/{drillId}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish a speed drill idempotently and return the server-computed summary */
+        post: operations["training-speed-drill-finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/{drillId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause an active speed drill using the server clock */
+        post: operations["training-speed-drill-pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/{drillId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused speed drill using the server clock */
+        post: operations["training-speed-drill-resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/weekly-goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the student's weekly practice goal and real-time progress across Daily Orbit and Training */
+        get: operations["training-weekly-goal-get"];
+        /** Configure a student's weekly practice goal (questions solved or active days) */
+        put: operations["training-weekly-goal-update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2200,6 +2388,19 @@ export interface components {
             localDate: string;
             /** Format: int64 */
             rewardAc: number;
+        };
+        BookmarkResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BookmarkResponse.json
+             */
+            readonly $schema?: string;
+            bookmarked: boolean;
+            bookmarkedIndexes: number[] | null;
+            /** Format: int64 */
+            questionIndex: number;
+            sessionId: string;
         };
         "Brain-galaxy-heartbeatRequest": {
             /**
@@ -3435,6 +3636,34 @@ export interface components {
             maskedPhone: string;
             name: string;
         };
+        ParentSkillInsights: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ParentSkillInsights.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            attemptedSkillsCount: number;
+            curriculum: string;
+            generatedAt: string;
+            /** Format: int64 */
+            grade: number;
+            locale: string;
+            /** Format: int64 */
+            masteredSkillsCount: number;
+            neverAttempted: components["schemas"]["UnattemptedSkillPreview"][] | null;
+            prioritySkills: components["schemas"]["PrioritySkillInsight"][] | null;
+            /** Format: int64 */
+            sparseSkillsCount: number;
+            status: string;
+            studentId: string;
+            studentName: string;
+            /** Format: int64 */
+            unattemptedCount: number;
+            /** Format: int64 */
+            weakSkillsCount: number;
+        };
         PlanTier: {
             billingCycle: string;
             code: string;
@@ -3456,6 +3685,39 @@ export interface components {
             grade: number;
             name: string;
         };
+        PracticeReviewItem: {
+            answered: boolean;
+            bookmarked: boolean;
+            isCorrect?: boolean;
+            question: components["schemas"]["RenderedQuestion"];
+            /** Format: int64 */
+            questionIndex: number;
+            submittedAnswer?: {
+                [key: string]: string;
+            };
+            workedSolution?: components["schemas"]["WorkedSolution"];
+        };
+        PracticeReviewView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PracticeReviewView.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            answered: number;
+            bookmarkedIndexes: number[] | null;
+            /** Format: int64 */
+            correct: number;
+            items: components["schemas"]["PracticeReviewItem"][] | null;
+            sessionId: string;
+            skillCode: string;
+            skillName: string;
+            /** Format: int64 */
+            starsEarned: number;
+            /** Format: int64 */
+            totalQuestions: number;
+        };
         PracticeSession: {
             /**
              * Format: uri
@@ -3465,6 +3727,7 @@ export interface components {
             readonly $schema?: string;
             /** Format: int64 */
             answered: number;
+            bookmarkedIndexes?: number[] | null;
             /** Format: int64 */
             correct: number;
             questions: components["schemas"]["RenderedQuestion"][] | null;
@@ -3510,6 +3773,36 @@ export interface components {
             paperCode: string;
             questions: components["schemas"]["RenderedQuestion"][] | null;
             title: string;
+        };
+        PrioritySkillInsight: {
+            activityKey: string;
+            activityKind: string;
+            /** Format: int64 */
+            attemptsCount: number;
+            /** Format: int64 */
+            correctCount: number;
+            explanation: string;
+            explanationKey: string;
+            /** Format: int64 */
+            grade: number;
+            homeActivity: string;
+            /** @description Last practice date (YYYY-MM-DD in student timezone) when available */
+            lastPracticedAt?: string;
+            lessonCode?: string;
+            /** Format: int64 */
+            lessonGrade?: number;
+            lessonTitle?: string;
+            lessonTopicTitle?: string;
+            priorityReason: string;
+            /** Format: int64 */
+            proficiencyPct: number | null;
+            proficiencyTier: string;
+            /** Format: int64 */
+            sampleTarget: number;
+            skillCode: string;
+            skillName: string;
+            topicCode: string;
+            topicName: string;
         };
         ProficiencySummary: {
             /**
@@ -3749,6 +4042,86 @@ export interface components {
         SolutionStep: {
             diagram?: components["schemas"]["DiagramSpec"];
             text: string;
+        };
+        SpeedDrillAnswerResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SpeedDrillAnswerResponse.json
+             */
+            readonly $schema?: string;
+            correctAnswers: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            correctCount: number;
+            drillId: string;
+            isCorrect: boolean;
+            /** Format: int64 */
+            questionIndex: number;
+            /** Format: int64 */
+            remainingSec: number;
+            serverNow: string;
+            status: string;
+            /** Format: int64 */
+            totalAnswered: number;
+        };
+        SpeedDrillReviewItem: {
+            answered: boolean;
+            bookmarked: boolean;
+            isCorrect?: boolean;
+            question: components["schemas"]["RenderedQuestion"];
+            /** Format: int64 */
+            questionIndex: number;
+            submittedAnswer?: {
+                [key: string]: string;
+            };
+            workedSolution?: components["schemas"]["WorkedSolution"];
+        };
+        SpeedDrillView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SpeedDrillView.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            accuracyPct: number;
+            answeredIndexes: number[] | null;
+            bookmarkedIndexes: number[] | null;
+            /** Format: int64 */
+            correctCount: number;
+            correctIndexes: number[] | null;
+            curriculum: string;
+            deadlineAt: string;
+            difficultyFilter: string;
+            drillId: string;
+            /** Format: int64 */
+            durationSec: number;
+            /** Format: int64 */
+            elapsedSec: number;
+            /** Format: int64 */
+            grade: number;
+            /** Format: int64 */
+            maxPauses: number;
+            /** Format: int64 */
+            pauseCount: number;
+            pausedAt?: string;
+            questions: components["schemas"]["RenderedQuestion"][] | null;
+            /** Format: double */
+            questionsPerMin: number;
+            /** Format: int64 */
+            remainingSec: number;
+            reviewItems?: components["schemas"]["SpeedDrillReviewItem"][] | null;
+            serverNow: string;
+            skillCode?: string;
+            startedAt: string;
+            status: string;
+            submittedAt?: string;
+            /** Format: int64 */
+            totalAnswered: number;
+            /** Format: int64 */
+            totalQuestions: number;
         };
         StarCrewView: {
             /**
@@ -4207,6 +4580,18 @@ export interface components {
             /** Format: int64 */
             totalScrolls: number;
         };
+        "Training-bookmark-questionRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Training-bookmark-questionRequest.json
+             */
+            readonly $schema?: string;
+            bookmarked: boolean;
+            /** Format: int64 */
+            questionIndex: number;
+            sessionId: string;
+        };
         "Training-curriculaResponse": {
             /**
              * Format: uri
@@ -4233,6 +4618,48 @@ export interface components {
              */
             readonly $schema?: string;
             skills: components["schemas"]["SkillView"][] | null;
+        };
+        "Training-speed-drill-answerRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Training-speed-drill-answerRequest.json
+             */
+            readonly $schema?: string;
+            answers: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            questionIndex: number;
+        };
+        "Training-speed-drill-bookmarkRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Training-speed-drill-bookmarkRequest.json
+             */
+            readonly $schema?: string;
+            bookmarked: boolean;
+            /** Format: int64 */
+            questionIndex: number;
+        };
+        "Training-speed-drill-startRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Training-speed-drill-startRequest.json
+             */
+            readonly $schema?: string;
+            curriculum?: string;
+            difficulty?: string;
+            /**
+             * Format: int64
+             * @enum {integer}
+             */
+            durationSec: 120 | 300;
+            /** Format: int64 */
+            grade: number;
+            skillCode?: string;
         };
         "Training-start-sessionRequest": {
             /**
@@ -4267,6 +4694,19 @@ export interface components {
             result: components["schemas"]["GradeResult"];
             session: components["schemas"]["PracticeSession"];
         };
+        "Training-weekly-goal-updateRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Training-weekly-goal-updateRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            goalType: "QUESTIONS" | "ACTIVE_DAYS";
+            studentId?: string;
+            /** Format: int64 */
+            targetValue: number;
+        };
         TryItDTO: {
             accepted?: string[] | null;
             answer: string;
@@ -4284,6 +4724,22 @@ export interface components {
             /** @default en */
             locale: string;
             text: string;
+        };
+        UnattemptedSkillPreview: {
+            activityKey: string;
+            activityKind: string;
+            /** Format: int64 */
+            grade: number;
+            homeActivity: string;
+            lessonCode?: string;
+            lessonTitle?: string;
+            lessonTopicTitle?: string;
+            /** Format: int64 */
+            proficiencyPct: number | null;
+            skillCode: string;
+            skillName: string;
+            topicCode: string;
+            topicName: string;
         };
         UpdateSettingsInput: {
             /**
@@ -4342,6 +4798,45 @@ export interface components {
             date: string;
             orbitCompleted: boolean;
             status: string;
+        };
+        WeeklyGoalDayEntry: {
+            active: boolean;
+            date: string;
+            /** Format: int64 */
+            questionsSolved: number;
+        };
+        WeeklyGoalView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WeeklyGoalView.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            activeDaysThisWeek: number;
+            /** Format: int64 */
+            currentValue: number;
+            /** Format: int64 */
+            dailyOrbitQuestions: number;
+            days: components["schemas"]["WeeklyGoalDayEntry"][] | null;
+            goalType: string;
+            isCompleted: boolean;
+            localDate: string;
+            /** Format: int64 */
+            progressPct: number;
+            /** Format: int64 */
+            questionsSolvedThisWeek: number;
+            /** Format: int64 */
+            speedDrillQuestions: number;
+            /** Format: int64 */
+            targetValue: number;
+            timezone: string;
+            /** Format: int64 */
+            trainingQuestions: number;
+            updatedAt?: string;
+            updatedByRole: string;
+            weekEndDate: string;
+            weekStartDate: string;
         };
         WorkedExampleDTO: {
             answer: string;
@@ -4561,6 +5056,7 @@ export interface operations {
             query?: {
                 locale?: string;
                 grade?: number;
+                curriculum?: string;
             };
             header?: {
                 Authorization?: string;
@@ -7857,6 +8353,47 @@ export interface operations {
             };
         };
     };
+    "reports-parent-insights": {
+        parameters: {
+            query?: {
+                curriculum?: string;
+                grade?: number;
+                locale?: string;
+                /** @description Optional linked child ID for parent accounts; must match the caller's linked child */
+                childId?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentSkillInsights"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "reports-proficiency": {
         parameters: {
             query?: {
@@ -8712,6 +9249,7 @@ export interface operations {
             query?: {
                 locale?: string;
                 ageBand?: string;
+                difficulty?: string;
             };
             header?: {
                 Authorization?: string;
@@ -8782,6 +9320,45 @@ export interface operations {
             };
         };
     };
+    "training-bookmark-question": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Training-bookmark-questionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookmarkResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "training-submit-answer": {
         parameters: {
             query?: {
@@ -8821,12 +9398,50 @@ export interface operations {
             };
         };
     };
+    "training-session-review": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeReviewView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "training-skills": {
         parameters: {
             query?: {
                 locale?: string;
                 curriculum?: string;
                 grade?: number;
+                difficulty?: string;
                 studentId?: string;
             };
             header?: {
@@ -8846,6 +9461,350 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Training-skillsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-start": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Training-speed-drill-startRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-get": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                drillId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-answer": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                drillId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Training-speed-drill-answerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillAnswerResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-bookmark": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                drillId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Training-speed-drill-bookmarkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookmarkResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-finish": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                drillId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-pause": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                drillId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-resume": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                drillId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-weekly-goal-get": {
+        parameters: {
+            query?: {
+                locale?: string;
+                studentId?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoalView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-weekly-goal-update": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Training-weekly-goal-updateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoalView"];
                 };
             };
             /** @description Error */
