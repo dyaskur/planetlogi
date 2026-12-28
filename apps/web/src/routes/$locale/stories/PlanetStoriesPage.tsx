@@ -163,6 +163,17 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const unlockDialog = (
+    <ConfirmDialog open={!!pendingChapter} title={t("stories.confirmTitle", { title: pendingChapter?.title, cost: pendingChapter?.unlockCostAc })}
+        description={balanceQuery.isLoading ? t("stories.balanceLoading") : balanceQuery.isError ? t("stories.balanceError") : balanceQuery.data !== undefined && pendingChapter ? balanceQuery.data < pendingChapter.unlockCostAc ? t("stories.notEnough", { missing: pendingChapter.unlockCostAc - balanceQuery.data }) : t("stories.confirmBalance", { balance: balanceQuery.data, remaining: balanceQuery.data - pendingChapter.unlockCostAc }) : ""}
+        confirmLabel={t("stories.confirmUnlock")} cancelLabel={t("stories.cancel")} confirmVariant="primary"
+        confirmDisabled={unlockMut.isPending || balanceQuery.isFetching || balanceQuery.isError || balanceQuery.data === undefined || !pendingChapter || balanceQuery.data < pendingChapter.unlockCostAc}
+        onCancel={() => setPendingChapter(null)} onConfirm={() => { if (pendingChapter) unlockMut.mutate(pendingChapter.code); }}>
+        {errorMsg && <p role="alert" className="text-rose-200">{errorMsg}</p>}
+        {balanceQuery.isError && <GalaxyButton onClick={() => void balanceQuery.refetch()}>{t("stories.retry")}</GalaxyButton>}
+      </ConfirmDialog>
+  );
+
   // 20-Page Digital Storybook Viewer
   if (viewer) {
     const activePage = viewer.pages[pageIdx] ?? viewer.pages[0];
@@ -269,7 +280,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
               {(() => {
                 const chapters = planetsQuery.data?.planets.find(p => p.code === viewer.planetCode)?.chapters ?? [];
                 const next = chapters[chapters.findIndex(c => c.code === viewer.chapterCode) + 1];
-                return next && next.code !== viewer.chapterCode ? <GalaxyButton onClick={() => { stopNarration(); setTtsLocale(null); if (next.unlocked) openMut.mutate(next.code); else { setChapterCode(null); setPendingChapter(next); } }}>{next.unlocked ? t("stories.nextChapter") : t("stories.nextChapterCost", { cost: next.unlockCostAc })}</GalaxyButton> : null;
+                return next && next.code !== viewer.chapterCode ? <GalaxyButton onClick={() => { stopNarration(); setTtsLocale(null); if (next.unlocked) openMut.mutate(next.code); else { setErrorMsg(null); setPendingChapter(next); } }}>{next.unlocked ? t("stories.nextChapter") : t("stories.nextChapterCost", { cost: next.unlockCostAc })}</GalaxyButton> : null;
               })()}
               <GalaxyButton variant="secondary" onClick={() => goToPage(0)}>{t("stories.readAgain")}</GalaxyButton>
               <GalaxyButton variant="secondary" onClick={() => { stopNarration(); setTtsLocale(null); setChapterCode(null); void qc.invalidateQueries({ queryKey: ["story-planets"] }); }}>{t("stories.backToWorlds")}</GalaxyButton>
@@ -296,6 +307,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
             ))}
           </div>
         </div>
+        {unlockDialog}
       </div>
     );
   }
@@ -404,14 +416,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           </div>
         </GalaxyCard>
       ) : null}
-      <ConfirmDialog open={!!pendingChapter} title={t("stories.confirmTitle", { title: pendingChapter?.title, cost: pendingChapter?.unlockCostAc })}
-        description={balanceQuery.isLoading ? t("stories.balanceLoading") : balanceQuery.isError ? t("stories.balanceError") : balanceQuery.data !== undefined && pendingChapter ? balanceQuery.data < pendingChapter.unlockCostAc ? t("stories.notEnough", { missing: pendingChapter.unlockCostAc - balanceQuery.data }) : t("stories.confirmBalance", { balance: balanceQuery.data, remaining: balanceQuery.data - pendingChapter.unlockCostAc }) : ""}
-        confirmLabel={t("stories.confirmUnlock")} cancelLabel={t("stories.cancel")} confirmVariant="primary"
-        confirmDisabled={unlockMut.isPending || balanceQuery.isFetching || balanceQuery.isError || balanceQuery.data === undefined || !pendingChapter || balanceQuery.data < pendingChapter.unlockCostAc}
-        onCancel={() => setPendingChapter(null)} onConfirm={() => { if (pendingChapter) unlockMut.mutate(pendingChapter.code); }}>
-        {errorMsg && <p role="alert" className="text-rose-200">{errorMsg}</p>}
-        {balanceQuery.isError && <GalaxyButton onClick={() => void balanceQuery.refetch()}>{t("stories.retry")}</GalaxyButton>}
-      </ConfirmDialog>
+      {unlockDialog}
     </div>
   );
 }

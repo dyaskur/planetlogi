@@ -597,7 +597,11 @@
 
 ---
 
+- [x] **PR-238-CANCEL** Preserve story ending when canceling next chapter *(Owner: agent-stories-207 | Done: 2026-12-28T16:34Z)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-CANCEL:** Unlock confirmation remains in the reader; cancel preserves the ending. Story component tests (13), scoped ESLint and web typecheck pass; no API or translation changes.
 
 - **ISSUE-207 (2026-12-28, agent-stories-207):** Reader reloads by locale, confirms unlocks with balance, offers retryable errors and end/replay navigation. Durable completion in `stories_progress_v1` is separate from bookmarks; migration `202612280401_stories_completion.sql` backfills legacy final pages; OpenAPI/client expose `completed`. No env vars. Verified Go vet/build, stories race tests with disposable PostgreSQL (legacy replay/restart), migration SQL and sqlc generation, scoped golangci-lint, API generation, i18n parity, typecheck, lint, build, 12 story component tests and six Chromium EN/ID viewport tests at 375/768/1440.
 

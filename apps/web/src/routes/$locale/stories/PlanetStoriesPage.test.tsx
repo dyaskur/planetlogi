@@ -181,6 +181,22 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it("keeps the ending when the next chapter unlock is canceled", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
+    apiClientMock.openStoryChapter.mockImplementation(async (code: string, locale: "en" | "id") => viewerFor(locale, code));
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
+    await clickButton(container, "20");
+    await clickButton(container, "Next chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Your coins"));
+    await clickButton(container, "Cancel");
+    expect(container.textContent).toContain("Page 20 of 20");
+    expect(container.textContent).toContain("The End");
+    expect(apiClientMock.unlockStoryChapter).not.toHaveBeenCalled();
+  });
+
   it("reloads the chapter in the new language while keeping the page", async () => {
     apiClientMock.getStoryPlanets.mockImplementation(async (locale: "en" | "id") => ({ planets: planetsFor(locale) }));
     apiClientMock.openStoryChapter.mockImplementation(async (code: string, locale: "en" | "id") => viewerFor(locale, code, 7));
