@@ -183,6 +183,7 @@ describe("GalaxyShowcasePage", () => {
         expect(container.textContent).toContain(t("showcase.title"));
         expect(container.textContent).toContain((locale === "id" ? "Raka Kosmik" : "Cosmic Raka"));
         expect(container.textContent).toContain("Raka S.");
+        expect(container.querySelector('svg[role="img"]')?.getAttribute("aria-label")).toBe(locale === "id" ? "Raka Kosmik" : "Cosmic Raka");
         expect(container.textContent).toContain(t("showcase.rankLabel", { rank: 1 }));
         expect(container.textContent).toContain(t("showcase.spLabel", { sp: 68 }));
       });

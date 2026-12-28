@@ -8,9 +8,17 @@ for (const locale of ["en", "id"]) {
       await page.route("**/api/v1/customization/options**", route => route.fulfill({ json: { buddySaved: false, buddy: { bodyShape: "round", colorHex: "#6366F1", hornsStyle: "antennae", eyesStyle: "bright", mouthStyle: "smile", adjective: "Starry", fullName: "Starry Raka", avatarPackId: "space_pets", avatarItemId: "astro_fox" }, colors: ["#6366F1", "#22D3EE"], adjectives: ["Starry"], avatarPacks: [] } }));
       await page.route("**/api/v1/customization/buddy", route => route.fulfill({ status: 500, json: { message: "offline" } }));
       await page.route("**/api/v1/showcase**", route => route.fulfill({ json: { entries: [] } }));
-      await page.goto(`/${locale}/astro-buddy`);
+      await page.goto(`/${locale}/showcase`);
+      await page.getByRole("link", { name: locale === "id" ? "Buat Astro Buddy-mu" : "Create your Astro Buddy" }).click();
       await expect(page.getByRole("heading", { name: locale === "id" ? "Raka Berbintang" : "Starry Raka", exact: true })).toBeVisible();
       await page.locator('button[aria-pressed="false"]').first().click();
+      const dialog = page.waitForEvent("dialog");
+      const back = page.goBack({ waitUntil: "commit", timeout: 3000 }).catch(() => undefined);
+      const warning = await dialog;
+      expect(warning.type()).toBe("confirm");
+      await warning.dismiss();
+      await back;
+      await expect(page).toHaveURL(new RegExp("/astro-buddy"));
       await page.getByRole("button", { name: locale === "id" ? "Simpan Astro Buddy" : "Save Astro Buddy" }).click();
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(1);

@@ -122,11 +122,15 @@ it.each(["en", "id"] as const)("keeps %s edits after a failed save", async (loca
   vi.spyOn(apiClient, "getCustomizationOptions").mockResolvedValue({
     buddySaved: true,
     buddy: { bodyShape: "round", colorHex: "#6366F1", hornsStyle: "antennae", eyesStyle: "bright", mouthStyle: "smile", adjective: "Starry", fullName: "Starry Raka", avatarPackId: "space_pets", avatarItemId: "astro_fox" },
-    avatarPacks: [], colors: ["#6366F1", "#22D3EE"], adjectives: ["Starry"],
+    avatarPacks: [], colors: ["#6366F1", "#22D3EE"], adjectives: ["Starry", "Cosmic"],
   });
   vi.spyOn(apiClient, "saveAstroBuddy").mockRejectedValue(new Error("offline"));
   const container = await renderPage(locale);
   await vi.waitFor(() => expect(container.querySelectorAll("button[aria-pressed]")).toHaveLength(2));
+  const select = container.querySelector("select")!;
+  await act(async () => { select.value = "Cosmic"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  expect(container.querySelector('svg[role="img"]')?.getAttribute("aria-label")).toBe(locale === "id" ? "Raka Kosmik" : "Cosmic Raka");
+  await act(async () => { select.value = "Starry"; select.dispatchEvent(new Event("change", { bubbles: true })); });
   const cyan = container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")[1]!;
   await act(async () => cyan.click());
   const save = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes(resources[locale].stories.customization.saveButton))!;

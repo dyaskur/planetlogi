@@ -88,7 +88,7 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
                   {t("showcase.spLabel", { sp: entry.starPoints })}
                 </span>
               </div>
-              <AstroBuddyAvatar config={entry.buddy} size={120} />
+              <AstroBuddyAvatar config={{ ...entry.buddy, fullName: t("customization.namePattern", { adjective: t(`customization.adjectives.${entry.buddy.adjective}`, { defaultValue: entry.buddy.adjective }), name: entry.maskedName.split(" ")[0] }) }} size={120} />
               <div>
                 <p className="text-lg font-extrabold text-white">{t("customization.namePattern", { adjective: t(`customization.adjectives.${entry.buddy.adjective}`, { defaultValue: entry.buddy.adjective }), name: entry.maskedName.split(" ")[0] })}</p>
                 <p className="text-xs font-semibold text-slate-400">{entry.maskedName}</p>

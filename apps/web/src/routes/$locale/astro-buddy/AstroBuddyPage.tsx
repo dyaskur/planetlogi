@@ -90,7 +90,7 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
           <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
             {t("customization.livePreview")}
           </p>
-          <AstroBuddyAvatar config={draft} size={180} />
+          <AstroBuddyAvatar config={{ ...draft, fullName: buddyName(draft.adjective) }} size={180} />
           <h2 className="text-2xl font-extrabold text-white">
             {buddyName(draft.adjective)}
           </h2>
