@@ -1,0 +1,61 @@
+packages/i18n/locales/id/marketing.json
+  s_a0155023d82248::t_fe62be4e043a94 60-66,74-76
+TASKS.md
+  s_a0155023d82248::t_1d28ff03085061 581
+  s_7ae60ae29d7131::t_45307dce6f7c59 579
+  s_a0155023d82248::t_a2732beb8ed2aa 580
+  s_7ae60ae29d7131::t_5c7ae1451adbc6 582-583
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_a0155023d82248::t_fe62be4e043a94 278,373-377,582,590
+apps/web/src/components/shell/TopNavShell.tsx
+  s_a0155023d82248::t_fe62be4e043a94 38-40,54,175,188,191-194,198-199,273,386,418,469,516-517,554,664,726
+  s_a0155023d82248::t_9c5363c275075e 167-169,179,257
+  s_7ae60ae29d7131::t_2987771ab38d13 200-205
+  s_a0155023d82248::t_6eb21f39a8800e 258
+  s_7ae60ae29d7131::t_45307dce6f7c59 259
+packages/i18n/locales/en/marketing.json
+  s_a0155023d82248::t_fe62be4e043a94 60-66,74-76
+tests/e2e/shell-menus.spec.ts
+  s_7ae60ae29d7131::t_1ce01fb1026434 8-9
+  s_7ae60ae29d7131::t_279de63a116b2c 10
+  s_7ae60ae29d7131::t_c4cd1b7167fa81 1-6,11-26
+  s_7ae60ae29d7131::t_91202c9134c7bc 7
+packages/i18n/locales/id/portals.json
+  s_a0155023d82248::t_fe62be4e043a94 59
+apps/web/src/routes/$locale/profile-settings/subscription/SubscriptionPage.tsx
+  s_a0155023d82248::t_fe62be4e043a94 1,12,18,22
+packages/i18n/locales/en/common.json
+  s_a0155023d82248::t_fe62be4e043a94 35-36,47-50
+packages/i18n/locales/en/portals.json
+  s_a0155023d82248::t_fe62be4e043a94 59
+packages/i18n/locales/id/common.json
+  s_a0155023d82248::t_fe62be4e043a94 35-36,47-50
+apps/web/src/components/shell/TopNavShell.test.tsx
+  s_a0155023d82248::t_d04283691713a7 207-239
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.test.tsx
+  s_a0155023d82248::t_603b0b80e568c7 95-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6567742a331425ade05ebecc3ed202ce25d26240",
+  "prompts": {},
+  "sessions": {
+    "s_7ae60ae29d7131": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd18-48f5-79f2-bad4-c22f18f2a354",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_a0155023d82248": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd10-6eba-79e0-8487-a9306b544b23",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
