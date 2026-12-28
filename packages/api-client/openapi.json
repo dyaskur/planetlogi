@@ -1884,6 +1884,9 @@
           "code": {
             "type": "string"
           },
+          "completed": {
+            "type": "boolean"
+          },
           "index": {
             "format": "int64",
             "type": "integer"
@@ -1914,7 +1917,8 @@
           "unlockCostAc",
           "unlocked",
           "lastPageRead",
-          "pageCount"
+          "pageCount",
+          "completed"
         ],
         "type": "object"
       },
@@ -1935,6 +1939,9 @@
           },
           "chapterCode": {
             "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
           },
           "lastPageRead": {
             "format": "int64",
@@ -1966,6 +1973,7 @@
           "title",
           "accentColor",
           "lastPageRead",
+          "completed",
           "pages"
         ],
         "type": "object"

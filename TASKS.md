@@ -16,6 +16,12 @@
   - **Depends On**: ISSUE-82-PART2. **Spec**: `docs/04-curriculum-and-pedagogy.md` §2 and issue #213.
   - **Scope**: `apps/api/internal/mathengine/`, `TASKS.md`. **Acceptance Criteria**: version the corrected generator, preserve version 1, and test bounded named templates over 5,000 seeds.
 
+- [x] **ISSUE-207** `[BE/FE/SHARED]` Fix Planet Stories reader and unlock flow (#207) *(Owner: agent-stories-207 | Done: 2026-12-28T16:30Z)*
+  - **Depends On**: `P3-BE-02`, `P3-FE-02`.
+  - **Spec**: `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
+  - **Scope**: `apps/api/internal/modules/stories/`, `apps/api/db/migrations/202612280401_stories_completion.sql`, `apps/web/src/routes/$locale/stories/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/stories.json`, `tests/e2e/`, `TASKS.md`.
+  - **Acceptance Criteria**: Preserve page and reload localized chapter; confirm priced unlock with balance; actionable errors; chapter completion and replay; full-width illustration; bilingual responsive coverage.
+
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
@@ -190,9 +196,10 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-85, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-82-PART1, ISSUE-86, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-81, ISSUE-83, ISSUE-85-STEP2, ISSUE-97, ISSUE-82-PART2, ISSUE-158, ISSUE-122, ISSUE-113, WHATS-NEW, WHATS-NEW-2, WHATS-NEW-3, ISSUE-100, WHATS-NEW-4, WHATS-NEW-5, ISSUE-160, ISSUE-197, ISSUE-163/173-FOLLOWUP, ISSUE-193/194/195, ISSUE-166, ISSUE-114, ISSUE-213, ISSUE-196) | 42 | 41 | 0 | 1 | 0 | ISSUE-213 verification blocked |
+| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-85, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-82-PART1, ISSUE-86, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-81, ISSUE-83, ISSUE-85-STEP2, ISSUE-97, ISSUE-82-PART2, ISSUE-158, ISSUE-122, ISSUE-113, WHATS-NEW, WHATS-NEW-2, WHATS-NEW-3, ISSUE-100, WHATS-NEW-4, WHATS-NEW-5, ISSUE-160, ISSUE-197, ISSUE-163/173-FOLLOWUP, ISSUE-193/194/195, ISSUE-166, ISSUE-114, ISSUE-213, ISSUE-207, ISSUE-196) | 43 | 42 | 0 | 1 | 0 | ISSUE-213 verification blocked |
+| PR #238 follow-ups | Story reader review tasks | 8 | 8 | 0 | 0 | 0 | Completed |
 | Section 7 | Handoff & Activity Log | 65 | 58 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **168** | **152** | **0** | **16** | **0** | **152/168 done, 16 blocked gates pending** |
+| **Total** | **All checkboxes in TASKS.md** | **177** | **161** | **0** | **16** | **0** | **161/177 done, 16 blocked gates pending** |
 
 ---
 
@@ -595,9 +602,48 @@
 
 ---
 
+- [x] **PR-238-CANCEL** Preserve story ending when canceling next chapter *(Owner: agent-stories-207 | Done: 2026-12-28T16:34Z)*
+
+- [x] **PR-238-SAVE** Preserve completion when the final bookmark fails *(Owner: agent-stories-207 | Done: 2026-12-28T16:36Z)*
+
+- [x] **PR-238-RECOVERY** Address story review recovery findings *(Owner: agent-stories-207 | Done: 2026-12-28T16:49Z)*
+
+- [x] **PR-238-UNLOCK-RACE** Guard unlock recovery and insufficient retries *(Owner: agent-stories-207 | Done: 2026-12-28T16:56Z)*
+
+- [x] **PR-238-STALE-BALANCE** Refresh balance after canceled unlock *(Owner: agent-stories-207 | Done: 2026-12-28T17:02Z)*
+
+- [x] **PR-238-READER-RACES** Fix reader locale and navigation races *(Owner: agent-stories-207 | Done: 2026-12-28T17:17Z)*
+
+- [x] **PR-238-BOOKMARK-TEST** Verify locale switches do not reset bookmarks *(Owner: agent-stories-207 | Done: 2026-12-28T17:21Z)*
+
+- [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
+
 ## Section 7 — Handoff & Activity Log
 
 - 2026-12-28T14:40Z · `agent-issue-213` · `ISSUE-213` `[!]` Version 2 bounds addition within 20 while versions 0/1 preserve saved questions; 5,000-seed bounds and legacy regression tests in `apps/api/internal/mathengine/`. No migrations, env vars, or endpoints. Verified `go vet ./...`, `go build ./...`, targeted mathengine, AstroQuiz, Daily Orbit and Academy tests, and lint of changes (0 issues); full lint reports 27 existing findings and full `go test ./...` was interrupted under resource pressure.
+
+- **PR-238-OPEN-EPOCH:** Unlock invalidates older opens; locale-loading exit resets the open mutation. 30 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-BOOKMARK-TEST:** Locale regression checks the sole bookmark write remains page 10 after switching; 28 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-READER-RACES:** Chapter requests retain request locale and generation; dialog blocks keyboard navigation and final-save retry survives locale loading. 28 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-STALE-BALANCE:** Invalidated balance on canceled unlock success and ambiguous failure; 24 story tests, scoped ESLint and web typecheck pass. No API, migration or env changes.
+
+- **PR-238-UNLOCK-RACE:** Confirmed insufficient funds stays disabled with low balance; canceled unlock callbacks cannot navigate or close a newer dialog. 22 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-RECOVERY tests:** Added dedicated EN→ID→EN narration state and cross-chapter open/bookmark error regressions. All 20 story component tests, scoped ESLint and web typecheck pass; no API or migration changes.
+
+- **PR-238-RECOVERY:** Added session refresh for balance, entitlement reconciliation after ambiguous unlock, chapter mutation reset and narration reset on locale change. Direct migration regression passes on PostgreSQL; 17 story tests, ESLint and web typecheck pass. Dedicated narration and stale-error transition regressions remain. No new API, migration or env vars.
+
+- **PR-238-SAVE:** Reader blocks replay/navigation until the final bookmark succeeds, retaining retry on failure. Story tests (14), scoped ESLint and web typecheck pass; no API or migration changes.
+
+- **PR-238-CANCEL:** Unlock confirmation remains in the reader; cancel preserves the ending. Story component tests (13), scoped ESLint and web typecheck pass; no API or translation changes.
+
+- **ISSUE-207 (2026-12-28, agent-stories-207):** Reader reloads by locale, confirms unlocks with balance, offers retryable errors and end/replay navigation. Durable completion in `stories_progress_v1` is separate from bookmarks; migration `202612280401_stories_completion.sql` backfills legacy final pages; OpenAPI/client expose `completed`. No env vars. Verified Go vet/build, stories race tests with disposable PostgreSQL (legacy replay/restart), migration SQL and sqlc generation, scoped golangci-lint, API generation, i18n parity, typecheck, lint, build, 12 story component tests and six Chromium EN/ID viewport tests at 375/768/1440.
+
+- **ISSUE-207 partial (2026-12-28, agent-stories-207):** Reader now reloads chapters by locale, asks before unlocking using a fresh wallet balance, provides loading/errors and end/replay controls. Existing API stores only the latest page, so a replay overwrites the only completion signal; add durable completion to the stories service and API contract before marking done. Verify retry/race handling and three browser viewports, complete build/full checks, and rerun focused tests after the final narration change. Focused story tests passed 12/12 before the narration lint fix; i18n parity and typecheck passed; focused ESLint passed after the fix. No migration or env vars.
+
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
   - **Depends On**: `P0-01`, `PR6-CI-TEST-CONTENTION`
