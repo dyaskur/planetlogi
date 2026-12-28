@@ -651,7 +651,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					ans := digits * (digits - 1)
 					stem := LocaleText{
 						EN: fmt.Sprintf("Using %d distinct non-zero digits without repetition, how many different 2-digit lock codes can be formed?", digits),
-						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 2 angka berbeda yang dapat dibuat?", digits),
+						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) tanpa pengulangan (setiap angka tidak boleh dipakai dua kali), berapa banyak kode berbeda yang terdiri dari 2 angka yang dapat dibuat?", digits),
 					}.For(locale)
 					return buildSingleNumeric("g4_hots_make_list", seed, 4, "hots-make-list-g4",
 						LocaleText{EN: "2-Digit Codes (Make a List)", ID: "Kode 2 Angka (Membuat Daftar)"}, "HOTS_WHEEL", 4,
@@ -664,7 +664,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					ans := digits * digits
 					stem := LocaleText{
 						EN: fmt.Sprintf("Using %d distinct non-zero digits where repetition is allowed, how many different 2-digit lock codes can be formed?", digits),
-						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) dengan pengulangan diperbolehkan, berapa banyak kode 2 angka berbeda yang dapat dibuat?", digits),
+						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) dengan pengulangan diperbolehkan (misalnya 11 boleh dipakai), berapa banyak kode berbeda yang terdiri dari 2 angka yang dapat dibuat?", digits),
 					}.For(locale)
 					return buildSingleNumeric("g4_hots_make_list", seed, 4, "hots-make-list-g4",
 						LocaleText{EN: "2-Digit Codes (Make a List)", ID: "Kode 2 Angka (Membuat Daftar)"}, "HOTS_WHEEL", 4,
@@ -677,7 +677,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					ans := digits * (digits - 1) * (digits - 2)
 					stem := LocaleText{
 						EN: fmt.Sprintf("Using %d distinct non-zero digits without repetition, how many different 3-digit lock codes can be formed?", digits),
-						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) tanpa pengulangan, berapa banyak kode 3 angka berbeda yang dapat dibuat?", digits),
+						ID: fmt.Sprintf("Dari %d angka berbeda (bukan nol) tanpa pengulangan (setiap angka tidak boleh dipakai dua kali), berapa banyak kode berbeda yang terdiri dari 3 angka yang dapat dibuat?", digits),
 					}.For(locale)
 					return buildSingleNumeric("g4_hots_make_list", seed, 4, "hots-make-list-g4",
 						LocaleText{EN: "2-Digit Codes (Make a List)", ID: "Kode 2 Angka (Membuat Daftar)"}, "HOTS_WHEEL", 4,

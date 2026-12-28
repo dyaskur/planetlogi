@@ -2,6 +2,7 @@ package mathengine
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -639,6 +640,148 @@ func TestHOTSTemplateMetaMatchesGeneratedQuestions(t *testing.T) {
 		if sk.HeuristicCode == "" || sk.HeuristicCode != tm.HeuristicCode {
 			t.Errorf("manifest HOTS skill %s heuristicCode=%q disagrees with template %s TemplateMeta.HeuristicCode=%q",
 				sk.Code, sk.HeuristicCode, sk.TemplateCode, tm.HeuristicCode)
+		}
+	}
+}
+
+func TestMoneyCoinsTotalValueWordingAndUnit(t *testing.T) {
+	stemPatterns := map[string]*regexp.Regexp{
+		"en": regexp.MustCompile(`has (\d+) coins? worth 10, (\d+) coins? worth 5 and (\d+) coins? worth 1\.`),
+		"id": regexp.MustCompile(`memiliki (\d+) keping koin bernilai 10, (\d+) keping koin bernilai 5, dan (\d+) keping koin bernilai 1\.`),
+	}
+	for _, locale := range []string{"en", "id"} {
+		for seed := int64(1); seed <= 200; seed++ {
+			prob, ok := GenerateByCode("g1_money_coins_total", seed, locale)
+			if !ok {
+				t.Fatalf("g1_money_coins_total seed %d (%s) failed to generate", seed, locale)
+			}
+			stemLower := strings.ToLower(prob.Question.Stem)
+			if locale == "en" && !strings.Contains(stemLower, "value") {
+				t.Fatalf("seed %d (en): stem must ask for value: %q", seed, prob.Question.Stem)
+			}
+			if locale == "id" && !strings.Contains(stemLower, "nilai") {
+				t.Fatalf("seed %d (id): stem must ask for nilai: %q", seed, prob.Question.Stem)
+			}
+			if strings.Contains(stemLower, "how many coins is that") || strings.Contains(stemLower, "berapa total koin seluruhnya") {
+				t.Fatalf("seed %d (%s): stem still asks for coin count: %q", seed, locale, prob.Question.Stem)
+			}
+			if strings.Contains(prob.Question.Stem, "1 coins") {
+				t.Fatalf("seed %d (%s): singular coin grammar broken: %q", seed, locale, prob.Question.Stem)
+			}
+			matches := stemPatterns[locale].FindStringSubmatch(prob.Question.Stem)
+			if len(matches) != 4 {
+				t.Fatalf("seed %d (%s): stem missing coin counts: %q", seed, locale, prob.Question.Stem)
+			}
+			counts := make([]int, 3)
+			for i := range counts {
+				n, err := strconv.Atoi(matches[i+1])
+				if err != nil {
+					t.Fatalf("seed %d (%s): invalid coin count %q: %v", seed, locale, matches[i+1], err)
+				}
+				counts[i] = n
+			}
+			products := []int{counts[0] * 10, counts[1] * 5, counts[2]}
+			total := products[0] + products[1] + products[2]
+			expressions := []string{
+				fmt.Sprintf("%d × 10 = %d", counts[0], products[0]),
+				fmt.Sprintf("%d × 5 = %d", counts[1], products[1]),
+				fmt.Sprintf("%d × 1 = %d", counts[2], products[2]),
+			}
+			if len(prob.Question.Parts) != 1 {
+				t.Fatalf("seed %d (%s): expected 1 answer part, got %d", seed, locale, len(prob.Question.Parts))
+			}
+			suffixLower := strings.ToLower(strings.TrimSpace(prob.Question.Parts[0].Suffix))
+			if suffixLower == "" || suffixLower == "coins" || suffixLower == "koin" ||
+				strings.Contains(suffixLower, "coin") || strings.Contains(suffixLower, "koin") {
+				t.Fatalf("seed %d (%s): invalid coin suffix %q", seed, locale, prob.Question.Parts[0].Suffix)
+			}
+			if len(prob.Question.Hints) == 0 {
+				t.Fatalf("seed %d (%s): missing hint", seed, locale)
+			}
+			hint := prob.Question.Hints[0]
+			for i, expression := range expressions {
+				if !strings.Contains(hint, expression) {
+					t.Fatalf("seed %d (%s): hint missing expression %d %q: %q", seed, locale, i+1, expression, hint)
+				}
+			}
+			if len(prob.Solution.Steps) != 4 {
+				t.Fatalf("seed %d (%s): expected 4 solution steps, got %d", seed, locale, len(prob.Solution.Steps))
+			}
+			for i, expression := range expressions {
+				if !strings.Contains(prob.Solution.Steps[i].Text, expression) {
+					t.Fatalf("seed %d (%s): step %d missing expression %q: %q", seed, locale, i+1, expression, prob.Solution.Steps[i].Text)
+				}
+			}
+			sumStep := prob.Solution.Steps[3].Text
+			expectedSum := fmt.Sprintf("%d + %d + %d = %d", products[0], products[1], products[2], total)
+			if strings.TrimSpace(sumStep) != expectedSum {
+				t.Fatalf("seed %d (%s): final sum step unexpected: got %q want %q", seed, locale, sumStep, expectedSum)
+			}
+			if got := prob.Solution.CorrectAnswers["answer"]; got != strconv.Itoa(total) {
+				t.Fatalf("seed %d (%s): correct answer %q, want %d", seed, locale, got, total)
+			}
+		}
+	}
+}
+
+func TestMakeListCodeStemsStateRepetitionRule(t *testing.T) {
+	seen2NoRep, seen2Rep, seen3NoRep := false, false, false
+	for seed := int64(1); seed <= 500; seed++ {
+		prob, ok := GenerateByCode("g4_hots_make_list", seed, "id")
+		if !ok {
+			t.Fatalf("g4_hots_make_list seed %d failed to generate", seed)
+		}
+		stem := prob.Question.Stem
+		if strings.Contains(stem, "kode 2 angka berbeda") || strings.Contains(stem, "kode 3 angka berbeda") {
+			t.Fatalf("seed %d: ambiguous code wording remains: %q", seed, stem)
+		}
+		switch {
+		case strings.Contains(stem, "terdiri dari 2 angka"):
+			if strings.Contains(stem, "pengulangan diperbolehkan") {
+				seen2Rep = true
+				if !strings.Contains(stem, "11 boleh dipakai") {
+					t.Fatalf("seed %d: repetition allowed must show 11 boleh dipakai: %q", seed, stem)
+				}
+			} else {
+				seen2NoRep = true
+				if !strings.Contains(stem, "tanpa pengulangan") || !strings.Contains(stem, "tidak boleh dipakai dua kali") {
+					t.Fatalf("seed %d: no repetition must be stated clearly: %q", seed, stem)
+				}
+			}
+		case strings.Contains(stem, "terdiri dari 3 angka"):
+			seen3NoRep = true
+			if !strings.Contains(stem, "tanpa pengulangan") || !strings.Contains(stem, "tidak boleh dipakai dua kali") {
+				t.Fatalf("seed %d: 3-digit no repetition must be stated clearly: %q", seed, stem)
+			}
+		default:
+			t.Fatalf("seed %d: missing clear code-length phrase: %q", seed, stem)
+		}
+	}
+	if !seen2NoRep || !seen2Rep || !seen3NoRep {
+		t.Fatalf("expected all make-list modes, got 2-no-rep=%v 2-rep=%v 3-no-rep=%v", seen2NoRep, seen2Rep, seen3NoRep)
+	}
+}
+
+func TestIssue161StableAnswersAcross200Seeds(t *testing.T) {
+	expected := map[string]string{
+		"g1_money_coins_total": "29,36,26,32,42,26,37,17,33,44,27,33,19,39,46,23,39,59,31,36,24,26,52,27,52,34,47,17,28,44,16,42,28,29,46,16,48,29,36,42,22,36,51,32,32,58,29,27,48,29,46,26,34,49,29,37,27,49,56,27,42,53,46,52,33,38,29,42,28,39,59,16,27,49,31,51,17,38,51,17,42,18,39,47,38,48,49,39,28,54,16,41,52,47,59,32,37,22,33,56,37,48,54,31,38,29,49,26,37,44,26,42,21,37,58,26,37,47,38,54,32,38,49,29,51,23,39,46,31,42,26,41,47,17,38,47,27,43,23,39,36,23,34,24,26,47,19,31,57,37,47,21,47,57,38,58,27,43,59,34,56,17,49,29,36,41,22,46,52,32,43,19,41,53,34,39,39,23,48,54,29,41,22,36,47,36,43,18,27,52,38,44,19,37,53,29,36,21,38,59",
+		"g4_hots_make_list":    "120,16,36,16,6,72,60,16,6,6,6,30,64,6,20,12,72,16,6,6,120,12,6,49,36,120,120,24,30,30,120,120,9,20,6,6,20,24,6,12,72,120,72,6,42,12,16,72,12,56,42,20,20,64,56,12,120,24,6,20,56,56,30,9,6,42,64,42,49,36,6,60,20,60,30,81,60,42,60,9,120,24,56,120,25,6,12,6,60,6,36,16,16,20,12,20,6,72,120,16,72,16,72,6,6,6,60,24,12,6,30,6,24,60,42,25,60,24,12,49,72,60,24,120,64,6,16,49,25,6,16,16,36,36,81,9,25,25,24,6,16,9,9,24,30,56,30,120,42,72,30,25,120,24,81,81,81,6,6,25,6,81,6,36,24,6,60,6,24,6,6,49,72,42,24,36,64,120,6,25,6,56,42,24,16,36,64,81,9,24,25,56,9,81,56,25,24,9,24,81",
+	}
+	for code, raw := range expected {
+		want := strings.Split(raw, ",")
+		if len(want) != 200 {
+			t.Fatalf("%s: expected 200 captured answers, got %d", code, len(want))
+		}
+		for _, locale := range []string{"en", "id"} {
+			for seed := int64(1); seed <= 200; seed++ {
+				prob, ok := GenerateByCode(code, seed, locale)
+				if !ok {
+					t.Fatalf("%s seed %d (%s) failed to generate", code, seed, locale)
+				}
+				if got := prob.Solution.CorrectAnswers["answer"]; got != want[seed-1] {
+					t.Fatalf("%s seed %d (%s): answer changed from %s to %s", code, seed, locale, want[seed-1], got)
+				}
+			}
 		}
 	}
 }
