@@ -576,12 +576,18 @@
 
 ---
 
+- [x] **PR-236-REMINDER** Fix stale reminder state after returning from Streak *(Owner: agent-reminder-236 | Done: 2026-12-28T16:31Z)*
+  - **Scope**: `apps/web/src/routes/$locale/profile-settings/`, `TASKS.md`.
+  - **Acceptance Criteria**: Revisit student profile after a reminder change and show the current server value; add a focused regression.
+
 - [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-implementation-236 | Blocked: live student and parent navigation and complete route coverage remain unverified; authenticated live accounts/backend needed)*
   - Implemented role-aware shell links, dismissal, student read-only settings and bilingual copy; added unit and browser tests. No API, migration or environment changes.
   - Verified: web lint, build/typecheck, 588 unit tests (two workers), i18n parity, and mocked student launcher checks at 375/768/1440 in EN/ID. Live backend role navigation remains to verify.
 
 
 ## Section 7 — Handoff & Activity Log
+
+| 2026-12-28T16:31Z | `agent-reminder-236` | `PR-236-REMINDER` | `[x]` | Profile reminder refetches on return despite the shared 30-second cache; focused remount regression, web typecheck and scoped ESLint pass. No API, migration or env changes. |
 
 | 2026-12-28T16:22Z | `agent-implementation-236` | `ISSUE-208` | `[!]` | Student read-only profile now shows the parent-set Brain Galaxy window and live reminder status, with independent loading/error retry and EN/ID copy; no API, migration or env changes. Focused profile tests 9/9, web typecheck/lint/build, i18n checks and mocked Chromium shell tests 7/7 (375/768/1440, EN/ID) passed. Live authenticated role navigation remains unverified. |
 

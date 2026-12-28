@@ -55,7 +55,7 @@ const BUNDLE = {
   },
 } as Awaited<ReturnType<typeof apiClient.getProfileBundle>>;
 
-async function renderPage(subscription = false, locale: "en" | "id" = "en"): Promise<HTMLElement> {
+async function renderPage(subscription = false, locale: "en" | "id" = "en", queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })): Promise<HTMLElement> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
@@ -70,7 +70,6 @@ async function renderPage(subscription = false, locale: "en" | "id" = "en"): Pro
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root!.render(
       <I18nextProvider i18n={i18n}>
@@ -159,5 +158,22 @@ it("shows an independent reminder error and retries it", async () => {
   const retry = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === resources.en.common.common.retry)!;
   await act(async () => retry.click());
   await vi.waitFor(() => expect(container.textContent).toContain("18:00"));
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+
+it("refreshes a cached reminder when the student returns to their profile", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT" } as User);
+  vi.spyOn(apiClient, "getProfileBundle").mockResolvedValue(BUNDLE);
+  const request = vi.spyOn(apiClient, "getStreakStatus").mockResolvedValueOnce({ reminderEnabled: false } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>).mockResolvedValue({ reminderEnabled: true, reminderTimeLocal: "19:00" } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
+  const first = await renderPage(false, "en", client);
+  await vi.waitFor(() => expect(first.textContent).toContain(resources.en.portals.profile.reminderOff));
+  await act(async () => root?.unmount());
+  root = null;
+  first.remove();
+  const second = await renderPage(false, "en", client);
+  await vi.waitFor(() => expect(second.textContent).toContain("19:00"));
   expect(request).toHaveBeenCalledTimes(2);
 });

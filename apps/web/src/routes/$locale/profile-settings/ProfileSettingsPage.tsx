@@ -33,6 +33,7 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
 
   const reminderQuery = useQuery({
     queryKey: ["profile-reminder", userId],
+    staleTime: 0,
     queryFn: () => apiClient.getStreakStatus(),
     enabled: role === "STUDENT",
   });
