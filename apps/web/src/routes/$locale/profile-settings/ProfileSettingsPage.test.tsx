@@ -15,6 +15,7 @@ import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, expect, it, vi } from "vitest";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { ProfileSettingsPage } from "./ProfileSettingsPage";
+import { SubscriptionPage } from "./subscription/SubscriptionPage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -54,7 +55,7 @@ const BUNDLE = {
   },
 } as Awaited<ReturnType<typeof apiClient.getProfileBundle>>;
 
-async function renderPage(): Promise<HTMLElement> {
+async function renderPage(subscription = false): Promise<HTMLElement> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
@@ -63,7 +64,7 @@ async function renderPage(): Promise<HTMLElement> {
     interpolation: { escapeValue: false },
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <ProfileSettingsPage locale="en" /> }),
+    routeTree: createRootRoute({ component: () => subscription ? <SubscriptionPage locale="en" /> : <ProfileSettingsPage locale="en" /> }),
     history: createMemoryHistory(),
   });
   const container = document.createElement("div");
@@ -111,4 +112,23 @@ it("keeps the parent portal link for parents", async () => {
       resources.en.portals.profile.openParentPortal
     )
   );
+});
+
+it("does not invent student settings while the profile is loading", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT" } as User);
+  vi.spyOn(apiClient, "getProfileBundle").mockReturnValue(new Promise(() => {}));
+  const container = await renderPage();
+  expect(container.textContent).toContain(resources.en.common.common.loading);
+  expect(container.textContent).not.toContain(resources.en.portals.profile.readOnlyNotice);
+  expect(container.textContent).not.toContain("25 minutes");
+});
+
+it.each(["STUDENT", "TEACHER", "ADMIN"])("does not request subscriptions for %s", async (role) => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "user-1", role } as User);
+  const request = vi.spyOn(apiClient, "getBillingSubscription");
+  const container = await renderPage(true);
+  expect(request).not.toHaveBeenCalled();
+  expect(container.textContent).toContain(resources.en.marketing.subscription.parentManaged);
 });

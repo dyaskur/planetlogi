@@ -188,7 +188,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     if (!openMenu) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target;
-      if (!(target instanceof Element)) return;
+      if (!(target instanceof Element) || target.closest("[data-menu-backdrop]")) return;
       if (target.closest(`[data-menu="${openMenu}"]`)) return;
       if (openMenu === "notif" && notifOriginRef.current === "mobile" && moreButtonRef.current?.contains(target)) return;
       setOpenMenu(null);
@@ -254,8 +254,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   return (
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       {/* Persistent Responsive Top Navigation Bar (docs/02 §2.1) */}
-      <header onClickCapture={(e) => { const button = (e.target as Element).closest<HTMLButtonElement>("button"); if (button) menuTriggerRef.current = button; }} className="sticky top-0 z-40 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
-        {openMenu ? <div aria-hidden="true" className="fixed inset-0 z-40 sm:hidden" onPointerDown={() => setOpenMenu(null)} /> : null}
+      {openMenu ? <div data-menu-backdrop aria-hidden="true" className="fixed inset-0 z-40 sm:hidden" onClick={() => setOpenMenu(null)} /> : null}
+      <header onClickCapture={(e) => { const button = (e.target as Element).closest<HTMLButtonElement>("button"); if (button) menuTriggerRef.current = button; }} className="sticky top-0 z-50 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
         <div className="relative z-50 mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 xl:px-5">
           {/* Left Cluster: Logo + Subject Switcher */}
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
@@ -612,6 +612,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       <button
                         type="button"
                         onClick={() => {
+                          menuTriggerRef.current = moreButtonRef.current;
                           setOpenMenu(null);
                           setBonusToast(null);
                           setShowBonusModal(true);

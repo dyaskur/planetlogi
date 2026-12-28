@@ -370,11 +370,11 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
         >
           {t("portals:profile.saveSettings")}
         </GalaxyButton>
-        </> : <div className="space-y-2 text-sm text-slate-200">
+        </> : bundle ? <div className="space-y-2 text-sm text-slate-200">
           <p>{t("common:language.label")}: {t(`common:language.${bundle?.settings.language ?? locale}`)}</p>
           <p>{t("portals:profile.brainCapLabel")}: {t("portals:profile.minutesShort", { count: bundle?.settings.brainGalaxyDailyCapMin ?? 25 })}</p>
-          <p>{t("portals:parentOnlyNotice")}</p>
-        </div>}
+          <p>{t("portals:profile.readOnlyNotice")}</p>
+        </div> : null}
       </GalaxyCard>
 
       {isParent ? (

@@ -24,3 +24,27 @@ for (const locale of ["en", "id"]) {
     });
   }
 }
+
+test("mobile backdrop consumes the tap and gift Escape restores overflow focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.route("**/api/**", route => route.fulfill({ status: 500, json: {} }));
+  await page.route("**/api/v1/auth/me", route => route.fulfill({ json: { user: { id: "pilot", role: "STUDENT", displayName: "Nova", grade: 1, preferredLocale: "en", timezone: "Asia/Jakarta" } } }));
+  await page.goto("/en/dashboard");
+  await page.getByRole("dialog").getByRole("button", { name: "Skip" }).click();
+  const overflow = page.locator('[data-menu="overflow"] button[aria-expanded]');
+  await overflow.click();
+  await page.locator('[data-menu="overflow"]').getByRole('button', { name: /bonus gift/i }).click();
+  await page.keyboard.press('Escape');
+  await expect(overflow).toBeFocused();
+  await overflow.click();
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.id = "under-menu";
+    button.style.cssText = "position:fixed;left:0;top:490px;width:50px;height:40px;z-index:1";
+    button.onclick = () => { document.body.dataset.underMenuClicked = "yes"; };
+    document.body.appendChild(button);
+  });
+  await page.mouse.click(10, 500);
+  await expect(overflow).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator("body")).not.toHaveAttribute("data-under-menu-clicked", "yes");
+});

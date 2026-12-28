@@ -576,12 +576,14 @@
 
 ---
 
-- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-fe-208 | Blocked: live student and parent navigation through every menu item and complete student route coverage remain unverified)*
+- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-review-236 | Blocked: live student and parent navigation and complete route coverage remain unverified; browser test server failed during review)*
   - Implemented role-aware shell links, dismissal, student read-only settings and bilingual copy; added unit and browser tests. No API, migration or environment changes.
   - Verified: web lint, build/typecheck, 588 unit tests (two workers), i18n parity, and mocked student launcher checks at 375/768/1440 in EN/ID. Live backend role navigation remains to verify.
 
 
 ## Section 7 — Handoff & Activity Log
+
+| 2026-12-28T14:50Z | `agent-review-236` | `ISSUE-208-REVIEW` | `[!]` | Fixed mobile backdrop dismissal and gift focus, parent-only subscription requests, student loading/copy, localized labels and profile plan copy; added role, loading and mobile interaction regressions. Focused Vitest, profile Go tests, i18n parity and web typecheck passed. Playwright server failed; live role navigation and full route coverage remain unverified. No contract, migration or env changes. |
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
   - **Depends On**: `P0-01`, `PR6-CI-TEST-CONTENTION`

@@ -58,6 +58,7 @@
     "subscriptionCard": "Langganan Saya",
     "featureFirstNotice": "Seluruh fitur PlanetLogi terbuka 100% selama Open Beta.",
     "openParentPortal": "Buka Portal Orang Tua",
+    "readOnlyNotice": "Hanya orang tua yang dapat mengubah pengaturan ini.",
     "parentPortalGuidance": "Minta orang tuamu masuk dengan akun mereka sendiri untuk membuka Portal Orang Tua.",
     "otpCodeLabel": "Kode OTP 6 digit",
     "otpCodePlaceholder": "000000",
