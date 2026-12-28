@@ -200,11 +200,13 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Calculate %s × %d = ?", dStr, p),
 					ID: fmt.Sprintf("Hitung %s × %d = ?", dStr, p),
 				}.For(locale)
+				stepEN := fmt.Sprintf("%s × %d = %s", fmt.Sprintf("%d.%02d", hundredths/100, hundredths%100), p, ansStr)
+				stepID := fmt.Sprintf("%s × %d = %s", formatLocaleDecimal(fmt.Sprintf("%d,%02d", hundredths/100, hundredths%100), "id"), p, formatLocaleDecimal(ansStr, "id"))
 				return buildSingleNumeric("g5_dec_mul_pow10", seed, 5, "dec-mul-pow10",
 					LocaleText{EN: "Multiply Decimals by 10/100/1000", ID: "Perkalian Desimal dengan 10/100/1000"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem, ansStr, "",
 					[]string{LocaleText{EN: "Shift the decimal point right by the number of zeros.", ID: "Geser tanda desimal ke kanan sesuai banyak nol."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%s × %d = %s", dStr, p, ansStr)}})
+					[]SolutionStep{{Text: LocaleText{EN: stepEN, ID: stepID}.For(locale)}})
 			},
 		},
 		{
@@ -230,7 +232,10 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Divide Decimals by 10 or 100", ID: "Pembagian Desimal dengan 10 atau 100"}, "CAMBRIDGE_0096", 3, "", LocaleText{},
 					locale, stem, ans, "",
 					[]string{LocaleText{EN: "Shift the decimal point left by the number of zeros.", ID: "Geser tanda desimal ke kiri sesuai banyak nol."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %s", n, div, ans)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d ÷ %d = %s", n, div, ans),
+						ID: fmt.Sprintf("%d ÷ %d = %s", n, div, formatLocaleDecimal(ans, "id")),
+					}.For(locale)}})
 			},
 		},
 		{
