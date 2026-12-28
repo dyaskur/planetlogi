@@ -122,8 +122,8 @@ func TestSuperWarpDeadlineExpiresScore(t *testing.T) {
 	// Submit 3 seconds past the deadline (120s + 3s grace).
 	svc.SetClockForTest(func() time.Time { return base.Add((WarpDurationS + WarpFinishGraceS + 3) * time.Second) })
 	score, _, err := svc.FinishSuperWarp(ctx, "stu-1", start.SessionID, "en", map[int]map[string]string{})
-	if err != nil {
-		t.Fatal(err)
+	if !errors.Is(err, ErrWarpExpired) {
+		t.Fatalf("late finish err=%v; want ErrWarpExpired", err)
 	}
 	if score != 0 {
 		t.Fatalf("expected expired warp to score 0, got %d", score)

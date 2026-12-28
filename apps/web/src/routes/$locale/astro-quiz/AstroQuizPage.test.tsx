@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import type { AstroQuizAttemptView, AstroQuizPaperSummary, RenderedQuestion } from "@planetlogi/api-client";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
@@ -13,7 +13,17 @@ import { AstroQuizPage } from "./AstroQuizPage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+type BlockerOptions = {
+  disabled?: boolean;
+  shouldBlockFn: (args: {
+    current: { routeId: string };
+    next: { routeId: string };
+  }) => boolean | Promise<boolean>;
+  enableBeforeUnload?: () => boolean;
+};
+
 const mocks = vi.hoisted(() => ({
+  blocker: { current: null as unknown },
   apiClient: {
     getAstroQuizPapers: vi.fn(),
     openAstroQuizPaper: vi.fn(),
@@ -26,6 +36,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
+  useBlocker: (options: unknown) => {
+    mocks.blocker.current = options;
+  },
   Link: ({
     to,
     params,
@@ -48,7 +61,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../../../store/authStore", () => ({
   apiClient: mocks.apiClient,
   resolveApiUrl: (path: string) => path,
-  useAccountScope: () => "stu-1",
+  useAccountScope: () => mocks.authState.user.id,
   useAuthStore: (selector?: (state: typeof mocks.authState) => unknown) =>
     selector ? selector(mocks.authState) : mocks.authState,
 }));
@@ -160,7 +173,7 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-describe("AstroQuizPage submit confirmation", () => {
+describe("AstroQuizPage", () => {
   let container: HTMLDivElement;
   let root: Root;
   let queryClient: QueryClient;
@@ -181,12 +194,16 @@ describe("AstroQuizPage submit confirmation", () => {
     mocks.apiClient.openAstroQuizPaper.mockResolvedValue(makeAttempt());
     mocks.apiClient.saveAstroQuizPaper.mockResolvedValue(makeAttempt());
     mocks.apiClient.submitAstroQuizPaper.mockResolvedValue(makeAttemptSubmitted());
+    mocks.authState.user = { ...mocks.authState.user, id: "stu-1" };
+    mocks.blocker.current = null;
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await act(async () => root.unmount());
     container.remove();
     queryClient.clear();
+    onlineManager.setOnline(true);
     vi.restoreAllMocks();
   });
 
@@ -200,16 +217,61 @@ describe("AstroQuizPage submit confirmation", () => {
       defaultNS: "astro-quiz",
       interpolation: { escapeValue: false },
     });
-    act(() => {
-      root.render(
-        <I18nextProvider i18n={i18n}>
-          <QueryClientProvider client={queryClient}>
-            <AstroQuizPage locale={locale} />
-          </QueryClientProvider>
-        </I18nextProvider>
-      );
-    });
+    const render = async (nextLocale: Locale) => {
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <QueryClientProvider client={queryClient}>
+              <AstroQuizPage locale={nextLocale} />
+            </QueryClientProvider>
+          </I18nextProvider>
+        );
+      });
+      await flush();
+    };
+    await render(locale);
+    return render;
+  }
+
+  /** Keeps saved answers the way the API does, so reopening a paper shows what was stored. */
+  function storeAnswersLikeTheApi() {
+    const stored: Record<number, Record<string, string>> = {};
+    const view = (): AstroQuizAttemptView => {
+      const attempt = makeAttempt();
+      return {
+        ...attempt,
+        questions: attempt.questions.map((pq) => ({
+          ...pq,
+          draftAnswer: stored[pq.index] ?? pq.draftAnswer,
+        })),
+      };
+    };
+    mocks.apiClient.openAstroQuizPaper.mockImplementation(async () => view());
+    mocks.apiClient.saveAstroQuizPaper.mockImplementation(
+      async (_code: string, _sec: number, drafts: Record<number, Record<string, string>>) => {
+        Object.assign(stored, drafts);
+        return view();
+      }
+    );
+  }
+
+  const answerInput = () => container.querySelector<HTMLInputElement>("#ans-answer")!;
+  const dialog = () => container.querySelector<HTMLElement>('[role="dialog"]');
+  const saveStatus = () => container.querySelector('[role="status"]')?.textContent;
+  const blocker = () => mocks.blocker.current as BlockerOptions;
+  const PAGE = { routeId: "/$locale/shell/astro-quiz" };
+  const OTHER_PAGE = { routeId: "/$locale/shell/report" };
+
+  async function click(label: string) {
+    const button = findButton(label);
+    expect(button, `button "${label}"`).toBeTruthy();
+    act(() => button!.click());
     await flush();
+  }
+
+  async function typeAnswer(value: string) {
+    act(() => setInputValue(answerInput(), value));
+    await flush(1);
   }
 
   function findButton(label: string): HTMLButtonElement | undefined {
@@ -361,5 +423,276 @@ describe("AstroQuizPage submit confirmation", () => {
       )
     ).toBe(true);
     expect(mocks.apiClient.submitAstroQuizPaper).not.toHaveBeenCalled();
+  });
+
+  it("saves the answered question straight away and opens the next one", async () => {
+    storeAnswersLikeTheApi();
+    await mountPage("en");
+    await openPaper();
+
+    await typeAnswer("15");
+    await click("Save & Next");
+
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledTimes(1);
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledWith(
+      "G3-ESS-01",
+      expect.any(Number),
+      { 1: { answer: "15" } },
+      "en"
+    );
+    expect(container.textContent).toContain("Question two stem");
+    expect(saveStatus()).toBe("Saved");
+  });
+
+  it("moves on without a request when the answer did not change", async () => {
+    await mountPage("en");
+    await openPaper();
+    await click("Save & Next");
+    expect(container.textContent).toContain("Question two stem");
+    expect(mocks.apiClient.saveAstroQuizPaper).not.toHaveBeenCalled();
+  });
+
+  it("names the button for what it does and has no second save button beside it", async () => {
+    storeAnswersLikeTheApi();
+    await mountPage("id");
+    await openPaper();
+    expect(findButton("Simpan & Lanjut")).toBeTruthy();
+    expect(findButton("Kirim Jawaban")).toBeUndefined();
+    expect(findButton("Simpan")).toBeUndefined();
+
+    await click("Q3");
+    expect(findButton("Tersimpan")).toBeTruthy();
+    act(() => setInputValue(container.querySelector<HTMLInputElement>("#ans-second")!, "2"));
+    await flush(1);
+    await click("Simpan Jawaban");
+    expect(findButton("Tersimpan")).toBeTruthy();
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves open edits before going back, and shows them again when the paper is reopened", async () => {
+    storeAnswersLikeTheApi();
+    await mountPage("en");
+    await openPaper();
+    const listLoads = mocks.apiClient.getAstroQuizPapers.mock.calls.length;
+    expect(listLoads).toBeGreaterThan(1); // opening a paper refreshes its status in the list
+
+    let finishSave = () => {};
+    const save = mocks.apiClient.saveAstroQuizPaper.getMockImplementation()!;
+    mocks.apiClient.saveAstroQuizPaper.mockImplementationOnce(async (...args: unknown[]) => {
+      await new Promise<void>((resolve) => {
+        finishSave = resolve;
+      });
+      return save(...args);
+    });
+
+    await typeAnswer("42");
+    await click("Back to Papers");
+    expect(mocks.apiClient.saveAstroQuizPaper.mock.calls[0]![2]).toEqual({ 1: { answer: "42" } });
+    expect(container.textContent).toContain("Question one stem"); // still open while saving
+
+    finishSave();
+    await flush();
+    expect(findButton("Start / Resume")).toBeTruthy();
+
+    await openPaper();
+    expect(answerInput().value).toBe("42");
+  });
+
+  it("keeps the paper and the answer when the save fails, and leaves only on request", async () => {
+    mocks.apiClient.saveAstroQuizPaper.mockRejectedValue(new Error("offline"));
+    await mountPage("en");
+    await openPaper();
+    await typeAnswer("42");
+
+    await click("Back to Papers");
+    expect(dialog()?.textContent).toContain("Your last answers are not saved yet");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      resources.en["astro-quiz"].actionError
+    );
+
+    await click("Stay on this paper");
+    expect(dialog()).toBeNull();
+    expect(answerInput().value).toBe("42");
+    expect(saveStatus()).toBe("Not saved yet");
+
+    await click("Back to Papers");
+    await click("Leave without saving");
+    expect(findButton("Start / Resume")).toBeTruthy();
+  });
+
+  it("sends an answer that failed to save together with the next one", async () => {
+    storeAnswersLikeTheApi();
+    mocks.apiClient.saveAstroQuizPaper.mockRejectedValueOnce(new Error("offline"));
+    await mountPage("en");
+    await openPaper();
+    await typeAnswer("42");
+    await click("Save & Next");
+    expect(saveStatus()).toBe("Not saved yet");
+
+    act(() => findButtonContaining("Option B")!.click());
+    await flush(1);
+    await click("Save & Next");
+    expect(mocks.apiClient.saveAstroQuizPaper.mock.calls[1]![2]).toEqual({
+      1: { answer: "42" },
+      2: { choice: "B" },
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("tries to save and reports the failure while the browser is offline", async () => {
+    mocks.apiClient.saveAstroQuizPaper.mockRejectedValue(new TypeError("Failed to fetch"));
+    await mountPage("en");
+    await openPaper();
+    act(() => onlineManager.setOnline(false));
+    await typeAnswer("42");
+    await click("Save & Next");
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledTimes(1);
+    expect(saveStatus()).toBe("Not saved yet");
+  });
+
+  it("asks instead of waiting forever when the save does not answer", async () => {
+    mocks.apiClient.saveAstroQuizPaper.mockReturnValue(new Promise(() => {}));
+    await mountPage("en");
+    await openPaper();
+    await typeAnswer("42");
+    vi.useFakeTimers();
+    act(() => findButton("Back to Papers")!.click());
+    expect(dialog()).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8_000);
+    });
+    expect(dialog()).not.toBeNull();
+  });
+
+  it("saves before another page opens, and holds the page when that fails", async () => {
+    storeAnswersLikeTheApi();
+    await mountPage("en");
+    await openPaper();
+    expect(blocker().disabled).toBe(true);
+
+    await typeAnswer("42");
+    expect(blocker().disabled).toBe(false);
+    expect(blocker().enableBeforeUnload!()).toBe(false);
+    let blocked: boolean | undefined;
+    act(() => {
+      void Promise.resolve(blocker().shouldBlockFn({ current: PAGE, next: OTHER_PAGE })).then(
+        (result) => {
+          blocked = result;
+        }
+      );
+    });
+    await flush();
+    expect(blocked).toBe(false);
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledTimes(1);
+
+    mocks.apiClient.saveAstroQuizPaper.mockRejectedValue(new Error("offline"));
+    await typeAnswer("43");
+    blocked = undefined;
+    act(() => {
+      void Promise.resolve(blocker().shouldBlockFn({ current: PAGE, next: OTHER_PAGE })).then(
+        (result) => {
+          blocked = result;
+        }
+      );
+    });
+    await flush();
+    expect(blocked).toBeUndefined();
+    expect(blocker().enableBeforeUnload!()).toBe(true);
+    await click("Stay on this paper");
+    expect(blocked).toBe(true);
+    expect(answerInput().value).toBe("43");
+  });
+
+  it("sends open edits when the page is hidden, reloaded or closed", async () => {
+    storeAnswersLikeTheApi();
+    await mountPage("en");
+    await openPaper();
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(mocks.apiClient.saveAstroQuizPaper).not.toHaveBeenCalled(); // nothing to save
+
+    await typeAnswer("42");
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledTimes(1);
+    expect(mocks.apiClient.saveAstroQuizPaper.mock.calls[0]![2]).toEqual({ 1: { answer: "42" } });
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await flush();
+    visibility.mockRestore();
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenCalledTimes(2);
+    expect(saveStatus()).toBe("Saved");
+  });
+
+  it("keeps an unsaved answer through a language switch", async () => {
+    storeAnswersLikeTheApi();
+    mocks.apiClient.saveAstroQuizPaper.mockRejectedValueOnce(new Error("offline"));
+    const render = await mountPage("en");
+    await openPaper();
+    await typeAnswer("42");
+
+    let blocked: boolean | undefined;
+    act(() => {
+      void Promise.resolve(blocker().shouldBlockFn({ current: PAGE, next: PAGE })).then(
+        (result) => {
+          blocked = result;
+        }
+      );
+    });
+    await flush();
+    expect(blocked).toBe(false);
+    expect(dialog()).toBeNull();
+
+    await render("id");
+    expect(answerInput().value).toBe("42");
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(mocks.apiClient.saveAstroQuizPaper).toHaveBeenLastCalledWith(
+      "G3-ESS-01",
+      expect.any(Number),
+      { 1: { answer: "42" } },
+      "id"
+    );
+  });
+
+  it("never carries answers over to another child who signs in on the same device", async () => {
+    mocks.apiClient.saveAstroQuizPaper.mockRejectedValue(new Error("session expired"));
+    const render = await mountPage("en");
+    await openPaper();
+    await typeAnswer("42");
+    await click("Save & Next");
+    mocks.apiClient.saveAstroQuizPaper.mockClear();
+
+    mocks.authState.user = { ...mocks.authState.user, id: "stu-2" };
+    await render("en");
+    expect(findButton("Start / Resume")).toBeTruthy();
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    await openPaper();
+    expect(answerInput().value).toBe("5");
+    expect(mocks.apiClient.saveAstroQuizPaper).not.toHaveBeenCalled();
+  });
+
+  it("closes a submitted paper without saving anything", async () => {
+    await mountPage("en");
+    await openPaper();
+    await typeAnswer("42");
+    await click("Submit Paper to See Solutions");
+    await click("Submit now");
+    expect(mocks.apiClient.submitAstroQuizPaper.mock.calls[0]![2]).toEqual({ 1: { answer: "42" } });
+    await click("Back to Papers");
+    expect(findButton("Start / Resume")).toBeTruthy();
+    expect(mocks.apiClient.saveAstroQuizPaper).not.toHaveBeenCalled();
   });
 });

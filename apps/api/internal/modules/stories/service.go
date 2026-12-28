@@ -38,6 +38,7 @@ type ChapterSummary struct {
 	Unlocked     bool   `json:"unlocked"`
 	LastPageRead int    `json:"lastPageRead"`
 	PageCount    int    `json:"pageCount"`
+	Completed    bool   `json:"completed"`
 }
 
 type PlanetWorld struct {
@@ -55,6 +56,7 @@ type ChapterViewer struct {
 	Title        string      `json:"title"`
 	AccentColor  string      `json:"accentColor"`
 	LastPageRead int         `json:"lastPageRead"`
+	Completed    bool        `json:"completed"`
 	Pages        []StoryPage `json:"pages"`
 }
 
@@ -83,6 +85,7 @@ type planetDef struct {
 type storiesProgressDoc struct {
 	Unlocked  map[string]bool `json:"unlocked,omitempty"`  // chapterCode -> unlocked
 	Bookmarks map[string]int  `json:"bookmarks,omitempty"` // chapterCode -> last page
+	Completed map[string]bool `json:"completed,omitempty"`
 }
 
 const storiesProgressModule = "stories_progress_v1"
@@ -96,6 +99,7 @@ type Service struct {
 	chapters  []chapterDef
 	unlocked  map[string]map[string]bool // studentID -> chapterCode -> unlocked (memory mode only)
 	bookmarks map[string]map[string]int  // studentID -> chapterCode -> page (memory mode only)
+	completed map[string]map[string]bool
 }
 
 // NewService creates an in-memory service backed by the embedded authored story catalog.
@@ -107,6 +111,7 @@ func NewService(ledger economy.Ledger) *Service {
 		chapters:  c,
 		unlocked:  make(map[string]map[string]bool),
 		bookmarks: make(map[string]map[string]int),
+		completed: make(map[string]map[string]bool),
 	}
 }
 
@@ -177,13 +182,15 @@ func (s *Service) listPlanetsWithErr(ctx context.Context, studentID, locale stri
 				continue
 			}
 			var lastPage int
-			var unlocked bool
+			var unlocked, completed bool
 			if s.store != nil {
 				lastPage = clampPage(doc.Bookmarks[ch.code], len(ch.pages))
 				unlocked = ch.unlockCostAC == 0 || doc.Unlocked[ch.code]
+				completed = doc.Completed[ch.code] || doc.Bookmarks[ch.code] >= len(ch.pages)
 			} else {
 				lastPage = clampPage(s.bookmarks[studentID][ch.code], len(ch.pages))
 				unlocked = s.isUnlockedLocked(studentID, ch)
+				completed = s.completed[studentID][ch.code] || s.bookmarks[studentID][ch.code] >= len(ch.pages)
 			}
 			chs = append(chs, ChapterSummary{
 				Code:         ch.code,
@@ -193,6 +200,7 @@ func (s *Service) listPlanetsWithErr(ctx context.Context, studentID, locale stri
 				Unlocked:     unlocked,
 				LastPageRead: lastPage,
 				PageCount:    len(ch.pages),
+				Completed:    completed,
 			})
 		}
 		out = append(out, PlanetWorld{
@@ -237,10 +245,11 @@ func (s *Service) UnlockChapter(ctx context.Context, studentID, chapterCode, loc
 			if err != nil {
 				return ChapterViewer{}, err
 			}
-			return buildViewer(ch, doc.Bookmarks[ch.code], locale), nil
+			return buildViewer(ch, doc.Bookmarks[ch.code], doc.Completed[ch.code], locale), nil
 		}
 
 		var bookmark int
+		var completed bool
 		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 			needCharge := false
 			if err := s.store.SaveMergedTx(ctx, tx, studentID, storiesProgressModule, func(current []byte) (any, error) {
@@ -251,6 +260,7 @@ func (s *Service) UnlockChapter(ctx context.Context, studentID, chapterCode, loc
 					}
 				}
 				bookmark = doc.Bookmarks[ch.code]
+				completed = doc.Completed[ch.code]
 				if doc.Unlocked[ch.code] {
 					return doc, nil
 				}
@@ -282,7 +292,7 @@ func (s *Service) UnlockChapter(ctx context.Context, studentID, chapterCode, loc
 		if err != nil {
 			return ChapterViewer{}, err
 		}
-		return buildViewer(ch, bookmark, locale), nil
+		return buildViewer(ch, bookmark, completed, locale), nil
 	}
 
 	s.mu.Lock()
@@ -305,7 +315,7 @@ func (s *Service) UnlockChapter(ctx context.Context, studentID, chapterCode, loc
 		}
 		s.unlocked[studentID][ch.code] = true
 	}
-	return buildViewer(ch, s.bookmarks[studentID][ch.code], locale), nil
+	return buildViewer(ch, s.bookmarks[studentID][ch.code], s.completed[studentID][ch.code], locale), nil
 }
 
 func (s *Service) OpenChapter(ctx context.Context, studentID, chapterCode, locale string) (ChapterViewer, error) {
@@ -321,7 +331,7 @@ func (s *Service) OpenChapter(ctx context.Context, studentID, chapterCode, local
 		if ch.unlockCostAC > 0 && !doc.Unlocked[ch.code] {
 			return ChapterViewer{}, economy.ErrInsufficientFunds
 		}
-		return buildViewer(ch, doc.Bookmarks[ch.code], locale), nil
+		return buildViewer(ch, doc.Bookmarks[ch.code], doc.Completed[ch.code], locale), nil
 	}
 
 	s.mu.Lock()
@@ -329,7 +339,7 @@ func (s *Service) OpenChapter(ctx context.Context, studentID, chapterCode, local
 	if !s.isUnlockedLocked(studentID, ch) {
 		return ChapterViewer{}, economy.ErrInsufficientFunds
 	}
-	return buildViewer(ch, s.bookmarks[studentID][ch.code], locale), nil
+	return buildViewer(ch, s.bookmarks[studentID][ch.code], s.completed[studentID][ch.code], locale), nil
 }
 
 func (s *Service) BookmarkPage(ctx context.Context, studentID, chapterCode string, page int) error {
@@ -352,6 +362,12 @@ func (s *Service) BookmarkPage(ctx context.Context, studentID, chapterCode strin
 			if doc.Bookmarks == nil {
 				doc.Bookmarks = make(map[string]int)
 			}
+			if doc.Completed == nil {
+				doc.Completed = make(map[string]bool)
+			}
+			if doc.Bookmarks[chapterCode] >= len(ch.pages) || page >= len(ch.pages) {
+				doc.Completed[chapterCode] = true
+			}
 			doc.Bookmarks[chapterCode] = page
 			return doc, nil
 		})
@@ -365,11 +381,17 @@ func (s *Service) BookmarkPage(ctx context.Context, studentID, chapterCode strin
 	if s.bookmarks[studentID] == nil {
 		s.bookmarks[studentID] = make(map[string]int)
 	}
+	if s.completed[studentID] == nil {
+		s.completed[studentID] = make(map[string]bool)
+	}
+	if s.bookmarks[studentID][chapterCode] >= len(ch.pages) || page >= len(ch.pages) {
+		s.completed[studentID][chapterCode] = true
+	}
 	s.bookmarks[studentID][chapterCode] = page
 	return nil
 }
 
-func buildViewer(ch chapterDef, rawBookmark int, locale string) ChapterViewer {
+func buildViewer(ch chapterDef, rawBookmark int, completed bool, locale string) ChapterViewer {
 	pages := make([]StoryPage, len(ch.pages))
 	for i, pg := range ch.pages {
 		pages[i] = StoryPage{
@@ -385,6 +407,7 @@ func buildViewer(ch chapterDef, rawBookmark int, locale string) ChapterViewer {
 		Title:        ch.title.For(locale),
 		AccentColor:  ch.accentColor,
 		LastPageRead: clampPage(rawBookmark, len(ch.pages)),
+		Completed:    completed || rawBookmark >= len(ch.pages),
 		Pages:        pages,
 	}
 }

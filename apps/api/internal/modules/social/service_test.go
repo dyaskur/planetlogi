@@ -471,13 +471,13 @@ func TestExpiredActiveDuelsPrunedOnPersistPG(t *testing.T) {
 			persistedDuel{
 				ID:        "expired-incoming",
 				Record:    DuelRecord{ID: "expired-incoming", Direction: "INCOMING", Status: "PENDING", CreatedAt: now.Add(-activeDuelTTL - time.Hour)},
-				Templates: templatesForGrade(1),
+				Templates: duelTemplates(1, "test-duel", nil),
 				Seeds:     []int64{1, 2, 3, 4, 5},
 			},
 			persistedDuel{
 				ID:        "near-expiry-incoming",
 				Record:    DuelRecord{ID: "near-expiry-incoming", Opponent: OpponentProfile{ID: sender, Grade: 1}, Mode: "RANDOM", Direction: "INCOMING", Status: "PENDING", CreatedAt: now.Add(-activeDuelTTL + time.Minute)},
-				Templates: templatesForGrade(1),
+				Templates: duelTemplates(1, "test-duel", nil),
 				Seeds:     []int64{1, 2, 3, 4, 5},
 			},
 		)
@@ -884,7 +884,7 @@ func TestDuelsStartAndAcceptRollbackOnPartialFailure(t *testing.T) {
 		cur.Duels = append(cur.Duels, persistedDuel{
 			ID:        "pending-exhausted",
 			Record:    DuelRecord{ID: "pending-exhausted", Direction: "INCOMING", Status: "PENDING", CreatedAt: fixedNow},
-			Templates: templatesForGrade(1),
+			Templates: duelTemplates(1, "test-duel", nil),
 			Seeds:     []int64{1, 2, 3, 4, 5},
 		})
 		return cur, nil
@@ -1522,7 +1522,7 @@ func TestStarDuelsPartialFailureAndLedgerAtomicityPG(t *testing.T) {
 	capDoc.Duels = append(capDoc.Duels, persistedDuel{
 		ID:        "tail-active",
 		Record:    DuelRecord{ID: "tail-active", Status: "IN_PROGRESS", OpponentScore: 3, CreatedAt: fixedNow},
-		Templates: templatesForGrade(1),
+		Templates: duelTemplates(1, "test-duel", nil),
 		Seeds:     []int64{11, 22, 33, 44, 55},
 	})
 	if err := svcHealthy.store.Save(ctx, studentID, duelsStateModule, capDoc); err != nil {
@@ -1745,7 +1745,7 @@ func seedChallenge(t *testing.T, pool *pgxpool.Pool, student string, now time.Ti
 
 func seedOutgoingChallenge(t *testing.T, pool *pgxpool.Pool, sender, recipient, id, mode string, score int, at time.Time) {
 	t.Helper()
-	d := persistedDuel{ID: id, Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	d := persistedDuel{ID: id, Templates: duelTemplates(1, "test-duel", nil), Seeds: []int64{1, 2, 3, 4, 5}}
 	d.Record = DuelRecord{ID: id, Direction: "OUTGOING", Mode: mode, Opponent: OpponentProfile{ID: recipient, Grade: 1}, Status: "COMPLETED", PlayerScore: score, CompletedAt: &at, CreatedAt: at}
 	if err := NewServiceWithPG(pool, nil).store.Save(context.Background(), sender, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{d}}); err != nil {
 		t.Fatal(err)
@@ -2422,7 +2422,7 @@ func TestMatchingBuddyNamePrivacyAndLegacySanitizationPG(t *testing.T) {
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 	store := NewServiceWithPG(pool, nil).store
 	legacyAt := now.Add(-10 * time.Minute)
-	legacy := persistedDuel{ID: "legacy-incoming", Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	legacy := persistedDuel{ID: "legacy-incoming", Templates: duelTemplates(1, "test-duel", nil), Seeds: []int64{1, 2, 3, 4, 5}}
 	legacy.Record = DuelRecord{ID: "legacy-incoming", Direction: "INCOMING", Mode: "RANDOM", Opponent: OpponentProfile{ID: peer, MaskedName: "Solo", BuddyName: "Starry Solo", Grade: 1}, Status: "PENDING", OpponentScore: 3, CreatedAt: legacyAt}
 	if err := store.Save(ctx, me, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{legacy}}); err != nil {
 		t.Fatal(err)
@@ -2482,7 +2482,7 @@ func TestLegacySyntheticIncomingHiddenInLobbyPG(t *testing.T) {
 	t.Cleanup(pool.Close)
 	me := newSocialTestStudentProfile(t, pool, 1, "Me Secret")
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
-	legacy := persistedDuel{ID: "legacy-synthetic", Templates: templatesForGrade(1), Seeds: []int64{1, 2, 3, 4, 5}}
+	legacy := persistedDuel{ID: "legacy-synthetic", Templates: duelTemplates(1, "test-duel", nil), Seeds: []int64{1, 2, 3, 4, 5}}
 	legacy.Record = DuelRecord{ID: "legacy-synthetic", Direction: "INCOMING", Mode: "CLASSMATE", Opponent: OpponentProfile{ID: "peer-g1-1", MaskedName: "Maya K.", BuddyName: "Cosmic Maya", Grade: 1}, Status: "PENDING", OpponentScore: 3, CreatedAt: now.Add(-10 * time.Minute)}
 	if err := NewServiceWithPG(pool, nil).store.Save(ctx, me, duelsStateModule, duelsStateDoc{Duels: []persistedDuel{legacy}}); err != nil {
 		t.Fatal(err)
