@@ -1,0 +1,24 @@
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_4696bff957ff4d::t_399b2e2c32275a 74,145,153,819
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_4696bff957ff4d::t_399b2e2c32275a 1759-1806
+TASKS.md
+  s_4696bff957ff4d::t_552e80006828d0 10-14
+  s_4696bff957ff4d::t_4164914bc85ac6 610-611
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d37ae2120856d077647423a3ac08e8da0b7b1e3",
+  "prompts": {},
+  "sessions": {
+    "s_4696bff957ff4d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be79-90ca-7f63-a3f8-fa44dfe731e9",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
