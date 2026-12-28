@@ -74,8 +74,10 @@ function QuestionPlayerInner({
   const [feedbackText, setFeedbackText] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
   const [retryUnlocked, setRetryUnlocked] = useState(false);
+  const [answerRequired, setAnswerRequired] = useState(false);
   const draftRevision = useRef(0);
   const speechGenRef = useRef(0);
+  const answerRefs = useRef<Record<string, HTMLInputElement | HTMLButtonElement | null>>({});
 
   useEffect(() => {
     void warmTtsCapability();
@@ -128,13 +130,34 @@ function QuestionPlayerInner({
     const next = { ...answers, [key]: val };
     draftRevision.current += 1;
     setSavedNotice(false);
+    setAnswerRequired(false);
     setDraftAnswers(next);
     onDraftChange?.(next);
   }
 
+  const parts =
+    question.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
+
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (effectiveLocked || submitting) return;
+    if (question.inputType === "mcq" && question.options) {
+      const choice = (answers.choice ?? "").trim();
+      if (!choice || !question.options.some((opt) => opt.key === choice)) {
+        setAnswerRequired(true);
+        const firstKey = question.options[0]?.key;
+        if (firstKey) answerRefs.current[`choice:${firstKey}`]?.focus();
+        return;
+      }
+    } else {
+      const missing = parts.find((part) => (answers[part.key] ?? "").trim() === "");
+      if (missing) {
+        setAnswerRequired(true);
+        answerRefs.current[missing.key]?.focus();
+        return;
+      }
+    }
+    setAnswerRequired(false);
     setRetryUnlocked(false);
     try {
       await onSubmit(answers);
@@ -142,9 +165,6 @@ function QuestionPlayerInner({
       // Caller mutation handles error state & auth modals; keep draft intact.
     }
   }
-
-  const parts =
-    question.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
 
   return (
     <div className="space-y-4">
@@ -239,6 +259,9 @@ function QuestionPlayerInner({
                     key={opt.key}
                     type="button"
                     disabled={effectiveLocked}
+                    ref={(el) => {
+                      answerRefs.current[`choice:${opt.key}`] = el;
+                    }}
                     onClick={() => handleFieldChange("choice", opt.key)}
                     className={`min-h-14 rounded-xl border-2 px-4 py-3 text-left text-base font-bold transition-colors cursor-pointer ${
                       selected
@@ -275,6 +298,9 @@ function QuestionPlayerInner({
                       type="text"
                       inputMode={question.inputType === "fraction" ? "text" : "decimal"}
                       disabled={effectiveLocked}
+                      ref={(el) => {
+                        answerRefs.current[part.key] = el;
+                      }}
                       value={answers[part.key] ?? ""}
                       onChange={(e) => handleFieldChange(part.key, e.target.value)}
                       placeholder={question.inputType === "fraction" ? "e.g. 3/4" : "?"}
@@ -288,6 +314,15 @@ function QuestionPlayerInner({
               ))}
             </div>
           )}
+
+          {answerRequired && !effectiveLocked ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900"
+            >
+              {t("answerRequired")}
+            </p>
+          ) : null}
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5 pt-2">

@@ -5,6 +5,7 @@
   "reportQuestion": "Feedback",
   "submitAnswer": "Submit Answer",
   "checkAnswer": "Check Answer",
+  "answerRequired": "Type your answer first!",
   "tryAgain": "Try Again",
   "saveDraft": "Save",
   "saved": "Saved",

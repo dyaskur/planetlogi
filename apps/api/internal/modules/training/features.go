@@ -1202,6 +1202,9 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 		if !ok {
 			return SpeedDrillAnswerResponse{}, fmt.Errorf("generate speed drill question %d: template %q not found", item.Index, item.TemplateCode)
 		}
+		if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
+			return SpeedDrillAnswerResponse{}, err
+		}
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		if s.ledger != nil {
@@ -1298,6 +1301,9 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 	prob, ok := mathengine.GenerateByCodeVersion(item.TemplateCode, item.GeneratorVersion, item.Seed, locale)
 	if !ok {
 		return SpeedDrillAnswerResponse{}, fmt.Errorf("generate speed drill question %d: template %q not found", item.Index, item.TemplateCode)
+	}
+	if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
+		return SpeedDrillAnswerResponse{}, err
 	}
 	gradeRes := mathengine.Grade(prob, submitted)
 

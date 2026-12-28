@@ -756,6 +756,9 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		now := s.nowTime()
 		seed := sess.seeds[questionIndex-1]
 		prob, _ := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
+		if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
+			return mathengine.GradeResult{}, PracticeSession{}, err
+		}
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		if !sess.answered[questionIndex] {
@@ -845,6 +848,9 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 
 	seed := sess.seeds[questionIndex-1]
 	prob, _ := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
+	if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
+		return mathengine.GradeResult{}, PracticeSession{}, err
+	}
 	gradeRes := mathengine.Grade(prob, submitted)
 
 	if !sess.answered[questionIndex] {
@@ -1582,7 +1588,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			case errors.Is(err, ErrSpeedDrillPaused), errors.Is(err, ErrSpeedDrillExpired),
 				errors.Is(err, ErrSpeedDrillFinished), errors.Is(err, ErrQuestionAlreadyLocked):
 				return nil, huma.Error409Conflict(err.Error())
-			case errors.Is(err, ErrInvalidQuestionIndex):
+			case errors.Is(err, ErrInvalidQuestionIndex), errors.Is(err, mathengine.ErrBlankAnswer):
 				return nil, huma.Error400BadRequest(err.Error())
 			default:
 				return nil, huma.Error503ServiceUnavailable("unable to submit speed drill answer")
