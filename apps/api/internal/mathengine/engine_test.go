@@ -2,6 +2,7 @@ package mathengine
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -644,6 +645,10 @@ func TestHOTSTemplateMetaMatchesGeneratedQuestions(t *testing.T) {
 }
 
 func TestMoneyCoinsTotalValueWordingAndUnit(t *testing.T) {
+	stemPatterns := map[string]*regexp.Regexp{
+		"en": regexp.MustCompile(`has (\d+) coins? worth 10, (\d+) coins? worth 5 and (\d+) coins? worth 1\.`),
+		"id": regexp.MustCompile(`memiliki (\d+) keping koin bernilai 10, (\d+) keping koin bernilai 5, dan (\d+) keping koin bernilai 1\.`),
+	}
 	for _, locale := range []string{"en", "id"} {
 		for seed := int64(1); seed <= 200; seed++ {
 			prob, ok := GenerateByCode("g1_money_coins_total", seed, locale)
@@ -663,6 +668,25 @@ func TestMoneyCoinsTotalValueWordingAndUnit(t *testing.T) {
 			if strings.Contains(prob.Question.Stem, "1 coins") {
 				t.Fatalf("seed %d (%s): singular coin grammar broken: %q", seed, locale, prob.Question.Stem)
 			}
+			matches := stemPatterns[locale].FindStringSubmatch(prob.Question.Stem)
+			if len(matches) != 4 {
+				t.Fatalf("seed %d (%s): stem missing coin counts: %q", seed, locale, prob.Question.Stem)
+			}
+			counts := make([]int, 3)
+			for i := range counts {
+				n, err := strconv.Atoi(matches[i+1])
+				if err != nil {
+					t.Fatalf("seed %d (%s): invalid coin count %q: %v", seed, locale, matches[i+1], err)
+				}
+				counts[i] = n
+			}
+			products := []int{counts[0] * 10, counts[1] * 5, counts[2]}
+			total := products[0] + products[1] + products[2]
+			expressions := []string{
+				fmt.Sprintf("%d × 10 = %d", counts[0], products[0]),
+				fmt.Sprintf("%d × 5 = %d", counts[1], products[1]),
+				fmt.Sprintf("%d × 1 = %d", counts[2], products[2]),
+			}
 			if len(prob.Question.Parts) != 1 {
 				t.Fatalf("seed %d (%s): expected 1 answer part, got %d", seed, locale, len(prob.Question.Parts))
 			}
@@ -675,22 +699,26 @@ func TestMoneyCoinsTotalValueWordingAndUnit(t *testing.T) {
 				t.Fatalf("seed %d (%s): missing hint", seed, locale)
 			}
 			hint := prob.Question.Hints[0]
-			for _, fragment := range []string{"× 10 =", "× 5 =", "× 1 ="} {
-				if !strings.Contains(hint, fragment) {
-					t.Fatalf("seed %d (%s): hint missing %q: %q", seed, locale, fragment, hint)
+			for i, expression := range expressions {
+				if !strings.Contains(hint, expression) {
+					t.Fatalf("seed %d (%s): hint missing expression %d %q: %q", seed, locale, i+1, expression, hint)
 				}
 			}
 			if len(prob.Solution.Steps) != 4 {
 				t.Fatalf("seed %d (%s): expected 4 solution steps, got %d", seed, locale, len(prob.Solution.Steps))
 			}
-			for i, fragment := range []string{"× 10 =", "× 5 =", "× 1 ="} {
-				if !strings.Contains(prob.Solution.Steps[i].Text, fragment) {
-					t.Fatalf("seed %d (%s): step %d missing %q: %q", seed, locale, i+1, fragment, prob.Solution.Steps[i].Text)
+			for i, expression := range expressions {
+				if !strings.Contains(prob.Solution.Steps[i].Text, expression) {
+					t.Fatalf("seed %d (%s): step %d missing expression %q: %q", seed, locale, i+1, expression, prob.Solution.Steps[i].Text)
 				}
 			}
 			sumStep := prob.Solution.Steps[3].Text
-			if !strings.Contains(sumStep, "+") || !strings.Contains(sumStep, "= "+prob.Solution.CorrectAnswers["answer"]) {
-				t.Fatalf("seed %d (%s): final sum step unexpected: %q", seed, locale, sumStep)
+			expectedSum := fmt.Sprintf("%d + %d + %d = %d", products[0], products[1], products[2], total)
+			if strings.TrimSpace(sumStep) != expectedSum {
+				t.Fatalf("seed %d (%s): final sum step unexpected: got %q want %q", seed, locale, sumStep, expectedSum)
+			}
+			if got := prob.Solution.CorrectAnswers["answer"]; got != strconv.Itoa(total) {
+				t.Fatalf("seed %d (%s): correct answer %q, want %d", seed, locale, got, total)
 			}
 		}
 	}
