@@ -41,6 +41,11 @@
     "reminderOff": "Turn on Daily Reminder",
     "statusCompleted": "Completed",
     "statusFrozen": "Cryo-Protected",
-    "statusMissed": "Missed"
+    "statusMissed": "Missed",
+    "loading": "Loading your Orbit Streak…",
+    "loadError": "We couldn't load your Orbit Streak. Check your connection and try again.",
+    "retry": "Try again",
+    "calendarLoading": "Loading your calendar…",
+    "calendarError": "We couldn't load your calendar. Check your connection and try again."
   }
 }

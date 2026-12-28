@@ -94,7 +94,10 @@
       "Stars": "Bintang",
       "Faction_SP": "SP Faksi",
       "Cup_SP": "SP Piala"
-    }
+    },
+    "loading": "Memuat papan peringkat…",
+    "loadError": "Papan peringkat belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   },
   "events": {
     "title": "Acara Kosmik",
@@ -112,7 +115,10 @@
     "creatorSummaryPlaceholder": "Ceritakan ide teka-teki matematika kreatifmu untuk pilot SD...",
     "creatorSubmit": "Kirim Ide",
     "creatorSubmitted": "Terkirim! Idemu akan tampil di Galaksi Kreator setelah ditinjau oleh moderator.",
-    "creatorGallery": "Karya Pilot Pilihan"
+    "creatorGallery": "Karya Pilot Pilihan",
+    "loading": "Memuat acara kosmik…",
+    "loadError": "Acara kosmik belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   },
   "shell": {
     "bonusGiftTitle": "Hadiah Bonus Harian",

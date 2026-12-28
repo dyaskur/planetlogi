@@ -39,7 +39,10 @@
     "submitAnswer": "Check",
     "historyOlder": "Load older",
     "historyNewer": "Back to newer",
-    "historyPageLabel": "Page {{page}} of {{total}}"
+    "historyPageLabel": "Page {{page}} of {{total}}",
+    "loading": "Loading Super Nova…",
+    "loadError": "We couldn't load Super Nova. Check your connection and try again.",
+    "retry": "Try again"
   },
   "stories": {
     "title": "Planet Stories",
@@ -174,6 +177,9 @@
     "recoverConfirm": "Spend 20 AC & Unlock",
     "cancel": "Cancel",
     "recoveredToast": "Star Badge recovered!",
-    "recoverError": "Not enough Astro Coins (20 AC required)."
+    "recoverError": "Not enough Astro Coins (20 AC required).",
+    "loading": "Loading your star badges…",
+    "loadError": "We couldn't load your star badges. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

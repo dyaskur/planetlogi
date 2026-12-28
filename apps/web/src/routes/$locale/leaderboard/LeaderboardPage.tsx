@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Award, Clock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
 import { apiClient } from "../../../store/authStore";
 
@@ -46,6 +46,46 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
   const openChallenges = challenges.filter((c) => c.category === "OPEN");
   const seasonalChallenges = challenges.filter((c) => c.category === "SEASONAL");
   const board = boardQuery.data;
+
+  if (challengesQuery.isError || boardQuery.isError) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t("leaderboard.title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("leaderboard.subtitle")}</p>
+        </div>
+        <GalaxyCard className="space-y-4">
+          <p role="alert" className="text-sm font-semibold text-rose-200">
+            {t("leaderboard.loadError")}
+          </p>
+          <GalaxyButton
+            onClick={() => {
+              if (challengesQuery.isError) void challengesQuery.refetch();
+              if (boardQuery.isError) void boardQuery.refetch();
+            }}
+          >
+            {t("leaderboard.retry")}
+          </GalaxyButton>
+        </GalaxyCard>
+      </div>
+    );
+  }
+
+  if (challengesQuery.isPending || boardQuery.isPending) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t("leaderboard.title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("leaderboard.subtitle")}</p>
+        </div>
+        <GalaxyCard>
+          <p role="status" className="text-sm font-semibold text-slate-300">
+            {t("leaderboard.loading")}
+          </p>
+        </GalaxyCard>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

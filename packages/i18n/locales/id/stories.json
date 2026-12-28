@@ -39,7 +39,10 @@
     "submitAnswer": "Periksa",
     "historyOlder": "Muat lebih lama",
     "historyNewer": "Kembali ke terbaru",
-    "historyPageLabel": "Halaman {{page}} dari {{total}}"
+    "historyPageLabel": "Halaman {{page}} dari {{total}}",
+    "loading": "Memuat Super Nova…",
+    "loadError": "Super Nova belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   },
   "stories": {
     "title": "Cerita Planet",
@@ -174,6 +177,9 @@
     "recoverConfirm": "Bayar 20 AC & Buka",
     "cancel": "Batal",
     "recoveredToast": "Lencana Bintang berhasil dibuka!",
-    "recoverError": "Astro Coins tidak cukup (butuh 20 AC)."
+    "recoverError": "Astro Coins tidak cukup (butuh 20 AC).",
+    "loading": "Memuat lencana bintangmu…",
+    "loadError": "Lencana bintangmu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   }
 }

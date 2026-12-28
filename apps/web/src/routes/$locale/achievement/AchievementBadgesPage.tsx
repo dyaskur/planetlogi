@@ -74,6 +74,20 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
 
+      {calendarQuery.isError ? (
+        <GalaxyCard className="space-y-4">
+          <p role="alert" className="text-sm font-semibold text-rose-200">
+            {t("badges.loadError")}
+          </p>
+          <GalaxyButton onClick={() => void calendarQuery.refetch()}>
+            {t("badges.retry")}
+          </GalaxyButton>
+        </GalaxyCard>
+      ) : calendarQuery.isPending ? (
+        <p role="status" className="text-sm text-slate-300">
+          {t("badges.loading")}
+        </p>
+      ) : (
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {cards.map((card) => {
           const isFlipped = Boolean(flipped[card.date]);
@@ -142,6 +156,7 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
           );
         })}
       </div>
+      )}
 
       {/* 20 AC Recovery Modal */}
       {recoverCard ? (

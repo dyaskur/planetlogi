@@ -29,10 +29,32 @@ export function StreakPage() {
 
   const status = statusQuery.data;
   const days = calQuery.data?.days ?? [];
-  const petEmoji = PET_EMOJIS[Math.min(4, Math.max(0, (status?.novaPetStage ?? 1) - 1))];
+
+  if (statusQuery.isError || !status) {
+    return (
+      <GalaxyCard className="mx-auto max-w-xl space-y-4 text-center">
+        {statusQuery.isError ? (
+          <>
+            <p role="alert" className="text-sm font-semibold text-rose-200">
+              {t("streak.loadError")}
+            </p>
+            <GalaxyButton onClick={() => void statusQuery.refetch()}>
+              {t("streak.retry")}
+            </GalaxyButton>
+          </>
+        ) : (
+          <p role="status" className="text-sm font-semibold text-slate-300">
+            {t("streak.loading")}
+          </p>
+        )}
+      </GalaxyCard>
+    );
+  }
+
+  const petEmoji = PET_EMOJIS[Math.min(4, Math.max(0, status.novaPetStage - 1))];
   const pct = Math.min(
     100,
-    Math.round(((status?.todayCorrectCount ?? 0) / (status?.dailyMilestoneTarget ?? 5)) * 100)
+    Math.round((status.todayCorrectCount / Math.max(1, status.dailyMilestoneTarget)) * 100)
   );
 
   return (
@@ -53,10 +75,10 @@ export function StreakPage() {
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 border border-orange-400/40 px-4 py-1.5 text-base font-extrabold text-orange-300">
               <Flame className="h-5 w-5 text-[#F97316]" aria-hidden="true" />
-              {t("streak.currentDays", { count: status?.currentStreak ?? 3 })}
+              {t("streak.currentDays", { count: status.currentStreak })}
             </span>
             <span className="text-xs font-semibold text-slate-300">
-              {t("streak.longestDays", { count: status?.longestStreak ?? 3 })}
+              {t("streak.longestDays", { count: status.longestStreak })}
             </span>
           </div>
 
@@ -64,11 +86,11 @@ export function StreakPage() {
             <div className="flex justify-between text-xs font-semibold text-cyan-200">
               <span>
                 {t("streak.todayProgress", {
-                  current: status?.todayCorrectCount ?? 0,
-                  target: status?.dailyMilestoneTarget ?? 5,
+                  current: status.todayCorrectCount,
+                  target: status.dailyMilestoneTarget,
                 })}
               </span>
-              <span>{t("streak.petStage", { stage: status?.novaPetStage ?? 2 })}</span>
+              <span>{t("streak.petStage", { stage: status.novaPetStage })}</span>
             </div>
             <div className="h-3 w-full overflow-hidden rounded-full bg-[#0B1026]">
               <div
@@ -79,12 +101,12 @@ export function StreakPage() {
           </div>
 
           <GalaxyButton
-            variant={status?.reminderEnabled ? "secondary" : "primary"}
-            onClick={() => reminderMutation.mutate(!status?.reminderEnabled)}
+            variant={status.reminderEnabled ? "secondary" : "primary"}
+            onClick={() => reminderMutation.mutate(!status.reminderEnabled)}
           >
             <Bell className="h-4 w-4" aria-hidden="true" />
             <span>
-              {status?.reminderEnabled
+              {status.reminderEnabled
                 ? t("streak.reminderOn", { time: status.reminderTimeLocal ?? "19:00" })
                 : t("streak.reminderOff")}
             </span>
@@ -100,7 +122,7 @@ export function StreakPage() {
           <p className="text-sm text-slate-300">{t("streak.cryoDesc")}</p>
           <div className="flex items-center gap-3 pt-2">
             {[1, 2, 3].map((slot) => {
-              const filled = slot <= (status?.cryoShields ?? 2);
+              const filled = slot <= status.cryoShields;
               return (
                 <div
                   key={slot}
@@ -124,7 +146,16 @@ export function StreakPage() {
       {/* Monthly Orbit Calendar */}
       <GalaxyCard className="space-y-4">
         <h2 className="text-lg font-extrabold text-white">{t("streak.calendarTitle")}</h2>
-        {days.length === 0 ? (
+        {calQuery.isError ? (
+          <div role="alert" className="space-y-3">
+            <p className="text-sm font-semibold text-rose-200">{t("streak.calendarError")}</p>
+            <GalaxyButton onClick={() => void calQuery.refetch()}>{t("streak.retry")}</GalaxyButton>
+          </div>
+        ) : calQuery.isPending ? (
+          <p role="status" className="text-sm text-slate-300">
+            {t("streak.calendarLoading")}
+          </p>
+        ) : days.length === 0 ? (
           <p className="text-sm text-slate-400">
             Complete 5 Daily Orbit questions today to light up your first star on this month&apos;s
             calendar!

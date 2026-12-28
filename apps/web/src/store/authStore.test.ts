@@ -735,4 +735,82 @@ describe("useAuthStore session resilience", () => {
       stopClass();
     }
   });
+
+  it("restarts an in-flight mounted query when hydration completes instead of leaving it stuck", async () => {
+    let attempts = 0;
+    let resolveFirst!: (value: string) => void;
+    let resolveSecond!: (value: string) => void;
+    const firstFetch = new Promise<string>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const secondFetch = new Promise<string>((resolve) => {
+      resolveSecond = resolve;
+    });
+    const queryKey = ["hydration-in-flight-query"];
+    const observer = new QueryObserver(queryClient, {
+      queryKey,
+      staleTime: 0,
+      queryFn: () => {
+        attempts += 1;
+        return attempts === 1 ? firstFetch : secondFetch;
+      },
+    });
+    const unsubscribe = observer.subscribe(() => {});
+
+    try {
+      expect(attempts).toBe(1);
+      expect(observer.getCurrentResult().fetchStatus).toBe("fetching");
+
+      vi.spyOn(apiClient, "me").mockResolvedValue({ user: demoStudent });
+      await useAuthStore.getState().hydrate();
+
+      await vi.waitFor(() => expect(attempts).toBe(2));
+      expect(observer.getCurrentResult().data).toBeUndefined();
+
+      resolveFirst("stale-account-data");
+      resolveSecond("fresh-session-data");
+      await vi.waitFor(() =>
+        expect(observer.getCurrentResult()).toMatchObject({
+          status: "success",
+          data: "fresh-session-data",
+        })
+      );
+    } finally {
+      unsubscribe();
+      queryClient.removeQueries({ queryKey });
+    }
+  });
+
+  it("clears a mounted query's cached data immediately when switching accounts", async () => {
+    let calls = 0;
+    let resolveRefetch!: (value: string) => void;
+    const queryKey = ["active-account-data"];
+    const observer = new QueryObserver(queryClient, {
+      queryKey,
+      staleTime: 0,
+      queryFn: () => {
+        calls += 1;
+        if (calls === 1) return Promise.resolve("account-a-data");
+        return new Promise<string>((resolve) => {
+          resolveRefetch = resolve;
+        });
+      },
+    });
+    const unsubscribe = observer.subscribe(() => {});
+
+    try {
+      await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("account-a-data"));
+
+      useAuthStore.getState().setUser(demoStudent);
+
+      expect(queryClient.getQueryData(queryKey)).toBeUndefined();
+      expect(observer.getCurrentResult().data).toBeUndefined();
+      await vi.waitFor(() => expect(calls).toBe(2));
+      resolveRefetch("account-b-data");
+      await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("account-b-data"));
+    } finally {
+      unsubscribe();
+      queryClient.removeQueries({ queryKey });
+    }
+  });
 });

@@ -32,6 +32,7 @@
     "pilotBanner": "Demo preview only: payments, subscription changes, data export and deletion are unavailable. Prices are illustrative.",
     "loading": "Loading plans…",
     "error": "Plans could not be loaded. Please try again later.",
+    "retry": "Try again",
     "currencyIDR": "Indonesia (IDR)",
     "currencyUSD": "Global (USD)",
     "recommended": "Most Popular",
