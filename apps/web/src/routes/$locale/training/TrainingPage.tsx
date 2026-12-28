@@ -73,6 +73,7 @@ function ActivePracticeSession({
   const [session, setSession] = useState<PracticeSession>(initialSession);
   const [qIdx, setQIdx] = useState(initialQuestionIndex);
   const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
+  const [submittedAnswers, setSubmittedAnswers] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [bookmarkError, setBookmarkError] = useState<string | null>(null);
   const [bookmarkedIndexes, setBookmarkedIndexes] = useState<number[]>(
@@ -123,6 +124,7 @@ function ActivePracticeSession({
       if (!mountedRef.current) return;
       if (activeQuestionIdxRef.current !== vars.questionIndex) return;
       setSubmitError(null);
+      setSubmittedAnswers(vars.answers);
       setLastGrade(data.result);
       setSession((prev) => {
         if (prev.sessionId !== vars.sessionId) return prev;
@@ -212,6 +214,7 @@ function ActivePracticeSession({
         question={currentQuestion}
         locked={lastGrade !== null}
         isCorrect={lastGrade ? lastGrade.isCorrect : null}
+        submittedAnswer={submittedAnswers}
         workedSolution={lastGrade?.workedSolution ?? null}
         submitting={submitMutation.isPending}
         extraHeaderActions={
@@ -254,6 +257,7 @@ function ActivePracticeSession({
             activeQuestionIdxRef.current = qIdx + 2;
             setQIdx(qIdx + 1);
             setLastGrade(null);
+            setSubmittedAnswers({});
             setSubmitError(null);
           } else {
             onReview(session.sessionId);

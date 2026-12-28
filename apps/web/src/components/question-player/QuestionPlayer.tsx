@@ -105,9 +105,15 @@ function QuestionPlayerInner({
     };
   }, []);
 
-  const effectiveLocked =
-    (locked && !(mode === "SPACE_ACADEMY" && retryUnlocked && isCorrect === false)) || submitting;
-  const answers = (effectiveLocked ? submittedAnswer : draftAnswers ?? submittedAnswer) ?? {};
+  const answerLocked =
+    locked && !(mode === "SPACE_ACADEMY" && retryUnlocked && isCorrect === false);
+  const effectiveLocked = answerLocked || submitting;
+  const answers = (answerLocked ? submittedAnswer : draftAnswers ?? submittedAnswer) ?? {};
+  const graded = locked && isCorrect !== null;
+  const correctChoiceKey = graded ? workedSolution?.correctAnswers?.choice : undefined;
+  const submittedAnswerValues = Object.values(submittedAnswer ?? {}).filter(
+    (value) => value.trim() !== ""
+  );
 
   function speakQuestion() {
     if (typeof window === "undefined") return;
@@ -266,6 +272,10 @@ function QuestionPlayerInner({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {question.options.map((opt) => {
                 const selected = answers.choice === opt.key;
+                const isCorrectOption =
+                  correctChoiceKey != null &&
+                  opt.key.toUpperCase() === correctChoiceKey.toUpperCase();
+                const isChosenWrong = graded && selected && !isCorrectOption;
                 return (
                   <button
                     key={opt.key}
@@ -274,17 +284,33 @@ function QuestionPlayerInner({
                     ref={(el) => {
                       answerRefs.current[`choice:${opt.key}`] = el;
                     }}
+                    aria-pressed={selected}
                     onClick={() => handleFieldChange("choice", opt.key)}
                     className={`min-h-14 rounded-xl border-2 px-4 py-3 text-left text-base font-bold transition-colors cursor-pointer ${
-                      selected
-                        ? "border-[#6366F1] bg-indigo-50 text-indigo-950"
-                        : "border-slate-300 bg-white text-slate-900 hover:border-indigo-300"
+                      isCorrectOption
+                        ? "border-emerald-500 bg-emerald-50 text-emerald-950"
+                        : isChosenWrong
+                          ? "border-red-400 bg-red-50 text-red-950"
+                          : selected
+                            ? "border-[#6366F1] bg-indigo-50 text-indigo-950"
+                            : "border-slate-300 bg-white text-slate-900 hover:border-indigo-300"
                     }`}
                   >
                     <span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold">
                       {opt.key}
                     </span>
                     {opt.label}
+                    {isCorrectOption ? (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">
+                        <span aria-hidden="true">✓</span>
+                        <span>{t("correctAnswer")}</span>
+                      </span>
+                    ) : isChosenWrong ? (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-xs font-extrabold text-white">
+                        <span aria-hidden="true">✕</span>
+                        <span>{t("yourAnswer")}</span>
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -425,6 +451,12 @@ function QuestionPlayerInner({
                 <p className="text-xs font-bold uppercase tracking-wider opacity-80">
                   {t("workedSolution")}
                 </p>
+                {!isCorrect && submittedAnswerValues.length > 0 ? (
+                  <p className="text-sm font-bold">
+                    {t("yourAnswer")}:{" "}
+                    <span className="font-mono">{submittedAnswerValues.join(", ")}</span>
+                  </p>
+                ) : null}
                 <p className="text-sm font-bold">
                   {t("correctAnswer")}:{" "}
                   <span className="font-mono">
