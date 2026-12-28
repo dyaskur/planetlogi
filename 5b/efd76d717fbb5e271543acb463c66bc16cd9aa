@@ -1,0 +1,48 @@
+apps/api/internal/modules/training/pgstore_test.go
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 58-64
+apps/api/internal/modules/training/service.go
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 131,661-664,755,825,1539-1543,1554-1557
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 667-668,830
+apps/web/src/store/authStore.ts
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 80
+TASKS.md
+  s_5d71ae0e07fec3::t_58de850e83f1e4 200
+  s_5d71ae0e07fec3::t_983a77ffe6f441 198-199,605-606
+packages/api-client/src/index.ts
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 1992-1993,1995,1997
+packages/api-client/openapi.json
+  s_5d71ae0e07fec3::t_58de850e83f1e4 9325-9327
+apps/api/internal/modules/training/active_session_test.go
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 16,20,24
+  s_5d71ae0e07fec3::t_58de850e83f1e4 27-28
+  s_5d71ae0e07fec3::t_e0162ee6876525 25-26
+apps/api/db/migrations/202612280401_training_active_session_index.sql
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 1-5
+apps/api/internal/modules/training/pgstore.go
+  s_5d71ae0e07fec3::t_5610dd3f6e6b12 17,218,220,262,281
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_5d71ae0e07fec3::t_3fc37fd3b66abd 517-530,834-835,1700-1701,1898-1899,1950-1951
+apps/web/src/store/authStore.test.ts
+  s_5d71ae0e07fec3::t_e7935840a6335b 704-716
+packages/api-client/src/schema.d.ts
+  s_5d71ae0e07fec3::t_54d19e52da103c 5422
+tests/e2e/academy-training-roundtrip.spec.ts
+  s_5d71ae0e07fec3::t_723160df1f0041 383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5befd76d717fbb5e271543acb463c66bc16cd9aa",
+  "prompts": {},
+  "sessions": {
+    "s_5d71ae0e07fec3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd6a-a19d-7150-8d89-ff1510fde55b",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
