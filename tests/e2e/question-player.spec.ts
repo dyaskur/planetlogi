@@ -6,6 +6,24 @@ import { expect, test } from "@playwright/test";
  * mcq, fraction) across desktop, tablet, and mobile viewports.
  */
 test.describe("Question Player 4 Modes & 4 Input Types", () => {
+  // The app shell sends signed-out visitors to login, so every lesson page needs a session.
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/v1/auth/me", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: "student-qp",
+            role: "STUDENT",
+            displayName: "Pilot Nova",
+            preferredLocale: "en",
+            timezone: "Asia/Jakarta",
+            grade: 1,
+          },
+        },
+      })
+    );
+  });
+
   test("DAILY_ORBIT mode: renders single_numeric, multi_numeric, mcq, and fraction slots with single-attempt submit & skip modal", async ({
     page,
   }) => {

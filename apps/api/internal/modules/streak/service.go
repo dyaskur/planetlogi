@@ -416,7 +416,7 @@ type AuthHeaders struct {
 	Authorization string `header:"Authorization"`
 }
 
-func (h *Handler) resolveStudent(ctx context.Context, in AuthHeaders, requireAuth bool) (string, string, error) {
+func (h *Handler) resolveStudent(ctx context.Context, in AuthHeaders) (string, string, error) {
 	tok := in.CookieAccess
 	if tok == "" && len(in.Authorization) > 7 {
 		tok = in.Authorization[7:]
@@ -429,9 +429,7 @@ func (h *Handler) resolveStudent(ctx context.Context, in AuthHeaders, requireAut
 			}
 			return p.ID, p.Timezone, nil
 		}
-		if requireAuth {
-			return "", "", auth.ErrInvalidCredentials
-		}
+		return "", "", auth.ErrInvalidCredentials
 	}
 	return "demo-pilot1", "Asia/Jakarta", nil
 }
@@ -443,8 +441,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/streak/status",
 		Summary:     "Get student's Orbit Streak, Nova Pet stage, and Cryo Shields",
 		Tags:        []string{"Streak"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *AuthHeaders) (*struct{ Body Status }, error) {
-		studentID, tz, err := h.resolveStudent(ctx, *in, false)
+		studentID, tz, err := h.resolveStudent(ctx, *in)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -461,6 +461,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/streak/calendar",
 		Summary:     "Get monthly Orbit Streak calendar days",
 		Tags:        []string{"Streak"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthHeaders
 		Month string `query:"month" doc:"YYYY-MM filter"`
@@ -469,7 +471,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Days []CalendarEntry `json:"days"`
 		}
 	}, error) {
-		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders, false)
+		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -499,7 +501,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			TimeLocal string `json:"timeLocal,omitempty"`
 		}
 	}) (*struct{ Body Status }, error) {
-		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders, true)
+		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
