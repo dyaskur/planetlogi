@@ -1,4 +1,8 @@
 {
+  "filters": {
+    "curriculum": "Curriculum filter",
+    "grade": "Grade filter"
+  },
   "actions": {
     "downloadCsv": "Download CSV",
     "downloadingCsv": "Preparing CSV...",

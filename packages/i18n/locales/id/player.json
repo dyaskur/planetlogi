@@ -21,6 +21,7 @@
   "yourAnswer": "Jawabanmu",
   "correctAnswer": "Jawaban Benar",
   "recommendedHeuristic": "Strategi Disarankan: {{name}}",
+  "fractionPlaceholder": "mis. 3/4",
   "tools": {
     "title": "Alat Bantu Matematika",
     "sketchpad": "Coretan",

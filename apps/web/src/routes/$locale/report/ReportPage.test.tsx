@@ -29,16 +29,18 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function renderReportPage(): Promise<{ container: HTMLElement; queryClient: QueryClient }> {
+async function renderReportPage(
+  locale: "en" | "id" = "en"
+): Promise<{ container: HTMLElement; queryClient: QueryClient }> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
-    lng: "en",
+    lng: locale,
     fallbackLng: "en",
     interpolation: { escapeValue: false },
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <ReportPage locale="en" /> }),
+    routeTree: createRootRoute({ component: () => <ReportPage locale={locale} /> }),
     history: createMemoryHistory(),
   });
   const container = document.createElement("div");
@@ -331,4 +333,51 @@ it("hides cached parent report data when a profile-children refetch fails", asyn
   expect(container.textContent).not.toContain("Cached Multiplication Skill");
   expect(container.textContent).not.toContain(resources.en.common.proficiency.mastery);
   expect(container.querySelectorAll(".planetlogi-tabular")).toHaveLength(0);
+});
+
+it("localizes curriculum options and filter labels for Indonesian", async () => {
+  vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "guest",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: 0,
+    skills: [],
+  } as Awaited<ReturnType<typeof apiClient.getProficiencyReport>>);
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "guest",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    unplayed: [],
+  });
+
+  const { container } = await renderReportPage("id");
+
+  const curriculumSelect = container.querySelector<HTMLSelectElement>(
+    `select[aria-label="${resources.id.reports.filters.curriculum}"]`
+  );
+  const gradeSelect = container.querySelector<HTMLSelectElement>(
+    `select[aria-label="${resources.id.reports.filters.grade}"]`
+  );
+  expect(curriculumSelect).toBeTruthy();
+  expect(gradeSelect).toBeTruthy();
+
+  const curriculumLabels = Array.from(curriculumSelect!.querySelectorAll("option")).map(
+    (option) => option.textContent?.trim()
+  );
+  expect(curriculumLabels).toEqual([
+    resources.id.training.reports.allCurricula,
+    resources.id.reports.studentCard.curricula.KURIKULUM_MERDEKA,
+    resources.id.reports.studentCard.curricula.SINGAPORE_MOE,
+    resources.id.reports.studentCard.curricula.CAMBRIDGE_0096,
+    resources.id.reports.studentCard.curricula.CHALLENGING_MATHS,
+    resources.id.reports.studentCard.curricula.HOTS_WHEEL,
+    resources.id.reports.studentCard.curricula.EXPLORER_SERIES,
+  ]);
+  expect(curriculumLabels).toContain("HOTS (Strategi Heuristik)");
+  expect(curriculumLabels).toContain("Seri Eksplorasi Dunia Nyata");
+  expect(container.textContent).not.toContain("HOTS Constellation");
+  expect(container.textContent).not.toContain("Real-World Explorer Series");
 });

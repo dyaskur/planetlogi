@@ -21,6 +21,7 @@
   "yourAnswer": "Your Answer",
   "correctAnswer": "Correct Answer",
   "recommendedHeuristic": "Recommended Heuristic: {{name}}",
+  "fractionPlaceholder": "e.g. 3/4",
   "tools": {
     "title": "Math Tools",
     "sketchpad": "Sketchpad",

@@ -174,6 +174,13 @@
     "recoverConfirm": "Bayar 20 AC & Buka",
     "cancel": "Batal",
     "recoveredToast": "Lencana Bintang berhasil dibuka!",
-    "recoverError": "Astro Coins tidak cukup (butuh 20 AC)."
+    "recoverError": "Astro Coins tidak cukup (butuh 20 AC).",
+    "tiers": {
+      "TIER_0": "Terkunci",
+      "TIER_1": "Perunggu",
+      "TIER_2": "Perak",
+      "TIER_3": "Emas",
+      "TIER_4": "Hologram"
+    }
   }
 }

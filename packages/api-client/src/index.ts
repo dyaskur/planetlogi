@@ -799,6 +799,7 @@ export interface DailyBadgeCard {
   date: string;
   dayOfMonth: number;
   tier: number;
+  tierCode: string;
   tierName: string;
   category: string;
   triviaTitle: string;

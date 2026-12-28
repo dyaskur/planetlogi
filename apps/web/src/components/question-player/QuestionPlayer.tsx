@@ -281,7 +281,7 @@ function QuestionPlayerInner({
                       disabled={effectiveLocked}
                       value={answers[part.key] ?? ""}
                       onChange={(e) => handleFieldChange(part.key, e.target.value)}
-                      placeholder={question.inputType === "fraction" ? "e.g. 3/4" : "?"}
+                      placeholder={question.inputType === "fraction" ? t("fractionPlaceholder") : "?"}
                       className="min-h-12 w-36 rounded-xl border-2 border-slate-300 bg-white px-4 text-lg font-extrabold text-slate-900 planetlogi-tabular focus:border-[#6366F1] focus:outline-none disabled:bg-slate-100"
                     />
                     {part.suffix ? (
