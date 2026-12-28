@@ -7,6 +7,9 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [~] **ISSUE-166** `[BE/FE/SHARED]` Show today and future Daily Star Badge days by their real state, not as missed (#166) *(Owner: agent-badges-166 | Started: 2026-12-28T00:15Z)*
+  - **Spec**: `docs/05-gamification-social-and-safety.md` §2.2, `docs/02-features-student-portal.md` §12.1, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/customization/`, `apps/web/src/routes/$locale/achievement/`, `packages/i18n/locales/{en,id}/stories.json`, `packages/api-client/`, `docs/`, `tests/e2e/badge-month.spec.ts`, `TASKS.md`.
 - [x] **WHATS-NEW-5** Refine editorial tone and remove label repetition on What's New *(Owner: agent-fe-news | Done: 2026-12-27T13:55Z)*
   - Scope: apps/web, packages/i18n, tests/e2e, TASKS.md. Spec: docs/07.
 - [x] **WHATS-NEW-4** Make changelog event-based and remove weekly digest framing *(Owner: agent-fe-news | Done: 2026-12-27T13:42Z)*
