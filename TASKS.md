@@ -7,6 +7,10 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **ISSUE-163/173-FOLLOWUP** `[FE]` Keep leaderboard controls while a board loads, ask for an answer in Speed Drill (PR #190 review) *(Owner: agent-review-190 | Done: 2026-12-28T05:20Z)*
+  - **Scope**: `apps/web/src/routes/$locale/leaderboard/`, `apps/web/src/routes/$locale/training/{SpeedDrillView.tsx,trainingFeatures.test.tsx}`, `TASKS.md`.
+  - **Handoff**: `LeaderboardPage` replaces the whole page only while the challenge list itself is missing; a board that is loading or failed shows its state inside the board card. `SpeedDrillView` stops empty answers in the browser with `player:answerRequired` and focuses the first empty field. No new env vars, migrations, endpoints or i18n keys.
+  - **Verified**: new component tests for both, run by CI on PR #190.
 - [x] **ISSUE-160** `[BE/FE/SHARED]` Send "Report question" to the Admin CMS instead of discarding it (#160) *(Owner: agent-issue-160 | Done: 2026-12-27T23:34Z)*
   - **Scope**: `apps/api/internal/modules/admincms/`, `apps/api/db/migrations/`, `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/admin/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/player.json`, `tests/e2e/`, `TASKS.md`.
   - **Refs #160** (#155 owns the full helpdesk).

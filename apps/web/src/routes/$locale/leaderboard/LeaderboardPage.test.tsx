@@ -94,3 +94,75 @@ it("invites the first pilot instead of showing an empty table", async () => {
   expect(cta?.textContent).toContain(resources.en.social.leaderboard.emptyCta);
   expect(cta?.className).toContain("min-h-11");
 });
+
+const OPEN_BOARD = {
+  challenge: CHALLENGE,
+  scope: "NATIONAL",
+  grade: 0,
+  viewMode: "TOP50",
+  totalPilots: 1,
+  currentRank: 0,
+  refreshedAt: "2026-12-28T00:00:00Z",
+  nextRefreshSec: 300,
+  entries: [
+    { rank: 1, studentId: "stu-9", maskedName: "Nova***", grade: 3, score: 42, buddyColor: "#22D3EE" },
+  ],
+  hallOfFame: [],
+} as unknown as LeaderboardBoard;
+
+function findButton(container: HTMLElement, label: string): HTMLButtonElement {
+  const button = Array.from(container.querySelectorAll("button")).find(
+    (el) => el.textContent?.trim() === label
+  );
+  expect(button, `button "${label}"`).toBeDefined();
+  return button!;
+}
+
+it("keeps the controls on screen while another scope loads", async () => {
+  const copy = resources.en.social.leaderboard;
+  vi.spyOn(apiClient, "getLeaderboardChallenges").mockResolvedValue({ challenges: [CHALLENGE] });
+  let finishClassBoard: (board: LeaderboardBoard) => void = () => {};
+  vi.spyOn(apiClient, "getLeaderboardBoard").mockImplementation((_code, opts) =>
+    opts.scope === "CLASS"
+      ? new Promise<LeaderboardBoard>((resolve) => {
+          finishClassBoard = resolve;
+        })
+      : Promise.resolve(OPEN_BOARD)
+  );
+
+  const container = await renderPage();
+  await vi.waitFor(() => expect(container.textContent).toContain("Nova***"));
+
+  await act(async () => findButton(container, copy.scopes.CLASS).click());
+
+  expect(container.textContent).toContain(copy.loading);
+  expect(container.textContent).toContain(CHALLENGE.title);
+  findButton(container, copy.scopes.NATIONAL);
+  expect(container.querySelector("select")).not.toBeNull();
+  // The previous board must not pass for the one still loading.
+  expect(container.textContent).not.toContain("Nova***");
+
+  await act(async () => finishClassBoard(OPEN_BOARD));
+  await vi.waitFor(() => expect(container.textContent).toContain("Nova***"));
+});
+
+it("lets the student leave a board that failed to load", async () => {
+  const copy = resources.en.social.leaderboard;
+  vi.spyOn(apiClient, "getLeaderboardChallenges").mockResolvedValue({ challenges: [CHALLENGE] });
+  vi.spyOn(apiClient, "getLeaderboardBoard").mockImplementation((_code, opts) =>
+    opts.scope === "CLASS" ? Promise.reject(new Error("503")) : Promise.resolve(OPEN_BOARD)
+  );
+
+  const container = await renderPage();
+  await vi.waitFor(() => expect(container.textContent).toContain("Nova***"));
+
+  await act(async () => findButton(container, copy.scopes.CLASS).click());
+  await vi.waitFor(() =>
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(copy.loadError)
+  );
+  findButton(container, copy.retry);
+
+  await act(async () => findButton(container, copy.scopes.NATIONAL).click());
+  await vi.waitFor(() => expect(container.textContent).toContain("Nova***"));
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});

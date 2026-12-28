@@ -48,12 +48,17 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
   const openChallenges = challenges.filter((c) => c.category === "OPEN");
   const seasonalChallenges = challenges.filter((c) => c.category === "SEASONAL");
   const board = boardQuery.data;
+  const entries = board?.entries ?? [];
+  const activeChallenge = board?.challenge ?? challenges.find((c) => c.code === selectedCode);
   const studentGrade =
     typeof user?.grade === "number" && user.grade >= 1 && user.grade <= 6 ? user.grade : null;
   const gradeFilterIncompatible =
     filterGrade !== 0 && studentGrade !== null && filterGrade !== studentGrade;
 
-  if (challengesQuery.isError || boardQuery.isError) {
+  // Only the first load of the challenge list may replace the whole page. Switching
+  // the board, scope, grade or view keeps the controls on screen, so a slow or failed
+  // board never takes away the way back.
+  if (!challengesQuery.data) {
     return (
       <div className="space-y-6">
         <div>
@@ -61,33 +66,25 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
           <p className="mt-1 text-sm text-slate-300">{t("leaderboard.subtitle")}</p>
         </div>
         <GalaxyCard className="space-y-4">
-          <p role="alert" className="text-sm font-semibold text-rose-200">
-            {t("leaderboard.loadError")}
-          </p>
-          <GalaxyButton
-            onClick={() => {
-              if (challengesQuery.isError) void challengesQuery.refetch();
-              if (boardQuery.isError) void boardQuery.refetch();
-            }}
-          >
-            {t("leaderboard.retry")}
-          </GalaxyButton>
-        </GalaxyCard>
-      </div>
-    );
-  }
-
-  if (challengesQuery.isPending || boardQuery.isPending) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-extrabold text-white">{t("leaderboard.title")}</h1>
-          <p className="mt-1 text-sm text-slate-300">{t("leaderboard.subtitle")}</p>
-        </div>
-        <GalaxyCard>
-          <p role="status" className="text-sm font-semibold text-slate-300">
-            {t("leaderboard.loading")}
-          </p>
+          {challengesQuery.isError ? (
+            <>
+              <p role="alert" className="text-sm font-semibold text-rose-200">
+                {t("leaderboard.loadError")}
+              </p>
+              <GalaxyButton
+                onClick={() => {
+                  void challengesQuery.refetch();
+                  if (boardQuery.isError) void boardQuery.refetch();
+                }}
+              >
+                {t("leaderboard.retry")}
+              </GalaxyButton>
+            </>
+          ) : (
+            <p role="status" className="text-sm font-semibold text-slate-300">
+              {t("leaderboard.loading")}
+            </p>
+          )}
         </GalaxyCard>
       </div>
     );
@@ -159,9 +156,9 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-extrabold text-white">
-                {board?.challenge.icon} {board?.challenge.title}
+                {activeChallenge?.icon} {activeChallenge?.title}
               </h2>
-              <p className="text-xs text-slate-300">{board?.challenge.description}</p>
+              <p className="text-xs text-slate-300">{activeChallenge?.description}</p>
             </div>
             {board && board.currentRank > 0 ? (
               <span className="rounded-xl bg-indigo-500/25 px-3 py-1.5 text-sm font-extrabold text-cyan-200 planetlogi-tabular">
@@ -221,7 +218,22 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
           </div>
 
           {/* Table */}
-          {boardQuery.isSuccess && (board?.entries ?? []).length === 0 ? (
+          {!board ? (
+            boardQuery.isError ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center">
+                <p role="alert" className="text-sm font-semibold text-rose-200">
+                  {t("leaderboard.loadError")}
+                </p>
+                <GalaxyButton onClick={() => void boardQuery.refetch()}>
+                  {t("leaderboard.retry")}
+                </GalaxyButton>
+              </div>
+            ) : (
+              <p role="status" className="p-6 text-center text-sm font-semibold text-slate-300">
+                {t("leaderboard.loading")}
+              </p>
+            )
+          ) : entries.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center">
               {gradeFilterIncompatible ? (
                 <>
@@ -253,11 +265,11 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                     {t("leaderboard.emptyTitle")}
                   </p>
                   <p className="text-sm text-slate-300">
-                    {board?.challenge.code === "SUPER_NOVA"
+                    {board.challenge.code === "SUPER_NOVA"
                       ? t("leaderboard.emptySuperNovaBody")
                       : t("leaderboard.emptyBody")}
                   </p>
-                  {board?.challenge.code === "SUPER_NOVA" ? (
+                  {board.challenge.code === "SUPER_NOVA" ? (
                     <Link
                       to="/$locale/super-nova"
                       params={{ locale }}
@@ -289,7 +301,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-indigo-400/10">
-                  {(board?.entries ?? []).slice(0, 50).map((row) => (
+                  {entries.slice(0, 50).map((row) => (
                     <tr
                       key={`${row.rank}-${row.studentId}`}
                       className={row.isCurrent ? "bg-indigo-500/20 font-bold" : ""}
@@ -311,7 +323,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                       <td className="py-2.5 pr-3 text-slate-300">G{row.grade}</td>
                       <td className="py-2.5 text-right font-extrabold text-cyan-200 planetlogi-tabular">
                         {row.score}{" "}
-                        {board?.challenge.metricLabel
+                        {board.challenge.metricLabel
                           ? t(
                               `leaderboard.metrics.${board.challenge.metricLabel.replace(/\s+/g, "_")}`,
                               { defaultValue: board.challenge.metricLabel }
