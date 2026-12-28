@@ -1,0 +1,37 @@
+apps/api/internal/modules/billing/privacy_pg_test.go
+  s_9c57d01e503dde::t_0e831d7c2546a8 181-183,359
+apps/api/internal/modules/training/mistakes_test.go
+  s_9c57d01e503dde::t_73425e46418511 9,176-205
+apps/api/db/migrations/202612280933_practice_mistakes.sql
+  s_9c57d01e503dde::t_14b58fa6711722 20
+apps/api/internal/modules/billing/privacy.go
+  s_9c57d01e503dde::t_ed353d2ed06ef2 1225,1701
+apps/api/internal/modules/training/mistakes.go
+  s_9c57d01e503dde::t_0f1b49ca30ca0e 55,57-64,66-67,77,92
+apps/web/src/routes/$locale/training/MistakeBank.tsx
+  s_9c57d01e503dde::t_2909552acdc05a 2,19,24,48-49,57-80,85-86,89,94,111-113,131-132,137,139,153,164,179-180
+apps/web/src/store/authStore.ts
+  s_9c57d01e503dde::t_e7995c647c84fe 81
+packages/api-client/src/index.ts
+  s_9c57d01e503dde::t_92547397271a6c 2130
+packages/i18n/locales/en/training.json
+  s_9c57d01e503dde::t_7771ddd43c70b3 17
+packages/i18n/locales/id/training.json
+  s_9c57d01e503dde::t_55b05f0c71e4c6 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d2d017abbee4f122a380ad0c06f5756d3be6f68c",
+  "prompts": {},
+  "sessions": {
+    "s_9c57d01e503dde": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2beaa-87bf-77f2-94d0-5c01035b6d58",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
