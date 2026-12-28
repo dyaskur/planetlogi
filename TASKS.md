@@ -24,6 +24,11 @@
   - **Scope**: `apps/web/src/routes/$locale/leaderboard/`, `apps/web/src/routes/$locale/training/{SpeedDrillView.tsx,trainingFeatures.test.tsx}`, `TASKS.md`.
   - **Handoff**: `LeaderboardPage` replaces the whole page only while the challenge list itself is missing; a board that is loading or failed shows its state inside the board card. `SpeedDrillView` stops empty answers in the browser with `player:answerRequired` and focuses the first empty field. No new env vars, migrations, endpoints or i18n keys.
   - **Verified**: new component tests for both, run by CI on PR #190.
+- [x] **ISSUE-197** `[BE/ENGINE]` Vary the skills in Daily Orbit, Star Duels, Super Warp and Sunday Meteor (#197) *(Owner: agent-variety-197 | Done: 2026-12-28T12:35Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §3, `docs/04-curriculum-and-pedagogy.md` §4.3
+  - **Scope**: `apps/api/internal/mathengine/pick*.go`, `apps/api/internal/modules/dailyorbit/`, question picking in `apps/api/internal/modules/{social,supernova,leaderboards}/service.go`, `docs/`, `TASKS.md`.
+  - **Handoff**: New shared `mathengine.PickTemplates` (seeded, least recently used first, no repeated skill, topics spread, levels rising). Daily Orbit reads the student's last 14 stored paths; "Change question" follows the request, the curricula and the levels. Started paths, duels and meteor events keep their stored questions. `questions_json` gets an optional `replaced` list; no migration, env var or API change. Merge after #233, because Super Warp can't show every question type without it.
+  - **Verified**: `go vet ./...`, `go build ./...`, `go test -race ./...` with a seeded PostgreSQL 16, `golangci-lint` (no new findings).
 - [x] **ISSUE-160** `[BE/FE/SHARED]` Send "Report question" to the Admin CMS instead of discarding it (#160) *(Owner: agent-issue-160 | Done: 2026-12-27T23:34Z)*
   - **Scope**: `apps/api/internal/modules/admincms/`, `apps/api/db/migrations/`, `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/admin/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/player.json`, `tests/e2e/`, `TASKS.md`.
   - **Refs #160** (#155 owns the full helpdesk).

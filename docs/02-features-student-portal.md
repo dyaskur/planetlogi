@@ -85,6 +85,11 @@ The core daily habit loop engineered to take **15–20 minutes**.
   2. **Intermediate** (Unlocks at **15 total SP**)
   3. **Advanced** (Unlocks at **50 total SP**)
   4. **Master** (Unlocks at **100 total SP**)
+- **Which questions come up**:
+  - The path differs per student and per day, and stays the same after a reload. It avoids the skills of the last days, so every skill that fits the tier and curricula comes round within two weeks.
+  - Within a day no skill comes twice and one topic gives at most two questions, as long as the chosen curricula have enough question types.
+  - The level never goes down along the path. A tier with fewer than ten skills in a grade is filled up from the nearest level.
+  - Choosing another tier or curriculum replaces only the questions that are not answered yet. Going back to the first choice brings the first questions back.
 - **Active Curriculum(s) Filter Popover**:
   - Allows toggling active question pools for Daily Orbit: **HOTS** and **Singapore Math MOE (G1–G6)** enabled by default, plus **Kurikulum Merdeka**, **Cambridge Primary 0096**, and **Challenging Maths**.
 - **Today's SP Breakdown Dropdown**:
@@ -94,6 +99,7 @@ The core daily habit loop engineered to take **15–20 minutes**.
     1. *Make it easier*
     2. *Make it harder*
     3. *Change topic*
+  - *Easier* and *harder* move to the nearest level that has a question in the chosen curricula, also outside the tier. At the end of the scale the student gets another question of the same level. A question that was swapped out does not come back that day while others are left.
 - **Single-Attempt Lock & Skip Mechanics**:
   - Submitting an answer locks the question permanently (server rejects repeat submissions with `HTTP 409 Conflict` / `400`).
   - Clicking **Show Answer** before submitting opens a **Skip Question Confirmation** modal warning that **0 SP** will be earned for that question; confirming reveals the full worked solution and marks the node skipped.

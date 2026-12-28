@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math/big"
 	"net/http"
 	"strings"
@@ -144,6 +145,8 @@ const (
 	duelsStateModule = "star_duels_v1"
 	duelsStateCap    = 50
 	activeDuelTTL    = 7 * 24 * time.Hour
+	// duelsToAvoid is how many earlier duels are read to vary the questions.
+	duelsToAvoid = 6
 )
 
 // newDuelID returns a random duel ID so the reward ledger idempotency key
@@ -584,23 +587,29 @@ func (s *Service) SetClockForTest(fn func() time.Time) {
 	s.nowClock = fn
 }
 
-func templatesForGrade(grade int) []string {
+// duelTemplates chooses the questions of a new duel. The duel ID seeds the
+// choice and the student's earlier duels (newest first) are avoided. The
+// result is stored with the duel, so the opponent who replies gets the same set.
+func duelTemplates(grade int, duelID string, earlier []persistedDuel) []string {
 	if grade < 1 || grade > 6 {
 		grade = 1
 	}
-	list := mathengine.TemplatesForGrade(grade)
-	codes := make([]string, 0, DuelQuestionCount)
-	for _, t := range list {
-		codes = append(codes, t.Code)
+	recent := make([][]string, 0, duelsToAvoid)
+	for _, d := range earlier[:min(len(earlier), duelsToAvoid)] {
+		recent = append(recent, d.Templates)
 	}
-	if len(codes) == 0 {
-		codes = []string{"g1_add_within_20", "g1_sub_within_20"}
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(duelID))
+	picked := mathengine.PickTemplates(mathengine.TemplatesForGrade(grade), mathengine.PickRules{
+		Count:  DuelQuestionCount,
+		Seed:   int64(h.Sum64() >> 1),
+		Recent: recent,
+	})
+	codes := make([]string, len(picked))
+	for i, t := range picked {
+		codes[i] = t.Code
 	}
-	out := make([]string, DuelQuestionCount)
-	for i := 0; i < DuelQuestionCount; i++ {
-		out[i] = codes[i%len(codes)]
-	}
-	return out
+	return codes
 }
 
 func (s *Service) pickOpponent(grade int, mode, opponentID string) OpponentProfile {
@@ -609,11 +618,11 @@ func (s *Service) pickOpponent(grade int, mode, opponentID string) OpponentProfi
 	return s.pickOpponentLocked(grade, mode, opponentID)
 }
 
-func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) persistedDuel {
+func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time, earlier []persistedDuel) persistedDuel {
 	opp := sanitizeOpponentProfile(s.pickOpponent(grade, "CLASSMATE", ""))
 	seq := s.nextSeq()
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, earlier)
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
@@ -642,11 +651,11 @@ func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) per
 	}
 }
 
-func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Time, opp OpponentProfile, oppScore int) persistedDuel {
+func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Time, opp OpponentProfile, oppScore int, earlier []persistedDuel) persistedDuel {
 	opp = sanitizeOpponentProfile(opp)
 	seq := s.nextSeq()
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, earlier)
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
@@ -687,7 +696,7 @@ func (s *Service) ensureIncomingLocked(studentID string, grade int, locale strin
 	opp := sanitizeOpponentProfile(s.pickOpponentLocked(grade, "CLASSMATE", ""))
 	s.seq++
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, s.memoryRecordsLocked(studentID))
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
@@ -886,7 +895,7 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 				return DuelLobby{}, err
 			}
 		} else if !hasActiveOrCompletedIncoming(doc.Duels, now) {
-			candidate = s.buildIncomingDuel(grade, locale, now)
+			candidate = s.buildIncomingDuel(grade, locale, now, doc.Duels)
 		}
 		if candidate.ID != "" && findDuelIndex(doc.Duels, candidate.ID) < 0 {
 
@@ -967,7 +976,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 				} else {
 					opponent = s.pickOpponent(grade, mode, opponentID)
 				}
-				candidate = s.buildOutgoingDuel(grade, mode, locale, now, opponent, score)
+				candidate = s.buildOutgoingDuel(grade, mode, locale, now, opponent, score, doc.Duels)
 				if alreadyChallenged(doc.Duels, candidate.Record.Opponent, localDate, tz) {
 					return nil, ErrClassmateLimit
 				}
@@ -1010,7 +1019,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 
 	s.seq++
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, s.memoryRecordsLocked(studentID))
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)

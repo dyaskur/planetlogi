@@ -62,7 +62,7 @@ func TestLeaderboardsLegacyAndCurrentPlaceValueVersions(t *testing.T) {
 		t.Fatalf("current sunday meteor session accepted v1 answer (correct %d)", got)
 	}
 
-	tpls, versions, _, _ := buildMeteorQuestions("meteor-stu-2026-12-27", 3, "en")
+	tpls, versions, _, _ := buildMeteorQuestions("meteor-stu-2026-12-27", 3, "en", nil)
 	for i, tpl := range tpls {
 		if got, want := versions[i], mathengine.CurrentTemplateVersion(tpl); got != want {
 			t.Fatalf("buildMeteorQuestions template %d (%s): version %d, want %d", i, tpl, got, want)
