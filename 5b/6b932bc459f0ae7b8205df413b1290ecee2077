@@ -1,0 +1,28 @@
+apps/api/internal/mathengine/templates.go
+  s_6cc05cad713f35::t_c190463c340831 81-106,114-117,119
+TASKS.md
+  s_6cc05cad713f35::t_c03681ad8d916c 15-18
+  s_6cc05cad713f35::t_7050a3e102d7af 600-601
+apps/api/internal/mathengine/bounds_issue213_test.go
+  s_6cc05cad713f35::t_21ed3ce43659c5 64-67
+  s_6cc05cad713f35::t_8c5c6a400c4596 1-19,21-63,68-94
+  s_6cc05cad713f35::t_247c39383b9bd8 20
+apps/api/internal/mathengine/place_value_test.go
+  s_6cc05cad713f35::t_c190463c340831 296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b6b932bc459f0ae7b8205df413b1290ecee2077",
+  "prompts": {},
+  "sessions": {
+    "s_6cc05cad713f35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd0f-0004-7782-9a1e-5e60664bbb41",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
