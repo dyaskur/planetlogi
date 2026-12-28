@@ -117,5 +117,57 @@
     },
     "statusActive": "Aktif",
     "statusAlumni": "Alumni"
+  },
+  "parentInsights": {
+    "title": "Keterampilan Prioritas & Aktivitas di Rumah",
+    "subtitle": "Hingga 3 keterampilan berdasarkan bukti latihan tercatat. Keterampilan yang belum pernah dicoba ditampilkan terpisah.",
+    "loading": "Memuat ringkasan keterampilan...",
+    "loadError": "Gagal memuat ringkasan keterampilan anak ini. Silakan coba lagi.",
+    "unauthorized": "Anda tidak memiliki izin untuk melihat ringkasan anak ini.",
+    "noLinkedChild": "Belum ada anak tertaut yang tersedia untuk akun orang tua ini.",
+    "readOnlyNote": "Panduan orang tua baca-saja — judul pelajaran Space Academy hanya sebagai referensi dan tidak memulai percobaan bernilai.",
+    "sampleCount": "{{correct}} / {{attempts}} benar (sampel terbaru: {{attempts}}/{{target}})",
+    "lastPracticed": "Terakhir berlatih: {{date}}",
+    "lastPracticedUnavailable": "Tanggal latihan terakhir belum tersedia",
+    "homeActivityLabel": "Coba di rumah",
+    "matchingLessonLabel": "Pelajaran Space Academy terkait (hanya referensi)",
+    "noMatchingLesson": "Belum ada judul pelajaran Space Academy yang tertaut.",
+    "reasons": {
+      "WEAK_BEGINNING": "Pemula (0–59%)",
+      "SPARSE_EVIDENCE": "Bukti awal (<10 soal)",
+      "NEEDS_REINFORCE": "Cakap (60–79%)"
+    },
+    "status": {
+      "NO_HISTORY_TITLE": "Belum ada riwayat latihan tercatat",
+      "NO_HISTORY_BODY": "Tidak ada skor yang ditampilkan karena anak belum mencoba keterampilan apa pun. Coba salah satu ide awal ringan di bawah saat siap.",
+      "ALL_MASTERED_TITLE": "Semua keterampilan yang dilatih sudah Mahir (80%+)",
+      "ALL_MASTERED_BODY": "Perkembangan yang sangat baik! Tidak ada keterampilan yang dilatih saat ini yang membutuhkan dukungan prioritas.",
+      "SPARSE_ONLY_TITLE": "Baru ada bukti latihan awal",
+      "SPARSE_ONLY_BODY": "Keterampilan ini memiliki kurang dari 10 soal tercatat, sehingga belum menjadi keterampilan lemah yang pasti. Aktivitas ringan di rumah dapat membantu membangun rasa percaya diri."
+    },
+    "neverAttemptedTitle": "Belum Pernah Dicoba",
+    "neverAttemptedSubtitle": "Ditampilkan terpisah dari performa lemah — tidak ada skor yang diberikan sampai anak mencoba keterampilan ini.",
+    "neverAttemptedBadge": "Belum dicoba",
+    "neverAttemptedMore": "{{count}} keterampilan lain belum pernah dicoba di kelas ini.",
+    "explanations": {
+      "WEAK_BEGINNING": "Dari {{attempts}} soal terbaru, {{correct}} dijawab benar ({{pct}}%). Hasil ini berada pada tingkat Pemula (0–59%, minimal {{target}} soal), sehingga cocok ditemani aktivitas singkat tanpa tekanan.",
+      "SPARSE_EVIDENCE": "Baru ada {{attempts}} dari {{target}} soal yang dibutuhkan untuk membaca tingkat penguasaan secara lengkap ({{correct}} benar sejauh ini). Ini masih bukti awal, belum tentu tanda kesulitan.",
+      "NEEDS_REINFORCE": "Dari {{attempts}} soal terbaru, {{correct}} dijawab benar ({{pct}}%). Sudah berada di tingkat Cakap (60–79%); sedikit latihan ringan dapat membantu mencapai Mahir (80%+)."
+    },
+    "activities": {
+      "PICTURE_GRAPH": "Kelompokkan buah, camilan, atau mainan di rumah menjadi beberapa baris. Tempel atau gambar 1 stiker per benda (atau 1 stiker = 2 benda untuk grafik berskala), lalu hitung dan bandingkan: mana yang terbanyak, tersedikit, dan berapa selisihnya?",
+      "DATA_CHART": "Buat daftar sederhana pilihan warna atau buah favorit anggota keluarga. Gambar batang pendek dari hasil hitungan, lalu bandingkan batang tertinggi dan terpendek serta hitung selisihnya.",
+      "AVERAGE": "Catat satu angka harian selama 3–5 hari (misalnya menit membaca atau gelas air). Jumlahkan semuanya lalu bagi rata ke jumlah hari untuk menemukan nilai rata-ratanya.",
+      "LENGTH": "Ukur 3 benda di rumah dengan penggaris atau meteran (cm/m). Urutkan dari terpendek ke terpanjang, lalu cari selisih panjang antara dua benda.",
+      "MASS_VOLUME": "Bandingkan 2–3 kemasan dapur (gram/kg) atau takar air dalam gelas ukur (ml/l). Tebak dulu mana yang lebih berat atau lebih banyak, lalu cek label atau garis ukurnya bersama.",
+      "TIME": "Gunakan jam dinding saat kegiatan harian (makan atau bersiap tidur). Baca waktu mulai bersama, lalu hitung maju untuk mengetahui waktu selesai atau lama menitnya.",
+      "MONEY": "Ajak bermain toko-tokoan memakai koin/uang kecil atau label harga sederhana. Jumlahkan harga 2 barang dan cari sisa kembaliannya tanpa terburu-buru.",
+      "AREA_PERIMETER": "Ukur sisi meja atau sampul buku bersama. Hitung total panjang tepi untuk keliling, atau hitung banyak kotak satuan di dalamnya untuk luas (dan tumpukan balok untuk volume).",
+      "NUMBER_SENSE": "Hitung benda sehari-hari (anak tangga, sendok, atau kaus kaki berpasangan). Kelompokkan per sepuluh dan satuan, lalu tanya mana yang lebih besar serta satu lebih/kurang.",
+      "ARITHMETIC": "Gunakan benda kecil seperti kacang kering atau sendok untuk memeragakan kelompok sama banyak, penjumlahan, atau pembagian rata. Minta anak menjelaskan langkahnya dengan kata-kata sendiri.",
+      "FRACTIONS": "Lipat kertas atau potong buah/roti menjadi bagian yang sama besar. Sebutkan nama tiap bagian bersama, bandingkan mana yang lebih besar, dan gabungkan bagian yang sama.",
+      "DECIMALS_PERCENT": "Lihat label berat, panjang, atau diskon belanjaan di sekitar rumah. Baca angka desimal atau persennya keras-keras, lalu bandingkan sebagai bagian dari 10 atau 100.",
+      "GENERIC": "Pilih 1–2 soal singkat dari kehidupan sehari-hari tanpa batas waktu. Minta anak menceritakan masalahnya dengan kata-kata sendiri atau membuat sketsa sederhana sebelum menghitung."
+    }
   }
 }

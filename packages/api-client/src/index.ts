@@ -181,6 +181,8 @@ export interface HOTSQuadrant {
   }>;
 }
 
+export type DifficultyFilter = "all" | "easy" | "medium" | "hard" | "challenge";
+
 export interface PracticeSession {
   sessionId: string;
   skillCode: string;
@@ -189,12 +191,119 @@ export interface PracticeSession {
   answered: number;
   correct: number;
   starsEarned: number;
+  bookmarkedIndexes?: number[];
 }
 
 export type PracticeSessionProgress = Pick<
   PracticeSession,
-  "sessionId" | "skillCode" | "answered" | "correct" | "starsEarned"
+  "sessionId" | "skillCode" | "answered" | "correct" | "starsEarned" | "bookmarkedIndexes"
 >;
+
+export interface BookmarkResponse {
+  sessionId: string;
+  questionIndex: number;
+  bookmarked: boolean;
+  bookmarkedIndexes: number[];
+}
+
+export interface PracticeReviewItem {
+  questionIndex: number;
+  question: RenderedQuestion;
+  bookmarked: boolean;
+  answered: boolean;
+  isCorrect?: boolean;
+  submittedAnswer?: Record<string, string>;
+  workedSolution?: WorkedSolution;
+}
+
+export interface PracticeReviewView {
+  sessionId: string;
+  skillCode: string;
+  skillName: string;
+  answered: number;
+  correct: number;
+  starsEarned: number;
+  totalQuestions: number;
+  bookmarkedIndexes: number[];
+  items: PracticeReviewItem[];
+}
+
+export interface SpeedDrillReviewItem {
+  questionIndex: number;
+  question: RenderedQuestion;
+  bookmarked: boolean;
+  answered: boolean;
+  isCorrect?: boolean;
+  submittedAnswer?: Record<string, string>;
+  workedSolution?: WorkedSolution;
+}
+
+export interface SpeedDrillView {
+  drillId: string;
+  grade: number;
+  curriculum: string;
+  difficultyFilter: DifficultyFilter;
+  skillCode?: string;
+  status: "ACTIVE" | "PAUSED" | "COMPLETED" | "EXPIRED";
+  durationSec: 120 | 300;
+  remainingSec: number;
+  elapsedSec: number;
+  serverNow: string;
+  startedAt: string;
+  deadlineAt: string;
+  pausedAt?: string;
+  submittedAt?: string;
+  pauseCount: number;
+  maxPauses: number;
+  totalQuestions: number;
+  totalAnswered: number;
+  correctCount: number;
+  accuracyPct: number;
+  questionsPerMin: number;
+  answeredIndexes: number[];
+  correctIndexes: number[];
+  bookmarkedIndexes: number[];
+  questions: RenderedQuestion[];
+  reviewItems?: SpeedDrillReviewItem[];
+}
+
+export interface SpeedDrillAnswerResponse {
+  drillId: string;
+  questionIndex: number;
+  isCorrect: boolean;
+  correctAnswers: Record<string, string>;
+  status: string;
+  remainingSec: number;
+  serverNow: string;
+  totalAnswered: number;
+  correctCount: number;
+}
+
+export interface WeeklyGoalDayEntry {
+  date: string;
+  questionsSolved: number;
+  active: boolean;
+}
+
+export interface WeeklyGoalView {
+  weekStartDate: string;
+  weekEndDate: string;
+  localDate: string;
+  timezone: string;
+  goalType: "QUESTIONS" | "ACTIVE_DAYS";
+  targetValue: number;
+  currentValue: number;
+  progressPct: number;
+  isCompleted: boolean;
+  questionsSolvedThisWeek: number;
+  activeDaysThisWeek: number;
+  dailyOrbitQuestions: number;
+  trainingQuestions: number;
+  speedDrillQuestions: number;
+  updatedByRole: string;
+  updatedAt?: string;
+  days: WeeklyGoalDayEntry[];
+}
 
 export interface ProficiencyReport {
   studentId?: string;
@@ -323,6 +432,85 @@ export interface ClassReportCard {
 export interface CsvDownloadResult {
   blob: Blob;
   filename: string;
+}
+
+export type ParentActivityKind =
+  | "PICTURE_GRAPH"
+  | "DATA_CHART"
+  | "AVERAGE"
+  | "LENGTH"
+  | "MASS_VOLUME"
+  | "TIME"
+  | "MONEY"
+  | "AREA_PERIMETER"
+  | "NUMBER_SENSE"
+  | "ARITHMETIC"
+  | "FRACTIONS"
+  | "DECIMALS_PERCENT"
+  | "GENERIC";
+
+export type ParentPriorityReason = "WEAK_BEGINNING" | "SPARSE_EVIDENCE" | "NEEDS_REINFORCE";
+
+export type ParentInsightsStatus =
+  | "NO_HISTORY"
+  | "SPARSE_EVIDENCE"
+  | "NEEDS_SUPPORT"
+  | "ALL_MASTERED";
+
+export interface PrioritySkillInsight {
+  skillCode: string;
+  skillName: string;
+  topicCode: string;
+  topicName: string;
+  grade: number;
+  proficiencyTier: "INCOMPLETE" | "BEGINNING" | "COMPETENT" | "MASTERY";
+  proficiencyPct: number | null;
+  attemptsCount: number;
+  correctCount: number;
+  sampleTarget: number;
+  lastPracticedAt?: string;
+  priorityReason: ParentPriorityReason;
+  explanationKey: string;
+  explanation: string;
+  activityKind: ParentActivityKind;
+  activityKey: string;
+  homeActivity: string;
+  lessonCode?: string;
+  lessonTitle?: string;
+  lessonTopicTitle?: string;
+  lessonGrade?: number;
+}
+
+export interface UnattemptedSkillPreview {
+  skillCode: string;
+  skillName: string;
+  topicCode: string;
+  topicName: string;
+  grade: number;
+  proficiencyPct: number | null;
+  activityKind: ParentActivityKind;
+  activityKey: string;
+  homeActivity: string;
+  lessonCode?: string;
+  lessonTitle?: string;
+  lessonTopicTitle?: string;
+}
+
+export interface ParentSkillInsights {
+  studentId: string;
+  studentName: string;
+  grade: number;
+  locale: string;
+  curriculum: string;
+  generatedAt: string;
+  status: ParentInsightsStatus;
+  attemptedSkillsCount: number;
+  weakSkillsCount: number;
+  sparseSkillsCount: number;
+  masteredSkillsCount: number;
+  unattemptedCount: number;
+  prioritySkills: PrioritySkillInsight[];
+  neverAttempted: UnattemptedSkillPreview[];
 }
 
 export interface AcademyLessonSummary {
@@ -1510,15 +1698,29 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getCurricula(locale: string) {
       return request<{ curricula: CurriculumSummary[] }>(`/api/v1/training/curricula?locale=${locale}`);
     },
-    getSkills(curriculum: string, grade: number, locale: string, studentId?: string) {
+    getSkills(
+      curriculum: string,
+      grade: number,
+      locale: string,
+      studentId?: string,
+      difficulty?: DifficultyFilter
+    ) {
       const child = studentId ? `&studentId=${encodeURIComponent(studentId)}` : "";
+      const diff =
+        difficulty && difficulty !== "all"
+          ? `&difficulty=${encodeURIComponent(difficulty)}`
+          : "";
       return request<{ skills: SkillView[] }>(
-        `/api/v1/training/skills?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}${child}`
+        `/api/v1/training/skills?curriculum=${encodeURIComponent(curriculum)}&grade=${grade}&locale=${locale}${child}${diff}`
       );
     },
-    getHotsWheel(ageBand: string, locale: string) {
+    getHotsWheel(ageBand: string, locale: string, difficulty?: DifficultyFilter) {
+      const diff =
+        difficulty && difficulty !== "all"
+          ? `&difficulty=${encodeURIComponent(difficulty)}`
+          : "";
       return request<{ quadrants: HOTSQuadrant[] }>(
-        `/api/v1/training/hots?ageBand=${encodeURIComponent(ageBand)}&locale=${locale}`
+        `/api/v1/training/hots?ageBand=${encodeURIComponent(ageBand)}&locale=${locale}${diff}`
       );
     },
     startPracticeSession(skillCode: string, locale: string) {
@@ -1537,6 +1739,90 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/training/sessions/submit?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, questionIndex, answers }) }
       );
+    },
+    bookmarkPracticeQuestion(sessionId: string, questionIndex: number, bookmarked: boolean) {
+      return request<BookmarkResponse>("/api/v1/training/sessions/bookmark", {
+        method: "POST",
+        body: JSON.stringify({ sessionId, questionIndex, bookmarked }),
+      });
+    },
+    getPracticeReview(sessionId: string, locale: string) {
+      return request<PracticeReviewView>(
+        `/api/v1/training/sessions/${encodeURIComponent(sessionId)}/review?locale=${locale}`
+      );
+    },
+    startSpeedDrill(params: {
+      grade: number;
+      durationSec: 120 | 300;
+      curriculum?: string;
+      difficulty?: DifficultyFilter;
+      skillCode?: string;
+      locale: string;
+    }) {
+      return request<SpeedDrillView>(`/api/v1/training/speed-drills?locale=${params.locale}`, {
+        method: "POST",
+        body: JSON.stringify({
+          grade: params.grade,
+          durationSec: params.durationSec,
+          curriculum: params.curriculum,
+          difficulty: params.difficulty,
+          skillCode: params.skillCode,
+        }),
+      });
+    },
+    getSpeedDrill(drillId: string, locale: string) {
+      return request<SpeedDrillView>(
+        `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}?locale=${locale}`
+      );
+    },
+    pauseSpeedDrill(drillId: string, locale: string) {
+      return request<SpeedDrillView>(
+        `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}/pause?locale=${locale}`,
+        { method: "POST" }
+      );
+    },
+    resumeSpeedDrill(drillId: string, locale: string) {
+      return request<SpeedDrillView>(
+        `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}/resume?locale=${locale}`,
+        { method: "POST" }
+      );
+    },
+    submitSpeedDrillAnswer(
+      drillId: string,
+      questionIndex: number,
+      answers: Record<string, string>,
+      locale: string
+    ) {
+      return request<SpeedDrillAnswerResponse>(
+        `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}/answer?locale=${locale}`,
+        { method: "POST", body: JSON.stringify({ questionIndex, answers }) }
+      );
+    },
+    bookmarkSpeedDrillQuestion(drillId: string, questionIndex: number, bookmarked: boolean) {
+      return request<BookmarkResponse>(
+        `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}/bookmark`,
+        { method: "POST", body: JSON.stringify({ questionIndex, bookmarked }) }
+      );
+    },
+    finishSpeedDrill(drillId: string, locale: string) {
+      return request<SpeedDrillView>(
+        `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}/finish?locale=${locale}`,
+        { method: "POST" }
+      );
+    },
+    getWeeklyGoal(studentId?: string) {
+      const q = studentId ? `?studentId=${encodeURIComponent(studentId)}` : "";
+      return request<WeeklyGoalView>(`/api/v1/training/weekly-goal${q}`);
+    },
+    updateWeeklyGoal(params: {
+      goalType: "QUESTIONS" | "ACTIVE_DAYS";
+      targetValue: number;
+      studentId?: string;
+    }) {
+      return request<WeeklyGoalView>("/api/v1/training/weekly-goal", {
+        method: "PUT",
+        body: JSON.stringify(params),
+      });
     },
 
     // Reports
@@ -1562,6 +1848,19 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       sp.set("locale", params.locale === "id" ? "id" : "en");
       if (params.childId) sp.set("childId", params.childId);
       return request<StudentReportCard>(`/api/v1/reports/report-card?${sp.toString()}`);
+    },
+    getParentSkillInsights(params: {
+      curriculum?: string;
+      grade?: number;
+      locale?: string;
+      childId?: string;
+    }) {
+      const sp = new URLSearchParams();
+      sp.set("curriculum", params.curriculum || "ALL");
+      sp.set("grade", String(params.grade ?? 0));
+      sp.set("locale", params.locale === "id" ? "id" : "en");
+      if (params.childId) sp.set("childId", params.childId);
+      return request<ParentSkillInsights>(`/api/v1/reports/parent-insights?${sp.toString()}`);
     },
     downloadStudentReportCsv(params: {
       curriculum?: string;
@@ -1598,9 +1897,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
 
     // Space Academy
-    getAcademyTopics(grade: number, locale: string) {
+    getAcademyTopics(grade: number, locale: string, curriculum?: string) {
+      const params = new URLSearchParams({
+        grade: String(grade),
+        locale,
+      });
+      const trimmed = curriculum?.trim();
+      if (trimmed && trimmed !== "ALL") {
+        params.set("curriculum", trimmed);
+      }
       return request<{ topics: AcademyTopicSummary[] }>(
-        `/api/v1/academy/topics?grade=${grade}&locale=${locale}`
+        `/api/v1/academy/topics?${params.toString()}`
       );
     },
     getAcademyLesson(code: string, locale: string) {

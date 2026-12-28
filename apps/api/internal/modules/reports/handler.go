@@ -237,6 +237,12 @@ func (h *Handler) BuildHighScoresContext(ctx context.Context, studentID, curricu
 	return out, nil
 }
 
+func privateNoStoreMiddleware(ctx huma.Context, next func(huma.Context)) {
+	ctx.SetHeader("Cache-Control", "private, no-store")
+	ctx.SetHeader("Vary", "Cookie, Authorization")
+	next(ctx)
+}
+
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "reports-proficiency",
@@ -306,6 +312,45 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			CacheControl: "private, no-store",
 			Vary:         "Cookie, Authorization",
 			Body:         card,
+		}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "reports-parent-insights",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/reports/parent-insights",
+		Summary:     "Get read-only bilingual weak-skill explanations, home activities, and matching lesson titles for a parent's linked child",
+		Tags:        []string{"Reports"},
+		Security:    authSecurity,
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
+	}, func(ctx context.Context, in *scopedReportQuery) (*struct {
+		CacheControl string `header:"Cache-Control"`
+		Vary         string `header:"Vary"`
+		Body         ParentSkillInsights
+	}, error) {
+		actor, err := h.requirePrincipal(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			return nil, err
+		}
+		if actor.Role != auth.RoleParent {
+			return nil, huma.Error403Forbidden("parent account required")
+		}
+		targetID, err := h.authorizePersonalReport(ctx, actor, in.ChildID)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "authorize parent skill insights failed")
+		}
+		insights, err := h.BuildParentSkillInsights(ctx, actor, targetID, in.Curriculum, in.Grade, in.Locale)
+		if err != nil {
+			return nil, mapReportError(ctx, err, "build parent skill insights failed")
+		}
+		return &struct {
+			CacheControl string `header:"Cache-Control"`
+			Vary         string `header:"Vary"`
+			Body         ParentSkillInsights
+		}{
+			CacheControl: "private, no-store",
+			Vary:         "Cookie, Authorization",
+			Body:         insights,
 		}, nil
 	})
 

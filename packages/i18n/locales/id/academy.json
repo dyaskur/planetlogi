@@ -36,6 +36,20 @@
   "extraPractice": "Latihan Tambahan di Latihan Galaksi →",
   "lessonNotFound": "Pelajaran ini tidak ditemukan. Mungkin sudah dipindahkan atau dihapus.",
   "invalidGradeNotice": "Kelas \"{{requestedGrade}}\" tidak valid. Menampilkan Kelas {{grade}} sebagai gantinya.",
+  "invalidCurriculumNotice": "Kurikulum \"{{requestedCurriculum}}\" tidak tersedia. Menampilkan semua topik Kelas {{grade}}.",
+  "curriculumFilter": {
+    "label": "Jalur Kurikulum",
+    "allTracks": "Semua Jalur",
+    "loadError": "Daftar jalur kurikulum belum bisa dimuat. Menampilkan semua topik Kelas {{grade}}.",
+    "emptyTitle": "Belum ada pelajaran untuk filter ini",
+    "emptyDescription": "Belum ada pelajaran Akademi Antariksa untuk {{curriculum}} di Kelas {{grade}}.",
+    "showAllAction": "Tampilkan Semua Topik Kelas {{grade}}"
+  },
+  "hotsBanner": {
+    "title": "Jelajahi Roda Konstelasi HOTS",
+    "description": "Latih semua 9 strategi pemecahan masalah heuristik secara interaktif di Latihan Galaksi, atau buka pelajaran Kelas {{grade}} di bawah ini.",
+    "cta": "Buka Roda HOTS →"
+  },
   "extraPracticeLoading": "Memeriksa materi Latihan Galaksi yang sesuai...",
   "extraPracticeLoadError": "Belum bisa memeriksa materi Latihan Galaksi saat ini.",
   "extraPracticeUnavailable": "Latihan tambahan untuk materi pelajaran ini belum tersedia di Latihan Galaksi.",
