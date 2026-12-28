@@ -601,7 +601,11 @@
 
 - [x] **PR-238-SAVE** Preserve completion when the final bookmark fails *(Owner: agent-stories-207 | Done: 2026-12-28T16:36Z)*
 
+- [!] **PR-238-RECOVERY** Address story review recovery findings *(Owner: agent-stories-207 | Blocked: dedicated narration and stale-error transition regression tests still needed)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-RECOVERY:** Added session refresh for balance, entitlement reconciliation after ambiguous unlock, chapter mutation reset and narration reset on locale change. Direct migration regression passes on PostgreSQL; 17 story tests, ESLint and web typecheck pass. Dedicated narration and stale-error transition regressions remain. No new API, migration or env vars.
 
 - **PR-238-SAVE:** Reader blocks replay/navigation until the final bookmark succeeds, retaining retry on failure. Story tests (14), scoped ESLint and web typecheck pass; no API or migration changes.
 

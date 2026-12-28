@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -282,5 +283,34 @@ func TestLegacyCompletionSurvivesReplayAndRestart(t *testing.T) {
 	view, err := restarted.OpenChapter(ctx, student, "terra_pebble-ch0", "id")
 	if err != nil || !view.Completed || view.LastPageRead != 1 {
 		t.Fatalf("legacy replay: %+v, %v", view, err)
+	}
+}
+
+func TestLegacyCompletionMigration(t *testing.T) {
+	env := newIsolatedStoryPGEnv(t)
+	ctx := t.Context()
+	student := env.createStudent(t, 0)
+	_, err := env.pool.Exec(ctx, `INSERT INTO phase2_state (student_id,module,payload) VALUES ($1,'stories_progress_v1','{"bookmarks":{"terra_pebble-ch0":20,"terra_pebble-ch1":7},"unlocked":{"terra_pebble-ch1":true}}')`, student)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migration, err := os.ReadFile("../../../db/migrations/202612280401_stories_completion.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.pool.Exec(ctx, strings.Split(string(migration), "-- +goose Down")[0]); err != nil {
+		t.Fatal(err)
+	}
+	var completed bool
+	if err := env.pool.QueryRow(ctx, `SELECT (payload->'completed'->>'terra_pebble-ch0')::boolean FROM phase2_state WHERE student_id=$1`, student).Scan(&completed); err != nil || !completed {
+		t.Fatalf("backfill: %v, %v", completed, err)
+	}
+	svc := NewServiceWithPG(env.pool, nil)
+	if err := svc.BookmarkPage(ctx, student, "terra_pebble-ch0", 1); err != nil {
+		t.Fatal(err)
+	}
+	view, err := svc.OpenChapter(ctx, student, "terra_pebble-ch0", "en")
+	if err != nil || !view.Completed || view.LastPageRead != 1 {
+		t.Fatalf("replay: %+v, %v", view, err)
 	}
 }

@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { resources } from "@planetlogi/i18n";
-import type { PlanetWorld, StoryChapterViewer } from "@planetlogi/api-client";
+import { ApiError, type PlanetWorld, type StoryChapterViewer } from "@planetlogi/api-client";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ import { PlanetStoriesPage } from "./PlanetStoriesPage";
 const apiClientMock = vi.hoisted(() => ({
   getStoryPlanets: vi.fn(),
   me: vi.fn(),
+  refresh: vi.fn(),
   openStoryChapter: vi.fn(),
   unlockStoryChapter: vi.fn(),
   bookmarkStoryPage: vi.fn(),
@@ -181,6 +182,41 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it("refreshes an expired session when loading the unlock balance", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
+    apiClientMock.me.mockRejectedValueOnce(new ApiError(401, "expired"));
+    apiClientMock.refresh.mockResolvedValueOnce({ user: { astroCoins: 43 } });
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Unlock (20 AC)"));
+    await clickButton(container, "Unlock (20 AC)");
+    await waitForAssertion(() => expect(container.textContent).toContain("Your coins: 43 AC"));
+    expect(apiClientMock.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("shows the insufficient coins message for the API error", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
+    apiClientMock.unlockStoryChapter.mockRejectedValueOnce(new ApiError(400, "insufficient funds"));
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Unlock (20 AC)"));
+    await clickButton(container, "Unlock (20 AC)");
+    await waitForAssertion(() => expect(findButton(container, "Unlock chapter").disabled).toBe(false));
+    await clickButton(container, "Unlock chapter");
+    const i18n = await makeI18n("en");
+    await waitForAssertion(() => expect(container.textContent).toContain(i18n.t("stories.insufficient")));
+  });
+
+  it("recovers an unlock whose response was lost after the server committed", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValueOnce({ planets: planetsFor("en") }).mockResolvedValue({ planets: planetsFor("en", [{}, { unlocked: true }]) });
+    apiClientMock.unlockStoryChapter.mockRejectedValueOnce(new Error("offline"));
+    apiClientMock.openStoryChapter.mockResolvedValue(viewerFor("en", "terra_pebble-ch1"));
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Unlock (20 AC)"));
+    await clickButton(container, "Unlock (20 AC)");
+    await waitForAssertion(() => expect(findButton(container, "Unlock chapter").disabled).toBe(false));
+    await clickButton(container, "Unlock chapter");
+    await waitForAssertion(() => expect(apiClientMock.openStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", "en"));
+  });
+
   it("requires a successful final bookmark before replay", async () => {
     apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
     apiClientMock.openStoryChapter.mockImplementation(async (code: string, locale: "en" | "id") => viewerFor(locale, code));
