@@ -1132,7 +1132,7 @@ type AuthQuery struct {
 	Locale        string `query:"locale" default:"en"`
 }
 
-func (h *Handler) resolvePrincipalInfo(ctx context.Context, in AuthQuery, requireAuth bool) (auth.Principal, string, error) {
+func (h *Handler) resolvePrincipalInfo(ctx context.Context, in AuthQuery) (auth.Principal, string, error) {
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
@@ -1153,15 +1153,13 @@ func (h *Handler) resolvePrincipalInfo(ctx context.Context, in AuthQuery, requir
 			}
 			return out, locale, nil
 		}
-		if requireAuth {
-			return auth.Principal{}, "", auth.ErrInvalidCredentials
-		}
+		return auth.Principal{}, "", auth.ErrInvalidCredentials
 	}
 	return auth.Principal{ID: "demo-pilot1", Role: auth.RoleStudent, Grade: 1, Timezone: "Asia/Jakarta"}, locale, nil
 }
 
-func (h *Handler) resolveStudent(ctx context.Context, in AuthQuery, requireAuth bool) (string, string, error) {
-	p, locale, err := h.resolvePrincipalInfo(ctx, in, requireAuth)
+func (h *Handler) resolveStudent(ctx context.Context, in AuthQuery) (string, string, error) {
+	p, locale, err := h.resolvePrincipalInfo(ctx, in)
 	if err != nil {
 		return "", "", err
 	}
@@ -1203,6 +1201,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/training/skills",
 		Summary:     "List skills for a curriculum and grade with High Score stars and Proficiency %",
 		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Curriculum string `query:"curriculum" default:"SINGAPORE_MOE"`
@@ -1214,7 +1214,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Skills []SkillView `json:"skills"`
 		}
 	}, error) {
-		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery, false)
+		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -1260,6 +1260,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/training/hots",
 		Summary:     "Get the 4-Quadrant / 9-Heuristic HOTS Constellation Wheel",
 		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		AgeBand    string `query:"ageBand" default:"ALL"`
@@ -1269,7 +1271,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Quadrants []HOTSQuadrant `json:"quadrants"`
 		}
 	}, error) {
-		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery, false)
+		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -1301,7 +1303,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			SkillCode string `json:"skillCode" minLength:"1"`
 		}
 	}) (*struct{ Body PracticeSession }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1338,7 +1340,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Session PracticeSession        `json:"session"`
 		}
 	}, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1377,7 +1379,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Bookmarked    bool   `json:"bookmarked"`
 		}
 	}) (*struct{ Body BookmarkResponse }, error) {
-		studentID, _, err := h.resolveStudent(ctx, in.AuthQuery, true)
+		studentID, _, err := h.resolveStudent(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1403,7 +1405,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		SessionID string `path:"sessionId" minLength:"1"`
 	}) (*struct{ Body PracticeReviewView }, error) {
-		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery, true)
+		studentID, locale, err := h.resolveStudent(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1435,7 +1437,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			DurationSec int    `json:"durationSec" enum:"120,300"`
 		}
 	}) (*struct{ Body SpeedDrillView }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1475,7 +1477,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
 	}) (*struct{ Body SpeedDrillView }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1501,7 +1503,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
 	}) (*struct{ Body SpeedDrillView }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1532,7 +1534,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
 	}) (*struct{ Body SpeedDrillView }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1567,7 +1569,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Answers       map[string]string `json:"answers"`
 		}
 	}) (*struct{ Body SpeedDrillAnswerResponse }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1607,7 +1609,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Bookmarked    bool `json:"bookmarked"`
 		}
 	}) (*struct{ Body BookmarkResponse }, error) {
-		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1633,7 +1635,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		DrillID string `path:"drillId" minLength:"1"`
 	}) (*struct{ Body SpeedDrillView }, error) {
-		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1659,7 +1661,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthQuery
 		StudentID string `query:"studentId,omitempty"`
 	}) (*struct{ Body WeeklyGoalView }, error) {
-		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
@@ -1706,7 +1708,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			TargetValue int    `json:"targetValue" minimum:"1" maximum:"500"`
 		}
 	}) (*struct{ Body WeeklyGoalView }, error) {
-		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery, true)
+		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
