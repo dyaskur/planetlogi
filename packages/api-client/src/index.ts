@@ -919,6 +919,7 @@ export interface StoryChapterSummary {
   unlocked: boolean;
   lastPageRead: number;
   pageCount: number;
+  completed: boolean;
 }
 
 export interface PlanetWorld {
@@ -936,6 +937,7 @@ export interface StoryChapterViewer {
   title: string;
   accentColor: string;
   lastPageRead: number;
+  completed: boolean;
   pages: Array<{ page: number; sceneTheme: string; text: string }>;
 }
 
