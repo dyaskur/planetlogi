@@ -17,6 +17,8 @@ import {
   markOnboardingDismissed,
 } from "./OnboardingTourModal";
 import { WeeklyGoalCard } from "./WeeklyGoalCard";
+import { ACADEMY_ALL_CURRICULA } from "../academy/curriculumPreference";
+import { AcademyProgressPanel } from "../academy/AcademyProgressPanel";
 
 const PILLARS = ["challenges", "training", "academy", "fun"] as const;
 type PillarKey = (typeof PILLARS)[number];
@@ -83,6 +85,13 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const streakQuery = useQuery({
     queryKey: ["streak-status", account],
     queryFn: () => apiClient.getStreakStatus(),
+    retry: false,
+  });
+
+  const academyQuery = useQuery({
+    queryKey: ["academy-topics", account, grade, ACADEMY_ALL_CURRICULA, locale],
+    queryFn: () => apiClient.getAcademyTopics(grade, locale),
+    enabled: pillar === "academy" && Boolean(user),
     retry: false,
   });
 
@@ -254,14 +263,23 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
           ) : null}
 
           {pillar === "academy" ? (
-            <Link to="/$locale/$" params={{ locale, _splat: "academy" }} className="block">
-              <GalaxyCard className="hover:border-cyan-400/60 transition-colors space-y-2">
+            <GalaxyCard className="space-y-3">
+              <div className="space-y-2">
                 <h2 className="text-lg font-bold text-cyan-300">
                   🚀 {t("dashboard:cards.spaceAcademyTitle")}
                 </h2>
                 <p className="text-sm text-slate-300">{t("dashboard:cards.spaceAcademyDesc")}</p>
-              </GalaxyCard>
-            </Link>
+              </div>
+              <AcademyProgressPanel
+                locale={locale}
+                grade={grade}
+                data={academyQuery.data}
+                isLoading={academyQuery.isPending}
+                isError={academyQuery.isError}
+                variant="dashboard"
+                skillLimit={3}
+              />
+            </GalaxyCard>
           ) : null}
 
           {pillar === "fun" ? (

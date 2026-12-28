@@ -2115,7 +2115,60 @@ export interface components {
              * @example https://example.com/schemas/Academy-topicsResponse.json
              */
             readonly $schema?: string;
+            progress: components["schemas"]["AcademyProgressSummary"];
+            resume: components["schemas"]["AcademyResume"];
+            skillProgress: components["schemas"]["AcademySkillProgress"][] | null;
             topics: components["schemas"]["TopicSummary"][] | null;
+        };
+        AcademyProgressSummary: {
+            /** Format: int64 */
+            completionPct: number | null;
+            hasEvidence: boolean;
+            /** Format: int64 */
+            lessonsCompleted: number;
+            /** Format: int64 */
+            lessonsStarted: number;
+            /** Format: int64 */
+            lessonsTotal: number;
+            /** Format: int64 */
+            scrollsEarned: number;
+            /** Format: int64 */
+            scrollsTotal: number;
+        };
+        AcademyResume: {
+            ageBand: string;
+            /** Format: int64 */
+            completionPct: number;
+            /** Format: int64 */
+            grade: number;
+            lessonCode: string;
+            /** Format: int64 */
+            nextQuestionIndex?: number;
+            nextStep: string;
+            scrollEarned: boolean;
+            skillCode: string;
+            title: string;
+            topicCode: string;
+            updatedAt?: string;
+        };
+        AcademySkillProgress: {
+            /** Format: int64 */
+            completionPct: number | null;
+            /** Format: int64 */
+            grade: number;
+            hasEvidence: boolean;
+            /** Format: int64 */
+            lessonsCompleted: number;
+            /** Format: int64 */
+            lessonsStarted: number;
+            /** Format: int64 */
+            lessonsTotal: number;
+            /** Format: int64 */
+            scrollsEarned: number;
+            /** Format: int64 */
+            scrollsTotal: number;
+            skillCode: string;
+            skillName: string;
         };
         ActiveSessionSummary: {
             gameId: string;
@@ -3452,10 +3505,15 @@ export interface components {
         LessonSummary: {
             ageBand: string;
             code: string;
+            completed: boolean;
             /** Format: int64 */
             completionPct: number;
+            /** Format: int64 */
+            nextQuestionIndex?: number;
+            nextStep?: string;
             scrollEarned: boolean;
             skillCode: string;
+            started: boolean;
             title: string;
         };
         LiveFeedItem: {

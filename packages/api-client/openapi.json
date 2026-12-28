@@ -158,6 +158,21 @@
             "readOnly": true,
             "type": "string"
           },
+          "progress": {
+            "$ref": "#/components/schemas/AcademyProgressSummary"
+          },
+          "resume": {
+            "$ref": "#/components/schemas/AcademyResume"
+          },
+          "skillProgress": {
+            "items": {
+              "$ref": "#/components/schemas/AcademySkillProgress"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/TopicSummary"
@@ -169,7 +184,166 @@
           }
         },
         "required": [
-          "topics"
+          "topics",
+          "resume",
+          "progress",
+          "skillProgress"
+        ],
+        "type": "object"
+      },
+      "AcademyProgressSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "completionPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "hasEvidence": {
+            "type": "boolean"
+          },
+          "lessonsCompleted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonsStarted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonsTotal": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "scrollsEarned": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "scrollsTotal": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lessonsTotal",
+          "lessonsStarted",
+          "lessonsCompleted",
+          "scrollsEarned",
+          "scrollsTotal",
+          "completionPct",
+          "hasEvidence"
+        ],
+        "type": "object"
+      },
+      "AcademyResume": {
+        "additionalProperties": false,
+        "properties": {
+          "ageBand": {
+            "type": "string"
+          },
+          "completionPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "nextQuestionIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "scrollEarned": {
+            "type": "boolean"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lessonCode",
+          "topicCode",
+          "title",
+          "grade",
+          "ageBand",
+          "skillCode",
+          "nextStep",
+          "completionPct",
+          "scrollEarned"
+        ],
+        "type": "object"
+      },
+      "AcademySkillProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "completionPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hasEvidence": {
+            "type": "boolean"
+          },
+          "lessonsCompleted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonsStarted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonsTotal": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "scrollsEarned": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "scrollsTotal": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skillCode",
+          "skillName",
+          "grade",
+          "lessonsTotal",
+          "lessonsStarted",
+          "lessonsCompleted",
+          "scrollsEarned",
+          "scrollsTotal",
+          "completionPct",
+          "hasEvidence"
         ],
         "type": "object"
       },
@@ -4175,15 +4349,28 @@
           "code": {
             "type": "string"
           },
+          "completed": {
+            "type": "boolean"
+          },
           "completionPct": {
             "format": "int64",
             "type": "integer"
+          },
+          "nextQuestionIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "nextStep": {
+            "type": "string"
           },
           "scrollEarned": {
             "type": "boolean"
           },
           "skillCode": {
             "type": "string"
+          },
+          "started": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -4195,7 +4382,9 @@
           "ageBand",
           "completionPct",
           "scrollEarned",
-          "skillCode"
+          "skillCode",
+          "started",
+          "completed"
         ],
         "type": "object"
       },

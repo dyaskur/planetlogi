@@ -77,6 +77,8 @@ export interface AcademySearch {
   grade?: number | string;
   lesson?: string;
   skill?: string;
+  question?: number | string;
+  step?: string;
 }
 
 /**
@@ -110,6 +112,13 @@ function readGradeParam(value: unknown): number | string | undefined {
   return parsed !== null ? parsed : raw;
 }
 
+function readQuestionParam(value: unknown): number | string | undefined {
+  const raw = readStringParam(value);
+  if (raw === undefined) return undefined;
+  const parsed = parseValidQuestion(raw);
+  return parsed !== null ? parsed : raw;
+}
+
 export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearch {
   const out: TrainingSearch = {};
   const curriculum = readStringParam(raw.curriculum);
@@ -134,11 +143,25 @@ export function parseAcademySearch(raw: Record<string, unknown>): AcademySearch 
   const grade = readGradeParam(raw.grade);
   const lesson = readStringParam(raw.lesson);
   const skill = readStringParam(raw.skill);
+  const question = readQuestionParam(raw.question);
+  const step = readStringParam(raw.step);
   if (curriculum !== undefined) out.curriculum = curriculum;
   if (grade !== undefined) out.grade = grade;
   if (lesson !== undefined) out.lesson = lesson;
   if (skill !== undefined) out.skill = skill;
+  if (question !== undefined) out.question = question;
+  if (step !== undefined) out.step = step;
   return out;
+}
+
+export function parseValidQuestion(raw: number | string | undefined): number | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === "number") {
+    return Number.isInteger(raw) && raw >= 1 && raw <= 4 ? raw : null;
+  }
+  const trimmed = raw.trim();
+  if (!/^[1-4]$/.test(trimmed)) return null;
+  return Number(trimmed);
 }
 
 export function parseValidGrade(raw: number | string | undefined): number | null {
@@ -175,6 +198,8 @@ export function buildAcademySearch(params: {
   grade?: number | string | null;
   lesson?: string | null;
   skill?: string | null;
+  question?: number | string | null;
+  step?: string | null;
 }): AcademySearch {
   const out: AcademySearch = {};
   if (params.curriculum?.trim()) out.curriculum = params.curriculum.trim();
@@ -184,6 +209,11 @@ export function buildAcademySearch(params: {
   }
   if (params.lesson?.trim()) out.lesson = params.lesson.trim();
   if (params.skill?.trim()) out.skill = params.skill.trim();
+  if (params.question !== undefined && params.question !== null) {
+    const question = readQuestionParam(params.question);
+    if (question !== undefined) out.question = question;
+  }
+  if (params.step?.trim()) out.step = params.step.trim();
   return out;
 }
 
