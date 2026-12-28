@@ -1014,3 +1014,115 @@ func TestHelpFeedbackSanitizesSessionError(t *testing.T) {
 		}
 	}
 }
+
+func TestQuestionReportCreatesTicketWithExactQuestion(t *testing.T) {
+	cfg := config.Config{JWTAccessSecret: "question-report-test-secret"}
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	handler := admincms.NewHandler(admincms.NewService(), authSvc)
+	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{handler.RegisterRoutes}})
+
+	do := func(method, path, body, token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+	const path = "/api/v1/help/question-reports"
+	student := testToken(t, cfg.JWTAccessSecret, "stu-report-private", auth.RoleStudent)
+	admin := testToken(t, cfg.JWTAccessSecret, "admin-reader", auth.RoleAdmin)
+
+	if rec := do(http.MethodPost, path, `{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"42","reason":"UNCLEAR"}`, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("signed out: got %d, want 401: %s", rec.Code, rec.Body.String())
+	}
+
+	rejected := map[string]struct {
+		body string
+		want int
+	}{
+		"unknown template":  {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"no_such_template","seed":"42","reason":"UNCLEAR"}`, http.StatusBadRequest},
+		"seed out of range": {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"9999999999999999999","reason":"UNCLEAR"}`, http.StatusBadRequest},
+		"empty report":      {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"42","message":"  "}`, http.StatusBadRequest},
+		"nul byte":          {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"42","message":"a\u0000b"}`, http.StatusBadRequest},
+		"non-numeric seed":  {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"abc","reason":"UNCLEAR"}`, http.StatusUnprocessableEntity},
+		"unknown mode":      {`{"locale":"en","mode":"OTHER","templateCode":"g1_add_within_20","seed":"42","reason":"UNCLEAR"}`, http.StatusUnprocessableEntity},
+		"unknown reason":    {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"42","reason":"BORING"}`, http.StatusUnprocessableEntity},
+		"spoofed source":    {`{"locale":"en","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"42","reason":"UNCLEAR","questionCode":"x"}`, http.StatusUnprocessableEntity},
+	}
+	for name, tc := range rejected {
+		if rec := do(http.MethodPost, path, tc.body, student); rec.Code != tc.want {
+			t.Fatalf("%s: got %d, want %d: %s", name, rec.Code, tc.want, rec.Body.String())
+		}
+	}
+
+	// One accepted report per mode. The last seed exceeds the integers JavaScript can represent.
+	accepted := map[string]admincms.FeedbackTicket{}
+	for _, want := range []struct {
+		locale, message string
+		ref             admincms.FeedbackQuestionRef
+	}{
+		{"en", "", admincms.FeedbackQuestionRef{TemplateCode: "g1_add_within_20", Seed: "42", Mode: "DAILY_ORBIT", Reason: "PICTURE"}},
+		{"id", "Kuncinya salah", admincms.FeedbackQuestionRef{TemplateCode: "g1_add_within_20", Seed: "43", Mode: "SPACE_ACADEMY", Reason: "WRONG_ANSWER"}},
+		{"en", "Typo in the story", admincms.FeedbackQuestionRef{TemplateCode: "g3_equiv_fraction", Seed: "44", Mode: "ASTRO_QUIZ"}},
+		{"id", "", admincms.FeedbackQuestionRef{TemplateCode: "g3_equiv_fraction", Seed: "-1798412345678901235", Mode: "GALAXY_TRAINING", Reason: "SOUND"}},
+	} {
+		body, err := json.Marshal(admincms.QuestionReportInput{
+			Locale: want.locale, Mode: want.ref.Mode, TemplateCode: want.ref.TemplateCode, Seed: want.ref.Seed,
+			Reason: want.ref.Reason, Message: want.message,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := do(http.MethodPost, path, string(body), student)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("%s: got %d, want 201: %s", want.ref.Mode, rec.Code, rec.Body.String())
+		}
+		var receipt admincms.HelpFeedbackReceipt
+		if err := json.Unmarshal(rec.Body.Bytes(), &receipt); err != nil || receipt.ID == "" || receipt.Status != "OPEN" {
+			t.Fatalf("receipt = %+v, err %v", receipt, err)
+		}
+		ref := want.ref
+		accepted[receipt.ID] = admincms.FeedbackTicket{Locale: want.locale, Message: want.message, Question: &ref}
+	}
+
+	rec := do(http.MethodGet, "/api/v1/admin/cms/overview", "", admin)
+	var overview struct {
+		Feedback  []admincms.FeedbackTicket `json:"feedback"`
+		AuditLogs []admincms.AuditLogEntry  `json:"auditLogs"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &overview); err != nil {
+		t.Fatalf("overview %d: %v", rec.Code, err)
+	}
+	found := 0
+	for _, fb := range overview.Feedback {
+		want, ok := accepted[fb.ID]
+		if !ok {
+			if fb.Question != nil {
+				t.Fatalf("ticket %s should not carry a question reference", fb.ID)
+			}
+			continue
+		}
+		found++
+		if fb.QuestionCode != admincms.QuestionReportCode || fb.Locale != want.Locale || fb.Message != want.Message ||
+			fb.Question == nil || *fb.Question != *want.Question {
+			t.Fatalf("ticket %+v (question %+v), want %+v (question %+v)", fb, fb.Question, want, want.Question)
+		}
+	}
+	if found != len(accepted) {
+		t.Fatalf("found %d report tickets, want %d", found, len(accepted))
+	}
+	if strings.Contains(rec.Body.String(), "stu-report-private") {
+		t.Fatal("raw student ID leaked into the CMS overview")
+	}
+
+	// Question reports share the Help Center limit: one slot is left, then both routes answer 429.
+	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"Fifth"}`, student); rec.Code != http.StatusCreated {
+		t.Fatalf("fifth submission: got %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(http.MethodPost, path, `{"locale":"en","mode":"DAILY_ORBIT","templateCode":"g1_add_within_20","seed":"42","reason":"UNCLEAR"}`, student); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("sixth submission: got %d, want 429: %s", rec.Code, rec.Body.String())
+	}
+}

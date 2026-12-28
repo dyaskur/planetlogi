@@ -14,6 +14,7 @@ import {
   warmTtsCapability,
 } from "../ttsAudio";
 import { DiagramRenderer } from "./DiagramRenderer";
+import { QuestionReportDialog } from "./QuestionReportDialog";
 import { MathToolsDrawer } from "./tools/MathToolsDrawer";
 
 export type PlayerMode = "DAILY_ORBIT" | "GALAXY_TRAINING" | "SPACE_ACADEMY" | "ASTRO_QUIZ";
@@ -72,8 +73,6 @@ function QuestionPlayerInner({
   const [showHint, setShowHint] = useState(false);
   const [showSkipConfirm, setShowSkipConfirm] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  const [feedbackSent, setFeedbackSent] = useState(false);
-  const [feedbackText, setFeedbackText] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
   const [retryUnlocked, setRetryUnlocked] = useState(
     () => mode === "SPACE_ACADEMY" && initialRetryUnlocked
@@ -82,6 +81,7 @@ function QuestionPlayerInner({
   const draftRevision = useRef(0);
   const speechGenRef = useRef(0);
   const answerRefs = useRef<Record<string, HTMLInputElement | HTMLButtonElement | null>>({});
+  const reportButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     void warmTtsCapability();
@@ -216,12 +216,10 @@ function QuestionPlayerInner({
             ) : null}
             {extraHeaderActions}
             <button
+              ref={reportButtonRef}
               type="button"
-              onClick={() => {
-                setShowFeedback(true);
-                setFeedbackSent(false);
-              }}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
+              onClick={() => setShowFeedback(true)}
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
             >
               <Flag className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t("reportQuestion")}</span>
@@ -472,44 +470,15 @@ function QuestionPlayerInner({
         </div>
       ) : null}
 
-      {/* Question Feedback Modal */}
-      {showFeedback ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <GalaxyCard className="max-w-md w-full space-y-4">
-            <h3 className="text-lg font-extrabold text-white">{t("feedbackModal.title")}</h3>
-            {feedbackSent ? (
-              <p className="text-sm text-emerald-300">{t("feedbackModal.sent")}</p>
-            ) : (
-              <textarea
-                rows={3}
-                value={feedbackText}
-                onChange={(e) => setFeedbackText(e.target.value)}
-                placeholder={t("feedbackModal.placeholder")}
-                className="w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] p-3 text-sm text-white"
-              />
-            )}
-            <div className="flex justify-end gap-2">
-              <GalaxyButton variant="secondary" onClick={() => setShowFeedback(false)}>
-                {t("cancel")}
-              </GalaxyButton>
-              {!feedbackSent ? (
-                <GalaxyButton
-                  onClick={() => {
-                    setFeedbackSent(true);
-                    setFeedbackText("");
-                  }}
-                >
-                  {t("feedbackModal.send")}
-                </GalaxyButton>
-              ) : null}
-            </div>
-          </GalaxyCard>
-        </div>
-      ) : null}
+      <QuestionReportDialog
+        question={question}
+        mode={mode}
+        open={showFeedback}
+        onClose={() => {
+          setShowFeedback(false);
+          reportButtonRef.current?.focus();
+        }}
+      />
     </div>
   );
 }
