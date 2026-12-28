@@ -603,7 +603,11 @@
 
 - [x] **PR-238-RECOVERY** Address story review recovery findings *(Owner: agent-stories-207 | Done: 2026-12-28T16:49Z)*
 
+- [x] **PR-238-UNLOCK-RACE** Guard unlock recovery and insufficient retries *(Owner: agent-stories-207 | Done: 2026-12-28T16:56Z)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-UNLOCK-RACE:** Confirmed insufficient funds stays disabled with low balance; canceled unlock callbacks cannot navigate or close a newer dialog. 22 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
 
 - **PR-238-RECOVERY tests:** Added dedicated EN→ID→EN narration state and cross-chapter open/bookmark error regressions. All 20 story component tests, scoped ESLint and web typecheck pass; no API or migration changes.
 

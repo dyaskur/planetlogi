@@ -30,6 +30,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   const ttsEnabled = ttsLocale === locale;
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const speechGenRef = useRef(0);
+  const unlockEpoch = useRef(0);
 
   const stopNarration = useCallback(() => {
     speechGenRef.current += 1;
@@ -112,8 +113,9 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   });
 
   const unlockMut = useMutation({
-    mutationFn: (code: string) => apiClient.unlockStoryChapter(code, locale),
-    onSuccess: (v) => {
+    mutationFn: ({ code }: { code: string; epoch: number }) => apiClient.unlockStoryChapter(code, locale),
+    onSuccess: (v, vars) => {
+      if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-planets"] }); return; }
       qc.setQueryData(["story-chapter", user?.id, v.chapterCode, locale], v);
       setChapterCode(v.chapterCode);
       openMut.reset();
@@ -124,8 +126,10 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
       void qc.invalidateQueries({ queryKey: ["story-planets"] });
       void qc.invalidateQueries({ queryKey: ["story-balance"] });
     },
-    onError: async (err, code) => {
+    onError: async (err, vars) => {
       const result = await planetsQuery.refetch();
+      if (vars.epoch !== unlockEpoch.current) return;
+      const code = vars.code;
       if (result.data?.planets.some(p => p.chapters.some(c => c.code === code && c.unlocked))) {
         setPendingChapter(null);
         openMut.mutate(code);
@@ -182,8 +186,8 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     <ConfirmDialog open={!!pendingChapter} title={t("stories.confirmTitle", { title: pendingChapter?.title, cost: pendingChapter?.unlockCostAc })}
         description={balanceQuery.isLoading ? t("stories.balanceLoading") : balanceQuery.isError ? t("stories.balanceError") : balanceQuery.data !== undefined && pendingChapter ? balanceQuery.data < pendingChapter.unlockCostAc ? t("stories.notEnough", { missing: pendingChapter.unlockCostAc - balanceQuery.data }) : t("stories.confirmBalance", { balance: balanceQuery.data, remaining: balanceQuery.data - pendingChapter.unlockCostAc }) : ""}
         confirmLabel={t("stories.confirmUnlock")} cancelLabel={t("stories.cancel")} confirmVariant="primary"
-        confirmDisabled={unlockMut.isPending || balanceQuery.isFetching || balanceQuery.isError || balanceQuery.data === undefined || !pendingChapter || (balanceQuery.data < pendingChapter.unlockCostAc && !(unlockMut.isError && unlockMut.variables === pendingChapter.code))}
-        onCancel={() => { setPendingChapter(null); unlockMut.reset(); }} onConfirm={() => { if (pendingChapter) unlockMut.mutate(pendingChapter.code); }}>
+        confirmDisabled={unlockMut.isPending || balanceQuery.isFetching || balanceQuery.isError || balanceQuery.data === undefined || !pendingChapter || (balanceQuery.data < pendingChapter.unlockCostAc && !(unlockMut.isError && unlockMut.variables?.code === pendingChapter.code && !(unlockMut.error instanceof ApiError && unlockMut.error.status === 400 && unlockMut.error.message.toLowerCase().includes("insufficient"))))}
+        onCancel={() => { unlockEpoch.current++; setPendingChapter(null); unlockMut.reset(); }} onConfirm={() => { if (pendingChapter) unlockMut.mutate({ code: pendingChapter.code, epoch: unlockEpoch.current }); }}>
         {errorMsg && <p role="alert" className="text-rose-200">{errorMsg}</p>}
         {balanceQuery.isError && <GalaxyButton onClick={() => void balanceQuery.refetch()}>{t("stories.retry")}</GalaxyButton>}
       </ConfirmDialog>
