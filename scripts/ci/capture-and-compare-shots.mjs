@@ -677,6 +677,7 @@ function parseArgs(argv) {
     if (arg === "--head") options.head = argv[++i];
     else if (arg === "--base") options.base = argv[++i];
     else if (arg === "--out") options.out = argv[++i];
+    else if (arg === "--workers") options.workers = Number(argv[++i]);
     else if (arg === "--head-sha" || arg === "--commit") options.headSha = argv[++i];
     else if (arg === "--base-sha") options.baseSha = argv[++i];
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
@@ -690,6 +691,10 @@ function parseArgs(argv) {
 }
 
 export async function captureAndCompareShots(options = {}) {
+  const workers = options.workers ?? 1;
+  if (!Number.isSafeInteger(workers) || workers < 1) {
+    throw new Error("--workers must be a positive integer");
+  }
   const headDir = resolve(options.head ?? "apps/web/dist");
   const outDir = resolve(options.out ?? "shots");
   const baseDirOption = options.base ? resolve(options.base) : null;
@@ -729,9 +734,7 @@ export async function captureAndCompareShots(options = {}) {
         "--force-color-profile=srgb",
       ],
     });
-    const diffPage = await browser.newPage();
-
-    for (const shot of SHOT_MATRIX) {
+    const captureEntry = async (shot, diffPage) => {
       const viewport = VIEWPORTS[shot.viewport];
       const entry = {
         id: shot.id,
@@ -769,14 +772,12 @@ export async function captureAndCompareShots(options = {}) {
         entry.error = `head capture failed: ${err.message}`;
         console.error(`${shot.id}: ${entry.error}`);
         entry.headImage = null;
-        shots.push(entry);
-        continue;
+        return entry;
       }
 
       if (!baseServer) {
         entry.status = "added";
-        shots.push(entry);
-        continue;
+        return entry;
       }
 
       const basePath = resolve(outDir, "base", `${shot.id}.png`);
@@ -788,8 +789,7 @@ export async function captureAndCompareShots(options = {}) {
       } catch (err) {
         entry.baseError = `base capture failed: ${err.message}`;
         entry.status = "added";
-        shots.push(entry);
-        continue;
+        return entry;
       }
 
       const baseBuffer = readFileSync(basePath);
@@ -812,10 +812,23 @@ export async function captureAndCompareShots(options = {}) {
         entry.status = "error";
         entry.error = `pixel diff failed: ${err.message}`;
       }
-      shots.push(entry);
-    }
+      return entry;
+    };
 
-    await diffPage.close();
+    // Preserve report order even when scenarios finish at different times.
+    let nextShot = 0;
+    const results = await Promise.allSettled(
+      Array.from({ length: Math.min(workers, SHOT_MATRIX.length) }, async () => {
+        const diffPage = await browser.newPage();
+        while (nextShot < SHOT_MATRIX.length) {
+          const index = nextShot++;
+          shots[index] = await captureEntry(SHOT_MATRIX[index], diffPage);
+        }
+      }),
+    );
+    for (const result of results) {
+      if (result.status === "rejected") throw result.reason;
+    }
   } finally {
     const closeServer = async (server) => {
       if (!server) return;

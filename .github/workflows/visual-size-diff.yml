@@ -132,7 +132,7 @@ jobs:
           BASE_SHA: ${{ steps.base_ref.outputs.sha }}
         run: |
           set -euo pipefail
-          ARGS=(--head tmp-head-dist --out shots --head-sha "$HEAD_SHA" --base-sha "$BASE_SHA")
+          ARGS=(--workers 2 --head tmp-head-dist --out shots --head-sha "$HEAD_SHA" --base-sha "$BASE_SHA")
           if [ -d tmp-base-dist ]; then
             ARGS+=(--base tmp-base-dist)
           fi

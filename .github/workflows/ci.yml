@@ -127,7 +127,34 @@ jobs:
       - name: Go Test (Race)
         env:
           TEST_DATABASE_URL: postgres://planetlogi:planetlogi_ci@localhost:5432/planetlogi_test?sslmode=disable
-        run: go test -race -p 1 ./...
+        run: |
+          set -euo pipefail
+          module="$(go list -m)"
+          packages="$(go list ./...)"
+          parallel_packages=()
+          serial_packages=()
+          while IFS= read -r package; do
+            # Opt in only packages that do not use the shared PostgreSQL service.
+            case "${package#"$module"/}" in
+              cmd/curatedpack|cmd/curricula-audit|internal/mathengine|\
+              internal/modules/academy|internal/modules/academy/gen|internal/modules/academy/examplesgen)
+                parallel_packages+=("$package")
+                ;;
+              *)
+                serial_packages+=("$package")
+                ;;
+            esac
+          done <<< "$packages"
+
+          status=0
+          if (( ${#parallel_packages[@]} )); then
+            go test -race -p 4 "${parallel_packages[@]}" || status=$?
+          fi
+          # Keep database and timing-sensitive tests isolated from other packages.
+          if (( ${#serial_packages[@]} )); then
+            go test -race -p 1 "${serial_packages[@]}" || status=$?
+          fi
+          exit "$status"
       - name: Build Binaries
         run: |
           go build ./cmd/server
