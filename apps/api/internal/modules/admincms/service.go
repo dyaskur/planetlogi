@@ -96,12 +96,25 @@ type FeedbackTicket struct {
 	UpdatedBy      string    `json:"updatedBy,omitempty"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt,omitempty"`
+	// Question is set only on tickets sent from the question player.
+	Question *FeedbackQuestionRef `json:"question,omitempty"`
+}
+
+// FeedbackQuestionRef identifies the generated question a learner reported.
+type FeedbackQuestionRef struct {
+	TemplateCode string `json:"templateCode"`
+	// Seed is a decimal string: assignment seeds exceed the integers JavaScript can represent exactly.
+	Seed   string `json:"seed"`
+	Mode   string `json:"mode"`
+	Reason string `json:"reason,omitempty"`
 }
 
 type FeedbackCreateInput struct {
 	QuestionCode string `json:"questionCode"`
 	Locale       string `json:"locale"`
 	Message      string `json:"message"`
+	// Question is assigned by the server only; it is not part of any request body.
+	Question *FeedbackQuestionRef `json:"-"`
 }
 
 type AuditLogEntry struct {
@@ -918,8 +931,21 @@ func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole 
 	qCode := strings.TrimSpace(input.QuestionCode)
 	loc := strings.ToLower(strings.TrimSpace(input.Locale))
 	msg := strings.TrimSpace(input.Message)
-	if qCode == "" || msg == "" || (loc != "en" && loc != "id") {
+	hasReason := input.Question != nil && input.Question.Reason != ""
+	if qCode == "" || (msg == "" && !hasReason) || (loc != "en" && loc != "id") {
 		return FeedbackTicket{}, ErrInvalidFeedback
+	}
+	auditDetails := map[string]any{"questionCode": qCode, "locale": loc}
+	var question *FeedbackQuestionRef
+	if input.Question != nil {
+		ref := *input.Question
+		question = &ref
+		auditDetails["templateCode"] = ref.TemplateCode
+		auditDetails["seed"] = ref.Seed
+		auditDetails["mode"] = ref.Mode
+		if ref.Reason != "" {
+			auditDetails["reason"] = ref.Reason
+		}
 	}
 	now := time.Now().UTC()
 
@@ -941,17 +967,21 @@ func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole 
 				Status:       "OPEN",
 				CreatedAt:    now,
 				UpdatedAt:    now,
+				Question:     question,
 			}
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO cms_feedback_tickets (id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, '', '', $6, $6)
-			`, fb.ID, fb.QuestionCode, fb.Locale, fb.Message, fb.Status, now); err != nil {
+			refArgs, err := feedbackQuestionArgs(question)
+			if err != nil {
 				return err
 			}
-			if err := appendAuditTx(ctx, tx, actorID, actorRole, "CREATE_FEEDBACK", "FEEDBACK", fb.ID, fmt.Sprintf("Logged feedback ticket %s for %s (%s)", fb.ID, fb.QuestionCode, fb.Locale), map[string]any{
-				"questionCode": fb.QuestionCode,
-				"locale":       fb.Locale,
-			}); err != nil {
+			args := append([]any{fb.ID, fb.QuestionCode, fb.Locale, fb.Message, fb.Status, now}, refArgs...)
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO cms_feedback_tickets (id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at,
+					question_template_code, question_seed, question_mode, report_reason)
+				VALUES ($1, $2, $3, $4, $5, '', '', $6, $6, $7, $8, $9, $10)
+			`, args...); err != nil {
+				return err
+			}
+			if err := appendAuditTx(ctx, tx, actorID, actorRole, "CREATE_FEEDBACK", "FEEDBACK", fb.ID, fmt.Sprintf("Logged feedback ticket %s for %s (%s)", fb.ID, fb.QuestionCode, fb.Locale), auditDetails); err != nil {
 				return err
 			}
 			created = fb
@@ -982,14 +1012,12 @@ func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole 
 		Status:       "OPEN",
 		CreatedAt:    now,
 		UpdatedAt:    now,
+		Question:     question,
 	}
 	cp := fb
 	s.feedback[id] = &cp
 	s.fbOrder = append([]string{id}, s.fbOrder...)
-	s.appendAuditLocked(actorID, actorRole, "CREATE_FEEDBACK", "FEEDBACK", id, fmt.Sprintf("Logged feedback ticket %s for %s (%s)", id, qCode, loc), map[string]any{
-		"questionCode": qCode,
-		"locale":       loc,
-	})
+	s.appendAuditLocked(actorID, actorRole, "CREATE_FEEDBACK", "FEEDBACK", id, fmt.Sprintf("Logged feedback ticket %s for %s (%s)", id, qCode, loc), auditDetails)
 	return fb, nil
 }
 
@@ -1015,13 +1043,12 @@ func (s *Service) UpdateFeedbackWithNoteContext(ctx context.Context, actorID, ac
 		}
 		var updated FeedbackTicket
 		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-			var fb FeedbackTicket
-			err := tx.QueryRow(ctx, `
-				SELECT id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at
+			fb, err := scanFeedbackTicket(tx.QueryRow(ctx, `
+				SELECT `+feedbackTicketColumns+`
 				FROM cms_feedback_tickets
 				WHERE id = $1
 				FOR UPDATE
-			`, id).Scan(&fb.ID, &fb.QuestionCode, &fb.Locale, &fb.Message, &fb.Status, &fb.ResolutionNote, &fb.UpdatedBy, &fb.CreatedAt, &fb.UpdatedAt)
+			`, id))
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrFeedbackNotFound
 			}
@@ -1457,4 +1484,5 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	h.registerHelpFeedbackRoute(api)
+	h.registerQuestionReportRoute(api)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -465,12 +466,54 @@ func (s *Service) getQuestionPG(ctx context.Context, id string) (CMSQuestion, er
 	return q, err
 }
 
+const feedbackTicketColumns = `id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at,
+	question_template_code, question_seed, question_mode, report_reason`
+
+func scanFeedbackTicket(row pgx.Row) (FeedbackTicket, error) {
+	var (
+		fb                         FeedbackTicket
+		templateCode, mode, reason *string
+		seed                       *int64
+	)
+	if err := row.Scan(&fb.ID, &fb.QuestionCode, &fb.Locale, &fb.Message, &fb.Status, &fb.ResolutionNote, &fb.UpdatedBy, &fb.CreatedAt, &fb.UpdatedAt,
+		&templateCode, &seed, &mode, &reason); err != nil {
+		return FeedbackTicket{}, err
+	}
+	if templateCode != nil && seed != nil && mode != nil {
+		fb.Question = &FeedbackQuestionRef{
+			TemplateCode: *templateCode,
+			Seed:         strconv.FormatInt(*seed, 10),
+			Mode:         *mode,
+		}
+		if reason != nil {
+			fb.Question.Reason = *reason
+		}
+	}
+	return fb, nil
+}
+
+// feedbackQuestionArgs returns the four question reference column values, all NULL without a reference.
+func feedbackQuestionArgs(ref *FeedbackQuestionRef) ([]any, error) {
+	if ref == nil {
+		return []any{nil, nil, nil, nil}, nil
+	}
+	seed, err := strconv.ParseInt(ref.Seed, 10, 64)
+	if err != nil {
+		return nil, ErrInvalidFeedback
+	}
+	var reason any
+	if ref.Reason != "" {
+		reason = ref.Reason
+	}
+	return []any{ref.TemplateCode, seed, ref.Mode, reason}, nil
+}
+
 func (s *Service) listFeedbackPG(ctx context.Context) ([]FeedbackTicket, error) {
 	if err := s.ensureSeeded(ctx); err != nil {
 		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at
+		SELECT `+feedbackTicketColumns+`
 		FROM cms_feedback_tickets
 		ORDER BY created_at DESC, id ASC
 	`)
@@ -480,8 +523,8 @@ func (s *Service) listFeedbackPG(ctx context.Context) ([]FeedbackTicket, error) 
 	defer rows.Close()
 	out := make([]FeedbackTicket, 0)
 	for rows.Next() {
-		var fb FeedbackTicket
-		if err := rows.Scan(&fb.ID, &fb.QuestionCode, &fb.Locale, &fb.Message, &fb.Status, &fb.ResolutionNote, &fb.UpdatedBy, &fb.CreatedAt, &fb.UpdatedAt); err != nil {
+		fb, err := scanFeedbackTicket(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, fb)
