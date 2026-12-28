@@ -267,7 +267,8 @@ describe("Training adaptive recommendation UI (Issue #120)", () => {
       "num-add-within-20",
       "en",
       undefined,
-      "SINGAPORE_MOE"
+      "SINGAPORE_MOE",
+      true
     );
   });
 
@@ -299,7 +300,8 @@ describe("Training adaptive recommendation UI (Issue #120)", () => {
       "num-add-within-20",
       "id",
       "easy",
-      "SINGAPORE_MOE"
+      "SINGAPORE_MOE",
+      true
     );
   });
 });

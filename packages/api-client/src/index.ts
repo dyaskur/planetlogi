@@ -211,6 +211,7 @@ export interface PracticeSession {
   correct: number;
   starsEarned: number;
   bookmarkedIndexes?: number[];
+  answeredIndexes?: number[];
   recommendation?: PracticeRecommendation;
 }
 
@@ -1990,10 +1991,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       skillCode: string,
       locale: string,
       difficulty?: DifficultyFilter,
-      curriculum?: string
+      curriculum?: string,
+      resumeEligible?: boolean
     ) {
-      const body: { skillCode: string; difficulty?: string; curriculum?: string } = {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string; resumeEligible?: boolean } = {
         skillCode,
+        resumeEligible,
       };
       if (difficulty && difficulty !== "all") {
         body.difficulty = difficulty;
@@ -2006,6 +2009,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
         body: JSON.stringify(body),
       });
+    },
+    getActivePracticeSession(locale: string) {
+      return request<PracticeSession>(`/api/v1/training/sessions/active?locale=${encodeURIComponent(locale)}`);
     },
     submitPracticeAnswer(
       sessionId: string,

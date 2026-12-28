@@ -31,6 +31,8 @@ import { parseAcademySearch, parseTrainingSearch } from "./practiceContext";
 const mocks = vi.hoisted(() => ({
   apiClient: {
     getCurricula: vi.fn(),
+    getProfileBundle: vi.fn(),
+    getActivePracticeSession: vi.fn(),
     getSkills: vi.fn(),
     getHotsWheel: vi.fn(),
     getWeeklyGoal: vi.fn(),
@@ -368,6 +370,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    mocks.authState.user!.grade = 1;
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -376,6 +379,9 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       defaultOptions: { queries: { retry: false } },
     });
 
+    localStorage.clear();
+    mocks.apiClient.getProfileBundle.mockRejectedValue(new Error("unavailable"));
+    mocks.apiClient.getActivePracticeSession.mockRejectedValue(new Error("no session"));
     mocks.apiClient.getNotifications.mockResolvedValue({ items: [] });
     mocks.apiClient.getBonusGift.mockResolvedValue({ claimed: true, rewardAc: 2 });
     mocks.apiClient.getWeeklyGoal.mockResolvedValue({
@@ -494,12 +500,74 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     return { router, history, i18n };
   }
 
+  it("restores the first unanswered question from the active session", async () => {
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
+      questions: [question, { ...question, id: "q-2", stem: "7 + 8 = ?" }], answered: 1, answeredIndexes: [1], correct: 1, starsEarned: 0,
+    });
+    await mountAt("/en/training");
+    expect(container.textContent).toContain("Continue: Remainders, question 2");
+    const button = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Continue")!;
+    await act(async () => button.click());
+    await flush();
+    expect(container.textContent).toContain("Question 2 of 2");
+    expect(container.textContent).toContain("7 + 8 = ?");
+    expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
+  });
+
+  it("hides cached resume data when refreshing fails", async () => {
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
+      questions: [question], answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
+    });
+    await mountAt("/en/training");
+    expect(container.textContent).toContain("Continue: Remainders");
+    mocks.apiClient.getActivePracticeSession.mockRejectedValue(new Error("not found"));
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ["training-active-session"] }); });
+    await flush();
+    expect(container.textContent).not.toContain("Continue: Remainders");
+  });
+
+  it("clears the topic when a delayed profile changes curriculum", async () => {
+    mocks.authState.user!.grade = 3;
+    const profile = makeDeferred<{ settings: { dailyOrbitCurricula: string[] } }>();
+    mocks.apiClient.getProfileBundle.mockReturnValueOnce(profile.promise);
+    await mountAt("/en/training");
+    const topic = Array.from(container.querySelectorAll<HTMLButtonElement>("aside button")).find((b) => b.textContent?.includes("Multiplication & Division"))!;
+    await act(async () => topic.click());
+    await act(async () => profile.resolve({ settings: { dailyOrbitCurricula: ["CAMBRIDGE_0096"] } }));
+    await flush();
+    expect(container.querySelector('[data-skill-row="geo-area-perimeter-rect"]')).not.toBeNull();
+    expect(container.textContent).not.toContain(resources.en.training.emptySkills);
+  });
+
+  it("disables Continue while a new practice session is starting", async () => {
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
+      questions: [question], answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
+    });
+    const pending = makeDeferred<never>();
+    mocks.apiClient.startPracticeSession.mockReturnValueOnce(pending.promise);
+    await mountAt("/en/training");
+    const practice = Array.from(container.querySelector('[data-skill-row="num-add-within-20"]')!.querySelectorAll("button"))
+      .find((b) => b.textContent?.includes(resources.en.training.practiceBtn))!;
+    await act(async () => practice.click());
+    await flush();
+    const continueButton = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Continue")!;
+    expect(continueButton.disabled).toBe(true);
+    await act(async () => continueButton.click());
+    expect(container.textContent).not.toContain("Question 1 of 1");
+  });
+
   it("keeps ordinary Training visits clean without fetching all skills or focusing a row", async () => {
     await mountAt("/en/training");
 
     expect(container.querySelector('[data-focused-skill="true"]')).toBeNull();
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(mocks.apiClient.getSkills).toHaveBeenCalledWith("SINGAPORE_MOE", 1, "en");
+    expect(mocks.apiClient.getSkills).toHaveBeenCalledWith("KURIKULUM_MERDEKA", 1, "en");
     expect(mocks.apiClient.getSkills).not.toHaveBeenCalledWith("ALL", 0, "en");
     expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
   });
@@ -797,7 +865,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       "num-div-remainder",
       "en",
       undefined,
-      "KURIKULUM_MERDEKA"
+      "KURIKULUM_MERDEKA",
+      true
     );
 
     await act(async () => {
@@ -1044,14 +1113,14 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       g3Btn.click();
     });
     await flush();
-    expect(router.state.location.href).toBe("/en/training?curriculum=SINGAPORE_MOE&grade=3");
+    expect(router.state.location.href).toBe("/en/training?curriculum=KURIKULUM_MERDEKA&grade=3");
 
     await act(async () => {
       await router.navigate({ to: "/$locale/training", params: { locale: "en" } });
     });
     await flush();
     // Back on bare /en/training -> default user grade 1, NOT sticky Grade 3
-    expect(mocks.apiClient.getSkills).toHaveBeenLastCalledWith("SINGAPORE_MOE", 1, "en");
+    expect(mocks.apiClient.getSkills).toHaveBeenLastCalledWith("KURIKULUM_MERDEKA", 1, "en");
 
     // Invalid curriculum without skill must NOT fetch allSkills
     mocks.apiClient.getSkills.mockClear();
@@ -1662,7 +1731,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
         "num-div-remainder",
         locale,
         undefined,
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        false
       );
       expect(container.textContent).toContain(resources[locale].training.masteryCheck.title);
       expect(container.textContent).toContain(
@@ -1685,6 +1755,69 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       expect(container.textContent).not.toContain(sampleQ.hints[0]);
     }
   );
+
+  it("blocks review during submission and skips answers submitted before returning from review", async () => {
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
+    const base = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
+    const questions = [base, { ...base, id: "q-2", stem: "Question two" }, { ...base, id: "q-3", stem: "Question three" }];
+    const sessionId = "out-of-order";
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId, skillCode: "num-div-remainder", skillName: "Remainders", questions,
+      answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
+    });
+    let finishThird!: () => void;
+    const thirdPending = new Promise<void>((resolve) => { finishThird = resolve; });
+    mocks.apiClient.submitPracticeAnswer.mockImplementation(async (_session, index) => {
+      if (index === 3) await thirdPending;
+      return {
+        result: { isCorrect: true, workedSolution: null },
+        session: { sessionId, answered: index === 1 ? 1 : index === 3 ? 2 : 3, correct: 1, starsEarned: 0 },
+      };
+    });
+    const review = (answered: number[]) => ({
+      sessionId, skillCode: "num-div-remainder", skillName: "Remainders", answered: answered.length,
+      correct: answered.length, starsEarned: 0, totalQuestions: 3, bookmarkedIndexes: [],
+      items: questions.map((question, i) => ({ questionIndex: i + 1, question, bookmarked: false, answered: answered.includes(i + 1), isCorrect: true })),
+    });
+    mocks.apiClient.getPracticeReview.mockResolvedValueOnce(review([1])).mockResolvedValueOnce(review([1, 3])).mockResolvedValue(review([1, 2, 3]));
+    await mountAt("/en/training");
+    const click = async (button: HTMLButtonElement) => { expect(button).toBeDefined(); await act(async () => button.click()); await flush(); };
+    const button = (label: string) => Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes(label))!;
+    const answer = async () => {
+      const input = container.querySelector("form input") as HTMLInputElement;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "2");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await click(button(resources.en.player.submitAnswer));
+    };
+    await click(button("Continue"));
+    await answer();
+    await click(button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0")));
+    let resumes = Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn);
+    await click(resumes[1]!);
+    expect(container.textContent).toContain("Question three");
+    await answer();
+    const reviewButton = button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0"));
+    expect(reviewButton.disabled).toBe(true);
+    expect(button(resources.en.training.backToSkills).disabled).toBe(true);
+    await act(async () => reviewButton.click());
+    expect(mocks.apiClient.getPracticeReview).toHaveBeenCalledTimes(1);
+    await act(async () => finishThird());
+    await flush();
+    expect(reviewButton.disabled).toBe(false);
+    await click(reviewButton);
+    expect(mocks.apiClient.getPracticeReview).toHaveBeenCalledTimes(2);
+    resumes = Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn);
+    await click(resumes[0]!);
+    expect(container.textContent).toContain("Question two");
+    await answer();
+    await click(button(resources.en.player.nextQuestion));
+    expect(mocks.apiClient.submitPracticeAnswer.mock.calls.map((call) => call[1])).toEqual([1, 3, 2]);
+    expect(container.textContent).toContain(resources.en.training.bookmark.reviewTitle);
+    expect(container.querySelector("form input")).toBeNull();
+  });
 
   it("keeps the mastery result summary after grading, opening Review, and resuming an unanswered question", async () => {
     const lesson = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders");
@@ -1859,7 +1992,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
         "num-div-remainder",
         "en",
         undefined,
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        false
       );
     } finally {
       window.localStorage.removeItem("pl_training_difficulty");
@@ -1910,7 +2044,8 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
         "num-div-remainder",
         locale,
         undefined,
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        false
       );
       expect(container.querySelector('[role="alert"]')).toBeNull();
       expect(container.querySelector('[data-testid="mastery-check-active"]')).not.toBeNull();
