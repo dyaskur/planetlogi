@@ -2,6 +2,7 @@ package dailyorbit
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -88,7 +89,7 @@ func TestNewDailyOrbitSessionsStampCurrentVersion(t *testing.T) {
 					tier:            tier,
 					activeCurricula: []string{curr},
 					totalSP:         100,
-				}, localDate)
+				}, localDate, nil)
 				for _, sl := range sess.slots {
 					if got, want := sl.generatorVersion, mathengine.CurrentTemplateVersion(sl.templateCode); got != want {
 						t.Fatalf("grade %d tier %s curr %s template %s: generatorVersion %d, want %d", grade, tier, curr, sl.templateCode, got, want)
@@ -113,74 +114,39 @@ func TestNewDailyOrbitSessionsStampCurrentVersion(t *testing.T) {
 	}
 }
 
-func TestSetTierAndSetCurriculaPreserveLegacyVersionWhenTemplateStays(t *testing.T) {
+// A path that was created before a deploy keeps its questions and their
+// generator version when the student picks the tier or curricula already active.
+func TestSetTierAndSetCurriculaKeepLegacySlotsWhenNothingChanges(t *testing.T) {
 	code := "g3_place_value_10000"
 	seed, v1, _ := placeValueSeedWithDistinctVersions(t, code)
 	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
 	localDate := timewindow.LocalDateString(now, "UTC")
-	curricula := []string{"CAMBRIDGE_0096"}
-
-	filtered := filterTemplatesByTierAndCurricula(mathengine.TemplatesForGrade(3), TierElementary, curricula)
-	targetIdx := -1
-	for i, tmpl := range filtered {
-		if tmpl.Code == code && i < 10 {
-			targetIdx = i
-			break
-		}
-	}
-	if targetIdx < 0 {
-		t.Fatal("g3_place_value_10000 is not selectable in the first 10 grade-3 slots")
-	}
-	changedIdx := (targetIdx + 1) % 10
-	nextCode := filtered[changedIdx%len(filtered)].Code
-	if nextCode == code {
-		changedIdx = (changedIdx + 1) % 10
-		nextCode = filtered[changedIdx%len(filtered)].Code
-	}
+	curricula := []string{"CAMBRIDGE_0096", "SINGAPORE_MOE"}
 
 	run := func(name string, mutate func(svc *Service, studentID string) (SessionView, error)) {
 		t.Helper()
 		svc := NewService(nil, nil)
 		svc.nowClock = func() time.Time { return now }
 		studentID := "legacy-" + name
-		svc.prefs[studentID] = &studentPrefs{
-			grade:           3,
-			tier:            TierElementary,
-			activeCurricula: []string{"CAMBRIDGE_0096"},
-			totalSP:         1000,
-		}
+		svc.prefs[studentID] = &studentPrefs{grade: 3, tier: TierElementary, activeCurricula: curricula, totalSP: 1000}
 		sess := newTestDailyOrbitSession(localDate, code, seed, 0)
-		sess.slots[targetIdx].templateCode = code
-		sess.slots[targetIdx].generatorVersion = 0
-		sess.slots[targetIdx].seed = seed
-		sess.slots[changedIdx].templateCode = "g1_add_within_20"
-		sess.slots[changedIdx].generatorVersion = 0
-		sess.slots[changedIdx].seed = 4242
 		svc.sessions[studentID+":"+localDate] = sess
+		before := slotTemplates(sess.slots)
 
 		view, err := mutate(svc, studentID)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		updated := svc.sessions[studentID+":"+localDate]
-		kept := updated.slots[targetIdx]
-		if kept.templateCode != code || kept.generatorVersion != 0 {
-			t.Fatalf("%s: unchanged legacy place slot became template=%q version=%d, want %q version=0", name, kept.templateCode, kept.generatorVersion, code)
+		if after := slotTemplates(sess.slots); !slices.Equal(before, after) || sess.slots[0].generatorVersion != 0 {
+			t.Fatalf("%s: path changed from %v to %v (version %d)", name, before, after, sess.slots[0].generatorVersion)
 		}
 		v1Prob, _ := mathengine.GenerateByCodeVersion(code, 0, seed, "en")
-		if got := view.Slots[targetIdx].Question.Stem; got != v1Prob.Question.Stem {
+		if got := view.Slots[0].Question.Stem; got != v1Prob.Question.Stem {
 			t.Fatalf("%s: slot rendered %q, want v1 stem %q", name, got, v1Prob.Question.Stem)
 		}
-		changed := updated.slots[changedIdx]
-		if changed.templateCode != nextCode || changed.generatorVersion != mathengine.CurrentTemplateVersion(nextCode) {
-			t.Fatalf("%s: reassigned slot template=%q version=%d, want template=%q version=%d", name, changed.templateCode, changed.generatorVersion, nextCode, mathengine.CurrentTemplateVersion(nextCode))
-		}
-		answer, _, err := svc.SubmitAnswer(context.Background(), studentID, 3, "UTC", "en", targetIdx+1, v1, code, seed)
-		if err != nil {
-			t.Fatalf("%s SubmitAnswer: %v", name, err)
-		}
-		if answer.Status != SlotCorrect {
-			t.Fatalf("%s: v1 answer on preserved legacy slot got status %q, want %q", name, answer.Status, SlotCorrect)
+		answer, _, err := svc.SubmitAnswer(context.Background(), studentID, 3, "UTC", "en", 1, v1, code, seed)
+		if err != nil || answer.Status != SlotCorrect {
+			t.Fatalf("%s: v1 answer on legacy slot got status %q: %v", name, answer.Status, err)
 		}
 	}
 
@@ -188,8 +154,23 @@ func TestSetTierAndSetCurriculaPreserveLegacyVersionWhenTemplateStays(t *testing
 		return svc.SetTier(context.Background(), studentID, 3, "UTC", "en", TierElementary)
 	})
 	run("set-curricula", func(svc *Service, studentID string) (SessionView, error) {
-		return svc.SetCurricula(context.Background(), studentID, 3, "UTC", "en", curricula)
+		return svc.SetCurricula(context.Background(), studentID, 3, "UTC", "en", []string{"SINGAPORE_MOE", "CAMBRIDGE_0096"})
 	})
+}
+
+func TestPickForPendingSlotsKeepsVersionOfUnchangedTemplate(t *testing.T) {
+	prefs := &studentPrefs{grade: 3, tier: TierElementary, activeCurricula: []string{"CAMBRIDGE_0096"}}
+	sess := NewService(nil, nil).newSessionLocked("keep-version", prefs, "2026-12-27", nil)
+	sess.slots[0].generatorVersion = 0
+	sess.slots[1].templateCode = "g1_add_within_20"
+	sess.slots[1].generatorVersion = 0
+	pickForPendingSlots("keep-version", prefs, sess, nil)
+	if got := sess.slots[0].generatorVersion; got != 0 {
+		t.Fatalf("unchanged slot got version %d, want its old version 0", got)
+	}
+	if sl := sess.slots[1]; sl.templateCode == "g1_add_within_20" || sl.generatorVersion != mathengine.CurrentTemplateVersion(sl.templateCode) {
+		t.Fatalf("changed slot has template %q version %d", sl.templateCode, sl.generatorVersion)
+	}
 }
 
 func mcqSeedWithDistinctVersions(t *testing.T, code string) (int64, map[string]string, map[string]string) {

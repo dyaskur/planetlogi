@@ -7,7 +7,13 @@ import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, expect, it, vi } from "vitest";
-import { ApiError, type SuperNovaHubSummary, type SuperSightSession } from "@planetlogi/api-client";
+import {
+  ApiError,
+  type RenderedQuestion,
+  type SuperNovaHubSummary,
+  type SuperSightSession,
+  type SuperWarpClock,
+} from "@planetlogi/api-client";
 import { apiClient } from "../../../store/authStore";
 import { SuperNovaPage } from "./SuperNovaPage";
 
@@ -175,4 +181,262 @@ it("shows 403, 409, and network error messages when challenge starts fail", asyn
   await vi.waitFor(() =>
     expect(container.textContent).toContain(resources.en.stories.superNova.startError)
   );
+});
+
+const ui = resources.en.stories.superNova;
+const warpUi = resources.en.social.superWarp;
+
+function numeric(
+  stem: string,
+  parts: NonNullable<RenderedQuestion["parts"]> = [{ key: "answer" }]
+): Partial<RenderedQuestion> {
+  return { stem, inputType: parts.length > 1 ? "multi_numeric" : "single_numeric", parts };
+}
+
+async function startWarp(
+  questions: Array<Partial<RenderedQuestion>>,
+  pausesLeft: number | null = 3,
+  durationSec = 120
+): Promise<HTMLElement> {
+  vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
+    isOpen: true,
+    weeklyDiamondScore: 0,
+    history: [],
+  } as SuperNovaHubSummary);
+  vi.spyOn(apiClient, "startSuperWarp").mockResolvedValue({
+    sessionId: "warp-1",
+    isPractice: false,
+    durationSec,
+    autoSkipSec: 10,
+    ...(pausesLeft === null ? {} : { pausesLeft }),
+    questions: questions.map((question, idx) => ({
+      index: idx + 1,
+      question: { id: `q${idx + 1}`, ...question } as RenderedQuestion,
+    })),
+  });
+  const container = await renderPage();
+  await vi.waitFor(() => expect(findButton(container, ui.warpStart)).toBeTruthy());
+  await act(async () => findButton(container, ui.warpStart)!.click());
+  await vi.waitFor(() => expect(container.textContent).toContain(questions[0]!.stem));
+  return container;
+}
+
+async function press(container: HTMLElement, text: string) {
+  await act(async () => findButton(container, text)!.click());
+}
+
+async function fill(input: HTMLInputElement, value: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function mockFinish(result: { score: number; expired?: boolean }) {
+  return vi
+    .spyOn(apiClient, "finishSuperWarp")
+    .mockResolvedValue({ ...result, hub: {} as SuperNovaHubSummary });
+}
+
+function warpClock(extra: Partial<SuperWarpClock>): SuperWarpClock {
+  return { sessionId: "warp-1", paused: true, remainingSec: 119, pausesLeft: 2, ...extra };
+}
+
+it("asks two-part and multiple choice Super Warp questions with their own inputs", async () => {
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const finish = mockFinish({ score: 3 });
+  const container = await startWarp([
+    numeric("Split 41", [
+      { key: "tens", label: "Tens" },
+      { key: "ones", label: "Ones" },
+    ]),
+    {
+      stem: "Which is greatest?",
+      inputType: "mcq",
+      options: [
+        { key: "A", label: "32" },
+        { key: "B", label: "41" },
+      ],
+    },
+    numeric("Length of the rover?", [{ key: "answer", suffix: "cm" }]),
+  ]);
+
+  const [tens, ones] = Array.from(container.querySelectorAll("form input")) as HTMLInputElement[];
+  expect(Array.from(container.querySelectorAll("form label")).map((l) => l.textContent)).toEqual([
+    "Tens",
+    "Ones",
+  ]);
+  expect(document.activeElement).toBe(tens);
+  await fill(tens!, " 4 ");
+  await fill(ones!, "1");
+  await press(container, ui.submitAnswer);
+
+  // The options are shown, and one tap is the answer. A tap that belongs to
+  // the previous question does not count.
+  expect(container.textContent).toContain("Which is greatest?");
+  expect(container.querySelector("form input")).toBeNull();
+  expect(findButton(container, ui.submitAnswer)).toBeUndefined();
+  await press(container, "41");
+  expect(container.textContent).toContain("Which is greatest?");
+  // The keyboard goes to the options as well.
+  expect(document.activeElement).toBe(findButton(container, "32"));
+  now += 1000;
+  await press(container, "41");
+
+  expect(container.textContent).toContain("Length of the rover?");
+  expect(container.querySelector("form")!.textContent).toContain("cm");
+  const length = container.querySelector("form input") as HTMLInputElement;
+  expect(length.getAttribute("aria-label")).toBe(ui.answerLabel);
+  await fill(length, "12");
+  await press(container, ui.submitAnswer);
+
+  await vi.waitFor(() =>
+    expect(finish).toHaveBeenCalledWith(
+      "warp-1",
+      { 1: { tens: "4", ones: "1" }, 2: { choice: "B" }, 3: { answer: "12" } },
+      "en"
+    )
+  );
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(ui.warpResultScore.replace("{{score}}", "3"))
+  );
+});
+
+it("pauses and resumes Super Warp on the server and goes on with the server's time", async () => {
+  const pause = vi.spyOn(apiClient, "pauseSuperWarp").mockResolvedValue(warpClock({}));
+  const resume = vi
+    .spyOn(apiClient, "resumeSuperWarp")
+    .mockRejectedValueOnce(new ApiError(429, "slow down"))
+    .mockResolvedValue(warpClock({ paused: false, remainingSec: 95, pausesLeft: 0 }));
+  const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")]);
+  expect(container.textContent).toContain(warpUi.pausesLeft.replace("{{left}}", "3"));
+
+  await press(container, ui.warpPauseAfter);
+  expect(pause).not.toHaveBeenCalled();
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(pause).toHaveBeenCalledWith("warp-1", 1, "en"));
+  expect(container.textContent).toContain(ui.warpPausedTitle);
+  expect(container.textContent).not.toContain("2 + 2 = ?");
+
+  // A refused resume keeps the sprint paused and can be tried again.
+  await vi.waitFor(() => expect(findButton(container, ui.warpResume)!.disabled).toBe(false));
+  await press(container, ui.warpResume);
+  await vi.waitFor(() => expect(container.textContent).toContain(warpUi.resumeFailed));
+  expect(container.textContent).not.toContain("2 + 2 = ?");
+
+  await press(container, ui.warpResume);
+  await vi.waitFor(() => expect(container.textContent).toContain("2 + 2 = ?"));
+  expect(resume.mock.calls).toEqual([
+    ["warp-1", 1, "en"],
+    ["warp-1", 1, "en"],
+  ]);
+  expect(container.textContent).toContain("1:35");
+  expect(findButton(container, ui.warpPauseAfter)!.disabled).toBe(true);
+});
+
+it("takes the time a slow resume reply needed off the clock", async () => {
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  vi.spyOn(apiClient, "pauseSuperWarp").mockResolvedValue(warpClock({ remainingSec: 100 }));
+  vi.spyOn(apiClient, "resumeSuperWarp").mockImplementation(async () => {
+    now += 4000;
+    return warpClock({ paused: false, remainingSec: 100 });
+  });
+  const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")]);
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(findButton(container, ui.warpResume)!.disabled).toBe(false));
+  now += 60_000;
+  await press(container, ui.warpResume);
+  await vi.waitFor(() => expect(container.textContent).toContain("2 + 2 = ?"));
+  expect(container.textContent).toContain("1:36");
+});
+
+it("plays on after a resume without a reply and numbers the next pause", async () => {
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const pause = vi
+    .spyOn(apiClient, "pauseSuperWarp")
+    .mockResolvedValue(warpClock({ remainingSec: 100 }));
+  vi.spyOn(apiClient, "resumeSuperWarp").mockImplementation(async () => {
+    now += 5000;
+    throw new Error("offline");
+  });
+  const container = await startWarp([
+    numeric("1 + 1 = ?"),
+    numeric("2 + 2 = ?"),
+    numeric("3 + 3 = ?"),
+  ]);
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(findButton(container, ui.warpResume)!.disabled).toBe(false));
+  await press(container, ui.warpResume);
+
+  // The server's clock may be running, so the page doesn't sit on a pause.
+  await vi.waitFor(() => expect(container.textContent).toContain("2 + 2 = ?"));
+  expect(container.textContent).toContain("1:35");
+  expect(container.textContent).not.toContain(warpUi.resumeFailed);
+
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(pause).toHaveBeenLastCalledWith("warp-1", 2, "en"));
+});
+
+it("sends the answers when the sprint ends while a pause waits for its reply", async () => {
+  vi.spyOn(apiClient, "pauseSuperWarp").mockReturnValue(new Promise(() => {}));
+  const finish = mockFinish({ score: 1 });
+  const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")], 3, 2);
+  await press(container, ui.warpPauseAfter);
+  await fill(container.querySelector("form input") as HTMLInputElement, "2");
+  await press(container, ui.submitAnswer);
+  // Two seconds were left, so the page does not wait the usual five for a reply.
+  await vi.waitFor(
+    () => expect(finish).toHaveBeenCalledWith("warp-1", { 1: { answer: "2" } }, "en"),
+    { timeout: 4000 }
+  );
+});
+
+it("repeats the same pause number when the first try got no reply", async () => {
+  const pause = vi
+    .spyOn(apiClient, "pauseSuperWarp")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(warpClock({}));
+  const container = await startWarp([
+    numeric("1 + 1 = ?"),
+    numeric("2 + 2 = ?"),
+    numeric("3 + 3 = ?"),
+  ]);
+  for (const next of ["2 + 2 = ?", null]) {
+    await press(container, ui.warpPauseAfter);
+    await press(container, ui.submitAnswer);
+    if (next) await vi.waitFor(() => expect(container.textContent).toContain(next));
+  }
+  await vi.waitFor(() => expect(pause).toHaveBeenCalledTimes(2));
+  expect(pause.mock.calls.map((call) => call[1])).toEqual([1, 1]);
+  expect(container.textContent).toContain(ui.warpPausedTitle);
+});
+
+it("says so and plays on when Super Warp could not be paused", async () => {
+  vi.spyOn(apiClient, "pauseSuperWarp").mockRejectedValue(new ApiError(409, "limit"));
+  const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")]);
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(container.textContent).toContain(warpUi.pauseFailed));
+  expect(container.textContent).toContain("2 + 2 = ?");
+});
+
+it("offers no pause when the API can't stop its clock", async () => {
+  const container = await startWarp([numeric("1 + 1 = ?")], null);
+  expect(findButton(container, ui.warpPauseAfter)).toBeUndefined();
+  expect(findButton(container, ui.warpFinish)).toBeTruthy();
+});
+
+it("tells a sprint that came in too late apart from one without right answers", async () => {
+  mockFinish({ score: 0, expired: true });
+  const container = await startWarp([numeric("1 + 1 = ?")]);
+  await press(container, ui.warpFinish);
+  await vi.waitFor(() => expect(container.textContent).toContain(warpUi.expiredTitle));
+  expect(container.textContent).toContain(warpUi.expiredBody);
+  expect(container.textContent).not.toContain(ui.warpResultScore.replace("{{score}}", "0"));
 });

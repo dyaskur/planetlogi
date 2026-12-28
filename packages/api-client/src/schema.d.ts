@@ -1807,6 +1807,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/super-nova/super-warp/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a Super Warp sprint on the server clock (max 3 pauses) */
+        post: operations["supernova-warp-pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/super-nova/super-warp/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused Super Warp sprint with the time that was left */
+        post: operations["supernova-warp-resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/super-nova/super-warp/start": {
         parameters: {
             query?: never;
@@ -5027,6 +5061,8 @@ export interface components {
             /** Format: int64 */
             durationSec: number;
             isPractice: boolean;
+            /** Format: int64 */
+            pausesLeft: number;
             questions: components["schemas"]["WarpQuestion"][] | null;
             sessionId: string;
         };
@@ -5083,9 +5119,38 @@ export interface components {
              * @example https://example.com/schemas/Supernova-warp-finishResponse.json
              */
             readonly $schema?: string;
+            expired: boolean;
             hub: components["schemas"]["HubSummary"];
             /** Format: int64 */
             score: number;
+        };
+        "Supernova-warp-pauseRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Supernova-warp-pauseRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.
+             */
+            pause: number;
+            sessionId: string;
+        };
+        "Supernova-warp-resumeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Supernova-warp-resumeRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.
+             */
+            pause: number;
+            sessionId: string;
         };
         "Supernova-warp-startRequest": {
             /**
@@ -5462,6 +5527,20 @@ export interface components {
             structuralValid: boolean;
             /** Format: int64 */
             warningCount: number;
+        };
+        WarpClock: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WarpClock.json
+             */
+            readonly $schema?: string;
+            paused: boolean;
+            /** Format: int64 */
+            pausesLeft: number;
+            /** Format: int64 */
+            remainingSec: number;
+            sessionId: string;
         };
         WarpQuestion: {
             /** Format: int64 */
@@ -10481,6 +10560,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Supernova-warp-finishResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "supernova-warp-pause": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supernova-warp-pauseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarpClock"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "supernova-warp-resume": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supernova-warp-resumeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarpClock"];
                 };
             };
             /** @description Error */

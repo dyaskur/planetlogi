@@ -143,6 +143,7 @@ for (const locale of ["en", "id"] as const) {
           isPractice: false,
           durationSec: 120,
           autoSkipSec: 10,
+          pausesLeft: 3,
           questions: makeQuestions(locale, 3),
         },
       })
@@ -258,6 +259,7 @@ for (const locale of ["en", "id"] as const) {
           isPractice: false,
           durationSec: 3,
           autoSkipSec: 10,
+          pausesLeft: 3,
           questions: makeQuestions(locale, 3),
         },
       })
@@ -344,6 +346,7 @@ for (const locale of ["en", "id"] as const) {
           isPractice: false,
           durationSec: 120,
           autoSkipSec: 10,
+          pausesLeft: 3,
           questions: makeQuestions(locale, 2),
         },
       })
