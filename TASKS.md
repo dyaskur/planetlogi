@@ -7,6 +7,11 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **PR237-REVIEW** `[FE]` Keep Training answered indexes current after review *(Owner: agent-training-237-review | Done: 2026-12-28T21:07Z)*
+  - **Depends On**: ISSUE-214-API. **Spec**: docs/02-features-student-portal.md §6.
+  - **Scope**: Training routes and tests, TASKS.md.
+  - **Acceptance Criteria**: Submitted indexes survive review and answered questions are skipped; focused regression and checks pass.
+
 - [x] **ISSUE-214-API** `[BE/SHARED]` Restore latest unfinished Training practice *(Owner: agent-training-214-api | Done: 2026-12-28T14:50Z)*
   - **Depends On**: P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md.
   - **Scope**: Training backend, generated API contract, TASKS.md.
@@ -601,6 +606,8 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+
+- 2026-12-28T21:07Z · `agent-training-237-review` · `PR237-REVIEW` `[x]` Training keeps submitted indexes in both active and restored session state; out-of-order review/resume regression added in `practiceRoundTrip.test.tsx`. Focused Vitest (42 tests), web typecheck and lint passed; no API, env or locale changes. Node 22 produced an engine warning (project requests Node 24).
 
 - 2026-12-28T16:18Z · `agent-training-214-review` · `ISSUE-214` `[!]` Fixed delayed curriculum topic reset and competing Continue/start actions; corrected question and recommendation fixtures. PostgreSQL 16 seed/migrations and race tests for resume row locking, restoration and concurrent answers passed; Training round-trip Vitest 41/41 passed. Signup curriculum remains unavailable; real-auth switching and responsive resume card remain unverified. Full PostgreSQL Training suite was interrupted after hanging; focused tests passed. No new env vars or endpoints.
 - 2026-12-28T16:14Z · `agent-training-214-review` · `ISSUE-214` `[!]` Review follow-up: lock active-session selection, exclude legacy/unknown and mastery sessions from resume using explicit guided eligibility, add lookup index migration and account-cache cleanup, hide stale resume cards, regenerate API contract. Signup curriculum remains unavailable. Focused Training Go tests/vet, web Vitest (77), typecheck and lint pass; PostgreSQL locking/migration and real-auth/responsive resume tests still need verification.

@@ -71,7 +71,7 @@ function ActivePracticeSession({
   guidedLessonCode?: string;
   onBookmarksChange?: (indexes: number[]) => void;
   onSessionUpdate?: (
-    totals: Pick<PracticeSession, "sessionId" | "answered" | "correct" | "starsEarned">
+    totals: Pick<PracticeSession, "sessionId" | "answered" | "correct" | "starsEarned"> & { questionIndex: number }
   ) => void;
   onExit: () => void;
   onReview: (sessionId: string) => void;
@@ -142,6 +142,7 @@ function ActivePracticeSession({
           answered: data.session.answered,
           correct: data.session.correct,
           starsEarned: data.session.starsEarned,
+          answeredIndexes: Array.from(new Set([...(prev.answeredIndexes ?? []), vars.questionIndex])),
         };
       });
       onSessionUpdate?.({
@@ -149,6 +150,7 @@ function ActivePracticeSession({
         answered: data.session.answered,
         correct: data.session.correct,
         starsEarned: data.session.starsEarned,
+        questionIndex: vars.questionIndex,
       });
       if (data.session.bookmarkedIndexes) {
         setBookmarkedIndexes(data.session.bookmarkedIndexes);
@@ -814,6 +816,7 @@ function TrainingPageContent({
                   answered: totals.answered,
                   correct: totals.correct,
                   starsEarned: totals.starsEarned,
+                  answeredIndexes: Array.from(new Set([...(prev.answeredIndexes ?? []), totals.questionIndex])),
                 }
               : prev
           )

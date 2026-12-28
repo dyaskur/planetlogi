@@ -1756,6 +1756,54 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     }
   );
 
+  it("skips answers submitted before returning from review", async () => {
+    const base = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
+    const questions = [base, { ...base, id: "q-2", stem: "Question two" }, { ...base, id: "q-3", stem: "Question three" }];
+    const sessionId = "out-of-order";
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId, skillCode: "num-div-remainder", skillName: "Remainders", questions,
+      answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
+    });
+    mocks.apiClient.submitPracticeAnswer.mockImplementation(async (_session, index) => ({
+      result: { isCorrect: true, workedSolution: null },
+      session: { sessionId, answered: index === 1 ? 1 : index === 3 ? 2 : 3, correct: 1, starsEarned: 0 },
+    }));
+    const review = (answered: number[]) => ({
+      sessionId, skillCode: "num-div-remainder", skillName: "Remainders", answered: answered.length,
+      correct: answered.length, starsEarned: 0, totalQuestions: 3, bookmarkedIndexes: [],
+      items: questions.map((question, i) => ({ questionIndex: i + 1, question, bookmarked: false, answered: answered.includes(i + 1), isCorrect: true })),
+    });
+    mocks.apiClient.getPracticeReview.mockResolvedValueOnce(review([1])).mockResolvedValueOnce(review([1, 3])).mockResolvedValue(review([1, 2, 3]));
+    await mountAt("/en/training");
+    const click = async (button: HTMLButtonElement) => { expect(button).toBeDefined(); await act(async () => button.click()); await flush(); };
+    const button = (label: string) => Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes(label))!;
+    const answer = async () => {
+      const input = container.querySelector("form input") as HTMLInputElement;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "2");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await click(button(resources.en.player.submitAnswer));
+    };
+    await click(button("Continue"));
+    await answer();
+    await click(button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0")));
+    let resumes = Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn);
+    await click(resumes[1]!);
+    expect(container.textContent).toContain("Question three");
+    await answer();
+    await click(button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0")));
+    resumes = Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn);
+    await click(resumes[0]!);
+    expect(container.textContent).toContain("Question two");
+    await answer();
+    await click(button(resources.en.player.nextQuestion));
+    expect(mocks.apiClient.submitPracticeAnswer.mock.calls.map((call) => call[1])).toEqual([1, 3, 2]);
+    expect(container.textContent).toContain(resources.en.training.bookmark.reviewTitle);
+    expect(container.querySelector("form input")).toBeNull();
+  });
+
   it("keeps the mastery result summary after grading, opening Review, and resuming an unanswered question", async () => {
     const lesson = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders");
     const firstQ = lesson.doAndLearn[0]!.question;
