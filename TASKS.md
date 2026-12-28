@@ -7,6 +7,9 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [!] **ISSUE-99-REVIEW** `[BE/FE]` Address PR #229 review findings *(Owner: agent-99 | Blocked: repository-wide golangci-lint reports 27 existing findings outside changed lines)*
+  - **Depends On**: P1-BE-03, ISSUE-112. **Scope** mistake capture, privacy export, Training and API client. **Spec** docs/02-features-student-portal.md §6.
+
 - [x] **ISSUE-99-SYNC** `[SHARED]` Resolve PR #229 generated contract conflicts with main *(Owner: agent-99 | Done: 2026-12-28T11:37Z)*
   - **Scope**: packages/api-client and TASKS.md. Preserve all auth and Mistake Bank operations.
 - [!] **ISSUE-99** `[BE/FE]` Student Mistake Bank and retries (#99) *(Owner: agent-99 | Blocked: resolve 25 pre-existing API lint findings and rerun golangci-lint run ./... before sign-off)*
@@ -620,6 +623,7 @@
 - [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
 
 ## Section 7 — Handoff & Activity Log
+- 2026-12-28T22:00Z · `agent-99` · `ISSUE-99-REVIEW` `[!]` Implemented scoped privacy export, UUID cursor pagination, stale queue recovery, and transactional capture with merged Academy and Assignment state. Go suites on PostgreSQL, rollback and pagination tests, vet/build, frontend typecheck/lint/i18n, and six responsive browser tests passed. Go lint reports 27 findings outside changed lines, so task sign-off remains blocked. New API query parameter `after`, no new migration or environment variables.
 - 2026-12-28T11:37Z · `agent-99` · `ISSUE-99-SYNC` `[x]` Regenerated packages/api-client OpenAPI and TypeScript schema for PR #229 with main at 8058fb4. Verified combined operation set, client typecheck and 27 tests, plus six Admin CMS tests. No new migrations or settings.
 - 2026-12-28T09:45Z · `agent-99` · `ISSUE-99` `[!]` Implemented migration `202612280933_practice_mistakes.sql`, four source adapters, GET `/api/v1/practice/mistakes`, POST `/api/v1/practice/mistakes/{id}/retry`, generated client schema and bilingual Training `MistakeBank.tsx`. No new env vars.
   - Seeded PostgreSQL 16 source suites, HTTP/replay/isolation tests, Go vet/build, sqlc, OpenAPI parity, pnpm typecheck/lint/i18n:check, Vite build, 49 Training tests and six EN/ID Playwright cases passed. Go lint found zero new issues. Full lint still reports 25 existing findings (8 errcheck, 2 ineffassign, 11 staticcheck, 4 unused) outside the changed lines.

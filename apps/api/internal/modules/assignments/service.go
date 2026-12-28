@@ -15,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
@@ -499,12 +500,28 @@ func (s *Service) persistStudentAttempt(ctx context.Context, studentID string, a
 	var err error
 	var aliases map[string]string
 	var durable assignmentState
-	if ms, ok := s.store.(state.MergeStore); ok {
-		err = ms.SaveMerged(ctx, studentID, "assignments", func(current []byte) (any, error) {
-			merged, a, mergeErr := mergeAssignmentStateAliases(current, st)
-			durable, aliases = merged, a
-			return merged, mergeErr
+	merge := func(current []byte) (any, error) {
+		merged, a, mergeErr := mergeAssignmentStateAliases(current, st)
+		durable, aliases = merged, a
+		return merged, mergeErr
+	}
+	if pg, ok := s.store.(*state.PGStore); ok && s.pool != nil {
+		err = pg.SaveMergedWith(ctx, studentID, "assignments", merge, func(tx pgx.Tx, value any) error {
+			for id, rec := range value.(assignmentState).Records {
+				for idx := range rec.Submitted {
+					if idx < 1 || idx > len(rec.Items) || rec.Correct[idx] {
+						continue
+					}
+					item := rec.Items[idx-1]
+					if err := mistakes.Capture(ctx, tx, studentID, "assignments", id, idx, item.TemplateCode, item.GeneratorVersion, item.Seed); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
 		})
+	} else if ms, ok := s.store.(state.MergeStore); ok {
+		err = ms.SaveMerged(ctx, studentID, "assignments", merge)
 	} else {
 		err = s.store.Save(ctx, studentID, "assignments", st)
 	}
@@ -819,6 +836,12 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return mathengine.GradeResult{}, AssignmentDetail{}, err
 	}
+	if _, ok := s.store.(*state.PGStore); ok {
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			return mathengine.GradeResult{}, AssignmentDetail{}, err
+		}
+	}
+
 	s.mu.Lock()
 	var res mathengine.GradeResult
 	var rewardAC int
@@ -979,7 +1002,7 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	if submissionDiscarded {
 		return res, detail, ErrSubmissionConflict
 	}
-	if !res.IsCorrect && s.pool != nil {
+	if !res.IsCorrect && s.pool != nil && s.store == nil {
 		item := localItems[qIndex-1]
 		if err := mistakes.Capture(ctx, s.pool, studentID, "assignments", assignmentID, qIndex, item.TemplateCode, item.GeneratorVersion, item.Seed); err != nil {
 			return res, detail, err

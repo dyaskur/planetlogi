@@ -9568,6 +9568,7 @@ export interface operations {
         parameters: {
             query?: {
                 locale?: string;
+                after?: string;
                 grade?: number;
                 topic?: string;
                 source?: "training" | "daily-orbit" | "assignments" | "academy";

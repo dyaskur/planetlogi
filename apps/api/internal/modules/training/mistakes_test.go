@@ -3,6 +3,7 @@ package training
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/assignments"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
@@ -123,7 +125,7 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 		t.Fatalf("mastered %+v %v", p, err)
 	}
 
-	lessons := academy.NewService(nil)
+	lessons := academy.NewServiceWithStore(state.NewPGStore(pool), nil)
 	lessons.MistakeWriter = pool
 	lesson, err := lessons.GetLesson(ctx, student, m.Lesson, "en")
 	if err != nil {
@@ -135,7 +137,7 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 	for key := range generated.Solution.CorrectAnswers {
 		bad[key] = "9999"
 	}
-	tasks := assignments.NewServiceWithDeps(pool, nil, nil)
+	tasks := assignments.NewServiceWithDeps(pool, state.NewPGStore(pool), nil)
 	task, err := tasks.CreateParentCustomAssignment(ctx, parent, "Parent", student, "Practice", "2099-01-01", []string{q.TemplateCode}, uuid.NewString())
 	if err != nil {
 		t.Fatal(err)
@@ -154,4 +156,25 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 			t.Fatalf("capture %s: %+v %v", source, page, err)
 		}
 	}
+	// Removing a question between pages must not skip the next UUID.
+	for i := 0; i < 51; i++ {
+		_, err := pool.Exec(ctx, `INSERT INTO practice_mistakes (student_id,source,instance,template_code,generator_version,seed,grade,topic,skill_code)
+VALUES ($1,'academy',$2,$3,1,$4,1,'test-pagination','num-add-within-20')`, student, fmt.Sprintf("pagination-%d", i), q.TemplateCode, q.Seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, err := s.listMistakes(ctx, student, "en", &mistakeQuery{Status: "open", Topic: "test-pagination", Page: 1, Limit: 50})
+	if err != nil || len(first.Items) != 50 {
+		t.Fatalf("first page: %d %v", len(first.Items), err)
+	}
+	_, err = pool.Exec(ctx, "DELETE FROM practice_mistakes WHERE id=$1", first.Items[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := s.listMistakes(ctx, student, "en", &mistakeQuery{Status: "open", Topic: "test-pagination", Page: 1, Limit: 50, After: first.Items[49].ID})
+	if err != nil || len(next.Items) != 1 {
+		t.Fatalf("next page: %d %v", len(next.Items), err)
+	}
+
 }

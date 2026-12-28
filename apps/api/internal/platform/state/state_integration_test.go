@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
@@ -240,5 +241,38 @@ func TestSharedStateFailedMergeRollsBackAndDeleteIsScoped(t *testing.T) {
 	}
 	if found, err := store.LoadShared(ctx, scope+"-other", key, &members); err != nil || !found || len(members) != 1 || members[0] != "other scope" {
 		t.Fatalf("delete affected an unrelated scope: found=%t members=%v err=%v", found, members, err)
+	}
+}
+
+// A failed companion write must roll back the merged student document.
+func TestSaveMergedWithRollsBackCompanionFailure(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires PostgreSQL")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var student string
+	err = pool.QueryRow(ctx, `INSERT INTO student_profiles (parent_account_id,login_id,password_hash,first_name,masked_display_name,grade,crew_code)
+ SELECT parent_account_id,'state-'||gen_random_uuid(),password_hash,'Test','Test',1,left(replace(gen_random_uuid()::text,'-',''),9)
+ FROM student_profiles WHERE login_id='pilot1' RETURNING id::text`).Scan(&student)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = pool.Exec(ctx, "DELETE FROM student_profiles WHERE id=$1", student) }()
+	store := state.NewPGStore(pool)
+	failure := errors.New("capture failure")
+	err = store.SaveMergedWith(ctx, student, "test-mistake", func([]byte) (any, error) { return map[string]bool{"wrong": true}, nil }, func(pgx.Tx, any) error { return failure })
+	if !errors.Is(err, failure) {
+		t.Fatalf("expected failure, got %v", err)
+	}
+	var payload map[string]bool
+	exists, err := store.Load(ctx, student, "test-mistake", &payload)
+	if err != nil || exists {
+		t.Fatalf("failed write persisted: %v %v", exists, err)
 	}
 }

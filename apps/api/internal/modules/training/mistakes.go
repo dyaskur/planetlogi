@@ -33,6 +33,7 @@ type MistakePage struct {
 
 type mistakeQuery struct {
 	AuthQuery
+	After  string `query:"after" format:"uuid"`
 	Grade  int    `query:"grade" minimum:"1" maximum:"6"`
 	Topic  string `query:"topic" maxLength:"128"`
 	Source string `query:"source" enum:"training,daily-orbit,assignments,academy"`
@@ -53,11 +54,11 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 	out := MistakePage{Items: []Mistake{}}
 	const filter = ` FROM practice_mistakes
  WHERE student_id=$1 AND status=$2 AND ($3::int=0 OR grade=$3)
- AND ($4::text='' OR topic=$4) AND ($5::text='' OR source=$5)`
-	args := []any{student, q.Status, q.Grade, q.Topic, q.Source}
+ AND ($4::text='' OR topic=$4) AND ($5::text='' OR source=$5) AND ($6::text='' OR id > NULLIF($6,'')::uuid)`
+	args := []any{student, q.Status, q.Grade, q.Topic, q.Source, q.After}
 	rows, err := s.pool.Query(ctx, `SELECT id::text,source,topic,status,wrong_count,last_attempt_at,
  revision,streak,template_code,generator_version,seed,count(*) OVER()`+filter+
-		` ORDER BY last_attempt_at DESC,id LIMIT $6 OFFSET $7`, append(args, q.Limit, (q.Page-1)*q.Limit)...)
+		` ORDER BY id LIMIT $7 OFFSET $8`, append(args, q.Limit, (q.Page-1)*q.Limit)...)
 	if err != nil {
 		return out, err
 	}

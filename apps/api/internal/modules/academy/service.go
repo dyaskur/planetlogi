@@ -15,6 +15,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
@@ -811,10 +812,25 @@ func (s *Service) persistStudent(ctx context.Context, studentID string) error {
 		st.Lessons[code] = p.toDTO()
 	}
 	s.mu.Unlock()
-	if ms, ok := s.store.(state.MergeStore); ok {
-		return ms.SaveMerged(ctx, studentID, "academy", func(current []byte) (any, error) {
-			return mergeAcademyState(current, st)
+	merge := func(current []byte) (any, error) { return mergeAcademyState(current, st) }
+	if pg, ok := s.store.(*state.PGStore); ok && s.MistakeWriter != nil {
+		return pg.SaveMergedWith(ctx, studentID, "academy", merge, func(tx pgx.Tx, value any) error {
+			for code, lesson := range value.(academyState).Lessons {
+				for index, wrong := range lesson.LastWrong {
+					if !wrong || index < 1 || index > len(lesson.SetQuestions) {
+						continue
+					}
+					q := lesson.SetQuestions[index-1]
+					if err := mistakes.Capture(ctx, tx, studentID, "academy", code+":"+lesson.SetID, index, q.TemplateCode, q.GeneratorVersion, q.Seed); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
 		})
+	}
+	if ms, ok := s.store.(state.MergeStore); ok {
+		return ms.SaveMerged(ctx, studentID, "academy", merge)
 	}
 	return s.store.Save(ctx, studentID, "academy", st)
 }
@@ -1507,6 +1523,12 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return mathengine.GradeResult{}, LessonDetail{}, err
 	}
+	if _, ok := s.store.(*state.PGStore); ok {
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			return mathengine.GradeResult{}, LessonDetail{}, err
+		}
+	}
+
 	s.mu.Lock()
 	var attempt practiceQuestion
 	var attemptSet string
@@ -1599,7 +1621,7 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 	if err := s.persistStudent(ctx, studentID); err != nil {
 		return res, detail, err
 	}
-	if !res.IsCorrect && s.MistakeWriter != nil {
+	if _, transactional := s.store.(*state.PGStore); !res.IsCorrect && s.MistakeWriter != nil && !transactional {
 		if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
 			return res, detail, err
 		}

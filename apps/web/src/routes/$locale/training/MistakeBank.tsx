@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
-import type { Mistake } from "@planetlogi/api-client";
+import { ApiError, type Mistake } from "@planetlogi/api-client";
 import { GalaxyCard } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAccountScope } from "../../../store/authStore";
@@ -31,10 +31,13 @@ export function MistakeBank({ locale }: { locale: Locale }) {
     mutationFn: async () => {
       // Snapshot before grading changes the sort order and open count.
       const items = new Map<string, Mistake>();
-      for (let n = 1; ; n++) {
-        const batch = await apiClient.getMistakes(locale, { status: "open", page: n, limit: 50 });
+      let after: string | undefined;
+      for (;;) {
+        const batch = await apiClient.getMistakes(locale, { status: "open", after, limit: 50 });
         for (const item of batch.items) items.set(item.id, item);
-        if (!batch.items.length || n * 50 >= batch.total) break;
+        if (batch.items.length < 50) break;
+        after = batch.items.at(-1)?.id;
+        if (!after) break;
       }
       return Array.from(items.values());
     },
@@ -47,6 +50,12 @@ export function MistakeBank({ locale }: { locale: Locale }) {
   const retry = useMutation({
     mutationFn: ({ item, answers }: { item: Mistake; answers: Record<string, string> }) =>
       apiClient.retryMistake(item.id, item.revision, answers, locale),
+    onError: (error, { item }) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setQueue((items) => items.filter((entry) => entry.id !== item.id));
+        setShow(false);
+      }
+    },
     onSettled: () => { void bank.refetch(); },
   });
   function advance(rest: Mistake[]) {
