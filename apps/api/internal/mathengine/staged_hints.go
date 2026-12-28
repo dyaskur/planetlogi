@@ -290,8 +290,8 @@ func twoStepAddSubHints(start, gain, spend int) []LocaleText {
 			fmt.Sprintf("Mulai dengan %d, tambah %d lagi, lalu siapkan untuk mengurangi %d.", start, gain, spend),
 		),
 		stagedLocaleText(
-			"Add first, then subtract the spent amount and check your total.",
-			"Jumlahkan dulu, lalu kurangkan jumlah yang dibelanjakan dan periksa totalnya.",
+			"Add first, then subtract the amount taken away and check your total.",
+			"Jumlahkan dulu, lalu kurangkan jumlah yang diambil dan periksa totalnya.",
 		),
 	}
 }

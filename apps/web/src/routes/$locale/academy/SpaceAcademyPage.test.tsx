@@ -930,6 +930,130 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
       expect(mocks.apiClient.saveAcademyDraft).not.toHaveBeenCalled();
     });
 
+    it(`ignores a stale hint response after the lesson set changes (${locale})`, async () => {
+      const stagedHints = ["Stale hint one", "Stale hint two", "Stale hint three"];
+      const baseLesson = makeLesson("g2-bm-l1", {
+        setId: "g2-bm-l1:v1",
+        setVersion: 1,
+        doAndLearn: [
+          {
+            index: 1,
+            question: {
+              id: "staged-academy-v1",
+              templateCode: "g2_bar_model_compare",
+              seed: 12,
+              grade: 2,
+              skillCode: "wp-bar-model-compare",
+              skillName: "Comparison Word Problems",
+              curriculumCode: "HOTS_WHEEL",
+              difficulty: 3,
+              inputType: "single_numeric",
+              locale,
+              stem: "Version one question",
+              ttsText: "Version one question",
+              hints: [],
+              stagedHints,
+              parts: [{ key: "answer" }],
+            },
+            solved: false,
+            lastWrong: false,
+            assisted: false,
+            hintStage: 0,
+          },
+        ],
+      });
+      const nextLesson = makeLesson("g2-bm-l1", {
+        setId: "g2-bm-l1:v2",
+        setVersion: 2,
+        doAndLearn: [
+          {
+            index: 1,
+            question: {
+              ...baseLesson.doAndLearn[0]!.question,
+              id: "staged-academy-v2",
+              seed: 99,
+              stem: "Version two question",
+              ttsText: "Version two question",
+            },
+            solved: false,
+            lastWrong: false,
+            assisted: false,
+            hintStage: 0,
+          },
+        ],
+      });
+      mocks.apiClient.getAcademyLesson
+        .mockResolvedValueOnce(baseLesson)
+        .mockResolvedValue(nextLesson);
+      let resolveHint!: (value: {
+        questionIndex: number;
+        hintStage: number;
+        totalStages: number;
+        assisted: boolean;
+        hint: string;
+      }) => void;
+      mocks.apiClient.revealAcademyHint.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveHint = resolve;
+          })
+      );
+
+      await renderLesson(locale, "g2-bm-l1");
+      const copy = resources[locale].player;
+      const hintButton = await screen.findByRole("button", { name: copy.hint });
+      await act(async () => {
+        hintButton.click();
+      });
+      expect(mocks.apiClient.revealAcademyHint).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await queryClient.refetchQueries({ queryKey: ["academy-lesson"] });
+      });
+      for (let i = 0; i < 8; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+      expect(container.textContent).toContain("Version two question");
+
+      await act(async () => {
+        resolveHint({
+          questionIndex: 1,
+          hintStage: 1,
+          totalStages: 3,
+          assisted: true,
+          hint: stagedHints[0]!,
+        });
+        await Promise.resolve();
+      });
+      for (let i = 0; i < 8; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(container.textContent).toContain("Version two question");
+      expect(container.textContent).not.toContain(stagedHints[0]);
+      const cached = queryClient
+        .getQueryCache()
+        .findAll({ queryKey: ["academy-lesson"] })
+        .map(
+          (query) =>
+            query.state.data as
+              | {
+                  code: string;
+                  setId?: string;
+                  doAndLearn: Array<{ hintStage?: number; assisted?: boolean }>;
+                }
+              | undefined
+        )
+        .find((lesson) => lesson?.code === "g2-bm-l1");
+      expect(cached?.setId).toBe("g2-bm-l1:v2");
+      expect(cached?.doAndLearn[0]?.hintStage).toBe(0);
+      expect(cached?.doAndLearn[0]?.assisted).toBe(false);
+    });
+
     it(`restores Academy assistance status after refresh (${locale})`, async () => {
       const stagedHints = ["Restored hint one", "Restored hint two", "Restored hint three"];
       const lesson = makeLesson("g2-bm-l1", {

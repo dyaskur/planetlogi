@@ -1616,6 +1616,15 @@ func (s *Service) RevealHint(ctx context.Context, studentID, lessonCode, locale,
 	}
 	s.mu.Lock()
 	mutated := false
+	var (
+		progress        *lessonProgress
+		prevStage       int
+		prevAssisted    bool
+		prevUpdatedAt   int64
+		stageExisted    bool
+		assistedExisted bool
+		nextStage       int
+	)
 	result, err := func() (HintRevealResult, error) {
 		l, ok := s.findLesson(lessonCode)
 		if !ok {
@@ -1626,7 +1635,6 @@ func (s *Service) RevealHint(ctx context.Context, studentID, lessonCode, locale,
 		if setID != "" && setID != active.id {
 			return HintRevealResult{}, fmt.Errorf("%w: supplied %q, active %q", ErrStaleSubmission, setID, active.id)
 		}
-		storeActiveSetLocked(p, active)
 		choice := active.questions[questionIndex-1]
 		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		stages := prob.Question.StagedHints
@@ -1643,19 +1651,32 @@ func (s *Service) RevealHint(ctx context.Context, studentID, lessonCode, locale,
 			TotalStages:   len(stages),
 			Assisted:      p.assisted[questionIndex],
 		}
+		if p.solved[questionIndex] {
+			// Once solved, hints are read-only: never mutate assistance or stage
+			// and never persist a dirty progress change.
+			if current > 0 {
+				out.Hint = stages[current-1]
+			}
+			return out, nil
+		}
+		storeActiveSetLocked(p, active)
 		if expectedStage != current || current >= len(stages) {
 			if current > 0 {
 				out.Hint = stages[current-1]
 			}
 			return out, nil
 		}
-		next := current + 1
-		p.hintStage[questionIndex] = next
+		prevStage, stageExisted = p.hintStage[questionIndex]
+		prevAssisted, assistedExisted = p.assisted[questionIndex]
+		prevUpdatedAt = p.lastActivityAt
+		progress = p
+		nextStage = current + 1
+		p.hintStage[questionIndex] = nextStage
 		p.assisted[questionIndex] = true
 		p.lastActivityAt = s.nextActivityStampLocked()
-		out.HintStage = next
+		out.HintStage = nextStage
 		out.Assisted = true
-		out.Hint = stages[next-1]
+		out.Hint = stages[nextStage-1]
 		mutated = true
 		return out, nil
 	}()
@@ -1665,6 +1686,21 @@ func (s *Service) RevealHint(ctx context.Context, studentID, lessonCode, locale,
 	}
 	if mutated {
 		if err := s.persistStudent(ctx, studentID); err != nil {
+			s.mu.Lock()
+			if progress != nil && progress.hintStage[questionIndex] == nextStage && progress.assisted[questionIndex] {
+				if stageExisted {
+					progress.hintStage[questionIndex] = prevStage
+				} else {
+					delete(progress.hintStage, questionIndex)
+				}
+				if assistedExisted {
+					progress.assisted[questionIndex] = prevAssisted
+				} else {
+					delete(progress.assisted, questionIndex)
+				}
+				progress.lastActivityAt = prevUpdatedAt
+			}
+			s.mu.Unlock()
 			return HintRevealResult{}, err
 		}
 	}

@@ -227,3 +227,16 @@ func TestAllTemplatesEitherHaveThreeStagedHintsOrNone(t *testing.T) {
 		}
 	}
 }
+
+func TestTwoStepHintsUseNeutralTakeAwayWording(t *testing.T) {
+	for _, locale := range []string{"en", "id"} {
+		stages := StagedHintsFor(locale, StagedHintSpec{Kind: "add_sub_two_step", A: 10, B: 4, C: 3})
+		if len(stages) != 3 {
+			t.Fatalf("%s: staged hints = %d, want 3", locale, len(stages))
+		}
+		final := strings.ToLower(stages[2])
+		if strings.Contains(final, "spent") || strings.Contains(final, "dibelanjakan") {
+			t.Fatalf("%s: final two-step hint is money-specific: %q", locale, stages[2])
+		}
+	}
+}

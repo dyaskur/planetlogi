@@ -127,6 +127,12 @@ describe("QuestionPlayer staged hints", () => {
     });
   }
 
+  async function waitForHintCooldown() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 260));
+    });
+  }
+
   it.each(["en", "id"] as const)(
     "reveals one localized stage at a time with 44px+ keyboard-accessible controls while keeping the draft (%s)",
     async (locale) => {
@@ -142,7 +148,7 @@ describe("QuestionPlayer staged hints", () => {
       expect(hintButton).toBeDefined();
       expect(hintButton!.getAttribute("type")).toBe("button");
       expect(hintButton!.className).toContain("min-h-11");
-      expect(hintButton!.getAttribute("aria-controls")).toBe("question-hint-panel");
+      expect(hintButton!.getAttribute("aria-controls")).toBeNull();
       expect(container.textContent).not.toContain(stagedQuestion.stagedHints![0]);
 
       const input = container.querySelector("#ans-answer") as HTMLInputElement;
@@ -158,11 +164,13 @@ describe("QuestionPlayer staged hints", () => {
       expect(container.textContent).not.toContain(stagedQuestion.stagedHints![1]);
       expect(container.textContent).not.toContain(stagedQuestion.stagedHints![2]);
       expect(container.textContent).toContain(copy.hintUsed);
+      expect(hintButton!.getAttribute("aria-controls")).toBe("question-hint-panel");
       expect(input.value).toBe("11");
       expect(onSubmit).not.toHaveBeenCalled();
 
       const nextButton = findButton(copy.nextHint) as HTMLButtonElement | undefined;
       expect(nextButton).toBeDefined();
+      await waitForHintCooldown();
       await act(async () => {
         nextButton!.click();
       });
@@ -172,6 +180,7 @@ describe("QuestionPlayer staged hints", () => {
       expect(input.value).toBe("11");
       expect(onSubmit).not.toHaveBeenCalled();
 
+      await waitForHintCooldown();
       await act(async () => {
         (findButton(copy.nextHint) as HTMLButtonElement).click();
       });
@@ -181,6 +190,7 @@ describe("QuestionPlayer staged hints", () => {
       expect(container.textContent).toContain(
         copy.hintProgress.replace("{{current}}", "3").replace("{{total}}", "3")
       );
+      expect(document.activeElement?.id).toBe("question-hint-panel");
       expect(input.value).toBe("11");
       expect(onSubmit).not.toHaveBeenCalled();
     }
@@ -265,6 +275,85 @@ describe("QuestionPlayer staged hints", () => {
       hintButton.click();
     });
     expect(container.textContent).toContain("Legacy safe hint.");
+  });
+
+  it("updates displayed hints when a fresher initialHintStage arrives while mounted", async () => {
+    const i18n = await makeI18n("en");
+    const renderWithStage = async (stage: number, assisted: boolean) => {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <QuestionPlayer
+              mode="SPACE_ACADEMY"
+              locale="en"
+              question={{ ...stagedQuestion, locale: "en" }}
+              initialHintStage={stage}
+              assisted={assisted}
+              onSubmit={vi.fn()}
+            />
+          </I18nextProvider>
+        );
+      });
+      await flush();
+    };
+
+    await renderWithStage(0, false);
+    expect(container.textContent).not.toContain(stagedQuestion.stagedHints![0]);
+
+    await renderWithStage(2, true);
+    expect(container.textContent).toContain(stagedQuestion.stagedHints![0]);
+    expect(container.textContent).toContain(stagedQuestion.stagedHints![1]);
+    expect(container.textContent).not.toContain(stagedQuestion.stagedHints![2]);
+    expect(container.textContent).toContain(
+      resources.en.player.hintProgress.replace("{{current}}", "2").replace("{{total}}", "3")
+    );
+    expect(findButton(resources.en.player.nextHint)).toBeDefined();
+  });
+
+  it("hides staged hint reveal and panel buttons once the question is solved", async () => {
+    await renderPlayer("en", {
+      mode: "SPACE_ACADEMY",
+      question: stagedQuestion,
+      locked: true,
+      isCorrect: true,
+      workedSolution: { correctAnswers: { answer: "11" }, steps: [{ text: "6 + 5 = 11" }] },
+    });
+    expect(findButton(resources.en.player.hint)).toBeUndefined();
+    expect(findButton(resources.en.player.nextHint)).toBeUndefined();
+  });
+
+  it("hides staged hint reveal when a worked solution is shown", async () => {
+    await renderPlayer("en", {
+      mode: "GALAXY_TRAINING",
+      question: stagedQuestion,
+      locked: true,
+      isCorrect: false,
+      workedSolution: { correctAnswers: { answer: "11" }, steps: [{ text: "6 + 5 = 11" }] },
+    });
+    expect(findButton(resources.en.player.hint)).toBeUndefined();
+    expect(findButton(resources.en.player.nextHint)).toBeUndefined();
+  });
+
+  it("ignores a double-click event even after the reveal cooldown has elapsed", async () => {
+    await renderPlayer("en", {
+      mode: "GALAXY_TRAINING",
+      question: stagedQuestion,
+    });
+    const hintButton = findButton(resources.en.player.hint) as HTMLButtonElement;
+    await act(async () => {
+      hintButton.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+    await flush();
+    expect(container.textContent).toContain(stagedQuestion.stagedHints![0]);
+
+    await waitForHintCooldown();
+    const nextButton = findButton(resources.en.player.nextHint) as HTMLButtonElement;
+    await act(async () => {
+      nextButton.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
+    });
+    await flush();
+    expect(container.textContent).toContain(stagedQuestion.stagedHints![0]);
+    expect(container.textContent).not.toContain(stagedQuestion.stagedHints![1]);
   });
 
   it("resets hint state when moving to the next question only", async () => {

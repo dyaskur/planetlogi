@@ -383,3 +383,112 @@ func TestPilotTemplatesExposeAnswerSafeHintsWithoutSolutionInProgress(t *testing
 		}
 	}
 }
+
+func TestRevealHintOnSolvedQuestionIsReadOnly(t *testing.T) {
+	const studentID = "44444444-1111-2222-3333-444444444444"
+	const lessonCode = "g2-bm-l1"
+	ctx := context.Background()
+	store := newMemoryStore()
+	svc := NewServiceWithStore(store, &recordingLedger{})
+
+	detail, err := svc.GetLesson(ctx, studentID, lessonCode, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	q1 := detail.DoAndLearn[0]
+	if len(q1.Question.StagedHints) != 3 {
+		t.Fatalf("q1 staged hints = %d, want 3", len(q1.Question.StagedHints))
+	}
+	if _, err := svc.RevealHint(ctx, studentID, lessonCode, "en", detail.SetID, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	q2 := detail.DoAndLearn[1]
+	prob2, ok := mathengine.GenerateByCode(q2.Question.TemplateCode, q2.Question.Seed, "en")
+	if !ok {
+		t.Fatalf("generate q2 %s failed", q2.Question.TemplateCode)
+	}
+	if _, solved, err := svc.CheckAnswerWithSetID(ctx, studentID, lessonCode, "en", detail.SetID, 2, prob2.Solution.CorrectAnswers); err != nil {
+		t.Fatalf("solve q2: %v", err)
+	} else if !solved.DoAndLearn[1].Solved {
+		t.Fatal("q2 should be solved")
+	}
+	prob1, ok := mathengine.GenerateByCode(q1.Question.TemplateCode, q1.Question.Seed, "en")
+	if !ok {
+		t.Fatalf("generate q1 %s failed", q1.Question.TemplateCode)
+	}
+	if _, solved, err := svc.CheckAnswerWithSetID(ctx, studentID, lessonCode, "en", detail.SetID, 1, prob1.Solution.CorrectAnswers); err != nil {
+		t.Fatalf("solve q1: %v", err)
+	} else if !solved.DoAndLearn[0].Solved {
+		t.Fatal("q1 should be solved")
+	}
+
+	store.resetCounts()
+	blocked1, err := svc.RevealHint(ctx, studentID, lessonCode, "en", detail.SetID, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blocked1.HintStage != 1 || !blocked1.Assisted || blocked1.Hint != q1.Question.StagedHints[0] {
+		t.Fatalf("solved q1 hint state changed: %+v", blocked1)
+	}
+	blocked2, err := svc.RevealHint(ctx, studentID, lessonCode, "en", detail.SetID, 2, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blocked2.HintStage != 0 || blocked2.Assisted || blocked2.Hint != "" {
+		t.Fatalf("solved q2 was marked assisted: %+v", blocked2)
+	}
+	if _, saves := store.counts(); saves != 0 {
+		t.Fatalf("solved hint reveal persisted %d dirty saves, want 0", saves)
+	}
+
+	after, err := svc.GetLesson(ctx, studentID, lessonCode, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.DoAndLearn[0].HintStage != 1 || !after.DoAndLearn[0].Assisted {
+		t.Fatalf("solved q1 hint state lost: stage=%d assisted=%v", after.DoAndLearn[0].HintStage, after.DoAndLearn[0].Assisted)
+	}
+	if after.DoAndLearn[1].HintStage != 0 || after.DoAndLearn[1].Assisted {
+		t.Fatalf("solved q2 should remain unassisted: stage=%d assisted=%v", after.DoAndLearn[1].HintStage, after.DoAndLearn[1].Assisted)
+	}
+}
+
+func TestRevealHintRollsBackTransientPersistFailureForRetry(t *testing.T) {
+	const studentID = "33333333-1111-2222-3333-444444444444"
+	const lessonCode = "g2-bm-l1"
+	ctx := context.Background()
+	store := &failingMergeStore{memoryStore: newMemoryStore()}
+	svc := NewServiceWithStore(store, &recordingLedger{})
+
+	detail, err := svc.GetLesson(ctx, studentID, lessonCode, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.failNext = true
+	if _, err := svc.RevealHint(ctx, studentID, lessonCode, "en", detail.SetID, 1, 0); err == nil {
+		t.Fatal("expected transient persist failure to surface")
+	}
+	afterFail, err := svc.GetLesson(ctx, studentID, lessonCode, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if afterFail.DoAndLearn[0].HintStage != 0 || afterFail.DoAndLearn[0].Assisted {
+		t.Fatalf("failed persist left dirty hint state: stage=%d assisted=%v", afterFail.DoAndLearn[0].HintStage, afterFail.DoAndLearn[0].Assisted)
+	}
+
+	retry, err := svc.RevealHint(ctx, studentID, lessonCode, "en", detail.SetID, 1, 0)
+	if err != nil {
+		t.Fatalf("retry after rollback: %v", err)
+	}
+	if retry.HintStage != 1 || !retry.Assisted || retry.Hint != detail.DoAndLearn[0].Question.StagedHints[0] {
+		t.Fatalf("retry reveal = %+v", retry)
+	}
+	reloaded := NewServiceWithStore(store, nil)
+	refreshed, err := reloaded.GetLesson(ctx, studentID, lessonCode, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refreshed.DoAndLearn[0].HintStage != 1 || !refreshed.DoAndLearn[0].Assisted {
+		t.Fatalf("retry was not persisted: stage=%d assisted=%v", refreshed.DoAndLearn[0].HintStage, refreshed.DoAndLearn[0].Assisted)
+	}
+}

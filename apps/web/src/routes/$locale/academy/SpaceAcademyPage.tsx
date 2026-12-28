@@ -563,6 +563,7 @@ function SpaceAcademyLessonView({
       const queryKey = ["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale];
       queryClient.setQueryData<typeof lessonQuery.data>(queryKey, (current) => {
         if (!current) return current;
+        if (vars.setId && current.setId && current.setId !== vars.setId) return current;
         return {
           ...current,
           doAndLearn: current.doAndLearn.map((item) =>
