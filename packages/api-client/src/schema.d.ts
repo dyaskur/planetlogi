@@ -1330,6 +1330,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list-mistakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/mistakes/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry-mistake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/privacy/erasure": {
         parameters: {
             query?: never;
@@ -3865,6 +3897,49 @@ export interface components {
             correction: string;
             mistake: string;
         };
+        Mistake: {
+            id: string;
+            /** Format: date-time */
+            lastAttemptAt: string;
+            lesson?: string;
+            question: components["schemas"]["RenderedQuestion"];
+            /** Format: int64 */
+            revision: number;
+            source: string;
+            status: string;
+            /** Format: int64 */
+            streak: number;
+            topic: string;
+            /** Format: int64 */
+            wrongCount: number;
+        };
+        MistakePage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MistakePage.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["Mistake"][] | null;
+            /** Format: int64 */
+            total: number;
+        };
+        MistakeRetry: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MistakeRetry.json
+             */
+            readonly $schema?: string;
+            result: components["schemas"]["GradeResult"];
+            /** Format: int64 */
+            revision: number;
+            status: string;
+            /** Format: int64 */
+            streak: number;
+            /** Format: int64 */
+            wrongCount: number;
+        };
         NotificationItem: {
             body: string;
             category: string;
@@ -4304,6 +4379,19 @@ export interface components {
             kind: string;
             text: string;
             title: string;
+        };
+        "Retry-mistakeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Retry-mistakeRequest.json
+             */
+            readonly $schema?: string;
+            answers: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            revision: number;
         };
         ReviewQueueView: {
             /**
@@ -9087,6 +9175,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParentChildOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-mistakes": {
+        parameters: {
+            query?: {
+                locale?: string;
+                grade?: number;
+                topic?: string;
+                source?: "training" | "daily-orbit" | "assignments" | "academy";
+                status?: "open" | "mastered";
+                page?: number;
+                limit?: number;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MistakePage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "retry-mistake": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Retry-mistakeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MistakeRetry"];
                 };
             };
             /** @description Error */

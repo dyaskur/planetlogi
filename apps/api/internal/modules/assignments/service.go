@@ -19,6 +19,7 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -977,6 +978,12 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	resolveAliases()
 	if submissionDiscarded {
 		return res, detail, ErrSubmissionConflict
+	}
+	if !res.IsCorrect && s.pool != nil {
+		item := localItems[qIndex-1]
+		if err := mistakes.Capture(ctx, s.pool, studentID, "assignments", assignmentID, qIndex, item.TemplateCode, item.GeneratorVersion, item.Seed); err != nil {
+			return res, detail, err
+		}
 	}
 	if rewardErr != nil {
 		return res, detail, rewardErr

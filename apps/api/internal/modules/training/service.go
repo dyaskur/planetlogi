@@ -24,6 +24,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
@@ -877,6 +878,11 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		if !sess.answered[questionIndex] {
+			if !gradeRes.IsCorrect {
+				if err := mistakes.Capture(ctx, tx, studentID, "training", sessionID, questionIndex, sess.templateCode, sess.generatorVersion, seed); err != nil {
+					return mathengine.GradeResult{}, PracticeSession{}, err
+				}
+			}
 			if s.ledger != nil {
 				xp := int64(1)
 				if gradeRes.IsCorrect {
@@ -1319,6 +1325,7 @@ func privateNoStoreMiddleware(ctx huma.Context, next func(huma.Context)) {
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
+	h.registerMistakes(api)
 	huma.Register(api, huma.Operation{
 		OperationID: "training-curricula",
 		Method:      http.MethodGet,

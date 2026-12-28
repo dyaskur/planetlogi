@@ -18,6 +18,7 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -317,6 +318,7 @@ type lessonProgress struct {
 }
 
 type Service struct {
+	MistakeWriter         mistakes.Writer
 	mu                    sync.Mutex
 	ledger                economy.Ledger
 	store                 state.Store
@@ -1506,6 +1508,8 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 		return mathengine.GradeResult{}, LessonDetail{}, err
 	}
 	s.mu.Lock()
+	var attempt practiceQuestion
+	var attemptSet string
 	var shouldAward bool
 	res, detail, err := func() (mathengine.GradeResult, LessonDetail, error) {
 		l, ok := s.findLesson(lessonCode)
@@ -1536,6 +1540,7 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 		p.lastActivityAt = stamp
 
 		gradeRes := mathengine.Grade(prob, answers)
+		attempt, attemptSet = choice, active.id
 
 		if gradeRes.IsCorrect {
 			p.solved[questionIndex] = true
@@ -1593,6 +1598,11 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 	// the existing idempotency key without re-answering.
 	if err := s.persistStudent(ctx, studentID); err != nil {
 		return res, detail, err
+	}
+	if !res.IsCorrect && s.MistakeWriter != nil {
+		if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
+			return res, detail, err
+		}
 	}
 	if awardErr != nil {
 		return res, detail, awardErr
