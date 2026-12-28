@@ -182,6 +182,55 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it.each(["open", "unlock"])("loads the selected locale after a pending %s", async (mode) => {
+    apiClientMock.getStoryPlanets.mockImplementation(async (loc: "en" | "id") => ({ planets: planetsFor(loc) }));
+    let resolveRequest!: (v: StoryChapterViewer) => void;
+    const pending = new Promise<StoryChapterViewer>(resolve => { resolveRequest = resolve; });
+    apiClientMock.openStoryChapter.mockImplementation((code: string, loc: "en" | "id") => mode === "open" && loc === "en" ? pending : Promise.resolve(viewerFor(loc, code)));
+    apiClientMock.unlockStoryChapter.mockReturnValue(pending);
+    const { container, root, client, i18n } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    if (mode === "open") await clickButton(container, "Read Chapter");
+    else { await clickButton(container, "Unlock (20 AC)"); await waitForAssertion(() => expect(findButton(container, "Unlock chapter").disabled).toBe(false)); await clickButton(container, "Unlock chapter"); }
+    await act(async () => { await i18n.changeLanguage("id"); root.render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><PlanetStoriesPage locale="id" /></I18nextProvider></QueryClientProvider>); });
+    await act(async () => { resolveRequest(viewerFor("en", mode === "open" ? "terra_pebble-ch0" : "terra_pebble-ch1")); });
+    await waitForAssertion(() => expect(container.textContent).toContain(authoredPages.id[0]!));
+    expect(container.textContent).not.toContain(authoredPages.en[0]!);
+  });
+
+  it("ignores a late next chapter response after leaving", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en", [{}, { unlocked: true }]) });
+    let resolveNext!: (v: StoryChapterViewer) => void;
+    apiClientMock.openStoryChapter.mockImplementation((code: string, loc: "en" | "id") => code.endsWith("ch1") ? new Promise(resolve => { resolveNext = resolve; }) : Promise.resolve(viewerFor(loc, code)));
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
+    await clickButton(container, "20");
+    await waitForAssertion(() => expect(findButton(container, "Next chapter").disabled).toBe(false));
+    await clickButton(container, "Next chapter");
+    await clickButton(container, "Back to Planet Worlds");
+    await act(async () => { resolveNext(viewerFor("en", "terra_pebble-ch1")); });
+    expect(container.textContent).toContain("Chapter Timeline");
+    expect(container.textContent).not.toContain("Page 1 of 20");
+  });
+
+  it("keeps final-save retry available during locale loading", async () => {
+    apiClientMock.getStoryPlanets.mockImplementation(async (loc: "en" | "id") => ({ planets: planetsFor(loc) }));
+    apiClientMock.openStoryChapter.mockImplementation((code: string, loc: "en" | "id") => loc === "id" ? new Promise(() => {}) : Promise.resolve(viewerFor(loc, code)));
+    apiClientMock.bookmarkStoryPage.mockRejectedValueOnce(new Error("offline"));
+    const { container, root, client, i18n } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
+    await clickButton(container, "20");
+    await waitForAssertion(() => expect(container.textContent).toContain("couldn't save your page"));
+    await act(async () => { await i18n.changeLanguage("id"); root.render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><PlanetStoriesPage locale="id" /></I18nextProvider></QueryClientProvider>); });
+    await waitForAssertion(() => expect(container.textContent).toContain(resources.id.stories.stories.bookmarkError));
+    expect(findButton(container, resources.id.stories.stories.backToWorlds).disabled).toBe(true);
+    expect(findButton(container, resources.id.stories.stories.retry).disabled).toBe(false);
+  });
+
   it.each(["success", "lost response"])("refreshes the balance after a canceled unlock: %s", async (outcome) => {
     const worlds = planetsFor("en");
     worlds[0]!.chapters.push({ ...worlds[0]!.chapters[1]!, code: "terra_pebble-ch2", title: "Chapter 2", unlockCostAc: 25 });
@@ -350,6 +399,7 @@ describe("PlanetStoriesPage", () => {
     await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
     await clickButton(container, "20");
     await clickButton(container, "Next chapter");
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" })); });
     await waitForAssertion(() => expect(container.textContent).toContain("Your coins"));
     await clickButton(container, "Cancel");
     expect(container.textContent).toContain("Page 20 of 20");
@@ -364,13 +414,15 @@ describe("PlanetStoriesPage", () => {
     await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
     await clickButton(container, "Read Chapter");
     await waitForAssertion(() => expect(container.textContent).toContain("Page 7 of 20"));
+    await clickButton(container, "10");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 10 of 20"));
     await act(async () => {
       await i18n.changeLanguage("id");
       root.render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><PlanetStoriesPage locale="id" /></I18nextProvider></QueryClientProvider>);
     });
     await waitForAssertion(() => {
       expect(apiClientMock.openStoryChapter).toHaveBeenCalledWith("terra_pebble-ch0", "id");
-      expect(container.textContent).toContain("Halaman 7 dari 20");
+      expect(container.textContent).toContain("Halaman 10 dari 20");
       expect(container.textContent).toContain("Planet Kerikil");
     });
   });

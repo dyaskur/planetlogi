@@ -607,7 +607,11 @@
 
 - [x] **PR-238-STALE-BALANCE** Refresh balance after canceled unlock *(Owner: agent-stories-207 | Done: 2026-12-28T17:02Z)*
 
+- [x] **PR-238-READER-RACES** Fix reader locale and navigation races *(Owner: agent-stories-207 | Done: 2026-12-28T17:17Z)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-READER-RACES:** Chapter requests retain request locale and generation; dialog blocks keyboard navigation and final-save retry survives locale loading. 28 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
 
 - **PR-238-STALE-BALANCE:** Invalidated balance on canceled unlock success and ambiguous failure; 24 story tests, scoped ESLint and web typecheck pass. No API, migration or env changes.
 
