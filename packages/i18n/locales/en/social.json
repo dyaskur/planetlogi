@@ -60,6 +60,13 @@
     "joinPlaceholder": "Enter 9-digit code (e.g. 482-910-375)",
     "joinButton": "Join Crew",
     "leaveButton": "Leave & Create Fresh Crew",
+    "leaveTitle": "Leave Star Crew",
+    "leaveDescription": "Leaving {{name}} moves you to a new crew of your own. You'll need this crew's 9-digit code to come back.",
+    "leaveConfirmTitle": "Leave crew {{name}}?",
+    "leaveConfirmBody": "You will leave this crew and start a new crew of your own. You'll need the old crew's 9-digit code to come back.",
+    "leaveConfirmAction": "Leave crew",
+    "leaveCancel": "Cancel",
+    "leaveError": "We couldn't leave your crew. Check your connection and try again.",
     "joinSuccess": "Welcome to your new Star Crew!",
     "joinError": "Crew code not found or invalid (must be 9 digits)."
   },

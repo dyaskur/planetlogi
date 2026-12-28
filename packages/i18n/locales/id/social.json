@@ -60,6 +60,13 @@
     "joinPlaceholder": "Masukkan kode 9 digit (cth. 482-910-375)",
     "joinButton": "Gabung Kru",
     "leaveButton": "Keluar & Buat Kru Baru",
+    "leaveTitle": "Keluar dari Kru Bintang",
+    "leaveDescription": "Keluar dari {{name}} akan memindahkanmu ke kru baru milikmu sendiri. Kamu perlu kode 9 digit kru ini untuk kembali.",
+    "leaveConfirmTitle": "Keluar dari kru {{name}}?",
+    "leaveConfirmBody": "Kamu akan keluar dari kru ini dan membuat kru baru sendiri. Kamu perlu kode 9 digit kru lama untuk kembali.",
+    "leaveConfirmAction": "Keluar dari kru",
+    "leaveCancel": "Batal",
+    "leaveError": "Kamu belum bisa keluar dari kru. Periksa koneksimu lalu coba lagi.",
     "joinSuccess": "Selamat datang di Kru Bintang barumu!",
     "joinError": "Kode kru tidak ditemukan atau tidak valid (harus 9 angka)."
   },
