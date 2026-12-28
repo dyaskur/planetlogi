@@ -24,6 +24,27 @@ function formatTimer(sec: number): string {
   return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
 }
 
+// The request identity (account, paper, locale) and send time travel with the payload so a
+// late response is written under the key it belongs to and seconds counted while the request
+// was in flight are not lost from the display.
+type PaperPayload = {
+  account: string;
+  paperCode: string;
+  locale: string;
+  sentAt: number;
+  elapsedSec: number;
+  drafts: Record<number, Record<string, string>>;
+  revisions: Record<number, number>;
+};
+
+function stampPayload(fields: Omit<PaperPayload, "sentAt">): PaperPayload {
+  return { ...fields, sentAt: Date.now() };
+}
+
+function secondsSince(sentAt: number): number {
+  return Math.max(0, Math.floor((Date.now() - sentAt) / 1000));
+}
+
 function isQuestionBlank(
   question: RenderedQuestion,
   answer: Record<string, string> | undefined
@@ -124,30 +145,6 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
     return () => window.clearInterval(id);
   }, [activePaperCode, attempt?.status, attempt?.elapsedSec]);
 
-  // The request identity (account, paper, locale) and send time travel with the payload so a
-  // late response is written under the key it belongs to and seconds counted while the request
-  // was in flight are not lost from the display.
-  type PaperPayload = {
-    account: string;
-    paperCode: string;
-    locale: string;
-    sentAt: number;
-    elapsedSec: number;
-    drafts: Record<number, Record<string, string>>;
-    revisions: Record<number, number>;
-  };
-  const payload = (
-    d: Record<number, Record<string, string>>,
-    revisions: Record<number, number>
-  ): PaperPayload => ({
-    account,
-    paperCode: activePaperCode!,
-    locale,
-    sentAt: Date.now(),
-    elapsedSec,
-    drafts: d,
-    revisions,
-  });
   const draftRevisionsRef = useRef<Record<number, number>>({});
   // Mirrors draftEdits so code that runs after an await sees what is unsaved right now.
   const draftEditsRef = useRef<Record<number, Record<string, string>>>({});
@@ -167,9 +164,15 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
       const index = Number(key);
       revisions[index] = draftRevisionsRef.current[index] ?? 0;
     }
-    return payload(unsaved, revisions);
+    return stampPayload({
+      account,
+      paperCode: activePaperCode!,
+      locale,
+      elapsedSec,
+      drafts: unsaved,
+      revisions,
+    });
   }
-  const secondsSince = (sentAt: number) => Math.max(0, Math.floor((Date.now() - sentAt) / 1000));
 
   const checkpointRef = useRef<PaperPayload | null>(null);
   useEffect(() => {
@@ -508,21 +511,6 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
               <Clock className="h-4 w-4" aria-hidden="true" />
               {formatTimer(submitted ? attempt.elapsedSec : elapsedSec)}
             </span>
-            {!submitted ? (
-              <span
-                role="status"
-                className={`inline-flex items-center gap-1 text-xs font-bold ${
-                  saveState === "unsaved"
-                    ? "text-amber-200"
-                    : saveState === "saved"
-                      ? "text-emerald-300"
-                      : "text-slate-300"
-                }`}
-              >
-                {saveState === "saved" ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
-                {saveState ? t(`astro-quiz:saveState.${saveState}`) : null}
-              </span>
-            ) : null}
 
             <Link
               to="/$locale/astro-quiz/print/$paperCode"
@@ -629,6 +617,22 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
               </button>
             );
           })}
+          {/* Beside the question, because a phone has scrolled past the clock by now. */}
+          {!submitted ? (
+            <span
+              role="status"
+              className={`inline-flex items-center gap-1 px-1 text-xs font-bold ${
+                saveState === "unsaved"
+                  ? "text-amber-200"
+                  : saveState === "saved"
+                    ? "text-emerald-300"
+                    : "text-slate-300"
+              }`}
+            >
+              {saveState === "saved" ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+              {saveState ? t(`astro-quiz:saveState.${saveState}`) : null}
+            </span>
+          ) : null}
         </div>
 
         <QuestionPlayer
