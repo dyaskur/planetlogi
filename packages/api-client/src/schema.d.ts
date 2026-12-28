@@ -3165,6 +3165,7 @@ export interface components {
             readonly $schema?: string;
             /** @enum {string} */
             mode: "easier" | "harder" | "topic";
+            previewToken: string;
             /** Format: int64 */
             slotIndex: number;
         };
@@ -4711,6 +4712,9 @@ export interface components {
             question: components["schemas"]["RenderedQuestion"];
             replacementOptions?: {
                 [key: string]: number;
+            };
+            replacementTokens?: {
+                [key: string]: string;
             };
             /** Format: int64 */
             rewardSp: number;

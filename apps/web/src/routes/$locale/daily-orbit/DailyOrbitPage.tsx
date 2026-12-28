@@ -103,8 +103,8 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
 
   const changeMutation = useMutation({
     onMutate: () => setActionError(null),
-    mutationFn: (vars: { slotIndex: number; mode: "easier" | "harder" | "topic" }) =>
-      apiClient.changeDailyOrbitQuestion(vars.slotIndex, vars.mode, locale, grade),
+    mutationFn: (vars: { slotIndex: number; mode: "easier" | "harder" | "topic"; previewToken: string }) =>
+      apiClient.changeDailyOrbitQuestion(vars.slotIndex, vars.mode, vars.previewToken, locale, grade),
     onSuccess: (data) => {
       setActionError(null);
       queryClient.setQueryData(sessionCacheKey, data.session);
@@ -114,7 +114,10 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
       if (err instanceof ApiError && err.status === 400 && (err.message.includes("no replacement question") || err.detail?.includes("no replacement question"))) {
         setActionError("noReplacement");
         void queryClient.invalidateQueries({ queryKey: sessionCacheKey });
-      } else handleMutationError(err, "generic");
+      } else {
+        handleMutationError(err, "generic");
+        void queryClient.invalidateQueries({ queryKey: sessionCacheKey });
+      }
     },
   });
 
@@ -399,12 +402,13 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
                       ["harder", t("daily-orbit:changeHarder")],
                       ["topic", t("daily-orbit:changeTopic")],
                     ] as const
-                  ).filter(([mode]) => activeSlot.replacementOptions?.[mode] != null).map(([mode, label]) => (
+                  ).filter(([mode]) => activeSlot.replacementOptions?.[mode] != null && activeSlot.replacementTokens?.[mode]).map(([mode, label]) => (
                     <button
                       key={mode}
                       type="button"
+                      disabled={changeMutation.isPending}
                       onClick={() =>
-                        changeMutation.mutate({ slotIndex: activeSlot.index, mode })
+                        changeMutation.mutate({ slotIndex: activeSlot.index, mode, previewToken: activeSlot.replacementTokens?.[mode] ?? "" })
                       }
                       className="flex w-full min-h-11 items-center rounded-lg px-3 text-left text-xs font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer"
                     >

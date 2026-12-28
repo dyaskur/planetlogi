@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
 
@@ -255,7 +256,7 @@ func TestChangeQuestionFollowsTheRequest(t *testing.T) {
 					}
 					current := templateMeta(t, before.Slots[slot-1].Question.TemplateCode)
 					preview, available := before.Slots[slot-1].ReplacementOptions[mode]
-					view, after, err := svc.ChangeQuestion(ctx, studentID, grade, "Asia/Jakarta", "en", slot, mode)
+					view, after, err := svc.ChangeQuestion(ctx, studentID, grade, "Asia/Jakarta", "en", slot, mode, before.Slots[slot-1].ReplacementTokens[mode])
 					if !available {
 						if err != ErrNoReplacementAvailable {
 							t.Fatalf("%s: expected unavailable, got %v", studentID, err)
@@ -325,7 +326,7 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 			t.Fatalf("slot %d of a started path changed to %s", i+1, sl.Question.TemplateCode)
 		}
 	}
-	if _, _, err := service().ChangeQuestion(ctx, studentID, 1, "Asia/Jakarta", "en", 3, "topic"); err != nil {
+	if _, _, err := service().ChangeQuestion(ctx, studentID, 1, "Asia/Jakarta", "en", 3, "topic", started.Slots[2].ReplacementTokens["topic"]); err != nil {
 		t.Fatal(err)
 	}
 	reloaded, err := service().loadSessionPG(ctx, studentID, "2099-03-01")
@@ -366,6 +367,8 @@ func TestReplacementRewardIsAwardedByServer(t *testing.T) {
 	for n := 0; n < 30; n++ {
 		id := fmt.Sprintf("reward-%d", n)
 		svc, _ := varietyService(id, prefs)
+		ledger := economy.NewMemoryLedger()
+		svc.ledger = ledger
 		before, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
 		if err != nil {
 			t.Fatal(err)
@@ -375,7 +378,7 @@ func TestReplacementRewardIsAwardedByServer(t *testing.T) {
 			if !ok || reward >= slot.RewardSP {
 				continue
 			}
-			replacement, _, err := svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", slot.Index, "easier")
+			replacement, _, err := svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", slot.Index, "easier", slot.ReplacementTokens["easier"])
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -390,8 +393,268 @@ func TestReplacementRewardIsAwardedByServer(t *testing.T) {
 			if answered.EarnedSP != reward {
 				t.Fatalf("earned %d, previewed %d", answered.EarnedSP, reward)
 			}
+			receipt, err := ledger.Apply(ctx, economy.MutationRequest{StudentID: id, Currency: economy.CurrencySP, Delta: int64(reward), SourceType: "DAILY_ORBIT", SourceID: fmt.Sprintf("%s:q%d", before.LocalDate, slot.Index), IdempotencyKey: fmt.Sprintf("daily_orbit:%s:%s:q%d:sp", before.LocalDate, id, slot.Index)})
+			if err != nil || !receipt.WasDuplicate || receipt.BalanceAfter != int64(reward) {
+				t.Fatalf("ledger receipt: %+v %v", receipt, err)
+			}
 			return
 		}
 	}
 	t.Fatal("no easier replacement with lower reward found")
+}
+
+func TestConcurrentChangeUsesPreviewOnce(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := varietyService("concurrent-preview", studentPrefs{grade: 1, tier: TierElementary, activeCurricula: []string{"KURIKULUM_MERDEKA"}})
+	before, err := svc.GetToday(ctx, "concurrent-preview", 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var slot int
+	var mode, token string
+	for _, sl := range before.Slots {
+		for m, v := range sl.ReplacementTokens {
+			slot, mode, token = sl.Index, m, v
+			break
+		}
+		if token != "" {
+			break
+		}
+	}
+	if token == "" {
+		t.Fatal("no replacement available")
+	}
+	const n = 12
+	results := make(chan error, n)
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, err := svc.ChangeQuestion(ctx, "concurrent-preview", 1, "Asia/Jakarta", "en", slot, mode, token)
+			results <- err
+		}()
+	}
+	wg.Wait()
+	close(results)
+	successes := 0
+	for err := range results {
+		if err == nil {
+			successes++
+		} else if err != ErrQuestionReplaced && err != ErrNoReplacementAvailable {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	after, err := svc.GetToday(ctx, "concurrent-preview", 1, "Asia/Jakarta", "en")
+	if err != nil || successes != 1 || after.ChangeQuestionUsed != 1 {
+		t.Fatalf("successes=%d changes=%d err=%v", successes, after.ChangeQuestionUsed, err)
+	}
+	if after.Slots[slot-1].RewardSP != before.Slots[slot-1].ReplacementOptions[mode] {
+		t.Fatal("reward differs from preview")
+	}
+}
+
+func TestRepickResetsChangedSlotReward(t *testing.T) {
+	for _, kind := range []string{"tier", "curricula"} {
+		t.Run(kind, func(t *testing.T) {
+			ctx := context.Background()
+			found := false
+			for n := 0; n < 50 && !found; n++ {
+				id := fmt.Sprintf("repick-%s-%d", kind, n)
+				svc, _ := varietyService(id, studentPrefs{grade: 1, tier: TierElementary, totalSP: 100, activeCurricula: []string{"KURIKULUM_MERDEKA"}})
+				before, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, slot := range before.Slots[8:] {
+					token := slot.ReplacementTokens["easier"]
+					if token == "" || slot.ReplacementOptions["easier"] >= slot.RewardSP {
+						continue
+					}
+					swapped, _, err := svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", slot.Index, "easier", token)
+					if err != nil {
+						t.Fatal(err)
+					}
+					var after SessionView
+					if kind == "tier" {
+						after, err = svc.SetTier(ctx, id, 1, "Asia/Jakarta", "en", TierAdvanced)
+					} else {
+						after, err = svc.SetCurricula(ctx, id, 1, "Asia/Jakarta", "en", []string{"CAMBRIDGE_0096"})
+					}
+					if err != nil {
+						t.Fatal(err)
+					}
+					repicked := after.Slots[slot.Index-1]
+					if repicked.Question.TemplateCode == swapped.Question.TemplateCode {
+						break
+					}
+					_, _, want := stageForIndex(slot.Index)
+					if repicked.RewardSP != want {
+						t.Fatalf("repicked reward %d, want %d", repicked.RewardSP, want)
+					}
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Fatal("no suitable changed slot found")
+			}
+		})
+	}
+}
+
+func TestThreeRealChangesThenLimit(t *testing.T) {
+	ctx := context.Background()
+	id := "three-changes"
+	svc, _ := varietyService(id, studentPrefs{grade: 1, tier: TierElementary, activeCurricula: []string{"KURIKULUM_MERDEKA"}})
+	for n := 0; n < 3; n++ {
+		view, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		changed := false
+		for _, sl := range view.Slots {
+			for mode, token := range sl.ReplacementTokens {
+				_, _, err = svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", sl.Index, mode, token)
+				if err != nil {
+					t.Fatal(err)
+				}
+				changed = true
+				break
+			}
+			if changed {
+				break
+			}
+		}
+		if !changed {
+			t.Fatalf("no choice for change %d", n+1)
+		}
+	}
+	if _, _, err := svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", 1, "topic", "stale"); err != ErrChangeLimitReached {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestRepickExcludesReplacedTemplates(t *testing.T) {
+	ctx := context.Background()
+	id := "repick-excludes"
+	svc, _ := varietyService(id, studentPrefs{grade: 1, tier: TierElementary, totalSP: 100, activeCurricula: []string{"KURIKULUM_MERDEKA"}})
+	before, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old string
+	for _, sl := range before.Slots {
+		for mode, token := range sl.ReplacementTokens {
+			old = sl.Question.TemplateCode
+			_, _, err = svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", sl.Index, mode, token)
+			if err != nil {
+				t.Fatal(err)
+			}
+			break
+		}
+		if old != "" {
+			break
+		}
+	}
+	if old == "" {
+		t.Fatal("no replacement")
+	}
+	for _, action := range []string{"tier", "curricula"} {
+		var view SessionView
+		if action == "tier" {
+			view, err = svc.SetTier(ctx, id, 1, "Asia/Jakarta", "en", TierAdvanced)
+		} else {
+			view, err = svc.SetCurricula(ctx, id, 1, "Asia/Jakarta", "en", []string{"CAMBRIDGE_0096"})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, sl := range view.Slots {
+			if sl.Question.TemplateCode == old {
+				t.Fatalf("%s restored %s", action, old)
+			}
+		}
+	}
+}
+
+func TestOtherSwapInvalidatesPreview(t *testing.T) {
+	ctx := context.Background()
+	id := "stale-other-slot"
+	svc, _ := varietyService(id, studentPrefs{grade: 1, tier: TierElementary, activeCurricula: []string{"KURIKULUM_MERDEKA"}})
+	before, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first, second SlotView
+	var firstMode, secondMode string
+	for _, sl := range before.Slots {
+		for mode := range sl.ReplacementTokens {
+			if firstMode == "" {
+				first, firstMode = sl, mode
+			} else if sl.Index != first.Index {
+				second, secondMode = sl, mode
+			}
+			break
+		}
+		if secondMode != "" {
+			break
+		}
+	}
+	if secondMode == "" {
+		t.Fatal("need two choices")
+	}
+	_, _, err = svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", first.Index, firstMode, first.ReplacementTokens[firstMode])
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", second.Index, secondMode, second.ReplacementTokens[secondMode])
+	if err != ErrQuestionReplaced && err != ErrNoReplacementAvailable {
+		t.Fatalf("stale preview accepted: %v", err)
+	}
+	after, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
+	if err != nil || after.ChangeQuestionUsed != 1 {
+		t.Fatalf("changes=%d err=%v", after.ChangeQuestionUsed, err)
+	}
+}
+
+func TestReplacementPrefersUnseenSkillsAndRecentHistory(t *testing.T) {
+	prefs := studentPrefs{grade: 1, tier: TierElementary, activeCurricula: []string{"KURIKULUM_MERDEKA"}}
+	found := false
+	for n := 0; n < 100 && !found; n++ {
+		id := fmt.Sprintf("history-choice-%d", n)
+		svc, _ := varietyService(id, prefs)
+		view, err := svc.GetToday(context.Background(), id, 1, "Asia/Jakarta", "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sess := svc.sessions[id+":"+view.LocalDate]
+		for i := range sess.slots {
+			for _, mode := range []string{"easier", "harder", "topic"} {
+				initial, ok := pickReplacement(id, &prefs, sess, i, mode)
+				if !ok {
+					continue
+				}
+				sess.recent = [][]string{{initial.Code}}
+				next, ok := pickReplacement(id, &prefs, sess, i, mode)
+				sess.recent = nil
+				if !ok || next.Code == initial.Code || next.SkillCode == initial.SkillCode {
+					continue
+				}
+				for j, sl := range sess.slots {
+					if j != i && templateMeta(t, sl.templateCode).SkillCode == next.SkillCode {
+						t.Fatalf("selected existing skill %s", next.SkillCode)
+					}
+				}
+				found = true
+				break
+			}
+			if found {
+				break
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no suitable equally eligible history tie")
+	}
 }

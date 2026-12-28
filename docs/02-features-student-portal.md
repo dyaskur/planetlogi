@@ -99,7 +99,7 @@ The core daily habit loop engineered to take **15–20 minutes**.
     1. *Make it easier*
     2. *Make it harder*
     3. *Change topic*
-  - *Easier* and *harder* select an unused question at a strictly lower or higher level, at most one level outside the tier. *Change topic* keeps the level and tier while changing the topic. Choices with no eligible question are unavailable and do not use a change. Swapped-out questions cannot return that day. The reward is the lower of the slot reward and the replacement level (capped at 3 SP), shown before selection and enforced by the server.
+  - *Easier* and *harder* select an unused question from the student’s active curricula at a strictly lower or higher level, at most one level outside the tier. *Change topic* keeps the level and tier while changing the topic. Choices with no eligible question are unavailable and do not use a change. Swapped-out questions cannot return that day. The reward is the lower of the slot reward and the replacement level (capped at 3 SP), shown before selection and enforced by the server.
 - **Single-Attempt Lock & Skip Mechanics**:
   - Submitting an answer locks the question permanently (server rejects repeat submissions with `HTTP 409 Conflict` / `400`).
   - Clicking **Show Answer** before submitting opens a **Skip Question Confirmation** modal warning that **0 SP** will be earned for that question; confirming reveals the full worked solution and marks the node skipped.

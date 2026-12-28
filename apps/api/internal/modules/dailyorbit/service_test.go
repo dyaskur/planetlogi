@@ -41,7 +41,7 @@ func TestDailyOrbitScoringLimitsAndLocks(t *testing.T) {
 
 	// The server enforces the daily change limit, independently of client state.
 	svc.sessions["stu-1:"+today.LocalDate].changeQuestionUsed = MaxChangeQuestionsPerDay
-	if _, _, err := svc.ChangeQuestion(context.Background(), "stu-1", 1, "Asia/Jakarta", "en", 1, "harder"); err != ErrChangeLimitReached {
+	if _, _, err := svc.ChangeQuestion(context.Background(), "stu-1", 1, "Asia/Jakarta", "en", 1, "harder", "token"); err != ErrChangeLimitReached {
 		t.Fatalf("expected ErrChangeLimitReached, got %v", err)
 	}
 
