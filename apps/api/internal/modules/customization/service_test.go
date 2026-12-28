@@ -110,6 +110,7 @@ func TestAstroBuddyShowcaseAndBadgeRecovery(t *testing.T) {
 	var doc struct {
 		Days []struct {
 			DayOfYear   int `json:"dayOfYear"`
+			Category    map[string]string
 			Title, Fact map[string]string
 		} `json:"days"`
 	}
@@ -123,8 +124,8 @@ func TestAstroBuddyShowcaseAndBadgeRecovery(t *testing.T) {
 		}
 		seen[day.DayOfYear] = true
 		for _, locale := range []string{"en", "id"} {
-			if strings.TrimSpace(day.Title[locale]) == "" || strings.TrimSpace(day.Fact[locale]) == "" {
-				t.Errorf("badge day %d is missing %s trivia", day.DayOfYear, locale)
+			if strings.TrimSpace(day.Category[locale]) == "" || strings.TrimSpace(day.Title[locale]) == "" || strings.TrimSpace(day.Fact[locale]) == "" {
+				t.Errorf("badge day %d is missing %s category or trivia", day.DayOfYear, locale)
 			}
 		}
 	}

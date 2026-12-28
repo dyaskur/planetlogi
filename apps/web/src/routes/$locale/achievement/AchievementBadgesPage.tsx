@@ -7,6 +7,13 @@ import type { DailyBadgeCard } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient } from "../../../store/authStore";
 
+const TIER_CODES = ["TIER_0", "TIER_1", "TIER_2", "TIER_3", "TIER_4"] as const;
+
+function tierTranslationKey(tierCode: string | undefined, tier: number): string {
+  if (tierCode) return tierCode;
+  return TIER_CODES[tier] ?? "TIER_0";
+}
+
 function tierClasses(tier: number): string {
   switch (tier) {
     case 4:
@@ -130,7 +137,9 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
               ) : (
                 <div className="my-auto text-center space-y-1">
                   <Sparkles className="mx-auto h-6 w-6 text-amber-200" />
-                  <p className="text-xs font-extrabold text-white">{card.tierName}</p>
+                  <p className="text-xs font-extrabold text-white">
+                    {t(`badges.tiers.${tierTranslationKey(card.tierCode, card.tier)}`)}
+                  </p>
                   <p className="text-[11px] text-slate-300">{t("badges.flipHint")}</p>
                 </div>
               )}

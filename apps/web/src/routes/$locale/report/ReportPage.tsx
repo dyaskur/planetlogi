@@ -161,22 +161,34 @@ export function ReportPage({ locale }: { locale: Locale }) {
           <select
             value={curriculum}
             onChange={(e) => setCurriculum(e.target.value)}
-            aria-label="Curriculum filter"
+            aria-label={t("reports:filters.curriculum")}
             className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
           >
             <option value="ALL">{t("training:reports.allCurricula")}</option>
-            <option value="KURIKULUM_MERDEKA">Kurikulum Merdeka</option>
-            <option value="SINGAPORE_MOE">Singapore Math MOE</option>
-            <option value="CAMBRIDGE_0096">Cambridge Primary 0096</option>
-            <option value="CHALLENGING_MATHS">Challenging Maths</option>
-            <option value="HOTS_WHEEL">HOTS Constellation</option>
-            <option value="EXPLORER_SERIES">Real-World Explorer Series</option>
+            <option value="KURIKULUM_MERDEKA">
+              {t("reports:studentCard.curricula.KURIKULUM_MERDEKA")}
+            </option>
+            <option value="SINGAPORE_MOE">
+              {t("reports:studentCard.curricula.SINGAPORE_MOE")}
+            </option>
+            <option value="CAMBRIDGE_0096">
+              {t("reports:studentCard.curricula.CAMBRIDGE_0096")}
+            </option>
+            <option value="CHALLENGING_MATHS">
+              {t("reports:studentCard.curricula.CHALLENGING_MATHS")}
+            </option>
+            <option value="HOTS_WHEEL">
+              {t("reports:studentCard.curricula.HOTS_WHEEL")}
+            </option>
+            <option value="EXPLORER_SERIES">
+              {t("reports:studentCard.curricula.EXPLORER_SERIES")}
+            </option>
           </select>
 
           <select
             value={grade}
             onChange={(e) => setGrade(Number(e.target.value))}
-            aria-label="Grade filter"
+            aria-label={t("reports:filters.grade")}
             className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
           >
             <option value={0}>{t("training:reports.allGrades")}</option>

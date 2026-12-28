@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check": "node ./scripts/check-i18n.mjs",
+    "check": "node ./scripts/check-i18n.mjs && node ./scripts/check-jsx-literals.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "vitest run",
