@@ -264,5 +264,68 @@
       "onlyRinaFinal": "25 itu baru bagian yang sama dengan Rina. Jangan lupa tambah potongan emas 8!",
       "recap": "Samakan + Lebih = Tambah"
     }
+  },
+  "exploration": {
+    "badge": "Eksplorasi Langsung",
+    "localOnlyNote": "Coba dulu untuk bersenang-senang — ini tidak mengubah Gulungan Bintangmu atau menyimpan jawaban.",
+    "reset": "Atur Ulang",
+    "replay": "Ulangi",
+    "skipToDoLearn": "Lewati ke Latihan Terbimbing",
+    "counting": {
+      "title": "Kelompokkan Batu Bintang",
+      "prompt": "Masukkan {{leftTarget}} batu bintang ke Pod Biru dan {{rightTarget}} ke Pod Emas agar menjadi {{total}} semuanya.",
+      "trayTitle": "Baki Batu Bintang",
+      "blueTitle": "Pod Biru",
+      "goldTitle": "Pod Emas",
+      "trayLabel": "Baki batu bintang, jumlah {{count}}",
+      "blueLabel": "Pod Biru: {{count}} dari {{target}}",
+      "goldLabel": "Pod Emas: {{count}} dari {{target}}",
+      "countLabel": "Batu bintang: {{count}}",
+      "podCountLabel": "{{count}} dari {{target}}",
+      "objectOnTray": "Batu bintang {{number}} di baki. Tekan Enter atau Spasi, atau ketuk, untuk memindahkannya ke Pod Biru.",
+      "objectInBlue": "Batu bintang {{number}} di Pod Biru. Batu bintang di Pod Biru: {{count}}. Tekan Enter atau Spasi, atau ketuk, untuk memindahkannya ke Pod Emas.",
+      "objectInGold": "Batu bintang {{number}} di Pod Emas. Batu bintang di Pod Emas: {{count}}. Tekan Enter atau Spasi, atau ketuk, untuk mengembalikannya ke baki.",
+      "progress": "Terus hitung: Pod Biru berisi {{left}} dari {{leftTarget}} dan Pod Emas berisi {{right}} dari {{rightTarget}}.",
+      "tooMany": "Terlalu banyak di salah satu pod. Pod Biru berisi {{left}} dari {{leftTarget}} dan Pod Emas berisi {{right}} dari {{rightTarget}}. Pindahkan bintang agar kelompoknya tepat.",
+      "success": "Ya! {{left}} + {{right}} = {{total}} — Pod Biru berisi {{left}} dan Pod Emas berisi {{right}}, sehingga seluruhnya {{total}} batu bintang.",
+      "emptyTray": "Semua batu bintang sudah ada di pod.",
+      "emptyPod": "Jatuhkan atau ketuk batu bintang di sini."
+    },
+    "numberLine": {
+      "title": "Lompat di Garis Bilangan",
+      "prompt": "Mulai dari {{start}} dan melompat maju {{hops}} kali untuk mendarat di jawabannya.",
+      "lineLabel": "Garis bilangan dari {{min}} sampai {{max}}. Penanda ada di {{position}}. Mulai dari {{start}} dan melompat maju {{hops}} kali untuk mencapai {{target}}.",
+      "hopBack": "Mundur 1",
+      "hopForward": "Maju 1",
+      "hopBackLabel": "Mundur 1 dari {{position}}",
+      "hopForwardLabel": "Maju 1 dari {{position}}",
+      "positionLabel": "Posisi {{position}}",
+      "keyboardHint": "Gunakan tombol panah, atau tekan Enter atau Spasi, untuk melompat.",
+      "progress": "Di {{position}}. Melompat maju {{remaining}} lagi untuk mendarat di {{target}}.",
+      "tooFar": "Di {{position}}. Mundur {{remaining}} untuk mendarat di {{target}}.",
+      "landed": "Kamu mendarat di {{target}}! {{start}} + {{hops}} = {{target}}.",
+      "matchLabel": "Benda pendamping: {{blue}} bintang biru dan {{gold}} bintang emas, seluruhnya {{total}} bintang."
+    },
+    "pictureGraph": {
+      "title": "Bandingkan Grafik Gambar",
+      "prompt": "Perhatikan kedua kolom lalu pilih mana yang lebih banyak, atau apakah jumlahnya sama.",
+      "leftLabel": "Bintang Biru",
+      "rightLabel": "Bintang Emas",
+      "columnLabel": "Kolom {{label}} berisi {{count}} bintang",
+      "countLabel": "Bintang: {{count}}",
+      "emptyColumn": "Belum ada bintang",
+      "chooseLeft": "Bintang Biru lebih banyak",
+      "chooseRight": "Bintang Emas lebih banyak",
+      "chooseEqual": "Jumlahnya sama",
+      "chooseLeftLabel": "Bintang Biru lebih banyak: {{left}} bintang biru dibandingkan {{right}} bintang emas",
+      "chooseRightLabel": "Bintang Emas lebih banyak: {{right}} bintang emas dibandingkan {{left}} bintang biru",
+      "chooseEqualLabel": "Jumlahnya sama: {{left}} bintang biru dan {{right}} bintang emas",
+      "roundProgress": "Grafik {{current}} dari {{total}}",
+      "roundTab": "Grafik gambar {{current}} dari {{total}}",
+      "correctLeft": "Ya! {{leftLabel}} berisi {{left}} dan {{rightLabel}} berisi {{right}}, jadi {{leftLabel}} lebih banyak.",
+      "correctRight": "Ya! {{rightLabel}} berisi {{right}} dan {{leftLabel}} berisi {{left}}, jadi {{rightLabel}} lebih banyak.",
+      "correctEqual": "Ya! Kedua kolom berisi {{count}} bintang, jadi jumlahnya sama.",
+      "wrong": "Lihat lagi: {{leftLabel}} berisi {{left}} dan {{rightLabel}} berisi {{right}}. Hitung bintang di setiap kolom."
+    }
   }
 }

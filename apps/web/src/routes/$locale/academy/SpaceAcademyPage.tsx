@@ -25,6 +25,7 @@ import {
   writeSavedAcademyCurriculum,
 } from "./curriculumPreference";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
+import { HandsOnExploration } from "./HandsOnExploration";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 import { loadWorkedExample } from "./examples/loadWorkedExample";
 import { resolveLessonAvailability, YOUTUBE_ID_RE } from "./lessonAvailability";
@@ -634,6 +635,15 @@ function SpaceAcademyLessonView({
           locale={locale}
           resolvedLessonGrade={resolvedLessonGrade}
           onPractice={goToGuidedPractice}
+        />
+
+        {/* Hands-on exploration before guided practice; falls through when the skill has no config. */}
+        <HandsOnExploration
+          key={`exploration-${lesson.code}-${locale}-${resolvedLessonGrade}`}
+          skillCode={lesson.skillCode}
+          lessonCode={lesson.code}
+          locale={locale}
+          onSkip={goToGuidedPractice}
         />
 
         {/* Teaching body: authored concept teaching before practice, when present. */}

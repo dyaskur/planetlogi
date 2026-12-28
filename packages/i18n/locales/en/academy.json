@@ -264,5 +264,68 @@
       "onlyRinaFinal": "25 is only the part that matches Rina. Don't forget to add Budi's golden 8!",
       "recap": "Match + Extra = Add"
     }
+  },
+  "exploration": {
+    "badge": "Hands-On Exploration",
+    "localOnlyNote": "Try this first just for fun — it does not change your Star Scrolls or save answers.",
+    "reset": "Reset",
+    "replay": "Replay",
+    "skipToDoLearn": "Skip to Do & Learn",
+    "counting": {
+      "title": "Group the Star Rocks",
+      "prompt": "Put {{leftTarget}} star rocks in the Blue Pod and {{rightTarget}} in the Gold Pod to make {{total}} altogether.",
+      "trayTitle": "Star Rock Tray",
+      "blueTitle": "Blue Pod",
+      "goldTitle": "Gold Pod",
+      "trayLabel": "Star rock tray, count {{count}}",
+      "blueLabel": "Blue Pod: {{count}} of {{target}}",
+      "goldLabel": "Gold Pod: {{count}} of {{target}}",
+      "countLabel": "Star rocks: {{count}}",
+      "podCountLabel": "{{count}} of {{target}}",
+      "objectOnTray": "Star rock {{number}} in the tray. Press Enter or Space, or tap, to move it to Blue Pod.",
+      "objectInBlue": "Star rock {{number}} in Blue Pod. Blue Pod star rocks: {{count}}. Press Enter or Space, or tap, to move it to Gold Pod.",
+      "objectInGold": "Star rock {{number}} in Gold Pod. Gold Pod star rocks: {{count}}. Press Enter or Space, or tap, to move it back to the tray.",
+      "progress": "Keep counting: Blue Pod has {{left}} of {{leftTarget}} and Gold Pod has {{right}} of {{rightTarget}}.",
+      "tooMany": "Too many in one pod. Blue Pod has {{left}} of {{leftTarget}} and Gold Pod has {{right}} of {{rightTarget}}. Move stars to fix the groups.",
+      "success": "Yes! {{left}} + {{right}} = {{total}} — Blue Pod has {{left}} and Gold Pod has {{right}}, making {{total}} star rocks altogether.",
+      "emptyTray": "All star rocks are in a pod.",
+      "emptyPod": "Drop or tap star rocks here."
+    },
+    "numberLine": {
+      "title": "Hop Along the Number Line",
+      "prompt": "Start at {{start}} and hop forward {{hops}} times to land on the answer.",
+      "lineLabel": "Number line from {{min}} to {{max}}. The marker is at {{position}}. Start at {{start}} and hop forward {{hops}} times to reach {{target}}.",
+      "hopBack": "Hop back 1",
+      "hopForward": "Hop forward 1",
+      "hopBackLabel": "Hop back 1 from {{position}}",
+      "hopForwardLabel": "Hop forward 1 from {{position}}",
+      "positionLabel": "Position {{position}}",
+      "keyboardHint": "Use the arrow keys, or press Enter or Space, to hop.",
+      "progress": "At {{position}}. Hop forward {{remaining}} more to land on {{target}}.",
+      "tooFar": "At {{position}}. Hop back {{remaining}} to land on {{target}}.",
+      "landed": "You landed on {{target}}! {{start}} + {{hops}} = {{target}}.",
+      "matchLabel": "Matching objects: {{blue}} blue stars and {{gold}} gold stars, {{total}} stars in all."
+    },
+    "pictureGraph": {
+      "title": "Compare the Picture Graph",
+      "prompt": "Look at both columns and choose which one has more, or whether they are tied.",
+      "leftLabel": "Blue stars",
+      "rightLabel": "Gold stars",
+      "columnLabel": "{{label}} column with {{count}} stars",
+      "countLabel": "Stars: {{count}}",
+      "emptyColumn": "No stars",
+      "chooseLeft": "Blue stars has more",
+      "chooseRight": "Gold stars has more",
+      "chooseEqual": "They are tied",
+      "chooseLeftLabel": "Blue stars has more: {{left}} blue stars compared with {{right}} gold stars",
+      "chooseRightLabel": "Gold stars has more: {{right}} gold stars compared with {{left}} blue stars",
+      "chooseEqualLabel": "They are tied: {{left}} blue stars and {{right}} gold stars",
+      "roundProgress": "Graph {{current}} of {{total}}",
+      "roundTab": "Picture graph {{current}} of {{total}}",
+      "correctLeft": "Yes! {{leftLabel}} has {{left}} and {{rightLabel}} has {{right}}, so {{leftLabel}} has more.",
+      "correctRight": "Yes! {{rightLabel}} has {{right}} and {{leftLabel}} has {{left}}, so {{rightLabel}} has more.",
+      "correctEqual": "Yes! Both columns have {{count}} stars, so they are tied.",
+      "wrong": "Look again: {{leftLabel}} has {{left}} and {{rightLabel}} has {{right}}. Count the stars in each column."
+    }
   }
 }
