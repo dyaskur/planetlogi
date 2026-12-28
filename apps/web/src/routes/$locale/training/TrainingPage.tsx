@@ -587,14 +587,15 @@ function TrainingPageContent({
   }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
 
   const startMutation = useMutation({
-    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter }) => {
+    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter; heuristicCode?: string }) => {
       const difficulty =
         vars.difficulty && vars.difficulty !== "all" ? vars.difficulty : undefined;
       return apiClient.startPracticeSession(
         vars.skillCode,
         locale,
         difficulty,
-        activeCurriculum
+        activeCurriculum,
+        ...(vars.heuristicCode ? [vars.heuristicCode] : [])
       );
     },
     onSuccess: (sess) => {
@@ -1100,7 +1101,7 @@ function TrainingPageContent({
                                           if (startingSkillRef.current || startMutation.isPending) return;
                                           startingSkillRef.current = true;
                                           setStartError(null);
-                                          startMutation.mutate({ skillCode: sk.code, difficulty });
+                                          startMutation.mutate({ skillCode: sk.code, difficulty, heuristicCode: h.code });
                                         }}
                                         disabled={startMutation.isPending}
                                         className="min-h-11 shrink-0 rounded-lg bg-[#6366F1] px-3 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer disabled:opacity-60"

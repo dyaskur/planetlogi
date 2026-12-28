@@ -198,7 +198,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Preview a procedural mathengine template side-by-side in EN and ID */
+        /** Preview a generator or published curated question in EN and ID */
         get: operations["admin-cms-generator-preview"];
         put?: never;
         post?: never;
@@ -1918,7 +1918,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a 10-question Galaxy Training practice session for a skill */
+        /** Start a Galaxy Training practice session with up to 10 questions */
         post: operations["training-start-session"];
         delete?: never;
         options?: never;
@@ -4255,7 +4255,7 @@ export interface components {
             reason?: "WRONG_ANSWER" | "UNCLEAR" | "PICTURE" | "SOUND";
             /** @description Generator seed as a decimal string, because some seeds exceed exact JavaScript integers */
             seed: string;
-            /** @description Generator template code of the reported question */
+            /** @description Generator or published curated question code */
             templateCode: string;
         };
         RecommendedLesson: {
@@ -5141,6 +5141,7 @@ export interface components {
             difficulty?: string;
             /** Format: int64 */
             grade?: number;
+            heuristicCode?: string;
             skillCode: string;
         };
         "Training-submit-answerRequest": {

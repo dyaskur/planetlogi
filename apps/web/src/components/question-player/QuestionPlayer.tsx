@@ -223,6 +223,28 @@ function QuestionPlayerInner({
   const parts =
     question.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
 
+  const segments = question.stem.split(/_{2,}|□/u);
+  const inline = question.inputType === "multi_numeric" && segments.length === parts.length + 1;
+
+  function answerInput(part: (typeof parts)[number]) {
+    return (
+      <input
+        id={`ans-${part.key}`}
+        aria-label={part.label || part.key}
+        type="text"
+        inputMode={question.inputType === "fraction" ? "text" : "decimal"}
+        disabled={effectiveLocked}
+        ref={(el) => {
+          answerRefs.current[part.key] = el;
+        }}
+        value={answers[part.key] ?? ""}
+        onChange={(e) => handleFieldChange(part.key, e.target.value)}
+        placeholder={question.inputType === "fraction" ? t("fractionPlaceholder") : "?"}
+        className={`${inline ? "mx-1 w-20" : "w-36"} min-h-12 rounded-xl border-2 border-slate-300 bg-white px-4 text-lg font-extrabold text-slate-900 planetlogi-tabular focus:border-[#6366F1] focus:outline-none disabled:bg-slate-100`}
+      />
+    );
+  }
+
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (effectiveLocked || submitting) return;
@@ -328,43 +350,47 @@ function QuestionPlayerInner({
           </div>
         ) : null}
 
-        {/* Question Stem */}
-        <p className="text-lg sm:text-xl font-semibold leading-relaxed text-[#111827]">
-          {question.stem}
-        </p>
-
-        {/* Optional Visual Diagram */}
-        {question.diagram ? <DiagramRenderer diagram={question.diagram} /> : null}
-
-        {/* Optional Hint Box */}
-        {hasStagedHints && effectiveHintStage > 0 ? (
-          <div
-            ref={hintPanelRef}
-            id="question-hint-panel"
-            role="status"
-            aria-live="polite"
-            tabIndex={-1}
-            className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-          >
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
-              {t("hintProgress", { current: effectiveHintStage, total: stagedHints.length })}
-              {hintUsed ? ` • ${t("hintUsed")}` : ""}
-            </p>
-            <ol className="list-decimal pl-5 space-y-1">
-              {stagedHints.slice(0, effectiveHintStage).map((hint, idx) => (
-                <li key={idx}>{hint}</li>
-              ))}
-            </ol>
-          </div>
-        ) : !hasStagedHints && showHint && question.hints.length > 0 ? (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            💡 {question.hints[0]}
-          </div>
-        ) : null}
-
-        {/* Interactive Answer Form */}
         <form onSubmit={handleFormSubmit} className="space-y-4">
-          {question.inputType === "mcq" && question.options ? (
+          {/* Question Stem */}
+          <p className="text-lg sm:text-xl font-semibold leading-relaxed text-[#111827]">
+            {inline ? segments.map((text, index) => (
+              <span key={index}>
+                {text}
+                {parts[index] && answerInput(parts[index])}
+              </span>
+            )) : question.stem}
+          </p>
+
+          {/* Optional Visual Diagram */}
+          {question.diagram ? <DiagramRenderer diagram={question.diagram} /> : null}
+
+          {/* Optional Hint Box */}
+          {hasStagedHints && effectiveHintStage > 0 ? (
+            <div
+              ref={hintPanelRef}
+              id="question-hint-panel"
+              role="status"
+              aria-live="polite"
+              tabIndex={-1}
+              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            >
+              <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
+                {t("hintProgress", { current: effectiveHintStage, total: stagedHints.length })}
+                {hintUsed ? ` • ${t("hintUsed")}` : ""}
+              </p>
+              <ol className="list-decimal pl-5 space-y-1">
+                {stagedHints.slice(0, effectiveHintStage).map((hint, idx) => (
+                  <li key={idx}>{hint}</li>
+                ))}
+              </ol>
+            </div>
+          ) : !hasStagedHints && showHint && question.hints.length > 0 ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              💡 {question.hints[0]}
+            </div>
+          ) : null}
+
+          {inline ? null : question.inputType === "mcq" && question.options ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {question.options.map((opt) => {
                 const selected = answers.choice === opt.key;
@@ -427,19 +453,7 @@ function QuestionPlayerInner({
                     {part.prefix ? (
                       <span className="text-base font-bold text-slate-700">{part.prefix}</span>
                     ) : null}
-                    <input
-                      id={`ans-${part.key}`}
-                      type="text"
-                      inputMode={question.inputType === "fraction" ? "text" : "decimal"}
-                      disabled={effectiveLocked}
-                      ref={(el) => {
-                        answerRefs.current[part.key] = el;
-                      }}
-                      value={answers[part.key] ?? ""}
-                      onChange={(e) => handleFieldChange(part.key, e.target.value)}
-                      placeholder={question.inputType === "fraction" ? t("fractionPlaceholder") : "?"}
-                      className="min-h-12 w-36 rounded-xl border-2 border-slate-300 bg-white px-4 text-lg font-extrabold text-slate-900 planetlogi-tabular focus:border-[#6366F1] focus:outline-none disabled:bg-slate-100"
-                    />
+                    {answerInput(part)}
                     {part.suffix ? (
                       <span className="text-base font-semibold text-slate-700">{part.suffix}</span>
                     ) : null}

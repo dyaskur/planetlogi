@@ -1922,10 +1922,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       skillCode: string,
       locale: string,
       difficulty?: DifficultyFilter,
-      curriculum?: string
+      curriculum?: string,
+      heuristicCode?: string
     ) {
-      const body: { skillCode: string; difficulty?: string; curriculum?: string } = {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string; heuristicCode?: string } = {
         skillCode,
+        heuristicCode,
       };
       if (difficulty && difficulty !== "all") {
         body.difficulty = difficulty;

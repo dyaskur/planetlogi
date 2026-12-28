@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 )
 
 type pgExecutor interface {
@@ -59,16 +60,17 @@ func (s *Service) commitPG(ctx context.Context) error {
 }
 
 type pgSlotPayload struct {
-	Index            int               `json:"index"`
-	StageName        string            `json:"stageName"`
-	NodeShape        string            `json:"nodeShape"`
-	RewardSP         int               `json:"rewardSp"`
-	TemplateCode     string            `json:"templateCode"`
-	GeneratorVersion int               `json:"generatorVersion,omitempty"`
-	Seed             int64             `json:"seed"`
-	Status           SlotStatus        `json:"status"`
-	EarnedSP         int               `json:"earnedSp"`
-	Submitted        map[string]string `json:"submitted,omitempty"`
+	Curated          *practicebank.Item `json:"curated,omitempty"`
+	Index            int                `json:"index"`
+	StageName        string             `json:"stageName"`
+	NodeShape        string             `json:"nodeShape"`
+	RewardSP         int                `json:"rewardSp"`
+	TemplateCode     string             `json:"templateCode"`
+	GeneratorVersion int                `json:"generatorVersion,omitempty"`
+	Seed             int64              `json:"seed"`
+	Status           SlotStatus         `json:"status"`
+	EarnedSP         int                `json:"earnedSp"`
+	Submitted        map[string]string  `json:"submitted,omitempty"`
 }
 
 type pgSessionPayload struct {
@@ -255,6 +257,7 @@ func (s *Service) loadSessionPG(ctx context.Context, studentID, localDate string
 			nodeShape:        ps.NodeShape,
 			rewardSP:         ps.RewardSP,
 			templateCode:     ps.TemplateCode,
+			curated:          ps.Curated,
 			generatorVersion: ps.GeneratorVersion,
 			seed:             ps.Seed,
 			status:           ps.Status,
@@ -295,6 +298,7 @@ func (s *Service) saveSessionPG(ctx context.Context, studentID string, sess *int
 			NodeShape:        sl.nodeShape,
 			RewardSP:         sl.rewardSP,
 			TemplateCode:     sl.templateCode,
+			Curated:          sl.curated,
 			GeneratorVersion: sl.generatorVersion,
 			Seed:             sl.seed,
 			Status:           sl.status,

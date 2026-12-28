@@ -124,6 +124,34 @@ describe("QuestionPlayer wrong-answer feedback", () => {
     );
   }
 
+  it.each(["en", "id"] as const)("submits ordered inline blanks in %s", async (locale) => {
+    const onSubmit = vi.fn();
+    await renderPlayer(locale, {
+      mode: "GALAXY_TRAINING",
+      question: { ...question, inputType: "multi_numeric", stem: "___, 7, ___",
+        parts: [{ key: "less" }, { key: "more" }] },
+      onSubmit,
+    });
+    const fields = container.querySelectorAll("input[id^=ans-]");
+    expect(fields).toHaveLength(2);
+    expect(container.querySelectorAll("p input[id^=ans-]")).toHaveLength(2);
+    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    for (const [index, value] of ["6", "8"].entries()) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(fields[index], value);
+        fields[index]!.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => {
+        submit.click();
+      });
+      if (index === 0) {
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(fields[1]);
+      }
+    }
+    expect(onSubmit).toHaveBeenCalledWith({ less: "6", more: "8" });
+  });
+
   it.each(["en", "id"] as const)(
     "SPACE_ACADEMY wrong without a solution shows retry text and offers the hint next to Try Again (%s)",
     async (locale) => {

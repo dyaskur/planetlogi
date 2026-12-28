@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff {
-		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal)
+	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == TargetTotal) {
+		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal)
 	}
 
 	count, challenges := 0, 0
@@ -632,8 +632,8 @@ func TestCommittedPackG3(t *testing.T) {
 		"geo-angle-types":     {"angle_figure"},
 	}
 	for _, q := range pack.Questions {
-		if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
-			t.Errorf("%s must await human QA", q.Code)
+		if q.QaStatus == QAApproved && (q.QaReviewer == "" || q.QaReviewedAt == "") {
+			t.Errorf("%s missing approval metadata", q.Code)
 		}
 		if q.Grade != 3 {
 			continue
@@ -900,8 +900,8 @@ func TestCommittedPackG4(t *testing.T) {
 	for _, s := range doc.Skills {
 		skillMap[s.Code] = s
 	}
-	if pack.BilingualQaSignedOff {
-		t.Fatal("committed pack must keep bilingualQaSignedOff=false")
+	if pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == TargetTotal) {
+		t.Fatal("sign-off must match approved item count")
 	}
 	if err := validatePack(pack, skillMap, false); err != nil {
 		t.Fatalf("committed pack is invalid: %v", err)
@@ -953,8 +953,8 @@ func TestCommittedPackG4(t *testing.T) {
 			continue
 		}
 		count++
-		if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
-			t.Errorf("%s must stay PENDING_HUMAN_QA with empty reviewer metadata", q.Code)
+		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+			t.Errorf("%s missing approval metadata", q.Code)
 		}
 
 		nEN := normalizeStem(q.Stem.EN)
@@ -1471,8 +1471,8 @@ func TestCommittedPackG6(t *testing.T) {
 	if err := validatePack(pack, skillMap, false); err != nil {
 		t.Fatalf("committed pack is invalid: %v", err)
 	}
-	if pack.BilingualQaSignedOff {
-		t.Fatal("committed pack must keep bilingualQaSignedOff=false")
+	if pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == TargetTotal) {
+		t.Fatal("sign-off must match approved item count")
 	}
 
 	digitsRe := regexp.MustCompile(`\d+(?:[.,]\d+)?`)
@@ -1506,8 +1506,8 @@ func TestCommittedPackG6(t *testing.T) {
 		patsEN[digitsRe.ReplaceAllString(q.Stem.EN, "N")] = true
 		patsID[digitsRe.ReplaceAllString(q.Stem.ID, "N")] = true
 
-		if q.QaStatus != QAPendingHuman || strings.TrimSpace(q.QaReviewer) != "" {
-			t.Errorf("%s must stay PENDING_HUMAN_QA without reviewer (got %q / %q)", q.Code, q.QaStatus, q.QaReviewer)
+		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+			t.Errorf("%s missing approval metadata", q.Code)
 		}
 		if strings.HasPrefix(q.QaNotes, "Soal tantangan:") {
 			challengeCount++

@@ -20,6 +20,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 )
 
 const (
@@ -108,7 +109,15 @@ type SessionView struct {
 	Slots                []SlotView  `json:"slots"`
 }
 
+func (s *internalSlot) questionCode() string {
+	if s.curated != nil {
+		return s.curated.Code
+	}
+	return s.templateCode
+}
+
 type internalSlot struct {
+	curated          *practicebank.Item
 	index            int
 	stageName        string
 	nodeShape        string
@@ -331,6 +340,29 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 			return pgSess, nil
 		}
 		sess := s.newSessionLocked(studentID, prefs, localDate)
+		skills := []string{}
+		for _, m := range mathengine.TemplatesForGrade(prefs.grade) {
+			for _, slot := range sess.slots {
+				if m.Code == slot.templateCode {
+					skills = append(skills, m.SkillCode)
+					break
+				}
+			}
+		}
+		items, err := practicebank.Load(ctx, s.dbPG(), prefs.grade, skills)
+		if err != nil {
+			return nil, err
+		}
+		used := map[string]bool{}
+		for _, slot := range sess.slots {
+			if len(used) >= len(sess.slots)/2 {
+				break
+			}
+			slot.curated = practicebank.Pick(items, slot.templateCode, slot.seed, used)
+			if slot.curated != nil {
+				used[slot.curated.Code] = true
+			}
+		}
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return nil, err
 		}
@@ -424,11 +456,11 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 		if slot.status != SlotPending {
 			return ErrAlreadyAnswered
 		}
-		if templateCode == "" || seed == 0 || slot.templateCode != templateCode || slot.seed != seed {
+		if templateCode == "" || seed == 0 || slot.questionCode() != templateCode || slot.seed != seed {
 			return ErrQuestionReplaced
 		}
 
-		prob, _ := mathengine.GenerateByCodeVersion(slot.templateCode, slot.generatorVersion, slot.seed, locale)
+		prob, _ := slot.curated.Problem(slot.templateCode, slot.generatorVersion, slot.seed, locale)
 		if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
 			return err
 		}
@@ -681,6 +713,7 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 		if picked == nil {
 			return ErrNoReplacementAvailable
 		}
+		slot.curated = nil
 		slot.templateCode = picked.Code
 		slot.generatorVersion = mathengine.CurrentTemplateVersion(picked.Code)
 		slot.seed += 313
@@ -726,6 +759,7 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 				if sl.status == SlotPending {
 					nextCode := filtered[i%len(filtered)].Code
 					if nextCode != sl.templateCode {
+						sl.curated = nil
 						sl.templateCode = nextCode
 						sl.generatorVersion = mathengine.CurrentTemplateVersion(nextCode)
 					}
@@ -775,6 +809,7 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 				if sl.status == SlotPending {
 					nextCode := filtered[i%len(filtered)].Code
 					if nextCode != sl.templateCode {
+						sl.curated = nil
 						sl.templateCode = nextCode
 						sl.generatorVersion = mathengine.CurrentTemplateVersion(nextCode)
 					}
@@ -803,7 +838,7 @@ func (s *Service) renderViewLocked(sess *internalSession, prefs *studentPrefs, e
 
 	slots := make([]SlotView, len(sess.slots))
 	for i, sl := range sess.slots {
-		prob, _ := mathengine.GenerateByCodeVersion(sl.templateCode, sl.generatorVersion, sl.seed, locale)
+		prob, _ := sl.curated.Problem(sl.templateCode, sl.generatorVersion, sl.seed, locale)
 		q := prob.Question
 		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
 			q.VideoTutorialID = lc

@@ -26,20 +26,23 @@ var (
 type QuestionReportInput struct {
 	Locale       string `json:"locale" enum:"en,id" doc:"Language the question was shown in"`
 	Mode         string `json:"mode" enum:"DAILY_ORBIT,GALAXY_TRAINING,SPACE_ACADEMY,ASTRO_QUIZ" doc:"Question player mode"`
-	TemplateCode string `json:"templateCode" minLength:"1" maxLength:"100" doc:"Generator template code of the reported question"`
+	TemplateCode string `json:"templateCode" minLength:"1" maxLength:"100" doc:"Generator or published curated question code"`
 	Seed         string `json:"seed" pattern:"^-?[0-9]{1,19}$" doc:"Generator seed as a decimal string, because some seeds exceed exact JavaScript integers"`
 	Reason       string `json:"reason,omitempty" enum:"WRONG_ANSWER,UNCLEAR,PICTURE,SOUND" doc:"Quick reason; required when message is empty"`
 	Message      string `json:"message,omitempty" maxLength:"1000" doc:"Optional description without personal student details"`
 }
 
-func validateQuestionReport(in QuestionReportInput) (FeedbackCreateInput, error) {
+func (s *Service) validateQuestionReport(ctx context.Context, in QuestionReportInput) (FeedbackCreateInput, error) {
 	msg := strings.TrimSpace(in.Message)
 	if (msg == "" && in.Reason == "") || strings.ContainsRune(msg, '\x00') ||
 		utf8.RuneCountInString(msg) > MaxHelpFeedbackMessageRunes {
 		return FeedbackCreateInput{}, ErrQuestionReportEmpty
 	}
 	seed, err := strconv.ParseInt(in.Seed, 10, 64)
-	if err != nil || mathengine.CurrentTemplateVersion(in.TemplateCode) == 0 {
+	if err == nil && mathengine.CurrentTemplateVersion(in.TemplateCode) == 0 {
+		_, _, err = s.previewQuestion(ctx, in.TemplateCode, seed)
+	}
+	if err != nil {
 		return FeedbackCreateInput{}, ErrQuestionReportUnknown
 	}
 	return FeedbackCreateInput{
@@ -82,7 +85,7 @@ func (h *Handler) registerQuestionReportRoute(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		input, err := validateQuestionReport(in.Body)
+		input, err := h.svc.validateQuestionReport(ctx, in.Body)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
