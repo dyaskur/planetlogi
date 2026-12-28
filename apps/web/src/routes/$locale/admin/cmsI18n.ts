@@ -104,6 +104,20 @@ export const cmsEn = {
   feedbackInReviewBtn: "Mark In Review",
   feedbackReopenBtn: "Reopen",
   feedbackNoteLabel: "Note: {{note}}",
+  feedbackQuestionMeta: "Reported from {{mode}} • seed {{seed}}",
+  feedbackModes: {
+    DAILY_ORBIT: "Daily Orbit",
+    GALAXY_TRAINING: "Galaxy Training or assignment",
+    SPACE_ACADEMY: "Space Academy",
+    ASTRO_QUIZ: "AstroQuiz",
+  },
+  feedbackReasons: {
+    WRONG_ANSWER: "Wrong answer",
+    UNCLEAR: "Hard to understand",
+    PICTURE: "Picture problem",
+    SOUND: "Sound problem",
+  },
+  feedbackOpenQuestionBtn: "Open Question",
   auditDurableNote:
     "Immutable append-only audit log stored in PostgreSQL alongside every CMS write.",
   auditColTime: "Recorded At",
@@ -259,6 +273,20 @@ export const cmsId: StringShape<typeof cmsEn> = {
   feedbackInReviewBtn: "Tandai Ditinjau",
   feedbackReopenBtn: "Buka Lagi",
   feedbackNoteLabel: "Catatan: {{note}}",
+  feedbackQuestionMeta: "Dilaporkan dari {{mode}} • seed {{seed}}",
+  feedbackModes: {
+    DAILY_ORBIT: "Orbit Harian",
+    GALAXY_TRAINING: "Latihan Galaksi atau tugas",
+    SPACE_ACADEMY: "Akademi Antariksa",
+    ASTRO_QUIZ: "Kuis Astro",
+  },
+  feedbackReasons: {
+    WRONG_ANSWER: "Jawabannya salah",
+    UNCLEAR: "Soalnya membingungkan",
+    PICTURE: "Gambarnya bermasalah",
+    SOUND: "Suaranya bermasalah",
+  },
+  feedbackOpenQuestionBtn: "Lihat Soal",
   auditDurableNote:
     "Log audit permanen append-only tersimpan di PostgreSQL bersama setiap perubahan CMS.",
   auditColTime: "Waktu",
