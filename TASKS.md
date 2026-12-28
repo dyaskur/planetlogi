@@ -7,6 +7,9 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [~] **ISSUE-197** `[BE/ENGINE]` Vary the skills in Daily Orbit, Star Duels, Super Warp and Sunday Meteor (#197) *(Owner: agent-variety-197 | Started: 2026-12-28T12:10Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §3, `docs/04-curriculum-and-pedagogy.md` §4.3
+  - **Scope**: `apps/api/internal/mathengine/pick*.go`, `apps/api/internal/modules/dailyorbit/`, question picking in `apps/api/internal/modules/{social,supernova,leaderboards}/service.go`, `docs/`, `TASKS.md`.
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
