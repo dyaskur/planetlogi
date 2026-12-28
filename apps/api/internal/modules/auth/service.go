@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"net/mail"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -72,9 +73,10 @@ type OTPDeliverer interface {
 }
 
 type TokenClaims struct {
-	Role      Role   `json:"role"`
-	TokenType string `json:"typ"`
-	SessionID string `json:"sid,omitempty"`
+	Role         Role   `json:"role"`
+	TokenType    string `json:"typ"`
+	SessionID    string `json:"sid,omitempty"`
+	IssuedAtNano int64  `json:"iat_ns,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -106,8 +108,10 @@ type Service struct {
 	mu                 sync.Mutex
 	memOTPs            map[string]*otpMemoryEntry
 	memPasswordResets  map[string]*otpMemoryEntry
+	memPwdResetLocks   map[string]bool
 	memRefreshJTIs     map[string]time.Time
 	memRevokedSIDs     map[string]time.Time
+	memRevokedBefore   map[string]int64
 	memLoginTries      map[string]*loginAttemptEntry
 	memRegisterTries   map[string]*loginAttemptEntry
 	memPwdResetReqs    map[string]*loginAttemptEntry
@@ -125,8 +129,10 @@ func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.
 		logger:            logger,
 		memOTPs:           make(map[string]*otpMemoryEntry),
 		memPasswordResets: make(map[string]*otpMemoryEntry),
+		memPwdResetLocks:  make(map[string]bool),
 		memRefreshJTIs:    make(map[string]time.Time),
 		memRevokedSIDs:    make(map[string]time.Time),
+		memRevokedBefore:  make(map[string]int64),
 		memLoginTries:     make(map[string]*loginAttemptEntry),
 		memRegisterTries:  make(map[string]*loginAttemptEntry),
 		memPwdResetReqs:   make(map[string]*loginAttemptEntry),
@@ -240,6 +246,11 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 	}
 	sid := effectiveSessionID(claims)
 	if revoked, err := s.isSessionRevoked(ctx, sid); err != nil {
+		return nil, TokenPair{}, err
+	} else if revoked {
+		return nil, TokenPair{}, ErrInvalidCredentials
+	}
+	if revoked, err := s.isPrincipalRevokedAt(ctx, claims.Subject, tokenIssuedAtNano(claims)); err != nil {
 		return nil, TokenPair{}, err
 	} else if revoked {
 		return nil, TokenPair{}, ErrInvalidCredentials
@@ -364,6 +375,74 @@ func (s *Service) isSessionRevoked(ctx context.Context, sid string) (bool, error
 	return true, nil
 }
 
+func tokenIssuedAtNano(claims *TokenClaims) int64 {
+	if claims == nil {
+		return 0
+	}
+	if claims.IssuedAtNano > 0 {
+		return claims.IssuedAtNano
+	}
+	if claims.IssuedAt != nil {
+		return claims.IssuedAt.UnixNano()
+	}
+	return 0
+}
+
+// RevokeAllSessionsForPrincipal invalidates all access and refresh tokens minted for
+// principalID at or before the current instant (e.g. after a password reset).
+func (s *Service) RevokeAllSessionsForPrincipal(ctx context.Context, principalID string) error {
+	if strings.TrimSpace(principalID) == "" {
+		return nil
+	}
+	ttl := s.cfg.JWTRefreshTTL
+	if s.cfg.JWTAccessTTL > ttl {
+		ttl = s.cfg.JWTAccessTTL
+	}
+	if ttl < time.Minute {
+		ttl = time.Minute
+	}
+	cutoff := s.nowClock().UTC().UnixNano()
+	if s.rdb != nil {
+		if err := s.rdb.Set(ctx, "auth:revoked_before:"+principalID, strconv.FormatInt(cutoff, 10), ttl).Err(); err != nil {
+			return fmt.Errorf("revoke principal sessions: %w", err)
+		}
+		return nil
+	}
+	s.mu.Lock()
+	if prev, ok := s.memRevokedBefore[principalID]; !ok || cutoff > prev {
+		s.memRevokedBefore[principalID] = cutoff
+	}
+	s.mu.Unlock()
+	return nil
+}
+
+func (s *Service) isPrincipalRevokedAt(ctx context.Context, principalID string, issuedAtNano int64) (bool, error) {
+	if strings.TrimSpace(principalID) == "" {
+		return false, nil
+	}
+	if s.rdb != nil {
+		raw, err := s.rdb.Get(ctx, "auth:revoked_before:"+principalID).Result()
+		if errors.Is(err, redis.Nil) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		cutoff, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		if err != nil {
+			return false, nil
+		}
+		return issuedAtNano <= cutoff, nil
+	}
+	s.mu.Lock()
+	cutoff, ok := s.memRevokedBefore[principalID]
+	s.mu.Unlock()
+	if !ok {
+		return false, nil
+	}
+	return issuedAtNano <= cutoff, nil
+}
+
 func (s *Service) hasRefreshJTI(ctx context.Context, jti string) error {
 	if s.rdb != nil {
 		exists, err := s.rdb.Exists(ctx, "auth:rt:"+jti).Result()
@@ -441,6 +520,11 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 	} else if revoked {
 		return nil, ErrInvalidCredentials
 	}
+	if revoked, err := s.isPrincipalRevokedAt(ctx, claims.Subject, tokenIssuedAtNano(claims)); err != nil {
+		return nil, err
+	} else if revoked {
+		return nil, ErrInvalidCredentials
+	}
 	if s.store == nil {
 		return &Principal{ID: claims.Subject, Role: claims.Role}, nil
 	}
@@ -486,10 +570,12 @@ func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, 
 	}
 	refreshExp := now.Add(s.cfg.JWTRefreshTTL)
 
+	nowNano := now.UnixNano()
 	accessClaims := TokenClaims{
-		Role:      p.Role,
-		TokenType: "access",
-		SessionID: sid,
+		Role:         p.Role,
+		TokenType:    "access",
+		SessionID:    sid,
+		IssuedAtNano: nowNano,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   p.ID,
 			Issuer:    "planetlogi-api",
@@ -498,9 +584,10 @@ func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, 
 		},
 	}
 	refreshClaims := TokenClaims{
-		Role:      p.Role,
-		TokenType: "refresh",
-		SessionID: sid,
+		Role:         p.Role,
+		TokenType:    "refresh",
+		SessionID:    sid,
+		IssuedAtNano: nowNano,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        jti,
 			Subject:   p.ID,
@@ -879,7 +966,8 @@ func (s *Service) RegisterParent(ctx context.Context, in RegisterParentInput) (*
 
 	pair, err := s.issueTokens(ctx, result.Parent)
 	if err != nil {
-		return nil, TokenPair{}, err
+		s.logger.ErrorContext(ctx, "parent registered but session issuance failed", "parentId", result.Parent.ID, "err", err)
+		return result, TokenPair{}, ErrSessionIssueFailed
 	}
 	return result, pair, nil
 }
@@ -928,7 +1016,9 @@ func (s *Service) RequestPasswordReset(ctx context.Context, rawEmail string) (st
 
 	if s.rdb != nil {
 		if err := s.rdb.Set(ctx, "pwdreset:code:"+email, code, passwordResetTTL).Err(); err != nil {
-			return "", fmt.Errorf("store password reset code: %w", err)
+			// Log internally and return generic success to avoid enumerating registered emails.
+			s.logger.ErrorContext(ctx, "failed to store password reset code", "err", err)
+			return "", nil
 		}
 	} else {
 		s.mu.Lock()
@@ -945,13 +1035,16 @@ func (s *Service) RequestPasswordReset(ctx context.Context, rawEmail string) (st
 
 	if deliverer != nil {
 		if err := deliverer.SendOTP(ctx, rec.Principal, code); err != nil {
-			return "", fmt.Errorf("deliver password reset code: %w", err)
+			// Log internally and return generic success to avoid enumerating registered emails.
+			s.logger.ErrorContext(ctx, "failed to deliver password reset code", "err", err)
+			return "", nil
 		}
 	}
 	return code, nil
 }
 
-// ConfirmPasswordReset verifies the 6-digit reset code and updates the parent/adult account password.
+// ConfirmPasswordReset verifies the 6-digit reset code, updates the parent/adult account password,
+// consumes the code only after the write commits, and revokes all existing sessions for that account.
 func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedCode, newPassword string) error {
 	email, err := normalizeEmail(rawEmail)
 	if err != nil {
@@ -970,6 +1063,16 @@ func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedC
 	}
 
 	if s.rdb != nil {
+		lockKey := "pwdreset:lock:" + email
+		acquired, err := s.rdb.SetNX(ctx, lockKey, "1", 10*time.Second).Result()
+		if err != nil {
+			return fmt.Errorf("acquire password reset lock: %w", err)
+		}
+		if !acquired {
+			return ErrPasswordResetRateLimited
+		}
+		defer func() { _ = s.rdb.Del(ctx, lockKey).Err() }()
+
 		attemptKey := "pwdreset:attempts:" + email
 		codeKey := "pwdreset:code:" + email
 		attempts, err := incrWithWindowScript.Run(ctx, s.rdb, []string{attemptKey}, passwordResetWindow.Milliseconds()).Int64()
@@ -979,15 +1082,29 @@ func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedC
 		if attempts > maxOTPAttempts {
 			return ErrPasswordResetRateLimited
 		}
-		matched, err := otpVerifyScript.Run(ctx, s.rdb, []string{codeKey, attemptKey}, submittedCode).Int64()
-		if err != nil {
-			return fmt.Errorf("verify password reset code: %w", err)
+		storedCode, err := s.rdb.Get(ctx, codeKey).Result()
+		if errors.Is(err, redis.Nil) {
+			return ErrPasswordResetInvalid
 		}
-		if matched != 1 {
+		if err != nil {
+			return fmt.Errorf("read password reset code: %w", err)
+		}
+		if subtle.ConstantTimeCompare([]byte(storedCode), []byte(submittedCode)) != 1 {
 			return ErrPasswordResetInvalid
 		}
 	} else {
 		s.mu.Lock()
+		if s.memPwdResetLocks[email] {
+			s.mu.Unlock()
+			return ErrPasswordResetRateLimited
+		}
+		s.memPwdResetLocks[email] = true
+		defer func() {
+			s.mu.Lock()
+			delete(s.memPwdResetLocks, email)
+			s.mu.Unlock()
+		}()
+
 		entry, ok := s.memPasswordResets[email]
 		now := s.nowClock()
 		if !ok {
@@ -1024,7 +1141,6 @@ func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedC
 			s.mu.Unlock()
 			return ErrPasswordResetInvalid
 		}
-		delete(s.memPasswordResets, email)
 		s.mu.Unlock()
 	}
 
@@ -1045,6 +1161,19 @@ func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedC
 	}
 	if err := accountStore.UpdateUserPassword(ctx, rec.Principal.ID, string(hash)); err != nil {
 		return err
+	}
+
+	// Consume the reset code only after the password write has committed.
+	if s.rdb != nil {
+		_ = s.rdb.Del(ctx, "pwdreset:code:"+email, "pwdreset:attempts:"+email).Err()
+	} else {
+		s.mu.Lock()
+		delete(s.memPasswordResets, email)
+		s.mu.Unlock()
+	}
+
+	if err := s.RevokeAllSessionsForPrincipal(ctx, rec.Principal.ID); err != nil {
+		s.logger.ErrorContext(ctx, "failed to revoke sessions after password reset", "userId", rec.Principal.ID, "err", err)
 	}
 	s.clearLoginAttempts(ctx, email)
 	return nil

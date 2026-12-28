@@ -14,6 +14,7 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
 
   const [step, setStep] = useState<"request" | "confirm" | "done">("request");
   const [email, setEmail] = useState("");
+  const [submittedEmail, setSubmittedEmail] = useState("");
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -29,10 +30,12 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
 
   async function handleRequest(e: FormEvent) {
     e.preventDefault();
+    const targetEmail = email.trim();
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const res = await apiClient.requestPasswordReset(email.trim());
+      const res = await apiClient.requestPasswordReset(targetEmail);
+      setSubmittedEmail(targetEmail);
       setDevCode(res.devCode ?? null);
       setStep("confirm");
     } catch (err) {
@@ -55,10 +58,15 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
   async function handleConfirm(e: FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    const pwBytes = new TextEncoder().encode(newPassword).length;
+    if (newPassword.length < 8 || pwBytes > 72) {
+      setErrorMsg(t("auth:resetPassword.errorPasswordLength"));
+      return;
+    }
     setSubmitting(true);
     try {
       await apiClient.confirmPasswordReset({
-        email: email.trim(),
+        email: submittedEmail || email.trim(),
         code: code.trim(),
         newPassword,
       });
@@ -68,7 +76,11 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
         if (err.status === 429) {
           setErrorMsg(t("auth:resetPassword.errorRateLimited"));
         } else if (err.status === 400) {
-          setErrorMsg(t("auth:resetPassword.errorInvalidCode"));
+          if (err.message.toLowerCase().includes("password")) {
+            setErrorMsg(t("auth:resetPassword.errorPasswordLength"));
+          } else {
+            setErrorMsg(t("auth:resetPassword.errorInvalidCode"));
+          }
         } else {
           setErrorMsg(t("auth:resetPassword.errorGeneric"));
         }
@@ -78,6 +90,13 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function handleBackToEmailStep() {
+    setCode("");
+    setDevCode(null);
+    setErrorMsg(null);
+    setStep("request");
   }
 
   return (
@@ -126,10 +145,11 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
                   type="email"
                   autoComplete="email"
                   required
+                  disabled={submitting}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("auth:resetPassword.emailPlaceholder")}
-                  className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
+                  className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none disabled:opacity-60"
                 />
               </div>
 
@@ -234,6 +254,14 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
                   ? t("auth:resetPassword.confirming")
                   : t("auth:resetPassword.confirmSubmit")}
               </GalaxyButton>
+
+              <button
+                type="button"
+                onClick={handleBackToEmailStep}
+                className="w-full min-h-11 rounded-xl text-xs font-semibold text-cyan-300 hover:bg-white/5 cursor-pointer"
+              >
+                {t("auth:resetPassword.requestNewCode")}
+              </button>
             </form>
           ) : (
             <div className="space-y-4 text-center">

@@ -99,8 +99,9 @@ type registerInput struct {
 type registerOutput struct {
 	SetCookie []http.Cookie `header:"Set-Cookie"`
 	Body      struct {
-		User  Principal  `json:"user"`
-		Child *Principal `json:"child,omitempty"`
+		User          Principal  `json:"user"`
+		Child         *Principal `json:"child,omitempty"`
+		SessionIssued bool       `json:"sessionIssued"`
 	}
 }
 
@@ -121,7 +122,7 @@ type passwordResetConfirmInput struct {
 	Body struct {
 		Email       string `json:"email" minLength:"3" maxLength:"254"`
 		Code        string `json:"code" minLength:"6" maxLength:"6"`
-		NewPassword string `json:"newPassword" minLength:"8" maxLength:"72"`
+		NewPassword string `json:"newPassword" doc:"New password (8-72 bytes; validated server-side without echoing)"`
 	}
 }
 
@@ -328,6 +329,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *registerInput) (*registerOutput, error) {
 		result, pair, err := h.svc.RegisterParent(ctx, in.Body)
 		if err != nil {
+			if errors.Is(err, ErrSessionIssueFailed) && result != nil {
+				out := &registerOutput{}
+				out.Body.User = result.Parent
+				out.Body.Child = result.Child
+				out.Body.SessionIssued = false
+				return out, nil
+			}
 			switch {
 			case errors.Is(err, ErrInvalidInput):
 				return nil, huma.Error400BadRequest(err.Error())
@@ -344,6 +352,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out := &registerOutput{SetCookie: h.buildAuthCookies(pair)}
 		out.Body.User = result.Parent
 		out.Body.Child = result.Child
+		out.Body.SessionIssued = true
 		return out, nil
 	})
 

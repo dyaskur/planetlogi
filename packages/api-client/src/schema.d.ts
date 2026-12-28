@@ -2920,6 +2920,7 @@ export interface components {
             grade: number;
             language?: string;
             loginId: string;
+            /** @description Child account password (6-72 bytes; validated server-side without echoing) */
             password: string;
         };
         CreatorSubmission: {
@@ -3931,6 +3932,7 @@ export interface components {
             readonly $schema?: string;
             code: string;
             email: string;
+            /** @description New password (8-72 bytes; validated server-side without echoing) */
             newPassword: string;
         };
         PasswordResetRequestInputBody: {
@@ -4209,6 +4211,7 @@ export interface components {
             /** Format: int64 */
             grade: number;
             loginId: string;
+            /** @description Child account password (6-72 bytes; validated server-side without echoing) */
             password: string;
         };
         RegisterOutputBody: {
@@ -4219,6 +4222,7 @@ export interface components {
              */
             readonly $schema?: string;
             child?: components["schemas"]["Principal"];
+            sessionIssued: boolean;
             user: components["schemas"]["Principal"];
         };
         RegisterParentInput: {
@@ -4234,6 +4238,7 @@ export interface components {
             /** @enum {string} */
             locale?: "en" | "id";
             parentalConsentAccepted: boolean;
+            /** @description Parent account password (8-72 bytes; validated server-side without echoing) */
             password: string;
             timezone?: string;
         };
@@ -4274,6 +4279,7 @@ export interface components {
              * @example https://example.com/schemas/ResetChildPasswordInput.json
              */
             readonly $schema?: string;
+            /** @description New child password (6-72 bytes; validated server-side without echoing) */
             newPassword: string;
             otpCode?: string;
         };

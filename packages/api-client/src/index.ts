@@ -1756,10 +1756,13 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     registerParent(payload: RegisterParentPayload) {
       abortInFlightRefresh();
-      return request<{ user: Principal; child?: Principal }>("/api/v1/auth/register", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      return request<{ user: Principal; child?: Principal; sessionIssued?: boolean }>(
+        "/api/v1/auth/register",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
     },
     requestPasswordReset(email: string) {
       return request<{ sent: boolean; devCode?: string }>("/api/v1/auth/password-reset/request", {

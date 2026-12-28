@@ -212,7 +212,7 @@ func TestCreateChildAndResetChildPassword(t *testing.T) {
 		t.Fatalf("expected ErrNoLinkedChild for unrelated parent, got %v", err)
 	}
 
-	// Linked parent can reset child password
+	// Linked parent can reset child password and revokes child's prior sessions
 	if err := svc.ResetChildPassword(ctx, parent, created.StudentID, ResetChildPasswordInput{
 		NewPassword: "newkidpassword",
 	}); err != nil {

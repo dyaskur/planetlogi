@@ -27,6 +27,7 @@ export function RegisterPage({ locale }: { locale: Locale }) {
 
   const [parentalConsentAccepted, setParentalConsentAccepted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [createdNeedsLogin, setCreatedNeedsLogin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleLocaleToggle() {
@@ -69,6 +70,11 @@ export function RegisterPage({ locale }: { locale: Locale }) {
             }
           : {}),
       });
+
+      if (res.sessionIssued === false) {
+        setCreatedNeedsLogin(true);
+        return;
+      }
 
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
@@ -332,6 +338,22 @@ export function RegisterPage({ locale }: { locale: Locale }) {
                 <span>{t("auth:register.privacyNotice")}</span>
               </p>
             </div>
+
+            {createdNeedsLogin ? (
+              <div
+                role="status"
+                className="space-y-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-3 text-sm text-emerald-100"
+              >
+                <p>{t("auth:register.createdSignInRequired")}</p>
+                <Link
+                  to="/$locale/login"
+                  params={{ locale }}
+                  className="inline-block font-bold text-cyan-300 underline"
+                >
+                  {t("auth:register.signInLink")} →
+                </Link>
+              </div>
+            ) : null}
 
             {errorMsg ? (
               <div

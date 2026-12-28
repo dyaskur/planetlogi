@@ -21,9 +21,10 @@ import (
 )
 
 type memoryStore struct {
-	records     map[string]*CredentialRecord
-	findByIDErr error
-	seq         int
+	records           map[string]*CredentialRecord
+	findByIDErr       error
+	updatePasswordErr error
+	seq               int
 }
 
 func (m *memoryStore) FindByIdentifier(_ context.Context, id string) (*CredentialRecord, error) {
@@ -83,6 +84,9 @@ func (m *memoryStore) RegisterParent(_ context.Context, params RegisterParentSto
 }
 
 func (m *memoryStore) UpdateUserPassword(_ context.Context, userID string, passwordHash string) error {
+	if m.updatePasswordErr != nil {
+		return m.updatePasswordErr
+	}
 	for _, rec := range m.records {
 		if rec.Principal.ID == userID {
 			rec.PasswordHash = passwordHash
@@ -673,7 +677,21 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 		t.Fatalf("unexpected unknown email reset response: %+v", unknownResp)
 	}
 
-	// 2. Registered parent gets devCode in dev mode
+	// 2. Registered parent gets devCode in dev mode; capture pre-reset tokens first
+	preResetLogin := postJSON("/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "oldpass123"})
+	if preResetLogin.Code != http.StatusOK {
+		t.Fatalf("expected pre-reset login to succeed, got %d", preResetLogin.Code)
+	}
+	var preAccess, preRefresh *http.Cookie
+	for _, c := range preResetLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			preAccess = c
+		}
+		if c.Name == RefreshCookieName {
+			preRefresh = c
+		}
+	}
+
 	reqRec := postJSON("/api/v1/auth/password-reset/request", map[string]string{"email": "parent@example.com"})
 	if reqRec.Code != http.StatusOK {
 		t.Fatalf("expected 200 on reset request, got %d: %s", reqRec.Code, reqRec.Body.String())
@@ -687,17 +705,46 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 		t.Fatalf("expected 6-digit devCode in dev mode, got %+v", reqResp)
 	}
 
-	// 3. Wrong code rejected with 400
+	// 3. Wrong code (guaranteed distinct from DevCode) rejected with 400
+	wrongCode := "000000"
+	if reqResp.DevCode == wrongCode {
+		wrongCode = "111111"
+	}
 	badRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
 		"email":       "parent@example.com",
-		"code":        "000000",
+		"code":        wrongCode,
 		"newPassword": "newpassword456",
 	})
 	if badRec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for wrong reset code, got %d", badRec.Code)
 	}
 
-	// 4. Valid code updates password and does not echo password
+	// 3b. Too-short password returns 400 without echoing the password value
+	shortRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        reqResp.DevCode,
+		"newPassword": "sec1",
+	})
+	if shortRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for short password, got %d: %s", shortRec.Code, shortRec.Body.String())
+	}
+	if strings.Contains(shortRec.Body.String(), "sec1") {
+		t.Fatalf("short password leaked in validation error response: %s", shortRec.Body.String())
+	}
+
+	// 3c. Transient DB write failure preserves the valid reset code for retry
+	store.updatePasswordErr = errors.New("db write timeout")
+	failRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        reqResp.DevCode,
+		"newPassword": "newpassword456",
+	})
+	if failRec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 on transient DB failure, got %d: %s", failRec.Code, failRec.Body.String())
+	}
+	store.updatePasswordErr = nil
+
+	// 4. Valid code succeeds on retry after DB recovers and does not echo password
 	okRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
 		"email":       "parent@example.com",
 		"code":        reqResp.DevCode,
@@ -710,6 +757,22 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 		t.Fatalf("new password leaked in confirm response")
 	}
 
+	// 4b. Pre-reset access and refresh tokens are immediately invalidated
+	meReq := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	meReq.AddCookie(preAccess)
+	meRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(meRec, meReq)
+	if meRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected pre-reset access token to be revoked, got %d", meRec.Code)
+	}
+	refReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	refReq.AddCookie(preRefresh)
+	refRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(refRec, refReq)
+	if refRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected pre-reset refresh token to be revoked, got %d", refRec.Code)
+	}
+
 	// 5. Replay of consumed code fails with 400
 	replayRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
 		"email":       "parent@example.com",
@@ -720,7 +783,7 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 		t.Fatalf("expected 400 on reset code replay, got %d", replayRec.Code)
 	}
 
-	// 6. Old password fails, new password succeeds
+	// 6. Old password fails, new password succeeds and new session works
 	oldLogin := postJSON("/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "oldpass123"})
 	if oldLogin.Code != http.StatusUnauthorized {
 		t.Fatalf("expected old password to be rejected, got %d", oldLogin.Code)
@@ -728,5 +791,16 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 	newLogin := postJSON("/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "newpassword456"})
 	if newLogin.Code != http.StatusOK {
 		t.Fatalf("expected new password to succeed, got %d: %s", newLogin.Code, newLogin.Body.String())
+	}
+	for _, c := range newLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			meReq2 := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+			meReq2.AddCookie(c)
+			meRec2 := httptest.NewRecorder()
+			app.Router.ServeHTTP(meRec2, meReq2)
+			if meRec2.Code != http.StatusOK {
+				t.Fatalf("expected post-reset access token to work, got %d", meRec2.Code)
+			}
+		}
 	}
 }

@@ -29,6 +29,7 @@ var (
 	ErrPasswordResetRateLimited = errors.New("too many password reset attempts")
 	ErrPasswordResetInvalid     = errors.New("invalid or expired password reset code")
 	ErrAccountStoreUnavailable  = errors.New("account persistence unavailable")
+	ErrSessionIssueFailed       = errors.New("account created but session issuance failed")
 )
 
 type Store interface {
@@ -376,7 +377,11 @@ func (s *PGStore) RegisterParent(ctx context.Context, params RegisterParentStore
 			if cerr != nil {
 				return nil, cerr
 			}
-			insertErr = tx.QueryRow(ctx, `
+			sp, spErr := tx.Begin(ctx)
+			if spErr != nil {
+				return nil, spErr
+			}
+			insertErr = sp.QueryRow(ctx, `
 				INSERT INTO student_profiles (
 					parent_account_id, login_id, password_hash, first_name, masked_display_name,
 					grade, preferred_locale, timezone, avatar_item_id, crew_code, next_promotion_date
@@ -386,8 +391,12 @@ func (s *PGStore) RegisterParent(ctx context.Context, params RegisterParentStore
 			`, parentID, ch.LoginID, ch.PasswordHash, ch.FirstName, ch.MaskedDisplayName,
 				ch.Grade, ch.PreferredLocale, ch.Timezone, avatar, crewCode, ch.NextPromotionDate).Scan(&studentID)
 			if insertErr == nil {
+				if cerr := sp.Commit(ctx); cerr != nil {
+					return nil, cerr
+				}
 				break
 			}
+			_ = sp.Rollback(ctx)
 			constraint := pgUniqueConstraint(insertErr)
 			if strings.Contains(constraint, "login_id") {
 				return nil, ErrLoginIDAlreadyExists

@@ -2292,8 +2292,7 @@
             "type": "string"
           },
           "password": {
-            "maxLength": 72,
-            "minLength": 6,
+            "description": "Child account password (6-72 bytes; validated server-side without echoing)",
             "type": "string"
           }
         },
@@ -5337,8 +5336,7 @@
             "type": "string"
           },
           "newPassword": {
-            "maxLength": 72,
-            "minLength": 8,
+            "description": "New password (8-72 bytes; validated server-side without echoing)",
             "type": "string"
           }
         },
@@ -6195,8 +6193,7 @@
             "type": "string"
           },
           "password": {
-            "maxLength": 72,
-            "minLength": 6,
+            "description": "Child account password (6-72 bytes; validated server-side without echoing)",
             "type": "string"
           }
         },
@@ -6223,12 +6220,16 @@
           "child": {
             "$ref": "#/components/schemas/Principal"
           },
+          "sessionIssued": {
+            "type": "boolean"
+          },
           "user": {
             "$ref": "#/components/schemas/Principal"
           }
         },
         "required": [
-          "user"
+          "user",
+          "sessionIssued"
         ],
         "type": "object"
       },
@@ -6268,8 +6269,7 @@
             "type": "boolean"
           },
           "password": {
-            "maxLength": 72,
-            "minLength": 8,
+            "description": "Parent account password (8-72 bytes; validated server-side without echoing)",
             "type": "string"
           },
           "timezone": {
@@ -6420,8 +6420,7 @@
             "type": "string"
           },
           "newPassword": {
-            "maxLength": 72,
-            "minLength": 6,
+            "description": "New child password (6-72 bytes; validated server-side without echoing)",
             "type": "string"
           },
           "otpCode": {

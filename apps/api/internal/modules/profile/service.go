@@ -60,7 +60,7 @@ type ChildProfile struct {
 type CreateChildInput struct {
 	FirstName    string `json:"firstName" minLength:"1" maxLength:"60"`
 	LoginID      string `json:"loginId" minLength:"3" maxLength:"32"`
-	Password     string `json:"password" minLength:"6" maxLength:"72"`
+	Password     string `json:"password" doc:"Child account password (6-72 bytes; validated server-side without echoing)"`
 	Grade        int    `json:"grade" minimum:"1" maximum:"6"`
 	Language     string `json:"language,omitempty"`
 	Gender       string `json:"gender,omitempty"`
@@ -69,7 +69,7 @@ type CreateChildInput struct {
 }
 
 type ResetChildPasswordInput struct {
-	NewPassword string `json:"newPassword" minLength:"6" maxLength:"72"`
+	NewPassword string `json:"newPassword" doc:"New child password (6-72 bytes; validated server-side without echoing)"`
 	OTPCode     string `json:"otpCode,omitempty"`
 }
 
@@ -764,7 +764,11 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 			if cerr != nil {
 				return ChildProfile{}, cerr
 			}
-			insertErr = tx.QueryRow(ctx, `
+			sp, spErr := tx.Begin(ctx)
+			if spErr != nil {
+				return ChildProfile{}, spErr
+			}
+			insertErr = sp.QueryRow(ctx, `
 				INSERT INTO student_profiles (
 					parent_account_id, login_id, password_hash, first_name, masked_display_name,
 					grade, birthday, gender, preferred_locale, timezone, avatar_item_id, crew_code, next_promotion_date
@@ -774,8 +778,12 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 			`, actor.ID, loginID, string(hash), firstName, maskedName,
 				in.Grade, birthdayArg, genderArg, lang, tz, avatar, crewCode, promoDate).Scan(&studentID)
 			if insertErr == nil {
+				if cerr := sp.Commit(ctx); cerr != nil {
+					return ChildProfile{}, cerr
+				}
 				break
 			}
+			_ = sp.Rollback(ctx)
 			c := pgUniqueConstraintName(insertErr)
 			if strings.Contains(c, "login_id") {
 				return ChildProfile{}, ErrLoginIDConflict
@@ -896,13 +904,15 @@ func (s *Service) ResetChildPassword(ctx context.Context, actor auth.Principal, 
 		s.mu.Unlock()
 	}
 
-	if otpEnabled {
+	otpVerified := false
+	if otpEnabled || in.OTPCode != "" {
 		if in.OTPCode == "" || s.authSvc == nil {
 			return ErrOTPRequired
 		}
 		if err := s.authSvc.VerifyParentOTP(ctx, actor, in.OTPCode); err != nil {
 			return ErrOTPRequired
 		}
+		otpVerified = true
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(in.NewPassword), bcrypt.DefaultCost)
@@ -911,7 +921,27 @@ func (s *Service) ResetChildPassword(ctx context.Context, actor auth.Principal, 
 	}
 
 	if s.pool != nil && isUUID(resolvedID) {
-		tag, err := s.pool.Exec(ctx, `
+		// Serialize with concurrent OTP enablement by locking the parent row before updating.
+		tx, err := s.pool.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		var otpNow bool
+		if err := tx.QueryRow(ctx, `
+			SELECT otp_enabled
+			FROM user_accounts
+			WHERE id = $1::uuid
+			FOR UPDATE
+		`, actor.ID).Scan(&otpNow); err != nil {
+			return err
+		}
+		if otpNow && !otpVerified {
+			return ErrOTPRequired
+		}
+
+		tag, err := tx.Exec(ctx, `
 			UPDATE student_profiles
 			SET password_hash = $1, updated_at = NOW()
 			WHERE id = $2::uuid AND parent_account_id = $3::uuid
@@ -922,12 +952,25 @@ func (s *Service) ResetChildPassword(ctx context.Context, actor auth.Principal, 
 		if tag.RowsAffected() == 0 {
 			return ErrNoLinkedChild
 		}
+		if err := tx.Commit(ctx); err != nil {
+			return err
+		}
+		if s.authSvc != nil {
+			if err := s.authSvc.RevokeAllSessionsForPrincipal(ctx, resolvedID); err != nil {
+				slog.ErrorContext(ctx, "failed to revoke child sessions after password reset", "childId", resolvedID, "err", err)
+			}
+		}
 		return nil
 	}
 
 	s.mu.Lock()
 	s.memChildHashes[resolvedID] = string(hash)
 	s.mu.Unlock()
+	if s.authSvc != nil {
+		if err := s.authSvc.RevokeAllSessionsForPrincipal(ctx, resolvedID); err != nil {
+			slog.ErrorContext(ctx, "failed to revoke child sessions after password reset", "childId", resolvedID, "err", err)
+		}
+	}
 	return nil
 }
 
