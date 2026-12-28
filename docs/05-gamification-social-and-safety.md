@@ -61,6 +61,7 @@ Evaluated per calendar day in the student's configured IANA timezone (e.g., `Asi
   - **2★ Silver**: Daily Orbit base with `>= 8/10` correct answers
   - **3★ Gold**: Daily Orbit base with `10/10` correct answers, **OR** Daily Orbit base + a ranked Super Nova run or submitted AstroQuiz paper on the same local date
   - **4★ Holographic**: Daily Orbit base + both a completed Star Duel and a ranked Super Nova run on the same local date
+- **Day State**: Every calendar card carries `state`, computed only on the server in the student's configured timezone with the same date rule as the recovery endpoint: `EARNED` (tier 1–4), `RECOVERABLE` (missed, inside the recovery window), `EXPIRED` (missed, older than the window; no price), `TODAY` (not earned yet; links to Daily Orbit), `UPCOMING` (not started). Clients draw the card from `state` and never compare dates with the device clock.
 - **Retroactive Unlock & Validation**:
   - Only strictly formatted (`YYYY-MM-DD`) **missed past days** within the **current or previous calendar month** in the student's configured timezone (`firstDayOfPreviousMonth(today) <= date < today`) are eligible.
   - Malformed dates, future dates, today's date, and dates older than the previous calendar month are rejected (`HTTP 400`) without touching the wallet.

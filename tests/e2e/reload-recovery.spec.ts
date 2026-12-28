@@ -80,6 +80,7 @@ async function mockReloadApi(page: Page, locale: "en" | "id") {
             dayOfMonth: 1,
             tier: 1,
             tierCode: "TIER_1",
+            state: "EARNED",
             tierName: "Star Cadet",
             category: "ASTRO",
             triviaTitle: "Nebula fact",

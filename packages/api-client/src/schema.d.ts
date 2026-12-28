@@ -2891,6 +2891,11 @@ export interface components {
             dayOfMonth: number;
             /** Format: int64 */
             recoverCostAc: number;
+            /**
+             * @description What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint
+             * @enum {string}
+             */
+            state: "EARNED" | "RECOVERABLE" | "EXPIRED" | "TODAY" | "UPCOMING";
             /** Format: int64 */
             tier: number;
             tierCode: string;

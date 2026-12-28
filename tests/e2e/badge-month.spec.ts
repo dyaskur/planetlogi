@@ -13,7 +13,7 @@ for (const locale of ["en", "id"]) {
         const month = new URL(route.request().url()).searchParams.get("month");
         months.push(month);
         return route.fulfill({ json: { cards: [{
-          date: `${month ?? "2027-02"}-01`, dayOfMonth: 1, tier: 0, recoverCostAc: 20,
+          date: `${month ?? "2027-02"}-01`, dayOfMonth: 1, tier: 0, state: "EXPIRED", recoverCostAc: 20,
         }] } });
       });
       await page.goto(`/${locale}/achievement`);
