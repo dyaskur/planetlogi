@@ -5095,33 +5095,40 @@
       "NotificationItem": {
         "additionalProperties": false,
         "properties": {
-          "body": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
+          "assignment": {
+            "description": "Title of the assignment (ASSIGNMENT_NEW)",
             "type": "string"
           },
           "id": {
             "type": "string"
           },
+          "pilotName": {
+            "description": "Masked name of the challenger (DUEL_INCOMING)",
+            "type": "string"
+          },
           "read": {
             "type": "boolean"
           },
-          "title": {
+          "rewardAc": {
+            "description": "Astro Coins in the gift (BONUS_GIFT)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "DUEL_INCOMING",
+              "ASSIGNMENT_NEW",
+              "SUNDAY_METEOR",
+              "BONUS_GIFT",
+              "WEEKLY_GOAL_REACHED"
+            ],
             "type": "string"
           }
         },
         "required": [
           "id",
-          "title",
-          "body",
-          "category",
-          "read",
-          "createdAt"
+          "type",
+          "read"
         ],
         "type": "object"
       },
@@ -5149,6 +5156,36 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "Notifications-mark-readRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Notifications-mark-readRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ids": {
+            "description": "IDs from the list",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ],
         "type": "object"
       },
@@ -5221,6 +5258,9 @@
           },
           "buddyName": {
             "type": "string"
+          },
+          "crewmate": {
+            "type": "boolean"
           },
           "grade": {
             "format": "int64",
@@ -16118,15 +16158,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "explode": false,
-            "in": "query",
-            "name": "locale",
-            "schema": {
-              "default": "en",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -16151,7 +16182,7 @@
             "description": "Error"
           }
         },
-        "summary": "List student notifications",
+        "summary": "List what is new or waiting for the student",
         "tags": [
           "Notifications"
         ]
@@ -16174,17 +16205,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "explode": false,
-            "in": "query",
-            "name": "locale",
-            "schema": {
-              "default": "en",
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notifications-mark-readRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -16207,7 +16239,7 @@
             "description": "Error"
           }
         },
-        "summary": "Mark all notifications as read",
+        "summary": "Mark the given notifications as read",
         "tags": [
           "Notifications"
         ]

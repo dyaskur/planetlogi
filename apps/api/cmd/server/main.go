@@ -24,6 +24,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/customization"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/dailyorbit"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/leaderboards"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/notifications"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/profile"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/reports"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
@@ -91,6 +92,7 @@ func main() {
 	customSvc := customization.NewServiceWithPG(pool, ledger)
 	socialSvc := social.NewServiceWithPG(pool, ledger)
 	lbSvc := leaderboards.NewServiceWithPG(pool, ledger)
+	notifSvc := notifications.NewService(stateStore, notifications.Sources(socialSvc, assignSvc, lbSvc, trainingSvc)...)
 	brainSvc := braingalaxy.NewServiceWithPG(pool, ledger)
 	schoolSvc := school.NewServiceWithPG(pool)
 	reportsH.SetSchoolService(schoolSvc)
@@ -138,6 +140,7 @@ func main() {
 			customization.NewHandler(customSvc, authSvc).RegisterRoutes,
 			social.NewHandler(socialSvc, authSvc).RegisterRoutes,
 			leaderboards.NewHandler(lbSvc, authSvc).RegisterRoutes,
+			notifications.NewHandler(notifSvc, authSvc).RegisterRoutes,
 			braingalaxy.NewHandler(brainSvc, authSvc).RegisterRoutes,
 			school.NewHandler(schoolSvc, authSvc).RegisterRoutes,
 			admincms.NewHandlerWithRedis(cmsSvc, authSvc, rdb).RegisterRoutes,

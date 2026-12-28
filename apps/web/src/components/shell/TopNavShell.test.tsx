@@ -40,6 +40,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     to,
     params,
+    search,
     children,
     className,
     "aria-label": ariaLabel,
@@ -49,6 +50,7 @@ vi.mock("@tanstack/react-router", () => ({
   }: {
     to: string;
     params?: { locale?: string; _splat?: string };
+    search?: Record<string, string>;
     children: ReactNode;
     className?: string;
     "aria-label"?: string;
@@ -58,7 +60,8 @@ vi.mock("@tanstack/react-router", () => ({
   }) => {
     const href = to
       .replace("$locale", params?.locale ?? "en")
-      .replace("$", params?._splat ?? "");
+      .replace("$", params?._splat ?? "")
+      .concat(search ? `?${new URLSearchParams(search)}` : "");
     return (
       <a
         href={href}
@@ -66,7 +69,10 @@ vi.mock("@tanstack/react-router", () => ({
         aria-label={ariaLabel}
         aria-current={ariaCurrent}
         title={title}
-        onClick={onClick}
+        onClick={(e) => {
+          e.preventDefault();
+          onClick?.();
+        }}
       >
         {children}
       </a>
@@ -203,5 +209,104 @@ describe("TopNavShell guest vs authenticated header", () => {
     const accountBtn = header.querySelector('button[aria-label="Account menu"]');
     expect(accountBtn).not.toBeNull();
     expect(accountBtn?.textContent).toContain("R");
+  });
+
+  describe("bell", () => {
+    const text = resources.id.social.shell;
+    const gift = { id: "gift:2026-12-28", type: "BONUS_GIFT", read: false, rewardAc: 2 };
+    const duel = { id: "duel:reply-1", type: "DUEL_INCOMING", read: false, pilotName: "N. K." };
+
+    async function openBell(items: unknown[], locale: Locale = "id") {
+      mocks.authState.user = { id: "pilot-a", role: "STUDENT", displayName: "Raka" };
+      mocks.authState.hydrated = true;
+      mocks.apiClient.getNotifications.mockResolvedValue({ items });
+      mocks.apiClient.markNotificationsRead.mockResolvedValue({ ok: true });
+      mocks.apiClient.getBonusGift.mockResolvedValue({ claimed: false, rewardAc: 2 });
+      await renderShell(locale);
+      await act(async () => bell().click());
+    }
+    const bell = () =>
+      container.querySelector<HTMLButtonElement>(
+        `button[aria-label="${resources.id.common.nav.notifications}"], button[aria-label="${resources.en.common.nav.notifications}"]`
+      )!;
+    const message = (label: string) =>
+      Array.from(container.querySelectorAll<HTMLElement>("li a, li button")).find((el) =>
+        el.textContent?.includes(label)
+      );
+
+    it("shows no number and no made-up message when nothing is new", async () => {
+      await openBell([]);
+      expect(bell().textContent).toBe("");
+      expect(container.textContent).toContain(resources.id.common.nav.noNotifications);
+      expect(container.querySelector("li")).toBeNull();
+    });
+
+    it("links every message to its page, in the active language", async () => {
+      await openBell([
+        duel,
+        { id: "assignment:1", type: "ASSIGNMENT_NEW", read: false, assignment: "Bangun Datar" },
+        { id: "meteor:2026-12-27", type: "SUNDAY_METEOR", read: true },
+        { id: "weekly-goal:2026-12-28", type: "WEEKLY_GOAL_REACHED", read: true },
+      ]);
+      expect(bell().textContent).toBe("2");
+      expect(message("N. K. menantangmu!")?.getAttribute("href")).toBe("/id/star-duels?tab=incoming");
+      expect(message("Bangun Datar")?.getAttribute("href")).toBe("/id/assignments");
+      expect(message(text.notifications.SUNDAY_METEOR.title)?.getAttribute("href")).toBe("/id/events");
+      expect(message(text.notifications.WEEKLY_GOAL_REACHED.title)?.getAttribute("href")).toBe(
+        "/id/dashboard"
+      );
+
+      await renderShell("en");
+      expect(message("N. K. challenged you!")).toBeTruthy();
+      expect(container.textContent).not.toContain("menantangmu");
+    });
+
+    it("marks only the pressed message as read and closes the panel", async () => {
+      await openBell([duel, gift]);
+      await act(async () => message("N. K.")!.click());
+      expect(mocks.apiClient.markNotificationsRead).toHaveBeenCalledExactlyOnceWith([duel.id]);
+      expect(bell().getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("opens the gift from its message", async () => {
+      await openBell([gift]);
+      await act(async () => message(text.notifications.BONUS_GIFT.title)!.click());
+      expect(container.querySelector('[role="dialog"]')?.textContent).toContain(text.bonusGiftTitle);
+    });
+
+    it("marks everything shown as read at once", async () => {
+      await openBell([duel, gift, { id: "meteor:1", type: "SUNDAY_METEOR", read: true }]);
+      const all = Array.from(container.querySelectorAll("button")).find(
+        (b) => b.textContent === text.markAllRead
+      )!;
+      await act(async () => all.click());
+      expect(mocks.apiClient.markNotificationsRead).toHaveBeenCalledExactlyOnceWith([duel.id, gift.id]);
+    });
+
+    it("ignores the fixed messages of an older API", async () => {
+      await openBell([{ id: "notif-1", title: "Tantangan!", body: "Maya K.", category: "DUEL", read: false }]);
+      expect(bell().textContent).toBe("");
+      expect(container.textContent).not.toContain("Maya K.");
+    });
+
+    it("says so when the list cannot be loaded", async () => {
+      mocks.authState.user = { id: "pilot-a", role: "STUDENT", displayName: "Raka" };
+      mocks.authState.hydrated = true;
+      mocks.apiClient.getNotifications.mockRejectedValue(new Error("offline"));
+      await renderShell("id");
+      await act(async () => bell().click());
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(text.notificationsError);
+      expect(container.textContent).not.toContain(resources.id.common.nav.noNotifications);
+    });
+
+    it("never shows the messages of the previous account", async () => {
+      await openBell([duel]);
+      expect(bell().textContent).toBe("1");
+      mocks.authState.user = { id: "pilot-b", role: "STUDENT", displayName: "Sari" };
+      mocks.apiClient.getNotifications.mockReturnValue(new Promise(() => {}));
+      await renderShell("id");
+      expect(bell().textContent).toBe("");
+      expect(container.textContent).not.toContain("N. K.");
+    });
   });
 });

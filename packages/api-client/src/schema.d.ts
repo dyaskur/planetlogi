@@ -1337,7 +1337,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List student notifications */
+        /** List what is new or waiting for the student */
         get: operations["notifications-list"];
         put?: never;
         post?: never;
@@ -1356,7 +1356,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark all notifications as read */
+        /** Mark the given notifications as read */
         post: operations["notifications-mark-read"];
         delete?: never;
         options?: never;
@@ -4007,13 +4007,19 @@ export interface components {
             mistake: string;
         };
         NotificationItem: {
-            body: string;
-            category: string;
-            /** Format: date-time */
-            createdAt: string;
+            /** @description Title of the assignment (ASSIGNMENT_NEW) */
+            assignment?: string;
             id: string;
+            /** @description Masked name of the challenger (DUEL_INCOMING) */
+            pilotName?: string;
             read: boolean;
-            title: string;
+            /**
+             * Format: int64
+             * @description Astro Coins in the gift (BONUS_GIFT)
+             */
+            rewardAc?: number;
+            /** @enum {string} */
+            type: "DUEL_INCOMING" | "ASSIGNMENT_NEW" | "SUNDAY_METEOR" | "BONUS_GIFT" | "WEEKLY_GOAL_REACHED";
         };
         "Notifications-listResponse": {
             /**
@@ -4023,6 +4029,16 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["NotificationItem"][] | null;
+        };
+        "Notifications-mark-readRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Notifications-mark-readRequest.json
+             */
+            readonly $schema?: string;
+            /** @description IDs from the list */
+            ids: string[] | null;
         };
         "Notifications-mark-readResponse": {
             /**
@@ -4051,6 +4067,7 @@ export interface components {
         OpponentProfile: {
             buddyColor: string;
             buddyName: string;
+            crewmate?: boolean;
             /** Format: int64 */
             grade: number;
             id: string;
@@ -9390,9 +9407,7 @@ export interface operations {
     };
     "notifications-list": {
         parameters: {
-            query?: {
-                locale?: string;
-            };
+            query?: never;
             header?: {
                 Authorization?: string;
             };
@@ -9425,9 +9440,7 @@ export interface operations {
     };
     "notifications-mark-read": {
         parameters: {
-            query?: {
-                locale?: string;
-            };
+            query?: never;
             header?: {
                 Authorization?: string;
             };
@@ -9436,7 +9449,11 @@ export interface operations {
                 pl_access?: string;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notifications-mark-readRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

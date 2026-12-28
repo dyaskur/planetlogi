@@ -89,15 +89,6 @@ type HallOfFameEntry struct {
 	Score      int64  `json:"score"`
 }
 
-type NotificationItem struct {
-	ID        string    `json:"id"`
-	Title     string    `json:"title"`
-	Body      string    `json:"body"`
-	Category  string    `json:"category"` // DUEL | STREAK | EVENT | REWARD
-	Read      bool      `json:"read"`
-	CreatedAt time.Time `json:"createdAt"`
-}
-
 type BonusGiftStatus struct {
 	LocalDate string `json:"localDate"`
 	Claimed   bool   `json:"claimed"`
@@ -179,8 +170,7 @@ type Service struct {
 	pool            *pgxpool.Pool
 	store           *state.PGStore
 	pilots          []LeaderboardEntry
-	bonusClaimed    map[string]bool // studentID:YYYY-MM-DD
-	notifications   map[string][]NotificationItem
+	bonusClaimed    map[string]bool                // studentID:YYYY-MM-DD
 	creatorList     []CreatorSubmission            // approved user-authored entries only (public, kept in their own language)
 	pendingCreators map[string][]CreatorSubmission // studentID -> moderation queue
 	meteorSess      map[string]*meteorSession
@@ -194,7 +184,6 @@ func NewService(ledger economy.Ledger) *Service {
 		ledger: ledger,
 
 		bonusClaimed:    make(map[string]bool),
-		notifications:   make(map[string][]NotificationItem),
 		pendingCreators: make(map[string][]CreatorSubmission),
 		meteorSess:      make(map[string]*meteorSession),
 		meteorDaily:     make(map[string]string),
@@ -457,53 +446,6 @@ func (s *Service) ClaimBonusGift(ctx context.Context, studentID, tz string) (Bon
 	return BonusGiftStatus{LocalDate: localDate, Claimed: true, RewardAC: DailyBonusGiftAC}, nil
 }
 
-func (s *Service) ListNotifications(studentID, locale string) []NotificationItem {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if items, ok := s.notifications[studentID]; ok {
-		out := make([]NotificationItem, len(items))
-		copy(out, items)
-		return out
-	}
-	now := s.nowClock()
-	seed := []NotificationItem{
-		{
-			ID:        "notif-1",
-			Category:  "DUEL",
-			Title:     mathengine.LocaleText{EN: "New Star Duel Challenge!", ID: "Tantangan Duel Bintang Baru!"}.For(locale),
-			Body:      mathengine.LocaleText{EN: "Maya K. challenged you to a 5-question math duel.", ID: "Maya K. menantangmu dalam duel matematika 5 soal."}.For(locale),
-			Read:      false,
-			CreatedAt: now.Add(-15 * time.Minute),
-		},
-		{
-			ID:        "notif-2",
-			Category:  "REWARD",
-			Title:     mathengine.LocaleText{EN: "Daily Bonus Gift Ready!", ID: "Hadiah Bonus Harian Siap!"}.For(locale),
-			Body:      mathengine.LocaleText{EN: "Tap the gift box in the top bar to claim +2 Astro Coins.", ID: "Ketuk kotak hadiah di bilah atas untuk klaim +2 Astro Coins."}.For(locale),
-			Read:      false,
-			CreatedAt: now.Add(-1 * time.Hour),
-		},
-		{
-			ID:        "notif-3",
-			Category:  "EVENT",
-			Title:     mathengine.LocaleText{EN: "Sunday Meteor Challenge", ID: "Tantangan Meteor Minggu"}.For(locale),
-			Body:      mathengine.LocaleText{EN: "Every Sunday 06:00-22:00: solve 10 bonus meteor questions for extra SP!", ID: "Setiap Minggu 06:00-22:00: jawab 10 soal meteor bonus untuk SP ekstra!"}.For(locale),
-			Read:      true,
-			CreatedAt: now.Add(-6 * time.Hour),
-		},
-	}
-	s.notifications[studentID] = seed
-	return seed
-}
-
-func (s *Service) MarkAllNotificationsRead(studentID string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for i := range s.notifications[studentID] {
-		s.notifications[studentID][i].Read = true
-	}
-}
-
 // sampleCreatorEntries returns the curated showcase samples in the active
 // locale. User-submitted entries in creatorList are never rewritten here; they
 // remain in the language the student wrote them in once approved.
@@ -563,6 +505,30 @@ func (s *Service) GetEventsHub(tz, locale string) EventsHub {
 		}.For(locale),
 		CreatorEntries: entries,
 	}
+}
+
+// SundayMeteorWaiting returns the student's local date and whether the event is
+// open right now with a round that the student can still play.
+func (s *Service) SundayMeteorWaiting(ctx context.Context, studentID, tz string) (string, bool, error) {
+	s.mu.Lock()
+	now := s.nowClock()
+	s.mu.Unlock()
+	localDate := timewindow.LocalDateString(now, tz)
+	if !timewindow.Evaluate(now, tz, timewindow.SundayMeteorWindow).IsOpen {
+		return localDate, false, nil
+	}
+	if s.store != nil {
+		var doc meteorDailyDoc
+		found, err := s.store.Load(ctx, studentID, meteorDailyModule, &doc)
+		if err != nil {
+			return localDate, false, err
+		}
+		return localDate, !(found && doc.LocalDate == localDate && doc.Done), nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess := s.meteorSess[s.meteorDaily[studentID+":"+localDate]]
+	return localDate, sess == nil || !sess.done, nil
 }
 
 // StartSundayMeteor enforces the scheduled window and a one-session-per-local-
@@ -983,55 +949,6 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, huma.Error503ServiceUnavailable("leaderboard unavailable")
 		}
 		return &struct{ Body LeaderboardBoard }{Body: board}, nil
-	})
-
-	huma.Register(api, huma.Operation{
-		OperationID: "notifications-list",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/notifications",
-		Summary:     "List student notifications",
-		Tags:        []string{"Notifications"},
-	}, func(ctx context.Context, in *authIn) (*struct {
-		Body struct {
-			Items []NotificationItem `json:"items"`
-		}
-	}, error) {
-		ident, locale, err := h.resolve(ctx, *in)
-		if err != nil {
-			return nil, err
-		}
-		out := &struct {
-			Body struct {
-				Items []NotificationItem `json:"items"`
-			}
-		}{}
-		out.Body.Items = h.svc.ListNotifications(ident.ID, locale)
-		return out, nil
-	})
-
-	huma.Register(api, huma.Operation{
-		OperationID: "notifications-mark-read",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/notifications/read",
-		Summary:     "Mark all notifications as read",
-		Tags:        []string{"Notifications"},
-	}, func(ctx context.Context, in *authIn) (*struct {
-		Body struct {
-			OK bool `json:"ok"`
-		}
-	}, error) {
-		ident, _, err := h.resolve(ctx, *in)
-		if err != nil {
-			return nil, err
-		}
-		h.svc.MarkAllNotificationsRead(ident.ID)
-		out := &struct {
-			Body struct {
-				OK bool `json:"ok"`
-			}
-		}{}
-		out.Body.OK = true
-		return out, nil
 	})
 
 	huma.Register(api, huma.Operation{
