@@ -573,4 +573,41 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
     await page.getByRole("button", { name: /TTS Status & Preview|Status & Pratinjau TTS/i }).click();
     await expect(page.getByText(/Not configured|Belum dikonfigurasi/i).first()).toBeVisible();
   });
+
+  test("a question reported in Training reaches the Admin CMS with its exact question", async ({ page }) => {
+    const login = async (loginId: string, landing: RegExp) => {
+      await page.context().clearCookies();
+      await page.goto("/en/login");
+      await page.locator("#loginId").fill(loginId);
+      await page.locator("#password").fill("planet123");
+      await page.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(landing);
+    };
+    const note = `Live report ${Date.now()}`;
+
+    await login("pilot1", /\/(en|id)\/dashboard$/);
+    await page.goto("/en/training");
+    const started = page.waitForResponse(
+      (r) => r.url().endsWith("/api/v1/training/sessions") && r.request().method() === "POST" && r.ok()
+    );
+    await page.getByRole("button", { name: /^Practice( →)?$/ }).first().click();
+    const session = (await (await started).json()) as { questions: Array<{ templateCode: string }> };
+
+    await page.getByRole("button", { name: "Feedback", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Picture problem" }).click();
+    await dialog.getByRole("textbox").fill(note);
+    await dialog.getByRole("button", { name: "Send Feedback" }).click();
+    await expect(dialog.getByRole("status")).toContainText("received your feedback");
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await login("admin@planetlogi.local", /\/(en|id)\/admin$/);
+    await page.goto("/en/admin");
+    await page.getByRole("button", { name: "Feedback Queue" }).click();
+    await expect(page.getByText(note)).toBeVisible();
+    await expect(
+      page.getByText(`${session.questions[0]!.templateCode} (`, { exact: false }).first()
+    ).toBeVisible();
+  });
 });
