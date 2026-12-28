@@ -204,6 +204,42 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 		t.Fatalf("parent A reading child A2: got %d mastery, want 0", got.MasteryCount)
 	}
 
+	// Parent insights (#122): strict parent-child linkage, sibling isolation, and real lastPracticedAt.
+	t.Run("parent_insights_linkage_siblings_and_last_practiced", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, path, tok string
+		}{
+			{"parent A cannot view family B insights", "/api/v1/reports/parent-insights?childId=" + childB, parentATok},
+			{"parent B cannot view family A1 insights", "/api/v1/reports/parent-insights?childId=" + childA1, parentBTok},
+			{"student cannot read parent insights", "/api/v1/reports/parent-insights?childId=" + childA1, stuA1Tok},
+			{"teacher cannot read parent insights", "/api/v1/reports/parent-insights?childId=" + childA1, teacherA1Tok},
+		} {
+			resp := doAuthGet(t, ts, tc.path, tc.tok)
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusForbidden {
+				t.Fatalf("%s: expected 403, got %d", tc.name, resp.StatusCode)
+			}
+		}
+
+		// Sibling A1 has weak num-div-remainder (4/10) with real DB updated_at.
+		a1 := getParentInsights(t, doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId="+childA1+"&locale=en", parentATok))
+		if a1.StudentID != childA1 || a1.Status != InsightsStatusNeedsSupport || len(a1.PrioritySkills) != 1 {
+			t.Fatalf("unexpected child A1 insights: %+v", a1)
+		}
+		if a1.PrioritySkills[0].SkillCode != "num-div-remainder" || a1.PrioritySkills[0].LastPracticedAt == "" {
+			t.Fatalf("expected num-div-remainder with real lastPracticedAt, got %+v", a1.PrioritySkills[0])
+		}
+		if a1.MasteredSkillsCount != 1 {
+			t.Fatalf("expected 1 mastered skill for A1, got %d", a1.MasteredSkillsCount)
+		}
+
+		// Sibling A2 has zero history — never leaks A1's stats or lastPracticedAt.
+		a2 := getParentInsights(t, doAuthGet(t, ts, "/api/v1/reports/parent-insights?childId="+childA2+"&locale=en", parentATok))
+		if a2.StudentID != childA2 || a2.Status != InsightsStatusNoHistory || len(a2.PrioritySkills) != 0 || a2.AttemptedSkillsCount != 0 {
+			t.Fatalf("expected empty history for sibling A2, got %+v", a2)
+		}
+	})
+
 	// Cross-family & cross-class isolation
 	for _, tc := range []struct {
 		name, path, tok string
