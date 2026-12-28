@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { TRAINING_ANSWER_SHOTS, trainingAnswerFixture } from "./training-answer-shots.mjs";
 import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
+import { TRAINING_ANSWER_SHOTS, trainingAnswerFixture } from "./training-answer-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
 import { quizFixture, QUIZ_SHOTS } from "./quiz-shots.mjs";
 
@@ -117,9 +117,9 @@ export const SHOT_MATRIX = [
     authenticated: true,
     readyText: "Orbit Pairs",
   },
-  ...TRAINING_ANSWER_SHOTS,
   ...QUICK_GAME_SHOTS,
   ...BADGE_SHOTS,
+  ...TRAINING_ANSWER_SHOTS,
   ...QUIZ_SHOTS,
   ...MOVIE_SHOTS,
 ];
