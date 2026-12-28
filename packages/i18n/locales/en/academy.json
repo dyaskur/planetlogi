@@ -86,7 +86,10 @@
     "lessonProgress": "Lesson progress: {{pct}}%",
     "inProgress": "In progress",
     "notStarted": "Not started yet",
-    "separateNote": "Academy completion and Star Scrolls are tracked separately from Galaxy Training proficiency and best stars."
+    "separateNote": "Academy completion and Star Scrolls are tracked separately from Galaxy Training proficiency and best stars.",
+    "trainingMasteryUnassessed": "Training mastery: Not assessed yet",
+    "trainingMasteryUnavailable": "Training mastery: Unavailable right now",
+    "trainingMasterySummary": "Training mastery: {{mastered}} of {{total}} skills mastered"
   },
   "skillProgress": {
     "title": "Skill Progress",
@@ -99,7 +102,11 @@
     "unassessed": "Not assessed yet",
     "empty": "No skill progress in this view yet.",
     "viewAll": "View all skill progress in Space Academy →",
-    "separateNote": "Academy completion and Star Scrolls are shown separately from Galaxy Training proficiency and best stars."
+    "separateNote": "Academy completion and Star Scrolls are shown separately from Galaxy Training proficiency and best stars.",
+    "trainingMasteryUnassessed": "Training mastery: Not assessed yet",
+    "trainingMasteryUnavailable": "Training mastery: Unavailable right now",
+    "trainingMasteryValue": "Training mastery: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "independentCheckAction": "Independent check →"
   },
   "media": {
     "realVideoBadge": "Lesson Video",
@@ -367,5 +374,20 @@
       "correctEqual": "Yes! Both columns have {{count}} stars, so they are tied.",
       "wrong": "Look again: {{leftLabel}} has {{left}} and {{rightLabel}} has {{right}}. Count the stars in each column."
     }
+  },
+  "masteryCheck": {
+    "title": "Independent Mastery Check",
+    "description": "Do & Learn and Mission Self-Check are guided practice for Academy completion and your Star Scroll. Training mastery counts independent answers from Daily Orbit and from fresh 10-question Galaxy Training checks, using the same proficiency and star thresholds.",
+    "trainingMasteryLabel": "Training mastery",
+    "loading": "Checking Training mastery...",
+    "loadError": "Couldn't check Training mastery right now. Please try again.",
+    "unassessed": "Not assessed yet",
+    "unassessedHint": "Take a fresh independent check to measure mastery.",
+    "value": "{{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "assistedNotice": "You used hints on guided questions. They count toward Academy completion, but not as independent mastery.",
+    "assistedQuestionNote": "Hint used — this guided question counts toward lesson completion, not independent mastery.",
+    "action": "Start independent mastery check",
+    "actionHint": "10 fresh questions • Existing score thresholds and stars apply.",
+    "unavailable": "Independent mastery check for this skill isn't available in Galaxy Training yet."
   }
 }

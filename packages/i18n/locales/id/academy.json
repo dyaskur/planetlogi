@@ -86,7 +86,10 @@
     "lessonProgress": "Progres pelajaran: {{pct}}%",
     "inProgress": "Sedang berjalan",
     "notStarted": "Belum dimulai",
-    "separateNote": "Penyelesaian Akademi dan Gulungan Bintang dicatat terpisah dari kemahiran dan bintang Latihan Galaksi."
+    "separateNote": "Penyelesaian Akademi dan Gulungan Bintang dicatat terpisah dari kemahiran dan bintang Latihan Galaksi.",
+    "trainingMasteryUnassessed": "Kemahiran Latihan: Belum dinilai",
+    "trainingMasteryUnavailable": "Kemahiran Latihan: Belum tersedia sekarang",
+    "trainingMasterySummary": "Kemahiran Latihan: {{mastered}} dari {{total}} materi dikuasai"
   },
   "skillProgress": {
     "title": "Progres Kemampuan",
@@ -99,7 +102,11 @@
     "unassessed": "Belum dinilai",
     "empty": "Belum ada progres kemampuan di tampilan ini.",
     "viewAll": "Lihat semua progres kemampuan di Akademi Antariksa →",
-    "separateNote": "Penyelesaian Akademi dan Gulungan Bintang ditampilkan terpisah dari kemahiran dan bintang terbaik Latihan Galaksi."
+    "separateNote": "Penyelesaian Akademi dan Gulungan Bintang ditampilkan terpisah dari kemahiran dan bintang terbaik Latihan Galaksi.",
+    "trainingMasteryUnassessed": "Kemahiran Latihan: Belum dinilai",
+    "trainingMasteryUnavailable": "Kemahiran Latihan: Belum tersedia sekarang",
+    "trainingMasteryValue": "Kemahiran Latihan: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "independentCheckAction": "Cek mandiri →"
   },
   "media": {
     "realVideoBadge": "Video Pelajaran",
@@ -367,5 +374,20 @@
       "correctEqual": "Ya! Kedua kolom berisi {{count}} bintang, jadi jumlahnya sama.",
       "wrong": "Lihat lagi: {{leftLabel}} berisi {{left}} dan {{rightLabel}} berisi {{right}}. Hitung bintang di setiap kolom."
     }
+  },
+  "masteryCheck": {
+    "title": "Cek Kemahiran Mandiri",
+    "description": "Latihan Terbimbing dan Cek Mandiri Misi adalah latihan terpandu untuk penyelesaian Akademi dan Gulungan Bintangmu. Kemahiran Latihan menghitung jawaban mandiri dari Orbit Harian dan dari cek Latihan Galaksi 10 soal baru, dengan ambang kemahiran dan bintang yang sama.",
+    "trainingMasteryLabel": "Kemahiran Latihan",
+    "loading": "Memeriksa Kemahiran Latihan...",
+    "loadError": "Tidak bisa memeriksa Kemahiran Latihan sekarang. Coba lagi ya.",
+    "unassessed": "Belum dinilai",
+    "unassessedHint": "Kerjakan cek mandiri baru untuk mengukur kemahiran.",
+    "value": "{{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "assistedNotice": "Kamu memakai petunjuk di soal terpandu. Itu tetap dihitung untuk penyelesaian Akademi, tetapi bukan kemahiran mandiri.",
+    "assistedQuestionNote": "Petunjuk dipakai — soal terpandu ini dihitung untuk penyelesaian pelajaran, bukan kemahiran mandiri.",
+    "action": "Mulai cek kemahiran mandiri",
+    "actionHint": "10 soal baru • Ambang skor dan bintang yang sama berlaku.",
+    "unavailable": "Cek kemahiran mandiri untuk materi ini belum tersedia di Latihan Galaksi."
   }
 }

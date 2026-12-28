@@ -163,6 +163,7 @@ function setupMocks(data: AcademyTopicsResponse) {
     todaySpBreakdown: { totalToday: 0 },
   } as Awaited<ReturnType<typeof apiClient.getDailyOrbitToday>>);
   vi.spyOn(apiClient, "getWeeklyGoal").mockRejectedValue(new Error("goal unavailable"));
+  vi.spyOn(apiClient, "getSkills").mockResolvedValue({ skills: [] });
   return vi.spyOn(apiClient, "getAcademyTopics").mockResolvedValue(data);
 }
 

@@ -152,5 +152,14 @@
       "SINGLE_LEVEL": "Only one level exists for this skill: staying on this skill and offering the tutorial."
     },
     "tutorialHint": "Need a refresher? Open the tutorial for this skill."
+  },
+  "masteryLabel": "Training mastery",
+  "unassessed": "Not assessed yet",
+  "masteryCheck": {
+    "title": "Independent Mastery Check",
+    "description": "Answer 10 fresh questions on your own to measure Training mastery. Guided hints and Academy practice stay separate.",
+    "activeNote": "Independent check in progress. Hints are not available here; if you need guided help, return to the lesson. Helped answers do not count as independent mastery.",
+    "backToGuided": "Return to guided lesson",
+    "result": "Independent check result: {{correct}} of {{answered}} correct"
   }
 }

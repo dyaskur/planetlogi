@@ -277,6 +277,41 @@ describe("QuestionPlayer staged hints", () => {
     expect(container.textContent).toContain("Legacy safe hint.");
   });
 
+  it.each(["en", "id"] as const)(
+    "hides staged hint controls and panels when hints are disabled (%s)",
+    async (locale) => {
+      const copy = resources[locale].player;
+      await renderPlayer(locale, {
+        mode: "GALAXY_TRAINING",
+        question: stagedQuestion,
+        hintsEnabled: false,
+        initialHintStage: 1,
+      });
+
+      const labels = new Set(
+        Array.from(container.querySelectorAll("button")).map((button) =>
+          button.textContent?.trim()
+        )
+      );
+      expect(labels.has(copy.hint)).toBe(false);
+      expect(labels.has(copy.nextHint)).toBe(false);
+      expect(container.textContent).not.toContain(stagedQuestion.stagedHints![0]);
+      expect(container.textContent).not.toContain(stagedQuestion.hints![0]);
+      expect(container.querySelector("#question-hint-panel")).toBeNull();
+    }
+  );
+
+  it("hides plain legacy hint controls and panels when hints are disabled", async () => {
+    await renderPlayer("en", {
+      mode: "GALAXY_TRAINING",
+      question: fallbackQuestion,
+      hintsEnabled: false,
+    });
+
+    expect(findButton(resources.en.player.hint)).toBeUndefined();
+    expect(container.textContent).not.toContain(fallbackQuestion.hints![0]);
+  });
+
   it("updates displayed hints when a fresher initialHintStage arrives while mounted", async () => {
     const i18n = await makeI18n("en");
     const renderWithStage = async (stage: number, assisted: boolean) => {
