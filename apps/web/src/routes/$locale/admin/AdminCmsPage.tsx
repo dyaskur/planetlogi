@@ -87,7 +87,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
 
   // Generator tester state
   const [tplCode, setTplCode] = useState("g1_add_within_20");
-  const [seed, setSeed] = useState(42);
+  // A string, because reported assignment seeds exceed exact JavaScript integers.
+  const [seed, setSeed] = useState("42");
 
   // TTS preview state
   const [ttsSampleText, setTtsSampleText] = useState("3/4 + 1/4 = 1");
@@ -780,8 +781,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               <input
                 type="number"
                 value={seed}
-                onChange={(e) => setSeed(Number(e.target.value))}
-                className="mt-1 block min-h-11 w-28 rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                onChange={(e) => setSeed(e.target.value || "0")}
+                className="mt-1 block min-h-11 w-60 rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
               />
             </label>
           </div>
@@ -1052,9 +1053,24 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white break-words">
-                      {fb.questionCode} ({fb.locale.toUpperCase()}) — {fb.status}
+                      {fb.question?.templateCode ?? fb.questionCode} ({fb.locale.toUpperCase()}) — {fb.status}
                     </p>
-                    <p className="text-sm text-slate-300 break-words">{fb.message}</p>
+                    {fb.question ? (
+                      <p className="text-xs font-semibold text-cyan-200 break-words">
+                        {tc("feedbackQuestionMeta", {
+                          mode: tc(`feedbackModes.${fb.question.mode}`),
+                          seed: fb.question.seed,
+                        })}
+                      </p>
+                    ) : null}
+                    {fb.question?.reason ? (
+                      <p className="text-sm font-bold text-amber-200 break-words">
+                        {tc(`feedbackReasons.${fb.question.reason}`)}
+                      </p>
+                    ) : null}
+                    {fb.message ? (
+                      <p className="text-sm text-slate-300 break-words">{fb.message}</p>
+                    ) : null}
                     {fb.resolutionNote ? (
                       <p className="mt-1 text-xs font-semibold text-emerald-300 break-words">
                         {tc("feedbackNoteLabel", { note: fb.resolutionNote })}
@@ -1072,6 +1088,18 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                     }
                     className="min-h-11 min-w-0 flex-1 rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
                   />
+                  {fb.question ? (
+                    <GalaxyButton
+                      variant="secondary"
+                      onClick={() => {
+                        setTplCode(fb.question!.templateCode);
+                        setSeed(fb.question!.seed);
+                        setTab("generator");
+                      }}
+                    >
+                      {tc("feedbackOpenQuestionBtn")}
+                    </GalaxyButton>
+                  ) : null}
                   {fb.status !== "IN_REVIEW" ? (
                     <GalaxyButton
                       variant="secondary"
