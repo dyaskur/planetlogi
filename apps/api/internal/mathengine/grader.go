@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
-	"sort"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -56,20 +56,11 @@ func Grade(problem GeneratedProblem, submitted map[string]string) GradeResult {
 		expVals := make([]string, 0, len(expected))
 		subVals := make([]string, 0, len(expected))
 		for k, v := range expected {
-			expVals = append(expVals, normalizeToken(v))
-			subVals = append(subVals, normalizeToken(submitted[k]))
-		}
-		sort.Strings(expVals)
-		sort.Strings(subVals)
-		ok := true
-		for i := range expVals {
-			if !valuesEqual(problem.GradingStrategy, expVals[i], subVals[i], problem.Tolerance) {
-				ok = false
-				break
-			}
+			expVals = append(expVals, v)
+			subVals = append(subVals, submitted[k])
 		}
 		return GradeResult{
-			IsCorrect:      ok,
+			IsCorrect:      unorderedValuesEqual(problem.GradingStrategy, expVals, subVals, problem.Tolerance),
 			CorrectAnswers: expected,
 			WorkedSolution: problem.Solution,
 		}
@@ -115,14 +106,34 @@ func valuesEqual(strategy, expected, submitted string, tolerance float64) bool {
 	default: // exact_numeric
 		expNum, err1 := parseLocaleNumber(expClean)
 		subNum, err2 := parseLocaleNumber(subClean)
-		if err1 != nil || err2 != nil {
-			return strings.EqualFold(expClean, subClean)
-		}
 		tol := tolerance
 		if tol <= 0 {
 			tol = 1e-9
 		}
-		return math.Abs(expNum-subNum) <= tol
+		// Decimal reading keeps priority. That means trailing zeros such as
+		// "2.000" are still decimal-equivalent to 2 for small whole-number
+		// answers, matching the grader's existing decimal behaviour.
+		if err1 == nil && err2 == nil && math.Abs(expNum-subNum) <= tol {
+			return true
+		}
+		// Grouped thousands are only considered when the expected value itself
+		// is a whole number >= 1000. This keeps decimal answers unambiguous
+		// (for example, "1.250" for 1.25 stays decimal 1.250). The grouped
+		// format is checked against the trimmed raw input so spaces inside a
+		// malformed group cannot be normalized into a valid grouping.
+		if err1 == nil && expNum >= 1000 && expNum == math.Trunc(expNum) {
+			if groupedNum, ok := parseGroupedWholeNumber(submitted); ok {
+				if expectedInt, okExp := parseExactInteger(expClean); okExp {
+					return groupedNum.Cmp(expectedInt) == 0
+				}
+				groupedFloat, _ := new(big.Float).SetInt(groupedNum).Float64()
+				return math.Abs(expNum-groupedFloat) <= tol
+			}
+		}
+		if err1 != nil || err2 != nil {
+			return strings.EqualFold(expClean, subClean)
+		}
+		return false
 	}
 }
 
@@ -145,6 +156,72 @@ func parseLocaleNumber(raw string) (float64, error) {
 		s = strings.ReplaceAll(s, ",", ".")
 	}
 	return strconv.ParseFloat(s, 64)
+}
+
+var groupedWholeNumberPattern = regexp.MustCompile(`^\d{1,3}([.,]\d{3})+$`)
+
+// parseExactInteger parses a normalized expected answer as an exact integer,
+// including decimal-whole forms such as "1000.0".
+func parseExactInteger(clean string) (*big.Int, bool) {
+	if n, ok := new(big.Int).SetString(clean, 10); ok {
+		return n, true
+	}
+	r, ok := parseRat(clean)
+	if !ok || !r.IsInt() {
+		return nil, false
+	}
+	return new(big.Int).Set(r.Num()), true
+}
+
+func unorderedValuesEqual(strategy string, expected, submitted []string, tolerance float64) bool {
+	if len(expected) != len(submitted) {
+		return false
+	}
+	matchForSubmitted := make([]int, len(submitted))
+	for i := range matchForSubmitted {
+		matchForSubmitted[i] = -1
+	}
+	var augment func(expIndex int, seen []bool) bool
+	augment = func(expIndex int, seen []bool) bool {
+		for j := range submitted {
+			if seen[j] || !valuesEqual(strategy, expected[expIndex], submitted[j], tolerance) {
+				continue
+			}
+			seen[j] = true
+			if matchForSubmitted[j] == -1 || augment(matchForSubmitted[j], seen) {
+				matchForSubmitted[j] = expIndex
+				return true
+			}
+		}
+		return false
+	}
+	for i := range expected {
+		if !augment(i, make([]bool, len(submitted))) {
+			return false
+		}
+	}
+	return true
+}
+
+// parseGroupedWholeNumber accepts correctly grouped thousands using one
+// consistent separator throughout, and accepts either locale's separator
+// ("2.000" and "2,000") so children can switch language without surprises.
+// Badly grouped forms such as "20.00", "2.0000", "2.0 00" and mixed "2,00.0"
+// are rejected. Digits are parsed exactly so very large integers are not rounded.
+func parseGroupedWholeNumber(raw string) (*big.Int, bool) {
+	s := strings.TrimSpace(raw)
+	if !groupedWholeNumberPattern.MatchString(s) {
+		return nil, false
+	}
+	if strings.Contains(s, ".") && strings.Contains(s, ",") {
+		return nil, false
+	}
+	digits := strings.NewReplacer(".", "", ",", "").Replace(s)
+	n, ok := new(big.Int).SetString(digits, 10)
+	if !ok {
+		return nil, false
+	}
+	return n, true
 }
 
 func fractionsEqual(expected, submitted string) bool {
