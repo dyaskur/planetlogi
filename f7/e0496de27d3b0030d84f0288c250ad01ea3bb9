@@ -1,0 +1,20 @@
+TASKS.md
+  s_6cc18560aaea6c::t_dd2fdbbfaaf16d 10-14
+  s_6cc18560aaea6c::t_bab0176c662bda 648-649
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f7e0496de27d3b0030d84f0288c250ad01ea3bb9",
+  "prompts": {},
+  "sessions": {
+    "s_6cc18560aaea6c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be7f-8ee8-7a21-a1be-bdac346aa49d",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
