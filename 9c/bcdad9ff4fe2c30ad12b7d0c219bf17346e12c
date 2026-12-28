@@ -1,0 +1,24 @@
+TASKS.md
+  s_8f62263e348772::t_52893d2903c674 606-607
+  s_8f62263e348772::t_8d67d7490a49bf 610-611
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.test.tsx
+  s_8f62263e348772::t_86b5a649cf898b 185-218
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.tsx
+  s_8f62263e348772::t_52893d2903c674 33,116-118,129,131-132,189-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9cbcdad9ff4fe2c30ad12b7d0c219bf17346e12c",
+  "prompts": {},
+  "sessions": {
+    "s_8f62263e348772": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd75-c764-7be3-bea9-512d98f05eaf",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
