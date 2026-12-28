@@ -407,7 +407,7 @@ function TrainingPageContent({
   const needsAllSkills = Boolean(search.skill);
 
   const allSkillsQuery = useQuery({
-    queryKey: ["training-skills", "ALL", 0, locale],
+    queryKey: ["training-skills", user?.id ?? "guest", "ALL", 0, locale],
     queryFn: () => apiClient.getSkills("ALL", 0, locale),
     enabled: needsAllSkills,
   });
@@ -485,7 +485,14 @@ function TrainingPageContent({
     );
 
   const skillsQuery = useQuery({
-    queryKey: ["training-skills", activeCurriculum, grade, locale, difficulty],
+    queryKey: [
+      "training-skills",
+      user?.id ?? "guest",
+      activeCurriculum,
+      grade,
+      locale,
+      difficulty,
+    ],
     queryFn: () =>
       difficulty === "all"
         ? apiClient.getSkills(activeCurriculum, grade, locale)
@@ -673,7 +680,7 @@ function TrainingPageContent({
     autoStartHandledRef.current = true;
     startingSkillRef.current = true;
     setStartError(null);
-    startMutation.mutate({ skillCode: focusedSkillCode, difficulty });
+    startMutation.mutate({ skillCode: focusedSkillCode, difficulty: "all" });
   }, [
     isMasteryCheck,
     isResolvingContext,
@@ -908,7 +915,7 @@ function TrainingPageContent({
                   lesson: lessonBySkill.get(focusedSkillCode),
                   skill: focusedSkillCode,
                 })}
-                className="inline-flex min-h-11 items-center rounded-lg border border-cyan-400/40 bg-[#0B1026]/80 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15"
+                className="inline-flex min-h-11 items-center rounded-lg border border-cyan-400/40 bg-[#0B1026]/80 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
               >
                 {t("training:masteryCheck.backToGuided")}
               </Link>

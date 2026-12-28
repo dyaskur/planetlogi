@@ -96,7 +96,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   });
 
   const trainingSkillsQuery = useQuery({
-    queryKey: ["training-skills", "ALL", 0, locale],
+    queryKey: ["training-skills", account, "ALL", 0, locale],
     queryFn: () => apiClient.getSkills("ALL", 0, locale),
     enabled: pillar === "academy" && Boolean(user),
     retry: false,
@@ -287,6 +287,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 skillLimit={3}
                 trainingSkills={trainingSkillsQuery.data?.skills}
                 trainingSkillsLoading={trainingSkillsQuery.isPending}
+                trainingSkillsError={trainingSkillsQuery.isError}
               />
             </GalaxyCard>
           ) : null}

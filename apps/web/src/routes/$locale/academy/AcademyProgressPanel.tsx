@@ -24,6 +24,7 @@ export interface AcademyProgressPanelProps {
   skillLimit?: number;
   trainingSkills?: SkillView[];
   trainingSkillsLoading?: boolean;
+  trainingSkillsError?: boolean;
 }
 
 function findTrainingSkill(
@@ -36,15 +37,24 @@ function findTrainingSkill(
 function TrainingMasteryValue({
   skill,
   loading,
+  trainingSkillsError,
 }: {
   skill?: SkillView;
   loading?: boolean;
+  trainingSkillsError?: boolean;
 }) {
   const { t } = useTranslation(["academy", "common"]);
   if (!skill && loading) {
     return (
       <span data-testid="training-mastery-loading" className="text-slate-300">
         {t("academy:masteryCheck.loading")}
+      </span>
+    );
+  }
+  if (trainingSkillsError) {
+    return (
+      <span data-testid="training-mastery-unavailable" className="text-slate-300">
+        {t("academy:skillProgress.trainingMasteryUnavailable")}
       </span>
     );
   }
@@ -78,6 +88,7 @@ export function AcademyProgressPanel({
   skillLimit,
   trainingSkills,
   trainingSkillsLoading = false,
+  trainingSkillsError = false,
 }: AcademyProgressPanelProps) {
   const { t } = useTranslation(["academy"]);
   const state = resolveAcademyHubState(isError ? null : data);
@@ -170,6 +181,8 @@ export function AcademyProgressPanel({
           progress={progress}
           skills={data?.skillProgress}
           trainingSkills={trainingSkills}
+          trainingSkillsLoading={trainingSkillsLoading}
+          trainingSkillsError={trainingSkillsError}
         />
         <Link
           to="/$locale/academy"
@@ -207,6 +220,8 @@ export function AcademyProgressPanel({
           progress={progress}
           skills={data?.skillProgress}
           trainingSkills={trainingSkills}
+          trainingSkillsLoading={trainingSkillsLoading}
+          trainingSkillsError={trainingSkillsError}
         />
       ) : null}
       <Link
@@ -221,9 +236,11 @@ export function AcademyProgressPanel({
       {variant === "dashboard" ? (
         <SkillProgressList
           locale={locale}
+          curriculum={curriculum}
           skills={data?.skillProgress}
           trainingSkills={trainingSkills}
           trainingSkillsLoading={trainingSkillsLoading}
+          trainingSkillsError={trainingSkillsError}
           limit={skillLimit ?? 3}
           showTitle={false}
         />
@@ -236,6 +253,8 @@ function ProgressMetrics({
   progress,
   skills,
   trainingSkills,
+  trainingSkillsLoading = false,
+  trainingSkillsError = false,
 }: {
   progress: {
     lessonsTotal: number;
@@ -248,6 +267,8 @@ function ProgressMetrics({
   };
   skills?: AcademyTopicsResponse["skillProgress"];
   trainingSkills?: SkillView[];
+  trainingSkillsLoading?: boolean;
+  trainingSkillsError?: boolean;
 }) {
   const { t } = useTranslation(["academy"]);
   if (!progress.hasEvidence) {
@@ -302,12 +323,16 @@ function ProgressMetrics({
             data-testid="training-mastery-summary"
             className="text-xs font-semibold text-cyan-100"
           >
-            {assessedSkills.length === 0
-              ? t("academy:resume.trainingMasteryUnassessed")
-              : t("academy:resume.trainingMasterySummary", {
-                  mastered: masteredSkills.length,
-                  total: visibleSkills.length,
-                })}
+            {trainingSkillsError
+              ? t("academy:resume.trainingMasteryUnavailable")
+              : trainingSkillsLoading
+                ? t("academy:masteryCheck.loading")
+                : assessedSkills.length === 0
+                  ? t("academy:resume.trainingMasteryUnassessed")
+                  : t("academy:resume.trainingMasterySummary", {
+                      mastered: masteredSkills.length,
+                      total: visibleSkills.length,
+                    })}
           </span>
         ) : null}
       </div>
@@ -318,16 +343,20 @@ function ProgressMetrics({
 
 export function SkillProgressList({
   locale,
+  curriculum,
   skills,
   trainingSkills,
   trainingSkillsLoading = false,
+  trainingSkillsError = false,
   limit,
   showTitle = true,
 }: {
   locale: Locale;
+  curriculum?: string | null;
   skills: AcademyTopicsResponse["skillProgress"];
   trainingSkills?: SkillView[];
   trainingSkillsLoading?: boolean;
+  trainingSkillsError?: boolean;
   limit?: number;
   showTitle?: boolean;
 }) {
@@ -404,6 +433,7 @@ export function SkillProgressList({
                   <TrainingMasteryValue
                     skill={trainingSkill}
                     loading={trainingSkillsLoading}
+                    trainingSkillsError={trainingSkillsError}
                   />
                   <Link
                     to="/$locale/training"
@@ -411,6 +441,7 @@ export function SkillProgressList({
                     search={buildTrainingSearch({
                       grade: skill.grade,
                       skill: skill.skillCode,
+                      curriculum,
                       mode: "mastery-check",
                     })}
                     className="inline-flex min-h-11 items-center rounded-lg px-2 font-bold text-cyan-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"

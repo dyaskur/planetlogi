@@ -88,6 +88,7 @@
     "notStarted": "Belum dimulai",
     "separateNote": "Penyelesaian Akademi dan Gulungan Bintang dicatat terpisah dari kemahiran dan bintang Latihan Galaksi.",
     "trainingMasteryUnassessed": "Kemahiran Latihan: Belum dinilai",
+    "trainingMasteryUnavailable": "Kemahiran Latihan: Belum tersedia sekarang",
     "trainingMasterySummary": "Kemahiran Latihan: {{mastered}} dari {{total}} materi dikuasai"
   },
   "skillProgress": {
@@ -103,6 +104,7 @@
     "viewAll": "Lihat semua progres kemampuan di Akademi Antariksa →",
     "separateNote": "Penyelesaian Akademi dan Gulungan Bintang ditampilkan terpisah dari kemahiran dan bintang terbaik Latihan Galaksi.",
     "trainingMasteryUnassessed": "Kemahiran Latihan: Belum dinilai",
+    "trainingMasteryUnavailable": "Kemahiran Latihan: Belum tersedia sekarang",
     "trainingMasteryValue": "Kemahiran Latihan: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
     "independentCheckAction": "Cek mandiri →"
   },
@@ -378,6 +380,7 @@
     "description": "Latihan Terbimbing dan Cek Mandiri Misi adalah latihan terpandu untuk penyelesaian Akademi dan Gulungan Bintangmu. Kemahiran Latihan hanya menghitung jawaban mandiri dari cek Latihan Galaksi 10 soal baru, dengan ambang kemahiran dan bintang yang sama.",
     "trainingMasteryLabel": "Kemahiran Latihan",
     "loading": "Memeriksa Kemahiran Latihan...",
+    "loadError": "Tidak bisa memeriksa Kemahiran Latihan sekarang. Coba lagi ya.",
     "unassessed": "Belum dinilai",
     "unassessedHint": "Kerjakan cek mandiri baru untuk mengukur kemahiran.",
     "value": "{{tier}} — {{pct}}% ({{correct}}/{{attempts}})",

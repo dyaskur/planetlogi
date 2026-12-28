@@ -1688,4 +1688,61 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
     }
   );
+
+  it.each(["en", "id"] as const)(
+    "gives the pre-start backToGuided link a visible focus ring (%s)",
+    async (locale) => {
+      mocks.apiClient.startPracticeSession.mockReturnValueOnce(
+        new Promise<never>(() => {})
+      );
+
+      await mountAt(
+        `/${locale}/training?curriculum=SINGAPORE_MOE&grade=3&skill=num-div-remainder&mode=mastery-check`,
+        locale
+      );
+      await flush();
+
+      const banner = container.querySelector('[data-testid="mastery-check-banner"]');
+      expect(banner).not.toBeNull();
+      const backLink = Array.from(banner!.querySelectorAll("a")).find((a) =>
+        a.textContent?.includes(resources[locale].training.masteryCheck.backToGuided)
+      );
+      expect(backLink).toBeDefined();
+      expect(backLink!.className).toContain("focus-visible:outline-none");
+      expect(backLink!.className).toContain("focus-visible:ring-2");
+      expect(backLink!.className).toContain("focus-visible:ring-[#22D3EE]");
+    }
+  );
+
+  it("auto-starts mastery check with all difficulties even when a saved difficulty exists", async () => {
+    window.localStorage.setItem("pl_training_difficulty", "hard");
+    try {
+      const sampleQ = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders")
+        .doAndLearn[0]!.question;
+      mocks.apiClient.startPracticeSession.mockResolvedValueOnce({
+        sessionId: "mastery-sess-all",
+        skillCode: "num-div-remainder",
+        skillName: "Division with Remainders",
+        questions: [sampleQ],
+        answered: 0,
+        correct: 0,
+        starsEarned: 0,
+      });
+
+      await mountAt(
+        "/en/training?curriculum=SINGAPORE_MOE&grade=3&skill=num-div-remainder&mode=mastery-check"
+      );
+      await flush();
+
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledTimes(1);
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledWith(
+        "num-div-remainder",
+        "en",
+        undefined,
+        "SINGAPORE_MOE"
+      );
+    } finally {
+      window.localStorage.removeItem("pl_training_difficulty");
+    }
+  });
 });

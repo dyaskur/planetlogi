@@ -439,7 +439,7 @@ function SpaceAcademyLessonView({
   });
 
   const trainingSkillsQuery = useQuery({
-    queryKey: ["training-skills", "ALL", 0, locale],
+    queryKey: ["training-skills", sessionKey, "ALL", 0, locale],
     queryFn: () => apiClient.getSkills("ALL", 0, locale),
     enabled: Boolean(lessonQuery.data),
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
@@ -1055,6 +1055,14 @@ function SpaceAcademyLessonView({
                 <p role="status" className="text-sm font-semibold text-slate-300">
                   {t("academy:masteryCheck.loading")}
                 </p>
+              ) : trainingSkillsQuery.isError ? (
+                <p
+                  role="status"
+                  data-testid="academy-training-mastery-unavailable"
+                  className="text-sm font-semibold text-amber-200"
+                >
+                  {t("academy:masteryCheck.loadError")}
+                </p>
               ) : matchedSkill && matchedSkill.attemptsCount > 0 ? (
                 <p
                   data-testid="academy-training-mastery"
@@ -1209,7 +1217,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   });
 
   const trainingSkillsQuery = useQuery({
-    queryKey: ["training-skills", "ALL", 0, locale],
+    queryKey: ["training-skills", sessionKey, "ALL", 0, locale],
     queryFn: () => apiClient.getSkills("ALL", 0, locale),
     enabled: !activeLessonCode,
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
@@ -1401,14 +1409,17 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             isLoading={topicsQuery.isPending}
             trainingSkills={trainingSkillsQuery.data?.skills}
             trainingSkillsLoading={trainingSkillsQuery.isPending}
+            trainingSkillsError={trainingSkillsQuery.isError}
           />
           {Array.isArray(topicsQuery.data.skillProgress) ? (
             <div className="border-t border-indigo-400/20 pt-3">
               <SkillProgressList
                 locale={locale}
+                curriculum={effectiveCurriculum}
                 skills={topicsQuery.data.skillProgress}
                 trainingSkills={trainingSkillsQuery.data?.skills}
                 trainingSkillsLoading={trainingSkillsQuery.isPending}
+                trainingSkillsError={trainingSkillsQuery.isError}
               />
             </div>
           ) : null}
