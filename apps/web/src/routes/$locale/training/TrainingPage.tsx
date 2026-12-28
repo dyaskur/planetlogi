@@ -125,6 +125,8 @@ function ActivePracticeSession({
         locale
       ),
     onSuccess: (data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["training-session-review", vars.sessionId] });
+      void queryClient.invalidateQueries({ queryKey: ["training-active-session"] });
       void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
       void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
       void queryClient.invalidateQueries({ queryKey: ["training-review-queue"] });
@@ -277,7 +279,7 @@ function ActivePracticeSession({
             <Bookmark className="h-4 w-4" aria-hidden="true" />
             <span>{t("training:bookmark.reviewBtn", { count: bookmarkedIndexes.length })}</span>
           </GalaxyButton>
-          <GalaxyButton variant="secondary" className="min-h-11" onClick={onExit}>
+          <GalaxyButton variant="secondary" className="min-h-11" onClick={onExit} disabled={submitMutation.isPending}>
             {t("training:backToSkills")}
           </GalaxyButton>
         </div>

@@ -2950,6 +2950,7 @@ export interface components {
         };
         ChapterSummary: {
             code: string;
+            completed: boolean;
             /** Format: int64 */
             index: number;
             /** Format: int64 */
@@ -2970,6 +2971,7 @@ export interface components {
             readonly $schema?: string;
             accentColor: string;
             chapterCode: string;
+            completed: boolean;
             /** Format: int64 */
             lastPageRead: number;
             pages: components["schemas"]["StoryPage"][] | null;

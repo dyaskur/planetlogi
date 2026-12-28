@@ -1757,6 +1757,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   );
 
   it("blocks review during submission and skips answers submitted before returning from review", async () => {
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
     const base = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
     const questions = [base, { ...base, id: "q-2", stem: "Question two" }, { ...base, id: "q-3", stem: "Question three" }];
     const sessionId = "out-of-order";
@@ -1800,12 +1801,14 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await answer();
     const reviewButton = button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0"));
     expect(reviewButton.disabled).toBe(true);
+    expect(button(resources.en.training.backToSkills).disabled).toBe(true);
     await act(async () => reviewButton.click());
     expect(mocks.apiClient.getPracticeReview).toHaveBeenCalledTimes(1);
     await act(async () => finishThird());
     await flush();
     expect(reviewButton.disabled).toBe(false);
     await click(reviewButton);
+    expect(mocks.apiClient.getPracticeReview).toHaveBeenCalledTimes(2);
     resumes = Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn);
     await click(resumes[0]!);
     expect(container.textContent).toContain("Question two");
