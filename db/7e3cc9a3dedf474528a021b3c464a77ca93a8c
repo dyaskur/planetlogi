@@ -13,6 +13,7 @@ apps/web/src/routes/$locale/stories/PlanetStoriesPage.test.tsx
 TASKS.md
   s_0425d9b0d3c5ab::t_45d7667fc5480e 15-20
   s_0425d9b0d3c5ab::t_41171010c3eb0a 602-604
+  s_8f62263e348772::t_9c4a976960e980 14
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -24,6 +25,14 @@ TASKS.md
       "agent_id": {
         "tool": "codex",
         "id": "01a2bd10-5844-7932-a84e-a110b05e0d4c",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_8f62263e348772": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd75-c764-7be3-bea9-512d98f05eaf",
         "model": "gpt-6.1-terra"
       },
       "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
