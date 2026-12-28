@@ -129,6 +129,7 @@
     "sundayClosedError": "The Sunday Meteor Challenge is closed right now. Come back Sunday 06:00–22:00 local time.",
     "sundayAlreadyDoneError": "You already completed today's Sunday Meteor Challenge.",
     "sundayStartError": "We couldn't start the Meteor Challenge. Check your connection and try again.",
+    "sundayAnswerInput": "Answer for question {{n}}",
     "sundaySubmitError": "We couldn't submit your answers. Your answers are still here — please try again.",
     "creatorTitle": "Quarterly Creator Challenge",
     "creatorQuarter": "Season {{quarter}}",
@@ -160,6 +161,11 @@
     "finishErrorBody": "Something went wrong while recording your score. Your answers stay safely locked — tap Retry to submit the exact same answers again.",
     "finishAmbiguousError": "The connection dropped or timed out before we got a reply. Your locked answers may already have been graded — tap Retry to safely check or submit the exact same answers.",
     "retryFinish": "Retry Submission",
-    "retryingFinish": "Retrying..."
+    "retryingFinish": "Retrying...",
+    "pausesLeft": "Pauses left: {{left}}",
+    "pauseFailed": "The pause didn't go through, so the clock kept running.",
+    "resumeFailed": "We couldn't resume just now. Your time is still stopped, so please try again.",
+    "expiredTitle": "Time was already up",
+    "expiredBody": "Your answers arrived after the sprint had ended, so this sprint has no score. Try another one!"
   }
 }

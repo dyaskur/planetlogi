@@ -8315,6 +8315,10 @@
           "isPractice": {
             "type": "boolean"
           },
+          "pausesLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/WarpQuestion"
@@ -8333,6 +8337,7 @@
           "isPractice",
           "durationSec",
           "autoSkipSec",
+          "pausesLeft",
           "questions"
         ],
         "type": "object"
@@ -8457,6 +8462,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "expired": {
+            "type": "boolean"
+          },
           "hub": {
             "$ref": "#/components/schemas/HubSummary"
           },
@@ -8467,7 +8475,50 @@
         },
         "required": [
           "score",
+          "expired",
           "hub"
+        ],
+        "type": "object"
+      },
+      "Supernova-warp-pauseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Supernova-warp-pauseRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "type": "object"
+      },
+      "Supernova-warp-resumeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Supernova-warp-resumeRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
         ],
         "type": "object"
       },
@@ -9593,6 +9644,41 @@
           "errorCount",
           "warningCount",
           "evaluatedAt"
+        ],
+        "type": "object"
+      },
+      "WarpClock": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WarpClock.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "pausesLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "paused",
+          "remainingSec",
+          "pausesLeft"
         ],
         "type": "object"
       },
@@ -18206,6 +18292,138 @@
           }
         },
         "summary": "Grade Super Warp answers and update weekly S score if Challenge mode",
+        "tags": [
+          "SuperNova"
+        ]
+      }
+    },
+    "/api/v1/super-nova/super-warp/pause": {
+      "post": {
+        "operationId": "supernova-warp-pause",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Supernova-warp-pauseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpClock"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pause a Super Warp sprint on the server clock (max 3 pauses)",
+        "tags": [
+          "SuperNova"
+        ]
+      }
+    },
+    "/api/v1/super-nova/super-warp/resume": {
+      "post": {
+        "operationId": "supernova-warp-resume",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Supernova-warp-resumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpClock"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Resume a paused Super Warp sprint with the time that was left",
         "tags": [
           "SuperNova"
         ]

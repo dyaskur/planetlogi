@@ -4,6 +4,7 @@ import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
+import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 
 let chromiumModule = null;
 async function loadChromium() {
@@ -116,6 +117,7 @@ export const SHOT_MATRIX = [
   },
   ...BADGE_SHOTS,
   ...MOVIE_SHOTS,
+  ...QUICK_GAME_SHOTS,
 ];
 
 const MIME_TYPES = {
@@ -467,6 +469,9 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   }
   const badges = badgeFixture(pathname, shot);
   if (badges) return { status: 200, body: badges };
+  const quickGame = quickGameFixture(pathname, shot);
+  if (quickGame) return { status: 200, body: quickGame };
+
   const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);
   if (academy) return { status: 200, body: academy };
   return {

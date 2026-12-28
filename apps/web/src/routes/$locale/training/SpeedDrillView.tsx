@@ -10,6 +10,8 @@ import {
   type SpeedDrillView as SpeedDrillDTO,
 } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { AnswerFields } from "../../../components/question-player/AnswerFields";
+import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 
@@ -439,7 +441,10 @@ export function SpeedDrillView({
                         </span>
                       )}
                     </div>
-                    <p className="text-sm font-semibold text-white">{item.question.stem}</p>
+                    <QuestionStem
+                      question={item.question}
+                      className="text-sm font-semibold text-white"
+                    />
                     {item.workedSolution?.steps?.length ? (
                       <ol className="list-decimal space-y-0.5 pl-4 text-slate-300">
                         {item.workedSolution.steps.map((st, idx) => (
@@ -609,7 +614,10 @@ export function SpeedDrillView({
             </button>
           </div>
 
-          <p className="text-lg font-bold leading-snug text-slate-900">{currentQuestion.stem}</p>
+          <QuestionStem
+            question={currentQuestion}
+            className="text-lg font-bold leading-snug text-slate-900"
+          />
 
           <form
             className="space-y-4"
@@ -628,65 +636,17 @@ export function SpeedDrillView({
               });
             }}
           >
-            {currentQuestion.inputType === "mcq" && currentQuestion.options ? (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {currentQuestion.options.map((opt, optIdx) => {
-                  const selected = answers.choice === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      ref={(el) => {
-                        if (optIdx === 0) answerInputRefs.current.choice = el;
-                      }}
-                      onClick={() => updateAnswers({ choice: opt.key })}
-                      className={`min-h-12 rounded-xl border-2 px-4 py-2.5 text-left text-sm font-bold cursor-pointer ${
-                        selected
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-950"
-                          : "border-slate-300 bg-white text-slate-800 hover:border-indigo-400"
-                      }`}
-                    >
-                      <span className="mr-2 font-extrabold text-indigo-700">{opt.key}.</span>
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : currentQuestion.parts && currentQuestion.parts.length > 0 ? (
-              <div className="flex flex-wrap gap-3">
-                {currentQuestion.parts.map((part) => (
-                  <label key={part.key} className="flex flex-col gap-1 text-xs font-bold text-slate-700">
-                    <span>{part.label ?? part.key}</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      ref={(el) => {
-                        answerInputRefs.current[part.key] = el;
-                      }}
-                      value={answers[part.key] ?? ""}
-                      onChange={(e) =>
-                        updateAnswers((prev) => ({ ...prev, [part.key]: e.target.value }))
-                      }
-                      className="min-h-12 w-36 rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900 focus:border-indigo-600 focus:outline-none"
-                    />
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <input
-                type="text"
-                inputMode="decimal"
-                autoFocus
-                ref={(el) => {
-                  answerInputRefs.current.answer = el;
-                }}
-                aria-label={t("player:answerPlaceholder")}
-                placeholder={t("player:answerPlaceholder")}
-                value={answers.answer ?? ""}
-                onChange={(e) => updateAnswers({ answer: e.target.value })}
-                className="min-h-12 w-full max-w-xs rounded-xl border-2 border-slate-300 bg-white px-4 text-lg font-bold text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            )}
+            <AnswerFields
+              question={currentQuestion}
+              idPrefix="drill-ans"
+              tone="paper"
+              values={answers}
+              onChange={(key, value) => updateAnswers((prev) => ({ ...prev, [key]: value }))}
+              labelFor={(part) => part.label ?? t("player:yourAnswer")}
+              registerField={(key, el) => {
+                answerInputRefs.current[key] = el;
+              }}
+            />
 
             {answerRequired ? (
               <p
