@@ -89,6 +89,7 @@
     "confirmBalance": "Koinmu: {{balance}} AC. Sisa: {{remaining}} AC.",
     "confirmUnlock": "Buka bab",
     "cancel": "Batal",
+    "bookmarkError": "Halamanmu belum bisa disimpan. Periksa koneksimu dan coba lagi.",
     "theEnd": "Tamat",
     "readAgain": "Baca lagi dari awal",
     "nextChapter": "Bab berikutnya",

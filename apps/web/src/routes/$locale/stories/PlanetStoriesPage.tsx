@@ -101,7 +101,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     onSuccess: (v) => {
       qc.setQueryData(["story-chapter", user?.id, v.chapterCode, locale], v);
       setChapterCode(v.chapterCode);
-      setPageIdx(v.lastPageRead >= v.pages.length ? 0 : Math.max(0, (v.lastPageRead || 1) - 1));
+      setPageIdx(v.completed ? 0 : Math.max(0, (v.lastPageRead || 1) - 1));
       setErrorMsg(null);
     },
     onError: () => setErrorMsg(t("stories.openError")),
@@ -113,7 +113,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
       qc.setQueryData(["story-chapter", user?.id, v.chapterCode, locale], v);
       setChapterCode(v.chapterCode);
       setPendingChapter(null);
-      setPageIdx(v.lastPageRead >= v.pages.length ? 0 : Math.max(0, (v.lastPageRead || 1) - 1));
+      setPageIdx(v.completed ? 0 : Math.max(0, (v.lastPageRead || 1) - 1));
       setErrorMsg(null);
       void qc.invalidateQueries({ queryKey: ["story-planets"] });
       void qc.invalidateQueries({ queryKey: ["story-balance"] });
@@ -128,6 +128,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     scope: { id: `story-bookmark-${user?.id}` },
     mutationFn: (vars: { code: string; page: number }) =>
       apiClient.bookmarkStoryPage(vars.code, vars.page),
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ["story-planets"] }); },
   });
 
   function goToPage(nextIdx: number) {
@@ -259,6 +260,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           </div>
         </GalaxyCard>
 
+        {bookmarkMut.isError && <div role="alert" className="text-rose-200">{t("stories.bookmarkError")} <GalaxyButton onClick={() => bookmarkMut.mutate(bookmarkMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}
         {openMut.isError && <div role="alert" className="text-rose-200">{t("stories.openError")} <GalaxyButton onClick={() => openMut.mutate(openMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}
         {pageIdx === viewer.pages.length - 1 && (
           <GalaxyCard className="space-y-3">
@@ -384,7 +386,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
                 {ch.unlocked ? (
                   <GalaxyButton onClick={() => openMut.mutate(ch.code)} disabled={openMut.isPending}>
                     <BookOpen className="h-4 w-4 mr-1.5" />
-                    {ch.lastPageRead >= ch.pageCount ? `✓ ${t("stories.readAgain")}` : ch.lastPageRead > 1
+                    {ch.completed ? `✓ ${t("stories.readAgain")}` : ch.lastPageRead > 1
                       ? t("stories.continuePage", { page: ch.lastPageRead, total: ch.pageCount })
                       : t("stories.readAction")}
                   </GalaxyButton>

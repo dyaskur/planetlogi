@@ -265,3 +265,22 @@ func TestStoriesAuthoredUnlockAndBookmarksPersistAcrossInstancesPG(t *testing.T)
 		t.Fatalf("other student ch0 bookmark leaked: lastPage=%d err=%v", otherCh0.LastPageRead, err)
 	}
 }
+
+func TestLegacyCompletionSurvivesReplayAndRestart(t *testing.T) {
+	env := newIsolatedStoryPGEnv(t)
+	ctx := t.Context()
+	student := env.createStudent(t, 0)
+	_, err := env.pool.Exec(ctx, `INSERT INTO phase2_state (student_id,module,payload) VALUES ($1,'stories_progress_v1','{"bookmarks":{"terra_pebble-ch0":20}}')`, student)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := NewServiceWithPG(env.pool, nil)
+	if err := svc.BookmarkPage(ctx, student, "terra_pebble-ch0", 1); err != nil {
+		t.Fatal(err)
+	}
+	restarted := NewServiceWithPG(env.pool, nil)
+	view, err := restarted.OpenChapter(ctx, student, "terra_pebble-ch0", "id")
+	if err != nil || !view.Completed || view.LastPageRead != 1 {
+		t.Fatalf("legacy replay: %+v, %v", view, err)
+	}
+}

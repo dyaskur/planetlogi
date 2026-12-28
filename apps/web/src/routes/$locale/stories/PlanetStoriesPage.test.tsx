@@ -50,6 +50,7 @@ function planetsFor(locale: "en" | "id", overrides: Partial<PlanetWorld["chapter
       unlocked: true,
       lastPageRead: 1,
       pageCount: 20,
+      completed: false,
     },
     {
       code: "terra_pebble-ch1",
@@ -59,6 +60,7 @@ function planetsFor(locale: "en" | "id", overrides: Partial<PlanetWorld["chapter
       unlocked: false,
       lastPageRead: 1,
       pageCount: 20,
+      completed: false,
     },
   ].map((chapter, index) => ({ ...chapter, ...overrides[index] }));
 
@@ -82,6 +84,7 @@ function viewerFor(locale: "en" | "id", chapterCode: string, lastPageRead = 1): 
     title: id ? "Bab Pembuka — Ali si Penjelajah Bintang" : "Opening Chapter — Ali the Star Explorer",
     accentColor: "#10B981",
     lastPageRead,
+    completed: lastPageRead >= 20,
     pages: Array.from({ length: 20 }, (_, index) => ({
       page: index + 1,
       sceneTheme: `terra_pebble_scene_${(index % 4) + 1}`,

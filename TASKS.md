@@ -12,10 +12,10 @@
   - **Scope**: `apps/web/src/routes/$locale/astro-quiz/`, `apps/web/src/components/question-player/QuestionPlayer.tsx`, `packages/api-client/src/`, `packages/i18n/locales/{en,id}/{astro-quiz,player}.json`, `scripts/ci/quiz-shots.mjs`, `docs/`, `TASKS.md`.
   - **Handoff**: `AstroQuizPage` stores answers through the existing save endpoint after each question, on "Back", before another page opens (`useBlocker`), when the tab is hidden, and on reload or close (`saveAstroQuizPaper` is a `keepalive` request). A dialog asks before leaving only when a save fails. The page remounts per account, so typed answers never reach another child on the same device. AstroQuiz has one answer button ("Save & Next") and shows the save state beside the question numbers. No API change, migration or env var.
 
-- [!] **ISSUE-207** `[FE]` Fix Planet Stories reader and unlock flow (#207) *(Owner: agent-stories-207 | Blocked: durable completion state and responsive browser verification remain outstanding)*
+- [x] **ISSUE-207** `[BE/FE/SHARED]` Fix Planet Stories reader and unlock flow (#207) *(Owner: agent-stories-207 | Done: 2026-12-28T16:30Z)*
   - **Depends On**: `P3-BE-02`, `P3-FE-02`.
   - **Spec**: `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
-  - **Scope**: `apps/web/src/routes/$locale/stories/`, `packages/i18n/locales/{en,id}/stories.json`, `tests/e2e/`, `TASKS.md`.
+  - **Scope**: `apps/api/internal/modules/stories/`, `apps/api/db/migrations/202612280401_stories_completion.sql`, `apps/web/src/routes/$locale/stories/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/stories.json`, `tests/e2e/`, `TASKS.md`.
   - **Acceptance Criteria**: Preserve page and reload localized chapter; confirm priced unlock with balance; actionable errors; chapter completion and replay; full-width illustration; bilingual responsive coverage.
 
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
@@ -598,6 +598,8 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+
+- **ISSUE-207 (2026-12-28, agent-stories-207):** Reader reloads by locale, confirms unlocks with balance, offers retryable errors and end/replay navigation. Durable completion in `stories_progress_v1` is separate from bookmarks; migration `202612280401_stories_completion.sql` backfills legacy final pages; OpenAPI/client expose `completed`. No env vars. Verified Go vet/build, stories race tests with disposable PostgreSQL (legacy replay/restart), migration SQL and sqlc generation, scoped golangci-lint, API generation, i18n parity, typecheck, lint, build, 12 story component tests and six Chromium EN/ID viewport tests at 375/768/1440.
 
 - **ISSUE-207 partial (2026-12-28, agent-stories-207):** Reader now reloads chapters by locale, asks before unlocking using a fresh wallet balance, provides loading/errors and end/replay controls. Existing API stores only the latest page, so a replay overwrites the only completion signal; add durable completion to the stories service and API contract before marking done. Verify retry/race handling and three browser viewports, complete build/full checks, and rerun focused tests after the final narration change. Focused story tests passed 12/12 before the narration lint fix; i18n parity and typecheck passed; focused ESLint passed after the fix. No migration or env vars.
 
