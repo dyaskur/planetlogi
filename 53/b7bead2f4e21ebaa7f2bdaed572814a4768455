@@ -1,0 +1,55 @@
+TASKS.md
+  s_4afa06c5a1e048::t_0fee168c85c7b0 10-11,13-14
+  s_4afa06c5a1e048::t_e36bdadc079746 12
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.test.tsx
+  s_4afa06c5a1e048::t_cbc2be40e3ea25 53,93,120-123
+  s_4afa06c5a1e048::t_80786bcadcedb9 13-14
+  s_4afa06c5a1e048::t_1c46232875d240 124-137
+packages/i18n/locales/en/stories.json
+  s_4afa06c5a1e048::t_cbc2be40e3ea25 223-224
+  s_4afa06c5a1e048::t_addb6bc948c2ff 99,101,207-210,218-222
+packages/api-client/openapi.json
+  s_4afa06c5a1e048::t_5673e64ad5a9f6 2540-2542,2555
+packages/i18n/locales/id/stories.json
+  s_4afa06c5a1e048::t_cbc2be40e3ea25 223-224
+  s_4afa06c5a1e048::t_8ffc351bb62200 99,101,161,176,178,188,191-193,204,206-210,218-222
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.tsx
+  s_4afa06c5a1e048::t_1d70aa71520894 93
+  s_4afa06c5a1e048::t_9c9d89fb51728b 54-60,75
+  s_4afa06c5a1e048::t_cbc2be40e3ea25 22-26,28-29,61-74
+  s_4afa06c5a1e048::t_c8f6de140f85bc 2,30
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.test.tsx
+  s_4afa06c5a1e048::t_3d5fac06c91fe2 16,156,184,189,196,199,212,220
+packages/api-client/src/schema.d.ts
+  s_4afa06c5a1e048::t_5673e64ad5a9f6 3189
+apps/web/src/routes/$locale/showcase/GalaxyShowcaseIssue212.test.tsx
+  s_4afa06c5a1e048::t_f7d6ddbb607370 1-46
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.tsx
+  s_4afa06c5a1e048::t_66b8e72094c0f3 64
+  s_4afa06c5a1e048::t_80786bcadcedb9 62,66
+  s_4afa06c5a1e048::t_58614b05c70aa8 2,52-59,63,65,76-78,95,106,246
+apps/api/internal/modules/customization/service.go
+  s_4afa06c5a1e048::t_9ecc336b2af195 215-234,433,446,452-456
+apps/api/internal/modules/customization/service_test.go
+  s_4afa06c5a1e048::t_012e98fecfc16b 386-405
+packages/api-client/src/index.ts
+  s_4afa06c5a1e048::t_f68b880720f111 2497
+tests/e2e/buddy-showcase-212.spec.ts
+  s_4afa06c5a1e048::t_022db50761caa1 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53b7bead2f4e21ebaa7f2bdaed572814a4768455",
+  "prompts": {},
+  "sessions": {
+    "s_4afa06c5a1e048": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf0c-87d9-7082-9417-eefe9d80a3ce",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
