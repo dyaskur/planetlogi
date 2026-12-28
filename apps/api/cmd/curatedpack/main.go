@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -40,7 +41,7 @@ func main() {
 	sub := os.Args[1]
 	fs := flag.NewFlagSet(sub, flag.ExitOnError)
 	rootFlag := fs.String("root", "", "repository root path (auto-detected if empty)")
-	fileFlag := fs.String("file", "", "single CSV file to sync (default: all g1..g6 review CSVs)")
+	fileFlag := fs.String("file", "", "single CSV file to sync; only the sheets of its grades are rewritten (default: all g1..g6 review CSVs)")
 	signOffFlag := fs.Bool("sign-off", false, "set bilingualQaSignedOff=true when 100% of items are APPROVED with reviewer")
 	forceFlag := fs.Bool("force", false, "allow generate to overwrite an existing committed curated pack")
 	_ = fs.Parse(os.Args[2:])
@@ -60,13 +61,9 @@ func main() {
 		}
 		printStatus(pack)
 	case "sync-csv":
-		pack, err := syncFromCSVs(root, *fileFlag, *signOffFlag, time.Now().UTC())
+		pack, err := syncAndWrite(root, *fileFlag, *signOffFlag, time.Now().UTC())
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-csv failed: %v\n", err)
-			os.Exit(1)
-		}
-		if err := writePackAndCSVs(root, pack); err != nil {
-			fmt.Fprintf(os.Stderr, "write failed: %v\n", err)
 			os.Exit(1)
 		}
 		printStatus(pack)
@@ -716,7 +713,16 @@ func readPack(root string) (CuratedPack, error) {
 	return pack, nil
 }
 
+var allGrades = []int{1, 2, 3, 4, 5, 6}
+
+// writePackAndCSVs writes the pack JSON, every grade sheet and the combined sheet.
 func writePackAndCSVs(root string, pack CuratedPack) error {
+	return writePackAndGradeCSVs(root, pack, allGrades)
+}
+
+// writePackAndGradeCSVs writes the pack JSON, the sheets of the given grades and
+// the combined sheet. Other grade sheets stay as they are on disk.
+func writePackAndGradeCSVs(root string, pack CuratedPack, grades []int) error {
 	qDir := filepath.Join(root, "content", "questions")
 	rDir := filepath.Join(qDir, "review")
 	if err := os.MkdirAll(rDir, 0o755); err != nil {
@@ -735,7 +741,7 @@ func writePackAndCSVs(root string, pack CuratedPack) error {
 	for _, q := range pack.Questions {
 		byGrade[q.Grade] = append(byGrade[q.Grade], q)
 	}
-	for g := 1; g <= 6; g++ {
+	for _, g := range grades {
 		if err := writeCSVFile(filepath.Join(rDir, fmt.Sprintf("g%d-curated-review.csv", g)), byGrade[g]); err != nil {
 			return err
 		}
@@ -905,6 +911,8 @@ func syncFromCSVs(root, singleFile string, signOff bool, now time.Time) (Curated
 				}
 			} else if dispEN != "" || dispID != "" {
 				q.AnswerDisplay = &mathengine.LocaleText{EN: dispEN, ID: dispID}
+			} else {
+				q.AnswerDisplay = nil
 			}
 
 			status := strings.ToUpper(strings.TrimSpace(rec["qa_status"]))
@@ -934,6 +942,46 @@ func syncFromCSVs(root, singleFile string, signOff bool, now time.Time) (Curated
 	}
 	pack.BilingualQaSignedOff = signOff
 	return pack, nil
+}
+
+// syncAndWrite applies the review sheets to the pack and writes the result. With
+// a single file, only the sheets of the grades in that file are rewritten, so
+// edits in other sheets that nobody has synced yet are not lost.
+func syncAndWrite(root, singleFile string, signOff bool, now time.Time) (CuratedPack, error) {
+	pack, err := syncFromCSVs(root, singleFile, signOff, now)
+	if err != nil {
+		return CuratedPack{}, err
+	}
+	grades := allGrades
+	if singleFile != "" {
+		if grades, err = gradesInCSV(singleFile, pack); err != nil {
+			return CuratedPack{}, err
+		}
+	}
+	if err := writePackAndGradeCSVs(root, pack, grades); err != nil {
+		return CuratedPack{}, fmt.Errorf("write: %w", err)
+	}
+	return pack, nil
+}
+
+// gradesInCSV lists the grades of the questions in a sheet. It looks each code up
+// in the pack, since the sheet's own grade column is not synced.
+func gradesInCSV(path string, pack CuratedPack) ([]int, error) {
+	records, err := readCSVRecords(path)
+	if err != nil {
+		return nil, err
+	}
+	inFile := make(map[string]bool, len(records))
+	for _, rec := range records {
+		inFile[strings.TrimSpace(rec["code"])] = true
+	}
+	var grades []int
+	for _, q := range pack.Questions {
+		if inFile[q.Code] && !slices.Contains(grades, q.Grade) {
+			grades = append(grades, q.Grade)
+		}
+	}
+	return grades, nil
 }
 
 func printStatus(pack CuratedPack) {

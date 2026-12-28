@@ -230,6 +230,143 @@ func TestSyncCSVRoundTripAndValidation(t *testing.T) {
 	}
 }
 
+// newSyncWorkspace writes a generated pack and its review sheets to a temp root.
+func newSyncWorkspace(t *testing.T) (root string, pack CuratedPack) {
+	t.Helper()
+	repoRoot, err := resolveRoot("")
+	if err != nil {
+		t.Fatalf("resolveRoot: %v", err)
+	}
+	root = t.TempDir()
+	copyFile(t,
+		filepath.Join(repoRoot, "content", "curricula", "g1-g6-curricula.json"),
+		filepath.Join(root, "content", "curricula", "g1-g6-curricula.json"),
+	)
+	pack, err = buildPack(root)
+	if err != nil {
+		t.Fatalf("buildPack: %v", err)
+	}
+	if err := writePackAndCSVs(root, pack); err != nil {
+		t.Fatalf("writePackAndCSVs: %v", err)
+	}
+	return root, pack
+}
+
+func mustReadCSV(t *testing.T, path string) []map[string]string {
+	t.Helper()
+	records, err := readCSVRecords(path)
+	if err != nil {
+		t.Fatalf("readCSVRecords: %v", err)
+	}
+	return records
+}
+
+func TestSyncSingleFileKeepsOtherGradeSheets(t *testing.T) {
+	root, _ := newSyncWorkspace(t)
+	reviewDir := filepath.Join(root, "content", "questions", "review")
+	g1CSV := filepath.Join(reviewDir, "g1-curated-review.csv")
+	g2CSV := filepath.Join(reviewDir, "g2-curated-review.csv")
+
+	// Grade 2 has an edit that nobody has synced yet.
+	g2Rows := mustReadCSV(t, g2CSV)
+	g2Rows[0]["qa_notes"] = "unsynced grade 2 note"
+	writeTestCSV(t, g2CSV, g2Rows)
+	before := make(map[int][]byte, 5)
+	for g := 2; g <= 6; g++ {
+		raw, err := os.ReadFile(filepath.Join(reviewDir, fmt.Sprintf("g%d-curated-review.csv", g)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[g] = raw
+	}
+
+	// The synced file sits outside the review folder, as a download would.
+	g1Rows := mustReadCSV(t, g1CSV)
+	g1Rows[0]["qa_notes"] = "synced grade 1 note"
+	input := filepath.Join(t.TempDir(), "download.csv")
+	writeTestCSV(t, input, g1Rows)
+
+	now := time.Date(2026, 12, 27, 1, 0, 0, 0, time.UTC)
+	if _, err := syncAndWrite(root, input, false, now); err != nil {
+		t.Fatalf("syncAndWrite single file: %v", err)
+	}
+	if got := mustReadCSV(t, g1CSV)[0]["qa_notes"]; got != "synced grade 1 note" {
+		t.Errorf("grade 1 sheet qa_notes = %q, want the synced note", got)
+	}
+	for g := 2; g <= 6; g++ {
+		raw, err := os.ReadFile(filepath.Join(reviewDir, fmt.Sprintf("g%d-curated-review.csv", g)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(raw, before[g]) {
+			t.Errorf("grade %d sheet changed on a grade 1 sync", g)
+		}
+	}
+	combined := mustReadCSV(t, filepath.Join(reviewDir, "all-g1-g6-curated-review.csv"))
+	if len(combined) != TargetTotal || combined[0]["qa_notes"] != "synced grade 1 note" {
+		t.Errorf("combined sheet: %d rows, first note %q", len(combined), combined[0]["qa_notes"])
+	}
+	saved, err := readPack(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Questions[0].QaNotes != "synced grade 1 note" {
+		t.Errorf("pack qa note = %q, want the synced note", saved.Questions[0].QaNotes)
+	}
+
+	// The grade 2 edit is still there for a full sync to pick up.
+	full, err := syncAndWrite(root, "", false, now)
+	if err != nil {
+		t.Fatalf("syncAndWrite all files: %v", err)
+	}
+	if got := full.Questions[TargetPerGrade].QaNotes; got != "unsynced grade 2 note" {
+		t.Errorf("grade 2 note after a full sync = %q", got)
+	}
+}
+
+func TestSyncClearsEmptiedAnswerDisplay(t *testing.T) {
+	root, pack := newSyncWorkspace(t)
+	typed := slices.IndexFunc(pack.Questions, func(q CuratedQuestion) bool {
+		return q.Grade == 1 && q.InputType != string(mathengine.InputMCQ)
+	})
+	choice := slices.IndexFunc(pack.Questions, func(q CuratedQuestion) bool {
+		return q.Grade == 1 && q.InputType == string(mathengine.InputMCQ)
+	})
+	if typed < 0 || choice < 0 {
+		t.Fatalf("missing test rows: typed=%d choice=%d", typed, choice)
+	}
+	now := time.Date(2026, 12, 27, 1, 0, 0, 0, time.UTC)
+	g1CSV := filepath.Join(root, "content", "questions", "review", "g1-curated-review.csv")
+	syncWithDisplay := func(en, id string) CuratedPack {
+		t.Helper()
+		rows := mustReadCSV(t, g1CSV)
+		for _, row := range rows {
+			if row["code"] == pack.Questions[typed].Code || row["code"] == pack.Questions[choice].Code {
+				row["answer_display_en"], row["answer_display_id"] = en, id
+			}
+		}
+		writeTestCSV(t, g1CSV, rows)
+		synced, err := syncAndWrite(root, "", false, now)
+		if err != nil {
+			t.Fatalf("syncAndWrite: %v", err)
+		}
+		return synced
+	}
+
+	set := syncWithDisplay("5 books", "5 buku").Questions[typed].AnswerDisplay
+	if set == nil || set.EN != "5 books" || set.ID != "5 buku" {
+		t.Fatalf("answer display = %+v, want the CSV text", set)
+	}
+	cleared := syncWithDisplay("", " ")
+	if got := cleared.Questions[typed].AnswerDisplay; got != nil {
+		t.Errorf("answer display = %+v after emptying the CSV cells, want none", *got)
+	}
+	// A choice question always shows the label of its correct option.
+	if cleared.Questions[choice].AnswerDisplay == nil {
+		t.Error("choice question lost its answer display")
+	}
+}
+
 func TestForbiddenBrandCheck(t *testing.T) {
 	tok := string([]byte{75, 111, 111, 66, 105, 116, 115})
 	if !containsForbiddenBrand("This text mentions " + tok) {
