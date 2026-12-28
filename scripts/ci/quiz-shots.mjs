@@ -4,6 +4,8 @@
  * browser what a picture cannot show: a reload, a header link, the Back button and a language switch lose nothing.
  */
 
+import http from "node:http";
+
 const PAPER = "G3-HOTS-01";
 const TITLE = { en: "Grade 3 Heuristics HOTS Paper", id: "Kertas HOTS Heuristik Kelas 3" };
 const COUNT = 16;
@@ -22,7 +24,7 @@ function check(ok, message) {
 
 /** A small stand-in for the API that remembers answers, so opening a paper again shows what was really saved. */
 function quizApi() {
-  const state = { opened: false, drafts: {}, saves: [], failSaves: false };
+  const state = { opened: false, drafts: {}, failSaves: false };
   const question = (index, locale) => ({
     id: `visual-quiz-q${index}`,
     templateCode: "VISUAL_QUIZ",
@@ -60,40 +62,92 @@ function quizApi() {
       ...(state.drafts[i + 1] ? { draftAnswer: state.drafts[i + 1] } : {}),
     })),
   });
-  async function handle(route) {
-    const request = route.request();
-    const url = new URL(request.url());
+  /** Returns null for a save that must fail. */
+  function respond(url, body) {
     const locale = url.searchParams.get("locale") === "en" ? "en" : "id";
     if (url.pathname === "/api/v1/astro-quiz/papers") {
-      return route.fulfill({
-        json: {
-          papers: [
-            {
-              code: PAPER,
-              grade: 3,
-              category: "HOTS",
-              title: TITLE[locale],
-              questionCount: COUNT,
-              status: state.opened ? "IN_PROGRESS" : "NOT_STARTED",
-              bestScore: 0,
-              weeklyDeadline: "2026-01-18",
-            },
-          ],
-          supplyPodClaimedThisWeek: false,
-        },
-      });
+      const paper = {
+        code: PAPER,
+        grade: 3,
+        category: "HOTS",
+        title: TITLE[locale],
+        questionCount: COUNT,
+        status: state.opened ? "IN_PROGRESS" : "NOT_STARTED",
+        bestScore: 0,
+        weeklyDeadline: "2026-01-18",
+      };
+      return { papers: [paper], supplyPodClaimedThisWeek: false };
     }
     if (url.pathname.endsWith("/save")) {
-      if (state.failSaves) return route.abort("internetdisconnected");
-      const { drafts } = request.postDataJSON();
-      state.saves.push(drafts);
-      Object.assign(state.drafts, drafts);
-      return route.fulfill({ json: attempt(locale) });
+      if (state.failSaves) return null;
+      Object.assign(state.drafts, JSON.parse(body).drafts);
     }
     state.opened = true;
-    return route.fulfill({ json: attempt(locale) });
+    return attempt(locale);
   }
-  return { state, handle };
+  function handle(route) {
+    const json = respond(new URL(route.request().url()), route.request().postData());
+    return json ? route.fulfill({ json }) : route.abort("internetdisconnected");
+  }
+  return { state, respond, handle };
+}
+
+/**
+ * A request sent while the page goes away cannot be intercepted, so this check runs against a real server: the
+ * paper API above, the other fixtures, and the built site behind it.
+ */
+async function checkPageGone(page, shotInfo) {
+  const { buildApiFixtureResponse } = await import("./capture-and-compare-shots.mjs");
+  const site = new URL(page.url()).origin;
+  const api = quizApi();
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, site);
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      if (url.pathname.startsWith("/api/v1/")) {
+        const reply = url.pathname.startsWith("/api/v1/astro-quiz/")
+          ? { status: 200, body: api.respond(url, body) }
+          : buildApiFixtureResponse(url.pathname, req.method, shotInfo);
+        res.writeHead(reply.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(reply.body));
+        return;
+      }
+      const file = await fetch(url);
+      res.writeHead(file.status, { "Content-Type": file.headers.get("content-type") ?? "" });
+      res.end(Buffer.from(await file.arrayBuffer()));
+    } catch (err) {
+      res.writeHead(500);
+      res.end(String(err));
+    }
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const context = await page.context().browser().newContext({ serviceWorkers: "block", locale: "id-ID" });
+  const saved = async (value, step) => {
+    for (let i = 0; i < 50 && api.state.drafts[1]?.answer !== value; i += 1) {
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    const stored = api.state.drafts[1]?.answer;
+    check(stored === value, `${step} did not save the typed answer (server has "${stored}")`);
+  };
+  try {
+    const tab = await context.newPage();
+    await tab.goto(`http://127.0.0.1:${server.address().port}${shotInfo.route}`, { waitUntil: "networkidle" });
+    await openPaper(tab, shotInfo.locale);
+    await answerBox(tab).fill("11");
+    await tab.reload({ waitUntil: "networkidle" });
+    await saved("11", "a reload");
+    await openPaper(tab, shotInfo.locale);
+    const shown = await answerBox(tab).inputValue();
+    check(shown === "11", `after a reload question 1 shows "${shown}"`);
+    await answerBox(tab).fill("10");
+    await tab.close({ runBeforeUnload: true });
+    await saved("10", "a closed tab");
+  } finally {
+    await context.close();
+    server.closeAllConnections();
+    server.close();
+  }
 }
 
 const byText = (page, label) => page.locator("main").getByRole("button", { name: label, exact: true });
@@ -163,6 +217,7 @@ async function showLeaveQuestion(page, shotInfo) {
 
 async function checkWaysOut(page, shotInfo) {
   const { locale } = shotInfo;
+  await checkPageGone(page, shotInfo);
   const api = await start(page, shotInfo);
   const savedValue = () => api.drafts[1]?.answer;
   const reopened = async (value, step) => {
@@ -170,12 +225,6 @@ async function checkWaysOut(page, shotInfo) {
     const shown = await answerBox(page).inputValue();
     check(shown === value, `after ${step} question 1 shows "${shown}" instead of "${value}"`);
   };
-
-  // A reload with an answer that was typed but not sent.
-  await answerBox(page).fill("11");
-  await page.reload({ waitUntil: "networkidle" });
-  check(savedValue() === "11", `the reload did not save the typed answer (server has "${savedValue()}")`);
-  await reopened("11", "a reload");
 
   // A link in the header, then the browser's own Back and Forward buttons.
   await answerBox(page).fill("12");
