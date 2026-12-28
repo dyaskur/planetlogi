@@ -343,6 +343,179 @@ describe("Galaxy Training submitted answer visibility", () => {
     expect(nextInput.disabled).toBe(false);
   });
 
+  it("shows the first answer when the question was already answered elsewhere", async () => {
+    mocks.apiClient.submitPracticeAnswer.mockResolvedValueOnce({
+      result: {
+        isCorrect: true,
+        workedSolution: { correctAnswers: { answer: "7" }, steps: [{ text: "3 + 4 = 7" }] },
+      },
+      session: { ...SESSION, answered: 1, answeredIndexes: [1], correct: 1, starsEarned: 0 },
+      alreadyAnswered: true,
+      submittedAnswer: { answer: "7" },
+    });
+
+    await startSession();
+    await typeAnswer("9");
+    await act(async () => {
+      findButton(resources.en.player.submitAnswer)!.click();
+    });
+    await flush();
+
+    const input = container.querySelector("#ans-answer") as HTMLInputElement;
+    expect(input.value).toBe("7");
+    expect(input.disabled).toBe(true);
+    expect(container.textContent).toContain(resources.en.training.alreadyAnswered);
+    expect(container.textContent).toContain(resources.en.player.correctBanner);
+
+    await act(async () => {
+      findButton(resources.en.player.nextQuestion)!.click();
+    });
+    await flush();
+    expect(container.textContent).not.toContain(resources.en.training.alreadyAnswered);
+  });
+
+  it("does not mention a first answer when the same answer was only sent again", async () => {
+    mocks.apiClient.submitPracticeAnswer.mockResolvedValueOnce({
+      result: {
+        isCorrect: true,
+        workedSolution: { correctAnswers: { answer: "7" }, steps: [] },
+      },
+      session: { ...SESSION, answered: 1, answeredIndexes: [1], correct: 1, starsEarned: 0 },
+      alreadyAnswered: true,
+      submittedAnswer: { answer: "7" },
+    });
+
+    await startSession();
+    await typeAnswer("7 ");
+    await act(async () => {
+      findButton(resources.en.player.submitAnswer)!.click();
+    });
+    await flush();
+    expect(container.textContent).toContain(resources.en.player.correctBanner);
+    expect(container.textContent).not.toContain(resources.en.training.alreadyAnswered);
+  });
+
+  it("never shows the old copy of the review after an answer or a bookmark", async () => {
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 30_000 } });
+    const review = (answered: number[], bookmarkedIndexes: number[]) => ({
+      sessionId: "sess-1",
+      skillCode: "num-add-within-20",
+      skillName: "Addition within 20",
+      answered: answered.length,
+      correct: answered.length,
+      starsEarned: 0,
+      totalQuestions: 2,
+      bookmarkedIndexes,
+      items: QUESTIONS.map((question, index) => ({
+        questionIndex: index + 1,
+        question,
+        bookmarked: bookmarkedIndexes.includes(index + 1),
+        answered: answered.includes(index + 1),
+        ...(answered.includes(index + 1) ? { isCorrect: true, submittedAnswer: { answer: "7" } } : {}),
+      })),
+    });
+    const click = async (text: string) => {
+      const button = findButton(text);
+      expect(button, text).toBeDefined();
+      await act(async () => {
+        button!.click();
+      });
+      await flush();
+    };
+    const copy = resources.en.training.bookmark;
+    const openReview = copy.reviewBtn.split(" (")[0]!;
+    const resumeButtons = () =>
+      Array.from(container.querySelectorAll("button")).filter(
+        (button) => button.textContent?.trim() === copy.resumeQuestionBtn
+      );
+
+    mocks.apiClient.getPracticeReview.mockResolvedValueOnce(review([], []));
+    await startSession();
+    await click(openReview);
+    expect(resumeButtons()).toHaveLength(2);
+
+    // Back to question 2, answer it; the new review is slow to arrive.
+    await act(async () => {
+      resumeButtons()[1]!.click();
+    });
+    await flush();
+    mocks.apiClient.submitPracticeAnswer.mockResolvedValueOnce({
+      result: { isCorrect: true, workedSolution: null },
+      session: { ...SESSION, answered: 1, answeredIndexes: [2], correct: 1 },
+    });
+    await typeAnswer("13");
+    await click(resources.en.player.submitAnswer);
+    const afterAnswer = makeDeferred<ReturnType<typeof review>>();
+    mocks.apiClient.getPracticeReview.mockReturnValueOnce(afterAnswer.promise);
+    await click(openReview);
+    expect(resumeButtons()).toHaveLength(0);
+    await act(async () => {
+      afterAnswer.resolve(review([2], []));
+    });
+    await flush();
+    expect(resumeButtons()).toHaveLength(1);
+
+    // A bookmark shows up right away too.
+    await act(async () => {
+      resumeButtons()[0]!.click();
+    });
+    await flush();
+    mocks.apiClient.bookmarkPracticeQuestion.mockResolvedValueOnce({
+      sessionId: "sess-1",
+      questionIndex: 1,
+      bookmarked: true,
+      bookmarkedIndexes: [1],
+    });
+    await click(copy.flagBtn);
+    mocks.apiClient.getPracticeReview.mockResolvedValueOnce(review([2], [1]));
+    await click(openReview);
+    expect(container.textContent).toContain(copy.filterFlagged.replace("{{count}}", "1"));
+  });
+
+  it("goes back to a question that was jumped over before it opens the result", async () => {
+    mocks.apiClient.startPracticeSession.mockResolvedValueOnce({ ...SESSION, answered: 0, answeredIndexes: [] });
+    mocks.apiClient.getPracticeReview.mockResolvedValue({
+      sessionId: "sess-1",
+      skillCode: "num-add-within-20",
+      skillName: "Addition within 20",
+      answered: 0,
+      correct: 0,
+      starsEarned: 0,
+      totalQuestions: 2,
+      bookmarkedIndexes: [],
+      items: QUESTIONS.map((question, index) => ({ questionIndex: index + 1, question, bookmarked: false, answered: false })),
+    });
+    mocks.apiClient.submitPracticeAnswer.mockResolvedValueOnce({
+      result: { isCorrect: true, workedSolution: null },
+      session: { ...SESSION, answered: 1, answeredIndexes: [2], correct: 1 },
+    });
+
+    await startSession();
+    await act(async () => {
+      findButton(resources.en.training.bookmark.reviewBtn.split(" (")[0]!)!.click();
+    });
+    await flush();
+    const resume = Array.from(container.querySelectorAll("button")).filter(
+      (button) => button.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn
+    );
+    await act(async () => {
+      resume[1]!.click();
+    });
+    await flush();
+    await typeAnswer("13");
+    await act(async () => {
+      findButton(resources.en.player.submitAnswer)!.click();
+    });
+    await flush();
+    await act(async () => {
+      findButton(resources.en.player.nextQuestion)!.click();
+    });
+    await flush();
+
+    expect(container.textContent).toContain(QUESTIONS[0]!.stem);
+    expect((container.querySelector("#ans-answer") as HTMLInputElement).disabled).toBe(false);
+  });
+
   it("keeps the draft while sending and lets the child resend after a failed send", async () => {
     const firstSend = makeDeferred<never>();
     mocks.apiClient.submitPracticeAnswer.mockReturnValueOnce(firstSend.promise);

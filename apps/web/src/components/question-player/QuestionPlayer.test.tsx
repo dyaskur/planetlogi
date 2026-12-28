@@ -7,7 +7,8 @@ import { resources, type Locale } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatAnswerForLocale, QuestionPlayer, type QuestionPlayerProps } from "./QuestionPlayer";
+import { formatAnswerForLocale } from "./answerText";
+import { QuestionPlayer, type QuestionPlayerProps } from "./QuestionPlayer";
 
 vi.mock("../ttsAudio", () => ({
   isNeuralTtsReady: () => false,

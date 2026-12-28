@@ -103,6 +103,10 @@ type PracticeSession struct {
 	StarsEarned       int                           `json:"starsEarned"`
 	BookmarkedIndexes []int                         `json:"bookmarkedIndexes,omitempty"`
 	Recommendation    *PracticeRecommendation       `json:"recommendation,omitempty"`
+
+	// firstAnswer is set when a submission hit a question that was already
+	// answered: the answer that counts, not the one that was just sent.
+	firstAnswer map[string]string
 }
 
 type skillCatalogEntry struct {
@@ -932,6 +936,9 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		if questionIndex < 1 || questionIndex > len(sess.seeds) {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("question index must be 1..%d", len(sess.seeds))
 		}
+		if res, view, ok, err := s.replayFirstAnswer(sess, questionIndex, locale); err != nil || ok {
+			return res, view, err
+		}
 		now := s.nowTime()
 		seed := sess.seeds[questionIndex-1]
 		prob, _ := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
@@ -1007,14 +1014,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		if err := tx.Commit(ctx); err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, err
 		}
-		return gradeRes, PracticeSession{
-			SessionID:         sess.sessionID,
-			SkillCode:         sess.skillCode,
-			Answered:          len(sess.answered),
-			Correct:           sess.correct,
-			StarsEarned:       StarsForScore(sess.correct),
-			BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
-		}, nil
+		return gradeRes, practiceProgress(sess), nil
 	}
 
 	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
@@ -1029,6 +1029,9 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 	}
 	if questionIndex < 1 || questionIndex > len(sess.seeds) {
 		return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("question index must be 1..%d", len(sess.seeds))
+	}
+	if res, view, ok, err := s.replayFirstAnswer(sess, questionIndex, locale); err != nil || ok {
+		return res, view, err
 	}
 
 	seed := sess.seeds[questionIndex-1]
@@ -1088,15 +1091,44 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		}
 	}
 
-	view := PracticeSession{
+	return gradeRes, practiceProgress(sess), nil
+}
+
+// practiceProgress is what a submission reports about the session.
+func practiceProgress(sess *activePractice) PracticeSession {
+	return PracticeSession{
 		SessionID:         sess.sessionID,
 		SkillCode:         sess.skillCode,
 		Answered:          len(sess.answered),
+		AnsweredIndexes:   sortedTrueIndexes(sess.answered),
 		Correct:           sess.correct,
 		StarsEarned:       StarsForScore(sess.correct),
 		BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
 	}
-	return gradeRes, view, nil
+}
+
+// replayFirstAnswer returns the stored result of a question that was already
+// answered, so that a second submission is never graded: only the first answer
+// counts, and the page has to show that one. It reads the session review, which
+// keeps the two in step. ok is false for a new question, and for the oldest
+// sessions, which stored that a question was answered but not the answer.
+func (s *Service) replayFirstAnswer(sess *activePractice, questionIndex int, locale string) (res mathengine.GradeResult, view PracticeSession, ok bool, err error) {
+	if !sess.answered[questionIndex] || len(sess.submitted[questionIndex]) == 0 {
+		return res, view, false, nil
+	}
+	review, err := s.buildPracticeReviewView(sess, locale)
+	if err != nil {
+		return res, view, false, err
+	}
+	item := review.Items[questionIndex-1]
+	res = mathengine.GradeResult{
+		IsCorrect:      *item.IsCorrect,
+		CorrectAnswers: item.WorkedSolution.CorrectAnswers,
+		WorkedSolution: *item.WorkedSolution,
+	}
+	view = practiceProgress(sess)
+	view.firstAnswer = item.SubmittedAnswer
+	return res, view, true, nil
 }
 
 // RecordSkillAttempt adds an external attempt to Proficiency once per student and attempt ID.
@@ -1607,8 +1639,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 	}) (*struct {
 		Body struct {
-			Result  mathengine.GradeResult `json:"result"`
-			Session PracticeSession        `json:"session"`
+			Result          mathengine.GradeResult `json:"result"`
+			Session         PracticeSession        `json:"session"`
+			AlreadyAnswered bool                   `json:"alreadyAnswered" doc:"The question was answered before; result is that first answer's, and nothing was changed"`
+			SubmittedAnswer map[string]string      `json:"submittedAnswer,omitempty" doc:"The first answer, when alreadyAnswered is true"`
 		}
 	}, error) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
@@ -1625,12 +1659,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		out := &struct {
 			Body struct {
-				Result  mathengine.GradeResult `json:"result"`
-				Session PracticeSession        `json:"session"`
+				Result          mathengine.GradeResult `json:"result"`
+				Session         PracticeSession        `json:"session"`
+				AlreadyAnswered bool                   `json:"alreadyAnswered" doc:"The question was answered before; result is that first answer's, and nothing was changed"`
+				SubmittedAnswer map[string]string      `json:"submittedAnswer,omitempty" doc:"The first answer, when alreadyAnswered is true"`
 			}
 		}{}
 		out.Body.Result = res
 		out.Body.Session = sess
+		out.Body.AlreadyAnswered = sess.firstAnswer != nil
+		out.Body.SubmittedAnswer = sess.firstAnswer
 		return out, nil
 	})
 

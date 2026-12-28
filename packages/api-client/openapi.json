@@ -9391,16 +9391,28 @@
             "readOnly": true,
             "type": "string"
           },
+          "alreadyAnswered": {
+            "description": "The question was answered before; result is that first answer's, and nothing was changed",
+            "type": "boolean"
+          },
           "result": {
             "$ref": "#/components/schemas/GradeResult"
           },
           "session": {
             "$ref": "#/components/schemas/PracticeSession"
+          },
+          "submittedAnswer": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The first answer, when alreadyAnswered is true",
+            "type": "object"
           }
         },
         "required": [
           "result",
-          "session"
+          "session",
+          "alreadyAnswered"
         ],
         "type": "object"
       },

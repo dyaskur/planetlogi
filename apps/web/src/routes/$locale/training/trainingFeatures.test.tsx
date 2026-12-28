@@ -259,6 +259,117 @@ describe("Issue #100 training & weekly goal UI", () => {
     expect(container.textContent).toContain("Not answered yet");
   });
 
+  it.each([
+    ["en", "Whole", "Numerator"],
+    ["id", "Bulat", "Pembilang"],
+  ] as const)("shows both answers in the review with the words of the question (%s)", async (locale, whole, numerator) => {
+    const base = {
+      seed: 1,
+      grade: 4,
+      skillCode: "frac-improper-to-mixed",
+      skillName: "Improper Fraction to Mixed Number",
+      curriculumCode: "SINGAPORE_MOE",
+      difficulty: 3,
+      locale,
+      ttsText: "",
+      hints: [],
+    };
+    mocks.apiClient.getPracticeReview.mockResolvedValue({
+      sessionId: "trn-2",
+      skillCode: "frac-improper-to-mixed",
+      skillName: "Improper Fraction to Mixed Number",
+      answered: 3,
+      correct: 0,
+      starsEarned: 0,
+      totalQuestions: 3,
+      bookmarkedIndexes: [],
+      items: [
+        {
+          questionIndex: 1,
+          question: {
+            ...base,
+            id: "m1",
+            templateCode: "g4_improper_to_mixed",
+            inputType: "multi_numeric",
+            stem: "21/8",
+            parts: [
+              { key: "whole", label: whole },
+              { key: "numerator", label: numerator },
+            ],
+            diagram: { type: "fraction_bar", params: { numerator: 5, denominator: 8 } },
+          },
+          bookmarked: false,
+          answered: true,
+          isCorrect: false,
+          submittedAnswer: { numerator: "4", whole: "2" },
+          workedSolution: { correctAnswers: { numerator: "5", whole: "2" }, steps: [{ text: "21 ÷ 8" }] },
+        },
+        {
+          questionIndex: 2,
+          question: {
+            ...base,
+            id: "m2",
+            templateCode: "g5_fraction_add_unlike",
+            inputType: "fraction",
+            stem: "1/8 + 1/2",
+            parts: [
+              { key: "numerator", label: numerator },
+              { key: "denominator", label: "Denominator" },
+            ],
+          },
+          bookmarked: false,
+          answered: true,
+          isCorrect: false,
+          submittedAnswer: { denominator: "10", numerator: "2" },
+          workedSolution: { correctAnswers: { denominator: "8", numerator: "5" }, steps: [] },
+        },
+        {
+          questionIndex: 3,
+          question: {
+            ...base,
+            id: "m3",
+            templateCode: "g4_mcq",
+            inputType: "mcq",
+            stem: "Even?",
+            options: [
+              { key: "A", label: "47" },
+              { key: "B", label: "48" },
+            ],
+          },
+          bookmarked: false,
+          answered: true,
+          isCorrect: false,
+          submittedAnswer: { choice: "A" },
+          workedSolution: { correctAnswers: { choice: "B" }, steps: [] },
+        },
+      ],
+    });
+
+    await renderWithRouter(
+      <PracticeReviewView locale={locale} sessionId="trn-2" onBackToSkills={() => {}} />,
+      locale
+    );
+    await flush();
+
+    const text = container.textContent ?? "";
+    const { yourAnswer, correctAnswer } = resources[locale].player;
+    // Never the key of a box, only its label.
+    for (const key of ["numerator:", "whole:", "denominator:", "choice", ": answer"]) {
+      expect(text).not.toContain(key);
+    }
+    // The training text says "Your answer", the player "Your Answer".
+    const lines = Array.from(container.querySelectorAll("p")).map((p) => p.textContent?.toLowerCase());
+    for (const [mine, correct] of [
+      [`${whole}: 2, ${numerator}: 4`, `${whole}: 2, ${numerator}: 5`],
+      ["2/10", "5/8"],
+      ["A. 47", "B. 48"],
+    ]) {
+      expect(lines).toContain(`${yourAnswer}: ${mine}`.toLowerCase());
+      expect(lines).toContain(`${correctAnswer}: ${correct}`.toLowerCase());
+    }
+    expect(container.querySelector("svg[role='img'], [role='img']")).not.toBeNull();
+  });
+
   it("hides question stem while SpeedDrillView is paused and renders calm summary after finish", async () => {
     const baseDrill = {
       drillId: "spd-1",

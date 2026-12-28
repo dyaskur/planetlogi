@@ -14,6 +14,7 @@ import {
   unlockSharedAudio,
   warmTtsCapability,
 } from "../ttsAudio";
+import { answerText, formatAnswerForLocale } from "./answerText";
 import { DiagramRenderer } from "./DiagramRenderer";
 import { QuestionReportDialog } from "./QuestionReportDialog";
 import { MathToolsDrawer } from "./tools/MathToolsDrawer";
@@ -54,15 +55,6 @@ const stopReading = () => {
     window.speechSynthesis.cancel();
   }
 };
-
-export function formatAnswerForLocale(value: string, locale: "en" | "id"): string {
-  if (locale !== "id") return value;
-  return value.replace(/\b(\d+)([.,])(\d+)\b/g, (match, whole: string, sep: string, frac: string) => {
-    if (sep === "." && frac.length === 3) return match;
-    const trimmed = frac.replace(/0+$/, "");
-    return trimmed ? `${whole},${trimmed}` : whole;
-  });
-}
 
 export function QuestionPlayer(props: QuestionPlayerProps) {
   return <QuestionPlayerInner key={props.question.id} {...props} />;
@@ -139,9 +131,8 @@ function QuestionPlayerInner({
   const answers = (answerLocked ? submittedAnswer : draftAnswers ?? submittedAnswer) ?? {};
   const graded = locked && isCorrect !== null;
   const correctChoiceKey = graded ? workedSolution?.correctAnswers?.choice : undefined;
-  const submittedAnswerValues = Object.values(submittedAnswer ?? {}).filter(
-    (value) => value.trim() !== ""
-  );
+  // The child's own answer stays as typed; only the correct one follows the locale.
+  const submittedAnswerText = answerText(question, submittedAnswer);
 
   // An AstroQuiz answer is saved now and graded only when the whole paper is submitted.
   const submitLabelKey =
@@ -581,18 +572,18 @@ function QuestionPlayerInner({
                 <p className="text-xs font-bold uppercase tracking-wider opacity-80">
                   {t("workedSolution")}
                 </p>
-                {!isCorrect && submittedAnswerValues.length > 0 ? (
+                {!isCorrect && submittedAnswerText ? (
                   <p className="text-sm font-bold">
                     {t("yourAnswer")}:{" "}
-                    <span className="font-mono">{submittedAnswerValues.join(", ")}</span>
+                    <span className="font-mono">{submittedAnswerText}</span>
                   </p>
                 ) : null}
                 <p className="text-sm font-bold">
                   {t("correctAnswer")}:{" "}
                   <span className="font-mono">
-                    {Object.values(workedSolution.correctAnswers)
-                      .map((answer) => formatAnswerForLocale(answer, locale))
-                      .join(", ")}
+                    {answerText(question, workedSolution.correctAnswers, {
+                      formatValue: (value) => formatAnswerForLocale(value, locale),
+                    })}
                   </span>
                 </p>
                 <ol className="list-decimal pl-5 space-y-2 text-sm">
