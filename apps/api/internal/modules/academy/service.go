@@ -1633,8 +1633,13 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 		dto  lessonProgressDTO
 	}{code: lessonCode, dto: candidateDTO}
 	var capture func(pgx.Tx, any) error
-	if !res.IsCorrect && s.MistakeWriter != nil {
-		capture = func(tx pgx.Tx, _ any) error {
+	if !res.IsCorrect && s.MistakeWriter != nil && isUUID(studentID) {
+		capture = func(tx pgx.Tx, value any) error {
+			if st, ok := value.(academyState); ok {
+				if lesson, found := st.Lessons[lessonCode]; found && attemptSet != "" && lesson.SetID != "" && lesson.SetID != attemptSet {
+					return nil
+				}
+			}
 			return mistakes.Capture(ctx, tx, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed)
 		}
 	}
@@ -1655,6 +1660,8 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 		return s.buildLessonDetailLocked(l, p, locale)
 	}
 
+	_, transactional := s.store.(*state.PGStore)
+	nonTxCapture := !res.IsCorrect && s.MistakeWriter != nil && !transactional && isUUID(studentID)
 	var awardErr error
 	if shouldAward {
 		// Make the four solved answers durable before crediting: a crash after the credit must
@@ -1665,6 +1672,11 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 				detail = applyCandidate(candidateDTO)
 			}
 			return res, detail, err
+		}
+		if nonTxCapture {
+			if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
+				return res, detail, err
+			}
 		}
 		detail = applyCandidate(candidateDTO)
 		// Keep the ledger outside the service lock; the idempotency key makes
@@ -1697,12 +1709,12 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 			}
 			return res, detail, err
 		}
-		detail = applyCandidate(candidateDTO)
-	}
-	if _, transactional := s.store.(*state.PGStore); !res.IsCorrect && s.MistakeWriter != nil && !transactional {
-		if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
-			return res, detail, err
+		if nonTxCapture {
+			if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
+				return res, detail, err
+			}
 		}
+		detail = applyCandidate(candidateDTO)
 	}
 	if awardErr != nil {
 		return res, detail, awardErr

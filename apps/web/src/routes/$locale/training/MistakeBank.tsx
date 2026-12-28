@@ -80,7 +80,11 @@ export function MistakeBank({ locale }: { locale: Locale }) {
     },
     onError: (error, { item }) => {
       if (error instanceof ApiError && error.status === 409) {
-        setQueue((items) => items.filter((entry) => entry.id !== item.id));
+        setQueue((items) => {
+          const rest = items.filter((entry) => entry.id !== item.id);
+          if (!rest.length) setPage(1);
+          return rest;
+        });
         setShow(false);
         setStaleNotice(true);
         retry.reset();
@@ -114,7 +118,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
     return (
       <div className="space-y-4">
         <GalaxyCard className="flex flex-wrap items-center gap-3">
-          <button className={control} disabled={retry.isPending} onClick={() => advance([])}>
+          <button type="button" className={control} disabled={retry.isPending} onClick={() => advance([])}>
             {t("mistakes.back")}
           </button>
           <span className="rounded-full bg-indigo-800 px-3 py-1 font-bold text-white">{current.question.skillName}</span>
@@ -123,7 +127,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
               t("mistakes.streak", { streak: feedback?.streak ?? current.streak })}
           </span>
           {feedback && (
-            <button className={control} aria-expanded={show} onClick={() => setShow(!show)}>
+            <button type="button" className={control} aria-expanded={show} onClick={() => setShow(!show)}>
               {t(show ? "mistakes.hide" : "mistakes.show")}
             </button>
           )}
@@ -133,6 +137,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
         </GalaxyCard>
         <QuestionPlayer key={current.id} mode="GALAXY_TRAINING" locale={locale}
           question={current.question} locked={!!feedback} submitting={retry.isPending}
+          hintsEnabled={false}
           isCorrect={feedback?.result.isCorrect ?? null}
           submittedAnswer={submittedAnswer}
           workedSolution={show ? feedback?.result.workedSolution : null}
@@ -149,13 +154,13 @@ export function MistakeBank({ locale }: { locale: Locale }) {
       <p>{t("mistakes.rule")}</p>
       <div className="flex flex-wrap gap-2">
         {(["open", "mastered"] as const).map((tab) => (
-          <button key={tab} className={control} aria-pressed={status === tab} disabled={all.isPending}
+          <button key={tab} type="button" className={control} aria-pressed={status === tab} disabled={all.isPending}
             onClick={() => { setStatus(tab); setPage(1); setStaleNotice(false); all.reset(); }}>
             {t(`mistakes.${tab}`)} {status === tab && bank.data && `(${bank.data.total})`}
           </button>
         ))}
         {status === "open" && !!bank.data?.total && (
-          <button className={primary} disabled={all.isPending} onClick={() => all.mutate()}>
+          <button type="button" className={primary} disabled={all.isPending} onClick={() => all.mutate()}>
             {t("mistakes.all")}
           </button>
         )}
@@ -176,7 +181,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
           </div>
           {lesson(item)}
           {status === "open" && (
-            <button className={primary} disabled={all.isPending || bank.isError}
+            <button type="button" className={primary} disabled={all.isPending || bank.isError}
               onClick={() => { setStaleNotice(false); retry.reset(); setQueue([item]); }}>
               {t("mistakes.retry")}
             </button>
@@ -184,9 +189,9 @@ export function MistakeBank({ locale }: { locale: Locale }) {
         </article>
       ))}
       <div className="flex flex-wrap gap-2">
-        {page > 1 && <button className={control} onClick={() => setPage(page - 1)}>{t("mistakes.previous")}</button>}
+        {page > 1 && <button type="button" className={control} onClick={() => setPage(page - 1)}>{t("mistakes.previous")}</button>}
         {page * limit < (bank.data?.total ?? 0) && (
-          <button className={control} onClick={() => setPage(page + 1)}>{t("mistakes.next")}</button>
+          <button type="button" className={control} onClick={() => setPage(page + 1)}>{t("mistakes.next")}</button>
         )}
       </div>
     </GalaxyCard>

@@ -88,7 +88,7 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 	}
 
 	raw, _ := json.Marshal(m)
-	if strings.Contains(string(raw), "correctAnswers") || strings.Contains(string(raw), "workedSolution") || m.Question.Locale != "id" || m.WrongCount != 1 || m.Question.Seed != q.Seed {
+	if strings.Contains(string(raw), "correctAnswers") || strings.Contains(string(raw), "workedSolution") || strings.Contains(string(raw), "stagedHints") || m.Question.Locale != "id" || m.WrongCount != 1 || m.Question.Seed != q.Seed {
 		t.Fatal(string(raw))
 	}
 	other := "00000000-0000-0000-0000-000000000000"

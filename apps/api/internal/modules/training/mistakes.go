@@ -3,6 +3,7 @@ package training
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -55,16 +56,24 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 	const baseFilter = ` FROM practice_mistakes
  WHERE student_id=$1 AND status=$2 AND ($3::int=0 OR grade=$3)
  AND ($4::text='' OR topic=$4) AND ($5::text='' OR source=$5)`
-	const pageFilter = baseFilter + ` AND ($6::text='' OR id > NULLIF($6,'')::uuid)`
 	baseArgs := []any{student, q.Status, q.Grade, q.Topic, q.Source}
+	pageFilter := baseFilter
+	pageArgs := append([]any{}, baseArgs...)
+	nextArg := 6
+	if q.After != "" {
+		pageFilter += ` AND id > $6::uuid`
+		pageArgs = append(pageArgs, q.After)
+		nextArg = 7
+	}
 	offset := (q.Page - 1) * q.Limit
 	if q.After != "" {
 		offset = 0
 	}
-	pageArgs := append(append([]any{}, baseArgs...), q.After, q.Limit, offset)
-	rows, err := s.pool.Query(ctx, `SELECT id::text,source,topic,status,wrong_count,last_attempt_at,
- revision,streak,template_code,generator_version,seed`+pageFilter+
-		` ORDER BY id LIMIT $7 OFFSET $8`, pageArgs...)
+	query := `SELECT id::text,source,topic,status,wrong_count,last_attempt_at,
+ revision,streak,template_code,generator_version,seed` + pageFilter +
+		` ORDER BY id LIMIT $` + string(rune('0'+nextArg)) + ` OFFSET $` + string(rune('0'+nextArg+1))
+	pageArgs = append(pageArgs, q.Limit, offset)
+	rows, err := s.pool.Query(ctx, query, pageArgs...)
 	if err != nil {
 		return out, err
 	}
@@ -79,10 +88,12 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 		}
 		prob, ok := mathengine.GenerateByCodeVersion(code, version, seed, locale)
 		if !ok {
-			return out, errors.New("missing mistake template")
+			slog.WarnContext(ctx, "skipping unrenderable mistake template", "id", m.ID, "template_code", code, "version", version)
+			continue
 		}
 		m.Question = prob.Question
 		m.Question.Hints = []string{}
+		m.Question.StagedHints = nil
 		m.Lesson = academy.LessonCodeForSkill(m.Question.SkillCode)
 		out.Items = append(out.Items, m)
 	}
@@ -100,12 +111,17 @@ func (s *Service) retryMistake(ctx context.Context, student, locale, id string, 
 	var code string
 	var version int
 	var seed int64
-	err := s.pool.QueryRow(ctx, `SELECT template_code,generator_version,seed FROM practice_mistakes WHERE student_id=$1 AND id=$2`, student, id).Scan(&code, &version, &seed)
+	var currentRev int
+	var status string
+	err := s.pool.QueryRow(ctx, `SELECT template_code,generator_version,seed,revision,status FROM practice_mistakes WHERE student_id=$1 AND id=$2`, student, id).Scan(&code, &version, &seed, &currentRev, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, huma.Error404NotFound("mistake not found")
 	}
 	if err != nil {
 		return out, huma.Error503ServiceUnavailable("mistake unavailable")
+	}
+	if status != "open" || currentRev != revision {
+		return out, huma.Error409Conflict("mistake already updated")
 	}
 	prob, ok := mathengine.GenerateByCodeVersion(code, version, seed, locale)
 	if !ok {

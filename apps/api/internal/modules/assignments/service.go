@@ -501,7 +501,11 @@ func (s *Service) persistStudentAttemptWith(ctx context.Context, studentID strin
 		}
 	}
 	if override != nil {
-		st.Records[override.ID] = *override
+		if existing, ok := st.Records[override.ID]; ok {
+			st.Records[override.ID] = mergeAssignmentRecord(existing, *override)
+		} else {
+			st.Records[override.ID] = *override
+		}
 	}
 	s.mu.Unlock()
 	var err error
@@ -528,8 +532,13 @@ func (s *Service) persistStudentAttemptWith(ctx context.Context, studentID strin
 	// use an ID every instance can load.
 	needsSecondSave := false
 	for localID, durableID := range aliases {
-		if _, ok := s.records[durableID]; !ok {
-			if dto, ok := durable.Records[durableID]; ok {
+		if dto, ok := durable.Records[durableID]; ok {
+			if existing, exists := s.records[durableID]; exists {
+				merged := mergeAssignmentRecord(toRecordDTO(existing), dto).toRecord()
+				merged.revision = existing.revision
+				merged.persisted = existing.persisted
+				s.records[durableID] = merged
+			} else {
 				rec := dto.toRecord()
 				rec.persisted = true
 				s.records[durableID] = rec
@@ -913,7 +922,7 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	}
 
 	// Capture before mutating memory or awarding AC when running without a store.
-	if !alreadySubmitted && !res.IsCorrect && s.pool != nil && s.store == nil {
+	if !alreadySubmitted && !res.IsCorrect && s.pool != nil && s.store == nil && isUUID(studentID) {
 		if err := mistakes.Capture(ctx, s.pool, studentID, "assignments", assignmentID, qIndex, attemptItem.TemplateCode, attemptItem.GeneratorVersion, attemptItem.Seed); err != nil {
 			return res, detail, err
 		}
@@ -1064,7 +1073,7 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	if submissionDiscarded {
 		return res, detail, ErrSubmissionConflict
 	}
-	if _, transactional := s.store.(*state.PGStore); !alreadySubmitted && !res.IsCorrect && s.pool != nil && s.store != nil && !transactional {
+	if _, transactional := s.store.(*state.PGStore); !alreadySubmitted && !res.IsCorrect && s.pool != nil && s.store != nil && !transactional && isUUID(studentID) {
 		if err := mistakes.Capture(ctx, s.pool, studentID, "assignments", assignmentID, qIndex, attemptItem.TemplateCode, attemptItem.GeneratorVersion, attemptItem.Seed); err != nil {
 			return res, detail, err
 		}
