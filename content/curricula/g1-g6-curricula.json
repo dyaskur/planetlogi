@@ -627,6 +627,74 @@
       }
     },
     {
+      "code": "data-pictograph-compare",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g1_pictograph_compare",
+      "translations": {
+        "en": "Compare Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar"
+      }
+    },
+    {
+      "code": "data-pictograph-most-least",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g1_pictograph_most_least",
+      "translations": {
+        "en": "Most & Least on Picture Graphs",
+        "id": "Terbanyak & Terkecil pada Grafik Gambar"
+      }
+    },
+    {
+      "code": "data-pictograph-story",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g1_pictograph_story",
+      "translations": {
+        "en": "Picture Graph Story Problems",
+        "id": "Soal Cerita Grafik Gambar"
+      }
+    },
+    {
+      "code": "data-pictograph-tally",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g1_pictograph_tally",
+      "translations": {
+        "en": "Tally Marks & Picture Graph Rows",
+        "id": "Tally dan Baris Grafik Gambar"
+      }
+    },
+    {
       "code": "hots-act-it-out-g1",
       "grade": 1,
       "topicCode": "g1-mul-div-graphs",

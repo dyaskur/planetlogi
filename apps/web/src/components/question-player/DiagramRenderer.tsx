@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiagramSpec } from "@planetlogi/api-client";
 
@@ -52,6 +53,39 @@ function boxIntersectsSegment(
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
+}
+
+function TallyMarks({ count }: { count: number }) {
+  const groups = Math.ceil(count / 5);
+  const width = Math.max(24, groups * 28 + 4);
+  const marks: ReactNode[] = [];
+  for (let g = 0; g < groups; g += 1) {
+    const inGroup = Math.min(5, count - g * 5);
+    const x0 = 4 + g * 28;
+    const verticals = Math.min(4, inGroup);
+    for (let i = 0; i < verticals; i += 1) {
+      const x = x0 + i * 4;
+      marks.push(
+        <line key={`v-${g}-${i}`} x1={x} y1={4} x2={x} y2={24} stroke="#B45309" strokeWidth="2" strokeLinecap="round" />,
+      );
+    }
+    if (inGroup === 5) {
+      marks.push(
+        <line key={`d-${g}`} x1={x0 - 2} y1={22} x2={x0 + 16} y2={6} stroke="#B45309" strokeWidth="2" strokeLinecap="round" />,
+      );
+    }
+  }
+  return (
+    <svg
+      viewBox={`0 0 ${width} 28`}
+      className="h-7"
+      style={{ width: `${width}px` }}
+      aria-hidden="true"
+      data-testid="tally-marks"
+    >
+      {marks}
+    </svg>
+  );
 }
 
 type ChartBar = { label: string; value: number };
@@ -492,11 +526,14 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "pictograph") {
-    const rows = (diagram.params.rows as Array<{ label: string; count: number }>) ?? [];
+    const rows = (diagram.params.rows as Array<{ label: string; count: number; tally?: boolean }>) ?? [];
     const scale = Number(diagram.params.scale ?? 1);
     const unit = String(diagram.params.unit ?? "★");
     const rowSummary = rows
-      .map((row) => `${row.label}: ${Math.max(0, Math.min(12, Number(row.count ?? 0)))} ${unit}`)
+      .map((row) => {
+        const n = Math.max(0, Math.min(12, Number(row.count ?? 0)));
+        return row.tally ? `${row.label}: ${n}` : `${row.label}: ${n} ${unit}`;
+      })
       .join(", ");
     return (
       <div
@@ -512,14 +549,18 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           const n = Math.max(0, Math.min(12, Number(row.count ?? 0)));
           return (
             <div key={i} className="flex items-center gap-3 border-b border-slate-200 pb-1.5 last:border-b-0 last:pb-0">
-              <span className="w-16 text-xs font-bold text-slate-700">{row.label}</span>
-              <div className="flex flex-wrap gap-1.5 text-lg leading-none text-amber-500">
-                {Array.from({ length: n }).map((_, idx) => (
-                  <span key={idx} aria-hidden="true">
-                    {unit}
-                  </span>
-                ))}
-              </div>
+              <span className="w-20 text-xs font-bold text-slate-700">{row.label}</span>
+              {row.tally ? (
+                <TallyMarks count={n} />
+              ) : (
+                <div className="flex flex-wrap gap-1.5 text-lg leading-none text-amber-500">
+                  {Array.from({ length: n }).map((_, idx) => (
+                    <span key={idx} aria-hidden="true">
+                      {unit}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}

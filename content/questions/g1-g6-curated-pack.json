@@ -14,17 +14,14 @@
       "6": 260
     },
     "bySource": {
-      "STORY_CURATED": 1351,
-      "TEMPLATE_CURATED": 209
+      "STORY_CURATED": 1355,
+      "TEMPLATE_CURATED": 205
     },
-    "uniqueSkills": 176,
-    "totalSkills": 176,
+    "uniqueSkills": 180,
+    "totalSkills": 180,
     "emptySkills": 0,
     "byQaStatus": {
-      "APPROVED": 0,
-      "NEEDS_EDIT": 0,
-      "PENDING_HUMAN_QA": 1560,
-      "REJECTED": 0
+      "PENDING_HUMAN_QA": 1560
     }
   },
   "questions": [
@@ -311,36 +308,36 @@
     {
       "code": "PL-CUR-G1-008",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-concept-zero",
+      "skillCode": "data-pictograph-compare",
       "skillName": {
-        "en": "Understand Zero",
-        "id": "Mengenal Bilangan Nol"
+        "en": "Compare Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 1,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Which number is the smallest: 2, 0, or 5?",
-        "id": "Bilangan mana yang paling kecil: 2, 0, atau 5?"
+        "en": "In a picture graph, the Blue row has 5 stars and the Gold row has 3 stars. How many more stars are in the Blue row than in the Gold row?",
+        "id": "Pada grafik gambar, baris Biru memiliki 5 bintang dan baris Emas memiliki 3 bintang. Berapa lebih banyak bintang di baris Biru daripada baris Emas?"
       },
-      "answer": "0",
+      "answer": "2",
       "hint": {
-        "en": "Which number means nothing at all?",
-        "id": "Bilangan mana yang artinya tidak ada?"
+        "en": "Subtract the smaller row count from the larger row count.",
+        "id": "Kurangi banyak bintang baris yang lebih kecil dari baris yang lebih besar."
       },
       "solutionText": {
-        "en": "0 means nothing. 0 is smaller than 2 and 5. So the smallest number is 0.",
-        "id": "0 artinya tidak ada. 0 lebih kecil dari 2 dan 5. Jadi, yang paling kecil adalah 0."
+        "en": "5 - 3 = 2 stars.",
+        "id": "5 - 3 = 2 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -351,36 +348,36 @@
     {
       "code": "PL-CUR-G1-009",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-concept-zero",
+      "skillCode": "data-pictograph-compare",
       "skillName": {
-        "en": "Understand Zero",
-        "id": "Mengenal Bilangan Nol"
+        "en": "Compare Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "This morning Budi had 6 balls. This afternoon Budi still has 6 balls. How many balls were lost? 6 − ? = 6",
-        "id": "Pagi ini Budi punya 6 bola. Sore ini bolanya masih 6. Berapa bola yang hilang? 6 − ? = 6"
+        "en": "In a picture graph, the Blue row has 6 stars and the Gold row has 2 stars. How many more stars are in the Blue row than in the Gold row?",
+        "id": "Pada grafik gambar, baris Biru memiliki 6 bintang dan baris Emas memiliki 2 bintang. Berapa lebih banyak bintang di baris Biru daripada baris Emas?"
       },
-      "answer": "0",
+      "answer": "4",
       "hint": {
-        "en": "Did the number of balls change?",
-        "id": "Apakah banyak bolanya berubah?"
+        "en": "Subtract the smaller row count from the larger row count.",
+        "id": "Kurangi banyak bintang baris yang lebih kecil dari baris yang lebih besar."
       },
       "solutionText": {
-        "en": "Budi still has 6 balls, so none were taken away. 6 − 0 = 6. So 0 balls were lost.",
-        "id": "Bolanya tetap 6, jadi tidak ada yang berkurang. 6 − 0 = 6. Jadi, bola yang hilang ada 0."
+        "en": "6 - 2 = 4 stars.",
+        "id": "6 - 2 = 4 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -391,36 +388,36 @@
     {
       "code": "PL-CUR-G1-010",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-concept-zero",
+      "skillCode": "data-pictograph-compare",
       "skillName": {
-        "en": "Understand Zero",
-        "id": "Mengenal Bilangan Nol"
+        "en": "Compare Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A fish has no legs. How many legs are there on 3 fish?",
-        "id": "Ikan tidak punya kaki. Berapa kaki pada 3 ekor ikan?"
+        "en": "In a picture graph, the Blue row has 6 stars and the Gold row has 4 stars. How many more stars are in the Blue row than in the Gold row?",
+        "id": "Pada grafik gambar, baris Biru memiliki 6 bintang dan baris Emas memiliki 4 bintang. Berapa lebih banyak bintang di baris Biru daripada baris Emas?"
       },
-      "answer": "0",
+      "answer": "2",
       "hint": {
-        "en": "How many legs does 1 fish have?",
-        "id": "Berapa kaki pada 1 ekor ikan?"
+        "en": "Subtract the smaller row count from the larger row count.",
+        "id": "Kurangi banyak bintang baris yang lebih kecil dari baris yang lebih besar."
       },
       "solutionText": {
-        "en": "Each fish has 0 legs. 0 + 0 + 0 = 0. So 3 fish have 0 legs.",
-        "id": "Setiap ikan punya 0 kaki. 0 + 0 + 0 = 0. Jadi, 3 ekor ikan punya 0 kaki."
+        "en": "6 - 4 = 2 stars.",
+        "id": "6 - 4 = 2 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -431,36 +428,36 @@
     {
       "code": "PL-CUR-G1-011",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-concept-zero",
+      "skillCode": "data-pictograph-compare",
       "skillName": {
-        "en": "Understand Zero",
-        "id": "Mengenal Bilangan Nol"
+        "en": "Compare Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 1,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The Red team scores 4 goals. The Blue team scores no goals. How many goals do both teams score?",
-        "id": "Tim Merah mencetak 4 gol. Tim Biru tidak mencetak gol. Berapa gol kedua tim?"
+        "en": "In a picture graph, the Blue row has 7 stars and the Gold row has 3 stars. How many more stars are in the Blue row than in the Gold row?",
+        "id": "Pada grafik gambar, baris Biru memiliki 7 bintang dan baris Emas memiliki 3 bintang. Berapa lebih banyak bintang di baris Biru daripada baris Emas?"
       },
       "answer": "4",
       "hint": {
-        "en": "No goals means 0 goals.",
-        "id": "Tidak mencetak gol artinya 0 gol."
+        "en": "Subtract the smaller row count from the larger row count.",
+        "id": "Kurangi banyak bintang baris yang lebih kecil dari baris yang lebih besar."
       },
       "solutionText": {
-        "en": "The Blue team scores 0 goals. 4 + 0 = 4. So both teams score 4 goals.",
-        "id": "Tim Biru mencetak 0 gol. 4 + 0 = 4. Jadi, kedua tim mencetak 4 gol."
+        "en": "7 - 3 = 4 stars.",
+        "id": "7 - 3 = 4 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -471,36 +468,36 @@
     {
       "code": "PL-CUR-G1-012",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-concept-zero",
+      "skillCode": "data-pictograph-compare",
       "skillName": {
-        "en": "Understand Zero",
-        "id": "Mengenal Bilangan Nol"
+        "en": "Compare Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Rina has 5 balloons. Two balloons pop, then 3 balloons fly away. How many balloons does Rina have left?",
-        "id": "Rina punya 5 balon. Dua balon pecah, lalu 3 balon terbang. Berapa balon Rina yang tersisa?"
+        "en": "In a picture graph, the Blue row has 7 stars and the Gold row has 5 stars. How many more stars are in the Blue row than in the Gold row?",
+        "id": "Pada grafik gambar, baris Biru memiliki 7 bintang dan baris Emas memiliki 5 bintang. Berapa lebih banyak bintang di baris Biru daripada baris Emas?"
       },
-      "answer": "0",
+      "answer": "2",
       "hint": {
-        "en": "Work out one event first, then the next one.",
-        "id": "Kerjakan satu kejadian dulu, lalu kejadian berikutnya."
+        "en": "Subtract the smaller row count from the larger row count.",
+        "id": "Kurangi banyak bintang baris yang lebih kecil dari baris yang lebih besar."
       },
       "solutionText": {
-        "en": "After 2 balloons pop: 5 − 2 = 3. After 3 fly away: 3 − 3 = 0. So no balloons are left.",
-        "id": "Setelah 2 balon pecah: 5 − 2 = 3. Setelah 3 balon terbang: 3 − 3 = 0. Jadi, balonnya habis."
+        "en": "7 - 5 = 2 stars.",
+        "id": "7 - 5 = 2 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -1707,36 +1704,36 @@
     {
       "code": "PL-CUR-G1-041",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-ordinal-position",
+      "skillCode": "data-pictograph-most-least",
       "skillName": {
-        "en": "Counting Positions",
-        "id": "Urutan Posisi"
+        "en": "Most \u0026 Least on Picture Graphs",
+        "id": "Terbanyak \u0026 Terkecil pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Look at the word PLANET. What place is the letter N from the left?",
-        "id": "Lihat kata PLANET. Huruf N ada di urutan ke berapa dari kiri?"
+        "en": "In a picture graph, the Blue row has 4 stars, the Gold row has 2 stars, and the Teal row has 0 stars. Which row has the most stars? How many stars does that row have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 4 bintang, baris Emas 2 bintang, dan baris Toska 0 bintang. Baris manakah yang memiliki bintang terbanyak? Berapa bintang di baris itu?"
       },
       "answer": "4",
       "hint": {
-        "en": "Point to each letter, starting from P.",
-        "id": "Tunjuk setiap huruf mulai dari P."
+        "en": "Compare the three row counts; the largest is the most and the smallest is the least.",
+        "id": "Bandingkan ketiga banyak baris; yang terbesar paling banyak dan yang terkecil paling sedikit."
       },
       "solutionText": {
-        "en": "P is 1st, L is 2nd, A is 3rd, N is 4th. So the letter N is 4th.",
-        "id": "P ke-1, L ke-2, A ke-3, N ke-4. Jadi, huruf N di urutan ke-4."
+        "en": "Blue = 4, Gold = 2, Teal = 0 → most row = 4 stars.",
+        "id": "Biru = 4, Emas = 2, Toska = 0 → baris terbanyak = 4 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -1747,77 +1744,76 @@
     {
       "code": "PL-CUR-G1-042",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-ordinal-position",
+      "skillCode": "data-pictograph-most-least",
       "skillName": {
-        "en": "Counting Positions",
-        "id": "Urutan Posisi"
+        "en": "Most \u0026 Least on Picture Graphs",
+        "id": "Terbanyak \u0026 Terkecil pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "In a line of astronauts, 3 people stand in front of Ethan and 6 people stand behind Ethan. How many astronauts are in the line?",
-        "id": "Dalam barisan astronot, ada 3 orang di depan Ethan dan 6 orang di belakang Ethan. Berapa total astronot dalam barisan?"
+        "en": "In a picture graph, the Blue row has 5 stars, the Gold row has 3 stars, and the Teal row has 2 stars. Which row has the most stars? How many stars does that row have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 5 bintang, baris Emas 3 bintang, dan baris Toska 2 bintang. Baris manakah yang memiliki bintang terbanyak? Berapa bintang di baris itu?"
       },
-      "answer": "10",
+      "answer": "5",
       "hint": {
-        "en": "Remember to count the astronaut in the middle too!",
-        "id": "Jangan lupa menghitung astronot yang berada di tengah!"
+        "en": "Compare the three row counts; the largest is the most and the smallest is the least.",
+        "id": "Bandingkan ketiga banyak baris; yang terbesar paling banyak dan yang terkecil paling sedikit."
       },
       "solutionText": {
-        "en": "3 + 1 + 6 = 10",
-        "id": "3 + 1 + 6 = 10"
+        "en": "Blue = 5, Gold = 3, Teal = 2 → most row = 5 stars.",
+        "id": "Biru = 5, Emas = 3, Toska = 2 → baris terbanyak = 5 bintang."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g1_ordinal_position",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G1-043",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-ordinal-position",
+      "skillCode": "data-pictograph-most-least",
       "skillName": {
-        "en": "Counting Positions",
-        "id": "Urutan Posisi"
+        "en": "Most \u0026 Least on Picture Graphs",
+        "id": "Terbanyak \u0026 Terkecil pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 8 books in a row. The math book is 5th from the left. How many books are to the right of it?",
-        "id": "Ada 8 buku berjajar. Buku matematika di urutan ke-5 dari kiri. Berapa buku di sebelah kanannya?"
+        "en": "In a picture graph, the Blue row has 5 stars, the Gold row has 3 stars, and the Teal row has 3 stars. Which row has the least stars? How many stars does that row have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 5 bintang, baris Emas 3 bintang, dan baris Toska 3 bintang. Baris manakah yang memiliki bintang paling sedikit? Berapa bintang di baris itu?"
       },
       "answer": "3",
       "hint": {
-        "en": "Which books come after the 5th book?",
-        "id": "Buku ke berapa saja yang ada setelah buku ke-5?"
+        "en": "Compare the three row counts; the largest is the most and the smallest is the least.",
+        "id": "Bandingkan ketiga banyak baris; yang terbesar paling banyak dan yang terkecil paling sedikit."
       },
       "solutionText": {
-        "en": "To the right of the 5th book are the 6th, 7th, and 8th. So there are 3 books to the right.",
-        "id": "Di kanan buku ke-5 ada buku ke-6, ke-7, dan ke-8. Jadi, ada 3 buku di sebelah kanannya."
+        "en": "Blue = 5, Gold = 3, Teal = 3 → least row = 3 stars.",
+        "id": "Biru = 5, Emas = 3, Toska = 3 → baris paling sedikit = 3 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -1828,36 +1824,36 @@
     {
       "code": "PL-CUR-G1-044",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-ordinal-position",
+      "skillCode": "data-pictograph-most-least",
       "skillName": {
-        "en": "Counting Positions",
-        "id": "Urutan Posisi"
+        "en": "Most \u0026 Least on Picture Graphs",
+        "id": "Terbanyak \u0026 Terkecil pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Siti is 8th in line. Two children in front of Siti leave. What place is Siti in now?",
-        "id": "Siti di urutan ke-8 dalam antrean. Dua anak di depan Siti pergi. Sekarang Siti di urutan ke berapa?"
+        "en": "In a picture graph, the Blue row has 5 stars, the Gold row has 5 stars, and the Teal row has 2 stars. Which row has the most stars? How many stars does that row have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 5 bintang, baris Emas 5 bintang, dan baris Toska 2 bintang. Baris manakah yang memiliki bintang terbanyak? Berapa bintang di baris itu?"
       },
-      "answer": "6",
+      "answer": "5",
       "hint": {
-        "en": "If children in front leave, does Siti move forward or back?",
-        "id": "Kalau anak di depan pergi, Siti maju atau mundur?"
+        "en": "Compare the three row counts; the largest is the most and the smallest is the least.",
+        "id": "Bandingkan ketiga banyak baris; yang terbesar paling banyak dan yang terkecil paling sedikit."
       },
       "solutionText": {
-        "en": "Two children in front leave, so Siti moves up 2 places. 8 − 2 = 6. So Siti is 6th.",
-        "id": "Dua anak di depan pergi, jadi Siti maju 2 tempat. 8 − 2 = 6. Jadi, Siti di urutan ke-6."
+        "en": "Blue = 5, Gold = 5, Teal = 2 → most row = 5 stars.",
+        "id": "Biru = 5, Emas = 5, Toska = 2 → baris terbanyak = 5 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -1868,36 +1864,36 @@
     {
       "code": "PL-CUR-G1-045",
       "grade": 1,
-      "topicCode": "g1-numbers-10",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 10",
-        "id": "Bilangan sampai 10"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-ordinal-position",
+      "skillCode": "data-pictograph-most-least",
       "skillName": {
-        "en": "Counting Positions",
-        "id": "Urutan Posisi"
+        "en": "Most \u0026 Least on Picture Graphs",
+        "id": "Terbanyak \u0026 Terkecil pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
         "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 9 children in a line. Raka stands exactly in the middle. What place is Raka from the front?",
-        "id": "Ada 9 anak berbaris. Raka berdiri tepat di tengah. Raka di urutan ke berapa dari depan?"
+        "en": "In a picture graph, the Blue row has 6 stars, the Gold row has 4 stars, and the Teal row has 1 stars. Which row has the least stars? How many stars does that row have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 6 bintang, baris Emas 4 bintang, dan baris Toska 1 bintang. Baris manakah yang memiliki bintang paling sedikit? Berapa bintang di baris itu?"
       },
-      "answer": "5",
+      "answer": "1",
       "hint": {
-        "en": "The number of children in front of and behind Raka must be the same.",
-        "id": "Banyak anak di depan dan di belakang Raka harus sama."
+        "en": "Compare the three row counts; the largest is the most and the smallest is the least.",
+        "id": "Bandingkan ketiga banyak baris; yang terbesar paling banyak dan yang terkecil paling sedikit."
       },
       "solutionText": {
-        "en": "There are 4 children in front of Raka and 4 behind. 4 + 1 + 4 = 9. So Raka is 5th.",
-        "id": "Di depan Raka ada 4 anak dan di belakangnya ada 4 anak. 4 + 1 + 4 = 9. Jadi, Raka di urutan ke-5."
+        "en": "Blue = 6, Gold = 4, Teal = 1 → least row = 1 stars.",
+        "id": "Biru = 6, Emas = 4, Toska = 1 → baris paling sedikit = 1 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -2501,35 +2497,36 @@
     {
       "code": "PL-CUR-G1-061",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-before-after-20",
+      "skillCode": "data-pictograph-story",
       "skillName": {
-        "en": "Number Just Before \u0026 After",
-        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
+        "en": "Picture Graph Story Problems",
+        "id": "Soal Cerita Grafik Gambar"
       },
       "curricula": [
+        "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Guess me! I am just after 6 and just before 8. What number am I?",
-        "id": "Tebak aku! Aku tepat sesudah 6 dan tepat sebelum 8. Bilangan berapakah aku?"
+        "en": "In a picture graph, the Blue row has 4 stars. Citra has 1 more star than the Blue row. How many stars does Citra have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 4 bintang. Citra memiliki 1 bintang lebih banyak daripada baris Biru. Berapa bintang yang dimiliki Citra?"
       },
-      "answer": "7",
+      "answer": "5",
       "hint": {
-        "en": "Both clues must fit.",
-        "id": "Kedua petunjuk harus cocok."
+        "en": "Read the Blue row, then add or subtract the extra stars.",
+        "id": "Baca baris Biru, lalu tambahkan atau kurangi bintang tambahannya."
       },
       "solutionText": {
-        "en": "Just after 6 is 7. Just before 8 is also 7. So I am 7.",
-        "id": "Tepat sesudah 6 adalah 7. Tepat sebelum 8 juga 7. Jadi, aku adalah 7."
+        "en": "4 + 1 = 5 stars.",
+        "id": "4 + 1 = 5 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -2540,75 +2537,76 @@
     {
       "code": "PL-CUR-G1-062",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-before-after-20",
+      "skillCode": "data-pictograph-story",
       "skillName": {
-        "en": "Number Just Before \u0026 After",
-        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
+        "en": "Picture Graph Story Problems",
+        "id": "Soal Cerita Grafik Gambar"
       },
       "curricula": [
+        "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 1,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "What number comes just after 15?",
-        "id": "Bilangan apa yang tepat sesudah 15?"
+        "en": "In a picture graph, the Blue row has 5 stars. Alya has 2 more stars than the Blue row. How many stars does Alya have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 5 bintang. Alya memiliki 2 bintang lebih banyak daripada baris Biru. Berapa bintang yang dimiliki Alya?"
       },
-      "answer": "16",
+      "answer": "7",
       "hint": {
-        "en": "Count on 1 step.",
-        "id": "Hitung maju 1 langkah."
+        "en": "Read the Blue row, then add or subtract the extra stars.",
+        "id": "Baca baris Biru, lalu tambahkan atau kurangi bintang tambahannya."
       },
       "solutionText": {
-        "en": "15 + 1 = 16",
-        "id": "15 + 1 = 16"
+        "en": "5 + 2 = 7 stars.",
+        "id": "5 + 2 = 7 bintang."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g1_before_after_20",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G1-063",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-before-after-20",
+      "skillCode": "data-pictograph-story",
       "skillName": {
-        "en": "Number Just Before \u0026 After",
-        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
+        "en": "Picture Graph Story Problems",
+        "id": "Soal Cerita Grafik Gambar"
       },
       "curricula": [
+        "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 1,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "What number is missing? 11, 12, ?, 14",
-        "id": "Bilangan apa yang hilang? 11, 12, ?, 14"
+        "en": "In a picture graph, the Blue row has 5 stars. Farah has 1 fewer star than the Blue row. How many stars does Farah have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 5 bintang. Farah memiliki 1 bintang lebih sedikit daripada baris Biru. Berapa bintang yang dimiliki Farah?"
       },
-      "answer": "13",
+      "answer": "4",
       "hint": {
-        "en": "It comes just after 12.",
-        "id": "Bilangan itu tepat sesudah 12."
+        "en": "Read the Blue row, then add or subtract the extra stars.",
+        "id": "Baca baris Biru, lalu tambahkan atau kurangi bintang tambahannya."
       },
       "solutionText": {
-        "en": "The order is 11, 12, 13, 14. So the missing number is 13.",
-        "id": "Urutannya 11, 12, 13, 14. Jadi, yang hilang adalah 13."
+        "en": "5 - 1 = 4 stars.",
+        "id": "5 - 1 = 4 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -2619,75 +2617,76 @@
     {
       "code": "PL-CUR-G1-064",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-before-after-20",
+      "skillCode": "data-pictograph-story",
       "skillName": {
-        "en": "Number Just Before \u0026 After",
-        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
+        "en": "Picture Graph Story Problems",
+        "id": "Soal Cerita Grafik Gambar"
       },
       "curricula": [
+        "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
-      ],
-      "category": "CORE",
-      "difficulty": 1,
-      "inputType": "single_numeric",
-      "stem": {
-        "en": "What number comes just before 6?",
-        "id": "Bilangan apa yang tepat sebelum 6?"
-      },
-      "answer": "5",
-      "hint": {
-        "en": "Count back 1 step.",
-        "id": "Hitung mundur 1 langkah."
-      },
-      "solutionText": {
-        "en": "6 − 1 = 5",
-        "id": "6 − 1 = 5"
-      },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g1_before_after_20",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": ""
-    },
-    {
-      "code": "PL-CUR-G1-065",
-      "grade": 1,
-      "topicCode": "g1-numbers-20-100",
-      "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
-      },
-      "skillCode": "num-before-after-20",
-      "skillName": {
-        "en": "Number Just Before \u0026 After",
-        "id": "Bilangan Tepat Sebelum \u0026 Sesudah"
-      },
-      "curricula": [
-        "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Start at 15. Move forward 2 steps. What number do you land on?",
-        "id": "Mulai dari 15. Maju 2 langkah. Kamu sampai di bilangan berapa?"
+        "en": "In a picture graph, the Blue row has 6 stars. Budi has 3 fewer stars than the Blue row. How many stars does Budi have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 6 bintang. Budi memiliki 3 bintang lebih sedikit daripada baris Biru. Berapa bintang yang dimiliki Budi?"
       },
-      "answer": "17",
+      "answer": "3",
       "hint": {
-        "en": "Take one step first, then one more.",
-        "id": "Ambil satu langkah dulu, lalu satu langkah lagi."
+        "en": "Read the Blue row, then add or subtract the extra stars.",
+        "id": "Baca baris Biru, lalu tambahkan atau kurangi bintang tambahannya."
       },
       "solutionText": {
-        "en": "The first step goes to 16. The second step goes to 17. So you land on 17.",
-        "id": "Langkah pertama ke 16. Langkah kedua ke 17. Jadi, sampai di 17."
+        "en": "6 - 3 = 3 stars.",
+        "id": "6 - 3 = 3 bintang."
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Soal baru."
+    },
+    {
+      "code": "PL-CUR-G1-065",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "topicName": {
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
+      },
+      "skillCode": "data-pictograph-story",
+      "skillName": {
+        "en": "Picture Graph Story Problems",
+        "id": "Soal Cerita Grafik Gambar"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "In a picture graph, the Blue row has 6 stars. Dani has 2 fewer stars than the Blue row. How many stars does Dani have?",
+        "id": "Pada grafik gambar, baris Biru memiliki 6 bintang. Dani memiliki 2 bintang lebih sedikit daripada baris Biru. Berapa bintang yang dimiliki Dani?"
+      },
+      "answer": "4",
+      "hint": {
+        "en": "Read the Blue row, then add or subtract the extra stars.",
+        "id": "Baca baris Biru, lalu tambahkan atau kurangi bintang tambahannya."
+      },
+      "solutionText": {
+        "en": "6 - 2 = 4 stars.",
+        "id": "6 - 2 = 4 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -3219,36 +3218,36 @@
     {
       "code": "PL-CUR-G1-079",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-place-value-100",
+      "skillCode": "data-pictograph-tally",
       "skillName": {
-        "en": "Place Value (Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+        "en": "Tally Marks \u0026 Picture Graph Rows",
+        "id": "Tally dan Baris Grafik Gambar"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096",
-        "KURIKULUM_MERDEKA"
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
-      "inputType": "multi_numeric",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "How many tens and how many ones are in the number 60?",
-        "id": "Berapa puluhan dan berapa satuan pada bilangan 60?"
+        "en": "A tally chart shows one group of five marks and 1 single mark. In a picture graph, the Blue row has 6 stars, the Gold row has 4 stars, and the Teal row has 2 stars. Which row matches the tally marks? How many stars are in that row?",
+        "id": "Tabel turus menunjukkan satu kelompok lima garis dan 1 garis satuan. Pada grafik gambar, baris Biru memiliki 6 bintang, baris Emas 4 bintang, dan baris Toska 2 bintang. Baris manakah yang cocok dengan tanda turus? Berapa bintang di baris itu?"
       },
-      "answer": "ones=0; tens=6",
+      "answer": "6",
       "hint": {
-        "en": "The last digit shows the ones.",
-        "id": "Angka di belakang menunjukkan satuan."
+        "en": "Count the tally marks by fives and ones, then find the row with the same count.",
+        "id": "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama."
       },
       "solutionText": {
-        "en": "60 is 6 tens. There are no extra ones. So it has 6 tens and 0 ones.",
-        "id": "60 adalah 6 puluhan. Tidak ada satuan lagi. Jadi, 6 puluhan dan 0 satuan."
+        "en": "5 + 1 = 6 stars; the Blue row has 6 stars.",
+        "id": "5 + 1 = 6 bintang; baris Biru memiliki 6 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -3259,36 +3258,36 @@
     {
       "code": "PL-CUR-G1-080",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-place-value-100",
+      "skillCode": "data-pictograph-tally",
       "skillName": {
-        "en": "Place Value (Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+        "en": "Tally Marks \u0026 Picture Graph Rows",
+        "id": "Tally dan Baris Grafik Gambar"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096",
-        "KURIKULUM_MERDEKA"
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
-      "inputType": "multi_numeric",
+      "difficulty": 2,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Add 1 ten to the number 37. How many tens and ones does the new number have?",
-        "id": "Tambahkan 1 puluhan pada bilangan 37. Berapa puluhan dan satuan pada bilangan baru?"
+        "en": "A tally chart shows one group of five marks and 1 single mark. In a picture graph, the Blue row has 7 stars, the Gold row has 5 stars, and the Teal row has 3 stars. Which row matches the tally marks? How many stars are in that row?",
+        "id": "Tabel turus menunjukkan satu kelompok lima garis dan 1 garis satuan. Pada grafik gambar, baris Biru memiliki 7 bintang, baris Emas 5 bintang, dan baris Toska 3 bintang. Baris manakah yang cocok dengan tanda turus? Berapa bintang di baris itu?"
       },
-      "answer": "ones=7; tens=4",
+      "answer": "6",
       "hint": {
-        "en": "Which changes, the tens or the ones?",
-        "id": "Yang berubah puluhannya atau satuannya?"
+        "en": "Count the tally marks by fives and ones, then find the row with the same count.",
+        "id": "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama."
       },
       "solutionText": {
-        "en": "37 has 3 tens and 7 ones. Adding 1 ten makes 47. So it has 4 tens and 7 ones.",
-        "id": "37 punya 3 puluhan dan 7 satuan. Ditambah 1 puluhan menjadi 47. Jadi, 4 puluhan dan 7 satuan."
+        "en": "5 + 1 = 6 stars; the Blue row has 7 stars.",
+        "id": "5 + 1 = 6 bintang; baris Biru memiliki 7 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -3299,36 +3298,36 @@
     {
       "code": "PL-CUR-G1-081",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-place-value-100",
+      "skillCode": "data-pictograph-tally",
       "skillName": {
-        "en": "Place Value (Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+        "en": "Tally Marks \u0026 Picture Graph Rows",
+        "id": "Tally dan Baris Grafik Gambar"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096",
-        "KURIKULUM_MERDEKA"
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
-      "difficulty": 3,
-      "inputType": "multi_numeric",
+      "difficulty": 2,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "There are 3 bundles of sticks and 18 loose sticks. Each bundle has 10. Then ten loose sticks are tied up. Now how many bundles (tens) and loose sticks (ones) are there?",
-        "id": "Ada 3 ikat lidi dan 18 lidi lepas. Setiap ikat berisi 10. Sepuluh lidi lepas lalu diikat. Sekarang ada berapa ikat (puluhan) dan berapa lidi lepas (satuan)?"
+        "en": "A tally chart shows one group of five marks and 2 single marks. In a picture graph, the Blue row has 7 stars, the Gold row has 5 stars, and the Teal row has 3 stars. Which row matches the tally marks? How many stars are in that row?",
+        "id": "Tabel turus menunjukkan satu kelompok lima garis dan 2 garis satuan. Pada grafik gambar, baris Biru memiliki 7 bintang, baris Emas 5 bintang, dan baris Toska 3 bintang. Baris manakah yang cocok dengan tanda turus? Berapa bintang di baris itu?"
       },
-      "answer": "ones=8; tens=4",
+      "answer": "7",
       "hint": {
-        "en": "Take 10 from the 18 loose sticks.",
-        "id": "Ambil 10 dari 18 lidi lepas."
+        "en": "Count the tally marks by fives and ones, then find the row with the same count.",
+        "id": "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama."
       },
       "solutionText": {
-        "en": "18 − 10 = 8 loose sticks. The bundles become 3 + 1 = 4. So there are 4 bundles and 8 loose sticks.",
-        "id": "18 − 10 = 8 lidi lepas. Ikatnya menjadi 3 + 1 = 4. Jadi, ada 4 ikat dan 8 lidi lepas."
+        "en": "5 + 2 = 7 stars; the Blue row has 7 stars.",
+        "id": "5 + 2 = 7 bintang; baris Biru memiliki 7 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
@@ -3339,77 +3338,76 @@
     {
       "code": "PL-CUR-G1-082",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-place-value-100",
+      "skillCode": "data-pictograph-tally",
       "skillName": {
-        "en": "Place Value (Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+        "en": "Tally Marks \u0026 Picture Graph Rows",
+        "id": "Tally dan Baris Grafik Gambar"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096",
-        "KURIKULUM_MERDEKA"
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
-      "inputType": "multi_numeric",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "The number 66 has two 6s. How many tens and how many ones are in 66?",
-        "id": "Bilangan 66 punya dua angka 6. Berapa puluhan dan berapa satuan pada 66?"
+        "en": "A tally chart shows one group of five marks and 2 single marks. In a picture graph, the Blue row has 8 stars, the Gold row has 6 stars, and the Teal row has 4 stars. Which row matches the tally marks? How many stars are in that row?",
+        "id": "Tabel turus menunjukkan satu kelompok lima garis dan 2 garis satuan. Pada grafik gambar, baris Biru memiliki 8 bintang, baris Emas 6 bintang, dan baris Toska 4 bintang. Baris manakah yang cocok dengan tanda turus? Berapa bintang di baris itu?"
       },
-      "answer": "ones=6; tens=6",
+      "answer": "7",
       "hint": {
-        "en": "The first digit is tens, the last digit is ones.",
-        "id": "Angka di depan puluhan, angka di belakang satuan."
+        "en": "Count the tally marks by fives and ones, then find the row with the same count.",
+        "id": "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama."
       },
       "solutionText": {
-        "en": "66 = 60 + 6. The first 6 means 60, the last 6 means 6. So it has 6 tens and 6 ones.",
-        "id": "66 = 60 + 6. Angka 6 di depan artinya 60, yang di belakang artinya 6. Jadi, 6 puluhan dan 6 satuan."
+        "en": "5 + 2 = 7 stars; the Blue row has 8 stars.",
+        "id": "5 + 2 = 7 bintang; baris Biru memiliki 8 bintang."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g1_place_value_tens_ones",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G1-083",
       "grade": 1,
-      "topicCode": "g1-numbers-20-100",
+      "topicCode": "g1-mul-div-graphs",
       "topicName": {
-        "en": "Numbers to 20 \u0026 100",
-        "id": "Bilangan sampai 20 \u0026 100"
+        "en": "Equal Groups \u0026 Picture Graphs",
+        "id": "Kelompok Sama \u0026 Grafik Gambar"
       },
-      "skillCode": "num-place-value-100",
+      "skillCode": "data-pictograph-tally",
       "skillName": {
-        "en": "Place Value (Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Puluhan \u0026 Satuan)"
+        "en": "Tally Marks \u0026 Picture Graph Rows",
+        "id": "Tally dan Baris Grafik Gambar"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096",
-        "KURIKULUM_MERDEKA"
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
       ],
       "category": "CORE",
       "difficulty": 2,
-      "inputType": "multi_numeric",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Siti swaps the two digits of the number 27. How many tens and ones does the new number have?",
-        "id": "Siti menukar letak kedua angka pada bilangan 27. Berapa puluhan dan satuan pada bilangan baru?"
+        "en": "A tally chart shows one group of five marks and 3 single marks. In a picture graph, the Blue row has 8 stars, the Gold row has 6 stars, and the Teal row has 4 stars. Which row matches the tally marks? How many stars are in that row?",
+        "id": "Tabel turus menunjukkan satu kelompok lima garis dan 3 garis satuan. Pada grafik gambar, baris Biru memiliki 8 bintang, baris Emas 6 bintang, dan baris Toska 4 bintang. Baris manakah yang cocok dengan tanda turus? Berapa bintang di baris itu?"
       },
-      "answer": "ones=2; tens=7",
+      "answer": "8",
       "hint": {
-        "en": "Write the new number first.",
-        "id": "Tulis dulu bilangan barunya."
+        "en": "Count the tally marks by fives and ones, then find the row with the same count.",
+        "id": "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama."
       },
       "solutionText": {
-        "en": "When the digits swap, 27 becomes 72. 72 = 70 + 2. So it has 7 tens and 2 ones.",
-        "id": "Kalau angkanya ditukar, 27 menjadi 72. 72 = 70 + 2. Jadi, 7 puluhan dan 2 satuan."
+        "en": "5 + 3 = 8 stars; the Blue row has 8 stars.",
+        "id": "5 + 3 = 8 bintang; baris Biru memiliki 8 bintang."
       },
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",

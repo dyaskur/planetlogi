@@ -586,6 +586,103 @@ func storiesG1() []CuratedQuestion {
 		))
 	}
 
+	// data-pictograph-compare (6)
+	comparePairs := [][2]int{{5, 3}, {6, 4}, {7, 5}, {6, 2}, {7, 3}, {8, 5}}
+	for i, pair := range comparePairs {
+		a, b := pair[0], pair[1]
+		qs = append(qs, numQ(1, "data-pictograph-compare", 2,
+			fmt.Sprintf("In a picture graph, the Blue row has %d stars and the Gold row has %d stars. How many more stars are in the Blue row than in the Gold row?", a, b),
+			fmt.Sprintf("Pada grafik gambar, baris Biru memiliki %d bintang dan baris Emas memiliki %d bintang. Berapa lebih banyak bintang di baris Biru daripada baris Emas?", a, b),
+			a-b,
+			"Subtract the smaller row count from the larger row count.",
+			"Kurangi banyak bintang baris yang lebih kecil dari baris yang lebih besar.",
+			fmt.Sprintf("%d - %d = %d stars.", a, b, a-b),
+			fmt.Sprintf("%d - %d = %d bintang.", a, b, a-b),
+		))
+		_ = i
+	}
+
+	// data-pictograph-most-least (6)
+	mostLeastRows := [][3]int{{5, 3, 2}, {6, 4, 1}, {4, 2, 0}, {5, 3, 3}, {5, 5, 2}, {7, 4, 1}}
+	for i, row := range mostLeastRows {
+		askMost := i%2 == 0
+		answer := row[0]
+		roleEN, roleID := "most", "terbanyak"
+		if askMost {
+			for _, v := range row[1:] {
+				if v > answer {
+					answer = v
+				}
+			}
+		} else {
+			roleEN, roleID = "least", "paling sedikit"
+			for _, v := range row[1:] {
+				if v < answer {
+					answer = v
+				}
+			}
+		}
+		qs = append(qs, numQ(1, "data-pictograph-most-least", 2,
+			fmt.Sprintf("In a picture graph, the Blue row has %d stars, the Gold row has %d stars, and the Teal row has %d stars. Which row has the %s stars? How many stars does that row have?", row[0], row[1], row[2], roleEN),
+			fmt.Sprintf("Pada grafik gambar, baris Biru memiliki %d bintang, baris Emas %d bintang, dan baris Toska %d bintang. Baris manakah yang memiliki bintang %s? Berapa bintang di baris itu?", row[0], row[1], row[2], roleID),
+			answer,
+			"Compare the three row counts; the largest is the most and the smallest is the least.",
+			"Bandingkan ketiga banyak baris; yang terbesar paling banyak dan yang terkecil paling sedikit.",
+			fmt.Sprintf("Blue = %d, Gold = %d, Teal = %d → %s row = %d stars.", row[0], row[1], row[2], roleEN, answer),
+			fmt.Sprintf("Biru = %d, Emas = %d, Toska = %d → baris %s = %d bintang.", row[0], row[1], row[2], roleID, answer),
+		))
+	}
+
+	// data-pictograph-story (6)
+	storyRows := [][2]int{{5, 2}, {6, 3}, {4, 1}, {6, 2}, {7, 3}, {5, 1}}
+	for i, pair := range storyRows {
+		rowCount, extra := pair[0], pair[1]
+		add := i%2 == 0
+		answer := rowCount + extra
+		opEN, opID := "more", "lebih banyak"
+		sign := "+"
+		if !add {
+			answer = rowCount - extra
+			opEN, opID = "fewer", "lebih sedikit"
+			sign = "-"
+		}
+		name := storyNames[i]
+		starWordEN, starWordID := "stars", "bintang"
+		if extra == 1 {
+			starWordEN = "star"
+		}
+		qs = append(qs, numQ(1, "data-pictograph-story", 2,
+			fmt.Sprintf("In a picture graph, the Blue row has %d stars. %s has %d %s %s than the Blue row. How many stars does %s have?", rowCount, name, extra, opEN, starWordEN, name),
+			fmt.Sprintf("Pada grafik gambar, baris Biru memiliki %d bintang. %s memiliki %d %s %s daripada baris Biru. Berapa bintang yang dimiliki %s?", rowCount, name, extra, starWordID, opID, name),
+			answer,
+			"Read the Blue row, then add or subtract the extra stars.",
+			"Baca baris Biru, lalu tambahkan atau kurangi bintang tambahannya.",
+			fmt.Sprintf("%d %s %d = %d stars.", rowCount, sign, extra, answer),
+			fmt.Sprintf("%d %s %d = %d bintang.", rowCount, sign, extra, answer),
+		))
+	}
+
+	// data-pictograph-tally (6)
+	for i := 0; i < 6; i++ {
+		extra := 1 + i%4
+		offset := i / 4
+		tally := 5 + extra
+		blue, gold, teal := tally+offset, tally-2+offset, tally-4+offset
+		markWordEN, markWordID := "marks", "garis"
+		if extra == 1 {
+			markWordEN = "mark"
+		}
+		qs = append(qs, numQ(1, "data-pictograph-tally", 2,
+			fmt.Sprintf("A tally chart shows one group of five marks and %d single %s. In a picture graph, the Blue row has %d stars, the Gold row has %d stars, and the Teal row has %d stars. Which row matches the tally marks? How many stars are in that row?", extra, markWordEN, blue, gold, teal),
+			fmt.Sprintf("Tabel turus menunjukkan satu kelompok lima garis dan %d %s satuan. Pada grafik gambar, baris Biru memiliki %d bintang, baris Emas %d bintang, dan baris Toska %d bintang. Baris manakah yang cocok dengan tanda turus? Berapa bintang di baris itu?", extra, markWordID, blue, gold, teal),
+			tally,
+			"Count the tally marks by fives and ones, then find the row with the same count.",
+			"Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama.",
+			fmt.Sprintf("5 + %d = %d stars; the Blue row has %d stars.", extra, tally, blue),
+			fmt.Sprintf("5 + %d = %d bintang; baris Biru memiliki %d bintang.", extra, tally, blue),
+		))
+	}
+
 	// num-equal-groups (6)
 	for i := 0; i < 6; i++ {
 		gCount := 2 + (i % 4)

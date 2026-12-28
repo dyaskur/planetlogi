@@ -526,9 +526,9 @@
       "source": "mathengine",
       "seed": 787455,
       "stem": "Setiap ★ mewakili 1 lencana bintang. Berapa jumlah lencana bintang seluruhnya?",
-      "conceptSummary": "Jumlahkan banyak simbol pada ketiga baris.",
+      "conceptSummary": "Jumlahkan banyak simbol pada semua baris.",
       "hints": [
-        "Jumlahkan banyak simbol pada ketiga baris."
+        "Jumlahkan banyak simbol pada semua baris."
       ],
       "diagram": {
         "type": "pictograph",
@@ -539,11 +539,11 @@
               "label": "Biru"
             },
             {
-              "count": 6,
+              "count": 3,
               "label": "Emas"
             },
             {
-              "count": 4,
+              "count": 0,
               "label": "Toska"
             }
           ],
@@ -553,10 +553,10 @@
       },
       "steps": [
         {
-          "text": "2 + 6 + 4 = 12"
+          "text": "2 + 3 + 0 = 5"
         }
       ],
-      "answer": "12 lencana",
+      "answer": "5 lencana",
       "recap": "Sekarang coba soal serupa untuk Membaca Grafik Gambar Bintang di Latihan Terbimbing."
     },
     "g1-tg-l2": {
@@ -609,6 +609,199 @@
       ],
       "answer": "20 permata",
       "recap": "Sekarang coba soal serupa untuk Kelompok Sama \u0026 Penjumlahan Berulang di Latihan Terbimbing."
+    },
+    "g1-tg-l4": {
+      "lessonCode": "g1-tg-l4",
+      "grade": 1,
+      "skillCode": "data-pictograph-compare",
+      "title": "Membandingkan Baris Grafik Gambar",
+      "conceptTitle": "Menemukan Berapa Lebih Banyak atau Lebih Sedikit",
+      "source": "mathengine",
+      "seed": 787458,
+      "stem": "Berapa selisih banyak ★ pada baris Biru dan baris Toska?",
+      "conceptSummary": "Perhatikan kedua baris lalu kurangi bilangan yang lebih kecil dari yang lebih besar.",
+      "hints": [
+        "Perhatikan kedua baris lalu kurangi bilangan yang lebih kecil dari yang lebih besar."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Biru"
+            },
+            {
+              "count": 2,
+              "label": "Toska"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "6 − 2 = 4"
+        }
+      ],
+      "answer": "4 bintang",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Baris Grafik Gambar di Latihan Terbimbing."
+    },
+    "g1-tg-l5": {
+      "lessonCode": "g1-tg-l5",
+      "grade": 1,
+      "skillCode": "data-pictograph-most-least",
+      "title": "Terbanyak dan Terkecil pada Grafik Gambar",
+      "conceptTitle": "Menemukan Baris Terbanyak dan Terkecil",
+      "source": "mathengine",
+      "seed": 787459,
+      "stem": "Grafik gambar menunjukkan baris Merah, Biru, dan Hijau. Baris manakah yang memiliki ★ terbanyak?",
+      "conceptSummary": "Bandingkan banyak ★ pada ketiga baris. Baris terpanjang paling banyak; baris terpendek paling sedikit.",
+      "hints": [
+        "Bandingkan banyak ★ pada ketiga baris. Baris terpanjang paling banyak; baris terpendek paling sedikit."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 0,
+              "label": "Merah"
+            },
+            {
+              "count": 1,
+              "label": "Biru"
+            },
+            {
+              "count": 5,
+              "label": "Hijau"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Biru"
+        },
+        {
+          "key": "B",
+          "label": "Merah"
+        },
+        {
+          "key": "C",
+          "label": "Hijau"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Merah = 0 ★, Biru = 1 ★, Hijau = 5 ★. Baris Hijau memiliki ★ terbanyak."
+        }
+      ],
+      "answer": "C. Hijau",
+      "recap": "Sekarang coba soal serupa untuk Terbanyak dan Terkecil pada Grafik Gambar di Latihan Terbimbing."
+    },
+    "g1-tg-l6": {
+      "lessonCode": "g1-tg-l6",
+      "grade": 1,
+      "skillCode": "data-pictograph-story",
+      "title": "Soal Cerita Grafik Gambar",
+      "conceptTitle": "Memakai Satu Baris untuk Menyelesaikan Cerita",
+      "source": "mathengine",
+      "seed": 787460,
+      "stem": "Lucas memiliki 3 ★ lebih banyak daripada baris Emas. Berapa ★ yang dimiliki Lucas?",
+      "conceptSummary": "Baca baris Emas pada grafik gambar, lalu tambahkan 3 lagi.",
+      "hints": [
+        "Baca baris Emas pada grafik gambar, lalu tambahkan 3 lagi."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 1,
+              "label": "Emas"
+            },
+            {
+              "count": 5,
+              "label": "Merah"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "1 + 3 = 4"
+        }
+      ],
+      "answer": "4 bintang",
+      "recap": "Sekarang coba soal serupa untuk Soal Cerita Grafik Gambar di Latihan Terbimbing."
+    },
+    "g1-tg-l7": {
+      "lessonCode": "g1-tg-l7",
+      "grade": 1,
+      "skillCode": "data-pictograph-tally",
+      "title": "Tally dan Baris Grafik Gambar",
+      "conceptTitle": "Mencocokkan Tanda Turus dengan Baris",
+      "source": "mathengine",
+      "seed": 787461,
+      "stem": "Baris manakah (Hijau, Toska, atau Merah) yang memiliki jumlah ★ sama dengan tanda turus?",
+      "conceptSummary": "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama.",
+      "hints": [
+        "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Hijau"
+            },
+            {
+              "count": 3,
+              "label": "Toska"
+            },
+            {
+              "count": 0,
+              "label": "Merah"
+            },
+            {
+              "count": 0,
+              "label": "Tanda turus",
+              "tally": true
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Merah"
+        },
+        {
+          "key": "B",
+          "label": "Toska"
+        },
+        {
+          "key": "C",
+          "label": "Hijau"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Tanda turus menunjukkan 0. Baris Merah memiliki 0 ★, sehingga cocok dengan tanda turus."
+        }
+      ],
+      "answer": "A. Merah",
+      "recap": "Sekarang coba soal serupa untuk Tally dan Baris Grafik Gambar di Latihan Terbimbing."
     },
     "g1-wn-l1": {
       "lessonCode": "g1-wn-l1",

@@ -2851,7 +2851,7 @@
       "code": "g1-time-graphs",
       "grade": 1,
       "ageBand": "6-8",
-      "totalScrolls": 3,
+      "totalScrolls": 7,
       "translations": {
         "en": "Clocks & Picture Graphs",
         "id": "Jam & Grafik Gambar"
@@ -2929,6 +2929,106 @@
               "key": "g1_groups",
               "en": "I can find totals from equal groups.",
               "id": "Saya bisa mencari jumlah total dari kelompok yang sama."
+            }
+          ]
+        },
+        {
+          "code": "g1-tg-l4",
+          "ageBand": "6-8",
+          "templateCode": "g1_pictograph_compare",
+          "skillCode": "data-pictograph-compare",
+          "translations": {
+            "en": "Comparing Picture Graph Rows",
+            "id": "Membandingkan Baris Grafik Gambar"
+          },
+          "storyVideo": {
+            "en": "Star Stickers on Two Tables",
+            "id": "Stiker Bintang di Dua Meja"
+          },
+          "conceptVideo": {
+            "en": "Finding How Many More or Fewer",
+            "id": "Menemukan Berapa Lebih Banyak atau Lebih Sedikit"
+          },
+          "selfCheck": [
+            {
+              "key": "picto_compare",
+              "en": "I can find the difference between two picture graph rows.",
+              "id": "Saya bisa mencari selisih antara dua baris grafik gambar."
+            }
+          ]
+        },
+        {
+          "code": "g1-tg-l5",
+          "ageBand": "6-8",
+          "templateCode": "g1_pictograph_most_least",
+          "skillCode": "data-pictograph-most-least",
+          "translations": {
+            "en": "Most and Least on Picture Graphs",
+            "id": "Terbanyak dan Terkecil pada Grafik Gambar"
+          },
+          "storyVideo": {
+            "en": "The Longest and Shortest Star Trails",
+            "id": "Jejak Bintang Terpanjang dan Terpendek"
+          },
+          "conceptVideo": {
+            "en": "Spotting the Most and Least Rows",
+            "id": "Menemukan Baris Terbanyak dan Terkecil"
+          },
+          "selfCheck": [
+            {
+              "key": "picto_most_least",
+              "en": "I can tell which row has the most and which has the least.",
+              "id": "Saya bisa menentukan baris terbanyak dan baris paling sedikit."
+            }
+          ]
+        },
+        {
+          "code": "g1-tg-l6",
+          "ageBand": "6-8",
+          "templateCode": "g1_pictograph_story",
+          "skillCode": "data-pictograph-story",
+          "translations": {
+            "en": "Picture Graph Story Problems",
+            "id": "Soal Cerita Grafik Gambar"
+          },
+          "storyVideo": {
+            "en": "More Stickers for the Crew",
+            "id": "Stiker Tambahan untuk Kru"
+          },
+          "conceptVideo": {
+            "en": "Using One Row to Solve a Story",
+            "id": "Memakai Satu Baris untuk Menyelesaikan Cerita"
+          },
+          "selfCheck": [
+            {
+              "key": "picto_story",
+              "en": "I can use one row of a picture graph to solve a one-step story.",
+              "id": "Saya bisa memakai satu baris grafik gambar untuk menyelesaikan cerita satu langkah."
+            }
+          ]
+        },
+        {
+          "code": "g1-tg-l7",
+          "ageBand": "6-8",
+          "templateCode": "g1_pictograph_tally",
+          "skillCode": "data-pictograph-tally",
+          "translations": {
+            "en": "Tally Marks and Picture Graph Rows",
+            "id": "Tally dan Baris Grafik Gambar"
+          },
+          "storyVideo": {
+            "en": "Counting with Tally Marks at Base Camp",
+            "id": "Menghitung dengan Tanda Turus di Kamp Dasar"
+          },
+          "conceptVideo": {
+            "en": "Matching Tally Marks to a Row",
+            "id": "Mencocokkan Tanda Turus dengan Baris"
+          },
+          "selfCheck": [
+            {
+              "key": "picto_tally",
+              "en": "I can match a set of tally marks to the row with the same count.",
+              "id": "Saya bisa mencocokkan tanda turus dengan baris yang jumlahnya sama."
             }
           ]
         }
