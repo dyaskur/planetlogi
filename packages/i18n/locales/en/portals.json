@@ -230,6 +230,79 @@
         "tooMany": "You've sent several tickets recently. Please wait a few minutes and try again. Your text has been kept.",
         "generic": "Could not submit your feedback ticket right now. Your text has been kept—please try again."
       }
+    },
+    "trackTickets": "Track my tickets",
+    "tickets": {
+      "title": "My Support Tickets",
+      "subtitle": "Follow your Help Center tickets, read replies from our mission team, and continue the conversation.",
+      "backToHelp": "Back to Help Center",
+      "signInRequired": "Sign in with your PlanetLogi account to view your support tickets.",
+      "signInAction": "Sign in",
+      "loadingSession": "Checking account access...",
+      "loadingList": "Loading your tickets...",
+      "loadingTicket": "Loading conversation...",
+      "emptyTitle": "No support tickets yet",
+      "emptyBody": "When you send feedback from the Help Center, your ticket will appear here so you can follow its status and replies.",
+      "emptyAction": "Send feedback",
+      "listLabel": "Your support tickets",
+      "ticketCount_one": "{{count}} ticket",
+      "ticketCount_other": "{{count}} tickets",
+      "selectTicket": "Open ticket {{id}}",
+      "updatedLabel": "Updated {{date}}",
+      "createdLabel": "Created {{date}}",
+      "replyCount_one": "{{count}} reply",
+      "replyCount_other": "{{count}} replies",
+      "threadTitle": "Conversation",
+      "noReplies": "No replies yet. Support will answer here after reviewing your ticket.",
+      "authorSupport": "PlanetLogi Support",
+      "authorYou": "You",
+      "replyLabel": "Add a reply",
+      "replyPlaceholder": "Reply to support (do not include student names, emails, or passwords)...",
+      "replySubmit": "Send Reply",
+      "replySubmitting": "Sending...",
+      "reopenLabel": "Reopen this ticket with my reply",
+      "reopenHint": "This ticket is resolved. Check the box to move it back to Open.",
+      "replySuccess": "Your reply was sent.",
+      "replyValidationRequired": "Please write a reply before sending.",
+      "replyValidationTooLong": "Please keep your reply under {{max}} characters.",
+      "detailError": "Could not load this ticket. Please choose another ticket or try again.",
+      "listError": "Could not load your support tickets. Please try again.",
+      "retry": "Try again",
+      "statuses": {
+        "OPEN": "Open",
+        "IN_REVIEW": "In Review",
+        "RESOLVED": "Resolved"
+      },
+      "categories": {
+        "GENERAL": "General / Help Center",
+        "QUESTION": "Math question or answer",
+        "VIDEO_AUDIO": "Video / audio playback",
+        "PRINTING": "Printing quizzes / worksheets",
+        "ACCOUNT_SETTINGS": "Account, OTP, or limits",
+        "OTHER": "Other issue"
+      },
+      "reportReasons": {
+        "WRONG_ANSWER": "Reported: wrong answer",
+        "UNCLEAR": "Reported: hard to understand",
+        "PICTURE": "Reported: picture problem",
+        "SOUND": "Reported: sound problem"
+      },
+      "messageUnavailable": "No message provided.",
+      "errors": {
+        "unauthorized": "Your session has expired or you are not signed in. Please sign in and try again.",
+        "forbidden": "This account does not have permission to view these tickets.",
+        "notFound": "This ticket could not be found in your account.",
+        "badRequest": "Please check your reply and try again.",
+        "generic": "Could not load your support tickets right now. Please try again."
+      },
+      "replyErrors": {
+        "tooMany": "You\u2019ve sent several replies recently. Please wait a few minutes and try again. Your text has been kept.",
+                "unauthorized": "Your session has expired. Please sign in and try again. Your text has been kept.",
+        "forbidden": "This account does not have permission to reply. Your text has been kept.",
+        "notFound": "This ticket is no longer available in your account.",
+        "badRequest": "Please write a reply of 1–1000 characters and try again.",
+        "generic": "Could not send your reply right now. Your text has been kept—please try again."
+      }
     }
   },
   "parentOnlyNotice": "Only a parent account can view or change these family settings.",

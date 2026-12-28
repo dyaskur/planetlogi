@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
+  MessageSquare,
   MessageSquarePlus,
   Search,
   ShieldAlert,
@@ -181,8 +182,10 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
       return { id: receipt.id, status: receipt.status };
     },
     onSuccess: (summary) => {
+      void queryClient.invalidateQueries({ queryKey: ["help-tickets"] });
       if (isStaff) {
         void queryClient.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+        void queryClient.invalidateQueries({ queryKey: ["admin-support-tickets"] });
       }
       if (!mountedRef.current) return;
       setCreatedTicket(summary);
@@ -488,6 +491,57 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
   );
   const [collapsedInSearch, setCollapsedInSearch] = useState<Set<FaqItemKey>>(() => new Set());
 
+  useEffect(() => {
+    let scrollTimer: number | undefined;
+    function clearSearchState() {
+      setSearchQuery("");
+      setCollapsedInSearch(new Set());
+    }
+    function applyHash() {
+      if (scrollTimer !== undefined) {
+        window.clearTimeout(scrollTimer);
+        scrollTimer = undefined;
+      }
+      const raw = window.location.hash.replace(/^#/, "");
+      if (!raw || raw === "feedback") return;
+      if (raw === "all" || raw === "topics" || raw === "faq") {
+        setActiveTab("all");
+        return;
+      }
+      const group = FAQ_GROUPS.find(
+        (candidate) => candidate === raw || `help-${candidate}` === raw
+      );
+      if (group) {
+        clearSearchState();
+        setActiveTab(group);
+        return;
+      }
+      const item = FAQ_ITEMS.find(
+        (candidate) => candidate.id === raw || `faq-${candidate.id}` === raw
+      );
+      if (item) {
+        clearSearchState();
+        setActiveTab(item.group);
+        setExpandedIds((prev) => new Set(prev).add(item.id));
+        scrollTimer = window.setTimeout(() => {
+          scrollTimer = undefined;
+          const target = document.getElementById(item.id);
+          if (target && typeof target.scrollIntoView === "function") {
+            target.scrollIntoView({ block: "start" });
+          }
+        }, 0);
+      }
+    }
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => {
+      window.removeEventListener("hashchange", applyHash);
+      if (scrollTimer !== undefined) {
+        window.clearTimeout(scrollTimer);
+      }
+    };
+  }, []);
+
   const tabRefs = useRef<Record<FaqCategoryTab, HTMLButtonElement | null>>({
     all: null,
     student: null,
@@ -602,7 +656,18 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
               <span>{t("help.title")}</span>
             </h1>
             <p className="text-sm text-slate-300 break-words">{t("help.subtitle")}</p>
-            <Link className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline" to="/$locale/whats-new" params={{ locale: activeLocale }}>{t("common:nav.whatsNew")}</Link>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline" to="/$locale/whats-new" params={{ locale: activeLocale }}>{t("common:nav.whatsNew")}</Link>
+              <Link
+                className="inline-flex min-h-11 items-center gap-1.5 font-bold text-cyan-300 hover:underline"
+                to="/$locale/help/tickets"
+                params={{ locale: activeLocale }}
+                data-testid="help-track-tickets-link"
+              >
+                <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t("help.trackTickets")}</span>
+              </Link>
+            </div>
           </div>
           <a
             href="#feedback"
@@ -729,9 +794,11 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
           visibleGroups.map(({ group, items }) => (
             <section
               key={group}
+              id={group}
               aria-labelledby={`help-group-heading-${group}`}
-              className="space-y-3"
+              className="scroll-mt-24 space-y-3"
             >
+              <span id={`help-${group}`} className="sr-only" aria-hidden="true" />
               <div className="px-1">
                 <h2
                   id={`help-group-heading-${group}`}
@@ -751,7 +818,8 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
                   const panelId = `faq-answer-${item.id}`;
                   const buttonId = `faq-question-${item.id}`;
                   return (
-                    <GalaxyCard key={item.id} className="p-0">
+                    <GalaxyCard key={item.id} id={item.id} className="scroll-mt-24 p-0">
+                      <span id={`faq-${item.id}`} className="sr-only" aria-hidden="true" />
                       <h3>
                         <button
                           id={buttonId}

@@ -466,8 +466,8 @@ func (s *Service) getQuestionPG(ctx context.Context, id string) (CMSQuestion, er
 	return q, err
 }
 
-const feedbackTicketColumns = `id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at,
-	question_template_code, question_seed, question_mode, report_reason`
+const feedbackTicketColumns = `id, question_code, locale, message, status, category, priority, assignee_id, resolution_note, updated_by, created_at, updated_at,
+	question_template_code, question_seed, question_mode, report_reason, submitter_id, submitter_role`
 
 func scanFeedbackTicket(row pgx.Row) (FeedbackTicket, error) {
 	var (
@@ -475,8 +475,8 @@ func scanFeedbackTicket(row pgx.Row) (FeedbackTicket, error) {
 		templateCode, mode, reason *string
 		seed                       *int64
 	)
-	if err := row.Scan(&fb.ID, &fb.QuestionCode, &fb.Locale, &fb.Message, &fb.Status, &fb.ResolutionNote, &fb.UpdatedBy, &fb.CreatedAt, &fb.UpdatedAt,
-		&templateCode, &seed, &mode, &reason); err != nil {
+	if err := row.Scan(&fb.ID, &fb.QuestionCode, &fb.Locale, &fb.Message, &fb.Status, &fb.Category, &fb.Priority, &fb.AssigneeID, &fb.ResolutionNote, &fb.UpdatedBy, &fb.CreatedAt, &fb.UpdatedAt,
+		&templateCode, &seed, &mode, &reason, &fb.SubmitterID, &fb.SubmitterRole); err != nil {
 		return FeedbackTicket{}, err
 	}
 	if templateCode != nil && seed != nil && mode != nil {
