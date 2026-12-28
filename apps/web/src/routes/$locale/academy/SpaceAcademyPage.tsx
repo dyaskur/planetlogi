@@ -16,9 +16,16 @@ import {
   needsHotsWheelLookup,
   parseAcademySearch,
   parseValidGrade,
+  parseValidQuestion,
   pickSupportedCurriculum,
   type AcademySearch,
 } from "../training/practiceContext";
+import { AcademyProgressPanel, SkillProgressList } from "./AcademyProgressPanel";
+import {
+  buildLessonRowSearch,
+  lessonCompleted,
+  lessonStarted,
+} from "./academyProgress";
 import {
   ACADEMY_ALL_CURRICULA,
   readSavedAcademyCurriculum,
@@ -370,10 +377,14 @@ function SpaceAcademyLessonView({
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
-  const [qIdx, setQIdx] = useState(1);
+  const explicitQuestion = parseValidQuestion(search.question);
+  const [selectedQIdx, setSelectedQIdx] = useState<number | null>(explicitQuestion);
+  const initializedQRef = useRef(explicitQuestion !== null);
   const [actionError, setActionError] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const practiceRef = useRef<HTMLHeadingElement>(null);
+  const selfCheckRef = useRef<HTMLHeadingElement>(null);
+  const stepFocusedRef = useRef(false);
 
   const goToGuidedPractice = () => {
     practiceRef.current?.scrollIntoView?.({ behavior: "smooth" });
@@ -387,6 +398,8 @@ function SpaceAcademyLessonView({
     };
   }, []);
 
+  const requestedStep = search.step?.trim().toUpperCase();
+
   const lessonQuery = useQuery({
     queryKey: ["academy-lesson", sessionKey, activeLessonCode, locale],
     queryFn: () => apiClient.getAcademyLesson(activeLessonCode, locale),
@@ -395,6 +408,27 @@ function SpaceAcademyLessonView({
       !(err instanceof ApiError && err.status === 404) &&
       failureCount < 1,
   });
+
+  useEffect(() => {
+    if (!lessonQuery.data || requestedStep !== "SELF_CHECK" || stepFocusedRef.current) return;
+    stepFocusedRef.current = true;
+    selfCheckRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    selfCheckRef.current?.focus({ preventScroll: true });
+  }, [lessonQuery.data, requestedStep]);
+
+  // Direct lesson links resume at the first unsolved Do & Learn question unless
+  // the learner or the saved link chose a specific step. Capture that default
+  // once when lesson data first arrives so answering a question does not jump
+  // away from its feedback or worked solution.
+  const firstUnsolvedQuestion = lessonQuery.data?.doAndLearn.find((item) => !item.solved);
+  const qIdx = selectedQIdx ?? firstUnsolvedQuestion?.index ?? 1;
+
+  useEffect(() => {
+    if (initializedQRef.current || !lessonQuery.data) return;
+    initializedQRef.current = true;
+    const firstUnsolved = lessonQuery.data.doAndLearn.find((item) => !item.solved);
+    setSelectedQIdx(firstUnsolved?.index ?? 1);
+  }, [lessonQuery.data]);
 
   const trainingCurriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
@@ -445,6 +479,7 @@ function SpaceAcademyLessonView({
     onSuccess: (lesson, vars) => {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
+      void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
       if (mountedRef.current) setActionError(null);
     },
     onError: (_err, vars) => {
@@ -664,7 +699,7 @@ function SpaceAcademyLessonView({
                 <button
                   key={item.index}
                   type="button"
-                  onClick={() => setQIdx(item.index)}
+                  onClick={() => setSelectedQIdx(item.index)}
                   className={`min-h-11 min-w-11 rounded-xl border text-xs font-bold cursor-pointer ${
                     item.index === activeQ.index
                       ? "border-[#22D3EE] bg-[#6366F1] text-white"
@@ -735,7 +770,7 @@ function SpaceAcademyLessonView({
                 answers,
               });
             }}
-            onNext={activeQ.index < 4 ? () => setQIdx(activeQ.index + 1) : undefined}
+            onNext={activeQ.index < 4 ? () => setSelectedQIdx(activeQ.index + 1) : undefined}
           />
 
           {actionError ? (
@@ -748,7 +783,13 @@ function SpaceAcademyLessonView({
         {/* Stage 4: Mission Self-Check */}
         <GalaxyCard className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-white">{t("academy:stages.selfCheck")}</h2>
+            <h2
+              ref={selfCheckRef}
+              tabIndex={-1}
+              className="scroll-mt-24 rounded-md text-lg font-extrabold text-white outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
+            >
+              {t("academy:stages.selfCheck")}
+            </h2>
             {catalogsPending ? (
               <span className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300">
                 {t("academy:extraPracticeLoading")}
@@ -941,7 +982,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   if (activeLessonCode) {
     return (
       <SpaceAcademyLessonView
-        key={activeLessonCode}
+        key={`${activeLessonCode}:${search.question ?? ""}:${search.step ?? ""}`}
         locale={locale}
         activeLessonCode={activeLessonCode}
         search={search}
@@ -1095,6 +1136,29 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
       ) : null}
 
+      {topicsQuery.data &&
+      !topicsQuery.isError &&
+      !waitingForSavedPrefValidation &&
+      !waitingForUrlCurriculumValidation ? (
+        <GalaxyCard className="space-y-4">
+          <AcademyProgressPanel
+            locale={locale}
+            grade={grade}
+            curriculum={effectiveCurriculum}
+            data={topicsQuery.data}
+            isLoading={topicsQuery.isPending}
+          />
+          {Array.isArray(topicsQuery.data.skillProgress) ? (
+            <div className="border-t border-indigo-400/20 pt-3">
+              <SkillProgressList
+                locale={locale}
+                skills={topicsQuery.data.skillProgress}
+              />
+            </div>
+          ) : null}
+        </GalaxyCard>
+      ) : null}
+
       {topicsQuery.isError ? (
         (() => {
           const authRequired = isAuthRequiredError(topicsQuery.error);
@@ -1170,37 +1234,46 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             </div>
 
             <div className="space-y-2">
-              {topic.lessons.map((l) => (
-                <div
-                  key={l.code}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#1E2A55]/80 px-3.5 py-2.5"
-                >
-                  <div>
-                    <p className="text-sm font-bold text-white flex items-center gap-1.5">
-                      {l.scrollEarned ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                      ) : null}
-                      <span>{l.title}</span>
-                    </p>
-                    <p className="text-xs text-slate-300">{l.completionPct}%</p>
-                  </div>
-                  <GalaxyButton
-                    onClick={() => {
-                      void navigate({
-                        to: "/$locale/academy",
-                        params: { locale },
-                        search: buildAcademySearch({
-                          grade,
-                          lesson: l.code,
-                          curriculum: urlCurriculumForNav,
-                        }),
-                      });
-                    }}
+              {topic.lessons.map((l) => {
+                const started = lessonStarted(l);
+                const completed = lessonCompleted(l);
+                return (
+                  <div
+                    key={l.code}
+                    data-lesson-row={l.code}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#1E2A55]/80 px-3.5 py-2.5"
                   >
-                    {t("academy:openLesson")}
-                  </GalaxyButton>
-                </div>
-              ))}
+                    <div>
+                      <p className="flex items-center gap-1.5 text-sm font-bold text-white">
+                        {l.scrollEarned || completed ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                        ) : null}
+                        <span>{l.title}</span>
+                      </p>
+                      <p className="text-xs text-slate-300">
+                        {started
+                          ? t("academy:resume.lessonProgress", { pct: l.completionPct })
+                          : t("academy:resume.notStarted")}
+                      </p>
+                    </div>
+                    <GalaxyButton
+                      onClick={() => {
+                        void navigate({
+                          to: "/$locale/academy",
+                          params: { locale },
+                          search: buildLessonRowSearch(
+                            { ...l, started, completed },
+                            grade,
+                            urlCurriculumForNav
+                          ),
+                        });
+                      }}
+                    >
+                      {t("academy:openLesson")}
+                    </GalaxyButton>
+                  </div>
+                );
+              })}
             </div>
           </GalaxyCard>
         ))}

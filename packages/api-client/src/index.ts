@@ -520,6 +520,10 @@ export interface AcademyLessonSummary {
   completionPct: number;
   scrollEarned: boolean;
   skillCode: string;
+  started?: boolean;
+  completed?: boolean;
+  nextStep?: "DO_LEARN" | "SELF_CHECK" | "COMPLETE" | string;
+  nextQuestionIndex?: number;
 }
 
 export interface AcademyTopicSummary {
@@ -530,6 +534,50 @@ export interface AcademyTopicSummary {
   scrollsEarned: number;
   totalScrolls: number;
   lessons: AcademyLessonSummary[];
+}
+
+export interface AcademyResume {
+  lessonCode: string;
+  topicCode: string;
+  title: string;
+  grade: number;
+  ageBand: string;
+  skillCode: string;
+  nextStep: "DO_LEARN" | "SELF_CHECK" | "COMPLETE" | string;
+  nextQuestionIndex?: number;
+  completionPct: number;
+  scrollEarned: boolean;
+  updatedAt?: string;
+}
+
+export interface AcademyProgressSummary {
+  lessonsTotal: number;
+  lessonsStarted: number;
+  lessonsCompleted: number;
+  scrollsEarned: number;
+  scrollsTotal: number;
+  completionPct: number | null;
+  hasEvidence: boolean;
+}
+
+export interface AcademySkillProgress {
+  skillCode: string;
+  skillName: string;
+  grade: number;
+  lessonsTotal: number;
+  lessonsStarted: number;
+  lessonsCompleted: number;
+  scrollsEarned: number;
+  scrollsTotal: number;
+  completionPct: number | null;
+  hasEvidence: boolean;
+}
+
+export interface AcademyTopicsResponse {
+  topics: AcademyTopicSummary[];
+  resume?: AcademyResume | null;
+  progress?: AcademyProgressSummary;
+  skillProgress?: AcademySkillProgress[];
 }
 
 
@@ -1931,7 +1979,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       if (trimmed && trimmed !== "ALL") {
         params.set("curriculum", trimmed);
       }
-      return request<{ topics: AcademyTopicSummary[] }>(
+      return request<AcademyTopicsResponse>(
         `/api/v1/academy/topics?${params.toString()}`
       );
     },

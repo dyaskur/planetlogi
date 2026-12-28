@@ -227,6 +227,21 @@ type memoryStore struct {
 	mu       sync.Mutex
 	data     map[string][]byte
 	failNext bool
+	loads    int
+	saves    int
+}
+
+func (m *memoryStore) counts() (loads, saves int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.loads, m.saves
+}
+
+func (m *memoryStore) resetCounts() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.loads = 0
+	m.saves = 0
 }
 
 func newMemoryStore() *memoryStore {
@@ -238,6 +253,7 @@ func (m *memoryStore) key(studentID, module string) string { return studentID + 
 func (m *memoryStore) Load(_ context.Context, studentID, module string, dest any) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.loads++
 	raw, ok := m.data[m.key(studentID, module)]
 	if !ok {
 		return false, nil
@@ -251,6 +267,7 @@ func (m *memoryStore) Save(_ context.Context, studentID, module string, value an
 		return err
 	}
 	m.mu.Lock()
+	m.saves++
 	m.data[m.key(studentID, module)] = raw
 	m.mu.Unlock()
 	return nil
@@ -259,6 +276,7 @@ func (m *memoryStore) Save(_ context.Context, studentID, module string, value an
 func (m *memoryStore) SaveMerged(_ context.Context, studentID, module string, merge func([]byte) (any, error)) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.saves++
 	if m.failNext {
 		m.failNext = false
 		return errors.New("store temporarily unavailable")

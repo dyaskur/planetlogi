@@ -37,12 +37,16 @@ type SelfCheckItem struct {
 }
 
 type LessonSummary struct {
-	Code          string `json:"code"`
-	Title         string `json:"title"`
-	AgeBand       string `json:"ageBand"`
-	CompletionPct int    `json:"completionPct"`
-	ScrollEarned  bool   `json:"scrollEarned"`
-	SkillCode     string `json:"skillCode"`
+	Code              string `json:"code"`
+	Title             string `json:"title"`
+	AgeBand           string `json:"ageBand"`
+	CompletionPct     int    `json:"completionPct"`
+	ScrollEarned      bool   `json:"scrollEarned"`
+	SkillCode         string `json:"skillCode"`
+	Started           bool   `json:"started"`
+	Completed         bool   `json:"completed"`
+	NextStep          string `json:"nextStep,omitempty"`
+	NextQuestionIndex int    `json:"nextQuestionIndex,omitempty"`
 }
 
 type TopicSummary struct {
@@ -53,6 +57,73 @@ type TopicSummary struct {
 	ScrollsEarned int             `json:"scrollsEarned"`
 	TotalScrolls  int             `json:"totalScrolls"`
 	Lessons       []LessonSummary `json:"lessons"`
+}
+
+const (
+	AcademyNextStepDoLearn   = "DO_LEARN"
+	AcademyNextStepSelfCheck = "SELF_CHECK"
+	AcademyNextStepComplete  = "COMPLETE"
+)
+
+type AcademyResume struct {
+	LessonCode        string `json:"lessonCode"`
+	TopicCode         string `json:"topicCode"`
+	Title             string `json:"title"`
+	Grade             int    `json:"grade"`
+	AgeBand           string `json:"ageBand"`
+	SkillCode         string `json:"skillCode"`
+	NextStep          string `json:"nextStep"`
+	NextQuestionIndex int    `json:"nextQuestionIndex,omitempty"`
+	CompletionPct     int    `json:"completionPct"`
+	ScrollEarned      bool   `json:"scrollEarned"`
+	UpdatedAt         string `json:"updatedAt,omitempty"`
+}
+
+type AcademyProgressSummary struct {
+	LessonsTotal     int  `json:"lessonsTotal"`
+	LessonsStarted   int  `json:"lessonsStarted"`
+	LessonsCompleted int  `json:"lessonsCompleted"`
+	ScrollsEarned    int  `json:"scrollsEarned"`
+	ScrollsTotal     int  `json:"scrollsTotal"`
+	CompletionPct    *int `json:"completionPct"`
+	HasEvidence      bool `json:"hasEvidence"`
+}
+
+type AcademySkillProgress struct {
+	SkillCode        string `json:"skillCode"`
+	SkillName        string `json:"skillName"`
+	Grade            int    `json:"grade"`
+	LessonsTotal     int    `json:"lessonsTotal"`
+	LessonsStarted   int    `json:"lessonsStarted"`
+	LessonsCompleted int    `json:"lessonsCompleted"`
+	ScrollsEarned    int    `json:"scrollsEarned"`
+	ScrollsTotal     int    `json:"scrollsTotal"`
+	CompletionPct    *int   `json:"completionPct"`
+	HasEvidence      bool   `json:"hasEvidence"`
+}
+
+type AcademyHub struct {
+	Topics        []TopicSummary         `json:"topics"`
+	Resume        *AcademyResume         `json:"resume"`
+	Progress      AcademyProgressSummary `json:"progress"`
+	SkillProgress []AcademySkillProgress `json:"skillProgress"`
+}
+
+var _ huma.SchemaTransformer = (*AcademyHub)(nil)
+
+// TransformSchema marks resume as nullable in the generated OpenAPI schema.
+// Huma v2.41.0 panics on nullable:"true" for object $ref fields, so the
+// nullable object is expressed as anyOf [$ref, null] instead.
+func (h *AcademyHub) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
+	if resume, ok := s.Properties["resume"]; ok && resume.Ref != "" {
+		s.Properties["resume"] = &huma.Schema{
+			AnyOf: []*huma.Schema{
+				{Ref: resume.Ref},
+				{Type: huma.TypeNull},
+			},
+		}
+	}
+	return s
 }
 
 type DoLearnQuestion struct {
@@ -198,6 +269,7 @@ type lessonProgress struct {
 	selfChecked        map[string]bool
 	selfCheckUpdatedAt map[string]int64
 	scrollEarned       bool
+	lastActivityAt     int64
 }
 
 type Service struct {
@@ -211,12 +283,36 @@ type Service struct {
 	curriculumTopicByCode map[string]curriculumTopicDef
 	skillCurriculum       map[string]skillCurriculumDef
 	progress              map[string]map[string]*lessonProgress // studentID -> lessonCode -> progress
+	lastStamp             int64
 }
 
 var (
 	lessonBySkillOnce sync.Once
 	lessonBySkillMap  map[string]string
+	skillNameOnce     sync.Once
+	skillNameMap      map[string]mathengine.LocaleText
 )
+
+func skillNameFor(skillCode, locale, fallback string) string {
+	skillNameOnce.Do(func() {
+		registry := mathengine.Registry()
+		skillNameMap = make(map[string]mathengine.LocaleText, len(registry))
+		for _, tm := range registry {
+			if tm.SkillCode == "" {
+				continue
+			}
+			if _, exists := skillNameMap[tm.SkillCode]; !exists {
+				skillNameMap[tm.SkillCode] = tm.SkillName
+			}
+		}
+	})
+	if name, ok := skillNameMap[skillCode]; ok {
+		if localized := name.For(locale); localized != "" {
+			return localized
+		}
+	}
+	return fallback
+}
 
 // LessonCodeForSkill returns the first Space Academy lesson code mapped to a
 // skill, or "" when no lesson exists yet. Safe for concurrent callers.
@@ -275,6 +371,7 @@ type lessonProgressDTO struct {
 	SelfChecked        map[string]bool           `json:"selfChecked"`
 	SelfCheckUpdatedAt map[string]int64          `json:"selfCheckUpdatedAt,omitempty"`
 	ScrollEarned       bool                      `json:"scrollEarned"`
+	LastActivityAt     int64                     `json:"lastActivityAt,omitempty"`
 }
 
 func (p *lessonProgress) toDTO() lessonProgressDTO {
@@ -311,6 +408,7 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 		SeedVersion:      p.seedVersion,
 		Drafts:           drafts, DraftUpdatedAt: draftUpdatedAt, Solved: solved, LastWrong: lastWrong,
 		SelfChecked: selfChecked, SelfCheckUpdatedAt: selfCheckUpdatedAt, ScrollEarned: p.scrollEarned,
+		LastActivityAt: p.lastActivityAt,
 	}
 }
 
@@ -320,6 +418,7 @@ func (d lessonProgressDTO) toProgress() *lessonProgress {
 		seedVersion:      d.SeedVersion,
 		drafts:           d.Drafts, draftUpdatedAt: d.DraftUpdatedAt, solved: d.Solved, lastWrong: d.LastWrong,
 		selfChecked: d.SelfChecked, selfCheckUpdatedAt: d.SelfCheckUpdatedAt, scrollEarned: d.ScrollEarned,
+		lastActivityAt: d.LastActivityAt,
 	}
 	if p.drafts == nil {
 		p.drafts = make(map[int]map[string]string)
@@ -368,7 +467,11 @@ func (s *Service) ensureStudentLoaded(ctx context.Context, studentID string) err
 		s.progress[studentID] = make(map[string]*lessonProgress)
 	}
 	for code, dto := range st.Lessons {
-		s.progress[studentID][code] = dto.toProgress()
+		p := dto.toProgress()
+		s.progress[studentID][code] = p
+		if at := p.activityAt(); at > s.lastStamp {
+			s.lastStamp = at
+		}
 	}
 	s.loaded[studentID] = true
 	s.mu.Unlock()
@@ -435,6 +538,9 @@ func mergeLessonProgress(current, snapshot lessonProgressDTO) lessonProgressDTO 
 		}
 	}
 	out.ScrollEarned = out.ScrollEarned || snapshot.ScrollEarned
+	if snapshot.LastActivityAt > out.LastActivityAt {
+		out.LastActivityAt = snapshot.LastActivityAt
+	}
 	return out
 }
 
@@ -497,6 +603,78 @@ func (s *Service) getProgLocked(studentID string, l lessonDef) *lessonProgress {
 	return p
 }
 
+func (s *Service) nextActivityStampLocked() int64 {
+	now := time.Now().UnixNano()
+	if now <= s.lastStamp {
+		now = s.lastStamp + 1
+	}
+	s.lastStamp = now
+	return now
+}
+
+func (p *lessonProgress) activityAt() int64 {
+	at := p.lastActivityAt
+	for _, stamp := range p.draftUpdatedAt {
+		if stamp > at {
+			at = stamp
+		}
+	}
+	for _, stamp := range p.selfCheckUpdatedAt {
+		if stamp > at {
+			at = stamp
+		}
+	}
+	return at
+}
+
+func (p *lessonProgress) hasMeaningfulProgress() bool {
+	return p.lastActivityAt > 0 ||
+		len(p.drafts) > 0 ||
+		len(p.draftUpdatedAt) > 0 ||
+		len(p.solved) > 0 ||
+		len(p.lastWrong) > 0 ||
+		len(p.selfChecked) > 0 ||
+		len(p.selfCheckUpdatedAt) > 0 ||
+		p.scrollEarned
+}
+
+func nextStepFor(l lessonDef, p *lessonProgress) (string, int) {
+	for idx := 1; idx <= 4; idx++ {
+		if !p.solved[idx] {
+			return AcademyNextStepDoLearn, idx
+		}
+	}
+	for _, item := range l.selfCheck {
+		if !p.selfChecked[item.key] {
+			return AcademyNextStepSelfCheck, 0
+		}
+	}
+	return AcademyNextStepComplete, 0
+}
+
+func (s *Service) lessonSummaryLocked(studentID string, l lessonDef, locale string) LessonSummary {
+	p := s.getProgLocked(studentID, l)
+	step, questionIndex := nextStepFor(l, p)
+	started := p.hasMeaningfulProgress()
+	summary := LessonSummary{
+		Code:          l.code,
+		Title:         l.title.For(locale),
+		AgeBand:       l.ageBand,
+		CompletionPct: completionPctFor(l, p),
+		ScrollEarned:  p.scrollEarned,
+		SkillCode:     l.skillCode,
+		Started:       started,
+	}
+	if started {
+		summary.Completed = step == AcademyNextStepComplete
+		summary.NextStep = step
+		if step == AcademyNextStepDoLearn {
+			summary.NextQuestionIndex = questionIndex
+		}
+	}
+	return summary
+}
+
 func completionPctFor(l lessonDef, p *lessonProgress) int {
 	solvedCount := len(p.solved)
 	checkedCount := 0
@@ -531,6 +709,29 @@ func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string,
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.listTopicsForCurriculumLocked(studentID, grade, curriculum, locale), nil
+}
+
+// ListHub returns the Academy topic hub, the latest unfinished lesson resume
+// metadata, and skill progress aggregated from the same in-memory snapshot so
+// the hub and dashboard never need a request per card.
+func (s *Service) ListHub(ctx context.Context, studentID string, grade int, curriculum, locale string) (AcademyHub, error) {
+	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
+		return AcademyHub{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	topics := s.listTopicsForCurriculumLocked(studentID, grade, curriculum, locale)
+	progress, skillProgress := summarizeTopicsProgress(topics, locale)
+	return AcademyHub{
+		Topics:        topics,
+		Resume:        s.resumeLocked(studentID, locale),
+		Progress:      progress,
+		SkillProgress: skillProgress,
+	}, nil
+}
+
+func (s *Service) listTopicsForCurriculumLocked(studentID string, grade int, curriculum, locale string) []TopicSummary {
 	track := strings.TrimSpace(curriculum)
 	if track == "" || track == "ALL" {
 		out := make([]TopicSummary, 0)
@@ -544,18 +745,11 @@ func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string,
 				if l.topicCode != t.code {
 					continue
 				}
-				p := s.getProgLocked(studentID, l)
-				if p.scrollEarned {
+				summary := s.lessonSummaryLocked(studentID, l, locale)
+				if summary.ScrollEarned {
 					earned++
 				}
-				lessons = append(lessons, LessonSummary{
-					Code:          l.code,
-					Title:         l.title.For(locale),
-					AgeBand:       l.ageBand,
-					CompletionPct: completionPctFor(l, p),
-					ScrollEarned:  p.scrollEarned,
-					SkillCode:     l.skillCode,
-				})
+				lessons = append(lessons, summary)
 			}
 			out = append(out, TopicSummary{
 				Code:          t.code,
@@ -567,7 +761,7 @@ func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string,
 				Lessons:       lessons,
 			})
 		}
-		return out, nil
+		return out
 	}
 
 	type groupedLessons struct {
@@ -589,7 +783,6 @@ func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string,
 		if !ok {
 			continue
 		}
-		p := s.getProgLocked(studentID, l)
 		grp, exists := groups[topicMeta.code]
 		if !exists {
 			grp = &groupedLessons{
@@ -599,17 +792,11 @@ func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string,
 			}
 			groups[topicMeta.code] = grp
 		}
-		if p.scrollEarned {
+		summary := s.lessonSummaryLocked(studentID, l, locale)
+		if summary.ScrollEarned {
 			grp.earned++
 		}
-		grp.lessons = append(grp.lessons, LessonSummary{
-			Code:          l.code,
-			Title:         l.title.For(locale),
-			AgeBand:       l.ageBand,
-			CompletionPct: completionPctFor(l, p),
-			ScrollEarned:  p.scrollEarned,
-			SkillCode:     l.skillCode,
-		})
+		grp.lessons = append(grp.lessons, summary)
 	}
 
 	ordered := make([]*groupedLessons, 0, len(groups))
@@ -641,7 +828,132 @@ func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string,
 			Lessons:       grp.lessons,
 		})
 	}
-	return out, nil
+	return out
+}
+
+func (s *Service) resumeLocked(studentID, locale string) *AcademyResume {
+	var best *AcademyResume
+	var bestAt int64
+	for _, l := range s.lessons {
+		p := s.progress[studentID][l.code]
+		if p == nil || !p.hasMeaningfulProgress() {
+			continue
+		}
+		step, questionIndex := nextStepFor(l, p)
+		if step == AcademyNextStepComplete {
+			continue
+		}
+		at := p.activityAt()
+		if best == nil || at > bestAt || (at == bestAt && l.code < best.LessonCode) {
+			resume := &AcademyResume{
+				LessonCode:        l.code,
+				TopicCode:         l.topicCode,
+				Title:             l.title.For(locale),
+				Grade:             l.grade,
+				AgeBand:           l.ageBand,
+				SkillCode:         l.skillCode,
+				NextStep:          step,
+				NextQuestionIndex: questionIndex,
+				CompletionPct:     completionPctFor(l, p),
+				ScrollEarned:      p.scrollEarned,
+			}
+			if at > 0 {
+				resume.UpdatedAt = time.Unix(0, at).UTC().Format(time.RFC3339Nano)
+			}
+			best = resume
+			bestAt = at
+		}
+	}
+	return best
+}
+
+type skillProgressAggregate struct {
+	skillCode        string
+	fallbackTitle    string
+	grade            int
+	lessonsTotal     int
+	lessonsStarted   int
+	lessonsCompleted int
+	scrollsEarned    int
+	scrollsTotal     int
+	completionSum    int
+	hasEvidence      bool
+}
+
+func summarizeTopicsProgress(topics []TopicSummary, locale string) (AcademyProgressSummary, []AcademySkillProgress) {
+	progress := AcademyProgressSummary{}
+	skillOrder := make([]string, 0)
+	aggregates := make(map[string]*skillProgressAggregate)
+	totalCompletion := 0
+	for _, topic := range topics {
+		for _, lesson := range topic.Lessons {
+			progress.LessonsTotal++
+			progress.ScrollsTotal++
+			totalCompletion += lesson.CompletionPct
+			if lesson.Started {
+				progress.LessonsStarted++
+				progress.HasEvidence = true
+			}
+			if lesson.Completed {
+				progress.LessonsCompleted++
+			}
+			if lesson.ScrollEarned {
+				progress.ScrollsEarned++
+			}
+
+			agg, ok := aggregates[lesson.SkillCode]
+			if !ok {
+				agg = &skillProgressAggregate{
+					skillCode:     lesson.SkillCode,
+					fallbackTitle: lesson.Title,
+					grade:         topic.Grade,
+				}
+				aggregates[lesson.SkillCode] = agg
+				skillOrder = append(skillOrder, lesson.SkillCode)
+			}
+			agg.lessonsTotal++
+			agg.scrollsTotal++
+			agg.completionSum += lesson.CompletionPct
+			if lesson.Started {
+				agg.lessonsStarted++
+				agg.hasEvidence = true
+			}
+			if lesson.Completed {
+				agg.lessonsCompleted++
+			}
+			if lesson.ScrollEarned {
+				agg.scrollsEarned++
+			}
+		}
+	}
+
+	if progress.HasEvidence && progress.LessonsTotal > 0 {
+		pct := totalCompletion / progress.LessonsTotal
+		progress.CompletionPct = &pct
+	}
+
+	skillProgress := make([]AcademySkillProgress, 0, len(skillOrder))
+	for _, skillCode := range skillOrder {
+		agg := aggregates[skillCode]
+		var completionPct *int
+		if agg.hasEvidence && agg.lessonsTotal > 0 {
+			pct := agg.completionSum / agg.lessonsTotal
+			completionPct = &pct
+		}
+		skillProgress = append(skillProgress, AcademySkillProgress{
+			SkillCode:        agg.skillCode,
+			SkillName:        skillNameFor(agg.skillCode, locale, agg.fallbackTitle),
+			Grade:            agg.grade,
+			LessonsTotal:     agg.lessonsTotal,
+			LessonsStarted:   agg.lessonsStarted,
+			LessonsCompleted: agg.lessonsCompleted,
+			ScrollsEarned:    agg.scrollsEarned,
+			ScrollsTotal:     agg.scrollsTotal,
+			CompletionPct:    completionPct,
+			HasEvidence:      agg.hasEvidence,
+		})
+	}
+	return progress, skillProgress
 }
 
 func (s *Service) findLesson(code string) (lessonDef, bool) {
@@ -771,8 +1083,10 @@ func (s *Service) SaveDraft(ctx context.Context, studentID, lessonCode, locale s
 		for k, v := range answers {
 			copied[k] = v
 		}
+		stamp := s.nextActivityStampLocked()
 		p.drafts[questionIndex] = copied
-		p.draftUpdatedAt[questionIndex] = time.Now().UnixNano()
+		p.draftUpdatedAt[questionIndex] = stamp
+		p.lastActivityAt = stamp
 		return s.buildLessonDetailLocked(l, p, locale), nil
 	}()
 	s.mu.Unlock()
@@ -815,8 +1129,10 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 		for k, v := range answers {
 			copied[k] = v
 		}
+		stamp := s.nextActivityStampLocked()
 		p.drafts[questionIndex] = copied
-		p.draftUpdatedAt[questionIndex] = time.Now().UnixNano()
+		p.draftUpdatedAt[questionIndex] = stamp
+		p.lastActivityAt = stamp
 
 		gradeRes := mathengine.Grade(prob, answers)
 
@@ -916,8 +1232,10 @@ func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, l
 	var awardErr error
 	if s.ledger == nil {
 		s.mu.Lock()
-		s.getProgLocked(studentID, l).scrollEarned = true
-		detail = s.buildLessonDetailLocked(l, s.getProgLocked(studentID, l), locale)
+		progress := s.getProgLocked(studentID, l)
+		progress.scrollEarned = true
+		progress.lastActivityAt = s.nextActivityStampLocked()
+		detail = s.buildLessonDetailLocked(l, progress, locale)
 		s.mu.Unlock()
 	} else {
 		// The four solved answers must be durable before the ledger credit;
@@ -938,6 +1256,7 @@ func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, l
 			s.mu.Lock()
 			p = s.getProgLocked(studentID, l)
 			p.scrollEarned = true
+			p.lastActivityAt = s.nextActivityStampLocked()
 			detail = s.buildLessonDetailLocked(l, p, locale)
 			s.mu.Unlock()
 		}
@@ -972,8 +1291,10 @@ func (s *Service) ToggleSelfCheck(ctx context.Context, studentID, lessonCode, it
 			return LessonDetail{}, fmt.Errorf("%w: self-check item %q not found", ErrInvalidInput, itemKey)
 		}
 		p := s.getProgLocked(studentID, l)
+		stamp := s.nextActivityStampLocked()
 		p.selfChecked[itemKey] = checked
-		p.selfCheckUpdatedAt[itemKey] = time.Now().UnixNano()
+		p.selfCheckUpdatedAt[itemKey] = stamp
+		p.lastActivityAt = stamp
 		return s.buildLessonDetailLocked(l, p, locale), nil
 	}()
 	s.mu.Unlock()
@@ -1128,26 +1449,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthIn
 		Grade      int    `query:"grade" default:"1"`
 		Curriculum string `query:"curriculum,omitempty"`
-	}) (*struct {
-		Body struct {
-			Topics []TopicSummary `json:"topics"`
-		}
-	}, error) {
+	}) (*struct{ Body AcademyHub }, error) {
 		id, locale, err := h.resolveStudent(ctx, in.AuthIn, false)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
-		out := &struct {
-			Body struct {
-				Topics []TopicSummary `json:"topics"`
-			}
-		}{}
-		topics, err := h.svc.ListTopicsForCurriculum(ctx, id, in.Grade, in.Curriculum, locale)
+		hub, err := h.svc.ListHub(ctx, id, in.Grade, in.Curriculum, locale)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
-		out.Body.Topics = topics
-		return out, nil
+		return &struct{ Body AcademyHub }{Body: hub}, nil
 	})
 
 	huma.Register(api, huma.Operation{
