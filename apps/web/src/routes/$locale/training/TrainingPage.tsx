@@ -315,14 +315,6 @@ function ActivePracticeSession({
         </GalaxyCard>
       ) : null}
 
-      {alreadyAnswered ? (
-        <GalaxyCard>
-          <p role="status" className="text-sm font-bold text-cyan-200">
-            {t("training:alreadyAnswered")}
-          </p>
-        </GalaxyCard>
-      ) : null}
-
       <QuestionPlayer
         mode="GALAXY_TRAINING"
         locale={locale}
@@ -331,6 +323,7 @@ function ActivePracticeSession({
         locked={lastGrade !== null}
         isCorrect={lastGrade ? lastGrade.isCorrect : null}
         submittedAnswer={submittedAnswers}
+        resultNote={alreadyAnswered ? t("training:alreadyAnswered") : undefined}
         workedSolution={lastGrade?.workedSolution ?? null}
         submitting={submitMutation.isPending}
         extraHeaderActions={

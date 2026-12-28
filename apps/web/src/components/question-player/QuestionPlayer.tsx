@@ -30,6 +30,8 @@ export interface QuestionPlayerProps {
   initialRetryUnlocked?: boolean;
   submittedAnswer?: Record<string, string>;
   workedSolution?: WorkedSolution | null;
+  /** Shown above the result, where a child looks after sending an answer. */
+  resultNote?: string;
   submitting?: boolean;
   saving?: boolean;
   /** AstroQuiz: the shown answer is stored on the server. */
@@ -69,6 +71,7 @@ function QuestionPlayerInner({
   initialRetryUnlocked = false,
   submittedAnswer,
   workedSolution,
+  resultNote,
   submitting = false,
   saving = false,
   answerSaved = false,
@@ -562,6 +565,11 @@ function QuestionPlayerInner({
                 : "border-amber-400 bg-amber-50 text-amber-950"
             }`}
           >
+            {resultNote ? (
+              <p role="status" className="text-sm font-bold">
+                {resultNote}
+              </p>
+            ) : null}
             <p className="text-base font-extrabold">
               {isCorrect
                 ? `🎉 ${t("correctBanner")}`

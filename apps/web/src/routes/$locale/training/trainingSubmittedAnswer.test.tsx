@@ -364,8 +364,11 @@ describe("Galaxy Training submitted answer visibility", () => {
     const input = container.querySelector("#ans-answer") as HTMLInputElement;
     expect(input.value).toBe("7");
     expect(input.disabled).toBe(true);
-    expect(container.textContent).toContain(resources.en.training.alreadyAnswered);
-    expect(container.textContent).toContain(resources.en.player.correctBanner);
+    // Next to the result: the top of the question is out of sight on a phone.
+    const note = Array.from(container.querySelectorAll('[role="status"]')).find(
+      (el) => el.textContent === resources.en.training.alreadyAnswered
+    );
+    expect(note?.nextElementSibling?.textContent).toContain(resources.en.player.correctBanner);
 
     await act(async () => {
       findButton(resources.en.player.nextQuestion)!.click();

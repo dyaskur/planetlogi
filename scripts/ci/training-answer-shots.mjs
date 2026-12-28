@@ -89,7 +89,7 @@ async function openReview(page, shotInfo) {
 
 async function answerTwice(page, shotInfo) {
   await answerFirst(page, shotInfo);
-  await page.locator("#ans-whole").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.locator("#ans-whole").evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 140));
 }
 
 const shot = (name, locale, viewport, steps, extra) => ({
