@@ -86,3 +86,36 @@ func Evaluate(now time.Time, tz string, w Window) Evaluation {
 	eval.Reason = fmt.Sprintf("open %02d:%02d-%02d:%02d local time", w.StartHour, w.StartMinute, w.EndHour, w.EndMinute)
 	return eval
 }
+
+// NextOpenTime returns the next local start time when w is open.
+// If w is already open at now, it returns now in the configured timezone.
+func NextOpenTime(now time.Time, tz string, w Window) time.Time {
+	loc := LoadLocationSafe(tz)
+	local := now.In(loc)
+	if Evaluate(now, tz, w).IsOpen {
+		return local
+	}
+	dayAllowed := func(wd time.Weekday) bool {
+		if len(w.AllowedDays) == 0 {
+			return true
+		}
+		for _, d := range w.AllowedDays {
+			if d == wd {
+				return true
+			}
+		}
+		return false
+	}
+	startMinutes := w.StartHour*60 + w.StartMinute
+	for offset := 0; offset <= 7; offset++ {
+		day := time.Date(local.Year(), local.Month(), local.Day()+offset, w.StartHour, w.StartMinute, 0, 0, loc)
+		if !dayAllowed(day.Weekday()) {
+			continue
+		}
+		if offset == 0 && local.Hour()*60+local.Minute() >= startMinutes {
+			continue
+		}
+		return day
+	}
+	return local
+}

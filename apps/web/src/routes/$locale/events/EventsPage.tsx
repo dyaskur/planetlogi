@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Flame, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { RenderedQuestion } from "@planetlogi/api-client";
+import { ApiError, type RenderedQuestion } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient } from "../../../store/authStore";
 
@@ -14,10 +14,20 @@ export function EventsPage({ locale }: { locale: Locale }) {
   const [meteorSess, setMeteorSess] = useState<{ sessionId: string; questions: RenderedQuestion[] } | null>(null);
   const [meteorAnswers, setMeteorAnswers] = useState<Record<number, string>>({});
   const [meteorResult, setMeteorResult] = useState<{ correct: number; total: number; rewardSp: number } | null>(null);
+  const [meteorError, setMeteorError] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [creatorToast, setCreatorToast] = useState(false);
+  const [creatorError, setCreatorError] = useState<string | null>(null);
+
+  function meteorErrorMessage(err: unknown, fallbackKey: "events.sundayStartError" | "events.sundaySubmitError"): string {
+    if (err instanceof ApiError) {
+      if (err.status === 403) return t("events.sundayClosedError");
+      if (err.status === 409) return t("events.sundayAlreadyDoneError");
+    }
+    return t(fallbackKey);
+  }
 
   const hubQuery = useQuery({
     queryKey: ["events-hub", locale],
@@ -26,10 +36,15 @@ export function EventsPage({ locale }: { locale: Locale }) {
 
   const startMeteorMut = useMutation({
     mutationFn: () => apiClient.startSundayMeteor(locale),
+    onMutate: () => setMeteorError(null),
     onSuccess: (s) => {
       setMeteorSess(s);
       setMeteorAnswers({});
       setMeteorResult(null);
+      setMeteorError(null);
+    },
+    onError: (err) => {
+      setMeteorError(meteorErrorMessage(err, "events.sundayStartError"));
     },
   });
 
@@ -41,19 +56,33 @@ export function EventsPage({ locale }: { locale: Locale }) {
       });
       return apiClient.submitSundayMeteor(meteorSess!.sessionId, payload, locale);
     },
+    onMutate: () => setMeteorError(null),
     onSuccess: (res) => {
       setMeteorSess(null);
       setMeteorResult(res);
+      setMeteorError(null);
+    },
+    onError: (err) => {
+      setMeteorError(meteorErrorMessage(err, "events.sundaySubmitError"));
     },
   });
 
   const creatorMut = useMutation({
     mutationFn: () => apiClient.submitCreatorChallenge(title, summary, locale),
+    onMutate: () => {
+      setCreatorToast(false);
+      setCreatorError(null);
+    },
     onSuccess: () => {
       setTitle("");
       setSummary("");
       setCreatorToast(true);
+      setCreatorError(null);
       void qc.invalidateQueries({ queryKey: ["events-hub"] });
+    },
+    onError: () => {
+      setCreatorToast(false);
+      setCreatorError(t("events.creatorSubmitError"));
     },
   });
 
@@ -105,10 +134,25 @@ export function EventsPage({ locale }: { locale: Locale }) {
               <p className="text-xs text-slate-300">{hub.sundayWindowNotice}</p>
             </div>
           </div>
-          <span className="rounded-lg bg-orange-500/20 px-3 py-1 text-xs font-extrabold text-orange-200">
-            {hub.sundayMeteorOpen ? t("events.sundayOpen") : t("events.sundayPreview")}
+          <span
+            className={`rounded-lg px-3 py-1 text-xs font-extrabold ${
+              hub.sundayMeteorOpen
+                ? "bg-orange-500/20 text-orange-200"
+                : "bg-slate-700/60 text-slate-200"
+            }`}
+          >
+            {hub.sundayMeteorOpen ? t("events.sundayOpen") : t("events.sundayClosed")}
           </span>
         </div>
+
+        {meteorError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-400/40 bg-rose-500/10 p-3.5 text-sm font-semibold text-rose-200"
+          >
+            {meteorError}
+          </div>
+        ) : null}
 
         {meteorResult ? (
           <div className="rounded-xl bg-emerald-500/20 p-4 text-sm font-bold text-emerald-200">
@@ -139,9 +183,13 @@ export function EventsPage({ locale }: { locale: Locale }) {
               {t("events.sundaySubmit")}
             </GalaxyButton>
           </div>
-        ) : (
+        ) : hub.sundayMeteorOpen ? (
           <GalaxyButton onClick={() => startMeteorMut.mutate()} disabled={startMeteorMut.isPending}>
             ☄️ {t("events.sundayStart")}
+          </GalaxyButton>
+        ) : (
+          <GalaxyButton variant="secondary" disabled>
+            {t("events.sundayOpensAt")}
           </GalaxyButton>
         )}
       </GalaxyCard>
@@ -192,6 +240,11 @@ export function EventsPage({ locale }: { locale: Locale }) {
             <GalaxyButton type="submit" disabled={creatorMut.isPending}>
               {t("events.creatorSubmit")}
             </GalaxyButton>
+            {creatorError ? (
+              <p role="alert" className="text-sm font-semibold text-rose-200">
+                {creatorError}
+              </p>
+            ) : null}
             {creatorToast ? (
               <p className="text-sm font-bold text-emerald-300">{t("events.creatorSubmitted")}</p>
             ) : null}

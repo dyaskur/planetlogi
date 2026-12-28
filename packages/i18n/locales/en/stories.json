@@ -46,7 +46,15 @@
     "historyPageLabel": "Page {{page}} of {{total}}",
     "loading": "Loading Super Nova…",
     "loadError": "We couldn't load Super Nova. Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "closedBanner": "Challenge Mode is closed right now. {{when}} You can still play Practice Mode anytime!",
+    "opensAtLabel": "Next opening: {{time}}.",
+    "opensScheduleFallback": "Open Mon–Sat 06:00–22:00 local time.",
+    "switchToPractice": "Switch to Practice Mode",
+    "closedError": "Challenge Mode is closed right now (Mon–Sat 06:00–22:00 local time). Try Practice Mode instead!",
+    "alreadyDoneError": "This challenge has already been completed today.",
+    "startError": "We couldn't start this challenge. Check your connection and try again.",
+    "tapError": "We couldn't record that tap. Please try again."
   },
   "stories": {
     "title": "Planet Stories",

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Eye, Gem, History, Lock, Pause, Play, RotateCcw, Zap } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { SuperSightSession, SuperWarpStart } from "@planetlogi/api-client";
+import { ApiError, type SuperSightSession, type SuperWarpStart } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient } from "../../../store/authStore";
 import {
@@ -172,6 +172,28 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const [warpFinishError, setWarpFinishError] = useState<"server" | "ambiguous" | null>(null);
   const [isRetryingWarp, setIsRetryingWarp] = useState(false);
   const [hubPage, setHubPage] = useState(1);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [sightTapError, setSightTapError] = useState<string | null>(null);
+
+  function superNovaErrorMessage(err: unknown): string {
+    if (err instanceof ApiError) {
+      if (err.status === 403) return t("superNova.closedError");
+      if (err.status === 409) return t("superNova.alreadyDoneError");
+    }
+    return t("superNova.startError");
+  }
+
+  function formatNextOpen(nextOpenAt?: string): string {
+    if (!nextOpenAt) return t("superNova.opensScheduleFallback");
+    const dt = new Date(nextOpenAt);
+    if (Number.isNaN(dt.getTime())) return t("superNova.opensScheduleFallback");
+    const formatted = new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(dt);
+    return t("superNova.opensAtLabel", { time: formatted });
+  }
 
   // Ref mirrors keep event handlers and timers synchronous so answers are
   // frozen before any late keystroke or interval tick can sneak through.
@@ -193,26 +215,38 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
   const startSightMut = useMutation({
     mutationFn: (practice: boolean) => apiClient.startSuperSight(practice, locale),
+    onMutate: () => setStartError(null),
     onSuccess: (s, practice) => {
       activeSightSessionIdRef.current = s.sessionId;
       setSightSess(s);
       setSightPractice(practice);
       setSightTimeLeft(s.timeLimitSec);
       setSightFeedback(null);
+      setSightTapError(null);
+      setStartError(null);
+    },
+    onError: (err) => {
+      setStartError(superNovaErrorMessage(err));
     },
   });
 
   const tapSightMut = useMutation({
     mutationFn: (vars: { sessionId: string; x: number; y: number; practice: boolean }) =>
       apiClient.tapSuperSight(vars.sessionId, vars.x, vars.y, locale),
+    onMutate: () => setSightTapError(null),
     onSuccess: (res, vars) => {
       if (activeSightSessionIdRef.current !== vars.sessionId) return;
       setSightSess(res.session);
       setSightPractice(vars.practice);
       setSightFeedback(res.hit ? "hit" : "miss");
+      setSightTapError(null);
       if (res.session.completed) {
         void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
       }
+    },
+    onError: (_err, vars) => {
+      if (activeSightSessionIdRef.current !== vars.sessionId) return;
+      setSightTapError(t("superNova.tapError"));
     },
   });
 
@@ -246,6 +280,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
   const startWarpMut = useMutation({
     mutationFn: () => apiClient.startSuperWarp(isPractice, locale),
+    onMutate: () => setStartError(null),
     onSuccess: (w) => {
       activeWarpSessionIdRef.current = w.sessionId;
       warpLocaleRef.current = locale;
@@ -269,7 +304,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setWarpFinishError(null);
       setIsRetryingWarp(false);
       setWarpResult(null);
+      setStartError(null);
       finishWarpMut.reset();
+    },
+    onError: (err) => {
+      setStartError(superNovaErrorMessage(err));
     },
   });
 
@@ -439,6 +478,15 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
             </span>
           </div>
         </div>
+
+        {sightTapError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-200"
+          >
+            {sightTapError}
+          </div>
+        ) : null}
 
         {sightFeedback ? (
           <div
@@ -704,7 +752,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => setIsPractice(false)}
+          onClick={() => {
+            setIsPractice(false);
+            setStartError(null);
+          }}
           className={`min-h-11 rounded-xl px-4 text-sm font-bold cursor-pointer ${
             !isPractice ? "bg-[#6366F1] text-white" : "bg-white/10 text-slate-300"
           }`}
@@ -713,7 +764,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
         </button>
         <button
           type="button"
-          onClick={() => setIsPractice(true)}
+          onClick={() => {
+            setIsPractice(true);
+            setStartError(null);
+          }}
           className={`min-h-11 rounded-xl px-4 text-sm font-bold cursor-pointer ${
             isPractice ? "bg-emerald-600 text-white" : "bg-white/10 text-slate-300"
           }`}
@@ -722,6 +776,36 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
         </button>
         {isPractice ? <span className="text-xs text-emerald-300">{t("superNova.practiceHint")}</span> : null}
       </div>
+
+      {!hub.isOpen && !isPractice ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4"
+        >
+          <p className="text-sm font-semibold text-amber-100">
+            {t("superNova.closedBanner", {
+              when: formatNextOpen(hub.nextOpenAt),
+            })}
+          </p>
+          <GalaxyButton
+            onClick={() => {
+              setIsPractice(true);
+              setStartError(null);
+            }}
+          >
+            {t("superNova.switchToPractice")}
+          </GalaxyButton>
+        </div>
+      ) : null}
+
+      {startError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-400/40 bg-rose-500/10 p-3.5 text-sm font-semibold text-rose-200"
+        >
+          {startError}
+        </div>
+      ) : null}
 
       {/* Two Game Mode Cards */}
       <div className="grid gap-4 md:grid-cols-2">
@@ -735,7 +819,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
               <p className="text-sm text-slate-300">{t("superNova.sightDesc")}</p>
             </div>
           </div>
-          <GalaxyButton onClick={() => startSightMut.mutate(isPractice)} disabled={startSightMut.isPending}>
+          <GalaxyButton
+            onClick={() => startSightMut.mutate(isPractice)}
+            disabled={startSightMut.isPending || (!hub.isOpen && !isPractice)}
+          >
             {t("superNova.sightStart")}
           </GalaxyButton>
         </GalaxyCard>
@@ -750,7 +837,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
               <p className="text-sm text-slate-300">{t("superNova.warpDesc")}</p>
             </div>
           </div>
-          <GalaxyButton onClick={() => startWarpMut.mutate()} disabled={startWarpMut.isPending}>
+          <GalaxyButton
+            onClick={() => startWarpMut.mutate()}
+            disabled={startWarpMut.isPending || (!hub.isOpen && !isPractice)}
+          >
             {t("superNova.warpStart")}
           </GalaxyButton>
         </GalaxyCard>

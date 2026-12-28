@@ -53,3 +53,28 @@ func TestEvaluateOperatingWindows(t *testing.T) {
 		t.Fatalf("expected Brain Galaxy open at 08:30 EDT (12:30 UTC), got %+v", eval)
 	}
 }
+
+func TestNextOpenTimeAcrossTimezones(t *testing.T) {
+	jakarta := LoadLocationSafe("Asia/Jakarta")
+
+	// Super Nova Sunday noon in Jakarta -> next Monday 06:00 WIB
+	sundayNoon := time.Date(2026, 11, 29, 12, 0, 0, 0, jakarta)
+	nextJKT := NextOpenTime(sundayNoon, "Asia/Jakarta", SuperNovaWindow)
+	if nextJKT.Weekday() != time.Monday || nextJKT.Day() != 30 || nextJKT.Hour() != 6 || nextJKT.Minute() != 0 {
+		t.Fatalf("expected Monday 2026-11-30 06:00 WIB, got %s", nextJKT.Format(time.RFC3339))
+	}
+
+	// Super Nova Monday 05:59 UTC -> same day Monday 06:00 UTC
+	monEarlyUTC := time.Date(2026, 11, 30, 5, 59, 0, 0, time.UTC)
+	nextUTC := NextOpenTime(monEarlyUTC, "UTC", SuperNovaWindow)
+	if nextUTC.Weekday() != time.Monday || nextUTC.Day() != 30 || nextUTC.Hour() != 6 || nextUTC.Minute() != 0 {
+		t.Fatalf("expected Monday 2026-11-30 06:00 UTC, got %s", nextUTC.Format(time.RFC3339))
+	}
+
+	// Super Nova Saturday 22:00 UTC -> skips Sunday, returns Monday 06:00 UTC
+	satLateUTC := time.Date(2026, 11, 28, 22, 0, 0, 0, time.UTC)
+	nextAfterSat := NextOpenTime(satLateUTC, "UTC", SuperNovaWindow)
+	if nextAfterSat.Weekday() != time.Monday || nextAfterSat.Day() != 30 || nextAfterSat.Hour() != 6 || nextAfterSat.Minute() != 0 {
+		t.Fatalf("expected Monday 2026-11-30 06:00 UTC after Sat close, got %s", nextAfterSat.Format(time.RFC3339))
+	}
+}

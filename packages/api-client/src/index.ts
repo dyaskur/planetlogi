@@ -720,6 +720,7 @@ export interface SuperSightSession {
 export interface SuperNovaHubSummary {
   isOpen: boolean;
   windowNotice?: string;
+  nextOpenAt?: string;
   weeklyDiamondScore: number;
   history: Array<{
     id: string;
