@@ -118,6 +118,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     mutationFn: ({ code, requestLocale }: { code: string; epoch: number; requestLocale: Locale }) => apiClient.unlockStoryChapter(code, requestLocale),
     onSuccess: (v, vars) => {
       if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-planets"] }); void qc.invalidateQueries({ queryKey: ["story-balance"] }); return; }
+      openEpoch.current++;
       qc.setQueryData(["story-chapter", user?.id, v.chapterCode, vars.requestLocale], v);
       setChapterCode(v.chapterCode);
       openMut.reset();
@@ -337,7 +338,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     );
   }
 
-  if (chapterCode) return <div className="space-y-3 text-white" role="status">{bookmarkMut.isError && finalSaveBlocked && <div role="alert">{t("stories.bookmarkError")} <GalaxyButton onClick={() => bookmarkMut.mutate(bookmarkMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}{chapterQuery.isError ? <>{t("stories.openError")} <GalaxyButton onClick={() => void chapterQuery.refetch()}>{t("stories.retry")}</GalaxyButton></> : t("stories.loading")} <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => { openEpoch.current++; setChapterCode(null); }}>{t("stories.backToWorlds")}</GalaxyButton></div>;
+  if (chapterCode) return <div className="space-y-3 text-white" role="status">{bookmarkMut.isError && finalSaveBlocked && <div role="alert">{t("stories.bookmarkError")} <GalaxyButton onClick={() => bookmarkMut.mutate(bookmarkMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}{chapterQuery.isError ? <>{t("stories.openError")} <GalaxyButton onClick={() => void chapterQuery.refetch()}>{t("stories.retry")}</GalaxyButton></> : t("stories.loading")} <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => { openEpoch.current++; openMut.reset(); setChapterCode(null); }}>{t("stories.backToWorlds")}</GalaxyButton></div>;
 
   // Planet Selector & Chapter Timeline
   const planets = planetsQuery.data?.planets ?? [];

@@ -611,7 +611,11 @@
 
 - [x] **PR-238-BOOKMARK-TEST** Verify locale switches do not reset bookmarks *(Owner: agent-stories-207 | Done: 2026-12-28T17:21Z)*
 
+- [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-OPEN-EPOCH:** Unlock invalidates older opens; locale-loading exit resets the open mutation. 30 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
 
 - **PR-238-BOOKMARK-TEST:** Locale regression checks the sole bookmark write remains page 10 after switching; 28 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
 

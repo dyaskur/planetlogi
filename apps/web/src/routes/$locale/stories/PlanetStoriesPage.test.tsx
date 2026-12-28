@@ -182,6 +182,40 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it("ignores an older open after a different chapter is unlocked", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
+    let resolveOpen!: (v: StoryChapterViewer) => void;
+    apiClientMock.openStoryChapter.mockReturnValueOnce(new Promise(resolve => { resolveOpen = resolve; }));
+    apiClientMock.unlockStoryChapter.mockResolvedValueOnce({ ...viewerFor("en", "terra_pebble-ch1"), title: "Unlocked chapter" });
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await clickButton(container, "Unlock (20 AC)");
+    await waitForAssertion(() => expect(findButton(container, "Unlock chapter").disabled).toBe(false));
+    await clickButton(container, "Unlock chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Unlocked chapter"));
+    await act(async () => { resolveOpen(viewerFor("en", "terra_pebble-ch0")); });
+    expect(container.textContent).toContain("Unlocked chapter");
+  });
+
+  it("clears a pending open when leaving during locale loading", async () => {
+    apiClientMock.getStoryPlanets.mockImplementation(async (loc: "en" | "id") => ({ planets: planetsFor(loc, [{}, { unlocked: true }]) }));
+    let rejectNext!: (e: Error) => void;
+    apiClientMock.openStoryChapter.mockImplementation((code: string, loc: "en" | "id") => code.endsWith("ch1") ? new Promise((_resolve, reject) => { rejectNext = reject; }) : loc === "id" ? new Promise(() => {}) : Promise.resolve(viewerFor(loc, code)));
+    const { container, root, client, i18n } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
+    await clickButton(container, "20");
+    await waitForAssertion(() => expect(findButton(container, "Next chapter").disabled).toBe(false));
+    await clickButton(container, "Next chapter");
+    await act(async () => { await i18n.changeLanguage("id"); root.render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><PlanetStoriesPage locale="id" /></I18nextProvider></QueryClientProvider>); });
+    await clickButton(container, resources.id.stories.stories.backToWorlds);
+    await act(async () => { rejectNext(new Error("offline")); });
+    expect(container.textContent).not.toContain(resources.id.stories.stories.openError);
+    expect(container.textContent).not.toContain(resources.id.stories.stories.retry);
+  });
+
   it.each(["open", "unlock"])("loads the selected locale after a pending %s", async (mode) => {
     apiClientMock.getStoryPlanets.mockImplementation(async (loc: "en" | "id") => ({ planets: planetsFor(loc) }));
     let resolveRequest!: (v: StoryChapterViewer) => void;
