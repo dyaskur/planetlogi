@@ -166,6 +166,11 @@ Students can toggle every curriculum skill list between two visual modes:
   - Displays **Your Proficiency % (`X out of Y`)**; only shows **PlanetLogi Avg** (`PlanetLogi Avg: X%` / `Rata-rata PlanetLogi: X%`) beside it when a real value computed from qualifying student data is available (`>= 10` attempts per student, minimum `50` qualifying students per skill, refreshed nightly), and hides it when `nationalAvgPct` is `null` — never displays a static or fallback benchmark as an average.
 - Each skill row includes direct **Video Tutorial** modal button and **Practice** CTA (launches a 10-question Galaxy Training session with progress bar *"Complete 10 questions to unlock rewards"*).
 
+### Answering Once & Session Review
+- **Only the first answer to a question counts.** A second submission (another tab or device, or a repeated request) is not graded: `POST /api/v1/training/sessions/submit` returns the stored result with `alreadyAnswered: true` and the first answer in `submittedAnswer`, and changes no totals. The page shows that first answer and says so.
+- **Next Question** opens the next question without an answer, then any that were jumped over, then the review.
+- **Session Review** always loads the current state after an answer or a flag. It shows the picture, the child's answer, the correct answer and the steps.
+
 ---
 
 ## 7. Space Academy (`/academy`)

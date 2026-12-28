@@ -6,6 +6,7 @@ import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
 import { quizFixture, QUIZ_SHOTS } from "./quiz-shots.mjs";
+import { TRAINING_ANSWER_SHOTS, trainingAnswerFixture } from "./training-answer-shots.mjs";
 
 let chromiumModule = null;
 async function loadChromium() {
@@ -119,6 +120,7 @@ export const SHOT_MATRIX = [
   ...QUICK_GAME_SHOTS,
   ...BADGE_SHOTS,
   ...QUIZ_SHOTS,
+  ...TRAINING_ANSWER_SHOTS,
   ...MOVIE_SHOTS,
 ];
 
@@ -471,6 +473,8 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   }
   const quickGame = quickGameFixture(pathname, shot);
   if (quickGame) return { status: 200, body: quickGame };
+  const trainingAnswer = trainingAnswerFixture(pathname, shot);
+  if (trainingAnswer) return { status: 200, body: trainingAnswer };
 
   const badges = badgeFixture(pathname, shot);
   if (badges) return { status: 200, body: badges };
