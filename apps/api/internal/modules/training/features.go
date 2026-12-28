@@ -17,6 +17,7 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
@@ -1206,6 +1207,11 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 			return SpeedDrillAnswerResponse{}, err
 		}
 		gradeRes := mathengine.Grade(prob, submitted)
+		if !gradeRes.IsCorrect {
+			if err := mistakes.Capture(ctx, tx, studentID, "training", "drill:"+drillID, questionIndex, item.TemplateCode, item.GeneratorVersion, item.Seed); err != nil {
+				return SpeedDrillAnswerResponse{}, err
+			}
+		}
 
 		if s.ledger != nil {
 			xp := int64(1)
