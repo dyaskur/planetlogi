@@ -231,7 +231,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Convert %d/%d to a mixed number (whole number and remaining numerator over %d).", improper, den, den),
 					ID: fmt.Sprintf("Ubah %d/%d menjadi bilangan campuran (bilangan bulat dan pembilang sisa per %d).", improper, den, den),
 				}.For(locale)
-				return buildMultiNumeric("g4_improper_to_mixed", seed, 4, "frac-improper-to-mixed",
+				return AttachStagedHints(buildMultiNumeric("g4_improper_to_mixed", seed, 4, "frac-improper-to-mixed",
 					LocaleText{EN: "Improper Fraction to Mixed Number", ID: "Pecahan Biasa ke Campuran"}, "SINGAPORE_MOE", 3, locale, stem,
 					[]InputPart{
 						{Key: "whole", Label: LocaleText{EN: "Whole", ID: "Bulat"}.For(locale)},
@@ -239,7 +239,8 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					},
 					map[string]string{"whole": fmt.Sprintf("%d", whole), "numerator": fmt.Sprintf("%d", rem)},
 					[]string{LocaleText{EN: fmt.Sprintf("Divide %d by %d.", improper, den), ID: fmt.Sprintf("Bagi %d dengan %d.", improper, den)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d R %d → %d %d/%d", improper, den, whole, rem, whole, rem, den)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d R %d → %d %d/%d", improper, den, whole, rem, whole, rem, den)}}),
+					StagedHintSpec{Kind: "frac_improper_to_mixed", N1: improper, D1: den})
 			},
 		},
 		{
@@ -260,10 +261,11 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Find the sum as an improper fraction: %d %d/%d + %d %d/%d = ?", w1, n1, den, w2, n2, den),
 					ID: fmt.Sprintf("Hitung hasilnya sebagai pecahan biasa: %d %d/%d + %d %d/%d = ?", w1, n1, den, w2, n2, den),
 				}.For(locale)
-				return buildFraction("g4_add_mixed_numbers", seed, 4, "frac-add-mixed",
+				return AttachStagedHints(buildFraction("g4_add_mixed_numbers", seed, 4, "frac-add-mixed",
 					LocaleText{EN: "Add Mixed Numbers (Like Denom)", ID: "Penjumlahan Pecahan Campuran"}, "KURIKULUM_MERDEKA", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Add whole parts and fraction parts separately, then convert.", ID: "Jumlahkan bagian bulat dan pecahan, lalu ubah ke pecahan biasa."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d %d/%d = %d/%d", w1+w2, n1+n2, den, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d %d/%d = %d/%d", w1+w2, n1+n2, den, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_add_mixed", Whole1: w1, N1: n1, Whole2: w2, N2: n2, D1: den})
 			},
 		},
 		{

@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academy/do-learn/hint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal the next staged Do & Learn hint and record assistance */
+        post: operations["academy-do-learn-hint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academy/do-learn/save": {
         parameters: {
             query?: never;
@@ -2119,6 +2136,20 @@ export interface components {
             lessonCode: string;
             setId?: string;
         };
+        "Academy-do-learn-hintRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Academy-do-learn-hintRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            expectedStage: number;
+            lessonCode: string;
+            /** Format: int64 */
+            questionIndex: number;
+            setId?: string;
+        };
         "Academy-do-learn-saveRequest": {
             /**
              * Format: uri
@@ -3020,9 +3051,12 @@ export interface components {
             y: number;
         };
         DoLearnQuestion: {
+            assisted: boolean;
             draftAnswer?: {
                 [key: string]: string;
             };
+            /** Format: int64 */
+            hintStage: number;
             /** Format: int64 */
             index: number;
             lastWrong: boolean;
@@ -3430,6 +3464,22 @@ export interface components {
             tier6To8: components["schemas"]["SkillView"][] | null;
             tier9To10: components["schemas"]["SkillView"][] | null;
             unplayed: components["schemas"]["SkillView"][] | null;
+        };
+        HintRevealResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/HintRevealResult.json
+             */
+            readonly $schema?: string;
+            assisted: boolean;
+            hint?: string;
+            /** Format: int64 */
+            hintStage: number;
+            /** Format: int64 */
+            questionIndex: number;
+            /** Format: int64 */
+            totalStages: number;
         };
         HubStatus: {
             /**
@@ -4068,6 +4118,7 @@ export interface components {
             seed: number;
             skillCode: string;
             skillName: string;
+            stagedHints?: string[] | null;
             stem: string;
             templateCode: string;
             ttsText: string;
@@ -5127,6 +5178,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "academy-do-learn-hint": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Academy-do-learn-hintRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HintRevealResult"];
                 };
             };
             /** @description Error */

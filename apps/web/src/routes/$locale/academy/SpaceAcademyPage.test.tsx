@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
     getSkills: vi.fn(),
     saveAcademyDraft: vi.fn(),
     checkAcademyAnswer: vi.fn(),
+    revealAcademyHint: vi.fn(),
     toggleAcademySelfCheck: vi.fn(),
     retryAcademyScroll: vi.fn(),
     freshAcademySet: vi.fn(),
@@ -310,6 +311,7 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     mocks.apiClient.getSkills.mockResolvedValue({ skills: [] });
     mocks.apiClient.saveAcademyDraft.mockReset();
     mocks.apiClient.checkAcademyAnswer.mockReset();
+    mocks.apiClient.revealAcademyHint.mockReset();
     mocks.apiClient.toggleAcademySelfCheck.mockReset();
     mocks.apiClient.retryAcademyScroll.mockReset();
     mocks.apiClient.freshAcademySet.mockReset();
@@ -845,4 +847,132 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
       )
     ).toBe(false);
   });
+
+  for (const locale of ["en", "id"] as const) {
+    it(`reveals Academy hints one server-tracked stage at a time and keeps the draft (${locale})`, async () => {
+      const stagedHints = ["Academy hint one", "Academy hint two", "Academy hint three"];
+      const lesson = makeLesson("g2-bm-l1", {
+        setId: "g2-bm-l1:v1",
+        setVersion: 1,
+        doAndLearn: [
+          {
+            index: 1,
+            question: {
+              id: "staged-academy-1",
+              templateCode: "g2_bar_model_compare",
+              seed: 12,
+              grade: 2,
+              skillCode: "wp-bar-model-compare",
+              skillName: "Comparison Word Problems",
+              curriculumCode: "HOTS_WHEEL",
+              difficulty: 3,
+              inputType: "single_numeric",
+              locale,
+              stem: "Rina has 20 cards. Budi has 8 more. How many does Budi have?",
+              ttsText: "Rina has 20 cards, Budi has 8 more",
+              hints: ["Existing hint"],
+              stagedHints,
+              parts: [{ key: "answer" }],
+            },
+            solved: false,
+            lastWrong: false,
+            assisted: false,
+            hintStage: 0,
+          },
+        ],
+      });
+      mocks.apiClient.getAcademyLesson.mockResolvedValue(lesson);
+      mocks.apiClient.revealAcademyHint.mockResolvedValue({
+        questionIndex: 1,
+        hintStage: 1,
+        totalStages: 3,
+        assisted: true,
+        hint: stagedHints[0],
+      });
+
+      await renderLesson(locale, "g2-bm-l1");
+
+      const input = container.querySelector("#ans-answer") as HTMLInputElement;
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype,
+          "value"
+        )!.set!;
+        setter.call(input, "28");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+
+      const copy = resources[locale].player;
+      const hintButton = await screen.findByRole("button", { name: copy.hint });
+      await act(async () => {
+        hintButton.click();
+        hintButton.click();
+      });
+      for (let i = 0; i < 8; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(mocks.apiClient.revealAcademyHint).toHaveBeenCalledTimes(1);
+      expect(mocks.apiClient.revealAcademyHint).toHaveBeenCalledWith(
+        "g2-bm-l1",
+        1,
+        0,
+        locale,
+        "g2-bm-l1:v1"
+      );
+      expect(container.textContent).toContain(stagedHints[0]);
+      expect(container.textContent).not.toContain(stagedHints[1]);
+      expect(container.textContent).toContain(copy.hintUsed);
+      expect(input.value).toBe("28");
+      expect(mocks.apiClient.checkAcademyAnswer).not.toHaveBeenCalled();
+      expect(mocks.apiClient.saveAcademyDraft).not.toHaveBeenCalled();
+    });
+
+    it(`restores Academy assistance status after refresh (${locale})`, async () => {
+      const stagedHints = ["Restored hint one", "Restored hint two", "Restored hint three"];
+      const lesson = makeLesson("g2-bm-l1", {
+        setId: "g2-bm-l1:v1",
+        setVersion: 1,
+        doAndLearn: [
+          {
+            index: 1,
+            question: {
+              id: "staged-academy-refresh",
+              templateCode: "g2_bar_model_compare",
+              seed: 12,
+              grade: 2,
+              skillCode: "wp-bar-model-compare",
+              skillName: "Comparison Word Problems",
+              curriculumCode: "HOTS_WHEEL",
+              difficulty: 3,
+              inputType: "single_numeric",
+              locale,
+              stem: "Rina has 20 cards. Budi has 8 more. How many does Budi have?",
+              ttsText: "Rina has 20 cards, Budi has 8 more",
+              hints: [],
+              stagedHints,
+              parts: [{ key: "answer" }],
+            },
+            draftAnswer: { answer: "28" },
+            solved: false,
+            lastWrong: false,
+            assisted: true,
+            hintStage: 2,
+          },
+        ],
+      });
+      mocks.apiClient.getAcademyLesson.mockResolvedValue(lesson);
+
+      await renderLesson(locale, "g2-bm-l1");
+
+      expect(container.textContent).toContain(stagedHints[0]);
+      expect(container.textContent).toContain(stagedHints[1]);
+      expect(container.textContent).not.toContain(stagedHints[2]);
+      expect(container.textContent).toContain(resources[locale].player.hintUsed);
+      const input = container.querySelector("#ans-answer") as HTMLInputElement;
+      expect(input.value).toBe("28");
+    });
+  }
 });

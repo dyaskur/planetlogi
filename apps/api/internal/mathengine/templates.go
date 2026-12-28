@@ -96,7 +96,7 @@ func buildBaseTemplates() []TemplateMeta {
 				}.For(locale)
 				questionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": "?"}}
 				solutionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": ans}}
-				return buildSingleNumeric("g1_add_within_20", seed, 1, "num-add-within-20",
+				return AttachStagedHints(buildSingleNumeric("g1_add_within_20", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans),
 					LocaleText{EN: "stars", ID: "bintang"}.For(locale),
@@ -105,7 +105,7 @@ func buildBaseTemplates() []TemplateMeta {
 					[]SolutionStep{
 						{Text: LocaleText{EN: fmt.Sprintf("Start at %d on the number line and jump forward %d steps.", a, b), ID: fmt.Sprintf("Mulai dari %d pada garis bilangan lalu lompat maju %d langkah.", a, b)}.For(locale), Diagram: solutionDiag},
 						{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)},
-					})
+					}), StagedHintSpec{Kind: "add", A: a, B: b})
 			},
 		},
 		{
@@ -201,12 +201,13 @@ func buildBaseTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A space station received %d moon rocks on Monday and %d moon rocks on Tuesday. How many moon rocks did it receive in total?", a, b),
 					ID: fmt.Sprintf("Sebuah stasiun antariksa menerima %d batu bulan pada hari Senin dan %d batu bulan pada hari Selasa. Berapa total batu bulan yang diterima?", a, b),
 				}.For(locale)
-				return buildSingleNumeric("g2_add_within_1000", seed, 2, "num-add-1000",
+				return AttachStagedHints(buildSingleNumeric("g2_add_within_1000", seed, 2, "num-add-1000",
 					LocaleText{EN: "Addition within 1,000", ID: "Penjumlahan sampai 1.000"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "rocks", ID: "batu"}.For(locale),
 					[]string{LocaleText{EN: "Use the Column 4-Operations tool to add ones, tens, then hundreds.", ID: "Gunakan alat Kalkulator Susun untuk menjumlahkan satuan, puluhan, lalu ratusan."}.For(locale)},
 					nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)}}),
+					StagedHintSpec{Kind: "add_column", A: a, B: b})
 			},
 		},
 		{
@@ -255,13 +256,14 @@ func buildBaseTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Rina has %d cosmic cards. Budi has %d more cosmic cards than Rina. How many cosmic cards does Budi have?", base, more),
 					ID: fmt.Sprintf("Rina memiliki %d kartu kosmik. Budi memiliki %d kartu kosmik lebih banyak dari Rina. Berapa kartu kosmik yang dimiliki Budi?", base, more),
 				}.For(locale)
-				return buildSingleNumeric("g2_bar_model_compare", seed, 2, "wp-bar-model-compare",
+				return AttachStagedHints(buildSingleNumeric("g2_bar_model_compare", seed, 2, "wp-bar-model-compare",
 					LocaleText{EN: "Comparison Word Problems", ID: "Soal Cerita Perbandingan"}, "HOTS_WHEEL", 3,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "cards", ID: "kartu"}.For(locale),
 					[]string{LocaleText{EN: "Open the Bar Model Builder to compare Rina's and Budi's bars.", ID: "Buka Pembuat Model Batang untuk membandingkan batang Rina dan Budi."}.For(locale)},
 					questionDiag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", base, more, ans), Diagram: solutionDiag}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", base, more, ans), Diagram: solutionDiag}}),
+					StagedHintSpec{Kind: "bar_compare", Left: base, Right: more, LeftName: LocaleText{EN: "Rina", ID: "Rina"}, RightName: LocaleText{EN: "Budi", ID: "Budi"}})
 			},
 		},
 		{
@@ -277,7 +279,7 @@ func buildBaseTemplates() []TemplateMeta {
 					ID: fmt.Sprintf("Pecahan manakah yang PALING BESAR: 1/%d, 1/%d, atau 1/%d?", d2, d1, d3),
 				}.For(locale)
 				diag := &DiagramSpec{Type: "fraction_bar", Params: map[string]any{"numerator": 1, "denominator": d1}}
-				return GeneratedProblem{
+				return AttachStagedHints(GeneratedProblem{
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G2-FRAC-%d", seed), TemplateCode: "g2_unit_fraction_mcq", Seed: seed,
 						Grade: 2, SkillCode: "frac-intro-compare",
@@ -298,7 +300,7 @@ func buildBaseTemplates() []TemplateMeta {
 						},
 					},
 					GradingStrategy: "mcq",
-				}
+				}, StagedHintSpec{Kind: "frac_compare_unit", Dens: []int{d2, d1, d3}, CompareGreatest: true})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				// Pick 3 distinct denominators in 2..12 with dSmall < dMid < dLarge.
@@ -339,7 +341,7 @@ func buildBaseTemplates() []TemplateMeta {
 					correctKey = "C"
 				}
 				diag := &DiagramSpec{Type: "fraction_bar", Params: map[string]any{"numerator": 1, "denominator": answerDen}}
-				return GeneratedProblem{
+				return AttachStagedHints(GeneratedProblem{
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G2-FRAC-%d", seed), TemplateCode: "g2_unit_fraction_mcq", Seed: seed,
 						Grade: 2, SkillCode: "frac-intro-compare",
@@ -360,7 +362,7 @@ func buildBaseTemplates() []TemplateMeta {
 						},
 					},
 					GradingStrategy: "mcq",
-				}
+				}, StagedHintSpec{Kind: "frac_compare_unit", Dens: []int{dMid, dSmall, dLarge}, CompareGreatest: askGreatest})
 			},
 		},
 
@@ -481,7 +483,7 @@ func buildBaseTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Add the fractions: %d/%d + %d/%d (write as a fraction like 3/4).", n1, den, n2, den),
 					ID: fmt.Sprintf("Jumlahkan pecahan berikut: %d/%d + %d/%d (tulis seperti 3/4).", n1, den, n2, den),
 				}.For(locale)
-				return GeneratedProblem{
+				return AttachStagedHints(GeneratedProblem{
 					Question: RenderedQuestion{
 						ID: fmt.Sprintf("PL-G3-FRAC-%d", seed), TemplateCode: "g3_equiv_fraction", Seed: seed,
 						Grade: 3, SkillCode: "frac-add-like",
@@ -498,7 +500,7 @@ func buildBaseTemplates() []TemplateMeta {
 						},
 					},
 					GradingStrategy: "fraction_equiv",
-				}
+				}, StagedHintSpec{Kind: "frac_add_like", N1: n1, D1: den, N2: n2, D2: den})
 			},
 		},
 
@@ -562,7 +564,7 @@ func buildBaseTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A rover drove %s km in the morning and %s km in the afternoon. What is the total distance driven?", aStr, bStr),
 					ID: fmt.Sprintf("Sebuah rover melaju %d,%d km di pagi hari dan %d,%d km di sore hari. Berapa total jarak yang ditempuh?", aInt/10, aInt%10, bInt/10, bInt%10),
 				}.For(locale)
-				return buildSingleNumeric("g4_decimal_add_sub", seed, 4, "dec-add-sub",
+				return AttachStagedHints(buildSingleNumeric("g4_decimal_add_sub", seed, 4, "dec-add-sub",
 					LocaleText{EN: "Adding Decimals", ID: "Penjumlahan Desimal"}, "SINGAPORE_MOE", 3, "", LocaleText{},
 					locale, stem, ansStr, "km",
 					[]string{LocaleText{EN: "Line up the decimal points before adding.", ID: "Sejajarkan tanda koma desimal sebelum menjumlahkan."}.For(locale)},
@@ -570,7 +572,7 @@ func buildBaseTemplates() []TemplateMeta {
 					[]SolutionStep{{Text: LocaleText{
 						EN: fmt.Sprintf("%s + %s = %s km", aStr, bStr, ansStr),
 						ID: fmt.Sprintf("%s + %s = %s km", formatLocaleDecimal(aStr, "id"), formatLocaleDecimal(bStr, "id"), formatLocaleDecimal(ansStr, "id")),
-					}.For(locale)}})
+					}.For(locale)}}), StagedHintSpec{Kind: "add_decimal", A: aInt, B: bInt})
 			},
 		},
 		{
@@ -587,7 +589,7 @@ func buildBaseTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("There are %d moons in a star chart. %d/%d of them are icy moons. How many icy moons are there?", total, num, den),
 					ID: fmt.Sprintf("Ada %d bulan di peta bintang. Sebanyak %d/%d di antaranya adalah bulan es. Berapa jumlah bulan es?", total, num, den),
 				}.For(locale)
-				return buildSingleNumeric("g4_fraction_of_set", seed, 4, "frac-of-set",
+				return AttachStagedHints(buildSingleNumeric("g4_fraction_of_set", seed, 4, "frac-of-set",
 					LocaleText{EN: "Fraction of a Set", ID: "Pecahan dari Sekumpulan Benda"}, "SINGAPORE_MOE", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "moons", ID: "bulan"}.For(locale),
 					[]string{LocaleText{EN: fmt.Sprintf("Find 1/%d of %d first, then multiply by %d.", den, total, num), ID: fmt.Sprintf("Cari 1/%d dari %d dulu, lalu kalikan dengan %d.", den, total, num)}.For(locale)},
@@ -595,7 +597,7 @@ func buildBaseTemplates() []TemplateMeta {
 					[]SolutionStep{
 						{Text: fmt.Sprintf("%d ÷ %d = %d", total, den, unitVal)},
 						{Text: fmt.Sprintf("%d × %d = %d", unitVal, num, ans)},
-					})
+					}), StagedHintSpec{Kind: "frac_of_set", N1: num, D1: den, Total: total})
 			},
 		},
 		{

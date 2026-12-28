@@ -141,11 +141,12 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("What number makes 10 together with %d? (%d + ___ = 10)", a, a),
 					ID: fmt.Sprintf("Bilangan apa yang berpasangan dengan %d untuk menjadi 10? (%d + ___ = 10)", a, a),
 				}.For(locale)
-				return buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
+				return AttachStagedHints(buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: "Count from the number up to 10.", ID: "Hitung maju sampai 10."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("10 − %d = %d", a, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("10 − %d = %d", a, ans)}}),
+					StagedHintSpec{Kind: "number_bond", A: a, Target: 10})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 1 + rng.Intn(9)
@@ -184,11 +185,12 @@ func extraTemplates() []TemplateMeta {
 					}.For(locale)
 					suffix = LocaleText{EN: item.enPlural, ID: item.id}.For(locale)
 				}
-				return buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
+				return AttachStagedHints(buildSingleNumeric("g1_number_bonds_10", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), suffix,
 					[]string{LocaleText{EN: "Count from the number up to 10.", ID: "Hitung maju sampai 10."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("10 − %d = %d", a, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("10 − %d = %d", a, ans)}}),
+					StagedHintSpec{Kind: "number_bond", A: a, Target: 10})
 			},
 		},
 		{
@@ -230,11 +232,12 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Two twin rockets each carry %d fuel pods. How many fuel pods are there in total?", n),
 					ID: fmt.Sprintf("Dua roket kembar masing-masing membawa %d kapsul bahan bakar. Berapa total kapsul bahan bakar?", n),
 				}.For(locale)
-				return buildSingleNumeric("g1_doubles_within_20", seed, 1, "num-add-within-20",
+				return AttachStagedHints(buildSingleNumeric("g1_doubles_within_20", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Doubles Facts", ID: "Penjumlahan Bilangan Kembar"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "pods", ID: "kapsul"}.For(locale),
 					[]string{LocaleText{EN: "Add the number to itself.", ID: "Jumlahkan bilangan itu dengan dirinya sendiri."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", n, n, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", n, n, ans)}}),
+					StagedHintSpec{Kind: "add", A: n, B: n})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				n := 1 + rng.Intn(10)
@@ -267,11 +270,12 @@ func extraTemplates() []TemplateMeta {
 					},
 				}
 				ctx := contexts[rng.Intn(len(contexts))]
-				return buildSingleNumeric("g1_doubles_within_20", seed, 1, "num-add-within-20",
+				return AttachStagedHints(buildSingleNumeric("g1_doubles_within_20", seed, 1, "num-add-within-20",
 					LocaleText{EN: "Doubles Facts", ID: "Penjumlahan Bilangan Kembar"}, "CAMBRIDGE_0096", 2, "", LocaleText{},
 					locale, LocaleText{EN: ctx.en, ID: ctx.id}.For(locale), fmt.Sprintf("%d", ans), ctx.suffix.For(locale),
 					[]string{LocaleText{EN: "Add the number to itself.", ID: "Jumlahkan bilangan itu dengan dirinya sendiri."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", n, n, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", n, n, ans)}}),
+					StagedHintSpec{Kind: "add", A: n, B: n})
 			},
 		},
 		{
@@ -432,10 +436,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A cosmic pie is cut into %d equal slices. %d %s eaten. What fraction of the pie is eaten?", den, num, map[bool]string{true: "slice is", false: "slices are"}[num == 1]),
 					ID: fmt.Sprintf("Sebuah pai kosmik dipotong menjadi %d bagian sama besar. %d bagian dimakan. Berapa pecahan pai yang dimakan?", den, num),
 				}.For(locale)
-				return buildFraction("g2_fraction_build", seed, 2, "frac-write",
+				return AttachStagedHints(buildFraction("g2_fraction_build", seed, 2, "frac-write",
 					LocaleText{EN: "Writing Fractions", ID: "Menulis Pecahan"}, "CAMBRIDGE_0096", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Numerator is the eaten slices; denominator is the total slices.", ID: "Pembilang adalah bagian yang dimakan; penyebut adalah total bagian."}.For(locale)},
-					[]SolutionStep{{Text: simplifiedText(num, den)}})
+					[]SolutionStep{{Text: simplifiedText(num, den)}}),
+					StagedHintSpec{Kind: "frac_write", N1: num, D1: den})
 			},
 		},
 		{
@@ -452,11 +457,12 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("%s had %d Astro Coins, earned %d more, then spent %d coins on a badge. How many coins does %s have left?", name, start, gain, spend, name),
 					ID: fmt.Sprintf("%s memiliki %d Koin Astro, mendapat %d koin lagi, lalu membelanjakan %d koin untuk lencana. Berapa sisa koin %s?", name, start, gain, spend, name),
 				}.For(locale)
-				return buildSingleNumeric("g2_two_step_coins", seed, 2, "wp-add-sub-two-step",
+				return AttachStagedHints(buildSingleNumeric("g2_two_step_coins", seed, 2, "wp-add-sub-two-step",
 					LocaleText{EN: "Two-Step Word Problem", ID: "Soal Cerita Dua Langkah"}, "CHALLENGING_MATHS", 4, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: "Add first, then subtract what was spent.", ID: "Jumlahkan dulu, lalu kurangi dengan yang dibelanjakan."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d − %d = %d", start, gain, spend, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d − %d = %d", start, gain, spend, ans)}}),
+					StagedHintSpec{Kind: "add_sub_two_step", A: start, B: gain, C: spend})
 			},
 		},
 		{
@@ -493,11 +499,12 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Satellite A traveled %d km and Satellite B traveled %d km. What is their combined distance in km?", a, b),
 					ID: fmt.Sprintf("Satelit A menempuh %d km dan Satelit B menempuh %d km. Berapa total jarak tempuh keduanya dalam km?", a, b),
 				}.For(locale)
-				return buildSingleNumeric("g3_add_sub_4digit", seed, 3, "num-add-4digit",
+				return AttachStagedHints(buildSingleNumeric("g3_add_sub_4digit", seed, 3, "num-add-4digit",
 					LocaleText{EN: "4-Digit Addition", ID: "Penjumlahan 4 Angka"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "km",
 					[]string{LocaleText{EN: "Add column by column from right to left.", ID: "Jumlahkan per nilai tempat dari kanan ke kiri."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)}}),
+					StagedHintSpec{Kind: "add_column", A: a, B: b})
 			},
 		},
 		{
@@ -532,10 +539,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Write %d/%d + %d/%d as a fraction.", a, den, b, den),
 					ID: fmt.Sprintf("Tuliskan hasil %d/%d + %d/%d dalam bentuk pecahan.", a, den, b, den),
 				}.For(locale)
-				return buildFraction("g3_fraction_add_input", seed, 3, "frac-add-like",
+				return AttachStagedHints(buildFraction("g3_fraction_add_input", seed, 3, "frac-add-like",
 					LocaleText{EN: "Adding Like Fractions", ID: "Menjumlahkan Pecahan Berpenyebut Sama"}, "SINGAPORE_MOE", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Add the numerators and keep the denominator.", ID: "Jumlahkan pembilang dan pertahankan penyebutnya."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d)/%d = %d/%d", a, b, den, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d)/%d = %d/%d", a, b, den, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_add_like", N1: a, D1: den, N2: b, D2: den})
 			},
 		},
 		{
@@ -573,11 +581,12 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Two crates have %d crystals in total. The larger crate has %d more crystals than the smaller crate. How many crystals are in the larger crate?", sum, diff),
 					ID: fmt.Sprintf("Dua peti berisi total %d kristal. Peti besar berisi %d kristal lebih banyak dari peti kecil. Berapa kristal di peti besar?", sum, diff),
 				}.For(locale)
-				return buildSingleNumeric("g3_hots_sum_diff", seed, 3, "wp-sum-difference",
+				return AttachStagedHints(buildSingleNumeric("g3_hots_sum_diff", seed, 3, "wp-sum-difference",
 					LocaleText{EN: "Sum & Difference Model", ID: "Model Jumlah & Selisih"}, "HOTS_WHEEL", 4, "DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", large), LocaleText{EN: "crystals", ID: "kristal"}.For(locale),
 					[]string{LocaleText{EN: "Add the difference to the sum, then divide by 2.", ID: "Tambahkan selisih ke jumlah total, lalu bagi 2."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) ÷ 2 = %d", sum, diff, large)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) ÷ 2 = %d", sum, diff, large)}}),
+					StagedHintSpec{Kind: "bar_sum_diff", Left: sum, Right: diff})
 			},
 		},
 		{
@@ -692,10 +701,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Convert the mixed number %d %d/%d into an improper fraction.", whole, rem, den),
 					ID: fmt.Sprintf("Ubahlah pecahan campuran %d %d/%d menjadi pecahan biasa.", whole, rem, den),
 				}.For(locale)
-				return buildFraction("g4_mixed_to_improper", seed, 4, "frac-mixed-to-improper",
+				return AttachStagedHints(buildFraction("g4_mixed_to_improper", seed, 4, "frac-mixed-to-improper",
 					LocaleText{EN: "Mixed to Improper Fraction", ID: "Pecahan Campuran ke Biasa"}, "CAMBRIDGE_0096", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Multiply whole number by denominator, then add numerator.", ID: "Kalikan bilangan bulat dengan penyebut, lalu tambah pembilang."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d × %d + %d)/%d = %d/%d", whole, den, rem, den, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d × %d + %d)/%d = %d/%d", whole, den, rem, den, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_mixed_to_improper", Whole1: whole, N1: rem, D1: den})
 			},
 		},
 		{
@@ -762,10 +772,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Write %d/3 + %d/4 as a fraction.", a, b),
 					ID: fmt.Sprintf("Tuliskan hasil %d/3 + %d/4 dalam bentuk pecahan.", a, b),
 				}.For(locale)
-				return buildFraction("g5_fraction_add_unlike", seed, 5, "frac-add-unlike",
+				return AttachStagedHints(buildFraction("g5_fraction_add_unlike", seed, 5, "frac-add-unlike",
 					LocaleText{EN: "Unlike Fraction Addition", ID: "Penjumlahan Pecahan Beda Penyebut"}, "CAMBRIDGE_0096", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Use common denominator 12.", ID: "Samakan penyebut menjadi 12."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/12 + %d/12 = %d/%d", a*4, b*3, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/12 + %d/12 = %d/%d", a*4, b*3, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_add_unlike", N1: a, D1: 3, N2: b, D2: 4})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				pairs := [][4]int{
@@ -786,10 +797,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Write %d/%d + %d/%d as a fraction.", p[0], p[1], p[2], p[3]),
 					ID: fmt.Sprintf("Tuliskan hasil %d/%d + %d/%d dalam bentuk pecahan.", p[0], p[1], p[2], p[3]),
 				}.For(locale)
-				return buildFraction("g5_fraction_add_unlike", seed, 5, "frac-add-unlike",
+				return AttachStagedHints(buildFraction("g5_fraction_add_unlike", seed, 5, "frac-add-unlike",
 					LocaleText{EN: "Unlike Fraction Addition", ID: "Penjumlahan Pecahan Beda Penyebut"}, "CAMBRIDGE_0096", 3, locale, stem, num/g, commonDen/g,
 					[]string{LocaleText{EN: fmt.Sprintf("Use common denominator %d.", commonDen), ID: fmt.Sprintf("Samakan penyebut menjadi %d.", commonDen)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d + %d/%d = %s", n1, commonDen, n2, commonDen, simplifiedText(num, commonDen))}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d + %d/%d = %s", n1, commonDen, n2, commonDen, simplifiedText(num, commonDen))}}),
+					StagedHintSpec{Kind: "frac_add_unlike", N1: p[0], D1: p[1], N2: p[2], D2: p[3]})
 			},
 		},
 		{
@@ -935,10 +947,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Write (%d/%d) ÷ (%d/%d) as a fraction.", a, b, c, d),
 					ID: fmt.Sprintf("Tuliskan hasil (%d/%d) ÷ (%d/%d) dalam bentuk pecahan.", a, b, c, d),
 				}.For(locale)
-				return buildFraction("g6_fraction_divide", seed, 6, "frac-divide",
+				return AttachStagedHints(buildFraction("g6_fraction_divide", seed, 6, "frac-divide",
 					LocaleText{EN: "Dividing Fractions", ID: "Pembagian Pecahan"}, "SINGAPORE_MOE", 4, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Multiply by the reciprocal of the second fraction.", ID: "Kalikan dengan kebalikan pecahan kedua."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × (%d/%d) = %d/%d", a, b, d, c, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × (%d/%d) = %d/%d", a, b, d, c, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_div", N1: a, D1: b, N2: c, D2: d})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				dens := []int{3, 4, 5, 6, 7, 8, 9, 10}
@@ -962,10 +975,11 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Write (%d/%d) ÷ (%d/%d) as a fraction.", a, b, c, d),
 					ID: fmt.Sprintf("Tuliskan hasil (%d/%d) ÷ (%d/%d) dalam bentuk pecahan.", a, b, c, d),
 				}.For(locale)
-				return buildFraction("g6_fraction_divide", seed, 6, "frac-divide",
+				return AttachStagedHints(buildFraction("g6_fraction_divide", seed, 6, "frac-divide",
 					LocaleText{EN: "Dividing Fractions", ID: "Pembagian Pecahan"}, "SINGAPORE_MOE", 4, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Multiply by the reciprocal of the second fraction.", ID: "Kalikan dengan kebalikan pecahan kedua."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × (%d/%d) = %s", a, b, d, c, simplifiedText(num, den))}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × (%d/%d) = %s", a, b, d, c, simplifiedText(num, den))}}),
+					StagedHintSpec{Kind: "frac_div", N1: a, D1: b, N2: c, D2: d})
 			},
 		},
 		{

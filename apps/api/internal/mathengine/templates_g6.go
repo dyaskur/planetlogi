@@ -93,11 +93,12 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Calculate %d ÷ (1/%d) = ?", whole, den),
 					ID: fmt.Sprintf("Hitung %d ÷ (1/%d) = ?", whole, den),
 				}.For(locale)
-				return buildSingleNumeric("g6_div_whole_by_frac", seed, 6, "frac-div-whole",
+				return AttachStagedHints(buildSingleNumeric("g6_div_whole_by_frac", seed, 6, "frac-div-whole",
 					LocaleText{EN: "Divide Whole Number by Fraction", ID: "Membagi Bilangan Bulat dengan Pecahan"}, "SINGAPORE_MOE", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: fmt.Sprintf("Dividing by 1/%d is the same as multiplying by %d.", den, den), ID: fmt.Sprintf("Membagi dengan 1/%d sama dengan mengalikan %d.", den, den)}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", whole, den, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", whole, den, ans)}}),
+					StagedHintSpec{Kind: "frac_div_whole", N1: 1, D1: den, Total: whole})
 			},
 		},
 		{
@@ -644,7 +645,7 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Lucas spent 2/5 of his Astro Coins and had %d Astro Coins left. How many Astro Coins did he have at first?", left),
 					ID: fmt.Sprintf("Lucas memakai 2/5 Koin Astro miliknya dan tersisa %d Koin Astro. Berapa koin yang ia miliki mula-mula?", left),
 				}.For(locale)
-				return buildSingleNumeric("g6_hots_draw_models", seed, 6, "hots-draw-models-g6",
+				return AttachStagedHints(buildSingleNumeric("g6_hots_draw_models", seed, 6, "hots-draw-models-g6",
 					LocaleText{EN: "Remaining Fraction Model (Draw Models)", ID: "Model Sisa Pecahan (Model Batang)"}, "HOTS_WHEEL", 5,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
@@ -652,7 +653,8 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					[]SolutionStep{{Text: LocaleText{
 						EN: fmt.Sprintf("3 units = %d → 1 unit = %d → 5 units = %d", left, unit, total),
 						ID: fmt.Sprintf("3 bagian = %d → 1 bagian = %d → 5 bagian = %d", left, unit, total),
-					}.For(locale)}})
+					}.For(locale)}}),
+					StagedHintSpec{Kind: "bar_remaining_fraction", N1: 2, D1: 5, Total: left})
 			},
 		},
 		{
@@ -928,9 +930,10 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					ID: "Hitung total seluruh kelereng terlebih dahulu, lalu tulis merah ÷ total dalam pecahan paling sederhana.",
 				}.For(locale)
 				step := fmt.Sprintf("%d ÷ %d = %d/%d", red, total, num, den)
-				return buildFraction("g6_probability_g6", seed, 6, "data-probability-g6",
+				return AttachStagedHints(buildFraction("g6_probability_g6", seed, 6, "data-probability-g6",
 					LocaleText{EN: "Probability of Events", ID: "Peluang Suatu Kejadian"}, "KURIKULUM_MERDEKA", 3,
-					locale, stem, num, den, []string{hint}, []SolutionStep{{Text: step}})
+					locale, stem, num, den, []string{hint}, []SolutionStep{{Text: step}}),
+					StagedHintSpec{Kind: "frac_probability", N1: red, N2: blue})
 			},
 		},
 	}

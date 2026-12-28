@@ -1,6 +1,9 @@
 {
   "readAloud": "Read Aloud",
   "hint": "Hint",
+  "nextHint": "Next Hint",
+  "hintProgress": "Hint {{current}} of {{total}}",
+  "hintUsed": "Hint used",
   "videoTutorial": "Video Tutorial",
   "reportQuestion": "Feedback",
   "submitAnswer": "Submit Answer",

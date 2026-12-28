@@ -534,6 +534,52 @@ function SpaceAcademyLessonView({
     },
   });
 
+  const hintMutation = useMutation({
+    mutationFn: (vars: {
+      sessionKey: string;
+      generation: number;
+      lessonCode: string;
+      locale: string;
+      questionIndex: number;
+      expectedStage: number;
+      setId?: string;
+    }) =>
+      vars.setId
+        ? apiClient.revealAcademyHint(
+            vars.lessonCode,
+            vars.questionIndex,
+            vars.expectedStage,
+            vars.locale,
+            vars.setId
+          )
+        : apiClient.revealAcademyHint(
+            vars.lessonCode,
+            vars.questionIndex,
+            vars.expectedStage,
+            vars.locale
+          ),
+    onSuccess: (result, vars) => {
+      if (currentSessionGeneration() !== vars.generation) return;
+      const queryKey = ["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale];
+      queryClient.setQueryData<typeof lessonQuery.data>(queryKey, (current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          doAndLearn: current.doAndLearn.map((item) =>
+            item.index === result.questionIndex
+              ? { ...item, hintStage: result.hintStage, assisted: result.assisted }
+              : item
+          ),
+        };
+      });
+      void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
+      if (mountedRef.current) setActionError(null);
+    },
+    onError: (err, vars) => {
+      handleLessonMutationError(err, vars, "academy:actionError");
+    },
+  });
+
   const freshSetMutation = useMutation({
     mutationFn: (vars: {
       sessionKey: string;
@@ -830,6 +876,20 @@ function SpaceAcademyLessonView({
             submittedAnswer={activeQ.draftAnswer}
             workedSolution={activeQ.workedSolution ?? null}
             submitting={checkMutation.isPending}
+            initialHintStage={activeQ.hintStage ?? 0}
+            assisted={activeQ.assisted}
+            onRevealHint={async (expectedStage) => {
+              const result = await hintMutation.mutateAsync({
+                sessionKey,
+                generation: currentSessionGeneration(),
+                lessonCode: lesson.code,
+                locale,
+                questionIndex: activeQ.index,
+                expectedStage,
+                setId: lesson.setId,
+              });
+              return result.hintStage;
+            }}
             onSaveDraft={(answers) =>
               saveMutation.mutateAsync({
                 sessionKey,

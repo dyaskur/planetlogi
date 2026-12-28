@@ -223,12 +223,13 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Use making 10 to solve: %d + %d = ?", a, b),
 					ID: fmt.Sprintf("Gunakan strategi membuat 10 untuk menghitung: %d + %d = ?", a, b),
 				}.For(locale)
-				return buildSingleNumeric("g1_make_10_add", seed, 1, "num-make-10-strategy",
+				return AttachStagedHints(buildSingleNumeric("g1_make_10_add", seed, 1, "num-make-10-strategy",
 					LocaleText{EN: "Making 10 to Add", ID: "Strategi Membuat 10"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: fmt.Sprintf("Split %d into %d and %d so %d + %d = 10.", b, need, rem, a, need), ID: fmt.Sprintf("Uraikan %d menjadi %d dan %d supaya %d + %d = 10.", b, need, rem, a, need)}.For(locale)},
 					nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) + %d = 10 + %d = %d", a, need, rem, rem, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) + %d = 10 + %d = %d", a, need, rem, rem, ans)}}),
+					StagedHintSpec{Kind: "add", A: a, B: b})
 			},
 		},
 		{
@@ -246,12 +247,13 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Find the sum: %d + %d + %d = ?", a, b, c),
 					ID: fmt.Sprintf("Hitung jumlahnya: %d + %d + %d = ?", a, b, c),
 				}.For(locale)
-				return buildSingleNumeric("g1_add_three_numbers", seed, 1, "num-add-three-1digit",
+				return AttachStagedHints(buildSingleNumeric("g1_add_three_numbers", seed, 1, "num-add-three-1digit",
 					LocaleText{EN: "Adding 3 Numbers", ID: "Menjumlahkan 3 Bilangan"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: "Add the first two numbers, then add the third.", ID: "Jumlahkan dua bilangan pertama dulu, lalu tambahkan yang ketiga."}.For(locale)},
 					nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) + %d = %d + %d = %d", a, b, c, a+b, c, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) + %d = %d + %d = %d", a, b, c, a+b, c, ans)}}),
+					StagedHintSpec{Kind: "add_three", A: a, B: b, C: c})
 			},
 		},
 		{
@@ -272,11 +274,12 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Calculate %d + %d = ?", a, b),
 					ID: fmt.Sprintf("Hitung %d + %d = ?", a, b),
 				}.For(locale)
-				return buildSingleNumeric("g1_add_within_100_no_regroup", seed, 1, "num-add-within-100",
+				return AttachStagedHints(buildSingleNumeric("g1_add_within_100_no_regroup", seed, 1, "num-add-within-100",
 					LocaleText{EN: "Addition within 100", ID: "Penjumlahan sampai 100"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: "Add the ones first, then add the tens.", ID: "Jumlahkan satuan dulu, lalu puluhan."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) + (%d + %d) = %d + %d = %d", t1*10, t2*10, o1, o2, (t1+t2)*10, o1+o2, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) + (%d + %d) = %d + %d = %d", t1*10, t2*10, o1, o2, (t1+t2)*10, o1+o2, ans)}}),
+					StagedHintSpec{Kind: "add_column", A: a, B: b})
 			},
 		},
 		{
@@ -318,11 +321,12 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Fill in the blank: %d + ? = %d", a, total),
 					ID: fmt.Sprintf("Isi titik-titik: %d + ? = %d", a, total),
 				}.For(locale)
-				return buildSingleNumeric("g1_missing_addend_20", seed, 1, "wp-missing-addend-20",
+				return AttachStagedHints(buildSingleNumeric("g1_missing_addend_20", seed, 1, "wp-missing-addend-20",
 					LocaleText{EN: "Missing Addend within 20", ID: "Bilangan yang Hilang (Penjumlahan)"}, "CHALLENGING_MATHS", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", missing), "",
 					[]string{LocaleText{EN: "Subtract the known part from the total.", ID: "Kurangi total dengan bagian yang diketahui."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d − %d = %d", total, a, missing)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d − %d = %d", total, a, missing)}}),
+					StagedHintSpec{Kind: "missing_addend", A: a, Target: total})
 			},
 		},
 		{
@@ -698,12 +702,13 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("%s starts with %d star cards, wins %d more cards, then gives %d cards to a teammate. How many star cards does %s have now?", name, start, gain, give, name),
 					ID: fmt.Sprintf("%s memulai dengan %d kartu bintang, menang %d kartu lagi, lalu memberi %d kartu kepada temannya. Berapa kartu bintang %s sekarang?", name, start, gain, give, name),
 				}.For(locale)
-				return buildSingleNumeric("g1_hots_act_it_out", seed, 1, "hots-act-it-out-g1",
+				return AttachStagedHints(buildSingleNumeric("g1_hots_act_it_out", seed, 1, "hots-act-it-out-g1",
 					LocaleText{EN: "Trading Tokens (Act It Out)", ID: "Menukar Token (Memperagakan Langkah)"}, "HOTS_WHEEL", 3,
 					"ACT_IT_OUT", LocaleText{EN: "Act It Out", ID: "Memperagakan Langkah"},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "cards", ID: "kartu"}.For(locale),
 					[]string{LocaleText{EN: "Follow each step in order: add first, then subtract.", ID: "Ikuti langkah berurutan: tambah dulu, lalu kurangi."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d → %d − %d = %d", start, gain, start+gain, start+gain, give, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d → %d − %d = %d", start, gain, start+gain, start+gain, give, ans)}}),
+					StagedHintSpec{Kind: "add_sub_two_step", A: start, B: gain, C: give})
 			},
 		},
 		{
@@ -740,7 +745,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 				if need != have {
 					diag = &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": have}}
 				}
-				return buildSingleNumeric("g1_number_bonds_compose_10", seed, 1, "num-number-bonds-10",
+				return AttachStagedHints(buildSingleNumeric("g1_number_bonds_compose_10", seed, 1, "num-number-bonds-10",
 					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem.For(locale), fmt.Sprintf("%d", need), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
 					[]string{LocaleText{EN: "Count on from the group you have to 10.", ID: "Hitung maju dari kelompok yang sudah ada sampai 10."}.For(locale)},
@@ -748,7 +753,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					[]SolutionStep{
 						{Text: LocaleText{EN: fmt.Sprintf("Start with %d and count on to 10.", have), ID: fmt.Sprintf("Mulai dari %d lalu hitung maju sampai 10.", have)}.For(locale)},
 						{Text: fmt.Sprintf("%d + %d = 10", have, need)},
-					})
+					}), StagedHintSpec{Kind: "number_bond", A: have, Target: 10})
 			},
 		},
 		{
@@ -790,7 +795,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 				if missing != known {
 					diag = &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": known}}
 				}
-				return buildSingleNumeric("g1_missing_part_10", seed, 1, "num-missing-part-10",
+				return AttachStagedHints(buildSingleNumeric("g1_missing_part_10", seed, 1, "num-missing-part-10",
 					LocaleText{EN: "Missing Part within 10", ID: "Bagian yang Hilang sampai 10"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem.For(locale), fmt.Sprintf("%d", missing), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
 					[]string{LocaleText{EN: "Find the part that is missing from the whole.", ID: "Cari bagian yang hilang dari keseluruhan."}.For(locale)},
@@ -798,7 +803,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					[]SolutionStep{
 						{Text: LocaleText{EN: fmt.Sprintf("The whole is %d and the known part is %d.", whole, known), ID: fmt.Sprintf("Keseluruhannya %d dan bagian yang diketahui %d.", whole, known)}.For(locale)},
 						{Text: fmt.Sprintf("%d − %d = %d", whole, known, missing)},
-					})
+					}), StagedHintSpec{Kind: "missing_addend", A: known, Target: whole})
 			},
 		},
 		{
@@ -882,7 +887,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 						ID: fmt.Sprintf("Lengkapi keluarga fakta: %d − %d = ? dan %d + ? = %d. Kedua titik-titik berisi bilangan yang sama. Berapa bilangan itu?", whole, known, known, whole),
 					}
 				}
-				return buildSingleNumeric("g1_fact_family_10", seed, 1, "num-fact-family-10",
+				return AttachStagedHints(buildSingleNumeric("g1_fact_family_10", seed, 1, "num-fact-family-10",
 					LocaleText{EN: "Addition & Subtraction Fact Families", ID: "Keluarga Fakta Penjumlahan & Pengurangan"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem.For(locale), fmt.Sprintf("%d", missing), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
 					[]string{LocaleText{EN: "Use the addition fact to check the subtraction fact.", ID: "Gunakan fakta penjumlahan untuk memeriksa fakta pengurangan."}.For(locale)},
@@ -890,7 +895,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					[]SolutionStep{
 						{Text: LocaleText{EN: fmt.Sprintf("The whole is %d and one part is %d.", whole, known), ID: fmt.Sprintf("Keseluruhannya %d dan satu bagiannya %d.", whole, known)}.For(locale)},
 						{Text: fmt.Sprintf("%d + %d = %d and %d − %d = %d", known, missing, whole, whole, known, missing)},
-					})
+					}), StagedHintSpec{Kind: "missing_addend", A: known, Target: whole})
 			},
 		},
 	}
