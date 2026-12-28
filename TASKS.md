@@ -7,7 +7,7 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
-- [!] **ISSUE-212** `[BE/FE/SHARED]` Fix Astro Buddy and Galaxy Showcase (#212) *(Owner: agent-buddy-212 | Blocked: golangci-lint unavailable; PostgreSQL saved-state path and native-speaker Indonesian review still need verification)*
+- [!] **ISSUE-212** `[BE/FE/SHARED]` Fix Astro Buddy and Galaxy Showcase (#212) *(Owner: agent-buddy-212 | Blocked: repository-wide golangci-lint reports 27 pre-existing findings outside changed lines)*
   - **Depends On**: P3-BE-03, P3-FE-03. **Spec**: docs/02-features-student-portal.md, docs/05-gamification-social-and-safety.md, docs/07-i18n-multilanguage-architecture.md.
   - **Scope**: customization API and generated contract, Astro Buddy and Showcase routes, stories locale files, tests, TASKS.md. Shared contract coordination: #212 adds a saved-Buddy flag; avoid shell shared with PR #236.
   - **Acceptance Criteria**: Visible or hidden avatar choices, localized names and ordering, recoverable save errors and unsaved warning, distinct Showcase states, bilingual responsive verification.
