@@ -1,0 +1,39 @@
+TASKS.md
+  s_9c57d01e503dde::t_359c3025c39a15 68,653
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  s_9c57d01e503dde::t_e1e9783c3f4f20 106-107,117-120,405,409,411
+packages/api-client/src/index.ts
+  s_9c57d01e503dde::t_e1e9783c3f4f20 100,1929,1932
+apps/api/internal/modules/dailyorbit/service.go
+  s_9c57d01e503dde::t_e1e9783c3f4f20 5,90,151-152,340-344,358,404-407,415,422,425-427,788-833,844-849,884-886,1029,1033,1237-1239,1251,1254-1255
+packages/api-client/src/schema.d.ts
+  s_9c57d01e503dde::t_1ea27994841437 3168,4716-4717
+  s_9c57d01e503dde::t_511c1f897344f4 4718
+apps/api/internal/modules/dailyorbit/variety_test.go
+  s_9c57d01e503dde::t_5fd03bf896e4aa 15,370-371,396-399,405-577
+  s_9c57d01e503dde::t_e1e9783c3f4f20 259,329,381
+  s_9c57d01e503dde::t_13066748291ad0 580-619
+  s_9c57d01e503dde::t_e131e9424ada8b 578-579,620-660
+apps/api/internal/modules/dailyorbit/service_test.go
+  s_9c57d01e503dde::t_e1e9783c3f4f20 44
+docs/02-features-student-portal.md
+  s_9c57d01e503dde::t_d016fe926d9735 102
+packages/api-client/openapi.json
+  s_9c57d01e503dde::t_a7af888f1eb565 2578-2581,2591-2592,7284-7289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa4de1c513fbddec2a75c65aec13165f6c131ffd",
+  "prompts": {},
+  "sessions": {
+    "s_9c57d01e503dde": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2beaa-87bf-77f2-94d0-5c01035b6d58",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
