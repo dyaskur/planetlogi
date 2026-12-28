@@ -182,6 +182,28 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it.each(["success", "lost response"])("refreshes the balance after a canceled unlock: %s", async (outcome) => {
+    const worlds = planetsFor("en");
+    worlds[0]!.chapters.push({ ...worlds[0]!.chapters[1]!, code: "terra_pebble-ch2", title: "Chapter 2", unlockCostAc: 25 });
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: worlds });
+    let balance = 43;
+    apiClientMock.me.mockImplementation(async () => ({ user: { astroCoins: balance } }));
+    let settle!: () => void;
+    apiClientMock.unlockStoryChapter.mockReturnValueOnce(new Promise((resolve, reject) => { settle = () => { balance = 23; worlds[0]!.chapters[1]!.unlocked = true; if (outcome === "success") resolve(viewerFor("en", "terra_pebble-ch1")); else reject(new Error("lost response")); }; }));
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Unlock (20 AC)"));
+    await clickButton(container, "Unlock (20 AC)");
+    await waitForAssertion(() => expect(findButton(container, "Unlock chapter").disabled).toBe(false));
+    await clickButton(container, "Unlock chapter");
+    await clickButton(container, "Cancel");
+    await clickButton(container, "Unlock (25 AC)");
+    await waitForAssertion(() => expect(container.textContent).toContain("Your coins: 43 AC"));
+    await act(async () => { settle(); });
+    await waitForAssertion(() => expect(container.textContent).toContain("2 more AC"));
+    expect(findButton(container, "Unlock chapter").disabled).toBe(true);
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain("Chapter 2");
+  });
+
   it("does not retry a confirmed insufficient-funds response with a low balance", async () => {
     apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
     apiClientMock.me.mockResolvedValueOnce({ user: { astroCoins: 43 } }).mockResolvedValue({ user: { astroCoins: 5 } });

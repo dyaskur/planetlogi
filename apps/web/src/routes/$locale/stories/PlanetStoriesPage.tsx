@@ -115,7 +115,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   const unlockMut = useMutation({
     mutationFn: ({ code }: { code: string; epoch: number }) => apiClient.unlockStoryChapter(code, locale),
     onSuccess: (v, vars) => {
-      if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-planets"] }); return; }
+      if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-planets"] }); void qc.invalidateQueries({ queryKey: ["story-balance"] }); return; }
       qc.setQueryData(["story-chapter", user?.id, v.chapterCode, locale], v);
       setChapterCode(v.chapterCode);
       openMut.reset();
@@ -128,7 +128,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     },
     onError: async (err, vars) => {
       const result = await planetsQuery.refetch();
-      if (vars.epoch !== unlockEpoch.current) return;
+      if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-balance"] }); return; }
       const code = vars.code;
       if (result.data?.planets.some(p => p.chapters.some(c => c.code === code && c.unlocked))) {
         setPendingChapter(null);

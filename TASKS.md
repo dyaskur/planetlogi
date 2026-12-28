@@ -605,7 +605,11 @@
 
 - [x] **PR-238-UNLOCK-RACE** Guard unlock recovery and insufficient retries *(Owner: agent-stories-207 | Done: 2026-12-28T16:56Z)*
 
+- [x] **PR-238-STALE-BALANCE** Refresh balance after canceled unlock *(Owner: agent-stories-207 | Done: 2026-12-28T17:02Z)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-STALE-BALANCE:** Invalidated balance on canceled unlock success and ambiguous failure; 24 story tests, scoped ESLint and web typecheck pass. No API, migration or env changes.
 
 - **PR-238-UNLOCK-RACE:** Confirmed insufficient funds stays disabled with low balance; canceled unlock callbacks cannot navigate or close a newer dialog. 22 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
 
