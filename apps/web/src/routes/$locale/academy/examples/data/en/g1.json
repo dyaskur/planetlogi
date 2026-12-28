@@ -78,17 +78,26 @@
       "conceptTitle": "Adding Coin Values Step by Step",
       "source": "mathengine",
       "seed": 801653,
-      "stem": "A space cadet has 3 ten-coin tokens, 2 five-coin tokens, and 4 one-coin tokens. How many coins is that in total?",
-      "conceptSummary": "Add the tens, then fives, then ones.",
+      "stem": "A space cadet has 3 coins worth 10, 2 coins worth 5 and 4 coins worth 1. What is the total value of the coins?",
+      "conceptSummary": "Multiply each group first: 3 × 10 = 30, 2 × 5 = 10, and 4 × 1 = 4. Then add the three values.",
       "hints": [
-        "Add the tens, then fives, then ones."
+        "Multiply each group first: 3 × 10 = 30, 2 × 5 = 10, and 4 × 1 = 4. Then add the three values."
       ],
       "steps": [
+        {
+          "text": "Coins worth 10: 3 × 10 = 30"
+        },
+        {
+          "text": "Coins worth 5: 2 × 5 = 10"
+        },
+        {
+          "text": "Coins worth 1: 4 × 1 = 4"
+        },
         {
           "text": "30 + 10 + 4 = 44"
         }
       ],
-      "answer": "44 coins",
+      "answer": "44 orbit credits",
       "recap": "Now try similar problems for Counting Coins Total in Guided Practice."
     },
     "g1-n10-l1": {
