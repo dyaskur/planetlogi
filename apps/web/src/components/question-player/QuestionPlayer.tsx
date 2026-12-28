@@ -4,6 +4,7 @@ import { Flag, HelpCircle, PlayCircle, Sparkles, Volume2 } from "lucide-react";
 import type { RenderedQuestion, WorkedSolution } from "@planetlogi/api-client";
 import { DifficultyMeter, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { endSpeechTurn, takeSpeechTurn } from "../speechTurn";
+import { ConfirmDialog } from "../ConfirmDialog";
 import {
   isNeuralTtsReady,
   playAudioUrl,
@@ -387,36 +388,23 @@ function QuestionPlayerInner({
       <MathToolsDrawer />
 
       {/* Skip Confirmation Modal */}
-      {showSkipConfirm ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <GalaxyCard className="max-w-md w-full space-y-4">
-            <h3 className="text-lg font-extrabold text-white">{t("skipConfirmTitle")}</h3>
-            <p className="text-sm text-slate-300">{t("skipConfirmBody")}</p>
-            <div className="flex justify-end gap-2">
-              <GalaxyButton variant="secondary" onClick={() => setShowSkipConfirm(false)}>
-                {t("cancel")}
-              </GalaxyButton>
-              <GalaxyButton
-                variant="danger"
-                onClick={async () => {
-                  setShowSkipConfirm(false);
-                  try {
-                    await onSkip?.();
-                  } catch {
-                    // Caller mutation handles error state & auth modals.
-                  }
-                }}
-              >
-                {t("confirmSkip")}
-              </GalaxyButton>
-            </div>
-          </GalaxyCard>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={showSkipConfirm}
+        title={t("skipConfirmTitle")}
+        description={t("skipConfirmBody")}
+        cancelLabel={t("cancel")}
+        confirmLabel={t("confirmSkip")}
+        confirmVariant="danger"
+        onCancel={() => setShowSkipConfirm(false)}
+        onConfirm={async () => {
+          setShowSkipConfirm(false);
+          try {
+            await onSkip?.();
+          } catch {
+            // Caller mutation handles error state & auth modals.
+          }
+        }}
+      />
 
       {/* Question Feedback Modal */}
       {showFeedback ? (
