@@ -7,6 +7,11 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **PR237-MIGRATION** `[DB]` Fix duplicate migration version *(Owner: agent-training-237-migration | Done: 2026-12-28T21:20Z)*
+  - **Depends On**: ISSUE-214-API. **Spec**: docs/08-technical-architecture-and-database.md.
+  - **Scope**: Training migration, TASKS.md.
+  - **Acceptance Criteria**: Unique migration ordering and isolated seed pass.
+
 - [x] **PR237-CACHE-REVIEW** `[FE]` Refresh Training progress after submission *(Owner: agent-training-237-cache | Done: 2026-12-28T21:16Z)*
   - **Depends On**: PR237-PENDING-REVIEW. **Spec**: docs/02-features-student-portal.md §6.
   - **Scope**: Training routes and tests, TASKS.md.
@@ -639,6 +644,8 @@
 - [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
 
 ## Section 7 — Handoff & Activity Log
+
+- **PR237-MIGRATION**: Renamed unapplied Training index migration to `202612280501_training_active_session_index.sql` to avoid the merged Stories version. Fresh isolated PostgreSQL 18 seed migrated all 21 versions successfully; focused PostgreSQL Training tests pass. No SQL or env changes.
 
 - **PR237-CACHE-REVIEW**: Invalidate review and active-session caches after answer success and block exit while pending. Training round-trip tests (42), fresh-cache regression, web typecheck and lint pass. No new API, env vars or translations.
 
