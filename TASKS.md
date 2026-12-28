@@ -190,9 +190,9 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-82-PART1, ISSUE-82-PART2, ISSUE-85, ISSUE-85-STEP2, ISSUE-86, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-83, ISSUE-81, ISSUE-97, ISSUE-113, ISSUE-114, ISSUE-122, WHATS-NEW, WHATS-NEW-2, WHATS-NEW-3, WHATS-NEW-4, WHATS-NEW-5, ISSUE-100) | 34 | 34 | 0 | 0 | 0 | Completed & verified follow-ups |
-| Section 7 | Handoff & Activity Log | 64 | 57 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **159** | **144** | **0** | **15** | **0** | **144/159 done, 15 blocked gates pending** |
+| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-85, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-82-PART1, ISSUE-86, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-81, ISSUE-83, ISSUE-85-STEP2, ISSUE-97, ISSUE-82-PART2, ISSUE-158, ISSUE-122, ISSUE-113, WHATS-NEW, WHATS-NEW-2, WHATS-NEW-3, ISSUE-100, WHATS-NEW-4, WHATS-NEW-5, ISSUE-160, ISSUE-197, ISSUE-163/173-FOLLOWUP, ISSUE-193/194/195, ISSUE-166, ISSUE-114, ISSUE-213, ISSUE-196) | 42 | 41 | 0 | 1 | 0 | ISSUE-213 verification blocked |
+| Section 7 | Handoff & Activity Log | 65 | 58 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All checkboxes in TASKS.md** | **168** | **152** | **0** | **16** | **0** | **152/168 done, 16 blocked gates pending** |
 
 ---
 
