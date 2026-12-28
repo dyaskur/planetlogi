@@ -70,10 +70,19 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const markReadMut = useMutation({
     mutationFn: (vars: { ids: string[]; accountKey: string }) =>
       apiClient.markNotificationsRead(vars.ids),
-    onMutate: ({ ids, accountKey }) => {
-      qc.setQueryData<{ items: NotificationItem[] }>(["shell-notifications", accountKey], (old) =>
-        old && { items: old.items.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)) }
-      );
+    onMutate: async ({ ids, accountKey }) => {
+      const queryKey = ["shell-notifications", accountKey];
+      await qc.cancelQueries({ queryKey });
+      const previous = qc.getQueryData<{ items: NotificationItem[] }>(queryKey);
+      if (previous) {
+        qc.setQueryData(queryKey, {
+          items: previous.items.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)),
+        });
+      }
+      return { queryKey, previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) qc.setQueryData(context.queryKey, context.previous);
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: ["shell-notifications"] }),
   });

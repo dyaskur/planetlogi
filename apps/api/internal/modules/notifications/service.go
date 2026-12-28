@@ -31,7 +31,8 @@ const (
 
 const (
 	readModule = "notifications_read_v1"
-	// maxReadIDs bounds the stored read marks; the oldest are dropped first.
+	// maxReadIDs bounds the stored read marks, the oldest are dropped first, and
+	// (as maxItems below) how many can be marked at once.
 	maxReadIDs = 500
 )
 
@@ -221,7 +222,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		AuthIn
 		Body struct {
-			IDs []string `json:"ids" minItems:"1" maxItems:"100" doc:"IDs from the list"`
+			IDs []string `json:"ids" minItems:"1" maxItems:"500" doc:"IDs from the list"`
 		}
 	}) (*struct {
 		Body struct {

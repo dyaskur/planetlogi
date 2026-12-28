@@ -10,6 +10,7 @@ import (
 	"hash/fnv"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -917,6 +918,7 @@ func (s *Service) OpenIncoming(ctx context.Context, studentID string, grade int)
 			out = append(out, rec)
 		}
 	}
+	slices.SortStableFunc(out, func(a, b DuelRecord) int { return b.CreatedAt.Compare(a.CreatedAt) })
 	return out, nil
 }
 

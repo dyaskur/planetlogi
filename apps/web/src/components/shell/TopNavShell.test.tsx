@@ -111,6 +111,7 @@ describe("TopNavShell guest vs authenticated header", () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -264,8 +265,18 @@ describe("TopNavShell guest vs authenticated header", () => {
     it("marks only the pressed message as read and closes the panel", async () => {
       await openBell([duel, gift]);
       await act(async () => message("N. K.")!.click());
-      expect(mocks.apiClient.markNotificationsRead).toHaveBeenCalledExactlyOnceWith([duel.id]);
+      await vi.waitFor(() =>
+        expect(mocks.apiClient.markNotificationsRead).toHaveBeenCalledExactlyOnceWith([duel.id])
+      );
       expect(bell().getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("shows a message as unread again when marking it failed", async () => {
+      await openBell([duel]);
+      mocks.apiClient.markNotificationsRead.mockRejectedValue(new Error("offline"));
+      mocks.apiClient.getNotifications.mockRejectedValue(new Error("offline"));
+      await act(async () => message("N. K.")!.click());
+      await vi.waitFor(() => expect(bell().textContent).toBe("1"));
     });
 
     it("opens the gift from its message", async () => {
@@ -280,7 +291,9 @@ describe("TopNavShell guest vs authenticated header", () => {
         (b) => b.textContent === text.markAllRead
       )!;
       await act(async () => all.click());
-      expect(mocks.apiClient.markNotificationsRead).toHaveBeenCalledExactlyOnceWith([duel.id, gift.id]);
+      await vi.waitFor(() =>
+        expect(mocks.apiClient.markNotificationsRead).toHaveBeenCalledExactlyOnceWith([duel.id, gift.id])
+      );
     });
 
     it("ignores the fixed messages of an older API", async () => {

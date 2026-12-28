@@ -242,7 +242,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
 - **Daily Energy Cap**: **3 energy cells per day** (prevents grinding; resets midnight user TZ).
 - **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules** (`?tab=incoming` opens a tab directly).
 - **Choosing an opponent**: **All Pilots**, **My Classmate** and **My Star Crew** only filter the list (crewmates and classmates come first, at most 30 pilots). A duel starts from the card of a pilot or with the separate **Random Pilot** button (same-grade opponent, masked identity).
-- **Energy is spent only after a question**: starting and accepting both ask first and show the energy left. Sending a duel with empty boxes asks first too.
+- **Confirmation first**: starting and accepting a duel both ask for confirmation and show the energy left. The energy cell is used as soon as the student confirms. Sending a duel with empty boxes asks for confirmation too.
 - Awards **Star Points (SP)** based on duel score & win bonus (counted in Today's SP breakdown).
 
 ### 11.2 Star Crew — Best Friends Team (`/star-crew`)

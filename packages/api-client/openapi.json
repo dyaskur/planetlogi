@@ -5176,7 +5176,7 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 100,
+            "maxItems": 500,
             "minItems": 1,
             "type": [
               "array",

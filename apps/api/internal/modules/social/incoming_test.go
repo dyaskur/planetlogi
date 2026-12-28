@@ -47,10 +47,15 @@ func TestOpenIncomingBeforeTheLobbyIsOpenedPG(t *testing.T) {
 	if again, err := s.OpenIncoming(ctx, me, 1); err != nil || len(again) != 1 {
 		t.Fatalf("delivered challenge counted twice or lost: %+v err=%v", again, err)
 	}
+	older := newSocialTestStudentProfile(t, pool, 1, "Older Sender")
+	seedOutgoingChallenge(t, pool, older, me, "bell-older", "RANDOM", 3, now.Add(-time.Hour))
+	if both, err := s.OpenIncoming(ctx, me, 1); err != nil || len(both) != 2 || both[0].ID != "reply-bell-one" || both[1].ID != "reply-bell-older" {
+		t.Fatalf("want the newest challenge first: %+v err=%v", both, err)
+	}
 	if _, err := s.AcceptIncoming(ctx, me, open[0].ID, "UTC", "en"); err != nil {
 		t.Fatal(err)
 	}
-	if after, err := s.OpenIncoming(ctx, me, 1); err != nil || len(after) != 0 {
+	if after, err := s.OpenIncoming(ctx, me, 1); err != nil || len(after) != 1 || after[0].ID != "reply-bell-older" {
 		t.Fatalf("accepted challenge still open: %+v err=%v", after, err)
 	}
 }
