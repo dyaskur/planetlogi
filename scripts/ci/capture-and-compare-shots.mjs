@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
 
 let chromiumModule = null;
@@ -113,6 +114,7 @@ export const SHOT_MATRIX = [
     authenticated: true,
     readyText: "Orbit Pairs",
   },
+  ...BADGE_SHOTS,
   ...MOVIE_SHOTS,
 ];
 
@@ -430,7 +432,7 @@ function makeBrainGalaxyHub() {
 export function buildApiFixtureResponse(pathname, method, shot) {
   if (pathname === "/api/v1/auth/me") {
     if (shot.authenticated) {
-      return { status: 200, body: { user: makeStudent(shot.locale) } };
+      return { status: 200, body: { user: { ...makeStudent(shot.locale), ...shot.student } } };
     }
     return { status: 401, body: { error: "unauthenticated" } };
   }
@@ -463,6 +465,8 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   if (pathname === "/api/v1/brain-galaxy/hub") {
     return { status: 200, body: makeBrainGalaxyHub() };
   }
+  const badges = badgeFixture(pathname, shot);
+  if (badges) return { status: 200, body: badges };
   const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);
   if (academy) return { status: 200, body: academy };
   return {
