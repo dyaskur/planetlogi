@@ -107,3 +107,4 @@ Before switching any task from `[~]` to `[x]` in `TASKS.md`, confirm:
 - **Commit format**: `<type>(<scope>): [<TASK-ID>] <concise summary>`
   - Example: `feat(daily-orbit): [P1-BE-02] implement 10-question tiered scoring and 3x change-question limit`
 - **Small, Frequent Merges**: Merge completed atomic tasks into `main` promptly so downstream dependent tasks unblock quickly.
+- **Squash Merge Only**: ALWAYS use **squash merge** (`gh pr merge --squash` / GitHub `squash` method) when merging PRs into `main` to keep commit history clean and linear. Never use regular merge commits or messy multi-commit merges into `main`.
