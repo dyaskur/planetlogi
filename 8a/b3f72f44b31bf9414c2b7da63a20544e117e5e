@@ -1,0 +1,27 @@
+tests/e2e/buddy-showcase-212.spec.ts
+  s_4afa06c5a1e048::t_a1ea20654102b8 11-12,15-21
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.test.tsx
+  s_4afa06c5a1e048::t_3d86ace38f03f7 125,130-133
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.tsx
+  s_4afa06c5a1e048::t_9697a1173a534c 93
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.test.tsx
+  s_4afa06c5a1e048::t_ecdaae1d3628c0 186
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.tsx
+  s_4afa06c5a1e048::t_33c57af2952d04 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ab3f72f44b31bf9414c2b7da63a20544e117e5e",
+  "prompts": {},
+  "sessions": {
+    "s_4afa06c5a1e048": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf0c-87d9-7082-9417-eefe9d80a3ce",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
