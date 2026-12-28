@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -594,6 +595,7 @@ func (s *Service) StartSundayMeteor(ctx context.Context, studentID string, grade
 	s.mu.Unlock()
 
 	// PG mode: the per-day limit and session survive restarts.
+	var lastTemplates []string
 	if s.store != nil {
 		var doc meteorDailyDoc
 		found, err := s.store.Load(ctx, studentID, meteorDailyModule, &doc)
@@ -611,9 +613,10 @@ func (s *Service) StartSundayMeteor(ctx context.Context, studentID string, grade
 			s.mu.Unlock()
 			return SundayMeteorStart{SessionID: sid, Questions: regenerateMeteorQuestions(doc.Templates, doc.TemplateVersions, doc.Seeds, locale)}, nil
 		}
+		lastTemplates = doc.Templates
 	}
 
-	tpls, versions, seeds, qs := buildMeteorQuestions(sid, grade, locale)
+	tpls, versions, seeds, qs := buildMeteorQuestions(sid, grade, locale, lastTemplates)
 	// Publish to the in-memory cache ONLY after the durable create succeeds,
 	// so a failed save is retried on the next start instead of being masked
 	// by the cache.
@@ -664,37 +667,32 @@ func versionAt(versions []int, i int) int {
 	return versions[i]
 }
 
-func buildMeteorQuestions(sid string, grade int, locale string) ([]string, []int, []int64, []mathengine.RenderedQuestion) {
-	list := mathengine.TemplatesForGrade(grade)
-	codes := make([]string, 0, len(list))
-	for _, t := range list {
-		if isSingleAnswerMeteorTemplate(t) {
-			codes = append(codes, t.Code)
-		}
+// buildMeteorQuestions chooses the ten questions of one Sunday. lastTemplates
+// are those of the student's previous event, whose skills are avoided.
+func buildMeteorQuestions(sid string, grade int, locale string, lastTemplates []string) ([]string, []int, []int64, []mathengine.RenderedQuestion) {
+	notSingle := func(t mathengine.TemplateMeta) bool { return !isSingleAnswerMeteorTemplate(t) }
+	pool := slices.DeleteFunc(mathengine.TemplatesForGrade(grade), notSingle)
+	if len(pool) == 0 {
+		pool = slices.DeleteFunc(mathengine.Registry(), notSingle)
 	}
-	if len(codes) == 0 {
-		for _, t := range mathengine.Registry() {
-			if isSingleAnswerMeteorTemplate(t) {
-				codes = append(codes, t.Code)
-			}
-		}
+	var recent [][]string
+	if len(lastTemplates) > 0 {
+		recent = [][]string{lastTemplates}
 	}
-	if len(codes) == 0 {
-		codes = []string{"g1_add_within_20", "g1_sub_within_20"}
-	}
-	tpls := make([]string, SundayMeteorCount)
-	versions := make([]int, SundayMeteorCount)
-	seeds := make([]int64, SundayMeteorCount)
-	qs := make([]mathengine.RenderedQuestion, 0, SundayMeteorCount)
-	for i := 0; i < SundayMeteorCount; i++ {
-		tpls[i] = codes[i%len(codes)]
-		versions[i] = mathengine.CurrentTemplateVersion(tpls[i])
+	picked := mathengine.PickTemplates(pool, mathengine.PickRules{
+		Count:  SundayMeteorCount,
+		Seed:   meteorSeed(sid, -1),
+		Recent: recent,
+	})
+	tpls := make([]string, len(picked))
+	versions := make([]int, len(picked))
+	seeds := make([]int64, len(picked))
+	for i, t := range picked {
+		tpls[i] = t.Code
+		versions[i] = mathengine.CurrentTemplateVersion(t.Code)
 		seeds[i] = meteorSeed(sid, i)
-		if prob, ok := mathengine.GenerateByCodeVersion(tpls[i], versions[i], seeds[i], locale); ok {
-			qs = append(qs, prob.Question)
-		}
 	}
-	return tpls, versions, seeds, qs
+	return tpls, versions, seeds, regenerateMeteorQuestions(tpls, versions, seeds, locale)
 }
 
 func regenerateMeteorQuestions(tpls []string, versions []int, seeds []int64, locale string) []mathengine.RenderedQuestion {

@@ -31,6 +31,8 @@ export interface QuestionPlayerProps {
   workedSolution?: WorkedSolution | null;
   submitting?: boolean;
   saving?: boolean;
+  /** AstroQuiz: the shown answer is stored on the server. */
+  answerSaved?: boolean;
   onSubmit: (answers: Record<string, string>) => Promise<void> | void;
   onSkip?: () => Promise<void> | void;
   onNext?: () => void;
@@ -39,6 +41,8 @@ export interface QuestionPlayerProps {
   onDraftChange?: (answers: Record<string, string>) => void;
   initialHintStage?: number;
   assisted?: boolean;
+  /** Independent mastery checks disable all hint controls and panels. */
+  hintsEnabled?: boolean;
   /** Academy uses this to reveal one server-tracked stage at a time. */
   onRevealHint?: (expectedStage: number) => Promise<number | void> | number | void;
   extraHeaderActions?: React.ReactNode;
@@ -75,6 +79,7 @@ function QuestionPlayerInner({
   workedSolution,
   submitting = false,
   saving = false,
+  answerSaved = false,
   onSubmit,
   onSkip,
   onNext,
@@ -82,6 +87,7 @@ function QuestionPlayerInner({
   onDraftChange,
   initialHintStage = 0,
   assisted = false,
+  hintsEnabled = true,
   onRevealHint,
   extraHeaderActions,
 }: QuestionPlayerProps) {
@@ -137,10 +143,23 @@ function QuestionPlayerInner({
     (value) => value.trim() !== ""
   );
 
+  // An AstroQuiz answer is saved now and graded only when the whole paper is submitted.
+  const submitLabelKey =
+    mode === "SPACE_ACADEMY"
+      ? "checkAnswer"
+      : mode !== "ASTRO_QUIZ"
+        ? "submitAnswer"
+        : onNext
+          ? "saveAndNext"
+          : answerSaved
+            ? "saved"
+            : "saveAnswer";
+
   const hasStagedHints = stagedHints.length > 0;
   const stagedHintsExhausted = hasStagedHints && effectiveHintStage >= stagedHints.length;
   const hintUsed = assisted || effectiveHintStage > 0;
-  const hintRevealDisabled = Boolean(locked && (isCorrect === true || workedSolution));
+  const hintRevealDisabled =
+    !hintsEnabled || Boolean(locked && (isCorrect === true || workedSolution));
 
   useEffect(() => {
     if (!focusHintPanelRef.current || !stagedHintsExhausted) return;
@@ -149,7 +168,7 @@ function QuestionPlayerInner({
   }, [effectiveHintStage, stagedHintsExhausted]);
 
   async function revealStagedHint(event?: React.MouseEvent<HTMLButtonElement>) {
-    if (!hasStagedHints || stagedHintsExhausted || hintRevealDisabled) return;
+    if (!hintsEnabled || !hasStagedHints || stagedHintsExhausted || hintRevealDisabled) return;
     if (event && event.detail > 1) return;
     const expectedStage = effectiveHintStage;
     if (!onRevealHint) {
@@ -337,7 +356,7 @@ function QuestionPlayerInner({
         {question.diagram ? <DiagramRenderer diagram={question.diagram} /> : null}
 
         {/* Optional Hint Box */}
-        {hasStagedHints && effectiveHintStage > 0 ? (
+        {hintsEnabled && hasStagedHints && effectiveHintStage > 0 ? (
           <div
             ref={hintPanelRef}
             id="question-hint-panel"
@@ -356,7 +375,7 @@ function QuestionPlayerInner({
               ))}
             </ol>
           </div>
-        ) : !hasStagedHints && showHint && question.hints.length > 0 ? (
+        ) : hintsEnabled && !hasStagedHints && showHint && question.hints.length > 0 ? (
           <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             💡 {question.hints[0]}
           </div>
@@ -462,7 +481,7 @@ function QuestionPlayerInner({
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {!effectiveLocked ? (
               <GalaxyButton type="submit" size="lg" disabled={submitting}>
-                {mode === "SPACE_ACADEMY" ? t("checkAnswer") : t("submitAnswer")}
+                {t(submitLabelKey)}
               </GalaxyButton>
             ) : null}
 
@@ -488,7 +507,10 @@ function QuestionPlayerInner({
                     <HelpCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />
                     <span>{effectiveHintStage > 0 ? t("nextHint") : t("hint")}</span>
                   </button>
-                ) : !hasStagedHints && question.hints && question.hints.length > 0 ? (
+                ) : hintsEnabled &&
+                  !hasStagedHints &&
+                  question.hints &&
+                  question.hints.length > 0 ? (
                   <button
                     type="button"
                     aria-expanded={showHint}
@@ -502,7 +524,7 @@ function QuestionPlayerInner({
               </>
             ) : null}
 
-            {(mode === "SPACE_ACADEMY" || mode === "ASTRO_QUIZ") && onSaveDraft ? (
+            {mode === "SPACE_ACADEMY" && onSaveDraft ? (
               <GalaxyButton
                 type="button"
                 variant="secondary"

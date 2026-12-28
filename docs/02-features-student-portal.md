@@ -85,6 +85,11 @@ The core daily habit loop engineered to take **15–20 minutes**.
   2. **Intermediate** (Unlocks at **15 total SP**)
   3. **Advanced** (Unlocks at **50 total SP**)
   4. **Master** (Unlocks at **100 total SP**)
+- **Which questions come up**:
+  - The path differs per student and per day, and stays the same after a reload. It avoids the skills of the last days, so every skill that fits the tier and curricula comes round within two weeks.
+  - Within a day no skill comes twice and one topic gives at most two questions, as long as the chosen curricula have enough question types.
+  - The level never goes down along the path. A tier with fewer than ten skills in a grade is filled up from the nearest level.
+  - Choosing another tier or curriculum replaces only the questions that are not answered yet. Going back to the first choice brings the first questions back.
 - **Active Curriculum(s) Filter Popover**:
   - Allows toggling active question pools for Daily Orbit: **HOTS** and **Singapore Math MOE (G1–G6)** enabled by default, plus **Kurikulum Merdeka**, **Cambridge Primary 0096**, and **Challenging Maths**.
 - **Today's SP Breakdown Dropdown**:
@@ -94,6 +99,7 @@ The core daily habit loop engineered to take **15–20 minutes**.
     1. *Make it easier*
     2. *Make it harder*
     3. *Change topic*
+  - *Easier* and *harder* move to the nearest level that has a question in the chosen curricula, also outside the tier. At the end of the scale the student gets another question of the same level. A question that was swapped out does not come back that day while others are left.
 - **Single-Attempt Lock & Skip Mechanics**:
   - Submitting an answer locks the question permanently (server rejects repeat submissions with `HTTP 409 Conflict` / `400`).
   - Clicking **Show Answer** before submitting opens a **Skip Question Confirmation** modal warning that **0 SP** will be earned for that question; confirming reveals the full worked solution and marks the node skipped.
@@ -125,7 +131,9 @@ The core daily habit loop engineered to take **15–20 minutes**.
   - Rapid-fire **2-minute timed math sprint** tailored to the student's grade.
   - **Rules**: **1 pt per correct answer**, **auto-skips after 10 seconds** per question with **no penalty**.
   - Two entry modes: **"Practise First"** (unranked warmup) and **"Challenge Now"** (ranked attempt).
-  - **Fair Pause Mechanic**: Clicking *Pause* takes effect **after the current question** finishes so students cannot freeze a question to calculate offline.
+  - **Fair Pause Mechanic**: Clicking *Pause* takes effect **after the current question** finishes so students cannot freeze a question to calculate offline. The pause runs on the **server clock** (`POST /api/v1/super-nova/super-warp/pause` and `/api/v1/super-nova/super-warp/resume`, max 3 per sprint): the time that was left is kept. Both requests carry the number of the pause (`pause`, from 1), so the current one can be repeated after a lost reply, and one that is late or skips a number is refused (409). The question stays hidden until the server answers; if a resume gets no answer, the page plays on with the waiting time taken off its own clock, because the server's clock may already be running. The page never waits longer than the sprint has left: at zero it sends the answers.
+  - **Time Is Up**: Answers that reach the server after the deadline score 0 and come back with `expired: true`; the page then says that the time was up instead of "0 questions solved".
+  - **Answer Inputs & Pictures**: Super Warp, Speed Drill, Star Duels and Sunday Meteor draw a question with the shared `QuestionStem` (text plus its diagram) and `AnswerFields` (labelled boxes with prefix/suffix, or options). In Super Warp one tap on an option is the answer.
   - **Frozen-Snapshot Finalization & Idempotent Retry**: Once the first finish request is triggered (manual finish, final-question submit, or timer expiry), the client immediately freezes an immutable snapshot of submitted answers (merging any non-empty current input), stops both sprint and question timers, and locks out gameplay input so students cannot enter extra answers the server silently ignores. On finish failure—including reward-recording `503` failures and ambiguous network timeouts or disconnects—the exact frozen snapshot is preserved with a localized (`en` & `id`) error alert and Retry control that resubmits the identical snapshot. Server-side grading freezes the on-time score and handles already-finalized retries idempotently without re-grading new answers or double-counting weekly `S` score or history.
   - Includes **Score History** table.
 
@@ -207,7 +215,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
   3. **HOTS Papers** (Heuristic papers grouped by strategy & age band)
 - **Weekly Supply Pod Reward**: Completing any paper before the weekly deadline (Sunday `23:59` local time) awards **1 Supply Pod per week** containing up to **5 Astro Coins (AC)**.
 - **Exam Player & Printable Mode**:
-  - Live elapsed timer (`00:00:00`), 20-question Proficiency sidebar, **Save** draft, **Submit** (*"Submit paper to see the solutions"*), and **Print Worksheet** (`/astro-quiz/print/[id]`) rendering an ink-friendly A4 printable layout.
+  - Live elapsed timer (`00:00:00`), 20-question Proficiency sidebar, answers saved to the student's account per question (**Save & Next**) and whenever the paper is left (back, another page, reload, closed tab), a warning before leaving when a save fails, **Save Progress**, **Submit** (*"Submit paper to see the solutions"*), and **Print Worksheet** (`/astro-quiz/print/[id]`) rendering an ink-friendly A4 printable layout.
 
 ---
 

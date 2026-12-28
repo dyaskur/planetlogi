@@ -1709,6 +1709,40 @@
       }
     },
     {
+      "code": "data-bar-chart-compare",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g3_bar_chart_compare",
+      "translations": {
+        "en": "Compare Two Bars on a Bar Graph",
+        "id": "Membandingkan Dua Batang Diagram Batang"
+      }
+    },
+    {
+      "code": "data-bar-chart-horizontal",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g3_bar_chart_horizontal",
+      "translations": {
+        "en": "Read Horizontal Bar Graphs",
+        "id": "Membaca Diagram Batang Horizontal"
+      }
+    },
+    {
       "code": "data-bar-chart-read",
       "grade": 3,
       "topicCode": "g3-angles-graphs",
@@ -1723,6 +1757,23 @@
       "translations": {
         "en": "Read Bar Graphs",
         "id": "Membaca Diagram Batang"
+      }
+    },
+    {
+      "code": "data-bar-chart-story",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g3_bar_chart_story",
+      "translations": {
+        "en": "Bar Graph Two-Step Stories",
+        "id": "Soal Cerita Dua Langkah Diagram Batang"
       }
     },
     {

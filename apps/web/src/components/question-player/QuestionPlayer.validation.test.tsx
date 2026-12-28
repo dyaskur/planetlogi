@@ -335,35 +335,32 @@ describe("QuestionPlayer empty answer guard", () => {
     expect(alertText()).toBe("Type your answer first!");
   });
 
-  it.each(["SPACE_ACADEMY", "ASTRO_QUIZ"] as const)(
-    "still allows saving an unfinished draft in %s",
-    async (mode) => {
-      const onSaveDraft = vi.fn(async () => true);
-      const { onSubmit } = await renderPlayer({
-        question: multiNumericQuestion(),
-        mode,
-        onSaveDraft,
-      });
+  it("still allows saving an unfinished draft in SPACE_ACADEMY", async () => {
+    const onSaveDraft = vi.fn(async () => true);
+    const { onSubmit } = await renderPlayer({
+      question: multiNumericQuestion(),
+      mode: "SPACE_ACADEMY",
+      onSaveDraft,
+    });
 
-      const saveButton = findButton("Save");
-      await act(async () => {
-        saveButton.click();
-        await Promise.resolve();
-      });
-      expect(onSaveDraft).toHaveBeenLastCalledWith({});
-      expect(onSubmit).not.toHaveBeenCalled();
-      expect(alertText()).toBeNull();
+    const saveButton = findButton("Save");
+    await act(async () => {
+      saveButton.click();
+      await Promise.resolve();
+    });
+    expect(onSaveDraft).toHaveBeenLastCalledWith({});
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(alertText()).toBeNull();
 
-      await typeInto(container.querySelector<HTMLInputElement>("#ans-tens")!, "3");
-      await act(async () => {
-        saveButton.click();
-        await Promise.resolve();
-      });
-      expect(onSaveDraft).toHaveBeenLastCalledWith({ tens: "3" });
-      expect(onSubmit).not.toHaveBeenCalled();
-      expect(alertText()).toBeNull();
-    },
-  );
+    await typeInto(container.querySelector<HTMLInputElement>("#ans-tens")!, "3");
+    await act(async () => {
+      saveButton.click();
+      await Promise.resolve();
+    });
+    expect(onSaveDraft).toHaveBeenLastCalledWith({ tens: "3" });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(alertText()).toBeNull();
+  });
 
   it("clears the alert when typing into a previously empty box", async () => {
     await renderPlayer({ question: singleNumericQuestion() });

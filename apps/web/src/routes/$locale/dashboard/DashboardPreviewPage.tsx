@@ -95,6 +95,13 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
     retry: false,
   });
 
+  const trainingSkillsQuery = useQuery({
+    queryKey: ["training-skills", account, "ALL", 0, locale],
+    queryFn: () => apiClient.getSkills("ALL", 0, locale),
+    enabled: pillar === "academy" && Boolean(user),
+    retry: false,
+  });
+
   const todaySp = orbitQuery.data?.todaySpBreakdown.totalToday ?? 0;
   // user.totalSp comes from student_wallets.total_sp which already includes today's SP;
   // never add todaySp on top of it (use Math.max in case wallet hydration lags behind).
@@ -278,6 +285,9 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 isError={academyQuery.isError}
                 variant="dashboard"
                 skillLimit={3}
+                trainingSkills={trainingSkillsQuery.data?.skills}
+                trainingSkillsLoading={trainingSkillsQuery.isPending}
+                trainingSkillsError={trainingSkillsQuery.isError}
               />
             </GalaxyCard>
           ) : null}

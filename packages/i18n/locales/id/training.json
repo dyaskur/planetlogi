@@ -175,5 +175,14 @@
       "SINGLE_LEVEL": "Hanya ada satu tingkat untuk materi ini: tetap di materi ini dan tersedia tutorial."
     },
     "tutorialHint": "Perlu penyegaran? Buka tutorial untuk materi ini."
+  },
+  "masteryLabel": "Kemahiran Latihan",
+  "unassessed": "Belum dinilai",
+  "masteryCheck": {
+    "title": "Cek Kemahiran Mandiri",
+    "description": "Jawab 10 soal baru secara mandiri untuk mengukur Kemahiran Latihan. Petunjuk terpandu dan latihan Akademi tetap terpisah.",
+    "activeNote": "Cek mandiri sedang berjalan. Petunjuk tidak tersedia di sini; jika butuh bantuan terpandu, kembali ke pelajaran. Jawaban yang dibantu tidak dihitung sebagai kemahiran mandiri.",
+    "backToGuided": "Kembali ke pelajaran terpandu",
+    "result": "Hasil cek mandiri: {{correct}} dari {{answered}} benar"
   }
 }

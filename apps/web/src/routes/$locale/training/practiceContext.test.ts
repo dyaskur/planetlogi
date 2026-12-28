@@ -368,5 +368,15 @@ describe("practiceContext helpers", () => {
       curriculum: "SINGAPORE_MOE",
       grade: 2,
     });
+    expect(parseTrainingSearch({ mode: "mastery-check" })).toEqual({ mode: "mastery-check" });
+    expect(parseTrainingSearch({ mode: "guided" })).toEqual({});
+    expect(
+      buildTrainingSearch({ curriculum: "SINGAPORE_MOE", grade: 2, skill: "s1", mode: "mastery-check" })
+    ).toEqual({
+      curriculum: "SINGAPORE_MOE",
+      grade: 2,
+      skill: "s1",
+      mode: "mastery-check",
+    });
   });
 });

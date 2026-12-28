@@ -70,6 +70,7 @@ export interface TrainingSearch {
   grade?: number | string;
   skill?: string;
   difficulty?: DifficultyFilter;
+  mode?: "mastery-check";
 }
 
 export interface AcademySearch {
@@ -125,6 +126,7 @@ export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearc
   const grade = readGradeParam(raw.grade);
   const skill = readStringParam(raw.skill);
   const diffRaw = readStringParam(raw.difficulty);
+  const modeRaw = readStringParam(raw.mode);
   if (curriculum !== undefined) out.curriculum = curriculum;
   if (grade !== undefined) out.grade = grade;
   if (skill !== undefined) out.skill = skill;
@@ -134,6 +136,7 @@ export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearc
       out.difficulty = normalized;
     }
   }
+  if (modeRaw === "mastery-check") out.mode = "mastery-check";
   return out;
 }
 
@@ -179,6 +182,7 @@ export function buildTrainingSearch(params: {
   grade?: number | string | null;
   skill?: string | null;
   difficulty?: DifficultyFilter | null;
+  mode?: "mastery-check" | null;
 }): TrainingSearch {
   const out: TrainingSearch = {};
   if (params.curriculum?.trim()) out.curriculum = params.curriculum.trim();
@@ -190,6 +194,7 @@ export function buildTrainingSearch(params: {
   if (params.difficulty && params.difficulty !== "all") {
     out.difficulty = normalizeDifficultyFilter(params.difficulty);
   }
+  if (params.mode === "mastery-check") out.mode = "mastery-check";
   return out;
 }
 

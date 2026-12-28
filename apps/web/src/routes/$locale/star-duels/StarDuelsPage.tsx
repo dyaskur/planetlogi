@@ -7,6 +7,8 @@ import type { Locale } from "@planetlogi/i18n";
 import { ApiError, type DuelRecord } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
+import { AnswerFields } from "../../../components/question-player/AnswerFields";
+import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
 
 export function StarDuelsPage({ locale }: { locale: Locale }) {
@@ -167,73 +169,20 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
               <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 {t("duels.questionProgress", { current: idx + 1, total: activeDuel.questions!.length })}
               </p>
-              <p className="text-base sm:text-lg font-bold text-white">{q.stem}</p>
-              {q.inputType === "mcq" && q.options ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {q.options.map((opt) => {
-                    const selected = answers[idx]?.choice === opt.key;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() =>
-                          setAnswers((a) => ({ ...a, [idx]: { ...a[idx], choice: opt.key } }))
-                        }
-                        className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-bold transition-colors cursor-pointer ${
-                          selected
-                            ? "border-[#6366F1] bg-[#6366F1]/30 text-white"
-                            : "border-indigo-400/35 bg-[#0B1026] text-slate-200 hover:border-indigo-300"
-                        }`}
-                      >
-                        <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-500/25 text-xs font-extrabold text-white">
-                          {opt.key}
-                        </span>
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-end gap-4">
-                  {(q.parts ?? [{ key: "answer" }]).map((part) => (
-                    <div key={part.key} className="space-y-1">
-                      {part.label ? (
-                        <label
-                          htmlFor={`duel-ans-${idx}-${part.key}`}
-                          className="block text-xs font-bold uppercase text-cyan-200"
-                        >
-                          {part.label}
-                        </label>
-                      ) : null}
-                      <div className="flex items-center gap-2">
-                        {part.prefix ? (
-                          <span className="text-base font-bold text-slate-300">{part.prefix}</span>
-                        ) : null}
-                        <input
-                          id={`duel-ans-${idx}-${part.key}`}
-                          type="text"
-                          inputMode={q.inputType === "fraction" ? "text" : "decimal"}
-                          aria-label={
-                            part.label
-                              ? `${part.label} — ${t("duels.questionProgress", { current: idx + 1, total: activeDuel.questions!.length })}`
-                              : t("duels.answerInput", { n: idx + 1 })
-                          }
-                          value={answers[idx]?.[part.key] ?? ""}
-                          onChange={(e) =>
-                            setAnswers((a) => ({ ...a, [idx]: { ...a[idx], [part.key]: e.target.value } }))
-                          }
-                          placeholder={q.inputType === "fraction" ? "e.g. 3/4" : "?"}
-                          className="min-h-11 w-full sm:w-40 rounded-xl border border-indigo-400/35 bg-[#0B1026] px-4 text-base font-bold text-white"
-                        />
-                        {part.suffix ? (
-                          <span className="text-base font-semibold text-slate-300">{part.suffix}</span>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <QuestionStem question={q} className="text-base sm:text-lg font-bold text-white" />
+              <AnswerFields
+                question={q}
+                idPrefix={`duel-ans-${idx}`}
+                values={answers[idx] ?? {}}
+                onChange={(key, value) =>
+                  setAnswers((a) => ({ ...a, [idx]: { ...a[idx], [key]: value } }))
+                }
+                labelFor={(part) =>
+                  part.label
+                    ? `${part.label} — ${t("duels.questionProgress", { current: idx + 1, total: activeDuel.questions!.length })}`
+                    : t("duels.answerInput", { n: idx + 1 })
+                }
+              />
             </GalaxyCard>
           ))}
         </fieldset>
