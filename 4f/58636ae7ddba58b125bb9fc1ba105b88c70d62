@@ -1,0 +1,24 @@
+apps/api/internal/modules/academy/service.go
+  h_cd75ea2bdd5ed4 1636-1642,1663-1664,1676-1680,1712-1715,1717
+apps/api/internal/modules/assignments/service.go
+  h_cd75ea2bdd5ed4 504-508,535-541,925,1076
+apps/api/internal/modules/mistakes/capture.go
+  h_cd75ea2bdd5ed4 8,29-31
+apps/api/internal/modules/training/mistakes.go
+  h_cd75ea2bdd5ed4 6,60-67,72-76,91-92,96,114-116,123-125
+apps/api/internal/modules/training/mistakes_test.go
+  h_cd75ea2bdd5ed4 91
+apps/web/src/routes/$locale/training/MistakeBank.tsx
+  h_cd75ea2bdd5ed4 83-87,121,130,140,157,163,184,192,194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4f58636ae7ddba58b125bb9fc1ba105b88c70d62",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
