@@ -161,5 +161,7 @@
     "activeNote": "Independent check in progress. Hints are not available here; if you need guided help, return to the lesson. Helped answers do not count as independent mastery.",
     "backToGuided": "Return to guided lesson",
     "result": "Independent check result: {{correct}} of {{answered}} correct"
-  }
+  },
+  "continuePractice": "Continue: {{skill}}, question {{step}}",
+  "continueAction": "Continue"
 }

@@ -25,7 +25,6 @@ import { PracticeReviewView } from "./PracticeReviewView";
 import { ReviewQueueCard } from "./ReviewQueueCard";
 import { SpeedDrillView } from "./SpeedDrillView";
 import {
-  DEFAULT_CURRICULUM_CODE,
   DIFFICULTY_FILTERS,
   HOTS_CURRICULUM_CODE,
   buildAcademySearch,
@@ -343,9 +342,12 @@ function ActivePracticeSession({
           });
         }}
         onNext={() => {
-          if (qIdx + 1 < session.questions.length) {
-            activeQuestionIdxRef.current = qIdx + 2;
-            setQIdx(qIdx + 1);
+          const nextIndex = session.questions.findIndex(
+            (_, index) => index > qIdx && !session.answeredIndexes?.includes(index + 1)
+          );
+          if (nextIndex !== -1) {
+            activeQuestionIdxRef.current = nextIndex + 1;
+            setQIdx(nextIndex);
             setLastGrade(null);
             setSubmittedAnswers({});
             setSubmitError(null);
@@ -415,6 +417,19 @@ function TrainingPageContent({
     queryFn: () => apiClient.getCurricula(locale),
   });
 
+  const profileQuery = useQuery({
+    queryKey: ["profile-training", user?.id],
+    queryFn: () => apiClient.getProfileBundle(),
+    enabled: Boolean(user?.id),
+    retry: false,
+  });
+  const resumeQuery = useQuery({
+    queryKey: ["training-active-session", user?.id, locale],
+    queryFn: () => apiClient.getActivePracticeSession(locale),
+    enabled: Boolean(user?.id) && !isMasteryCheck,
+    retry: false,
+    staleTime: 0,
+  });
   const curricula = curriculaQuery.data?.curricula;
   const needsAllSkills = Boolean(search.skill);
 
@@ -460,26 +475,20 @@ function TrainingPageContent({
         hotsAllQuery.isPending));
 
   const resolution = useMemo(() => {
-    if (!hasContextParams) {
-      return {
-        mode: "ordinary" as const,
-        curriculum: DEFAULT_CURRICULUM_CODE,
-        grade: defaultGrade,
-        focusedSkillCode: null,
-      };
-    }
     return resolveTrainingContext({
       search,
       defaultGrade,
+      locale,
+      profileCurriculum: profileQuery.data?.settings.dailyOrbitCurricula?.length === 1
+        ? profileQuery.data.settings.dailyOrbitCurricula[0] : undefined,
+      savedCurriculum: user?.id ? (() => { try { return localStorage.getItem(`pl_training_curriculum:${user.id}`); } catch { return null; } })() : null,
       curricula: curricula ?? [],
       allSkills: allSkillsQuery.data?.skills,
       hotsWheelSkillCodes,
     });
-  }, [hasContextParams, defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes]);
+  }, [defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes, locale, user, profileQuery.data]);
 
-  const activeCurriculum = hasContextParams
-    ? resolution.curriculum
-    : DEFAULT_CURRICULUM_CODE;
+  const activeCurriculum = resolution.curriculum;
   const grade = hasContextParams ? resolution.grade : defaultGrade;
   const focusedSkillCode =
     !isResolvingContext && resolution.mode === "ready"
@@ -712,6 +721,7 @@ function TrainingPageContent({
   }
 
   function handleSelectCurriculum(curCode: string) {
+    if (user?.id) { try { localStorage.setItem(`pl_training_curriculum:${user.id}`, curCode); } catch { /* Storage may be unavailable. */ } }
     void navigate({
       to: "/$locale/training",
       params: { locale },
@@ -762,6 +772,7 @@ function TrainingPageContent({
           setReviewSessionId(null);
           setActiveSession(null);
           setStartError(null);
+          void resumeQuery.refetch();
         }}
         onResumeQuestion={
           activeSession && activeSession.sessionId === reviewSessionId
@@ -807,6 +818,7 @@ function TrainingPageContent({
           setActiveStartIdx(0);
           setReviewSessionId(null);
           setStartError(null);
+          void resumeQuery.refetch();
         }}
       />
     );
@@ -814,6 +826,21 @@ function TrainingPageContent({
 
   return (
     <div className="space-y-6">
+      {resumeQuery.data && !isMasteryCheck ? (
+        <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-bold text-white">{t("training:continuePractice", {
+            skill: resumeQuery.data.skillName,
+            step: Math.max(0, resumeQuery.data.questions.findIndex((_, index) => !resumeQuery.data.answeredIndexes?.includes(index + 1))) + 1,
+          })}</p>
+          <GalaxyButton className="min-h-11" onClick={() => {
+            const session = resumeQuery.data;
+            if (!session) return;
+            const next = session.questions.findIndex((_, index) => !session.answeredIndexes?.includes(index + 1));
+            setActiveStartIdx(Math.max(0, next));
+            setActiveSession(session);
+          }}>{t("training:continueAction")}</GalaxyButton>
+        </GalaxyCard>
+      ) : null}
       <GalaxyCard className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -871,7 +898,7 @@ function TrainingPageContent({
 
         {practiceTab === "SKILLS" ? (
           /* 6 Curriculum Track Selector */
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex gap-3 overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3">
             {(curriculaQuery.data?.curricula ?? []).map((cur) => {
               const active =
                 !isResolvingContext &&
@@ -888,14 +915,14 @@ function TrainingPageContent({
                   key={cur.code}
                   type="button"
                   onClick={() => handleSelectCurriculum(cur.code)}
-                  className={`min-h-11 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+                  className={`min-h-11 min-w-40 shrink-0 rounded-2xl border-2 p-3 text-left transition-all cursor-pointer sm:min-w-0 sm:p-4 ${
                     active || activeInValidRecovery
                       ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
                       : "border-indigo-400/20 bg-[#1E2A55]/70 hover:border-indigo-400/50"
                   }`}
                 >
                   <p className="text-base font-extrabold text-white">{cur.name}</p>
-                  <p className="mt-1 text-xs text-slate-300">{cur.description}</p>
+                  <p className="mt-1 hidden text-xs text-slate-300 sm:block">{cur.description}</p>
                 </button>
               );
             })}
@@ -1518,8 +1545,9 @@ function TrainingPageContent({
 }
 
 export function TrainingPage({ locale }: { locale: Locale }) {
+  const userId = useAuthStore((s) => s.user?.id);
   const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const search = parseTrainingSearch(rawSearch);
-  const routeContextKey = `${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}|${search.mode ?? ""}`;
+  const routeContextKey = `${userId ?? "guest"}|${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}|${search.mode ?? ""}`;
   return <TrainingPageContent key={routeContextKey} locale={locale} search={search} />;
 }

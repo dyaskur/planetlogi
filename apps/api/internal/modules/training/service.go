@@ -798,7 +798,7 @@ func (s *Service) ActivePracticeSession(ctx context.Context, studentID, locale s
 		if err != nil {
 			return PracticeSession{}, err
 		}
-		defer tx.Rollback(ctx)
+		defer func() { _ = tx.Rollback(ctx) }()
 		id, err := s.latestActiveSessionIDPG(ctx, tx, studentID)
 		if err != nil {
 			return PracticeSession{}, err

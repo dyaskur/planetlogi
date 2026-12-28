@@ -7,10 +7,15 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
-- [!] **ISSUE-214-API** `[BE/SHARED]` Restore latest unfinished Training practice *(Owner: agent-training-214-api | Blocked: PostgreSQL integration test requires seeded TEST_DATABASE_URL; golangci-lint unavailable)*
+- [x] **ISSUE-214-API** `[BE/SHARED]` Restore latest unfinished Training practice *(Owner: agent-training-214-api | Done: 2026-12-28T14:50Z)*
   - **Depends On**: P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md.
   - **Scope**: Training backend, generated API contract, TASKS.md.
   - **Acceptance Criteria**: Authenticated student-scoped latest unfinished regular session restores questions and progress in memory and PostgreSQL; focused tests and API generation pass.
+
+- [!] **ISSUE-214** `[BE/FE/SHARED]` Remember Training curriculum and shorten mobile path to practice *(Owner: agent-training-214-implementation | Blocked: signup curriculum is not exposed by profile; mobile scroll distance and account-switch browser regression still need verification)*
+  - **Depends On**: P1-FE-03, P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md, docs/07-i18n-multilanguage-architecture.md.
+  - **Scope**: Training backend, API contract, additive migrations if needed, Training routes and locales, relevant tests, TASKS.md.
+  - **Acceptance Criteria**: Per-account curriculum precedence and persistence; compact mobile selector and resume action; EN/ID parity and responsive verification.
 
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
@@ -583,6 +588,10 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- 2026-12-28T14:50Z · `agent-training-214-implementation` · `ISSUE-214` `[!]` Added account-keyed curriculum preference, compact selector, EN/ID resume card and active-session restoration; `GET /api/v1/training/sessions/active` from 3855eff, no migration or env vars. Profile has no signup curriculum field; single Daily Orbit selection is used as fallback. Vitest Training context/round-trip 50 passed, web typecheck/lint/build and i18n parity passed, Chromium round-trip 7 passed at 375/768/1440 EN/ID. Scroll-distance measurement and account-switch browser regression remain.
+- 2026-12-28T14:50Z · `agent-training-214-api` · `ISSUE-214-API` `[x]` Parent verified PostgreSQL 16 `TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres` and `TestActivePracticeRestoresLatestForStudent`; focused golangci-lint against 3855eff^ passed after rollback fix. Prior API generation, Go tests, vet and build passed.
+
+
 - 2026-12-28T14:50Z · `agent-training-214-api` · `ISSUE-214-API` `[!]` Implemented authenticated student-scoped GET /api/v1/training/sessions/active with restored questions, answered indexes and bookmarks, plus generated OpenAPI/client. No migration or env changes. Training Go tests, vet/build, API generation and client typecheck pass; PostgreSQL integration test requires seeded TEST_DATABASE_URL and golangci-lint is unavailable.
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
@@ -1003,3 +1012,9 @@
 - [x] **FIX-GUEST-DASH** `[BE]` `[FE]` Stop unauthenticated visitors from seeing demo student data on the dashboard *(Owner: agent-fe-guest-1 | Done: 2026-12-27T16:20Z)*
   - Scope: `apps/api/internal/modules/{streak,training,dailyorbit,reports}` resolvers return 401 without a token when an auth service is wired (demo identity stays for unit tests only); `apps/web` shell routes redirect guests to `/$locale/login`; remove hardcoded "Raka" / 12 SP / 25 AC fallbacks from `DashboardPreviewPage`.
   - **Handoff**: Signed-out requests to `streak/status`, `streak/calendar`, `training` curricula/skills, `daily-orbit/today` and `reports` now get 401 when an auth service is wired; before, they were served as the demo student `demo-pilot1` (this was the source of the fake 3-day streak and Cryo Shields). The demo identity remains only when no auth service exists (unit tests); `requireAuth` parameters were removed from those resolvers. In `apps/web/src/router.tsx` the shell redirects guests to `/$locale/login`, except `pricing`, `help` and `leaderboard`. `DashboardPreviewPage` no longer invents "Raka", 12 SP, 25 AC or 2 Cryo Shields. Regression tests: `guest_test.go` in streak, training, dailyorbit and reports. `tests/e2e/stabilization.spec.ts` overflow test now opens `/pricing` instead of `/dashboard`. No API contract, env or migration changes. Checked: `go vet ./...`, `go build ./...`, `go test` for the four modules and `internal/server`, web `tsc --noEmit`, `eslint src`, `vitest run` (120 tests). Not run: Playwright e2e, i18n parity (no strings added), and a check in a real browser.
+
+- **ISSUE-214 handoff**: Partial, unverified edits in TrainingPage.tsx and practiceContext.ts add per-account local selection and a horizontal mobile selector. Resume needs an authoritative API for finding and restoring unfinished sessions; profile preference integration, tests, responsive checks and completion remain. `pnpm --filter @planetlogi/web typecheck` could not run because node_modules is absent. No PR created.
+
+- **ISSUE-214 replacement handoff (2026-12-28T14:40Z)**: Existing partial frontend edits remain unverified; web typecheck passed. Training exposes start, submit, bookmark and review endpoints, but no unfinished-session discovery/restoration endpoint. Coordinate a backend/API-client prerequisite and extend the task scope before implementing resume; complete profile fallback, regression tests and viewport checks afterward. No PR created.
+
+- **ISSUE-214 implementation handoff**: Expanded scope was assigned and the existing frontend partial edits remain unchanged. Training stores seeds and answered indexes in `training_practice_sessions`; restoration needs an authenticated student-scoped selection, regeneration without answer leakage, and an initial unanswered index. No backend or contract changes were made and no checks were run.

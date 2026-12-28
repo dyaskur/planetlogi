@@ -202,9 +202,12 @@ async function mockApi(page: Page, locale: "en" | "id") {
   });
   // Include trailing ** because apiClient appends ?locale=...
   await page.route("**/api/v1/training/sessions**", (route) => {
-    practiceStarts += 1;
-    return route.fulfill({ status: 503, json: { message: "unavailable" } });
+    if (route.request().method() === "POST") practiceStarts += 1;
+    return route.fulfill({ status: 404, json: { message: "unavailable" } });
   });
+  await page.route("**/api/v1/profile/bundle**", (route) => route.fulfill({ status: 404 }));
+  await page.route("**/api/v1/training/review-queue**", (route) => route.fulfill({ json: { dueCount: 0, skills: [] } }));
+  await page.route("**/api/v1/training/weekly-goal**", (route) => route.fulfill({ status: 404 }));
   await page.route("**/api/v1/academy/topics**", (route) => {
     const grade = Number(new URL(route.request().url()).searchParams.get("grade") ?? "1");
     return route.fulfill({
