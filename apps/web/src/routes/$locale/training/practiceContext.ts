@@ -378,6 +378,9 @@ export function resolveTrainingContext(input: {
   curricula: readonly CurriculumSummary[];
   allSkills?: readonly SkillView[];
   hotsWheelSkillCodes?: ReadonlySet<string>;
+  savedCurriculum?: string | null;
+  profileCurriculum?: string | null;
+  locale?: string;
 }): TrainingContextResolution {
   const { search, curricula, allSkills, hotsWheelSkillCodes } = input;
   const safeDefaultGrade =
@@ -385,9 +388,8 @@ export function resolveTrainingContext(input: {
       ? input.defaultGrade
       : 1;
   const curriculumMap = new Map(curricula.map((c) => [c.code, c]));
-  const defaultCurriculum = curriculumMap.has(DEFAULT_CURRICULUM_CODE)
-    ? DEFAULT_CURRICULUM_CODE
-    : (curricula[0]?.code ?? DEFAULT_CURRICULUM_CODE);
+  const defaultCurriculum = [input.savedCurriculum, input.profileCurriculum, input.locale === "id" ? "KURIKULUM_MERDEKA" : undefined, curricula[0]?.code]
+    .find((code): code is string => Boolean(code && curriculumMap.has(code))) ?? DEFAULT_CURRICULUM_CODE;
 
   const hasCurriculum = Boolean(search.curriculum);
   const hasGrade = search.grade !== undefined;

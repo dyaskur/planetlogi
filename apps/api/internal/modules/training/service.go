@@ -98,6 +98,7 @@ type PracticeSession struct {
 	SkillName         string                        `json:"skillName"`
 	Questions         []mathengine.RenderedQuestion `json:"questions"`
 	Answered          int                           `json:"answered"`
+	AnsweredIndexes   []int                         `json:"answeredIndexes,omitempty"`
 	Correct           int                           `json:"correct"`
 	StarsEarned       int                           `json:"starsEarned"`
 	BookmarkedIndexes []int                         `json:"bookmarkedIndexes,omitempty"`
@@ -126,6 +127,8 @@ type skillStat struct {
 }
 
 type activePractice struct {
+	sequence         uint64
+	resumeEligible   bool
 	sessionID        string
 	studentID        string
 	skillCode        string
@@ -655,9 +658,10 @@ func normalizeFingerprintText(s string) string {
 // StartPracticeOptions carries explicit UI choices for the next practice set.
 // Difficulty is the manual difficulty filter (empty/"all" means no filter).
 type StartPracticeOptions struct {
-	Difficulty string
-	Curriculum string
-	Grade      int
+	ResumeEligible bool
+	Difficulty     string
+	Curriculum     string
+	Grade          int
 }
 
 func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (PracticeSession, error) {
@@ -747,6 +751,8 @@ func (s *Service) StartPracticeSessionWithOptionsContext(ctx context.Context, st
 	}
 
 	sess := &activePractice{
+		sequence:         uint64(seq),
+		resumeEligible:   opts.ResumeEligible,
 		sessionID:        sessID,
 		studentID:        studentID,
 		skillCode:        target.code,
@@ -785,6 +791,64 @@ func (s *Service) StartPracticeSessionWithOptionsContext(ctx context.Context, st
 			TutorialLessonCode: recommendation.TutorialLessonCode,
 		},
 	}, nil
+}
+
+// ActivePracticeSession restores the latest unfinished regular practice for one student.
+func (s *Service) ActivePracticeSession(ctx context.Context, studentID, locale string) (PracticeSession, error) {
+	var sess *activePractice
+	if s.pool != nil && isUUID(studentID) {
+		tx, err := s.pool.Begin(ctx)
+		if err != nil {
+			return PracticeSession{}, err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		id, err := s.latestActiveSessionIDPG(ctx, tx, studentID)
+		if err != nil {
+			return PracticeSession{}, err
+		}
+		sess, err = s.loadSessionPG(ctx, tx, id)
+		if err != nil {
+			return PracticeSession{}, err
+		}
+		if sess.studentID != studentID {
+			return PracticeSession{}, ErrSessionNotFound
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return PracticeSession{}, err
+		}
+	} else {
+		if err := s.lockMemoryForCtx(ctx); err != nil {
+			return PracticeSession{}, err
+		}
+		defer s.mu.Unlock()
+		for _, candidate := range s.sessions {
+			if candidate.studentID == studentID && candidate.resumeEligible && len(candidate.answered) < len(candidate.seeds) && (sess == nil || candidate.sequence > sess.sequence) {
+				sess = candidate
+			}
+		}
+		if sess == nil {
+			return PracticeSession{}, ErrSessionNotFound
+		}
+	}
+	view := PracticeSession{SessionID: sess.sessionID, SkillCode: sess.skillCode, Answered: len(sess.answered), Correct: sess.correct, StarsEarned: StarsForScore(sess.correct), AnsweredIndexes: sortedTrueIndexes(sess.answered), BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked), Questions: make([]mathengine.RenderedQuestion, len(sess.seeds))}
+	for _, skill := range s.catalog {
+		if skill.code == sess.skillCode {
+			view.SkillName = skill.name.For(locale)
+			break
+		}
+	}
+	for i, seed := range sess.seeds {
+		prob, ok := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
+		if !ok {
+			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", sess.templateCode)
+		}
+		q := prob.Question
+		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
+			q.VideoTutorialID = lc
+		}
+		view.Questions[i] = q
+	}
+	return view, nil
 }
 
 func (s *Service) buildAdaptiveCandidates(target skillCatalogEntry, opts StartPracticeOptions) []AdaptiveCandidate {
@@ -1472,10 +1536,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {
-			SkillCode  string `json:"skillCode" minLength:"1"`
-			Difficulty string `json:"difficulty,omitempty"`
-			Curriculum string `json:"curriculum,omitempty"`
-			Grade      int    `json:"grade,omitempty"`
+			ResumeEligible bool   `json:"resumeEligible,omitempty"`
+			SkillCode      string `json:"skillCode" minLength:"1"`
+			Difficulty     string `json:"difficulty,omitempty"`
+			Curriculum     string `json:"curriculum,omitempty"`
+			Grade          int    `json:"grade,omitempty"`
 		}
 	}) (*struct{ Body PracticeSession }, error) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
@@ -1486,9 +1551,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			h.svc.SetStudentTimezone(p.ID, p.Timezone)
 		}
 		sess, err := h.svc.StartPracticeSessionWithOptionsContext(ctx, p.ID, in.Body.SkillCode, locale, StartPracticeOptions{
-			Difficulty: in.Body.Difficulty,
-			Curriculum: in.Body.Curriculum,
-			Grade:      in.Body.Grade,
+			ResumeEligible: in.Body.ResumeEligible,
+			Difficulty:     in.Body.Difficulty,
+			Curriculum:     in.Body.Curriculum,
+			Grade:          in.Body.Grade,
 		})
 		if err != nil {
 			if errors.Is(err, ErrSkillNotFound) {
@@ -1498,6 +1564,29 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error400BadRequest(err.Error())
 			}
 			return nil, huma.Error503ServiceUnavailable("unable to start practice session")
+		}
+		return &struct{ Body PracticeSession }{Body: sess}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-active-session", Method: http.MethodGet, Path: "/api/v1/training/sessions/active",
+		Summary: "Restore the latest unfinished practice session", Tags: []string{"Training"},
+		Security: []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:   []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusServiceUnavailable}, Middlewares: huma.Middlewares{privateNoStoreMiddleware},
+	}, func(ctx context.Context, in *struct{ AuthQuery }) (*struct{ Body PracticeSession }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if p.Role != auth.RoleStudent {
+			return nil, huma.Error403Forbidden("student session required")
+		}
+		sess, err := h.svc.ActivePracticeSession(ctx, p.ID, locale)
+		if errors.Is(err, ErrSessionNotFound) {
+			return nil, huma.Error404NotFound("no unfinished practice session")
+		}
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load practice session")
 		}
 		return &struct{ Body PracticeSession }{Body: sess}, nil
 	})
