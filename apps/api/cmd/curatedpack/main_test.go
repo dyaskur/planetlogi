@@ -525,8 +525,11 @@ func TestCommittedPackG2(t *testing.T) {
 
 	// Skills that are about reading a picture need one on every question.
 	needsDiagram := map[string]string{
-		"frac-read-shaded":       "fraction_bar",
-		"data-pictograph-scaled": "pictograph",
+		"frac-read-shaded":               "fraction_bar",
+		"data-pictograph-scaled":         "pictograph",
+		"data-pictograph-scaled-key":     "pictograph",
+		"data-pictograph-scaled-compare": "pictograph",
+		"data-pictograph-scaled-missing": "pictograph",
 	}
 	count, totalMCQ := 0, 0
 	letters := map[string]int{}

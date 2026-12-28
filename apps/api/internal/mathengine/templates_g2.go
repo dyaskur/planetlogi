@@ -5,6 +5,32 @@ import (
 	"math/rand"
 )
 
+type g2PictographContext struct {
+	icon string
+	en   string
+	id   string
+}
+
+var g2PictographContexts = []g2PictographContext{
+	{icon: "🐚", en: "shells", id: "kerang"},
+	{icon: "★", en: "stars", id: "bintang"},
+	{icon: "💎", en: "gems", id: "permata"},
+}
+
+var g2PictographDayLabels = []LocaleText{
+	{EN: "Monday", ID: "Senin"},
+	{EN: "Tuesday", ID: "Selasa"},
+	{EN: "Wednesday", ID: "Rabu"},
+	{EN: "Thursday", ID: "Kamis"},
+	{EN: "Friday", ID: "Jumat"},
+}
+
+var g2PictographScales = []int{2, 3, 4, 5, 10}
+
+func g2PictographDiagram(locale string, rows []map[string]any, scale int, unit string) *DiagramSpec {
+	return &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": scale, "unit": unit}}
+}
+
 func grade2ExpandedTemplates() []TemplateMeta {
 	return []TemplateMeta{
 		{
@@ -533,8 +559,8 @@ func grade2ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Scaled Picture Graphs", ID: "Grafik Gambar Berskala"},
 			TopicCode: "g2-shapes-graphs", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
-			Difficulty: 3, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 3, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				scale := 2 + rng.Intn(2)*3 // 2 or 5
 				r1 := 2 + rng.Intn(4)
 				r2 := 2 + rng.Intn(4)
@@ -554,6 +580,145 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: fmt.Sprintf("Count total symbols first, then multiply by %d.", scale), ID: fmt.Sprintf("Hitung total simbol dulu, lalu kalikan %d.", scale)}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) × %d = %d", r1, r2, scale, total)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				ctx := g2PictographContexts[rng.Intn(len(g2PictographContexts))]
+				scale := g2PictographScales[rng.Intn(len(g2PictographScales))]
+				perm := rng.Perm(len(g2PictographDayLabels))
+				label1 := g2PictographDayLabels[perm[0]]
+				label2 := g2PictographDayLabels[perm[1]]
+				r1 := 2 + rng.Intn(4)
+				r2 := 2 + rng.Intn(4)
+				total := (r1 + r2) * scale
+				rows := []map[string]any{
+					{"label": label1.For(locale), "count": r1},
+					{"label": label2.For(locale), "count": r2},
+				}
+				diag := g2PictographDiagram(locale, rows, scale, ctx.icon)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Each %s represents %d %s. The %s row shows %d %s and the %s row shows %d %s. How many %s were collected on %s and %s combined?", ctx.icon, scale, ctx.en, label1.EN, r1, ctx.icon, label2.EN, r2, ctx.icon, ctx.en, label1.EN, label2.EN),
+					ID: fmt.Sprintf("Setiap %s mewakili %d %s. Baris %s menunjukkan %d %s dan baris %s menunjukkan %d %s. Berapa %s yang terkumpul pada %s dan %s?", ctx.icon, scale, ctx.id, label1.ID, r1, ctx.icon, label2.ID, r2, ctx.icon, ctx.id, label1.ID, label2.ID),
+				}.For(locale)
+				return buildSingleNumeric("g2_scaled_pictograph", seed, 2, "data-pictograph-scaled",
+					LocaleText{EN: "Scaled Picture Graphs", ID: "Grafik Gambar Berskala"}, "SINGAPORE_MOE", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: ctx.en, ID: ctx.id}.For(locale),
+					[]string{LocaleText{EN: fmt.Sprintf("Count the total symbols first, then multiply by %d.", scale), ID: fmt.Sprintf("Hitung total simbol dulu, lalu kalikan %d.", scale)}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) × %d = %d", r1, r2, scale, total)}})
+			},
+		},
+		{
+			Code: "g2_scaled_pictograph_key", Grade: 2, SkillCode: "data-pictograph-scaled-key",
+			SkillName: LocaleText{EN: "Decode a Symbol Key", ID: "Membaca Kunci Simbol"},
+			TopicCode: "g2-shapes-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				ctx := g2PictographContexts[rng.Intn(len(g2PictographContexts))]
+				scale := g2PictographScales[rng.Intn(len(g2PictographScales))]
+				label := g2PictographDayLabels[rng.Intn(len(g2PictographDayLabels))]
+				icons := 2 + rng.Intn(5)
+				answer := icons * scale
+				rows := []map[string]any{{"label": label.For(locale), "count": icons}}
+				diag := g2PictographDiagram(locale, rows, scale, ctx.icon)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Each %s represents %d %s. The %s row shows %d %s. How many %s does the %s row represent?", ctx.icon, scale, ctx.en, label.EN, icons, ctx.icon, ctx.en, label.EN),
+					ID: fmt.Sprintf("Setiap %s mewakili %d %s. Baris %s menunjukkan %d %s. Berapa %s yang diwakili baris %s?", ctx.icon, scale, ctx.id, label.ID, icons, ctx.icon, ctx.id, label.ID),
+				}.For(locale)
+				return buildSingleNumeric("g2_scaled_pictograph_key", seed, 2, "data-pictograph-scaled-key",
+					LocaleText{EN: "Decode a Symbol Key", ID: "Membaca Kunci Simbol"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", answer), LocaleText{EN: ctx.en, ID: ctx.id}.For(locale),
+					[]string{LocaleText{EN: "Multiply the number of symbols by the value of one symbol.", ID: "Kalikan banyak simbol dengan nilai satu simbol."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d", icons, scale, answer)}})
+			},
+		},
+		{
+			Code: "g2_scaled_pictograph_compare", Grade: 2, SkillCode: "data-pictograph-scaled-compare",
+			SkillName: LocaleText{EN: "Compare Scaled Picture Graph Rows", ID: "Membandingkan Baris Grafik Gambar Berskala"},
+			TopicCode: "g2-shapes-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 3, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				ctx := g2PictographContexts[rng.Intn(len(g2PictographContexts))]
+				perm := rng.Perm(len(g2PictographDayLabels))
+				label1 := g2PictographDayLabels[perm[0]]
+				label2 := g2PictographDayLabels[perm[1]]
+				scale := g2PictographScales[rng.Intn(len(g2PictographScales))]
+				r1, r2 := 5, 3
+				answer := 2 * scale
+				for attempt := 0; attempt < 100; attempt++ {
+					cand1 := 2 + rng.Intn(5)
+					cand2 := 2 + rng.Intn(5)
+					if cand1 == cand2 {
+						continue
+					}
+					diff := cand1 - cand2
+					if diff < 0 {
+						diff = -diff
+					}
+					candAns := diff * scale
+					if candAns != cand1 && candAns != cand2 {
+						r1, r2, answer = cand1, cand2, candAns
+						break
+					}
+				}
+				largerLabel, smallerLabel := label1, label2
+				largerCount, smallerCount := r1, r2
+				if r2 > r1 {
+					largerLabel, smallerLabel = label2, label1
+					largerCount, smallerCount = r2, r1
+				}
+				rows := []map[string]any{
+					{"label": label1.For(locale), "count": r1},
+					{"label": label2.For(locale), "count": r2},
+				}
+				diag := g2PictographDiagram(locale, rows, scale, ctx.icon)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Each %s represents %d %s. The %s row shows %d %s and the %s row shows %d %s. How many more %s are in the %s row than in the %s row?", ctx.icon, scale, ctx.en, label1.EN, r1, ctx.icon, label2.EN, r2, ctx.icon, ctx.en, largerLabel.EN, smallerLabel.EN),
+					ID: fmt.Sprintf("Setiap %s mewakili %d %s. Baris %s menunjukkan %d %s dan baris %s menunjukkan %d %s. Berapa lebih banyak %s pada baris %s daripada baris %s?", ctx.icon, scale, ctx.id, label1.ID, r1, ctx.icon, label2.ID, r2, ctx.icon, ctx.id, largerLabel.ID, smallerLabel.ID),
+				}.For(locale)
+				return buildSingleNumeric("g2_scaled_pictograph_compare", seed, 2, "data-pictograph-scaled-compare",
+					LocaleText{EN: "Compare Scaled Picture Graph Rows", ID: "Membandingkan Baris Grafik Gambar Berskala"}, "SINGAPORE_MOE", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", answer), LocaleText{EN: ctx.en, ID: ctx.id}.For(locale),
+					[]string{LocaleText{EN: "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.", ID: "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) × %d = %d", largerCount, smallerCount, scale, answer)}})
+			},
+		},
+		{
+			Code: "g2_scaled_pictograph_missing", Grade: 2, SkillCode: "data-pictograph-scaled-missing",
+			SkillName: LocaleText{EN: "Missing Symbol Count on Picture Graphs", ID: "Jumlah Simbol yang Hilang pada Grafik Gambar"},
+			TopicCode: "g2-shapes-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "CORE",
+			Difficulty: 3, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				ctx := g2PictographContexts[rng.Intn(len(g2PictographContexts))]
+				perm := rng.Perm(len(g2PictographDayLabels))
+				label1 := g2PictographDayLabels[perm[0]]
+				label2 := g2PictographDayLabels[perm[1]]
+				scale := g2PictographScales[rng.Intn(len(g2PictographScales))]
+				known := 2 + rng.Intn(4)
+				missing := 2 + rng.Intn(4)
+				for missing == known || missing == scale {
+					missing = 2 + rng.Intn(4)
+				}
+				total := (known + missing) * scale
+				rows := []map[string]any{
+					{"label": label1.For(locale), "count": known},
+					{"label": label2.For(locale), "count": 0, "missing": true},
+				}
+				diag := g2PictographDiagram(locale, rows, scale, ctx.icon)
+				stem := LocaleText{
+					EN: fmt.Sprintf("Each %s represents %d %s. The two rows show %d %s altogether. The %s row shows %d %s. How many %s icons are in the %s row?", ctx.icon, scale, ctx.en, total, ctx.en, label1.EN, known, ctx.icon, ctx.icon, label2.EN),
+					ID: fmt.Sprintf("Setiap %s mewakili %d %s. Kedua baris menunjukkan %d %s seluruhnya. Baris %s menunjukkan %d %s. Berapa ikon %s pada baris %s?", ctx.icon, scale, ctx.id, total, ctx.id, label1.ID, known, ctx.icon, ctx.icon, label2.ID),
+				}.For(locale)
+				return buildSingleNumeric("g2_scaled_pictograph_missing", seed, 2, "data-pictograph-scaled-missing",
+					LocaleText{EN: "Missing Symbol Count on Picture Graphs", ID: "Jumlah Simbol yang Hilang pada Grafik Gambar"}, "SINGAPORE_MOE", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", missing), LocaleText{EN: "icons", ID: "ikon"}.For(locale),
+					[]string{LocaleText{EN: fmt.Sprintf("Divide the total %s by %d to find the total symbols, then subtract the symbols shown in the %s row.", ctx.en, scale, label1.EN), ID: fmt.Sprintf("Bagi total %s dengan %d untuk mencari total simbol, lalu kurangi simbol pada baris %s.", ctx.id, scale, label1.ID)}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d; %d − %d = %d", total, scale, known+missing, known+missing, known, missing)}})
 			},
 		},
 		{

@@ -334,6 +334,29 @@ describe("DiagramRenderer", () => {
     act(() => {
       root.render(
         <DiagramRenderer
+          diagram={{
+            type: "pictograph",
+            params: {
+              rows: [
+                { label: "Monday", count: 4 },
+                { label: "Tuesday", count: 0, missing: true },
+              ],
+              scale: 2,
+              unit: "🐚",
+            },
+          }}
+        />
+      );
+    });
+    const missingPicLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
+    expect(missingPicLabel).toContain("Monday: 4 🐚");
+    expect(missingPicLabel).toContain("Tuesday: ?");
+    expect(missingPicLabel).not.toContain("Tuesday: 0");
+    expect(container.textContent).toContain("?");
+
+    act(() => {
+      root.render(
+        <DiagramRenderer
           diagram={{ type: "bar_chart", params: { bars: [{ label: "A", value: 20 }, { label: "B", value: 35 }], yLabel: "SP" } }}
         />
       );
