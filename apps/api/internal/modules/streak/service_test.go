@@ -127,3 +127,118 @@ func TestReconcileResetsOnlyStaleDailyCount(t *testing.T) {
 		t.Fatalf("same-day reconcile must keep today's answers, got %d", st.TodayCorrectCount)
 	}
 }
+
+func TestGetCalendarSortedAndFilteredByMonth(t *testing.T) {
+	svc := NewService()
+	tz := "Asia/Jakarta"
+	loc := timewindow.LoadLocationSafe(tz)
+	studentID := "stu-calendar-order"
+
+	expected := make([]string, 0, 40)
+	for day := 11; day <= 30; day++ {
+		expected = append(expected, time.Date(2026, 11, day, 10, 0, 0, 0, loc).Format("2006-01-02"))
+		if _, err := svc.RecordDailyOrbitProgress(studentID, tz, time.Date(2026, 11, day, 10, 0, 0, 0, loc), 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for day := 1; day <= 20; day++ {
+		expected = append(expected, time.Date(2026, 12, day, 10, 0, 0, 0, loc).Format("2006-01-02"))
+		if _, err := svc.RecordDailyOrbitProgress(studentID, tz, time.Date(2026, 12, day, 10, 0, 0, 0, loc), 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	all, err := svc.GetCalendar(studentID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 40 {
+		t.Fatalf("expected 40 calendar entries, got %d", len(all))
+	}
+	for i, entry := range all {
+		if entry.Date != expected[i] {
+			t.Fatalf("entry %d: expected date %s, got %s", i, expected[i], entry.Date)
+		}
+		if entry.Status != DayCompleted {
+			t.Fatalf("entry %s: expected completed status, got %s", entry.Date, entry.Status)
+		}
+	}
+
+	again, err := svc.GetCalendar(studentID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range all {
+		if again[i] != all[i] {
+			t.Fatalf("calendar order changed between calls at %d: %+v vs %+v", i, all[i], again[i])
+		}
+	}
+
+	december, err := svc.GetCalendar(studentID, "2026-12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(december) != 20 {
+		t.Fatalf("expected 20 December entries, got %d", len(december))
+	}
+	for i, entry := range december {
+		want := expected[20+i]
+		if entry.Date != want {
+			t.Fatalf("December entry %d: expected %s, got %s", i, want, entry.Date)
+		}
+	}
+
+	november, err := svc.GetCalendar(studentID, "2026-11")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(november) != 20 {
+		t.Fatalf("expected 20 November entries, got %d", len(november))
+	}
+	for i, entry := range november {
+		want := expected[i]
+		if entry.Date != want {
+			t.Fatalf("November entry %d: expected %s, got %s", i, want, entry.Date)
+		}
+	}
+
+	peeked := svc.PeekCalendar(studentID)
+	if len(peeked) != 40 {
+		t.Fatalf("expected 40 peeked entries, got %d", len(peeked))
+	}
+	for i, entry := range peeked {
+		if entry.Date != expected[i] {
+			t.Fatalf("peeked entry %d: expected %s, got %s", i, expected[i], entry.Date)
+		}
+	}
+}
+
+func TestCalendarEntriesSortsMapForPGAndPeek(t *testing.T) {
+	cal := map[string]DayStatus{
+		"2026-12-03": DayMissed,
+		"2026-11-30": DayCompleted,
+		"2026-12-01": DayFrozen,
+		"2026-11-01": DayCompleted,
+	}
+
+	all := calendarEntries(cal, "")
+	wantAll := []CalendarEntry{
+		{Date: "2026-11-01", Status: DayCompleted},
+		{Date: "2026-11-30", Status: DayCompleted},
+		{Date: "2026-12-01", Status: DayFrozen},
+		{Date: "2026-12-03", Status: DayMissed},
+	}
+	if len(all) != len(wantAll) {
+		t.Fatalf("expected %d entries, got %d", len(wantAll), len(all))
+	}
+	for i := range wantAll {
+		if all[i] != wantAll[i] {
+			t.Fatalf("entry %d: expected %+v, got %+v", i, wantAll[i], all[i])
+		}
+	}
+
+	december := calendarEntries(cal, "2026-12")
+	if len(december) != 2 || december[0].Date != "2026-12-01" || december[1].Date != "2026-12-03" {
+		t.Fatalf("expected sorted December entries, got %+v", december)
+	}
+}
