@@ -86,6 +86,14 @@ export function isAmbiguousWarpFinishError(err: unknown): boolean {
   return err.status === 408 || err.status === 504;
 }
 
+/**
+ * The API answered and refused. Any other failed pause or resume may still have
+ * reached the server's clock.
+ */
+export function isRefusedWarpRequest(err: unknown): boolean {
+  return err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408;
+}
+
 export async function withWarpFinishTimeout<T>(
   promise: Promise<T>,
   timeoutMs = WARP_FINISH_TIMEOUT_MS

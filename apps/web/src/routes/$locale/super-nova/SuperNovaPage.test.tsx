@@ -278,6 +278,8 @@ it("asks two-part and multiple choice Super Warp questions with their own inputs
   expect(findButton(container, ui.submitAnswer)).toBeUndefined();
   await press(container, "41");
   expect(container.textContent).toContain("Which is greatest?");
+  // The keyboard goes to the options as well.
+  expect(document.activeElement).toBe(findButton(container, "32"));
   now += 1000;
   await press(container, "41");
 
@@ -304,7 +306,7 @@ it("pauses and resumes Super Warp on the server and goes on with the server's ti
   const pause = vi.spyOn(apiClient, "pauseSuperWarp").mockResolvedValue(warpClock({}));
   const resume = vi
     .spyOn(apiClient, "resumeSuperWarp")
-    .mockRejectedValueOnce(new Error("offline"))
+    .mockRejectedValueOnce(new ApiError(429, "slow down"))
     .mockResolvedValue(warpClock({ paused: false, remainingSec: 95, pausesLeft: 0 }));
   const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")]);
   expect(container.textContent).toContain(warpUi.pausesLeft.replace("{{left}}", "3"));
@@ -312,11 +314,11 @@ it("pauses and resumes Super Warp on the server and goes on with the server's ti
   await press(container, ui.warpPauseAfter);
   expect(pause).not.toHaveBeenCalled();
   await press(container, ui.submitAnswer);
-  await vi.waitFor(() => expect(pause).toHaveBeenCalledWith("warp-1", "en"));
+  await vi.waitFor(() => expect(pause).toHaveBeenCalledWith("warp-1", 1, "en"));
   expect(container.textContent).toContain(ui.warpPausedTitle);
   expect(container.textContent).not.toContain("2 + 2 = ?");
 
-  // A failed resume keeps the sprint paused and can be tried again.
+  // A refused resume keeps the sprint paused and can be tried again.
   await vi.waitFor(() => expect(findButton(container, ui.warpResume)!.disabled).toBe(false));
   await press(container, ui.warpResume);
   await vi.waitFor(() => expect(container.textContent).toContain(warpUi.resumeFailed));
@@ -324,9 +326,80 @@ it("pauses and resumes Super Warp on the server and goes on with the server's ti
 
   await press(container, ui.warpResume);
   await vi.waitFor(() => expect(container.textContent).toContain("2 + 2 = ?"));
-  expect(resume).toHaveBeenCalledTimes(2);
+  expect(resume.mock.calls).toEqual([
+    ["warp-1", 1, "en"],
+    ["warp-1", 1, "en"],
+  ]);
   expect(container.textContent).toContain("1:35");
   expect(findButton(container, ui.warpPauseAfter)!.disabled).toBe(true);
+});
+
+it("takes the time a slow resume reply needed off the clock", async () => {
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  vi.spyOn(apiClient, "pauseSuperWarp").mockResolvedValue(warpClock({ remainingSec: 100 }));
+  vi.spyOn(apiClient, "resumeSuperWarp").mockImplementation(async () => {
+    now += 4000;
+    return warpClock({ paused: false, remainingSec: 100 });
+  });
+  const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")]);
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(findButton(container, ui.warpResume)!.disabled).toBe(false));
+  now += 60_000;
+  await press(container, ui.warpResume);
+  await vi.waitFor(() => expect(container.textContent).toContain("2 + 2 = ?"));
+  expect(container.textContent).toContain("1:36");
+});
+
+it("plays on after a resume without a reply and numbers the next pause", async () => {
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const pause = vi
+    .spyOn(apiClient, "pauseSuperWarp")
+    .mockResolvedValue(warpClock({ remainingSec: 100 }));
+  vi.spyOn(apiClient, "resumeSuperWarp").mockImplementation(async () => {
+    now += 5000;
+    throw new Error("offline");
+  });
+  const container = await startWarp([
+    numeric("1 + 1 = ?"),
+    numeric("2 + 2 = ?"),
+    numeric("3 + 3 = ?"),
+  ]);
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(findButton(container, ui.warpResume)!.disabled).toBe(false));
+  await press(container, ui.warpResume);
+
+  // The server's clock may be running, so the page doesn't sit on a pause.
+  await vi.waitFor(() => expect(container.textContent).toContain("2 + 2 = ?"));
+  expect(container.textContent).toContain("1:35");
+  expect(container.textContent).not.toContain(warpUi.resumeFailed);
+
+  await press(container, ui.warpPauseAfter);
+  await press(container, ui.submitAnswer);
+  await vi.waitFor(() => expect(pause).toHaveBeenLastCalledWith("warp-1", 2, "en"));
+});
+
+it("repeats the same pause number when the first try got no reply", async () => {
+  const pause = vi
+    .spyOn(apiClient, "pauseSuperWarp")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(warpClock({}));
+  const container = await startWarp([
+    numeric("1 + 1 = ?"),
+    numeric("2 + 2 = ?"),
+    numeric("3 + 3 = ?"),
+  ]);
+  for (const next of ["2 + 2 = ?", null]) {
+    await press(container, ui.warpPauseAfter);
+    await press(container, ui.submitAnswer);
+    if (next) await vi.waitFor(() => expect(container.textContent).toContain(next));
+  }
+  await vi.waitFor(() => expect(pause).toHaveBeenCalledTimes(2));
+  expect(pause.mock.calls.map((call) => call[1])).toEqual([1, 1]);
+  expect(container.textContent).toContain(ui.warpPausedTitle);
 });
 
 it("says so and plays on when Super Warp could not be paused", async () => {

@@ -2406,16 +2406,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify({ isPractice }),
       });
     },
-    pauseSuperWarp(sessionId: string, locale: string) {
+    /** `pause` numbers the pauses of a sprint from 1, so a repeated or late request is recognised. */
+    pauseSuperWarp(sessionId: string, pause: number, locale: string) {
       return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/pause?locale=${locale}`, {
         method: "POST",
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, pause }),
       });
     },
-    resumeSuperWarp(sessionId: string, locale: string) {
+    resumeSuperWarp(sessionId: string, pause: number, locale: string) {
       return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/resume?locale=${locale}`, {
         method: "POST",
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, pause }),
       });
     },
     finishSuperWarp(sessionId: string, answers: Record<number, Record<string, string>>, locale: string) {

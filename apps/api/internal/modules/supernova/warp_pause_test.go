@@ -75,23 +75,23 @@ func TestSuperWarpPauseKeepsTimeAndAnswers(t *testing.T) {
 		if start.PausesLeft != WarpMaxPauses {
 			t.Fatalf("pausesLeft=%d; want %d", start.PausesLeft, WarpMaxPauses)
 		}
-		if _, err := svc.PauseSuperWarp("other-pilot", start.SessionID); !errors.Is(err, ErrWarpNotFound) {
+		if _, err := svc.PauseSuperWarp("other-pilot", start.SessionID, 1); !errors.Is(err, ErrWarpNotFound) {
 			t.Fatalf("another pilot paused the sprint: %v", err)
 		}
 
 		now = now.Add(10 * time.Second)
-		clock, err := svc.PauseSuperWarp("pilot", start.SessionID)
+		clock, err := svc.PauseSuperWarp("pilot", start.SessionID, 1)
 		if err != nil || !clock.Paused || clock.RemainingS != 110 || clock.PausesLeft != WarpMaxPauses-1 {
 			t.Fatalf("pause: %+v err=%v", clock, err)
 		}
 		// A repeated request (lost reply) neither costs a pause nor moves the clock.
 		now = now.Add(5 * time.Minute)
-		clock, err = svc.PauseSuperWarp("pilot", start.SessionID)
+		clock, err = svc.PauseSuperWarp("pilot", start.SessionID, 1)
 		if err != nil || clock.RemainingS != 110 || clock.PausesLeft != WarpMaxPauses-1 {
 			t.Fatalf("repeated pause: %+v err=%v", clock, err)
 		}
 		for range 2 {
-			clock, err = svc.ResumeSuperWarp("pilot", start.SessionID)
+			clock, err = svc.ResumeSuperWarp("pilot", start.SessionID, 1)
 			if err != nil || clock.Paused || clock.RemainingS != 110 {
 				t.Fatalf("resume: %+v err=%v", clock, err)
 			}
@@ -110,7 +110,7 @@ func TestSuperWarpPauseKeepsTimeAndAnswers(t *testing.T) {
 		if hub.WeeklyDiamondScore != wantWeekly {
 			t.Fatalf("practice=%t: weekly score=%d; want %d", practice, hub.WeeklyDiamondScore, wantWeekly)
 		}
-		if _, err := svc.PauseSuperWarp("pilot", start.SessionID); !errors.Is(err, ErrWarpFinished) {
+		if _, err := svc.PauseSuperWarp("pilot", start.SessionID, 1); !errors.Is(err, ErrWarpFinished) {
 			t.Fatalf("pause after finish: %v; want ErrWarpFinished", err)
 		}
 	}
@@ -126,7 +126,7 @@ func TestSuperWarpFinishWhilePausedCounts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.PauseSuperWarp("pilot", start.SessionID); err != nil {
+	if _, err := svc.PauseSuperWarp("pilot", start.SessionID, 1); err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(10 * time.Minute)
@@ -134,6 +134,42 @@ func TestSuperWarpFinishWhilePausedCounts(t *testing.T) {
 	if score, _, err := svc.FinishSuperWarp(t.Context(), "pilot", start.SessionID, "en", answers); err != nil || score != len(start.Questions) {
 		t.Fatalf("score=%d err=%v", score, err)
 	}
+}
+
+// A request that timed out in the browser can still arrive, after the student
+// has moved on. It must not touch the clock of a later moment.
+func TestSuperWarpLateRequestsLeaveTheClockAlone(t *testing.T) {
+	svc := NewService(nil)
+	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return now })
+	start, err := svc.StartSuperWarp("pilot", warpTZ, "en", 1, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := func(name string, change func(studentID, sessionID string, pause int) (WarpClock, error), pause int, want WarpClock) {
+		t.Helper()
+		want.SessionID = start.SessionID
+		if got, err := change("pilot", start.SessionID, pause); err != nil || got != want {
+			t.Fatalf("%s: %+v err=%v; want %+v", name, got, err, want)
+		}
+	}
+
+	step("first pause", svc.PauseSuperWarp, 1, WarpClock{Paused: true, RemainingS: 120, PausesLeft: 2})
+	now = now.Add(time.Minute)
+	step("first resume", svc.ResumeSuperWarp, 1, WarpClock{RemainingS: 120, PausesLeft: 2})
+	now = now.Add(10 * time.Second)
+	step("late first pause", svc.PauseSuperWarp, 1, WarpClock{RemainingS: 110, PausesLeft: 2})
+
+	step("second pause", svc.PauseSuperWarp, 2, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 1})
+	now = now.Add(time.Minute)
+	step("late first resume", svc.ResumeSuperWarp, 1, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 1})
+
+	// The second resume never arrives and the page plays on until the third
+	// pause. No time is lost, and that pause can be ended as usual.
+	now = now.Add(20 * time.Second)
+	step("third pause", svc.PauseSuperWarp, 3, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 0})
+	step("late second resume", svc.ResumeSuperWarp, 2, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 0})
+	step("third resume", svc.ResumeSuperWarp, 3, WarpClock{RemainingS: 110, PausesLeft: 0})
 }
 
 func TestSuperWarpPauseLimitAndDeadline(t *testing.T) {
@@ -144,16 +180,16 @@ func TestSuperWarpPauseLimitAndDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i := range WarpMaxPauses {
-		if _, err := svc.PauseSuperWarp("pilot", start.SessionID); err != nil {
-			t.Fatalf("pause %d: %v", i+1, err)
+	for pause := 1; pause <= WarpMaxPauses; pause++ {
+		if _, err := svc.PauseSuperWarp("pilot", start.SessionID, pause); err != nil {
+			t.Fatalf("pause %d: %v", pause, err)
 		}
 		now = now.Add(time.Minute)
-		if _, err := svc.ResumeSuperWarp("pilot", start.SessionID); err != nil {
-			t.Fatalf("resume %d: %v", i+1, err)
+		if _, err := svc.ResumeSuperWarp("pilot", start.SessionID, pause); err != nil {
+			t.Fatalf("resume %d: %v", pause, err)
 		}
 	}
-	if _, err := svc.PauseSuperWarp("pilot", start.SessionID); !errors.Is(err, ErrWarpPauseLimit) {
+	if _, err := svc.PauseSuperWarp("pilot", start.SessionID, WarpMaxPauses+1); !errors.Is(err, ErrWarpPauseLimit) {
 		t.Fatalf("pause %d: %v; want ErrWarpPauseLimit", WarpMaxPauses+1, err)
 	}
 	// The refused pause did not stop the clock.
@@ -167,7 +203,7 @@ func TestSuperWarpPauseLimitAndDeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 	now = now.Add((WarpDurationS + WarpFinishGraceS + 1) * time.Second)
-	if _, err := svc.PauseSuperWarp("pilot", late.SessionID); !errors.Is(err, ErrWarpExpired) {
+	if _, err := svc.PauseSuperWarp("pilot", late.SessionID, 1); !errors.Is(err, ErrWarpExpired) {
 		t.Fatalf("pause after the deadline: %v; want ErrWarpExpired", err)
 	}
 }
@@ -194,22 +230,25 @@ func TestSuperWarpHTTPPauseResumeAndExpired(t *testing.T) {
 
 	var start SuperWarpStart
 	post("start", map[string]any{"isPractice": true}, http.StatusOK, &start)
-	session := map[string]any{"sessionId": start.SessionID}
-	post("pause", map[string]any{"sessionId": "warp-unknown"}, http.StatusNotFound, nil)
+	session := func(pause int) map[string]any {
+		return map[string]any{"sessionId": start.SessionID, "pause": pause}
+	}
+	post("pause", map[string]any{"sessionId": "warp-unknown", "pause": 1}, http.StatusNotFound, nil)
+	post("pause", session(0), http.StatusUnprocessableEntity, nil)
 
-	for range WarpMaxPauses {
+	for pause := 1; pause <= WarpMaxPauses; pause++ {
 		var clock WarpClock
-		post("pause", session, http.StatusOK, &clock)
+		post("pause", session(pause), http.StatusOK, &clock)
 		if !clock.Paused {
 			t.Fatalf("sprint is not paused: %+v", clock)
 		}
 		now = now.Add(3 * time.Minute)
-		post("resume", session, http.StatusOK, &clock)
+		post("resume", session(pause), http.StatusOK, &clock)
 		if clock.Paused || clock.RemainingS != WarpDurationS {
 			t.Fatalf("resumed clock: %+v", clock)
 		}
 	}
-	post("pause", session, http.StatusConflict, nil)
+	post("pause", session(WarpMaxPauses+1), http.StatusConflict, nil)
 
 	now = now.Add(10 * time.Minute)
 	finish := map[string]any{"sessionId": start.SessionID, "answers": map[string]map[string]string{"1": {"answer": "1"}}}

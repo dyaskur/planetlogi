@@ -5113,6 +5113,11 @@ export interface components {
              * @example https://example.com/schemas/Supernova-warp-pauseRequest.json
              */
             readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.
+             */
+            pause: number;
             sessionId: string;
         };
         "Supernova-warp-resumeRequest": {
@@ -5122,6 +5127,11 @@ export interface components {
              * @example https://example.com/schemas/Supernova-warp-resumeRequest.json
              */
             readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.
+             */
+            pause: number;
             sessionId: string;
         };
         "Supernova-warp-startRequest": {

@@ -12,6 +12,7 @@ import {
   WARP_PAUSE_TIMEOUT_MS,
   createFrozenWarpSubmission,
   isAmbiguousWarpFinishError,
+  isRefusedWarpRequest,
   trimWarpAnswer,
   withWarpFinishTimeout,
   type FrozenWarpSubmission,
@@ -213,7 +214,9 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const warpInputRef = useRef<WarpAnswer>({});
   const warpFieldsRef = useRef<Record<string, HTMLElement | null>>({});
   const warpShownAtRef = useRef(0);
-  const warpPausedAtRef = useRef(0);
+  const warpClockAskedAtRef = useRef(0);
+  // Number of the next pause that the server has not confirmed yet.
+  const warpNextPauseRef = useRef(1);
   const warpAnswersRef = useRef<WarpAnswersMap>({});
   const warpGlobalSecRef = useRef(120);
   const warpQSecRef = useRef(10);
@@ -307,6 +310,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       warpAnswersRef.current = {};
       warpGlobalSecRef.current = w.durationSec;
       warpQSecRef.current = w.autoSkipSec;
+      warpNextPauseRef.current = 1;
       pauseQueuedRef.current = false;
 
       setWarpSess(w);
@@ -337,42 +341,63 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     setWarpGlobalSec(sec);
   }
 
+  // The server's clock may have run since the page asked it to stop or start.
+  function secondsSinceAsked(): number {
+    return Math.round((Date.now() - warpClockAskedAtRef.current) / 1000);
+  }
+
+  // The question is back on the screen, so the page's clock runs again.
+  function playOn(sec: number, error: "pause" | null) {
+    setWarpClock(Math.max(1, Math.min(warpGlobalSecRef.current, sec)));
+    warpShownAtRef.current = Date.now();
+    setWarpPauseError(error);
+    setIsPaused(false);
+  }
+
   const pauseWarpMut = useMutation({
     retry: false,
-    mutationFn: (sessionId: string) =>
-      withWarpFinishTimeout(apiClient.pauseSuperWarp(sessionId, locale), WARP_PAUSE_TIMEOUT_MS),
-    onSuccess: (clock, sessionId) => {
+    // Offline, fail at once instead of waiting for a connection with the clock stopped.
+    networkMode: "always",
+    mutationFn: ({ sessionId, pause }: { sessionId: string; pause: number }) =>
+      withWarpFinishTimeout(
+        apiClient.pauseSuperWarp(sessionId, pause, locale),
+        WARP_PAUSE_TIMEOUT_MS
+      ),
+    onSuccess: (clock, { sessionId, pause }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
+      warpNextPauseRef.current = pause + 1;
       setWarpPausesLeft(clock.pausesLeft);
       setWarpClock(Math.min(warpGlobalSecRef.current, clock.remainingSec));
     },
-    onError: (_err, sessionId) => {
+    onError: (_err, { sessionId }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
-      // The server's clock ran on while we waited for the reply, so the page's
-      // clock has to catch up before the sprint goes on.
-      const waitedSec = Math.round((Date.now() - warpPausedAtRef.current) / 1000);
-      setWarpClock(Math.max(1, warpGlobalSecRef.current - waitedSec));
-      warpShownAtRef.current = Date.now();
-      setWarpPauseError("pause");
-      setIsPaused(false);
+      playOn(warpGlobalSecRef.current - secondsSinceAsked(), "pause");
     },
   });
 
   const resumeWarpMut = useMutation({
     retry: false,
-    mutationFn: (sessionId: string) =>
-      withWarpFinishTimeout(apiClient.resumeSuperWarp(sessionId, locale), WARP_PAUSE_TIMEOUT_MS),
-    onSuccess: (clock, sessionId) => {
+    networkMode: "always",
+    mutationFn: ({ sessionId, pause }: { sessionId: string; pause: number }) =>
+      withWarpFinishTimeout(
+        apiClient.resumeSuperWarp(sessionId, pause, locale),
+        WARP_PAUSE_TIMEOUT_MS
+      ),
+    onSuccess: (clock, { sessionId }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
       setWarpPausesLeft(clock.pausesLeft);
-      setWarpClock(Math.min(warpGlobalSecRef.current, clock.remainingSec));
-      warpShownAtRef.current = Date.now();
-      setWarpPauseError(null);
-      setIsPaused(false);
+      playOn(clock.remainingSec - secondsSinceAsked(), null);
     },
-    onError: (_err, sessionId) => {
-      if (activeWarpSessionIdRef.current !== sessionId) return;
-      setWarpPauseError("resume");
+    onError: (err, { sessionId }) => {
+      if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
+      if (isRefusedWarpRequest(err)) {
+        setWarpPauseError("resume");
+        return;
+      }
+      // No usable reply: the server's clock may be running, so waiting here
+      // could cost the sprint. Playing on is safe either way, because a clock
+      // that still stands accepts the answers too.
+      playOn(warpGlobalSecRef.current - secondsSinceAsked(), null);
     },
   });
 
@@ -380,11 +405,17 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   function pauseWarp() {
     if (!warpSess) return;
     pauseQueuedRef.current = false;
-    warpPausedAtRef.current = Date.now();
+    warpClockAskedAtRef.current = Date.now();
     setPauseQueued(false);
     setWarpPauseError(null);
     setIsPaused(true);
-    pauseWarpMut.mutate(warpSess.sessionId);
+    pauseWarpMut.mutate({ sessionId: warpSess.sessionId, pause: warpNextPauseRef.current });
+  }
+
+  function resumeWarp() {
+    if (!warpSess) return;
+    warpClockAskedAtRef.current = Date.now();
+    resumeWarpMut.mutate({ sessionId: warpSess.sessionId, pause: warpNextPauseRef.current - 1 });
   }
 
   // Freeze an immutable answer snapshot before sending the first finish
@@ -506,16 +537,17 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     return () => window.clearInterval(id);
   }, [warpSess, warpResult, frozenWarp, isPaused]);
 
-  // Every new question is ready to type into. A picture question is the
-  // exception on a touch screen, where the keyboard would cover the picture.
+  // Every new question is ready for the keyboard. On a touch screen that would
+  // cover a picture, and options need no keyboard at all.
   useEffect(() => {
     const question = warpSess?.questions[warpIdx]?.question;
     if (!question || frozenWarp !== null || isPaused) return;
-    const field = warpFieldsRef.current[answerParts(question)[0]!.key];
+    const choice = question.inputType === "mcq";
+    const field = warpFieldsRef.current[choice ? "choice" : answerParts(question)[0]!.key];
     if (!field) return;
     const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    if (question.diagram && touch) field.blur();
-    else field.focus();
+    if (touch && (choice || question.diagram)) field.blur();
+    else field.focus({ preventScroll: choice });
   }, [warpSess, warpIdx, frozenWarp, isPaused]);
 
   function changeWarpInput(key: string, value: string) {
@@ -757,7 +789,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
             ) : null}
             <div className="flex flex-wrap items-center justify-center gap-3">
               <GalaxyButton
-                onClick={() => resumeWarpMut.mutate(warpSess.sessionId)}
+                onClick={resumeWarp}
                 disabled={pauseWarpMut.isPending || resumeWarpMut.isPending}
               >
                 <Play className="h-4 w-4 mr-1" /> {t("superNova.warpResume")}

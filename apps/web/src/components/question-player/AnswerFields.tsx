@@ -82,6 +82,10 @@ export function AnswerFields({
               aria-pressed={selected}
               ref={idx === 0 ? (el) => registerField?.("choice", el) : undefined}
               onClick={() => onChange("choice", opt.key)}
+              // Enter that is still held down from the previous question is no answer.
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && e.repeat) e.preventDefault();
+              }}
               className={`min-h-12 rounded-xl px-3 py-2 text-left text-base font-bold transition-colors cursor-pointer ${
                 selected ? style.selected : style.option
               }`}

@@ -164,7 +164,7 @@
     "retryingFinish": "Retrying...",
     "pausesLeft": "Pauses left: {{left}}",
     "pauseFailed": "The pause didn't go through, so the clock kept running.",
-    "resumeFailed": "We couldn't resume just now. Your time is still stopped, so please try again.",
+    "resumeFailed": "We couldn't resume this sprint. Try again, or finish with the answers you have.",
     "expiredTitle": "Time was already up",
     "expiredBody": "Your answers arrived after the sprint had ended, so this sprint has no score. Try another one!"
   }

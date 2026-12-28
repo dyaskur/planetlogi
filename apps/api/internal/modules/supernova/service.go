@@ -164,7 +164,8 @@ type warpState struct {
 	deadline time.Time
 	// pausedAt is set while the sprint is paused: its clock stands still there
 	// until ResumeSuperWarp moves the deadline by the length of the pause.
-	pausedAt   time.Time
+	pausedAt time.Time
+	// pauseCount is the number of the latest pause, counted from 1.
 	pauseCount int
 }
 
@@ -488,9 +489,11 @@ func (s *Service) runningWarpLocked(studentID, sessionID string) (*warpState, er
 	return ws, nil
 }
 
-// PauseSuperWarp stops the sprint's server clock. Pausing a paused sprint
-// changes nothing, so a request whose reply was lost can be sent again.
-func (s *Service) PauseSuperWarp(studentID, sessionID string) (WarpClock, error) {
+// PauseSuperWarp stops the sprint's server clock for the given pause, counted
+// from 1. A pause that was already taken changes nothing, so a request whose
+// reply was lost can be sent again, and one that arrives late can't stop the
+// clock a second time.
+func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpClock, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ws, err := s.runningWarpLocked(studentID, sessionID)
@@ -498,23 +501,28 @@ func (s *Service) PauseSuperWarp(studentID, sessionID string) (WarpClock, error)
 		return WarpClock{}, err
 	}
 	now := s.nowClock()
-	if !ws.pausedAt.IsZero() {
+	if pause <= ws.pauseCount {
 		return ws.view(now), nil
 	}
-	if now.After(ws.deadline) {
+	if ws.clockNow(now).After(ws.deadline) {
 		return WarpClock{}, ErrWarpExpired
 	}
-	if ws.pauseCount >= WarpMaxPauses {
+	if pause > WarpMaxPauses {
 		return WarpClock{}, ErrWarpPauseLimit
 	}
-	ws.pauseCount++
-	ws.pausedAt = now
+	ws.pauseCount = pause
+	// If the resume before this pause never arrived, the clock still stands
+	// where that earlier pause stopped it.
+	if ws.pausedAt.IsZero() {
+		ws.pausedAt = now
+	}
 	return ws.view(now), nil
 }
 
-// ResumeSuperWarp starts the clock again with the time that was left. Resuming
-// a running sprint changes nothing.
-func (s *Service) ResumeSuperWarp(studentID, sessionID string) (WarpClock, error) {
+// ResumeSuperWarp ends the given pause and starts the clock again with the time
+// that was left. If that pause is over, nothing changes: a resume that arrives
+// late can't end a later pause.
+func (s *Service) ResumeSuperWarp(studentID, sessionID string, pause int) (WarpClock, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ws, err := s.runningWarpLocked(studentID, sessionID)
@@ -522,7 +530,7 @@ func (s *Service) ResumeSuperWarp(studentID, sessionID string) (WarpClock, error
 		return WarpClock{}, err
 	}
 	now := s.nowClock()
-	if !ws.pausedAt.IsZero() {
+	if pause == ws.pauseCount && !ws.pausedAt.IsZero() {
 		if paused := now.Sub(ws.pausedAt); paused > 0 {
 			ws.deadline = ws.deadline.Add(paused)
 		}
@@ -879,7 +887,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		return &struct{ Body SuperWarpStart }{Body: start}, nil
 	})
 
-	registerClock := func(id, path, summary string, change func(studentID, sessionID string) (WarpClock, error)) {
+	registerClock := func(id, path, summary string, change func(studentID, sessionID string, pause int) (WarpClock, error)) {
 		huma.Register(api, huma.Operation{
 			OperationID: id,
 			Method:      http.MethodPost,
@@ -890,13 +898,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			AuthIn
 			Body struct {
 				SessionID string `json:"sessionId"`
+				Pause     int    `json:"pause" minimum:"1" doc:"Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost."`
 			}
 		}) (*struct{ Body WarpClock }, error) {
 			ident, _, err := h.resolve(ctx, in.AuthIn)
 			if err != nil {
 				return nil, err
 			}
-			clock, err := change(ident.ID, in.Body.SessionID)
+			clock, err := change(ident.ID, in.Body.SessionID, in.Body.Pause)
 			if errors.Is(err, ErrWarpNotFound) {
 				return nil, huma.Error404NotFound(err.Error())
 			}

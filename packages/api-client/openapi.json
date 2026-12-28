@@ -8492,12 +8492,19 @@
             "readOnly": true,
             "type": "string"
           },
+          "pause": {
+            "description": "Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "sessionId": {
             "type": "string"
           }
         },
         "required": [
-          "sessionId"
+          "sessionId",
+          "pause"
         ],
         "type": "object"
       },
@@ -8513,12 +8520,19 @@
             "readOnly": true,
             "type": "string"
           },
+          "pause": {
+            "description": "Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "sessionId": {
             "type": "string"
           }
         },
         "required": [
-          "sessionId"
+          "sessionId",
+          "pause"
         ],
         "type": "object"
       },

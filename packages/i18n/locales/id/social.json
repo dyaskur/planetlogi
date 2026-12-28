@@ -164,7 +164,7 @@
     "retryingFinish": "Mengirim Ulang...",
     "pausesLeft": "Sisa jeda: {{left}}",
     "pauseFailed": "Jedanya gagal, jadi waktu tetap berjalan.",
-    "resumeFailed": "Belum bisa melanjutkan. Waktumu masih berhenti, coba lagi, ya.",
+    "resumeFailed": "Sprint ini belum bisa dilanjutkan. Coba lagi, atau selesaikan dengan jawaban yang sudah ada.",
     "expiredTitle": "Waktunya sudah habis",
     "expiredBody": "Jawabanmu sampai setelah sprint berakhir, jadi sprint ini tidak diberi skor. Ayo coba sprint baru!"
   }
