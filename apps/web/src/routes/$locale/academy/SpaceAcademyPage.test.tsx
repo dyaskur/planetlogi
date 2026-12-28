@@ -100,7 +100,7 @@ async function makeI18n(locale: Locale) {
     resources: structuredClone(resources),
     lng: locale,
     fallbackLng: "en",
-    ns: ["academy", "common"],
+    ns: ["academy", "common", "player"],
     defaultNS: "academy",
   });
   return i18n;
@@ -725,5 +725,42 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     await renderLesson("en", "g1-wn-l2");
     expect(container.querySelector('[data-testid="mock-movie-slot"]')?.getAttribute("data-locale")).toBe("en");
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
+  });
+
+  it("reopening a lesson with a wrong last answer allows typing a new answer", async () => {
+    const baseLesson = makeLesson("g1-wn-l4");
+    mocks.apiClient.getAcademyLesson.mockResolvedValue({
+      ...baseLesson,
+      doAndLearn: [
+        {
+          ...baseLesson.doAndLearn[0]!,
+          solved: false,
+          lastWrong: true,
+          draftAnswer: { answer: "" },
+        },
+      ],
+    });
+
+    await renderLesson("en", "g1-wn-l4");
+
+    const input = container.querySelector("#ans-answer") as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    expect(input!.disabled).toBe(false);
+    expect(input!.value).toBe("");
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, "12");
+      input!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(input!.value).toBe("12");
+
+    const tryAgainButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === resources.en.player.tryAgain
+    );
+    expect(tryAgainButton).toBeUndefined();
+    expect(container.textContent).toContain(resources.en.player.wrongBannerRetry);
+    expect(container.textContent).not.toContain(resources.en.player.workedSolution);
+    expect(container.textContent).not.toMatch(/worked solution/i);
   });
 });
