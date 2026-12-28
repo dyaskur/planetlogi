@@ -452,8 +452,14 @@ func buildBaseTemplates() []TemplateMeta {
 					Solution: WorkedSolution{
 						CorrectAnswers: map[string]string{"area": fmt.Sprintf("%d", area), "perimeter": fmt.Sprintf("%d", perim)},
 						Steps: []SolutionStep{
-							{Text: fmt.Sprintf("Area = %d × %d = %d cm²", l, w, area), Diagram: diag},
-							{Text: fmt.Sprintf("Perimeter = 2 × (%d + %d) = %d cm", l, w, perim)},
+							{Text: LocaleText{
+								EN: fmt.Sprintf("Area = %d × %d = %d cm²", l, w, area),
+								ID: fmt.Sprintf("Luas = %d × %d = %d cm²", l, w, area),
+							}.For(locale), Diagram: diag},
+							{Text: LocaleText{
+								EN: fmt.Sprintf("Perimeter = 2 × (%d + %d) = %d cm", l, w, perim),
+								ID: fmt.Sprintf("Keliling = 2 × (%d + %d) = %d cm", l, w, perim),
+							}.For(locale)},
 						},
 					},
 					GradingStrategy: "exact_numeric",
@@ -561,7 +567,10 @@ func buildBaseTemplates() []TemplateMeta {
 					locale, stem, ansStr, "km",
 					[]string{LocaleText{EN: "Line up the decimal points before adding.", ID: "Sejajarkan tanda koma desimal sebelum menjumlahkan."}.For(locale)},
 					nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%s + %s = %s km", aStr, bStr, ansStr)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%s + %s = %s km", aStr, bStr, ansStr),
+						ID: fmt.Sprintf("%s + %s = %s km", formatLocaleDecimal(aStr, "id"), formatLocaleDecimal(bStr, "id"), formatLocaleDecimal(ansStr, "id")),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -661,10 +670,13 @@ func buildBaseTemplates() []TemplateMeta {
 					LocaleText{EN: "Ratio Word Problems", ID: "Soal Cerita Perbandingan Rasio"}, "SINGAPORE_MOE", 4,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "gems", ID: "permata"}.For(locale),
-					[]string{LocaleText{EN: "Find the value of 1 unit by dividing total by total ratio parts.", ID: "Cari nilai 1 unit dengan membagi total dengan jumlah bagian rasio."}.For(locale)},
+					[]string{LocaleText{EN: "Find the value of 1 unit by dividing total by total ratio parts.", ID: "Cari nilai 1 bagian dengan membagi total dengan jumlah bagian rasio."}.For(locale)},
 					nil,
 					[]SolutionStep{
-						{Text: fmt.Sprintf("%d + %d = %d units → 1 unit = %d ÷ %d = %d", r1, r2, r1+r2, total, r1+r2, unit)},
+						{Text: LocaleText{
+							EN: fmt.Sprintf("%d + %d = %d units → 1 unit = %d ÷ %d = %d", r1, r2, r1+r2, total, r1+r2, unit),
+							ID: fmt.Sprintf("%d + %d = %d bagian → 1 bagian = %d ÷ %d = %d", r1, r2, r1+r2, total, r1+r2, unit),
+						}.For(locale)},
 						{Text: fmt.Sprintf("%d × %d = %d", r2, unit, ans)},
 					})
 			},
@@ -829,8 +841,14 @@ func buildBaseTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Assume all vehicles are 2-wheel bikes first, then divide the extra wheels by 2.", ID: "Andaikan semua kendaraan beroda 2 dulu, lalu bagi selisih rodanya dengan 2."}.For(locale)},
 					nil,
 					[]SolutionStep{
-						{Text: fmt.Sprintf("If all %d were 2-wheel: %d × 2 = %d wheels", totalVehicles, totalVehicles, 2*totalVehicles)},
-						{Text: fmt.Sprintf("Extra wheels: %d − %d = %d → %d ÷ 2 = %d rovers", totalWheels, 2*totalVehicles, totalWheels-2*totalVehicles, totalWheels-2*totalVehicles, fourWheel)},
+						{Text: LocaleText{
+							EN: fmt.Sprintf("If all %d were 2-wheel: %d × 2 = %d wheels", totalVehicles, totalVehicles, 2*totalVehicles),
+							ID: fmt.Sprintf("Jika semua %d beroda 2: %d × 2 = %d roda", totalVehicles, totalVehicles, 2*totalVehicles),
+						}.For(locale)},
+						{Text: LocaleText{
+							EN: fmt.Sprintf("Extra wheels: %d − %d = %d → %d ÷ 2 = %d rovers", totalWheels, 2*totalVehicles, totalWheels-2*totalVehicles, totalWheels-2*totalVehicles, fourWheel),
+							ID: fmt.Sprintf("Roda tambahan: %d − %d = %d → %d ÷ 2 = %d rover", totalWheels, 2*totalVehicles, totalWheels-2*totalVehicles, totalWheels-2*totalVehicles, fourWheel),
+						}.For(locale)},
 					})
 			},
 		},
@@ -877,7 +895,7 @@ func buildSingleNumeric(
 			Diagram:        diagram,
 		},
 		Solution: WorkedSolution{
-			CorrectAnswers: map[string]string{"answer": answer},
+			CorrectAnswers: map[string]string{"answer": formatLocaleDecimal(answer, locale)},
 			Steps:          steps,
 		},
 		GradingStrategy: "exact_numeric",

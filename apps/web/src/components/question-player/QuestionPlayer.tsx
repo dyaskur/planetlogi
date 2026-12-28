@@ -44,6 +44,15 @@ const stopReading = () => {
   }
 };
 
+export function formatAnswerForLocale(value: string, locale: "en" | "id"): string {
+  if (locale !== "id") return value;
+  return value.replace(/\b(\d+)([.,])(\d+)\b/g, (match, whole: string, sep: string, frac: string) => {
+    if (sep === "." && frac.length === 3) return match;
+    const trimmed = frac.replace(/0+$/, "");
+    return trimmed ? `${whole},${trimmed}` : whole;
+  });
+}
+
 export function QuestionPlayer(props: QuestionPlayerProps) {
   return <QuestionPlayerInner key={props.question.id} {...props} />;
 }
@@ -366,7 +375,9 @@ function QuestionPlayerInner({
                 <p className="text-sm font-bold">
                   {t("correctAnswer")}:{" "}
                   <span className="font-mono">
-                    {Object.values(workedSolution.correctAnswers).join(", ")}
+                    {Object.values(workedSolution.correctAnswers)
+                      .map((answer) => formatAnswerForLocale(answer, locale))
+                      .join(", ")}
                   </span>
                 </p>
                 <ol className="list-decimal pl-5 space-y-2 text-sm">
