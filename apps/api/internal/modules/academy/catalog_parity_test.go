@@ -279,6 +279,7 @@ var pr149WidenedTemplates = map[string]bool{
 	"g1_skip_count_5":            true,
 	"g1_doubles_within_20":       true,
 	"g1_number_bonds_10":         true,
+	"g1_money_coins_total":       true,
 }
 
 func seedLegacyStudentProgress(svc *Service, studentID string) {

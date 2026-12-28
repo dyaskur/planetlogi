@@ -529,8 +529,8 @@ func grade1ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Counting Coins Total", ID: "Menghitung Total Koin"},
 			TopicCode: "g1-measurement-time-money", CurriculumCode: "EXPLORER_SERIES",
 			Curricula: []string{"EXPLORER_SERIES", "SINGAPORE_MOE", "KURIKULUM_MERDEKA"}, Category: "EXPLORER",
-			Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				tens := 1 + rng.Intn(4)
 				fives := 1 + rng.Intn(3)
 				ones := 1 + rng.Intn(4)
@@ -544,6 +544,35 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: "Add the tens, then fives, then ones.", ID: "Jumlahkan nilai 10-an, lalu 5-an, lalu 1-an."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d + %d + %d = %d", tens*10, fives*5, ones, total)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				tens := 1 + rng.Intn(4)
+				fives := 1 + rng.Intn(3)
+				ones := 1 + rng.Intn(4)
+				total := tens*10 + fives*5 + ones
+				enCoin := func(count int) string {
+					if count == 1 {
+						return "1 coin"
+					}
+					return fmt.Sprintf("%d coins", count)
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("A space cadet has %s worth 10, %s worth 5 and %s worth 1. What is the total value of the coins?", enCoin(tens), enCoin(fives), enCoin(ones)),
+					ID: fmt.Sprintf("Kadet antariksa memiliki %d keping koin bernilai 10, %d keping koin bernilai 5, dan %d keping koin bernilai 1. Berapa nilai semua koin itu?", tens, fives, ones),
+				}.For(locale)
+				return buildSingleNumeric("g1_money_coins_total", seed, 1, "measure-money-coins",
+					LocaleText{EN: "Counting Coins Total", ID: "Menghitung Total Koin"}, "EXPLORER_SERIES", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "orbit credits", ID: "kredit orbit"}.For(locale),
+					[]string{LocaleText{
+						EN: fmt.Sprintf("Multiply each group first: %d × 10 = %d, %d × 5 = %d, and %d × 1 = %d. Then add the three values.", tens, tens*10, fives, fives*5, ones, ones),
+						ID: fmt.Sprintf("Kalikan tiap kelompok dulu: %d × 10 = %d, %d × 5 = %d, dan %d × 1 = %d. Lalu jumlahkan ketiga nilainya.", tens, tens*10, fives, fives*5, ones, ones),
+					}.For(locale)}, nil,
+					[]SolutionStep{
+						{Text: LocaleText{EN: fmt.Sprintf("Coins worth 10: %d × 10 = %d", tens, tens*10), ID: fmt.Sprintf("Koin bernilai 10: %d × 10 = %d", tens, tens*10)}.For(locale)},
+						{Text: LocaleText{EN: fmt.Sprintf("Coins worth 5: %d × 5 = %d", fives, fives*5), ID: fmt.Sprintf("Koin bernilai 5: %d × 5 = %d", fives, fives*5)}.For(locale)},
+						{Text: LocaleText{EN: fmt.Sprintf("Coins worth 1: %d × 1 = %d", ones, ones), ID: fmt.Sprintf("Koin bernilai 1: %d × 1 = %d", ones, ones)}.For(locale)},
+						{Text: fmt.Sprintf("%d + %d + %d = %d", tens*10, fives*5, ones, total)},
+					})
 			},
 		},
 		{
