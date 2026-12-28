@@ -36,6 +36,20 @@
   "extraPractice": "Practice More in Galaxy Training →",
   "lessonNotFound": "We couldn't find this lesson. It may have been moved or removed.",
   "invalidGradeNotice": "Grade \"{{requestedGrade}}\" isn't valid. Showing Grade {{grade}} instead.",
+  "invalidCurriculumNotice": "Curriculum \"{{requestedCurriculum}}\" isn't available. Showing all Grade {{grade}} topics instead.",
+  "curriculumFilter": {
+    "label": "Curriculum Track",
+    "allTracks": "All Tracks",
+    "loadError": "Couldn't load curriculum tracks right now. Showing all Grade {{grade}} topics.",
+    "emptyTitle": "No lessons match this filter",
+    "emptyDescription": "There are no Space Academy lessons for {{curriculum}} in Grade {{grade}}.",
+    "showAllAction": "Show All Grade {{grade}} Topics"
+  },
+  "hotsBanner": {
+    "title": "Explore the HOTS Constellation Wheel",
+    "description": "Practice all 9 heuristic problem-solving strategies interactively in Galaxy Training, or open the Grade {{grade}} lessons below.",
+    "cta": "Open HOTS Wheel →"
+  },
   "extraPracticeLoading": "Checking the matching Galaxy Training skill...",
   "extraPracticeLoadError": "Couldn't check the matching Galaxy Training skill right now.",
   "extraPracticeUnavailable": "Extra practice for this lesson's skill isn't available in Galaxy Training yet.",

@@ -117,5 +117,57 @@
     },
     "statusActive": "Active",
     "statusAlumni": "Alumni"
+  },
+  "parentInsights": {
+    "title": "Priority Skills & Home Activities",
+    "subtitle": "Up to 3 skills based on recorded practice evidence. Never-attempted skills are listed separately.",
+    "loading": "Loading skill insights...",
+    "loadError": "Could not load skill insights for this child. Please try again.",
+    "unauthorized": "You are not authorized to view insights for this child.",
+    "noLinkedChild": "No linked child is available for this parent account yet.",
+    "readOnlyNote": "Read-only parent guide — Space Academy lesson titles are shown for reference only and do not start a scored attempt.",
+    "sampleCount": "{{correct}} / {{attempts}} correct (recent sample: {{attempts}}/{{target}})",
+    "lastPracticed": "Last practiced: {{date}}",
+    "lastPracticedUnavailable": "Last practice date unavailable",
+    "homeActivityLabel": "Try this at home",
+    "matchingLessonLabel": "Matching Space Academy lesson (reference only)",
+    "noMatchingLesson": "No Space Academy lesson title linked yet.",
+    "reasons": {
+      "WEAK_BEGINNING": "Beginning (0–59%)",
+      "SPARSE_EVIDENCE": "Early evidence (<10 Qs)",
+      "NEEDS_REINFORCE": "Competent (60–79%)"
+    },
+    "status": {
+      "NO_HISTORY_TITLE": "No practice history recorded yet",
+      "NO_HISTORY_BODY": "No scores are shown because this child has not attempted any skills yet. Explore one of the gentle starter ideas below when ready.",
+      "ALL_MASTERED_TITLE": "All practiced skills are in Mastery (80%+)",
+      "ALL_MASTERED_BODY": "Great steady progress! None of this child's practiced skills currently need priority support.",
+      "SPARSE_ONLY_TITLE": "Early practice evidence only",
+      "SPARSE_ONLY_BODY": "These skills have fewer than 10 recorded questions, so they are not confirmed weak skills yet. Gentle home activities can help build confidence."
+    },
+    "neverAttemptedTitle": "Not Attempted Yet",
+    "neverAttemptedSubtitle": "Shown separately from weak performance — no score is assigned until your child tries these skills.",
+    "neverAttemptedBadge": "Never attempted",
+    "neverAttemptedMore": "{{count}} more skill(s) not attempted yet in this grade.",
+    "explanations": {
+      "WEAK_BEGINNING": "Across {{attempts}} recent questions, {{correct}} were answered correctly ({{pct}}%). That places this skill in the Beginning band (0–59%, {{target}}+ questions), making it a good fit for calm hands-on practice.",
+      "SPARSE_EVIDENCE": "Only {{attempts}} of the {{target}} questions needed for a full proficiency band have been tried so far ({{correct}} correct). Treat this as early evidence, not a weakness.",
+      "NEEDS_REINFORCE": "Across {{attempts}} recent questions, {{correct}} were answered correctly ({{pct}}%). That places this skill in the Competent band (60–79%); a short real-world activity can help build toward Mastery (80%+)."
+    },
+    "activities": {
+      "PICTURE_GRAPH": "Sort fruits, snacks, or toys into rows at home. Draw or place 1 sticker per item (or 1 sticker = 2 items for scaled graphs), then count and compare: which has the most, the fewest, and how many more?",
+      "DATA_CHART": "Make a quick family tally of favorite fruits or colors. Sketch simple bars for each total, then compare the tallest and shortest bars and find the difference.",
+      "AVERAGE": "Track one small daily number for 3–5 days (such as reading minutes or cups of water). Add them together and share equally across the days to find the average.",
+      "LENGTH": "Measure 3 household items with a ruler or tape measure (cm/m). Line them up from shortest to longest and find the difference between two items.",
+      "MASS_VOLUME": "Compare 2–3 kitchen packages (g/kg) or measuring cups of water (ml/l). Estimate which is heavier or holds more first, then check the label or cup markings together.",
+      "TIME": "Use a wall clock during a daily routine (snack or bedtime). Read the start time together, then count forward to find the end time or how many minutes passed.",
+      "MONEY": "Play a quick home shop using small coins or simple price labels. Add two items together and figure out the change without rushing.",
+      "AREA_PERIMETER": "Measure or trace a book cover or tabletop. Count the distance around the edges for perimeter, or count unit squares inside for area (and stacked blocks for volume).",
+      "NUMBER_SENSE": "Count everyday objects (stairs, spoons, or pairs of socks). Group them into tens and ones, then ask which number is larger and what is one more or one less.",
+      "ARITHMETIC": "Use small counters like dry beans or spoons to act out totals, equal groups, or fair sharing. Invite your child to explain each step out loud.",
+      "FRACTIONS": "Fold a sheet of paper or slice a snack into equal parts. Name each share together, compare which piece is larger, and combine matching parts.",
+      "DECIMALS_PERCENT": "Spot decimals or percentages on grocery weights, measurements, or discount tags. Read them aloud together and compare them as parts of 10 or 100.",
+      "GENERIC": "Try 1–2 short everyday questions with no timer. Ask your child to retell the problem in their own words or sketch a quick drawing before solving."
+    }
   }
 }
