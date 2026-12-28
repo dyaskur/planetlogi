@@ -293,7 +293,7 @@ func TestPlaceValueTemplateVersionsAndLegacyGenerators(t *testing.T) {
 	if got := CurrentTemplateVersion("does_not_exist"); got != 0 {
 		t.Fatalf("unknown template version = %d, want 0", got)
 	}
-	if got := CurrentTemplateVersion("g1_add_within_20"); got != 1 {
+	if got := CurrentTemplateVersion("g1_sub_within_20"); got != 1 {
 		t.Fatalf("unversioned template version = %d, want 1", got)
 	}
 

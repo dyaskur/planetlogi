@@ -11,6 +11,11 @@
   - **Spec**: `docs/02-features-student-portal.md` §9, `docs/03-question-engine-and-math-tools.md` §1
   - **Scope**: `apps/web/src/routes/$locale/astro-quiz/`, `apps/web/src/components/question-player/QuestionPlayer.tsx`, `packages/api-client/src/`, `packages/i18n/locales/{en,id}/{astro-quiz,player}.json`, `scripts/ci/quiz-shots.mjs`, `docs/`, `TASKS.md`.
   - **Handoff**: `AstroQuizPage` stores answers through the existing save endpoint after each question, on "Back", before another page opens (`useBlocker`), when the tab is hidden, and on reload or close (`saveAstroQuizPaper` is a `keepalive` request). A dialog asks before leaving only when a save fails. The page remounts per account, so typed answers never reach another child on the same device. AstroQuiz has one answer button ("Save & Next") and shows the save state beside the question numbers. No API change, migration or env var.
+
+- [!] **ISSUE-213** `[ENGINE]` Keep addition within 20 while preserving saved questions *(Owner: agent-issue-213 | Blocked: full API lint has 27 existing findings; full API test interrupted under resource pressure)*
+  - **Depends On**: ISSUE-82-PART2. **Spec**: `docs/04-curriculum-and-pedagogy.md` §2 and issue #213.
+  - **Scope**: `apps/api/internal/mathengine/`, `TASKS.md`. **Acceptance Criteria**: version the corrected generator, preserve version 1, and test bounded named templates over 5,000 seeds.
+
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
@@ -591,6 +596,8 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+
+- 2026-12-28T14:40Z · `agent-issue-213` · `ISSUE-213` `[!]` Version 2 bounds addition within 20 while versions 0/1 preserve saved questions; 5,000-seed bounds and legacy regression tests in `apps/api/internal/mathengine/`. No migrations, env vars, or endpoints. Verified `go vet ./...`, `go build ./...`, targeted mathengine, AstroQuiz, Daily Orbit and Academy tests, and lint of changes (0 issues); full lint reports 27 existing findings and full `go test ./...` was interrupted under resource pressure.
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
   - **Depends On**: `P0-01`, `PR6-CI-TEST-CONTENTION`
