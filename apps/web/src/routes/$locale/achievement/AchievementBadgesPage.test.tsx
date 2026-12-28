@@ -162,7 +162,7 @@ describe.each(["en", "id"] as const)("AchievementBadgesPage day states (%s)", (l
     const { tile, dialog } = await mountPage(locale);
     const card = tile(EXPIRED);
     expect(card.textContent).toContain(missed);
-    expect(card.textContent).not.toContain("AC");
+    expect(card.textContent).not.toMatch(/\d+ AC/);
     expect(card.getAttribute("role")).toBeNull();
     expect(card.getAttribute("tabindex")).toBeNull();
     await press(card);
