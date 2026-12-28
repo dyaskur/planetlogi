@@ -1,7 +1,53 @@
-import type { CurriculumSummary, HOTSQuadrant, SkillView } from "@planetlogi/api-client";
+import type {
+  CurriculumSummary,
+  DifficultyFilter,
+  HOTSQuadrant,
+  SkillView,
+} from "@planetlogi/api-client";
 
 export const DEFAULT_CURRICULUM_CODE = "SINGAPORE_MOE";
 export const HOTS_CURRICULUM_CODE = "HOTS_WHEEL";
+export const DIFFICULTY_FILTERS: readonly DifficultyFilter[] = [
+  "all",
+  "easy",
+  "medium",
+  "hard",
+  "challenge",
+];
+export const DIFFICULTY_STORAGE_KEY = "pl_training_difficulty";
+
+export function normalizeDifficultyFilter(raw: unknown): DifficultyFilter {
+  if (typeof raw !== "string") return "all";
+  const v = raw.trim().toLowerCase();
+  if (
+    v === "easy" ||
+    v === "medium" ||
+    v === "hard" ||
+    v === "challenge" ||
+    v === "all"
+  ) {
+    return v;
+  }
+  return "all";
+}
+
+export function loadSavedDifficulty(): DifficultyFilter {
+  if (typeof window === "undefined") return "all";
+  try {
+    return normalizeDifficultyFilter(window.localStorage.getItem(DIFFICULTY_STORAGE_KEY));
+  } catch {
+    return "all";
+  }
+}
+
+export function saveDifficultyPreference(diff: DifficultyFilter): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DIFFICULTY_STORAGE_KEY, diff);
+  } catch {
+    // ignore storage errors in restricted/private mode
+  }
+}
 
 /**
  * The 9 heuristic codes emitted by GET /api/v1/training/hots.
@@ -23,6 +69,7 @@ export interface TrainingSearch {
   curriculum?: string;
   grade?: number | string;
   skill?: string;
+  difficulty?: DifficultyFilter;
 }
 
 export interface AcademySearch {
@@ -68,9 +115,16 @@ export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearc
   const curriculum = readStringParam(raw.curriculum);
   const grade = readGradeParam(raw.grade);
   const skill = readStringParam(raw.skill);
+  const diffRaw = readStringParam(raw.difficulty);
   if (curriculum !== undefined) out.curriculum = curriculum;
   if (grade !== undefined) out.grade = grade;
   if (skill !== undefined) out.skill = skill;
+  if (diffRaw !== undefined) {
+    const normalized = normalizeDifficultyFilter(diffRaw);
+    if (normalized !== "all") {
+      out.difficulty = normalized;
+    }
+  }
   return out;
 }
 
@@ -101,6 +155,7 @@ export function buildTrainingSearch(params: {
   curriculum?: string | null;
   grade?: number | string | null;
   skill?: string | null;
+  difficulty?: DifficultyFilter | null;
 }): TrainingSearch {
   const out: TrainingSearch = {};
   if (params.curriculum?.trim()) out.curriculum = params.curriculum.trim();
@@ -109,6 +164,9 @@ export function buildTrainingSearch(params: {
     if (grade !== undefined) out.grade = grade;
   }
   if (params.skill?.trim()) out.skill = params.skill.trim();
+  if (params.difficulty && params.difficulty !== "all") {
+    out.difficulty = normalizeDifficultyFilter(params.difficulty);
+  }
   return out;
 }
 

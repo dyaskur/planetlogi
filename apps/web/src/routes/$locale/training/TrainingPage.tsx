@@ -1,10 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PlayCircle } from "lucide-react";
+import { Bookmark, PlayCircle, Timer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
-import type { GradeResult, PracticeSession, SkillView } from "@planetlogi/api-client";
+import type {
+  DifficultyFilter,
+  GradeResult,
+  PracticeSession,
+  SkillView,
+} from "@planetlogi/api-client";
 import {
   DifficultyMeter,
   GalaxyButton,
@@ -15,16 +20,22 @@ import {
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
+import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
+import { PracticeReviewView } from "./PracticeReviewView";
+import { SpeedDrillView } from "./SpeedDrillView";
 import {
   DEFAULT_CURRICULUM_CODE,
+  DIFFICULTY_FILTERS,
   HOTS_CURRICULUM_CODE,
   buildAcademySearch,
   buildTrainingSearch,
   collectHotsWheelSkillCodes,
+  loadSavedDifficulty,
   needsHotsWheelLookup,
   parseTrainingSearch,
   pickSupportedCurriculum,
   resolveTrainingContext,
+  saveDifficultyPreference,
   type TrainingSearch,
 } from "./practiceContext";
 
@@ -45,20 +56,30 @@ interface TopicGroup {
 function ActivePracticeSession({
   locale,
   initialSession,
+  initialQuestionIndex = 0,
+  onBookmarksChange,
   onExit,
+  onReview,
 }: {
   locale: Locale;
   initialSession: PracticeSession;
+  initialQuestionIndex?: number;
+  onBookmarksChange?: (indexes: number[]) => void;
   onExit: () => void;
+  onReview: (sessionId: string) => void;
 }) {
   const { t } = useTranslation(["training", "common"]);
   const queryClient = useQueryClient();
   const [session, setSession] = useState<PracticeSession>(initialSession);
-  const [qIdx, setQIdx] = useState(0);
+  const [qIdx, setQIdx] = useState(initialQuestionIndex);
   const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [bookmarkError, setBookmarkError] = useState<string | null>(null);
+  const [bookmarkedIndexes, setBookmarkedIndexes] = useState<number[]>(
+    initialSession.bookmarkedIndexes ?? []
+  );
   const mountedRef = useRef(true);
-  const activeQuestionIdxRef = useRef(1);
+  const activeQuestionIdxRef = useRef(initialQuestionIndex + 1);
   const isUnfinishedRef = useRef(true);
 
   useEffect(() => {
@@ -98,6 +119,7 @@ function ActivePracticeSession({
       void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
       void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
+      void queryClient.invalidateQueries({ queryKey: ["weekly-goal"] });
       if (!mountedRef.current) return;
       if (activeQuestionIdxRef.current !== vars.questionIndex) return;
       setSubmitError(null);
@@ -111,6 +133,10 @@ function ActivePracticeSession({
           starsEarned: data.session.starsEarned,
         };
       });
+      if (data.session.bookmarkedIndexes) {
+        setBookmarkedIndexes(data.session.bookmarkedIndexes);
+        onBookmarksChange?.(data.session.bookmarkedIndexes);
+      }
     },
     onError: () => {
       if (!mountedRef.current) return;
@@ -118,7 +144,24 @@ function ActivePracticeSession({
     },
   });
 
+  const bookmarkMutation = useMutation({
+    mutationFn: (vars: { questionIndex: number; bookmarked: boolean }) =>
+      apiClient.bookmarkPracticeQuestion(session.sessionId, vars.questionIndex, vars.bookmarked),
+    onSuccess: (res) => {
+      if (!mountedRef.current) return;
+      setBookmarkError(null);
+      setBookmarkedIndexes(res.bookmarkedIndexes);
+      onBookmarksChange?.(res.bookmarkedIndexes);
+    },
+    onError: () => {
+      if (!mountedRef.current) return;
+      setBookmarkError(t("training:bookmark.toggleError"));
+    },
+  });
+
   const currentQuestion = session.questions[qIdx]!;
+  const isCurrentBookmarked = bookmarkedIndexes.includes(qIdx + 1);
+
   return (
     <div className="space-y-4">
       <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
@@ -131,9 +174,17 @@ function ActivePracticeSession({
             })}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
-          <GalaxyButton variant="secondary" onClick={onExit}>
+          <GalaxyButton
+            variant="secondary"
+            className="min-h-11"
+            onClick={() => onReview(session.sessionId)}
+          >
+            <Bookmark className="h-4 w-4" aria-hidden="true" />
+            <span>{t("training:bookmark.reviewBtn", { count: bookmarkedIndexes.length })}</span>
+          </GalaxyButton>
+          <GalaxyButton variant="secondary" className="min-h-11" onClick={onExit}>
             {t("training:backToSkills")}
           </GalaxyButton>
         </div>
@@ -147,6 +198,14 @@ function ActivePracticeSession({
         </GalaxyCard>
       ) : null}
 
+      {bookmarkError ? (
+        <GalaxyCard>
+          <p role="alert" className="text-sm font-bold text-red-300">
+            {bookmarkError}
+          </p>
+        </GalaxyCard>
+      ) : null}
+
       <QuestionPlayer
         mode="GALAXY_TRAINING"
         locale={locale}
@@ -155,6 +214,34 @@ function ActivePracticeSession({
         isCorrect={lastGrade ? lastGrade.isCorrect : null}
         workedSolution={lastGrade?.workedSolution ?? null}
         submitting={submitMutation.isPending}
+        extraHeaderActions={
+          <button
+            type="button"
+            disabled={bookmarkMutation.isPending}
+            aria-pressed={isCurrentBookmarked}
+            onClick={() =>
+              bookmarkMutation.mutate({
+                questionIndex: qIdx + 1,
+                bookmarked: !isCurrentBookmarked,
+              })
+            }
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer disabled:opacity-60 ${
+              isCurrentBookmarked
+                ? "border-amber-500 bg-amber-100 text-amber-900"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Bookmark
+              className={`h-4 w-4 ${isCurrentBookmarked ? "fill-amber-500" : ""}`}
+              aria-hidden="true"
+            />
+            <span>
+              {isCurrentBookmarked
+                ? t("training:bookmark.flaggedBtn")
+                : t("training:bookmark.flagBtn")}
+            </span>
+          </button>
+        }
         onSubmit={async (answers) => {
           await submitMutation.mutateAsync({
             sessionId: session.sessionId,
@@ -169,7 +256,7 @@ function ActivePracticeSession({
             setLastGrade(null);
             setSubmitError(null);
           } else {
-            onExit();
+            onReview(session.sessionId);
           }
         }}
       />
@@ -199,9 +286,21 @@ function TrainingPageContent({
 
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
+  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL">("SKILLS");
+  const [localDifficulty, setLocalDifficulty] = useState<DifficultyFilter>(() =>
+    search.difficulty ? search.difficulty : search.skill ? "all" : loadSavedDifficulty()
+  );
   const [ageBand, setAgeBand] = useState("ALL");
   const [startError, setStartError] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
+  const [activeStartIdx, setActiveStartIdx] = useState(0);
+  const [reviewSessionId, setReviewSessionId] = useState<string | null>(null);
+
+  const difficulty: DifficultyFilter = search.difficulty
+    ? search.difficulty
+    : search.skill
+      ? "all"
+      : localDifficulty;
 
   const mountedRef = useRef(true);
   const startingSkillRef = useRef(false);
@@ -302,14 +401,20 @@ function TrainingPageContent({
     );
 
   const skillsQuery = useQuery({
-    queryKey: ["training-skills", activeCurriculum, grade, locale],
-    queryFn: () => apiClient.getSkills(activeCurriculum, grade, locale),
+    queryKey: ["training-skills", activeCurriculum, grade, locale, difficulty],
+    queryFn: () =>
+      difficulty === "all"
+        ? apiClient.getSkills(activeCurriculum, grade, locale)
+        : apiClient.getSkills(activeCurriculum, grade, locale, undefined, difficulty),
     enabled: showSkillCatalog && activeCurriculum !== HOTS_CURRICULUM_CODE,
   });
 
   const hotsQuery = useQuery({
-    queryKey: ["training-hots", ageBand, locale],
-    queryFn: () => apiClient.getHotsWheel(ageBand, locale),
+    queryKey: ["training-hots", ageBand, locale, difficulty],
+    queryFn: () =>
+      difficulty === "all"
+        ? apiClient.getHotsWheel(ageBand, locale)
+        : apiClient.getHotsWheel(ageBand, locale, difficulty),
     enabled: showSkillCatalog && activeCurriculum === HOTS_CURRICULUM_CODE,
   });
 
@@ -444,6 +549,8 @@ function TrainingPageContent({
     onSuccess: (sess) => {
       if (!mountedRef.current) return;
       setStartError(null);
+      setActiveStartIdx(0);
+      setReviewSessionId(null);
       setActiveSession(sess);
     },
     onError: () => {
@@ -471,6 +578,7 @@ function TrainingPageContent({
       search: buildTrainingSearch({
         curriculum: curCode,
         grade,
+        difficulty,
       }),
       replace: true,
     });
@@ -483,19 +591,67 @@ function TrainingPageContent({
       search: buildTrainingSearch({
         curriculum: activeCurriculum,
         grade: nextGrade,
+        difficulty,
       }),
       replace: true,
     });
   }
 
+  function handleSelectDifficulty(nextDiff: DifficultyFilter) {
+    setLocalDifficulty(nextDiff);
+    saveDifficultyPreference(nextDiff);
+    setSelectedTopic("ALL");
+    void navigate({
+      to: "/$locale/training",
+      params: { locale },
+      search: buildTrainingSearch({
+        curriculum: activeCurriculum,
+        grade,
+        difficulty: nextDiff,
+      }),
+      replace: true,
+    });
+  }
+
+  if (reviewSessionId) {
+    return (
+      <PracticeReviewView
+        locale={locale}
+        sessionId={reviewSessionId}
+        onBackToSkills={() => {
+          setReviewSessionId(null);
+          setActiveSession(null);
+          setStartError(null);
+        }}
+        onResumeQuestion={
+          activeSession && activeSession.sessionId === reviewSessionId
+            ? (idx) => {
+                setActiveStartIdx(idx);
+                setReviewSessionId(null);
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
   if (activeSession) {
     return (
       <ActivePracticeSession
-        key={activeSession.sessionId}
+        key={`${activeSession.sessionId}-${activeStartIdx}`}
         locale={locale}
         initialSession={activeSession}
+        initialQuestionIndex={activeStartIdx}
+        onBookmarksChange={(indexes) =>
+          setActiveSession((prev) =>
+            prev ? { ...prev, bookmarkedIndexes: indexes } : prev
+          )
+        }
+        onReview={(sessId) => setReviewSessionId(sessId)}
         onExit={() => {
           setActiveSession(null);
+          setActiveStartIdx(0);
+          setReviewSessionId(null);
           setStartError(null);
         }}
       />
@@ -505,42 +661,105 @@ function TrainingPageContent({
   return (
     <div className="space-y-6">
       <GalaxyCard className="space-y-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white">🌌 {t("training:title")}</h1>
-          <p className="text-sm text-slate-300">{t("training:subtitle")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold text-white">🌌 {t("training:title")}</h1>
+            <p className="text-sm text-slate-300">{t("training:subtitle")}</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5 rounded-xl bg-[#0B1026] p-1">
+            <button
+              type="button"
+              onClick={() => setPracticeTab("SKILLS")}
+              className={`min-h-11 rounded-lg px-3.5 text-xs font-bold cursor-pointer ${
+                practiceTab === "SKILLS"
+                  ? "bg-[#6366F1] text-white"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {t("training:modeSkills")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPracticeTab("SPEED_DRILL")}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold cursor-pointer ${
+                practiceTab === "SPEED_DRILL"
+                  ? "bg-[#22D3EE] text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Timer className="h-4 w-4" aria-hidden="true" />
+              <span>{t("training:modeSpeedDrill")}</span>
+            </button>
+          </div>
         </div>
 
-        {/* 6 Curriculum Track Selector */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(curriculaQuery.data?.curricula ?? []).map((cur) => {
-            const active =
-              !isResolvingContext &&
-              resolution.mode !== "recovery" &&
-              activeCurriculum === cur.code;
-            const activeInValidRecovery =
-              !isResolvingContext &&
-              resolution.mode === "recovery" &&
-              resolution.reason !== "invalidCurriculum" &&
-              resolution.reason !== "invalidGrade" &&
-              activeCurriculum === cur.code;
-            return (
-              <button
-                key={cur.code}
-                type="button"
-                onClick={() => handleSelectCurriculum(cur.code)}
-                className={`min-h-11 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
-                  active || activeInValidRecovery
-                    ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
-                    : "border-indigo-400/20 bg-[#1E2A55]/70 hover:border-indigo-400/50"
-                }`}
-              >
-                <p className="text-base font-extrabold text-white">{cur.name}</p>
-                <p className="mt-1 text-xs text-slate-300">{cur.description}</p>
-              </button>
-            );
-          })}
+        {/* Difficulty Tier Filter (Combined with curriculum & grade, persisted safely) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-cyan-200">
+            {t("training:difficulty.label")}:
+          </span>
+          {DIFFICULTY_FILTERS.map((tier) => (
+            <button
+              key={tier}
+              type="button"
+              aria-pressed={difficulty === tier}
+              onClick={() => handleSelectDifficulty(tier)}
+              className={`min-h-11 rounded-xl px-3 text-xs font-bold cursor-pointer ${
+                difficulty === tier
+                  ? "bg-[#22D3EE] text-slate-950"
+                  : "border border-indigo-400/20 bg-[#1E2A55]/70 text-slate-200 hover:border-indigo-400/50"
+              }`}
+            >
+              {t(`training:difficulty.${tier}`)}
+            </button>
+          ))}
         </div>
+
+        {practiceTab === "SKILLS" ? (
+          /* 6 Curriculum Track Selector */
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(curriculaQuery.data?.curricula ?? []).map((cur) => {
+              const active =
+                !isResolvingContext &&
+                resolution.mode !== "recovery" &&
+                activeCurriculum === cur.code;
+              const activeInValidRecovery =
+                !isResolvingContext &&
+                resolution.mode === "recovery" &&
+                resolution.reason !== "invalidCurriculum" &&
+                resolution.reason !== "invalidGrade" &&
+                activeCurriculum === cur.code;
+              return (
+                <button
+                  key={cur.code}
+                  type="button"
+                  onClick={() => handleSelectCurriculum(cur.code)}
+                  className={`min-h-11 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+                    active || activeInValidRecovery
+                      ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
+                      : "border-indigo-400/20 bg-[#1E2A55]/70 hover:border-indigo-400/50"
+                  }`}
+                >
+                  <p className="text-base font-extrabold text-white">{cur.name}</p>
+                  <p className="mt-1 text-xs text-slate-300">{cur.description}</p>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </GalaxyCard>
+
+      {practiceTab === "SPEED_DRILL" ? (
+        <SpeedDrillView
+          locale={locale}
+          grade={grade}
+          curriculum={activeCurriculum}
+          difficulty={difficulty}
+          onBackToSkills={() => setPracticeTab("SKILLS")}
+        />
+      ) : (
+        <>
+          <WeeklyGoalCard locale={locale} compact />
 
       {startError ? (
         <GalaxyCard>
@@ -1056,6 +1275,8 @@ function TrainingPageContent({
             </div>
           </div>
         </GalaxyCard>
+      )}
+        </>
       )}
     </div>
   );

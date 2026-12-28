@@ -165,6 +165,27 @@ type topicDef struct {
 	title   mathengine.LocaleText
 }
 
+type curriculumTopicDef struct {
+	code  string
+	grade int
+	order int
+	title mathengine.LocaleText
+}
+
+type skillCurriculumDef struct {
+	topicCode string
+	curricula []string
+}
+
+func (sc skillCurriculumDef) hasCurriculum(code string) bool {
+	for _, c := range sc.curricula {
+		if c == code {
+			return true
+		}
+	}
+	return false
+}
+
 const currentLessonSeedVersion = 1
 
 type lessonProgress struct {
@@ -180,13 +201,16 @@ type lessonProgress struct {
 }
 
 type Service struct {
-	mu       sync.Mutex
-	ledger   economy.Ledger
-	store    state.Store
-	loaded   map[string]bool
-	topics   []topicDef
-	lessons  []lessonDef
-	progress map[string]map[string]*lessonProgress // studentID -> lessonCode -> progress
+	mu                    sync.Mutex
+	ledger                economy.Ledger
+	store                 state.Store
+	loaded                map[string]bool
+	topics                []topicDef
+	lessons               []lessonDef
+	curriculumTopics      []curriculumTopicDef
+	curriculumTopicByCode map[string]curriculumTopicDef
+	skillCurriculum       map[string]skillCurriculumDef
+	progress              map[string]map[string]*lessonProgress // studentID -> lessonCode -> progress
 }
 
 var (
@@ -214,12 +238,20 @@ func LessonCodeForSkill(skillCode string) string {
 
 func NewService(ledger economy.Ledger) *Service {
 	t, l := buildCatalog()
+	ct, sc := buildCurriculumIndexData()
+	ctByCode := make(map[string]curriculumTopicDef, len(ct))
+	for _, topic := range ct {
+		ctByCode[topic.code] = topic
+	}
 	return &Service{
-		ledger:   ledger,
-		loaded:   make(map[string]bool),
-		topics:   t,
-		lessons:  l,
-		progress: make(map[string]map[string]*lessonProgress),
+		ledger:                ledger,
+		loaded:                make(map[string]bool),
+		topics:                t,
+		lessons:               l,
+		curriculumTopics:      ct,
+		curriculumTopicByCode: ctByCode,
+		skillCurriculum:       sc,
+		progress:              make(map[string]map[string]*lessonProgress),
 	}
 }
 
@@ -485,43 +517,128 @@ func completionPctFor(l lessonDef, p *lessonProgress) int {
 }
 
 func (s *Service) ListTopics(ctx context.Context, studentID string, grade int, locale string) ([]TopicSummary, error) {
+	return s.ListTopicsForCurriculum(ctx, studentID, grade, "", locale)
+}
+
+// ListTopicsForCurriculum returns Space Academy topics ordered either by the
+// default grade catalog (curriculum empty or "ALL") or by the selected
+// curriculum track's topic order. Filtered views drop empty topic groups,
+// count visible Star Scrolls only, and reuse the same lesson progress records
+// across tracks without duplicating lessons or rewards.
+func (s *Service) ListTopicsForCurriculum(ctx context.Context, studentID string, grade int, curriculum, locale string) ([]TopicSummary, error) {
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := make([]TopicSummary, 0)
-	for _, t := range s.topics {
-		if grade > 0 && t.grade != grade {
-			continue
-		}
-		lessons := make([]LessonSummary, 0)
-		earned := 0
-		for _, l := range s.lessons {
-			if l.topicCode != t.code {
+	track := strings.TrimSpace(curriculum)
+	if track == "" || track == "ALL" {
+		out := make([]TopicSummary, 0)
+		for _, t := range s.topics {
+			if grade > 0 && t.grade != grade {
 				continue
 			}
-			p := s.getProgLocked(studentID, l)
-			if p.scrollEarned {
-				earned++
+			lessons := make([]LessonSummary, 0)
+			earned := 0
+			for _, l := range s.lessons {
+				if l.topicCode != t.code {
+					continue
+				}
+				p := s.getProgLocked(studentID, l)
+				if p.scrollEarned {
+					earned++
+				}
+				lessons = append(lessons, LessonSummary{
+					Code:          l.code,
+					Title:         l.title.For(locale),
+					AgeBand:       l.ageBand,
+					CompletionPct: completionPctFor(l, p),
+					ScrollEarned:  p.scrollEarned,
+					SkillCode:     l.skillCode,
+				})
 			}
-			lessons = append(lessons, LessonSummary{
-				Code:          l.code,
-				Title:         l.title.For(locale),
-				AgeBand:       l.ageBand,
-				CompletionPct: completionPctFor(l, p),
-				ScrollEarned:  p.scrollEarned,
-				SkillCode:     l.skillCode,
+			out = append(out, TopicSummary{
+				Code:          t.code,
+				Grade:         t.grade,
+				Title:         t.title.For(locale),
+				AgeBand:       t.ageBand,
+				ScrollsEarned: earned,
+				TotalScrolls:  len(lessons),
+				Lessons:       lessons,
 			})
 		}
+		return out, nil
+	}
+
+	type groupedLessons struct {
+		topic   curriculumTopicDef
+		lessons []LessonSummary
+		earned  int
+		ageBand string
+	}
+	groups := make(map[string]*groupedLessons)
+	for _, l := range s.lessons {
+		if grade > 0 && l.grade != grade {
+			continue
+		}
+		meta, ok := s.skillCurriculum[l.skillCode]
+		if !ok || !meta.hasCurriculum(track) {
+			continue
+		}
+		topicMeta, ok := s.curriculumTopicByCode[meta.topicCode]
+		if !ok {
+			continue
+		}
+		p := s.getProgLocked(studentID, l)
+		grp, exists := groups[topicMeta.code]
+		if !exists {
+			grp = &groupedLessons{
+				topic:   topicMeta,
+				lessons: make([]LessonSummary, 0),
+				ageBand: l.ageBand,
+			}
+			groups[topicMeta.code] = grp
+		}
+		if p.scrollEarned {
+			grp.earned++
+		}
+		grp.lessons = append(grp.lessons, LessonSummary{
+			Code:          l.code,
+			Title:         l.title.For(locale),
+			AgeBand:       l.ageBand,
+			CompletionPct: completionPctFor(l, p),
+			ScrollEarned:  p.scrollEarned,
+			SkillCode:     l.skillCode,
+		})
+	}
+
+	ordered := make([]*groupedLessons, 0, len(groups))
+	for _, grp := range groups {
+		if len(grp.lessons) == 0 {
+			continue
+		}
+		ordered = append(ordered, grp)
+	}
+	sort.Slice(ordered, func(i, j int) bool {
+		if ordered[i].topic.grade != ordered[j].topic.grade {
+			return ordered[i].topic.grade < ordered[j].topic.grade
+		}
+		if ordered[i].topic.order != ordered[j].topic.order {
+			return ordered[i].topic.order < ordered[j].topic.order
+		}
+		return ordered[i].topic.code < ordered[j].topic.code
+	})
+
+	out := make([]TopicSummary, 0, len(ordered))
+	for _, grp := range ordered {
 		out = append(out, TopicSummary{
-			Code:          t.code,
-			Grade:         t.grade,
-			Title:         t.title.For(locale),
-			AgeBand:       t.ageBand,
-			ScrollsEarned: earned,
-			TotalScrolls:  len(lessons),
-			Lessons:       lessons,
+			Code:          grp.topic.code,
+			Grade:         grp.topic.grade,
+			Title:         grp.topic.title.For(locale),
+			AgeBand:       grp.ageBand,
+			ScrollsEarned: grp.earned,
+			TotalScrolls:  len(grp.lessons),
+			Lessons:       grp.lessons,
 		})
 	}
 	return out, nil
@@ -1006,7 +1123,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Security:    authSecurity,
 	}, func(ctx context.Context, in *struct {
 		AuthIn
-		Grade int `query:"grade" default:"1"`
+		Grade      int    `query:"grade" default:"1"`
+		Curriculum string `query:"curriculum,omitempty"`
 	}) (*struct {
 		Body struct {
 			Topics []TopicSummary `json:"topics"`
@@ -1021,7 +1139,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				Topics []TopicSummary `json:"topics"`
 			}
 		}{}
-		topics, err := h.svc.ListTopics(ctx, id, in.Grade, locale)
+		topics, err := h.svc.ListTopicsForCurriculum(ctx, id, in.Grade, in.Curriculum, locale)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
