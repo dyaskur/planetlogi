@@ -1,6 +1,7 @@
 package mathengine
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/rand"
 	"reflect"
@@ -61,9 +62,18 @@ func TestAdditionWithin20LegacyAndCurrent(t *testing.T) {
 	if got := CurrentTemplateVersion("g1_add_within_20"); got != 2 {
 		t.Fatalf("version = %d", got)
 	}
-	legacyFixed, _ := GenerateByCodeVersion("g1_add_within_20", 1, 11, "en")
-	if legacyFixed.Question.Stem != "Rina collects 11 blue stars and 10 gold stars. How many stars does Rina have altogether?" || legacyFixed.Solution.CorrectAnswers["answer"] != "21" {
-		t.Fatalf("seed 11 legacy question changed: %+v", legacyFixed)
+	// Captured from the version 1 generator on main before the correction.
+	legacyFixed, ok := GenerateByCodeVersion("g1_add_within_20", 1, 11, "en")
+	if !ok {
+		t.Fatal("legacy template missing")
+	}
+	gotJSON, err := json.Marshal(legacyFixed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantJSON := `{"Question":{"id":"PL-G1-g1_add_within_20-11","templateCode":"g1_add_within_20","seed":11,"grade":1,"skillCode":"num-add-within-20","skillName":"Addition within 20","curriculumCode":"SINGAPORE_MOE","difficulty":1,"inputType":"single_numeric","locale":"en","stem":"Rina collects 11 blue stars and 10 gold stars. How many stars does Rina have altogether?","ttsText":"Rina collects 11 blue stars and 10 gold stars. How many stars does Rina have altogether?","hints":["Count on from the larger number."],"stagedHints":["Join two groups: start with 11 and add 10 more.","Picture a number line that starts at 11 and makes 10 jumps forward.","Count forward from 11 one step at a time for 10 jumps, then say the landing number aloud."],"parts":[{"key":"answer","suffix":"stars"}],"diagram":{"type":"number_line","params":{"end":"?","jump":10,"start":11}}},"Solution":{"correctAnswers":{"answer":"21"},"steps":[{"text":"Start at 11 on the number line and jump forward 10 steps.","diagram":{"type":"number_line","params":{"end":21,"jump":10,"start":11}}},{"text":"11 + 10 = 21"}]},"GradingStrategy":"exact_numeric","Tolerance":0,"OrderIndep":false}`
+	if string(gotJSON) != wantJSON {
+		t.Fatalf("legacy output changed:\n%s", gotJSON)
 	}
 	var offending int64 = -1
 	for seed := int64(0); seed < 5000; seed++ {
