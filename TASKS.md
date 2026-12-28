@@ -7,6 +7,11 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [~] **PR237-CACHE-REVIEW** `[FE]` Refresh Training progress after submission *(Owner: agent-training-237-cache | Started: 2026-12-28T21:15Z)*
+  - **Depends On**: PR237-PENDING-REVIEW. **Spec**: docs/02-features-student-portal.md §6.
+  - **Scope**: Training routes and tests, TASKS.md.
+  - **Acceptance Criteria**: Review and resumed sessions reflect settled answers; focused checks pass.
+
 - [x] **PR237-PENDING-REVIEW** `[FE]` Preserve Training progress during pending submissions *(Owner: agent-training-237-pending | Done: 2026-12-28T21:14Z)*
   - **Depends On**: PR237-REVIEW. **Spec**: docs/02-features-student-portal.md §6.
   - **Scope**: Training routes and tests, TASKS.md.
