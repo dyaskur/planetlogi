@@ -211,7 +211,7 @@ func (s *Service) PeekCalendar(studentID string) []CalendarEntry {
 // RecordDailyOrbitProgress updates today's correct count and advances the Orbit Streak
 // once the student reaches 5 correct answers on localDate.
 func (s *Service) RecordDailyOrbitProgress(studentID, tz string, now time.Time, correctCount int) (Status, error) {
-	return s.mutateRecord(context.Background(), studentID, func(r *record) (string, error) {
+	return s.mutateRecord(context.Background(), studentID, func(r *record) ([]string, error) {
 		return applyDailyProgress(r, tz, now, correctCount), nil
 	})
 }
@@ -221,23 +221,25 @@ func (s *Service) RecordDailyOrbitProgressTx(ctx context.Context, tx pgx.Tx, stu
 	if tx == nil || !s.isPG(studentID) {
 		return s.RecordDailyOrbitProgress(studentID, tz, now, correctCount)
 	}
-	r, err := s.loadRecordPG(ctx, tx, studentID)
+	r, err := s.lockRecordPG(ctx, tx, studentID)
 	if err != nil {
 		return Status{}, err
 	}
-	changedDate := applyDailyProgress(r, tz, now, correctCount)
-	if err := s.writeRecordPG(ctx, tx, studentID, r, changedDate); err != nil {
+	changedDates := applyDailyProgress(r, tz, now, correctCount)
+	if err := s.writeRecordPG(ctx, tx, studentID, r, changedDates); err != nil {
 		return Status{}, err
 	}
 	return r.status, nil
 }
 
-func applyDailyProgress(r *record, tz string, now time.Time, correctCount int) string {
-	localDate := timewindow.LocalDateString(now, tz)
+// applyDailyProgress returns the calendar dates it wrote. Missed days are settled
+// first, so a completion never extends a streak across a day the worker skipped.
+func applyDailyProgress(r *record, tz string, now time.Time, correctCount int) []string {
+	localDate, yesterday := reconcileDates(tz, now)
+	changedDates := settleMissedDays(r, yesterday)
 	r.todayDate = localDate
 	r.status.TodayCorrectCount = correctCount
 
-	changedDate := ""
 	if correctCount >= DailyStreakMilestone && r.status.LastCompletedDate != localDate {
 		r.status.CurrentStreak++
 		if r.status.CurrentStreak > r.status.LongestStreak {
@@ -246,27 +248,16 @@ func applyDailyProgress(r *record, tz string, now time.Time, correctCount int) s
 		r.status.NovaPetStage = NovaPetStageForStreak(r.status.CurrentStreak)
 		r.status.LastCompletedDate = localDate
 		r.calendar[localDate] = DayCompleted
-		changedDate = localDate
+		changedDates = append(changedDates, localDate)
 	}
-	return changedDate
+	return changedDates
 }
 
 // mutateRecord never holds s.mu across a database call, so a transaction can
 // never wait for the mutex while it holds a pool connection.
-func (s *Service) mutateRecord(ctx context.Context, studentID string, fn func(*record) (string, error)) (Status, error) {
+func (s *Service) mutateRecord(ctx context.Context, studentID string, fn func(*record) ([]string, error)) (Status, error) {
 	if s.isPG(studentID) {
-		r, err := s.loadRecordPG(ctx, s.pool, studentID)
-		if err != nil {
-			return Status{}, err
-		}
-		changedDate, err := fn(r)
-		if err != nil {
-			return Status{}, err
-		}
-		if err := s.saveRecordPG(ctx, studentID, r, changedDate); err != nil {
-			return Status{}, err
-		}
-		return r.status, nil
+		return s.updateRecordPG(ctx, studentID, fn)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -277,79 +268,115 @@ func (s *Service) mutateRecord(ctx context.Context, studentID string, fn func(*r
 	return r.status, nil
 }
 
-// ReconcileMidnight evaluates yesterday (D-1) in the student's timezone:
-// consumes 1 Cryo Shield if missed and shields > 0; otherwise resets streak to 0.
+// ReconcileMidnight settles the missed days up to yesterday (D-1) in the
+// student's timezone. It is safe to run at any hour and any number of times.
 func (s *Service) ReconcileMidnight(studentID, tz string, now time.Time) Status {
 	st, _ := s.reconcileMidnightErr(context.Background(), studentID, tz, now)
 	return st
 }
 
 func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string, now time.Time) (Status, error) {
+	localToday, yesterday := reconcileDates(tz, now)
+	settle := func(r *record) ([]string, error) {
+		applyTodayReset(r, localToday)
+		return settleMissedDays(r, yesterday), nil
+	}
 	if s.isPG(studentID) {
+		// Most hourly runs have nothing to settle, so look before locking the row.
 		r, err := s.loadRecordPG(ctx, s.pool, studentID)
 		if err != nil {
 			return Status{}, err
 		}
-		localToday, yesterday := reconcileDates(tz, now)
 		resetToday := applyTodayReset(r, localToday)
-		if r.calendar[yesterday] != "" {
-			if resetToday {
-				if err := s.resetTodayPG(ctx, s.pool, studentID, localToday); err != nil {
-					return Status{}, err
-				}
+		if len(settleMissedDays(r, yesterday)) > 0 {
+			return s.updateRecordPG(ctx, studentID, settle)
+		}
+		if resetToday {
+			if err := s.resetTodayPG(ctx, s.pool, studentID, localToday); err != nil {
+				return Status{}, err
 			}
-			return r.status, nil
-		}
-		applyMidnight(r, yesterday)
-		if err := s.saveRecordPG(ctx, studentID, r, yesterday); err != nil {
-			return Status{}, err
 		}
 		return r.status, nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	r := s.getOrCreateMemoryLocked(studentID)
-	localToday, yesterday := reconcileDates(tz, now)
-	applyTodayReset(r, localToday)
-	if r.calendar[yesterday] != "" {
-		return r.status, nil
-	}
-	applyMidnight(r, yesterday)
-	return r.status, nil
+	return s.mutateRecord(ctx, studentID, settle)
 }
 
 func reconcileDates(tz string, now time.Time) (string, string) {
-	loc := timewindow.LoadLocationSafe(tz)
 	localToday := timewindow.LocalDateString(now, tz)
-	yesterday := now.In(loc).AddDate(0, 0, -1).Format("2006-01-02")
-	return localToday, yesterday
+	return localToday, addDays(localToday, -1)
 }
 
+const dateLayout = "2006-01-02"
+
+// addDays works on the calendar date alone, so daylight saving cannot shift it.
+func addDays(date string, days int) string {
+	d, err := time.Parse(dateLayout, date)
+	if err != nil {
+		return ""
+	}
+	return d.AddDate(0, 0, days).Format(dateLayout)
+}
+
+// applyTodayReset clears the count of an earlier day and reports whether there
+// was one to clear, so a student with nothing to change is not written.
 func applyTodayReset(r *record, localToday string) bool {
 	if r.todayDate == localToday {
 		return false
 	}
+	stale := r.status.TodayCorrectCount != 0
 	r.status.TodayCorrectCount = 0
 	r.todayDate = localToday
-	return true
+	return stale
 }
 
-func applyMidnight(r *record, yesterday string) {
-	if r.status.CurrentStreak > 0 {
-		if r.status.CryoShields > 0 {
-			r.status.CryoShields--
-			r.calendar[yesterday] = DayFrozen
-		} else {
-			r.status.CurrentStreak = 0
-			r.status.NovaPetStage = NovaPetStageForStreak(0)
-			r.calendar[yesterday] = DayMissed
+// lastSettledDate is the newest day that already has an outcome, or "" when the
+// student has no history yet.
+func lastSettledDate(r *record) string {
+	last := r.status.LastCompletedDate
+	for date := range r.calendar {
+		if date > last {
+			last = date
 		}
 	}
+	return last
+}
+
+// settleMissedDays gives every day after the last settled one, up to yesterday,
+// its outcome and returns the dates it wrote. A running streak spends one Cryo
+// Shield per missed day, or resets. Without a running streak only yesterday is
+// marked and nothing is spent. Once today is completed there is nothing left to
+// settle, so a streak that started today is never charged for earlier days.
+func settleMissedDays(r *record, yesterday string) []string {
+	last := lastSettledDate(r)
+	if last == "" || last >= yesterday {
+		return nil // no history to break, or already settled
+	}
+	first := yesterday
+	if r.status.CurrentStreak > 0 {
+		first = addDays(last, 1)
+	}
+
+	var changed []string
+	for date := first; date != "" && date <= yesterday; date = addDays(date, 1) {
+		switch {
+		case r.status.CurrentStreak <= 0:
+			r.calendar[date] = DayMissed
+		case r.status.CryoShields > 0:
+			r.status.CryoShields--
+			r.calendar[date] = DayFrozen
+		default:
+			r.status.CurrentStreak = 0
+			r.status.NovaPetStage = NovaPetStageForStreak(0)
+			r.calendar[date] = DayMissed
+		}
+		changed = append(changed, date)
+	}
+	return changed
 }
 
 // GrantCryoShield adds shields up to the strict cap of 3.
 func (s *Service) GrantCryoShield(studentID string, count int) (Status, error) {
-	return s.mutateRecord(context.Background(), studentID, func(r *record) (string, error) {
+	return s.mutateRecord(context.Background(), studentID, func(r *record) ([]string, error) {
 		r.status.CryoShields += count
 		if r.status.CryoShields > MaxCryoShields {
 			r.status.CryoShields = MaxCryoShields
@@ -357,17 +384,17 @@ func (s *Service) GrantCryoShield(studentID string, count int) (Status, error) {
 		if r.status.CryoShields < 0 {
 			r.status.CryoShields = 0
 		}
-		return "", nil
+		return nil, nil
 	})
 }
 
 func (s *Service) SetReminder(studentID string, enabled bool, timeLocal string) (Status, error) {
-	return s.mutateRecord(context.Background(), studentID, func(r *record) (string, error) {
+	return s.mutateRecord(context.Background(), studentID, func(r *record) ([]string, error) {
 		r.status.ReminderEnabled = enabled
 		if timeLocal != "" {
 			r.status.ReminderTimeLocal = timeLocal
 		}
-		return "", nil
+		return nil, nil
 	})
 }
 

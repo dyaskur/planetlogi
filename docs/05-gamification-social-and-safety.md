@@ -45,10 +45,12 @@ Evaluated per calendar day in the student's configured IANA timezone (e.g., `Asi
   - `currentStreak += 1`
   - `longestStreak = Math.max(longestStreak, currentStreak)`
   - `novaPetGrowthStage` updates based on `currentStreak` (Stage 1: 1–2d, Stage 2: 3–6d, Stage 3: 7–13d, Stage 4: 14–29d, Stage 5: 30+d).
-- **Midnight Reconciliation Job**:
-  - For any active streak where yesterday (`D - 1`) did not reach 5 correct answers:
-    - If `cryoShieldCount > 0`: decrement `cryoShieldCount -= 1`, mark day `D - 1` as `FROZEN` on the monthly calendar, keep `currentStreak` intact.
-    - Else: reset `currentStreak = 0`, mark day `D - 1` as `MISSED`.
+- **Settling Missed Days**: The worker runs every hour, because each student has their own timezone. The same step runs before a completion is counted, in case the worker was down overnight. It must give the same result at any hour and after any number of runs:
+  - Only days after the last day with an outcome, up to yesterday (`D - 1`), are settled. Once day `D` is completed, nothing before it is settled, so a streak that started today never pays for an earlier day.
+  - While a streak is running, each missed day costs one of these, once:
+    - If `cryoShieldCount > 0`: decrement `cryoShieldCount -= 1`, mark the day as `FROZEN` on the monthly calendar, keep `currentStreak` intact.
+    - Else: reset `currentStreak = 0`, mark the day as `MISSED`.
+  - Without a running streak, yesterday is marked `MISSED` and nothing is spent. A student who has never completed a day gets no entry.
 - **Cryo Shield Cap**: Hard cap of **3** stored Cryo Shields per student.
 
 ### 2.2 Daily Star Badges (Collectible Trivia Cards)
