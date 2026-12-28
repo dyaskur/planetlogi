@@ -1,0 +1,21 @@
+TASKS.md
+  s_4afa06c5a1e048::t_5745c86db8bac2 10
+apps/api/internal/modules/customization/badges_pg_test.go
+  s_4afa06c5a1e048::t_9d870284289535 302-304,312-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "887075ca2c5a822ce46a235282c091754eac22ab",
+  "prompts": {},
+  "sessions": {
+    "s_4afa06c5a1e048": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf0c-87d9-7082-9417-eefe9d80a3ce",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
