@@ -15,10 +15,12 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -471,10 +473,14 @@ func mergeAssignmentStateAliases(currentRaw []byte, snapshot assignmentState) (a
 }
 
 func (s *Service) persistStudent(ctx context.Context, studentID string) error {
-	return s.persistStudentAttempt(ctx, studentID, true)
+	return s.persistStudentAttemptWith(ctx, studentID, true, nil, nil)
 }
 
 func (s *Service) persistStudentAttempt(ctx context.Context, studentID string, allowRetry bool) error {
+	return s.persistStudentAttemptWith(ctx, studentID, allowRetry, nil, nil)
+}
+
+func (s *Service) persistStudentAttemptWith(ctx context.Context, studentID string, allowRetry bool, override *assignmentRecordDTO, capture func(pgx.Tx, any) error) error {
 	if s.store == nil || !isUUID(studentID) {
 		s.mu.Lock()
 		for _, rec := range s.records {
@@ -494,16 +500,26 @@ func (s *Service) persistStudentAttempt(ctx context.Context, studentID string, a
 			revisions[id] = rec.revision
 		}
 	}
+	if override != nil {
+		if existing, ok := st.Records[override.ID]; ok {
+			st.Records[override.ID] = mergeAssignmentRecord(existing, *override)
+		} else {
+			st.Records[override.ID] = *override
+		}
+	}
 	s.mu.Unlock()
 	var err error
 	var aliases map[string]string
 	var durable assignmentState
-	if ms, ok := s.store.(state.MergeStore); ok {
-		err = ms.SaveMerged(ctx, studentID, "assignments", func(current []byte) (any, error) {
-			merged, a, mergeErr := mergeAssignmentStateAliases(current, st)
-			durable, aliases = merged, a
-			return merged, mergeErr
-		})
+	merge := func(current []byte) (any, error) {
+		merged, a, mergeErr := mergeAssignmentStateAliases(current, st)
+		durable, aliases = merged, a
+		return merged, mergeErr
+	}
+	if pg, ok := s.store.(*state.PGStore); ok && s.pool != nil && capture != nil {
+		err = pg.SaveMergedWith(ctx, studentID, "assignments", merge, capture)
+	} else if ms, ok := s.store.(state.MergeStore); ok {
+		err = ms.SaveMerged(ctx, studentID, "assignments", merge)
 	} else {
 		err = s.store.Save(ctx, studentID, "assignments", st)
 	}
@@ -516,8 +532,13 @@ func (s *Service) persistStudentAttempt(ctx context.Context, studentID string, a
 	// use an ID every instance can load.
 	needsSecondSave := false
 	for localID, durableID := range aliases {
-		if _, ok := s.records[durableID]; !ok {
-			if dto, ok := durable.Records[durableID]; ok {
+		if dto, ok := durable.Records[durableID]; ok {
+			if existing, exists := s.records[durableID]; exists {
+				merged := mergeAssignmentRecord(toRecordDTO(existing), dto).toRecord()
+				merged.revision = existing.revision
+				merged.persisted = existing.persisted
+				s.records[durableID] = merged
+			} else {
 				rec := dto.toRecord()
 				rec.persisted = true
 				s.records[durableID] = rec
@@ -818,6 +839,7 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return mathengine.GradeResult{}, AssignmentDetail{}, err
 	}
+
 	s.mu.Lock()
 	var res mathengine.GradeResult
 	var rewardAC int
@@ -828,6 +850,10 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	var gradedAnswers map[string]string
 	var submissionDiscarded bool
 	var needsReward bool
+	var alreadySubmitted bool
+	var candidateDTO *assignmentRecordDTO
+	var candidateRevision uint64
+	var attemptItem itemSpecDTO
 	detail, err := func() (AssignmentDetail, error) {
 		rec, ok := s.records[assignmentID]
 		if !ok || rec.studentID != studentID {
@@ -839,11 +865,13 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 			return AssignmentDetail{}, fmt.Errorf("%w: invalid question index", ErrInvalidInput)
 		}
 		item := rec.items[qIndex-1]
+		attemptItem = localItems[qIndex-1]
 		prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
 		if err := mathengine.ValidateSubmission(prob, answers); err != nil {
 			return AssignmentDetail{}, err
 		}
 		if _, done := rec.submitted[qIndex]; done {
+			alreadySubmitted = true
 			// Retry only flushes an unpersisted snapshot or an uncredited
 			// reward; stored answers are never overwritten.
 			if !rec.persisted || (rec.completed && !rec.rewarded && s.ledger != nil) {
@@ -861,29 +889,87 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 			res = mathengine.Grade(prob, gradedAnswers)
 			return renderDetail(rec, locale), nil
 		}
+		// Clone before mutating so a failed persistence or mistake capture
+		// cannot leave rolled-back state in memory.
+		dto := toRecordDTO(rec)
+		candidate := dto.toRecord()
 		gradedAnswers = answers
 		res = mathengine.Grade(prob, gradedAnswers)
-		rec.submitted[qIndex] = answers
-		rec.submittedAt[qIndex] = time.Now().UnixNano()
-		rec.correct[qIndex] = res.IsCorrect
-		rec.completed = len(rec.submitted) == len(rec.items)
-		rec.revision++
-		rec.persisted = false
-		if rec.completed {
-			if !rec.rewarded && s.ledger != nil {
+		candidate.submitted[qIndex] = answers
+		candidate.submittedAt[qIndex] = time.Now().UnixNano()
+		candidate.correct[qIndex] = res.IsCorrect
+		candidate.completed = len(candidate.submitted) == len(candidate.items)
+		candidate.revision = rec.revision + 1
+		candidate.persisted = false
+		if candidate.completed {
+			if !candidate.rewarded && s.ledger != nil {
 				needsReward = true
-				rewardAC = rec.rewardAC
-				rewardID = rec.id
-				rewardRequestID = rec.requestID
+				rewardAC = candidate.rewardAC
+				rewardID = candidate.id
+				rewardRequestID = candidate.requestID
 			} else if s.ledger == nil {
-				rec.rewarded = true
+				candidate.rewarded = true
 			}
 		}
-		return renderDetail(rec, locale), nil
+		outDTO := toRecordDTO(candidate)
+		candidateDTO = &outDTO
+		candidateRevision = candidate.revision
+		return renderDetail(candidate, locale), nil
 	}()
 	s.mu.Unlock()
 	if err != nil {
 		return res, detail, err
+	}
+
+	// Capture before mutating memory or awarding AC when running without a store.
+	if !alreadySubmitted && !res.IsCorrect && s.pool != nil && s.store == nil && isUUID(studentID) {
+		if err := mistakes.Capture(ctx, s.pool, studentID, "assignments", assignmentID, qIndex, attemptItem.TemplateCode, attemptItem.GeneratorVersion, attemptItem.Seed); err != nil {
+			return res, detail, err
+		}
+	}
+
+	applyCandidate := func(persisted bool) {
+		if candidateDTO == nil {
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if existing, ok := s.records[candidateDTO.ID]; ok {
+			merged := mergeAssignmentRecord(toRecordDTO(existing), *candidateDTO).toRecord()
+			if existing.revision >= candidateRevision {
+				merged.revision = existing.revision + 1
+			} else {
+				merged.revision = candidateRevision
+			}
+			merged.persisted = persisted || s.store == nil || !isUUID(studentID)
+			s.records[candidateDTO.ID] = merged
+		} else if !persisted {
+			rec := candidateDTO.toRecord()
+			rec.persisted = s.store == nil || !isUUID(studentID)
+			s.records[candidateDTO.ID] = rec
+		}
+		candidateDTO = nil
+	}
+
+	var capture func(pgx.Tx, any) error
+	if !alreadySubmitted && !res.IsCorrect && s.pool != nil {
+		capture = func(tx pgx.Tx, value any) error {
+			durableID := assignmentID
+			if assignmentRequestID != "" {
+				for id, r := range value.(assignmentState).Records {
+					if r.StudentID == studentID && r.RequestID == assignmentRequestID {
+						durableID = id
+						break
+					}
+				}
+			}
+			if r, ok := value.(assignmentState).Records[durableID]; ok {
+				if !sameAssignmentItems(localItems, r.Items) || !sameAnswerMap(r.Submitted[qIndex], gradedAnswers) {
+					return nil
+				}
+			}
+			return mistakes.Capture(ctx, tx, studentID, "assignments", durableID, qIndex, attemptItem.TemplateCode, attemptItem.GeneratorVersion, attemptItem.Seed)
+		}
 	}
 
 	resolveAliases := func() {
@@ -926,9 +1012,14 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 		// Make the completing answer durable before crediting: a crash after the credit must
 		// never lose the progress that earned it (a retry then only re-attempts the credit,
 		// which the idempotency key keeps single).
-		if err := s.persistStudent(ctx, studentID); err != nil {
+		if err := s.persistStudentAttemptWith(ctx, studentID, true, candidateDTO, capture); err != nil {
+			if capture == nil {
+				applyCandidate(false)
+			}
 			return res, detail, err
 		}
+		applyCandidate(true)
+		capture = nil
 		resolveAliases()
 		// The durable alias may have different questions and discarded the
 		// local completion; only credit a record that is still complete.
@@ -965,9 +1056,13 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 
 	// Persist submitted answers even when the reward failed so a retry can
 	// award it without re-answering the questions.
-	if err := s.persistStudent(ctx, studentID); err != nil {
+	if err := s.persistStudentAttemptWith(ctx, studentID, true, candidateDTO, capture); err != nil {
+		if capture == nil {
+			applyCandidate(false)
+		}
 		return res, detail, err
 	}
+	applyCandidate(true)
 	// Refresh from the durable document so the response compares against the
 	// answer that actually won any concurrent merge, without crediting a
 	// pending reward as a side effect.
@@ -977,6 +1072,11 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 	resolveAliases()
 	if submissionDiscarded {
 		return res, detail, ErrSubmissionConflict
+	}
+	if _, transactional := s.store.(*state.PGStore); !alreadySubmitted && !res.IsCorrect && s.pool != nil && s.store != nil && !transactional && isUUID(studentID) {
+		if err := mistakes.Capture(ctx, s.pool, studentID, "assignments", assignmentID, qIndex, attemptItem.TemplateCode, attemptItem.GeneratorVersion, attemptItem.Seed); err != nil {
+			return res, detail, err
+		}
 	}
 	if rewardErr != nil {
 		return res, detail, rewardErr

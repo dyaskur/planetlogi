@@ -83,6 +83,23 @@ export interface WorkedSolution {
   steps: SolutionStep[];
 }
 
+export interface Mistake {
+  id: string;
+  source: "training" | "academy" | "assignments" | "daily-orbit";
+  topic: string;
+  status: "open" | "mastered";
+  revision: number;
+  streak: number;
+  wrongCount: number;
+  lastAttemptAt: string;
+  question: RenderedQuestion;
+  lesson?: string;
+}
+
+export interface MistakeRetry extends Pick<Mistake, "status" | "revision" | "streak" | "wrongCount"> {
+  result: GradeResult;
+}
+
 export interface GradeResult {
   isCorrect: boolean;
   correctAnswers: Record<string, string>;
@@ -2097,6 +2114,22 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getWeeklyGoal(studentId?: string) {
       const q = studentId ? `?studentId=${encodeURIComponent(studentId)}` : "";
       return request<WeeklyGoalView>(`/api/v1/training/weekly-goal${q}`);
+    },
+    getMistakes(locale: string, filters: {
+      grade?: number; topic?: string; source?: Mistake["source"];
+      status?: Mistake["status"]; page?: number; limit?: number; after?: string;
+    } = {}) {
+      const query = new URLSearchParams({ locale });
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined) query.set(key, String(value));
+      }
+      return request<{ items: Mistake[]; total: number }>(`/api/v1/practice/mistakes?${query}`);
+    },
+    retryMistake(id: string, revision: number, answers: Record<string, string>, locale: string) {
+      return request<MistakeRetry>(
+        `/api/v1/practice/mistakes/${encodeURIComponent(id)}/retry?locale=${encodeURIComponent(locale)}`,
+        { method: "POST", body: JSON.stringify({ revision, answers }) }
+      );
     },
     getReviewQueue(locale: string) {
       return request<ReviewQueueView>(

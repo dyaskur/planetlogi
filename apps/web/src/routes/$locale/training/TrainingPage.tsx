@@ -22,6 +22,7 @@ import { apiClient, useAuthStore } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
 import { PracticeReviewView } from "./PracticeReviewView";
+import { MistakeBank } from "./MistakeBank";
 import { ReviewQueueCard } from "./ReviewQueueCard";
 import { SpeedDrillView } from "./SpeedDrillView";
 import {
@@ -389,7 +390,7 @@ function TrainingPageContent({
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [topicCurriculum, setTopicCurriculum] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
-  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL">("SKILLS");
+  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL" | "MISTAKES">("SKILLS");
   const [localDifficulty, setLocalDifficulty] = useState<DifficultyFilter>(() =>
     search.difficulty ? search.difficulty : search.skill ? "all" : loadSavedDifficulty()
   );
@@ -883,11 +884,19 @@ function TrainingPageContent({
               <Timer className="h-4 w-4" aria-hidden="true" />
               <span>{t("training:modeSpeedDrill")}</span>
             </button>
+            <button
+              type="button"
+              aria-pressed={practiceTab === "MISTAKES"}
+              onClick={() => setPracticeTab("MISTAKES")}
+              className="min-h-11 rounded-lg px-3.5 text-xs font-bold text-slate-200 aria-pressed:bg-cyan-300 aria-pressed:text-slate-950"
+            >
+              {t("training:mistakes.title")}
+            </button>
           </div>
         </div>
 
         {/* Difficulty Tier Filter (Combined with curriculum & grade, persisted safely) */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={practiceTab === "MISTAKES" ? "hidden" : "flex flex-wrap items-center gap-2"}>
           <span className="text-xs font-bold uppercase tracking-wider text-cyan-200">
             {t("training:difficulty.label")}:
           </span>
@@ -942,7 +951,9 @@ function TrainingPageContent({
         ) : null}
       </GalaxyCard>
 
-      {practiceTab === "SPEED_DRILL" ? (
+      {practiceTab === "MISTAKES" ? (
+        <MistakeBank key={JSON.stringify([user?.id, locale])} locale={locale} />
+      ) : practiceTab === "SPEED_DRILL" ? (
         <SpeedDrillView
           locale={locale}
           grade={grade}
