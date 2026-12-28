@@ -92,10 +92,17 @@ type FeedbackTicket struct {
 	Locale         string    `json:"locale"`
 	Message        string    `json:"message"`
 	Status         string    `json:"status"` // OPEN | IN_REVIEW | RESOLVED
+	Category       string    `json:"category,omitempty"`
+	Priority       string    `json:"priority,omitempty"`
+	AssigneeID     string    `json:"assigneeId,omitempty"`
 	ResolutionNote string    `json:"resolutionNote,omitempty"`
 	UpdatedBy      string    `json:"updatedBy,omitempty"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt,omitempty"`
+	// SubmitterID and SubmitterRole are stored for strict ownership scoping on the
+	// Helpdesk endpoints and are never included in admin or public JSON responses.
+	SubmitterID   string `json:"-"`
+	SubmitterRole string `json:"-"`
 	// Question is set only on tickets sent from the question player.
 	Question *FeedbackQuestionRef `json:"question,omitempty"`
 }
@@ -113,8 +120,13 @@ type FeedbackCreateInput struct {
 	QuestionCode string `json:"questionCode"`
 	Locale       string `json:"locale"`
 	Message      string `json:"message"`
-	// Question is assigned by the server only; it is not part of any request body.
-	Question *FeedbackQuestionRef `json:"-"`
+	Category     string `json:"category,omitempty"`
+	Priority     string `json:"priority,omitempty"`
+	// Question, SubmitterID, and SubmitterRole are assigned by the server only;
+	// they are not accepted from any request body.
+	Question      *FeedbackQuestionRef `json:"-"`
+	SubmitterID   string               `json:"-"`
+	SubmitterRole string               `json:"-"`
 }
 
 type AuditLogEntry struct {
@@ -136,6 +148,8 @@ type Service struct {
 	qOrder             []string
 	feedback           map[string]*FeedbackTicket
 	fbOrder            []string
+	ticketMessages     map[string][]HelpTicketMessage
+	messageSeq         int64
 	auditLogs          []AuditLogEntry
 	seq                int
 	feedbackCreateHook func(context.Context, string, string, FeedbackCreateInput) (FeedbackTicket, error)
@@ -149,9 +163,10 @@ func NewServiceWithPG(pool *pgxpool.Pool) *Service {
 		return NewService()
 	}
 	return &Service{
-		pool:      pool,
-		questions: make(map[string]*CMSQuestion),
-		feedback:  make(map[string]*FeedbackTicket),
+		pool:           pool,
+		questions:      make(map[string]*CMSQuestion),
+		feedback:       make(map[string]*FeedbackTicket),
+		ticketMessages: make(map[string][]HelpTicketMessage),
 	}
 }
 
@@ -166,8 +181,9 @@ func (s *Service) SetFeedbackCreateHookForTest(fn func(context.Context, string, 
 func NewService() *Service {
 	now := time.Now().UTC()
 	s := &Service{
-		questions: make(map[string]*CMSQuestion),
-		feedback:  make(map[string]*FeedbackTicket),
+		questions:      make(map[string]*CMSQuestion),
+		feedback:       make(map[string]*FeedbackTicket),
+		ticketMessages: make(map[string][]HelpTicketMessage),
 	}
 	seedQ := buildSeedQuestion(now.Add(-2 * time.Hour))
 	s.questions[seedQ.ID] = &seedQ
@@ -231,6 +247,8 @@ func buildSeedFeedback(ts time.Time) FeedbackTicket {
 		Locale:       "id",
 		Message:      "Diagram angka puluhan bisa dibuat sedikit lebih besar di tablet.",
 		Status:       "OPEN",
+		Category:     TicketCategoryGeneral,
+		Priority:     TicketPriorityNormal,
 		CreatedAt:    ts,
 		UpdatedAt:    ts,
 	}
@@ -935,6 +953,22 @@ func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole 
 	if qCode == "" || (msg == "" && !hasReason) || (loc != "en" && loc != "id") {
 		return FeedbackTicket{}, ErrInvalidFeedback
 	}
+	category, ok := normalizeOptionalTicketCategory(input.Category)
+	if !ok {
+		return FeedbackTicket{}, ErrInvalidFeedback
+	}
+	if category == "" {
+		category = deriveFeedbackCategory(qCode)
+	}
+	priority, ok := normalizeOptionalTicketPriority(input.Priority)
+	if !ok {
+		return FeedbackTicket{}, ErrInvalidFeedback
+	}
+	if priority == "" {
+		priority = TicketPriorityNormal
+	}
+	submitterID := strings.TrimSpace(input.SubmitterID)
+	submitterRole := strings.TrimSpace(input.SubmitterRole)
 	auditDetails := map[string]any{"questionCode": qCode, "locale": loc}
 	var question *FeedbackQuestionRef
 	if input.Question != nil {
@@ -960,24 +994,30 @@ func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole 
 				return err
 			}
 			fb := FeedbackTicket{
-				ID:           id,
-				QuestionCode: qCode,
-				Locale:       loc,
-				Message:      msg,
-				Status:       "OPEN",
-				CreatedAt:    now,
-				UpdatedAt:    now,
-				Question:     question,
+				ID:            id,
+				QuestionCode:  qCode,
+				Locale:        loc,
+				Message:       msg,
+				Status:        "OPEN",
+				Category:      category,
+				Priority:      priority,
+				CreatedAt:     now,
+				UpdatedAt:     now,
+				SubmitterID:   submitterID,
+				SubmitterRole: submitterRole,
+				Question:      question,
 			}
 			refArgs, err := feedbackQuestionArgs(question)
 			if err != nil {
 				return err
 			}
 			args := append([]any{fb.ID, fb.QuestionCode, fb.Locale, fb.Message, fb.Status, now}, refArgs...)
+			args = append(args, fb.SubmitterID, fb.SubmitterRole, fb.Category, fb.Priority)
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO cms_feedback_tickets (id, question_code, locale, message, status, resolution_note, updated_by, created_at, updated_at,
-					question_template_code, question_seed, question_mode, report_reason)
-				VALUES ($1, $2, $3, $4, $5, '', '', $6, $6, $7, $8, $9, $10)
+					question_template_code, question_seed, question_mode, report_reason,
+					submitter_id, submitter_role, category, priority)
+				VALUES ($1, $2, $3, $4, $5, '', '', $6, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 			`, args...); err != nil {
 				return err
 			}
@@ -1005,14 +1045,18 @@ func (s *Service) CreateFeedbackContext(ctx context.Context, actorID, actorRole 
 		}
 	}
 	fb := FeedbackTicket{
-		ID:           id,
-		QuestionCode: qCode,
-		Locale:       loc,
-		Message:      msg,
-		Status:       "OPEN",
-		CreatedAt:    now,
-		UpdatedAt:    now,
-		Question:     question,
+		ID:            id,
+		QuestionCode:  qCode,
+		Locale:        loc,
+		Message:       msg,
+		Status:        "OPEN",
+		Category:      category,
+		Priority:      priority,
+		CreatedAt:     now,
+		UpdatedAt:     now,
+		SubmitterID:   submitterID,
+		SubmitterRole: submitterRole,
+		Question:      question,
 	}
 	cp := fb
 	s.feedback[id] = &cp
@@ -1185,6 +1229,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/overview",
 		Summary:     "Get durable CMS questions, generator templates, feedback queue, and append-only audit logs",
 		Tags:        []string{"AdminCMS"},
+		Middlewares: huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusServiceUnavailable},
 	}, func(ctx context.Context, in *authIn) (*struct {
 		Body struct {
@@ -1404,6 +1449,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/feedback",
 		Summary:     "Create a durable CMS feedback ticket (writes append-only audit log)",
 		Tags:        []string{"AdminCMS"},
+		Middlewares: huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors:      []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusServiceUnavailable},
 	}, func(ctx context.Context, in *struct {
 		AuthIn
@@ -1413,6 +1459,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		in.Body.SubmitterID = actor.ID
+		in.Body.SubmitterRole = string(actor.Role)
 		fb, err := h.svc.CreateFeedbackContext(ctx, actor.ID, string(actor.Role), in.Body)
 		if err != nil {
 			if errors.Is(err, ErrInvalidFeedback) {
@@ -1429,6 +1477,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/feedback/{id}",
 		Summary:     "Update CMS feedback ticket status and optional resolution note (writes append-only audit log)",
 		Tags:        []string{"AdminCMS"},
+		Middlewares: huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors:      []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusServiceUnavailable},
 	}, func(ctx context.Context, in *struct {
 		AuthIn
@@ -1485,4 +1534,5 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 
 	h.registerHelpFeedbackRoute(api)
 	h.registerQuestionReportRoute(api)
+	h.registerHelpdeskRoutes(api)
 }

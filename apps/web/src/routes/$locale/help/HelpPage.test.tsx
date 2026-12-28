@@ -522,4 +522,13 @@ describe("HelpPage", () => {
       message: emoji501,
     });
   });
+
+  it("links to the ticket tracker and exposes stable category and topic anchors", async () => {
+    await renderHelp("en");
+    const trackLink = container.querySelector<HTMLAnchorElement>('[data-testid="help-track-tickets-link"]');
+    expect(trackLink?.getAttribute("href")).toBe("/en/help/tickets");
+    for (const anchor of ["student", "parent", "teacher", "feedback", "dailyOrbitHours", "brainGalaxyCap"]) {
+      expect(document.getElementById(anchor), anchor).not.toBeNull();
+    }
+  });
 });

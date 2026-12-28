@@ -81,6 +81,8 @@ const ACCOUNT_SCOPED_QUERY_PREFIXES = [
   "duels-lobby",
   "star-crew",
   "lb-",
+  "help-tickets",
+  "help-ticket-detail",
 ];
 
 function isAccountScopedQueryKey(key: readonly unknown[]): boolean {

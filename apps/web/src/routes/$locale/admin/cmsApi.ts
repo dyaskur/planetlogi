@@ -11,6 +11,8 @@ export const cmsApi = {
   previewGenerator: apiClient.previewCmsGenerator,
   createFeedback: apiClient.createCmsFeedback,
   triageFeedback: apiClient.triageCmsFeedback,
+  getSupportTickets: apiClient.getAdminSupportTickets,
+  replySupportTicket: apiClient.replyAdminSupportTicket,
   getTtsMetrics: apiClient.getTtsMetrics,
   synthesizeTts: apiClient.synthesizeTts,
 };

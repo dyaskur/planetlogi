@@ -14,7 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { ApiError } from "@planetlogi/api-client";
+import { ApiError, type SupportTicketDTO } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { resolveApiUrl, useAuthStore } from "../../../store/authStore";
 import {
@@ -94,16 +94,39 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const [ttsSampleText, setTtsSampleText] = useState("3/4 + 1/4 = 1");
   const [ttsSampleLocale, setTtsSampleLocale] = useState<"en" | "id">(locale);
 
-  // Feedback create / note state
+  // Feedback create / note / support queue state
   const [fbNotes, setFbNotes] = useState<Record<string, string>>({});
+  const [fbReplies, setFbReplies] = useState<Record<string, string>>({});
+  const [fbFilters, setFbFilters] = useState({
+    status: "",
+    category: "",
+    locale: "",
+    priority: "",
+  });
   const [newFbCode, setNewFbCode] = useState("");
   const [newFbLocale, setNewFbLocale] = useState<"en" | "id">(locale);
   const [newFbMessage, setNewFbMessage] = useState("");
   const [fbMsg, setFbMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [fbReplyMsg, setFbReplyMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(
+    null
+  );
 
   const overviewQuery = useQuery({
     queryKey: ["admin-cms-overview", locale],
     queryFn: () => cmsApi.getOverview(),
+  });
+
+  const supportQuery = useQuery({
+    queryKey: [
+      "admin-support-tickets",
+      locale,
+      fbFilters.status,
+      fbFilters.category,
+      fbFilters.locale,
+      fbFilters.priority,
+    ],
+    queryFn: () => cmsApi.getSupportTickets(fbFilters),
+    enabled: tab === "feedback",
   });
 
   const previewQuery = useQuery({
@@ -252,8 +275,37 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const triageMut = useMutation({
     mutationFn: (vars: { id: string; status: "OPEN" | "IN_REVIEW" | "RESOLVED" }) =>
       cmsApi.triageFeedback(vars.id, vars.status, fbNotes[vars.id]),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+      void qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
+    },
   });
+
+  const supportReplyMut = useMutation({
+    mutationFn: (vars: {
+      id: string;
+      visibility: "PUBLIC_REPLY" | "INTERNAL_NOTE";
+      body: string;
+    }) => cmsApi.replySupportTicket(vars.id, { visibility: vars.visibility, body: vars.body }),
+    onMutate: () => setFbReplyMsg(null),
+    onSuccess: (_, vars) => {
+      setFbReplies((prev) => ({ ...prev, [vars.id]: "" }));
+      setFbReplyMsg({ kind: "ok", text: tc("feedbackReplySent") });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+      void qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
+    },
+    onError: (err) =>
+      setFbReplyMsg({ kind: "err", text: errorMessage(err, tc("feedbackReplyError")) }),
+  });
+
+  const supportTickets: SupportTicketDTO[] =
+    supportQuery.data?.tickets ??
+    (overview?.feedback ?? [])
+      .filter((fb) => !fbFilters.status || fb.status === fbFilters.status)
+      .filter((fb) => !fbFilters.category || fb.category === fbFilters.category)
+      .filter((fb) => !fbFilters.locale || fb.locale === fbFilters.locale)
+      .filter((fb) => !fbFilters.priority || fb.priority === fbFilters.priority)
+      .map((fb) => ({ ...fb, messages: [] }));
 
   const editorBusy =
     saveMut.isPending || submitReviewMut.isPending || reviewMut.isPending || publishMut.isPending;
@@ -1041,19 +1093,84 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
             ) : null}
           </GalaxyCard>
 
+          <GalaxyCard className="space-y-3">
+            <h2 className="text-base font-extrabold text-white">{tc("feedbackQueueTitle")}</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {(
+                [
+                  ["status", "feedbackFilterStatus", ["OPEN", "IN_REVIEW", "RESOLVED"]],
+                  [
+                    "category",
+                    "feedbackFilterCategory",
+                    ["GENERAL", "QUESTION", "VIDEO_AUDIO", "PRINTING", "ACCOUNT_SETTINGS", "OTHER"],
+                  ],
+                  ["locale", "feedbackFilterLocale", ["en", "id"]],
+                  ["priority", "feedbackFilterPriority", ["LOW", "NORMAL", "HIGH", "URGENT"]],
+                ] as const
+              ).map(([field, labelKey, options]) => (
+                <label key={field} className="text-xs font-bold text-slate-300">
+                  {tc(labelKey)}
+                  <select
+                    value={fbFilters[field]}
+                    onChange={(e) =>
+                      setFbFilters((prev) => ({ ...prev, [field]: e.target.value }))
+                    }
+                    className="mt-1 block min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
+                  >
+                    <option value="">{tc("feedbackFilterAll")}</option>
+                    {options.map((value) => (
+                      <option key={value} value={value}>
+                        {field === "status"
+                          ? tc(`feedbackStatuses.${value}`)
+                          : field === "category"
+                            ? tc(`feedbackCategories.${value}`)
+                            : field === "priority"
+                              ? tc(`feedbackPriorities.${value}`)
+                              : value.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            {supportQuery.isError ? (
+              <p role="alert" className="text-sm font-semibold text-rose-300">
+                {t("admin.overviewError")}
+              </p>
+            ) : null}
+          </GalaxyCard>
+
           {triageMut.isError ? (
             <p role="alert" className="text-sm text-rose-300">
               {t("admin.triageError")}
             </p>
           ) : null}
+          {fbReplyMsg ? (
+            <p
+              role={fbReplyMsg.kind === "err" ? "alert" : "status"}
+              className={`text-sm font-bold ${
+                fbReplyMsg.kind === "ok" ? "text-emerald-300" : "text-rose-300"
+              }`}
+            >
+              {fbReplyMsg.text}
+            </p>
+          ) : null}
+
+          {supportTickets.length === 0 ? (
+            <p className="text-sm text-slate-400">{tc("feedbackEmptyFiltered")}</p>
+          ) : null}
 
           <div className="space-y-3">
-            {(overview?.feedback ?? []).map((fb) => (
+            {supportTickets.map((fb) => (
               <GalaxyCard key={fb.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white break-words">
                       {fb.question?.templateCode ?? fb.questionCode} ({fb.locale.toUpperCase()}) — {fb.status}
+                    </p>
+                    <p className="text-xs font-semibold text-slate-300 break-words">
+                      {tc(`feedbackCategories.${fb.category ?? "GENERAL"}`)} •{" "}
+                      {tc(`feedbackPriorities.${fb.priority ?? "NORMAL"}`)}
                     </p>
                     {fb.question ? (
                       <p className="text-xs font-semibold text-cyan-200 break-words">
@@ -1078,6 +1195,42 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                     ) : null}
                   </div>
                 </div>
+
+                <div className="space-y-2 border-t border-indigo-400/15 pt-3">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                    {tc("feedbackMessagesTitle")}
+                  </p>
+                  {fb.messages.length === 0 ? (
+                    <p className="text-xs text-slate-400">{tc("feedbackNoMessages")}</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {fb.messages.map((message) => (
+                        <li
+                          key={message.id}
+                          className={`rounded-xl border px-3 py-2 text-xs ${
+                            message.visibility === "INTERNAL_NOTE"
+                              ? "border-amber-400/35 bg-amber-500/10"
+                              : "border-cyan-400/25 bg-cyan-500/10"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-slate-100">
+                              {tc(`feedbackVisibility.${message.visibility}`)}
+                              {message.authorRole ? ` • ${message.authorRole}` : ""}
+                            </span>
+                            <span className="text-slate-400">
+                              {message.createdAt ? new Date(message.createdAt).toLocaleString(locale) : "—"}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-slate-200 break-words whitespace-pre-wrap">
+                            {message.body}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="text"
@@ -1125,6 +1278,53 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                       {tc("feedbackReopenBtn")}
                     </GalaxyButton>
                   )}
+                </div>
+
+                <div className="space-y-2 border-t border-indigo-400/15 pt-3">
+                  <label className="block text-xs font-bold text-slate-300">
+                    {tc("feedbackReplyPlaceholder")}
+                    <textarea
+                      rows={2}
+                      value={fbReplies[fb.id] ?? ""}
+                      placeholder={tc("feedbackReplyPlaceholder")}
+                      onChange={(e) =>
+                        setFbReplies((prev) => ({ ...prev, [fb.id]: e.target.value }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 text-sm text-white"
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <GalaxyButton
+                      variant="secondary"
+                      onClick={() =>
+                        supportReplyMut.mutate({
+                          id: fb.id,
+                          visibility: "INTERNAL_NOTE",
+                          body: (fbReplies[fb.id] ?? "").trim(),
+                        })
+                      }
+                      disabled={
+                        supportReplyMut.isPending || (fbReplies[fb.id] ?? "").trim() === ""
+                      }
+                    >
+                      {tc("feedbackInternalNoteBtn")}
+                    </GalaxyButton>
+                    <GalaxyButton
+                      variant="primary"
+                      onClick={() =>
+                        supportReplyMut.mutate({
+                          id: fb.id,
+                          visibility: "PUBLIC_REPLY",
+                          body: (fbReplies[fb.id] ?? "").trim(),
+                        })
+                      }
+                      disabled={
+                        supportReplyMut.isPending || (fbReplies[fb.id] ?? "").trim() === ""
+                      }
+                    >
+                      {tc("feedbackPublicReplyBtn")}
+                    </GalaxyButton>
+                  </div>
                 </div>
               </GalaxyCard>
             ))}

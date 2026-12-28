@@ -26,7 +26,8 @@
   "actions": {
     "tryNow": "Try it now →",
     "copyLink": "Copy link",
-    "copied": "Link copied!"
+    "copied": "Link copied!",
+    "helpLink": "Learn more in Help Center →"
   },
   "footerHelpLink": "Visit Help Center →",
   "more": "Also in this update",

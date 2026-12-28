@@ -78,7 +78,8 @@
             "en": "Brain Galaxy games and daily time remaining",
             "id": "Pilihan permainan dan sisa waktu harian di Brain Galaxy"
           }
-        }
+        },
+        "helpLink": "help#brainGalaxyCap"
       },
       {
         "category": "improvement",

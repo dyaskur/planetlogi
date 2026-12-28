@@ -10,7 +10,12 @@ import i18n from "../../../i18n/init";
 import { AdminCmsPage } from "./AdminCmsPage";
 import { cmsId } from "./cmsI18n";
 
-const mocks = vi.hoisted(() => ({ getAdminCmsOverview: vi.fn(), previewCmsGenerator: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getAdminCmsOverview: vi.fn(),
+  previewCmsGenerator: vi.fn(),
+  getAdminSupportTickets: vi.fn(),
+  replyAdminSupportTicket: vi.fn(),
+}));
 vi.mock("../../../store/authStore", () => ({
   apiClient: mocks,
   resolveApiUrl: (path: string) => path,
@@ -58,6 +63,14 @@ describe("AdminCmsPage question reports", () => {
   beforeEach(async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     mocks.getAdminCmsOverview.mockResolvedValue(overview);
+    mocks.getAdminSupportTickets.mockResolvedValue({
+      tickets: overview.feedback.map((fb) => ({
+        ...fb,
+        category: fb.questionCode === "question-report" ? "QUESTION" : "GENERAL",
+        priority: "NORMAL",
+        messages: [],
+      })),
+    });
     mocks.previewCmsGenerator.mockResolvedValue({ en: { stem: "EN stem" }, id: { stem: "Soal ID" } });
     await i18n.changeLanguage("id");
     container = document.createElement("div");
