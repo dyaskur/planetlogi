@@ -27,6 +27,9 @@
             "maximum": 4,
             "minimum": 1,
             "type": "integer"
+          },
+          "setId": {
+            "type": "string"
           }
         },
         "required": [
@@ -61,6 +64,30 @@
         ],
         "type": "object"
       },
+      "Academy-do-learn-fresh-setRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Academy-do-learn-fresh-setRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "setId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lessonCode"
+        ],
+        "type": "object"
+      },
       "Academy-do-learn-saveRequest": {
         "additionalProperties": false,
         "properties": {
@@ -87,6 +114,9 @@
             "maximum": 4,
             "minimum": 1,
             "type": "integer"
+          },
+          "setId": {
+            "type": "string"
           }
         },
         "required": [
@@ -4372,6 +4402,13 @@
               "null"
             ]
           },
+          "setId": {
+            "type": "string"
+          },
+          "setVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
           "skillCode": {
             "type": "string"
           },
@@ -4407,6 +4444,8 @@
           "conceptVideoTitle",
           "completionPct",
           "scrollEarned",
+          "setId",
+          "setVersion",
           "doAndLearn",
           "selfCheck"
         ],
@@ -9074,6 +9113,80 @@
           }
         ],
         "summary": "Check a Do \u0026 Learn answer (supports Try Again \u0026 awards Star Scroll)",
+        "tags": [
+          "SpaceAcademy"
+        ]
+      }
+    },
+    "/api/v1/academy/do-learn/fresh-set": {
+      "post": {
+        "operationId": "academy-do-learn-fresh-set",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Academy-do-learn-fresh-setRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a fresh server-generated Do \u0026 Learn practice set for a completed lesson",
         "tags": [
           "SpaceAcademy"
         ]

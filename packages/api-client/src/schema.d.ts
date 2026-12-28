@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academy/do-learn/fresh-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a fresh server-generated Do & Learn practice set for a completed lesson */
+        post: operations["academy-do-learn-fresh-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academy/do-learn/save": {
         parameters: {
             query?: never;
@@ -2080,6 +2097,7 @@ export interface components {
             lessonCode: string;
             /** Format: int64 */
             questionIndex: number;
+            setId?: string;
         };
         "Academy-do-learn-checkResponse": {
             /**
@@ -2090,6 +2108,16 @@ export interface components {
             readonly $schema?: string;
             lesson: components["schemas"]["LessonDetail"];
             result: components["schemas"]["GradeResult"];
+        };
+        "Academy-do-learn-fresh-setRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Academy-do-learn-fresh-setRequest.json
+             */
+            readonly $schema?: string;
+            lessonCode: string;
+            setId?: string;
         };
         "Academy-do-learn-saveRequest": {
             /**
@@ -2104,6 +2132,7 @@ export interface components {
             lessonCode: string;
             /** Format: int64 */
             questionIndex: number;
+            setId?: string;
         };
         "Academy-scroll-retryRequest": {
             /**
@@ -3529,6 +3558,9 @@ export interface components {
             doAndLearn: components["schemas"]["DoLearnQuestion"][] | null;
             scrollEarned: boolean;
             selfCheck: components["schemas"]["SelfCheckItem"][] | null;
+            setId: string;
+            /** Format: int64 */
+            setVersion: number;
             skillCode: string;
             storyCaptionsUrl?: string;
             storyVideoTitle: string;
@@ -5056,6 +5088,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Academy-do-learn-checkResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "academy-do-learn-fresh-set": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Academy-do-learn-fresh-setRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDetail"];
                 };
             };
             /** @description Error */

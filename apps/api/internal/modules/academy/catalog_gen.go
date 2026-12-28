@@ -232,6 +232,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			grade:        1,
 			ageBand:      "6-8",
 			templateCode: "g1_add_within_20",
+			templatePool: []string{"g1_add_within_20", "g1_number_bonds_10", "g1_doubles_within_20"},
 			skillCode:    "num-add-within-20",
 			title:        mathengine.LocaleText{EN: "Counting On & Adding within 20", ID: "Hitung Maju & Penjumlahan sampai 20"},
 			storyVideo:   mathengine.LocaleText{EN: "Counting Blue & Gold Stars on Terra Pebble", ID: "Menghitung Bintang Biru & Emas di Planet Kerikil"},

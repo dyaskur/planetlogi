@@ -649,6 +649,9 @@ export interface AcademyLessonDetail {
   conceptYoutubeId?: string;
   completionPct: number;
   scrollEarned: boolean;
+  /** Server-owned practice set identity; send with answers to reject stale submissions. */
+  setId?: string;
+  setVersion?: number;
   doAndLearn: Array<{
     index: number;
     question: RenderedQuestion;
@@ -2020,17 +2023,51 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/academy/lessons/${encodeURIComponent(code)}?locale=${locale}`
       );
     },
-    saveAcademyDraft(lessonCode: string, questionIndex: number, answers: Record<string, string>, locale: string) {
+    saveAcademyDraft(
+      lessonCode: string,
+      questionIndex: number,
+      answers: Record<string, string>,
+      locale: string,
+      setId?: string
+    ) {
+      const body: {
+        lessonCode: string;
+        questionIndex: number;
+        answers: Record<string, string>;
+        setId?: string;
+      } = { lessonCode, questionIndex, answers };
+      if (setId) body.setId = setId;
       return request<AcademyLessonDetail>(`/api/v1/academy/do-learn/save?locale=${locale}`, {
         method: "POST",
-        body: JSON.stringify({ lessonCode, questionIndex, answers }),
+        body: JSON.stringify(body),
       });
     },
-    checkAcademyAnswer(lessonCode: string, questionIndex: number, answers: Record<string, string>, locale: string) {
+    checkAcademyAnswer(
+      lessonCode: string,
+      questionIndex: number,
+      answers: Record<string, string>,
+      locale: string,
+      setId?: string
+    ) {
+      const body: {
+        lessonCode: string;
+        questionIndex: number;
+        answers: Record<string, string>;
+        setId?: string;
+      } = { lessonCode, questionIndex, answers };
+      if (setId) body.setId = setId;
       return request<{ result: GradeResult; lesson: AcademyLessonDetail }>(
         `/api/v1/academy/do-learn/check?locale=${locale}`,
-        { method: "POST", body: JSON.stringify({ lessonCode, questionIndex, answers }) }
+        { method: "POST", body: JSON.stringify(body) }
       );
+    },
+    freshAcademySet(lessonCode: string, locale: string, setId?: string) {
+      const body: { lessonCode: string; setId?: string } = { lessonCode };
+      if (setId) body.setId = setId;
+      return request<AcademyLessonDetail>(`/api/v1/academy/do-learn/fresh-set?locale=${locale}`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
     },
     toggleAcademySelfCheck(lessonCode: string, itemKey: string, checked: boolean, locale: string) {
       return request<AcademyLessonDetail>(`/api/v1/academy/self-check?locale=${locale}`, {

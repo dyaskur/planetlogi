@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
     checkAcademyAnswer: vi.fn(),
     toggleAcademySelfCheck: vi.fn(),
     retryAcademyScroll: vi.fn(),
+    freshAcademySet: vi.fn(),
   },
   navigate: vi.fn(),
   openLoginModal: vi.fn(),
@@ -311,6 +312,7 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     mocks.apiClient.checkAcademyAnswer.mockReset();
     mocks.apiClient.toggleAcademySelfCheck.mockReset();
     mocks.apiClient.retryAcademyScroll.mockReset();
+    mocks.apiClient.freshAcademySet.mockReset();
     mocks.apiClient.getAcademyLesson.mockReset();
   });
 
@@ -762,5 +764,85 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     expect(container.textContent).toContain(resources.en.player.wrongBannerRetry);
     expect(container.textContent).not.toContain(resources.en.player.workedSolution);
     expect(container.textContent).not.toMatch(/worked solution/i);
+  });
+
+  for (const locale of ["en", "id"] as const) {
+    it(`shows localized Try a fresh set action after completion and requests it with the set ID (${locale})`, async () => {
+      const base = makeLesson("g1-wn-l4", {
+        scrollEarned: true,
+        setId: "g1-wn-l4:v1",
+        setVersion: 1,
+        doAndLearn: [1, 2, 3, 4].map((index) => ({
+          index,
+          question: {
+            id: `q-g1-wn-l4-${index}`,
+            templateCode: "g1_order_numbers_20",
+            seed: index,
+            grade: 1,
+            skillCode: "num-order-within-20",
+            skillName: "Order Numbers",
+            curriculumCode: "SINGAPORE_MOE",
+            difficulty: 2,
+            inputType: "single_numeric",
+            locale,
+            stem: `Old question ${index}`,
+            ttsText: `old question ${index}`,
+            hints: [],
+          },
+          solved: true,
+          lastWrong: false,
+          workedSolution: { correctAnswers: { answer: "2" }, steps: [{ text: "1 + 1 = 2" }] },
+        })),
+      });
+      const fresh = {
+        ...base,
+        setId: "g1-wn-l4:v2",
+        setVersion: 2,
+        doAndLearn: base.doAndLearn.map((item, i) => ({
+          ...item,
+          question: { ...item.question, seed: 100 + i, stem: `Fresh question ${i + 1}` },
+          solved: false,
+          lastWrong: false,
+          workedSolution: undefined,
+        })),
+      };
+      mocks.apiClient.getAcademyLesson.mockResolvedValue(base);
+      mocks.apiClient.freshAcademySet.mockResolvedValue(fresh);
+
+      await renderLesson(locale, "g1-wn-l4");
+
+      const label = resources[locale].academy.freshSet.action;
+      const freshBtn = await screen.findByRole("button", { name: label });
+      expect(freshBtn.getAttribute("type")).toBe("button");
+      expect(freshBtn.className).toContain("min-h-11");
+      expect(container.textContent).toContain(resources[locale].academy.freshSet.hint);
+      expect(container.textContent).toContain("Old question 1");
+
+      await act(async () => {
+        freshBtn.click();
+      });
+      for (let i = 0; i < 8; i++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        });
+      }
+
+      expect(mocks.apiClient.freshAcademySet).toHaveBeenCalledWith(
+        "g1-wn-l4",
+        locale,
+        "g1-wn-l4:v1"
+      );
+      expect(container.textContent).toContain("Fresh question 1");
+    });
+  }
+
+  it("hides the fresh-set action until all four questions are solved", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+    await renderLesson("en", "g1-wn-l4");
+    expect(
+      Array.from(container.querySelectorAll("button")).some(
+        (btn) => btn.textContent?.trim() === resources.en.academy.freshSet.action
+      )
+    ).toBe(false);
   });
 });

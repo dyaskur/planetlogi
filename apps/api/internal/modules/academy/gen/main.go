@@ -44,6 +44,7 @@ type manifestLesson struct {
 	TopicCode    string              `json:"topicCode,omitempty"`
 	AgeBand      string              `json:"ageBand"`
 	TemplateCode string              `json:"templateCode"`
+	TemplatePool []string            `json:"templatePool,omitempty"`
 	SkillCode    string              `json:"skillCode"`
 	Translations map[string]string   `json:"translations"`
 	StoryVideo   map[string]string   `json:"storyVideo"`
@@ -287,6 +288,31 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 				}
 			}
 
+			seenPool := make(map[string]bool, len(ls.TemplatePool))
+			for pi, poolCode := range ls.TemplatePool {
+				poolLabel := fmt.Sprintf("%s templatePool[%d] %q", lessonLabel, pi, poolCode)
+				if !isValidCode(poolCode) {
+					errs = append(errs, fmt.Errorf("%s: invalid or empty template code", poolLabel))
+					continue
+				}
+				if seenPool[poolCode] {
+					errs = append(errs, fmt.Errorf("%s: duplicate template code", poolLabel))
+					continue
+				}
+				seenPool[poolCode] = true
+				tm, ok := tmplByCode[poolCode]
+				if !ok {
+					errs = append(errs, fmt.Errorf("%s: template %q not found in mathengine registry", poolLabel, poolCode))
+					continue
+				}
+				if tp.Grade >= 1 && tp.Grade <= 6 && tm.Grade != tp.Grade {
+					errs = append(errs, fmt.Errorf("%s: grade mismatch between topic %q (grade %d) and template %q (grade %d)", poolLabel, tp.Code, tp.Grade, poolCode, tm.Grade))
+				}
+				if isValidCode(ls.SkillCode) && tm.SkillCode != ls.SkillCode {
+					errs = append(errs, fmt.Errorf("%s: skill mismatch between lesson skill %q and template %q skill %q", poolLabel, ls.SkillCode, poolCode, tm.SkillCode))
+				}
+			}
+
 			if len(ls.SelfCheck) == 0 {
 				errs = append(errs, fmt.Errorf("%s: selfCheck must not be empty", lessonLabel))
 			}
@@ -355,6 +381,13 @@ func Generate(manifestRaw, curriculaRaw []byte, templates []mathengine.TemplateM
 			fmt.Fprintf(&buf, "\t\t\tgrade:        %d,\n", tp.Grade)
 			fmt.Fprintf(&buf, "\t\t\tageBand:      %s,\n", strconv.Quote(ls.AgeBand))
 			fmt.Fprintf(&buf, "\t\t\ttemplateCode: %s,\n", strconv.Quote(ls.TemplateCode))
+			if len(ls.TemplatePool) > 0 {
+				quoted := make([]string, len(ls.TemplatePool))
+				for i, code := range ls.TemplatePool {
+					quoted[i] = strconv.Quote(code)
+				}
+				fmt.Fprintf(&buf, "\t\t\ttemplatePool: []string{%s},\n", strings.Join(quoted, ", "))
+			}
 			fmt.Fprintf(&buf, "\t\t\tskillCode:    %s,\n", strconv.Quote(ls.SkillCode))
 			fmt.Fprintf(&buf, "\t\t\ttitle:        mathengine.LocaleText{EN: %s, ID: %s},\n",
 				strconv.Quote(ls.Translations["en"]),

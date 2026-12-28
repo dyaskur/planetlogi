@@ -212,6 +212,23 @@ func minimalCurriculaJSON() []byte {
 	}`)
 }
 
+func TestTemplatePoolIsValidatedAndEmittedInOrder(t *testing.T) {
+	doc := validMinimalManifest()
+	doc.Topics[0].Lessons[0].TemplatePool = []string{"g1_add_within_20", "g1_number_bonds_10", "g1_doubles_within_20"}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Generate(raw, minimalCurriculaJSON(), mathengine.Registry())
+	if err != nil {
+		t.Fatalf("expected valid same-skill template pool to succeed, got: %v", err)
+	}
+	want := `templatePool: []string{"g1_add_within_20", "g1_number_bonds_10", "g1_doubles_within_20"}`
+	if !strings.Contains(string(out), want) {
+		t.Fatalf("generated source missing ordered template pool %q", want)
+	}
+}
+
 func TestSecondaryTemplateAcceptedWhenPrimaryIsValid(t *testing.T) {
 	doc := validMinimalManifest()
 	doc.Topics[0].Lessons[0].TemplateCode = "g1_number_bonds_10"
@@ -442,6 +459,34 @@ func TestInvalidFixturesFailWithOffendingID(t *testing.T) {
 				d.Topics[0].Grade = 7
 			},
 			wantSubs: []string{"g1-sample-topic", "grade 7"},
+		},
+		{
+			name: "unknown templatePool code",
+			mutate: func(d *manifestDoc) {
+				d.Topics[0].Lessons[0].TemplatePool = []string{"g1_missing_template"}
+			},
+			wantSubs: []string{"g1-sample-l1", "templatePool", "g1_missing_template", "mathengine registry"},
+		},
+		{
+			name: "templatePool grade mismatch",
+			mutate: func(d *manifestDoc) {
+				d.Topics[0].Lessons[0].TemplatePool = []string{"g2_add_within_1000"}
+			},
+			wantSubs: []string{"g1-sample-l1", "templatePool", "grade mismatch", "g2_add_within_1000"},
+		},
+		{
+			name: "templatePool skill mismatch",
+			mutate: func(d *manifestDoc) {
+				d.Topics[0].Lessons[0].TemplatePool = []string{"g1_sub_within_20"}
+			},
+			wantSubs: []string{"g1-sample-l1", "templatePool", "skill mismatch", "g1_sub_within_20", "num-add-within-20"},
+		},
+		{
+			name: "duplicate templatePool code",
+			mutate: func(d *manifestDoc) {
+				d.Topics[0].Lessons[0].TemplatePool = []string{"g1_add_within_20", "g1_add_within_20"}
+			},
+			wantSubs: []string{"g1-sample-l1", "templatePool", "duplicate template code"},
 		},
 	}
 

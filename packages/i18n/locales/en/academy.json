@@ -33,6 +33,13 @@
   "videoFallbackAction": "Video won't load? Open step-by-step worked example",
   "videoReloadFallbackAction": "Video won't load? Show reload option",
   "scrollEarnedBanner": "Star Scroll Earned for this lesson!",
+  "freshSet": {
+    "action": "Try a fresh set",
+    "loading": "Preparing a fresh set...",
+    "hint": "Practice this lesson again with new questions. You keep your Star Scroll.",
+    "error": "Couldn't prepare a fresh set. Please try again.",
+    "stale": "This practice set was replaced. Reloading the current questions."
+  },
   "extraPractice": "Practice More in Galaxy Training →",
   "lessonNotFound": "We couldn't find this lesson. It may have been moved or removed.",
   "invalidGradeNotice": "Grade \"{{requestedGrade}}\" isn't valid. Showing Grade {{grade}} instead.",
