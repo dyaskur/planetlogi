@@ -1989,6 +1989,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "loginId": {
+            "type": "string"
+          },
           "nextPromotionDate": {
             "type": "string"
           },
@@ -2310,6 +2313,59 @@
           "nextRolloverDate",
           "rolloverEligible",
           "students"
+        ],
+        "type": "object"
+      },
+      "CreateChildInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CreateChildInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "avatarItemId": {
+            "type": "string"
+          },
+          "birthday": {
+            "type": "string"
+          },
+          "firstName": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "loginId": {
+            "maxLength": 32,
+            "minLength": 3,
+            "type": "string"
+          },
+          "password": {
+            "description": "Child account password (6-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "loginId",
+          "password",
+          "grade"
         ],
         "type": "object"
       },
@@ -5109,6 +5165,27 @@
         ],
         "type": "object"
       },
+      "OkOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OkOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
       "OpenMistakeReference": {
         "additionalProperties": false,
         "properties": {
@@ -5564,6 +5641,89 @@
           "unattemptedCount",
           "prioritySkills",
           "neverAttempted"
+        ],
+        "type": "object"
+      },
+      "PasswordResetConfirmInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PasswordResetConfirmInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "type": "string"
+          },
+          "newPassword": {
+            "description": "New password (8-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code",
+          "newPassword"
+        ],
+        "type": "object"
+      },
+      "PasswordResetRequestInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PasswordResetRequestInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "email": {
+            "description": "Registered parent account email",
+            "maxLength": 254,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "PasswordResetRequestOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PasswordResetRequestOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "devCode": {
+            "description": "Populated only when OTP_DEV_ECHO=true in non-production environments",
+            "type": "string"
+          },
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
         ],
         "type": "object"
       },
@@ -6153,6 +6313,48 @@
         ],
         "type": "object"
       },
+      "Profile-create-childResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Profile-create-childResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "child": {
+            "$ref": "#/components/schemas/ChildProfile"
+          }
+        },
+        "required": [
+          "child"
+        ],
+        "type": "object"
+      },
+      "Profile-reset-child-passwordResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Profile-reset-child-passwordResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
       "ProfileBundle": {
         "additionalProperties": false,
         "properties": {
@@ -6302,6 +6504,118 @@
         ],
         "type": "object"
       },
+      "RegisterChildInput": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "loginId": {
+            "maxLength": 32,
+            "minLength": 3,
+            "type": "string"
+          },
+          "password": {
+            "description": "Child account password (6-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "loginId",
+          "password",
+          "grade"
+        ],
+        "type": "object"
+      },
+      "RegisterOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/RegisterOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "child": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "sessionIssued": {
+            "type": "boolean"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Principal"
+          }
+        },
+        "required": [
+          "user",
+          "sessionIssued"
+        ],
+        "type": "object"
+      },
+      "RegisterParentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/RegisterParentInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "displayName": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "type": "string"
+          },
+          "firstChild": {
+            "$ref": "#/components/schemas/RegisterChildInput"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "id"
+            ],
+            "type": "string"
+          },
+          "parentalConsentAccepted": {
+            "type": "boolean"
+          },
+          "password": {
+            "description": "Parent account password (8-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "displayName",
+          "parentalConsentAccepted"
+        ],
+        "type": "object"
+      },
       "RenderedQuestion": {
         "additionalProperties": false,
         "properties": {
@@ -6430,6 +6744,31 @@
           "kind",
           "title",
           "text"
+        ],
+        "type": "object"
+      },
+      "ResetChildPasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ResetChildPasswordInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "newPassword": {
+            "description": "New child password (6-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          },
+          "otpCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword"
         ],
         "type": "object"
       },
@@ -12468,6 +12807,88 @@
         ]
       }
     },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "auth-password-reset-confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Confirm a 6-digit password reset code and set a new account password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "operationId": "auth-password-reset-request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequestInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetRequestOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Request a 6-digit password reset code sent to the parent's registered email",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "operationId": "auth-refresh",
@@ -12515,6 +12936,54 @@
           }
         ],
         "summary": "Rotate access and refresh cookies (one-time refresh token consumption)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "auth-register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterParentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Register a new Parent account (with optional first child profile) and sign in",
         "tags": [
           "Auth"
         ]
@@ -15992,6 +16461,162 @@
           }
         ],
         "summary": "List the authenticated parent's linked children",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "post": {
+        "operationId": "profile-create-child",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChildInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile-create-childResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create an additional Grade 1-6 child profile linked to the authenticated parent",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/v1/profile/children/{childId}/reset-password": {
+      "post": {
+        "operationId": "profile-reset-child-password",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Linked child's student ID",
+            "in": "path",
+            "name": "childId",
+            "required": true,
+            "schema": {
+              "description": "Linked child's student ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetChildPasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile-reset-child-passwordResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reset a linked child's password from an authenticated parent account",
         "tags": [
           "Profile"
         ]

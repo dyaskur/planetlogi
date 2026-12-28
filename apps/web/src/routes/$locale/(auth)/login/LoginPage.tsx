@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Globe, Rocket, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
@@ -213,8 +213,27 @@ export function LoginPage({ locale }: { locale: Locale }) {
               </GalaxyButton>
             </form>
 
-            <div className="space-y-2 border-t border-indigo-400/20 pt-4 text-center text-xs text-slate-300">
-              <p>{t("auth:forgotPassword")}</p>
+            <div className="space-y-2.5 border-t border-indigo-400/20 pt-4 text-center text-xs text-slate-300">
+              <p>
+                {t("auth:noAccountPrompt")}{" "}
+                <Link
+                  to="/$locale/register"
+                  params={{ locale }}
+                  className="font-bold text-cyan-300 hover:underline"
+                >
+                  {t("auth:createParentAccountLink")}
+                </Link>
+              </p>
+              <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                <span>{t("auth:forgotPassword")}</span>
+                <Link
+                  to="/$locale/forgot-password"
+                  params={{ locale }}
+                  className="font-semibold text-cyan-300 hover:underline"
+                >
+                  {t("auth:resetParentPasswordLink")}
+                </Link>
+              </p>
               <p className="rounded-lg bg-[#1E2A55]/70 px-3 py-1.5 font-mono text-cyan-200">
                 {t("auth:demoHint")}
               </p>

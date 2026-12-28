@@ -87,6 +87,10 @@ export function LandingView({
             </a>
             <a
               href={`/${locale}/login`}
+              className={`flex min-h-11 items-center rounded-xl border border-indigo-400/30 px-2.5 sm:px-3.5 text-xs sm:text-sm font-bold text-slate-100 hover:bg-white/10 whitespace-nowrap ${focusRing}`}
+            >{copy.ctaSignIn}</a>
+            <a
+              href={`/${locale}/register`}
               className={galaxyButtonClass("primary", "md", "px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap")}
             >{copy.ctaStart}</a>
           </nav>
@@ -107,7 +111,7 @@ export function LandingView({
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <a
-              href={`/${locale}/login`}
+              href={`/${locale}/register`}
               className={galaxyButtonClass("primary")}
             >{copy.ctaStart}</a>
             <a

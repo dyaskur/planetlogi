@@ -16,6 +16,8 @@ import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
 import { LoginPage } from "./routes/$locale/(auth)/login/LoginPage";
+import { RegisterPage } from "./routes/$locale/(auth)/register/RegisterPage";
+import { ForgotPasswordPage } from "./routes/$locale/(auth)/forgot-password/ForgotPasswordPage";
 import { DashboardPreviewPage } from "./routes/$locale/dashboard/DashboardPreviewPage";
 import { DailyOrbitPage } from "./routes/$locale/daily-orbit/DailyOrbitPage";
 import { StreakPage } from "./routes/$locale/streak/StreakPage";
@@ -170,6 +172,24 @@ const loginRoute = createRoute({
   component: function LoginRouteView() {
     const { locale } = useParams({ from: "/$locale/login" });
     return <LoginPage locale={normalizeLocale(locale)} />;
+  },
+});
+
+const registerRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/register",
+  component: function RegisterRouteView() {
+    const { locale } = useParams({ from: "/$locale/register" });
+    return <RegisterPage locale={normalizeLocale(locale)} />;
+  },
+});
+
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/forgot-password",
+  component: function ForgotPasswordRouteView() {
+    const { locale } = useParams({ from: "/$locale/forgot-password" });
+    return <ForgotPasswordPage locale={normalizeLocale(locale)} />;
   },
 });
 
@@ -497,6 +517,8 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   localeRoute.addChildren([
     loginRoute,
+    registerRoute,
+    forgotPasswordRoute,
     localeIndexRoute,
     landingRoute,
     astroQuizPrintRoute,

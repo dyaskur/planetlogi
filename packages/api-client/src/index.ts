@@ -765,10 +765,44 @@ export interface AssignmentDetail {
   }>;
 }
 
+export interface RegisterChildPayload {
+  firstName: string;
+  loginId: string;
+  password: string;
+  grade: number;
+}
+
+export interface RegisterParentPayload {
+  email: string;
+  password: string;
+  displayName: string;
+  locale?: "en" | "id";
+  timezone?: string;
+  parentalConsentAccepted: boolean;
+  firstChild?: RegisterChildPayload;
+}
+
+export interface CreateChildPayload {
+  firstName: string;
+  loginId: string;
+  password: string;
+  grade: number;
+  language?: "en" | "id";
+  gender?: "MALE" | "FEMALE" | "UNSPECIFIED";
+  birthday?: string;
+  avatarItemId?: string;
+}
+
+export interface ResetChildPasswordPayload {
+  newPassword: string;
+  otpCode?: string;
+}
+
 export interface ProfileBundle {
   parent: { name: string; maskedEmail: string; maskedPhone: string };
   child: {
     studentId: string;
+    loginId?: string;
     firstName: string;
     grade: number;
     schoolName: string;
@@ -1793,6 +1827,28 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify({ identifier, password }),
       });
     },
+    registerParent(payload: RegisterParentPayload) {
+      abortInFlightRefresh();
+      return request<{ user: Principal; child?: Principal; sessionIssued?: boolean }>(
+        "/api/v1/auth/register",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+    requestPasswordReset(email: string) {
+      return request<{ sent: boolean; devCode?: string }>("/api/v1/auth/password-reset/request", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+    },
+    confirmPasswordReset(payload: { email: string; code: string; newPassword: string }) {
+      return request<{ ok: boolean }>("/api/v1/auth/password-reset/confirm", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
     me() {
       return request<{ user: Principal }>("/api/v1/auth/me", { method: "GET" });
     },
@@ -2275,6 +2331,21 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     getProfileChildren() {
       return request<{ children: ProfileBundle["child"][] }>("/api/v1/profile/children");
+    },
+    createProfileChild(payload: CreateChildPayload) {
+      return request<{ child: ProfileBundle["child"] }>("/api/v1/profile/children", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    resetChildPassword(childId: string, payload: ResetChildPasswordPayload) {
+      return request<{ ok: boolean }>(
+        `/api/v1/profile/children/${encodeURIComponent(childId)}/reset-password`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
     },
     requestParentOTP() {
       return request<{ sent: boolean; devCode?: string }>("/api/v1/auth/otp/request", {

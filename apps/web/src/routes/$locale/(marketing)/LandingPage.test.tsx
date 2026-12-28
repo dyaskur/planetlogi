@@ -56,6 +56,7 @@ describe("renderLandingStatic", () => {
       expect(h1?.textContent).toBe(expectedH1);
 
       expect(container.querySelector(`a[href="/${locale}/login"]`)).not.toBeNull();
+      expect(container.querySelector(`a[href="/${locale}/register"]`)).not.toBeNull();
       expect(container.querySelector(`a[href="/${locale}/pricing"]`)).not.toBeNull();
 
       const nextLocale = locale === "en" ? "id" : "en";

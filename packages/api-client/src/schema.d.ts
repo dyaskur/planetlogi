@@ -582,6 +582,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a 6-digit password reset code and set a new account password */
+        post: operations["auth-password-reset-confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a 6-digit password reset code sent to the parent's registered email */
+        post: operations["auth-password-reset-request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -593,6 +627,23 @@ export interface paths {
         put?: never;
         /** Rotate access and refresh cookies (one-time refresh token consumption) */
         post: operations["auth-refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a new Parent account (with optional first child profile) and sign in */
+        post: operations["auth-register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1391,7 +1442,25 @@ export interface paths {
         /** List the authenticated parent's linked children */
         get: operations["profile-children"];
         put?: never;
-        post?: never;
+        /** Create an additional Grade 1-6 child profile linked to the authenticated parent */
+        post: operations["profile-create-child"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/children/{childId}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset a linked child's password from an authenticated parent account */
+        post: operations["profile-reset-child-password"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2864,6 +2933,7 @@ export interface components {
             gender: string;
             /** Format: int64 */
             grade: number;
+            loginId?: string;
             nextPromotionDate: string;
             schoolName: string;
             studentId: string;
@@ -2959,6 +3029,24 @@ export interface components {
             students: components["schemas"]["StudentRosterItem"][] | null;
             teacherId: string;
             timezone: string;
+        };
+        CreateChildInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CreateChildInput.json
+             */
+            readonly $schema?: string;
+            avatarItemId?: string;
+            birthday?: string;
+            firstName: string;
+            gender?: string;
+            /** Format: int64 */
+            grade: number;
+            language?: string;
+            loginId: string;
+            /** @description Child account password (6-72 bytes; validated server-side without echoing) */
+            password: string;
         };
         CreatorSubmission: {
             /**
@@ -3892,6 +3980,15 @@ export interface components {
             readonly $schema?: string;
             ok: boolean;
         };
+        OkOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OkOutputBody.json
+             */
+            readonly $schema?: string;
+            ok: boolean;
+        };
         OpenMistakeReference: {
             id: string;
             lastAttemptAt?: string;
@@ -4041,6 +4138,39 @@ export interface components {
             unattemptedCount: number;
             /** Format: int64 */
             weakSkillsCount: number;
+        };
+        PasswordResetConfirmInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PasswordResetConfirmInputBody.json
+             */
+            readonly $schema?: string;
+            code: string;
+            email: string;
+            /** @description New password (8-72 bytes; validated server-side without echoing) */
+            newPassword: string;
+        };
+        PasswordResetRequestInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PasswordResetRequestInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Registered parent account email */
+            email: string;
+        };
+        PasswordResetRequestOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PasswordResetRequestOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Populated only when OTP_DEV_ECHO=true in non-production environments */
+            devCode?: string;
+            sent: boolean;
         };
         PlanTier: {
             billingCycle: string;
@@ -4218,6 +4348,24 @@ export interface components {
             readonly $schema?: string;
             children: components["schemas"]["ChildProfile"][] | null;
         };
+        "Profile-create-childResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Profile-create-childResponse.json
+             */
+            readonly $schema?: string;
+            child: components["schemas"]["ChildProfile"];
+        };
+        "Profile-reset-child-passwordResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Profile-reset-child-passwordResponse.json
+             */
+            readonly $schema?: string;
+            ok: boolean;
+        };
         ProfileBundle: {
             /**
              * Format: uri
@@ -4274,6 +4422,42 @@ export interface components {
             topicCode: string;
             topicTitle: string;
         };
+        RegisterChildInput: {
+            firstName: string;
+            /** Format: int64 */
+            grade: number;
+            loginId: string;
+            /** @description Child account password (6-72 bytes; validated server-side without echoing) */
+            password: string;
+        };
+        RegisterOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/RegisterOutputBody.json
+             */
+            readonly $schema?: string;
+            child?: components["schemas"]["Principal"];
+            sessionIssued: boolean;
+            user: components["schemas"]["Principal"];
+        };
+        RegisterParentInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/RegisterParentInput.json
+             */
+            readonly $schema?: string;
+            displayName: string;
+            email: string;
+            firstChild?: components["schemas"]["RegisterChildInput"];
+            /** @enum {string} */
+            locale?: "en" | "id";
+            parentalConsentAccepted: boolean;
+            /** @description Parent account password (8-72 bytes; validated server-side without echoing) */
+            password: string;
+            timezone?: string;
+        };
         RenderedQuestion: {
             curriculumCode: string;
             diagram?: components["schemas"]["DiagramSpec"];
@@ -4304,6 +4488,17 @@ export interface components {
             kind: string;
             text: string;
             title: string;
+        };
+        ResetChildPasswordInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ResetChildPasswordInput.json
+             */
+            readonly $schema?: string;
+            /** @description New child password (6-72 bytes; validated server-side without echoing) */
+            newPassword: string;
+            otpCode?: string;
         };
         ReviewQueueView: {
             /**
@@ -7149,6 +7344,72 @@ export interface operations {
             };
         };
     };
+    "auth-password-reset-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "auth-password-reset-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequestInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetRequestOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "auth-refresh": {
         parameters: {
             query?: never;
@@ -7168,6 +7429,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "auth-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterParentInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterOutputBody"];
                 };
             };
             /** @description Error */
@@ -9249,6 +9544,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile-childrenResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-create-child": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChildInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile-create-childResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-reset-child-password": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                /** @description Linked child's student ID */
+                childId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetChildPasswordInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile-reset-child-passwordResponse"];
                 };
             };
             /** @description Error */
