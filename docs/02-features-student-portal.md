@@ -167,9 +167,9 @@ Students can toggle every curriculum skill list between two visual modes:
 - Each skill row includes direct **Video Tutorial** modal button and **Practice** CTA (launches a 10-question Galaxy Training session with progress bar *"Complete 10 questions to unlock rewards"*).
 
 ### Answering Once & Session Review
-- **Only the first answer to a question counts.** A second submission (another tab or device, or a repeated request) is not graded: `POST /api/v1/training/sessions/submit` returns the stored result with `alreadyAnswered: true` and the first answer in `submittedAnswer`, and changes no totals. The page shows that first answer and says so.
+- **Only the first answer to a question counts.** A second submission (another tab or device, or a repeated request) is not graded: `POST /api/v1/training/sessions/submit` returns the stored result with `alreadyAnswered: true` and the first answer in `submittedAnswer`, and changes no totals. The page shows the first answer, and says that it is the first one when the child just sent something else. (Sessions from before answers were stored have no first answer to return and are graded as before.)
 - **Next Question** opens the next question without an answer, then any that were jumped over, then the review.
-- **Session Review** always loads the current state after an answer or a flag. It shows the picture, the child's answer, the correct answer and the steps.
+- **Session Review** always loads the current state after an answer or a flag. It shows the question with its picture, if it has one, the child's answer, the correct answer and the steps.
 
 ---
 

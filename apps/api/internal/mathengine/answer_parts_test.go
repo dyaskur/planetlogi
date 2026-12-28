@@ -28,7 +28,12 @@ func TestMultiPartAnswersCanBeShownByLabel(t *testing.T) {
 			if len(expected) != len(prob.Question.Parts) {
 				t.Errorf("%s (%s): %d answers but %d parts", meta.Code, locale, len(expected), len(prob.Question.Parts))
 			}
+			seen := make(map[string]bool, len(prob.Question.Parts))
 			for _, part := range prob.Question.Parts {
+				if seen[part.Key] {
+					t.Errorf("%s (%s): part %q appears twice", meta.Code, locale, part.Key)
+				}
+				seen[part.Key] = true
 				if strings.TrimSpace(part.Label) == "" {
 					t.Errorf("%s (%s): part %q has no label", meta.Code, locale, part.Key)
 				}
