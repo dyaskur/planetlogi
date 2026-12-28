@@ -377,7 +377,7 @@
   },
   "masteryCheck": {
     "title": "Independent Mastery Check",
-    "description": "Do & Learn and Mission Self-Check are guided practice for Academy completion and your Star Scroll. Training mastery only counts independent answers from a fresh 10-question Galaxy Training check, using the same proficiency and star thresholds.",
+    "description": "Do & Learn and Mission Self-Check are guided practice for Academy completion and your Star Scroll. Training mastery counts independent answers from Daily Orbit and from fresh 10-question Galaxy Training checks, using the same proficiency and star thresholds.",
     "trainingMasteryLabel": "Training mastery",
     "loading": "Checking Training mastery...",
     "loadError": "Couldn't check Training mastery right now. Please try again.",

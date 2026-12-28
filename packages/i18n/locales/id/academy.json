@@ -377,7 +377,7 @@
   },
   "masteryCheck": {
     "title": "Cek Kemahiran Mandiri",
-    "description": "Latihan Terbimbing dan Cek Mandiri Misi adalah latihan terpandu untuk penyelesaian Akademi dan Gulungan Bintangmu. Kemahiran Latihan hanya menghitung jawaban mandiri dari cek Latihan Galaksi 10 soal baru, dengan ambang kemahiran dan bintang yang sama.",
+    "description": "Latihan Terbimbing dan Cek Mandiri Misi adalah latihan terpandu untuk penyelesaian Akademi dan Gulungan Bintangmu. Kemahiran Latihan menghitung jawaban mandiri dari Orbit Harian dan dari cek Latihan Galaksi 10 soal baru, dengan ambang kemahiran dan bintang yang sama.",
     "trainingMasteryLabel": "Kemahiran Latihan",
     "loading": "Memeriksa Kemahiran Latihan...",
     "loadError": "Tidak bisa memeriksa Kemahiran Latihan sekarang. Coba lagi ya.",

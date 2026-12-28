@@ -1636,8 +1636,11 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   it.each(["en", "id"] as const)(
     "auto-starts an independent mastery check from the lesson CTA and keeps guided help reachable (%s)",
     async (locale) => {
-      const sampleQ = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders")
-        .doAndLearn[0]!.question;
+      const sampleQ = {
+        ...makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question,
+        hints: ["Legacy mastery hint."],
+        stagedHints: ["Staged mastery hint one.", "Staged mastery hint two."],
+      };
       mocks.apiClient.startPracticeSession.mockResolvedValueOnce({
         sessionId: "mastery-sess-1",
         skillCode: "num-div-remainder",
@@ -1670,10 +1673,127 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       );
       expect(backLink).toBeDefined();
       expect(backLink!.getAttribute("href")).toContain(`/${locale}/academy`);
+      expect(backLink!.getAttribute("href")).toContain("curriculum=SINGAPORE_MOE");
       expect(backLink!.getAttribute("href")).toContain("lesson=g3-md-l1");
       expect(backLink!.className).toContain("min-h-11");
+      const hintLabels = Array.from(container.querySelectorAll("button")).map((button) =>
+        button.textContent?.trim()
+      );
+      expect(hintLabels).not.toContain(resources[locale].player.hint);
+      expect(hintLabels).not.toContain(resources[locale].player.nextHint);
+      expect(container.textContent).not.toContain(sampleQ.stagedHints[0]);
+      expect(container.textContent).not.toContain(sampleQ.hints[0]);
     }
   );
+
+  it("keeps the mastery result summary after grading, opening Review, and resuming an unanswered question", async () => {
+    const lesson = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders");
+    const firstQ = lesson.doAndLearn[0]!.question;
+    const secondQ = {
+      ...firstQ,
+      id: "q-2",
+      seed: 2,
+      stem: "2 + 2 = ?",
+      ttsText: "2 plus 2 equals?",
+    };
+    mocks.apiClient.startPracticeSession.mockResolvedValueOnce({
+      sessionId: "mastery-resume-1",
+      skillCode: "num-div-remainder",
+      skillName: "Division with Remainders",
+      questions: [firstQ, secondQ],
+      answered: 0,
+      correct: 0,
+      starsEarned: 0,
+    });
+    mocks.apiClient.submitPracticeAnswer.mockResolvedValueOnce({
+      result: { isCorrect: true, workedSolution: null },
+      session: {
+        sessionId: "mastery-resume-1",
+        skillCode: "num-div-remainder",
+        answered: 1,
+        correct: 1,
+        starsEarned: 3,
+      },
+    });
+    mocks.apiClient.getPracticeReview.mockResolvedValueOnce({
+      sessionId: "mastery-resume-1",
+      skillCode: "num-div-remainder",
+      skillName: "Division with Remainders",
+      answered: 1,
+      correct: 1,
+      starsEarned: 3,
+      totalQuestions: 2,
+      bookmarkedIndexes: [],
+      items: [
+        {
+          questionIndex: 1,
+          question: firstQ,
+          bookmarked: false,
+          answered: true,
+          isCorrect: true,
+          submittedAnswer: { answer: "2" },
+        },
+        {
+          questionIndex: 2,
+          question: secondQ,
+          bookmarked: false,
+          answered: false,
+        },
+      ],
+    });
+
+    await mountAt(
+      "/en/training?curriculum=SINGAPORE_MOE&grade=3&skill=num-div-remainder&mode=mastery-check"
+    );
+    await flush();
+
+    const input = container.querySelector("form input") as HTMLInputElement;
+    expect(input).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, "2");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const submitBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === resources.en.player.submitAnswer
+    )!;
+    await act(async () => {
+      submitBtn.click();
+    });
+    await flush();
+    expect(container.textContent).toContain(
+      resources.en.training.masteryCheck.result
+        .replace("{{correct}}", "1")
+        .replace("{{answered}}", "1")
+    );
+
+    const reviewBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(
+        resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0")
+      )
+    )!;
+    expect(reviewBtn).toBeDefined();
+    await act(async () => {
+      reviewBtn.click();
+    });
+    await flush();
+
+    const resumeBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn
+    )!;
+    expect(resumeBtn).toBeDefined();
+    await act(async () => {
+      resumeBtn.click();
+    });
+    await flush();
+
+    expect(container.textContent).toContain(secondQ.stem);
+    expect(container.textContent).toContain(
+      resources.en.training.masteryCheck.result
+        .replace("{{correct}}", "1")
+        .replace("{{answered}}", "1")
+    );
+  });
 
   it.each(["en", "id"] as const)(
     "never shows a fake 0%% Training mastery value for an unassessed skill (%s)",

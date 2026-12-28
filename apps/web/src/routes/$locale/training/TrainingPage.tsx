@@ -61,6 +61,7 @@ function ActivePracticeSession({
   isMasteryCheck = false,
   guidedLessonCode,
   onBookmarksChange,
+  onSessionUpdate,
   onExit,
   onReview,
 }: {
@@ -70,6 +71,9 @@ function ActivePracticeSession({
   isMasteryCheck?: boolean;
   guidedLessonCode?: string;
   onBookmarksChange?: (indexes: number[]) => void;
+  onSessionUpdate?: (
+    totals: Pick<PracticeSession, "sessionId" | "answered" | "correct" | "starsEarned">
+  ) => void;
   onExit: () => void;
   onReview: (sessionId: string) => void;
 }) {
@@ -140,6 +144,12 @@ function ActivePracticeSession({
           correct: data.session.correct,
           starsEarned: data.session.starsEarned,
         };
+      });
+      onSessionUpdate?.({
+        sessionId: data.session.sessionId,
+        answered: data.session.answered,
+        correct: data.session.correct,
+        starsEarned: data.session.starsEarned,
       });
       if (data.session.bookmarkedIndexes) {
         setBookmarkedIndexes(data.session.bookmarkedIndexes);
@@ -242,6 +252,7 @@ function ActivePracticeSession({
                   params={{ locale }}
                   search={buildAcademySearch({
                     grade: currentQuestion.grade,
+                    curriculum: currentQuestion.curriculumCode,
                     lesson: guidedLessonCode,
                     skill: session.skillCode,
                   })}
@@ -290,6 +301,7 @@ function ActivePracticeSession({
         mode="GALAXY_TRAINING"
         locale={locale}
         question={currentQuestion}
+        hintsEnabled={!isMasteryCheck}
         locked={lastGrade !== null}
         isCorrect={lastGrade ? lastGrade.isCorrect : null}
         submittedAnswer={submittedAnswers}
@@ -775,6 +787,18 @@ function TrainingPageContent({
         onBookmarksChange={(indexes) =>
           setActiveSession((prev) =>
             prev ? { ...prev, bookmarkedIndexes: indexes } : prev
+          )
+        }
+        onSessionUpdate={(totals) =>
+          setActiveSession((prev) =>
+            prev && prev.sessionId === totals.sessionId
+              ? {
+                  ...prev,
+                  answered: totals.answered,
+                  correct: totals.correct,
+                  starsEarned: totals.starsEarned,
+                }
+              : prev
           )
         }
         onReview={(sessId) => setReviewSessionId(sessId)}
