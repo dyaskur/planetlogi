@@ -525,6 +525,24 @@ function buildSession(locale: Locale) {
   };
 }
 
+// The app shell sends signed-out visitors to login, so the lesson page needs a session.
+async function mockStudentSession(page: Page, locale: Locale) {
+  await page.route("**/api/v1/auth/me", async (route) => {
+    await route.fulfill({
+      json: {
+        user: {
+          id: "student-diagrams",
+          role: "STUDENT",
+          displayName: "Pilot Nova",
+          preferredLocale: locale,
+          timezone: "Asia/Jakarta",
+          grade: 3,
+        },
+      },
+    });
+  });
+}
+
 async function mockDailyOrbit(page: Page, locale: Locale) {
   const session = buildSession(locale);
   await page.route("**/api/v1/daily-orbit/today**", async (route) => {
@@ -649,6 +667,7 @@ for (const locale of LOCALES) {
       page,
     }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await mockStudentSession(page, locale);
       await mockDailyOrbit(page, locale);
       await page.goto(`/${locale}/daily-orbit`);
 
