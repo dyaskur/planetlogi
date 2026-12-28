@@ -24,6 +24,7 @@ export interface QuestionPlayerProps {
   locale: "en" | "id";
   locked?: boolean;
   isCorrect?: boolean | null;
+  initialRetryUnlocked?: boolean;
   submittedAnswer?: Record<string, string>;
   workedSolution?: WorkedSolution | null;
   submitting?: boolean;
@@ -54,6 +55,7 @@ function QuestionPlayerInner({
   locale,
   locked = false,
   isCorrect = null,
+  initialRetryUnlocked = false,
   submittedAnswer,
   workedSolution,
   submitting = false,
@@ -73,7 +75,9 @@ function QuestionPlayerInner({
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
-  const [retryUnlocked, setRetryUnlocked] = useState(false);
+  const [retryUnlocked, setRetryUnlocked] = useState(
+    () => mode === "SPACE_ACADEMY" && initialRetryUnlocked
+  );
   const [answerRequired, setAnswerRequired] = useState(false);
   const draftRevision = useRef(0);
   const speechGenRef = useRef(0);
@@ -333,14 +337,27 @@ function QuestionPlayerInner({
             ) : null}
 
             {mode === "SPACE_ACADEMY" && locked && isCorrect === false && !retryUnlocked ? (
-              <GalaxyButton
-                type="button"
-                variant="gold"
-                size="lg"
-                onClick={() => setRetryUnlocked(true)}
-              >
-                {t("tryAgain")}
-              </GalaxyButton>
+              <>
+                <GalaxyButton
+                  type="button"
+                  variant="gold"
+                  size="lg"
+                  onClick={() => setRetryUnlocked(true)}
+                >
+                  {t("tryAgain")}
+                </GalaxyButton>
+                {question.hints && question.hints.length > 0 ? (
+                  <button
+                    type="button"
+                    aria-expanded={showHint}
+                    onClick={() => setShowHint((h) => !h)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <HelpCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                    <span>{t("hint")}</span>
+                  </button>
+                ) : null}
+              </>
             ) : null}
 
             {(mode === "SPACE_ACADEMY" || mode === "ASTRO_QUIZ") && onSaveDraft ? (
@@ -391,7 +408,9 @@ function QuestionPlayerInner({
             }`}
           >
             <p className="text-base font-extrabold">
-              {isCorrect ? `🎉 ${t("correctBanner")}` : `✨ ${t("wrongBanner")}`}
+              {isCorrect
+                ? `🎉 ${t("correctBanner")}`
+                : `✨ ${t(workedSolution ? "wrongBanner" : "wrongBannerRetry")}`}
             </p>
             {workedSolution ? (
               <div className="space-y-2 border-t border-black/10 pt-3">
