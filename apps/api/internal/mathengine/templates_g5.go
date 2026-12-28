@@ -88,10 +88,11 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Subtract: %d/%d − %d/%d = ?", p[0], p[1], p[2], p[3]),
 					ID: fmt.Sprintf("Kurangkan: %d/%d − %d/%d = ?", p[0], p[1], p[2], p[3]),
 				}.For(locale)
-				return buildFraction("g5_sub_unlike_fractions", seed, 5, "frac-sub-unlike",
+				return AttachStagedHints(buildFraction("g5_sub_unlike_fractions", seed, 5, "frac-sub-unlike",
 					LocaleText{EN: "Subtract Unlike Fractions", ID: "Pengurangan Pecahan Beda Penyebut"}, "SINGAPORE_MOE", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Find a common denominator before subtracting.", ID: "Samakan penyebut dengan KPK sebelum mengurangkan."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − %d/%d = %d/%d", p[0]*p[3], den, p[2]*p[1], den, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − %d/%d = %d/%d", p[0]*p[3], den, p[2]*p[1], den, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_sub_unlike", N1: p[0], D1: p[1], N2: p[2], D2: p[3]})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				dens := []int{2, 3, 4, 5, 6, 8, 9, 10, 12}
@@ -124,10 +125,11 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Subtract: %d/%d − %d/%d = ?", a, b, c, d),
 					ID: fmt.Sprintf("Kurangkan: %d/%d − %d/%d = ?", a, b, c, d),
 				}.For(locale)
-				return buildFraction("g5_sub_unlike_fractions", seed, 5, "frac-sub-unlike",
+				return AttachStagedHints(buildFraction("g5_sub_unlike_fractions", seed, 5, "frac-sub-unlike",
 					LocaleText{EN: "Subtract Unlike Fractions", ID: "Pengurangan Pecahan Beda Penyebut"}, "SINGAPORE_MOE", 3, locale, stem, num/g, commonDen/g,
 					[]string{LocaleText{EN: fmt.Sprintf("Find a common denominator (%d) before subtracting.", commonDen), ID: fmt.Sprintf("Samakan penyebut (%d) sebelum mengurangkan.", commonDen)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − %d/%d = %s", n1, commonDen, n2, commonDen, simplifiedText(num, commonDen))}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − %d/%d = %s", n1, commonDen, n2, commonDen, simplifiedText(num, commonDen))}}),
+					StagedHintSpec{Kind: "frac_sub_unlike", N1: a, D1: b, N2: c, D2: d})
 			},
 		},
 		{
@@ -146,11 +148,12 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Calculate %d/%d × %d = ?", num, den, whole),
 					ID: fmt.Sprintf("Hitung %d/%d × %d = ?", num, den, whole),
 				}.For(locale)
-				return buildSingleNumeric("g5_mul_fraction_whole", seed, 5, "frac-mul-whole",
+				return AttachStagedHints(buildSingleNumeric("g5_mul_fraction_whole", seed, 5, "frac-mul-whole",
 					LocaleText{EN: "Multiply Fraction by Whole Number", ID: "Perkalian Pecahan dengan Bilangan Bulat"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: fmt.Sprintf("Divide %d by %d first, then multiply by %d.", whole, den, num), ID: fmt.Sprintf("Bagi %d dengan %d dulu, lalu kalikan %d.", whole, den, num)}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × (%d ÷ %d) = %d × %d = %d", num, whole, den, num, mult, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d × (%d ÷ %d) = %d × %d = %d", num, whole, den, num, mult, ans)}}),
+					StagedHintSpec{Kind: "frac_mul_whole", N1: num, D1: den, Total: whole})
 			},
 		},
 		{
@@ -171,10 +174,11 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Multiply: (%d/%d) × (%d/%d) = ?", a, b, c, d),
 					ID: fmt.Sprintf("Kalikan: (%d/%d) × (%d/%d) = ?", a, b, c, d),
 				}.For(locale)
-				return buildFraction("g5_mul_two_fractions", seed, 5, "frac-mul-fractions",
+				return AttachStagedHints(buildFraction("g5_mul_two_fractions", seed, 5, "frac-mul-fractions",
 					LocaleText{EN: "Multiply Two Fractions", ID: "Perkalian Dua Pecahan"}, "CAMBRIDGE_0096", 3, locale, stem, num/g, den/g,
 					[]string{LocaleText{EN: "Multiply numerator by numerator and denominator by denominator.", ID: "Kalikan pembilang dengan pembilang dan penyebut dengan penyebut."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d = %d/%d", num, den, num/g, den/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d = %d/%d", num, den, num/g, den/g)}}),
+					StagedHintSpec{Kind: "frac_mul", N1: a, D1: b, N2: c, D2: d})
 			},
 		},
 		{
@@ -253,11 +257,12 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Convert %d/%d into a percentage.", num, den),
 					ID: fmt.Sprintf("Ubah pecahan %d/%d menjadi bentuk persen.", num, den),
 				}.For(locale)
-				return buildSingleNumeric("g5_frac_to_percent", seed, 5, "pct-from-fraction",
+				return AttachStagedHints(buildSingleNumeric("g5_frac_to_percent", seed, 5, "pct-from-fraction",
 					LocaleText{EN: "Convert Fraction to Percentage", ID: "Ubah Pecahan ke Persentase"}, "SINGAPORE_MOE", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", pct), "%",
 					[]string{LocaleText{EN: "Multiply the fraction by 100%.", ID: "Kalikan pecahan dengan 100%."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × 100%% = %d%%", num, den, pct)}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d/%d) × 100%% = %d%%", num, den, pct)}}),
+					StagedHintSpec{Kind: "frac_to_percent", N1: num, D1: den})
 			},
 		},
 		{

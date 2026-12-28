@@ -71,6 +71,7 @@ export interface RenderedQuestion {
   stem: string;
   ttsText: string;
   hints: string[];
+  stagedHints?: string[];
   parts?: InputPart[];
   options?: MCQOption[];
   diagram?: DiagramSpec;
@@ -677,11 +678,21 @@ export interface AcademyLessonDetail {
     draftAnswer?: Record<string, string>;
     solved: boolean;
     lastWrong: boolean;
+    assisted?: boolean;
+    hintStage?: number;
     workedSolution?: WorkedSolution;
   }>;
   selfCheck: Array<{ key: string; label: string; checked: boolean }>;
   /** Present only for lessons with authored teaching content. */
   teachingBody?: AcademyTeachingBody;
+}
+
+export interface AcademyHintRevealResult {
+  questionIndex: number;
+  hintStage: number;
+  totalStages: number;
+  assisted: boolean;
+  hint?: string;
 }
 
 export interface AstroQuizPaperSummary {
@@ -2164,6 +2175,25 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
         body: JSON.stringify(body),
       });
+    },
+    revealAcademyHint(
+      lessonCode: string,
+      questionIndex: number,
+      expectedStage: number,
+      locale: string,
+      setId?: string
+    ) {
+      const body: {
+        lessonCode: string;
+        questionIndex: number;
+        expectedStage: number;
+        setId?: string;
+      } = { lessonCode, questionIndex, expectedStage };
+      if (setId) body.setId = setId;
+      return request<AcademyHintRevealResult>(
+        `/api/v1/academy/do-learn/hint?locale=${locale}`,
+        { method: "POST", body: JSON.stringify(body) }
+      );
     },
     toggleAcademySelfCheck(lessonCode: string, itemKey: string, checked: boolean, locale: string) {
       return request<AcademyLessonDetail>(`/api/v1/academy/self-check?locale=${locale}`, {

@@ -125,11 +125,12 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Calculate mentally: %d + %d = ?", a, tens),
 					ID: fmt.Sprintf("Hitung cepat: %d + %d = ?", a, tens),
 				}.For(locale)
-				return buildSingleNumeric("g2_mental_add_tens", seed, 2, "num-mental-add-tens",
+				return AttachStagedHints(buildSingleNumeric("g2_mental_add_tens", seed, 2, "num-mental-add-tens",
 					LocaleText{EN: "Mental Addition of Tens", ID: "Penjumlahan Puluhan Cepat"}, "SINGAPORE_MOE", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), "",
 					[]string{LocaleText{EN: "Only add the tens digit; the ones digit stays the same.", ID: "Cukup tambahkan angka puluhannya; satuannya tetap."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, tens, ans)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, tens, ans)}}),
+					StagedHintSpec{Kind: "add", A: a, B: tens})
 			},
 		},
 		{
@@ -157,13 +158,14 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A cargo pod carries %d red crystals and %d green crystals. Use the bar model to find the total.", partA, partB),
 					ID: fmt.Sprintf("Sebuah kapsul membawa %d kristal merah dan %d kristal hijau. Gunakan model batang untuk mencari totalnya.", partA, partB),
 				}.For(locale)
-				return buildSingleNumeric("g2_bar_model_part_whole", seed, 2, "wp-bar-model-part-whole",
+				return AttachStagedHints(buildSingleNumeric("g2_bar_model_part_whole", seed, 2, "wp-bar-model-part-whole",
 					LocaleText{EN: "Part-Whole Bar Model", ID: "Model Batang Bagian-Keseluruhan"}, "SINGAPORE_MOE", 2,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "crystals", ID: "kristal"}.For(locale),
 					[]string{LocaleText{EN: "Add both parts together to find the whole.", ID: "Jumlahkan kedua bagian untuk mendapat keseluruhan."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", partA, partB, total)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", partA, partB, total)}}),
+					StagedHintSpec{Kind: "bar_part_whole", Left: partA, Right: partB, LeftName: LocaleText{EN: "Part A", ID: "Bagian A"}, RightName: LocaleText{EN: "Part B", ID: "Bagian B"}})
 			},
 		},
 		{
@@ -269,11 +271,12 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					EN: "What fraction of the bar is shaded? (simplest form)",
 					ID: "Berapa pecahan bagian yang diarsir pada batang berikut? (paling sederhana)",
 				}.For(locale)
-				return buildFractionWithDiagram("g2_fraction_shaded", seed, 2, "frac-read-shaded",
+				return AttachStagedHints(buildFractionWithDiagram("g2_fraction_shaded", seed, 2, "frac-read-shaded",
 					LocaleText{EN: "Read Shaded Fraction Bars", ID: "Membaca Pecahan pada Gambar"}, "SINGAPORE_MOE", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Top = shaded parts; Bottom = total equal parts.", ID: "Pembilang = bagian diarsir; Penyebut = total bagian sama besar."}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: simplifiedText(num, den)}})
+					[]SolutionStep{{Text: simplifiedText(num, den)}}),
+					StagedHintSpec{Kind: "frac_read_shaded", N1: num, D1: den})
 			},
 		},
 		{
@@ -296,10 +299,11 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Add the fractions: %d/%d + %d/%d = ? (simplest form)", a, den, b, den),
 					ID: fmt.Sprintf("Jumlahkan pecahan: %d/%d + %d/%d = ? (paling sederhana)", a, den, b, den),
 				}.For(locale)
-				return buildFraction("g2_add_like_fractions", seed, 2, "frac-add-like-g2",
+				return AttachStagedHints(buildFraction("g2_add_like_fractions", seed, 2, "frac-add-like-g2",
 					LocaleText{EN: "Add Like Fractions", ID: "Penjumlahan Pecahan Berpenyebut Sama"}, "SINGAPORE_MOE", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Keep the denominator and add the numerators, then simplify.", ID: "Penyebut tetap, jumlahkan pembilangnya, lalu sederhanakan."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %s", a, b, den, simplifiedText(ans, den))}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d + %d) / %d = %s", a, b, den, simplifiedText(ans, den))}}),
+					StagedHintSpec{Kind: "frac_add_like", N1: a, D1: den, N2: b, D2: den})
 			},
 		},
 		{
@@ -319,10 +323,11 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Subtract the fractions: %d/%d − %d/%d = ? (simplest form)", a, den, b, den),
 					ID: fmt.Sprintf("Kurangkan pecahan: %d/%d − %d/%d = ? (paling sederhana)", a, den, b, den),
 				}.For(locale)
-				return buildFraction("g2_sub_like_fractions", seed, 2, "frac-sub-like-g2",
+				return AttachStagedHints(buildFraction("g2_sub_like_fractions", seed, 2, "frac-sub-like-g2",
 					LocaleText{EN: "Subtract Like Fractions", ID: "Pengurangan Pecahan Berpenyebut Sama"}, "CAMBRIDGE_0096", 2, locale, stem, sNum, sDen,
 					[]string{LocaleText{EN: "Keep the denominator and subtract the numerators, then simplify.", ID: "Penyebut tetap, kurangkan pembilangnya, lalu sederhanakan."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %s", a, b, den, simplifiedText(ans, den))}})
+					[]SolutionStep{{Text: fmt.Sprintf("(%d − %d) / %d = %s", a, b, den, simplifiedText(ans, den))}}),
+					StagedHintSpec{Kind: "frac_sub_like", N1: a, D1: den, N2: b, D2: den})
 			},
 		},
 		{
@@ -339,11 +344,12 @@ func grade2ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Moon crate A has mass %d kg. Moon crate B is %d kg heavier than crate A. What is the mass of crate B?", a, b),
 					ID: fmt.Sprintf("Peti bulan A bermassa %d kg. Peti bulan B %d kg lebih berat dari peti A. Berapa massa peti B?", a, b),
 				}.For(locale)
-				return buildSingleNumeric("g2_mass_compare_kg", seed, 2, "measure-mass-kg-g2",
+				return AttachStagedHints(buildSingleNumeric("g2_mass_compare_kg", seed, 2, "measure-mass-kg-g2",
 					LocaleText{EN: "Mass in Kilograms", ID: "Massa dalam Kilogram"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), "kg",
 					[]string{LocaleText{EN: "Add the extra mass to crate A.", ID: "Tambahkan selisih berat ke massa peti A."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d kg", a, b, total)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d kg", a, b, total)}}),
+					StagedHintSpec{Kind: "add", A: a, B: b})
 			},
 		},
 		{
