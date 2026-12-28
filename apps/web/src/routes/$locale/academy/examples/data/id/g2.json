@@ -551,10 +551,10 @@
       "conceptTitle": "Membaca Skala Simbol 2 atau 5",
       "source": "mathengine",
       "seed": 826489,
-      "stem": "Setiap ★ mewakili 2 bintang. Berapa jumlah bintang yang terkumpul pada Senin dan Selasa?",
-      "conceptSummary": "Hitung total simbol dulu, lalu kalikan 2.",
+      "stem": "Setiap 🐚 mewakili 3 kerang. Baris Kamis menunjukkan 3 🐚 dan baris Rabu menunjukkan 5 🐚. Berapa kerang yang terkumpul pada Kamis dan Rabu?",
+      "conceptSummary": "Hitung total simbol dulu, lalu kalikan 3.",
       "hints": [
-        "Hitung total simbol dulu, lalu kalikan 2."
+        "Hitung total simbol dulu, lalu kalikan 3."
       ],
       "diagram": {
         "type": "pictograph",
@@ -562,23 +562,23 @@
           "rows": [
             {
               "count": 3,
-              "label": "Sen"
+              "label": "Kamis"
             },
             {
-              "count": 3,
-              "label": "Sel"
+              "count": 5,
+              "label": "Rabu"
             }
           ],
-          "scale": 2,
-          "unit": "★"
+          "scale": 3,
+          "unit": "🐚"
         }
       },
       "steps": [
         {
-          "text": "(3 + 3) × 2 = 12"
+          "text": "(3 + 5) × 3 = 24"
         }
       ],
-      "answer": "12 bintang",
+      "answer": "24 kerang",
       "recap": "Sekarang coba soal serupa untuk Perkalian pada Grafik Gambar Berskala di Latihan Terbimbing."
     },
     "g2-mg-l2": {
@@ -643,6 +643,117 @@
       ],
       "answer": "4 kombinasi",
       "recap": "Sekarang coba soal serupa untuk Menghitung Kombinasi (Buat Daftar) di Latihan Terbimbing."
+    },
+    "g2-mg-l5": {
+      "lessonCode": "g2-mg-l5",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled-key",
+      "title": "Membaca Kunci Simbol",
+      "conceptTitle": "Satu Simbol Mewakili Sekelompok",
+      "source": "mathengine",
+      "seed": 826493,
+      "stem": "Setiap 🐚 mewakili 3 kerang. Baris Rabu menunjukkan 3 🐚. Berapa kerang yang diwakili baris Rabu?",
+      "conceptSummary": "Kalikan banyak simbol dengan nilai satu simbol.",
+      "hints": [
+        "Kalikan banyak simbol dengan nilai satu simbol."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "Rabu"
+            }
+          ],
+          "scale": 3,
+          "unit": "🐚"
+        }
+      },
+      "steps": [
+        {
+          "text": "3 × 3 = 9"
+        }
+      ],
+      "answer": "9 kerang",
+      "recap": "Sekarang coba soal serupa untuk Membaca Kunci Simbol di Latihan Terbimbing."
+    },
+    "g2-mg-l6": {
+      "lessonCode": "g2-mg-l6",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled-compare",
+      "title": "Membandingkan Baris Grafik Gambar Berskala",
+      "conceptTitle": "Kurangi Simbol, Lalu Kalikan dengan Skala",
+      "source": "mathengine",
+      "seed": 826494,
+      "stem": "Setiap 💎 mewakili 3 permata. Baris Jumat menunjukkan 5 💎 dan baris Rabu menunjukkan 6 💎. Berapa lebih banyak permata pada baris Rabu daripada baris Jumat?",
+      "conceptSummary": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol.",
+      "hints": [
+        "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Jumat"
+            },
+            {
+              "count": 6,
+              "label": "Rabu"
+            }
+          ],
+          "scale": 3,
+          "unit": "💎"
+        }
+      },
+      "steps": [
+        {
+          "text": "(6 − 5) × 3 = 3"
+        }
+      ],
+      "answer": "3 permata",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Baris Grafik Gambar Berskala di Latihan Terbimbing."
+    },
+    "g2-mg-l7": {
+      "lessonCode": "g2-mg-l7",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled-missing",
+      "title": "Mencari Jumlah Simbol yang Hilang",
+      "conceptTitle": "Bagi dengan Skala, Lalu Kurangi Baris yang Diketahui",
+      "source": "mathengine",
+      "seed": 826495,
+      "stem": "Setiap 💎 mewakili 2 permata. Kedua baris menunjukkan 18 permata seluruhnya. Baris Senin menunjukkan 5 💎. Berapa ikon 💎 pada baris Selasa?",
+      "conceptSummary": "Bagi total permata dengan 2 untuk mencari total simbol, lalu kurangi simbol pada baris Senin.",
+      "hints": [
+        "Bagi total permata dengan 2 untuk mencari total simbol, lalu kurangi simbol pada baris Senin."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Senin"
+            },
+            {
+              "count": 0,
+              "label": "Selasa",
+              "missing": true
+            }
+          ],
+          "scale": 2,
+          "unit": "💎"
+        }
+      },
+      "steps": [
+        {
+          "text": "18 ÷ 2 = 9; 9 − 5 = 4"
+        }
+      ],
+      "answer": "4 ikon",
+      "recap": "Sekarang coba soal serupa untuk Mencari Jumlah Simbol yang Hilang di Latihan Terbimbing."
     },
     "g2-ms-l1": {
       "lessonCode": "g2-ms-l1",

@@ -133,6 +133,9 @@ jobs:
         run: |
           set -euo pipefail
           ARGS=(--head tmp-head-dist --out shots --head-sha "$HEAD_SHA" --base-sha "$BASE_SHA")
+          if grep -q '"--workers"' scripts/ci/capture-and-compare-shots.mjs; then
+            ARGS=(--workers 2 "${ARGS[@]}")
+          fi
           if [ -d tmp-base-dist ]; then
             ARGS+=(--base tmp-base-dist)
           fi

@@ -259,7 +259,10 @@ describe("AdminCmsPage question reports", () => {
     });
     await click(i18n.t("teacher-admin:admin.feedbackTab"));
     await act(async () => {
-      await vi.waitFor(() => expect(mocks.getAdminSupportTickets).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => {
+        expect(mocks.getAdminSupportTickets).toHaveBeenCalledTimes(1);
+        expect(container.querySelectorAll("textarea")).toHaveLength(1);
+      });
     });
 
     const textarea = container.querySelector<HTMLTextAreaElement>("textarea")!;

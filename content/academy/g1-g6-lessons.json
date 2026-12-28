@@ -3315,7 +3315,7 @@
       "code": "g2-money-graphs",
       "grade": 2,
       "ageBand": "7-9",
-      "totalScrolls": 4,
+      "totalScrolls": 7,
       "translations": {
         "en": "Coins & Scaled Graphs",
         "id": "Koin & Grafik Berskala"
@@ -3418,6 +3418,81 @@
               "key": "g2_list",
               "en": "I can make an organized list to count combinations.",
               "id": "Saya bisa membuat daftar teratur untuk menghitung kombinasi."
+            }
+          ]
+        },
+        {
+          "code": "g2-mg-l5",
+          "ageBand": "7-9",
+          "templateCode": "g2_scaled_pictograph_key",
+          "skillCode": "data-pictograph-scaled-key",
+          "translations": {
+            "en": "Decoding a Symbol Key",
+            "id": "Membaca Kunci Simbol"
+          },
+          "storyVideo": {
+            "en": "Shells on the Tropica Shore",
+            "id": "Kerang di Pantai Tropica"
+          },
+          "conceptVideo": {
+            "en": "One Symbol Stands for a Group",
+            "id": "Satu Simbol Mewakili Sekelompok"
+          },
+          "selfCheck": [
+            {
+              "key": "scaled_key",
+              "en": "I can use the symbol key to find the value of one row.",
+              "id": "Saya bisa memakai kunci simbol untuk mencari nilai satu baris."
+            }
+          ]
+        },
+        {
+          "code": "g2-mg-l6",
+          "ageBand": "7-9",
+          "templateCode": "g2_scaled_pictograph_compare",
+          "skillCode": "data-pictograph-scaled-compare",
+          "translations": {
+            "en": "Comparing Scaled Picture Graph Rows",
+            "id": "Membandingkan Baris Grafik Gambar Berskala"
+          },
+          "storyVideo": {
+            "en": "Two Crews Collect Shells",
+            "id": "Dua Kru Mengumpulkan Kerang"
+          },
+          "conceptVideo": {
+            "en": "Subtract Symbols, Then Multiply by the Key",
+            "id": "Kurangi Simbol, Lalu Kalikan dengan Skala"
+          },
+          "selfCheck": [
+            {
+              "key": "scaled_compare",
+              "en": "I can compare two scaled rows and find how many more or fewer.",
+              "id": "Saya bisa membandingkan dua baris berskala dan mencari berapa lebih banyak atau lebih sedikit."
+            }
+          ]
+        },
+        {
+          "code": "g2-mg-l7",
+          "ageBand": "7-9",
+          "templateCode": "g2_scaled_pictograph_missing",
+          "skillCode": "data-pictograph-scaled-missing",
+          "translations": {
+            "en": "Finding a Missing Symbol Count",
+            "id": "Mencari Jumlah Simbol yang Hilang"
+          },
+          "storyVideo": {
+            "en": "The Missing Shell Row",
+            "id": "Baris Kerang yang Hilang"
+          },
+          "conceptVideo": {
+            "en": "Divide by the Key, Then Subtract the Known Row",
+            "id": "Bagi dengan Skala, Lalu Kurangi Baris yang Diketahui"
+          },
+          "selfCheck": [
+            {
+              "key": "scaled_missing",
+              "en": "I can find how many symbols belong in a missing row.",
+              "id": "Saya bisa mencari berapa simbol yang seharusnya ada di baris yang hilang."
             }
           ]
         }
