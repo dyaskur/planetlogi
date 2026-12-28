@@ -526,11 +526,14 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "pictograph") {
-    const rows = (diagram.params.rows as Array<{ label: string; count: number; tally?: boolean }>) ?? [];
+    const rows = (diagram.params.rows as Array<{ label: string; count: number; tally?: boolean; missing?: boolean }>) ?? [];
     const scale = Number(diagram.params.scale ?? 1);
     const unit = String(diagram.params.unit ?? "★");
     const rowSummary = rows
       .map((row) => {
+        if (row.missing) {
+          return `${row.label}: ?`;
+        }
         const n = Math.max(0, Math.min(12, Number(row.count ?? 0)));
         return row.tally ? `${row.label}: ${n}` : `${row.label}: ${n} ${unit}`;
       })
@@ -550,7 +553,11 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           return (
             <div key={i} className="flex items-center gap-3 border-b border-slate-200 pb-1.5 last:border-b-0 last:pb-0">
               <span className="w-20 text-xs font-bold text-slate-700">{row.label}</span>
-              {row.tally ? (
+              {row.missing ? (
+                <span className="text-lg font-bold leading-none text-slate-500" aria-hidden="true">
+                  ?
+                </span>
+              ) : row.tally ? (
                 <TallyMarks count={n} />
               ) : (
                 <div className="flex flex-wrap gap-1.5 text-lg leading-none text-amber-500">

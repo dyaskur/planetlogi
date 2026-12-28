@@ -1236,6 +1236,115 @@ func storiesG2() []CuratedQuestion {
 		))
 	}
 
+	pictoQ := func(q CuratedQuestion, rows []map[string]any, scale int, unit string) CuratedQuestion {
+		q.Diagram = &mathengine.DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": scale, "unit": unit}}
+		q.DiagramNote = summarizeDiagram(q.Diagram)
+		return q
+	}
+
+	// data-pictograph-scaled-key (6) — decode one row from the symbol key.
+	keyCases := []struct {
+		scale, icons int
+		unit, en, id string
+		dayEN, dayID string
+		diff         int
+	}{
+		{2, 4, "🐚", "shells", "kerang", "Monday", "Senin", 2},
+		{3, 5, "★", "stars", "bintang", "Tuesday", "Selasa", 2},
+		{4, 3, "💎", "gems", "permata", "Wednesday", "Rabu", 3},
+		{5, 2, "🐚", "shells", "kerang", "Thursday", "Kamis", 2},
+		{10, 6, "★", "stars", "bintang", "Friday", "Jumat", 3},
+		{3, 4, "💎", "gems", "permata", "Monday", "Senin", 3},
+	}
+	for _, kc := range keyCases {
+		ans := kc.scale * kc.icons
+		q := numQ(2, "data-pictograph-scaled-key", kc.diff,
+			fmt.Sprintf("The picture graph key shows that each %s symbol stands for %d %s. The %s row has %d %s symbols. How many %s does the %s row show?", kc.unit, kc.scale, kc.en, kc.dayEN, kc.icons, kc.unit, kc.en, kc.dayEN),
+			fmt.Sprintf("Kunci grafik gambar menunjukkan bahwa setiap simbol %s mewakili %d %s. Baris %s memiliki %d simbol %s. Berapa %s yang ditunjukkan baris %s?", kc.unit, kc.scale, kc.id, kc.dayID, kc.icons, kc.unit, kc.id, kc.dayID),
+			ans,
+			"Multiply the number of symbols by the value of one symbol.",
+			"Kalikan banyak simbol dengan nilai satu simbol.",
+			fmt.Sprintf("%d × %d = %d %s.", kc.icons, kc.scale, ans, kc.en),
+			fmt.Sprintf("%d × %d = %d %s.", kc.icons, kc.scale, ans, kc.id),
+		)
+		q = pictoQ(q, []map[string]any{{"label": kc.dayEN, "count": kc.icons}}, kc.scale, kc.unit)
+		qs = append(qs, q)
+	}
+
+	// data-pictograph-scaled-compare (6) — compare two scaled rows.
+	compareCases := []struct {
+		scale, a, b    int
+		unit, en, id   string
+		dayAEN, dayAID string
+		dayBEN, dayBID string
+		diff           int
+	}{
+		{2, 4, 3, "🐚", "shells", "kerang", "Monday", "Senin", "Tuesday", "Selasa", 2},
+		{3, 5, 2, "★", "stars", "bintang", "Monday", "Senin", "Tuesday", "Selasa", 3},
+		{4, 6, 2, "💎", "gems", "permata", "Wednesday", "Rabu", "Thursday", "Kamis", 3},
+		{5, 4, 1, "🐚", "shells", "kerang", "Friday", "Jumat", "Monday", "Senin", 4},
+		{10, 5, 3, "★", "stars", "bintang", "Tuesday", "Selasa", "Wednesday", "Rabu", 4},
+		{2, 6, 2, "💎", "gems", "permata", "Thursday", "Kamis", "Friday", "Jumat", 3},
+	}
+	for _, cc := range compareCases {
+		diffIcons := cc.a - cc.b
+		if diffIcons < 0 {
+			diffIcons = -diffIcons
+		}
+		ans := diffIcons * cc.scale
+		largerEN, largerID, smallerEN, smallerID := cc.dayAEN, cc.dayAID, cc.dayBEN, cc.dayBID
+		if cc.b > cc.a {
+			largerEN, largerID, smallerEN, smallerID = cc.dayBEN, cc.dayBID, cc.dayAEN, cc.dayAID
+		}
+		q := numQ(2, "data-pictograph-scaled-compare", cc.diff,
+			fmt.Sprintf("Each %s symbol stands for %d %s. The %s row has %d %s symbols and the %s row has %d %s symbols. How many more %s are in the %s row than in the %s row?", cc.unit, cc.scale, cc.en, cc.dayAEN, cc.a, cc.unit, cc.dayBEN, cc.b, cc.unit, cc.en, largerEN, smallerEN),
+			fmt.Sprintf("Setiap simbol %s mewakili %d %s. Baris %s memiliki %d simbol %s dan baris %s memiliki %d simbol %s. Berapa lebih banyak %s pada baris %s daripada baris %s?", cc.unit, cc.scale, cc.id, cc.dayAID, cc.a, cc.unit, cc.dayBID, cc.b, cc.unit, cc.id, largerID, smallerID),
+			ans,
+			"Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+			"Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol.",
+			fmt.Sprintf("(%d − %d) × %d = %d %s.", cc.a, cc.b, cc.scale, ans, cc.en),
+			fmt.Sprintf("(%d − %d) × %d = %d %s.", cc.a, cc.b, cc.scale, ans, cc.id),
+		)
+		q = pictoQ(q, []map[string]any{
+			{"label": cc.dayAEN, "count": cc.a},
+			{"label": cc.dayBEN, "count": cc.b},
+		}, cc.scale, cc.unit)
+		qs = append(qs, q)
+	}
+
+	// data-pictograph-scaled-missing (6) — recover a missing symbol count.
+	missingCases := []struct {
+		scale, known, missing int
+		unit, en, id          string
+		dayAEN, dayAID        string
+		dayBEN, dayBID        string
+		diff                  int
+	}{
+		{2, 4, 3, "🐚", "shells", "kerang", "Monday", "Senin", "Tuesday", "Selasa", 2},
+		{3, 5, 2, "★", "stars", "bintang", "Tuesday", "Selasa", "Wednesday", "Rabu", 3},
+		{4, 3, 5, "💎", "gems", "permata", "Wednesday", "Rabu", "Thursday", "Kamis", 3},
+		{5, 2, 4, "🐚", "shells", "kerang", "Thursday", "Kamis", "Friday", "Jumat", 3},
+		{10, 6, 2, "★", "stars", "bintang", "Friday", "Jumat", "Monday", "Senin", 4},
+		{3, 4, 5, "💎", "gems", "permata", "Monday", "Senin", "Tuesday", "Selasa", 4},
+	}
+	for _, mc := range missingCases {
+		total := (mc.known + mc.missing) * mc.scale
+		q := numQ(2, "data-pictograph-scaled-missing", mc.diff,
+			fmt.Sprintf("The picture graph shows %d %s altogether. Each %s symbol stands for %d %s. The %s row has %d %s symbols. How many %s icons belong in the %s row?", total, mc.en, mc.unit, mc.scale, mc.en, mc.dayAEN, mc.known, mc.unit, mc.unit, mc.dayBEN),
+			fmt.Sprintf("Grafik gambar menunjukkan %d %s seluruhnya. Setiap simbol %s mewakili %d %s. Baris %s memiliki %d simbol %s. Berapa ikon %s yang seharusnya ada di baris %s?", total, mc.id, mc.unit, mc.scale, mc.id, mc.dayAID, mc.known, mc.unit, mc.unit, mc.dayBID),
+			mc.missing,
+			fmt.Sprintf("Divide %d by %d to find the total symbols, then subtract the %d symbols in the %s row.", total, mc.scale, mc.known, mc.dayAEN),
+			fmt.Sprintf("Bagi %d dengan %d untuk mencari total simbol, lalu kurangi %d simbol pada baris %s.", total, mc.scale, mc.known, mc.dayAID),
+			fmt.Sprintf("%d ÷ %d = %d symbols; %d − %d = %d icons.", total, mc.scale, mc.known+mc.missing, mc.known+mc.missing, mc.known, mc.missing),
+			fmt.Sprintf("%d ÷ %d = %d simbol; %d − %d = %d ikon.", total, mc.scale, mc.known+mc.missing, mc.known+mc.missing, mc.known, mc.missing),
+		)
+		q = pictoQ(q, []map[string]any{
+			{"label": mc.dayAEN, "count": mc.known},
+			{"label": mc.dayBEN, "count": 0, "missing": true},
+		}, mc.scale, mc.unit)
+		qs = append(qs, q)
+	}
+
 	// geo-3d-shapes-faces (8)
 	solids := []struct {
 		promptEN, promptID string

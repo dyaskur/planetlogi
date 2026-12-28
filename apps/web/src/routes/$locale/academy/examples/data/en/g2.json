@@ -551,10 +551,10 @@
       "conceptTitle": "Reading Graph Keys (Scale of 2 or 5)",
       "source": "mathengine",
       "seed": 826489,
-      "stem": "Each ★ represents 2 stars collected. How many stars were collected on Monday and Tuesday combined?",
-      "conceptSummary": "Count total symbols first, then multiply by 2.",
+      "stem": "Each 🐚 represents 3 shells. The Thursday row shows 3 🐚 and the Wednesday row shows 5 🐚. How many shells were collected on Thursday and Wednesday combined?",
+      "conceptSummary": "Count the total symbols first, then multiply by 3.",
       "hints": [
-        "Count total symbols first, then multiply by 2."
+        "Count the total symbols first, then multiply by 3."
       ],
       "diagram": {
         "type": "pictograph",
@@ -562,23 +562,23 @@
           "rows": [
             {
               "count": 3,
-              "label": "Mon"
+              "label": "Thursday"
             },
             {
-              "count": 3,
-              "label": "Tue"
+              "count": 5,
+              "label": "Wednesday"
             }
           ],
-          "scale": 2,
-          "unit": "★"
+          "scale": 3,
+          "unit": "🐚"
         }
       },
       "steps": [
         {
-          "text": "(3 + 3) × 2 = 12"
+          "text": "(3 + 5) × 3 = 24"
         }
       ],
-      "answer": "12 stars",
+      "answer": "24 shells",
       "recap": "Now try similar problems for Multiplying in Scaled Picture Graphs in Guided Practice."
     },
     "g2-mg-l2": {
@@ -643,6 +643,117 @@
       ],
       "answer": "4 outfits",
       "recap": "Now try similar problems for Counting Combinations (Make a List) in Guided Practice."
+    },
+    "g2-mg-l5": {
+      "lessonCode": "g2-mg-l5",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled-key",
+      "title": "Decoding a Symbol Key",
+      "conceptTitle": "One Symbol Stands for a Group",
+      "source": "mathengine",
+      "seed": 826493,
+      "stem": "Each 🐚 represents 3 shells. The Wednesday row shows 3 🐚. How many shells does the Wednesday row represent?",
+      "conceptSummary": "Multiply the number of symbols by the value of one symbol.",
+      "hints": [
+        "Multiply the number of symbols by the value of one symbol."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "Wednesday"
+            }
+          ],
+          "scale": 3,
+          "unit": "🐚"
+        }
+      },
+      "steps": [
+        {
+          "text": "3 × 3 = 9"
+        }
+      ],
+      "answer": "9 shells",
+      "recap": "Now try similar problems for Decoding a Symbol Key in Guided Practice."
+    },
+    "g2-mg-l6": {
+      "lessonCode": "g2-mg-l6",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled-compare",
+      "title": "Comparing Scaled Picture Graph Rows",
+      "conceptTitle": "Subtract Symbols, Then Multiply by the Key",
+      "source": "mathengine",
+      "seed": 826494,
+      "stem": "Each 💎 represents 3 gems. The Friday row shows 5 💎 and the Wednesday row shows 6 💎. How many more gems are in the Wednesday row than in the Friday row?",
+      "conceptSummary": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+      "hints": [
+        "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Friday"
+            },
+            {
+              "count": 6,
+              "label": "Wednesday"
+            }
+          ],
+          "scale": 3,
+          "unit": "💎"
+        }
+      },
+      "steps": [
+        {
+          "text": "(6 − 5) × 3 = 3"
+        }
+      ],
+      "answer": "3 gems",
+      "recap": "Now try similar problems for Comparing Scaled Picture Graph Rows in Guided Practice."
+    },
+    "g2-mg-l7": {
+      "lessonCode": "g2-mg-l7",
+      "grade": 2,
+      "skillCode": "data-pictograph-scaled-missing",
+      "title": "Finding a Missing Symbol Count",
+      "conceptTitle": "Divide by the Key, Then Subtract the Known Row",
+      "source": "mathengine",
+      "seed": 826495,
+      "stem": "Each 💎 represents 2 gems. The two rows show 18 gems altogether. The Monday row shows 5 💎. How many 💎 icons are in the Tuesday row?",
+      "conceptSummary": "Divide the total gems by 2 to find the total symbols, then subtract the symbols shown in the Monday row.",
+      "hints": [
+        "Divide the total gems by 2 to find the total symbols, then subtract the symbols shown in the Monday row."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Monday"
+            },
+            {
+              "count": 0,
+              "label": "Tuesday",
+              "missing": true
+            }
+          ],
+          "scale": 2,
+          "unit": "💎"
+        }
+      },
+      "steps": [
+        {
+          "text": "18 ÷ 2 = 9; 9 − 5 = 4"
+        }
+      ],
+      "answer": "4 icons",
+      "recap": "Now try similar problems for Finding a Missing Symbol Count in Guided Practice."
     },
     "g2-ms-l1": {
       "lessonCode": "g2-ms-l1",

@@ -17,11 +17,14 @@
       "STORY_CURATED": 1355,
       "TEMPLATE_CURATED": 205
     },
-    "uniqueSkills": 180,
-    "totalSkills": 180,
+    "uniqueSkills": 183,
+    "totalSkills": 183,
     "emptySkills": 0,
     "byQaStatus": {
-      "PENDING_HUMAN_QA": 1560
+      "APPROVED": 0,
+      "NEEDS_EDIT": 0,
+      "PENDING_HUMAN_QA": 1560,
+      "REJECTED": 0
     }
   },
   "questions": [
@@ -12458,37 +12461,54 @@
     {
       "code": "PL-CUR-G2-023",
       "grade": 2,
-      "topicCode": "g2-numbers-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Numbers to 1,000",
-        "id": "Bilangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-place-value-1000",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Place Value (Hundreds, Tens \u0026 Ones)",
-        "id": "Nilai Tempat (Ratusan, Puluhan \u0026 Satuan)"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 3,
-      "inputType": "multi_numeric",
+      "difficulty": 2,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Start with 335. Add 2 hundreds. Then take away 1 ten. How many hundreds, tens, and ones are there now?",
-        "id": "Mulai dari 335. Tambah 2 ratusan. Lalu ambil 1 puluhan. Sekarang ada berapa ratusan, puluhan, dan satuan?"
+        "en": "Each 🐚 symbol stands for 2 shells. The Monday row has 4 🐚 symbols and the Tuesday row has 3 🐚 symbols. How many more shells are in the Monday row than in the Tuesday row?",
+        "id": "Setiap simbol 🐚 mewakili 2 kerang. Baris Senin memiliki 4 simbol 🐚 dan baris Selasa memiliki 3 simbol 🐚. Berapa lebih banyak kerang pada baris Senin daripada baris Selasa?"
       },
-      "answer": "hundreds=5; ones=5; tens=2",
+      "answer": "2",
       "hint": {
-        "en": "Change one place at a time.",
-        "id": "Ubah satu tempat setiap kali."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "Hundreds: 3 + 2 = 5. Tens: 3 − 1 = 2. The ones stay 5. So the number is now 525.",
-        "id": "Ratusan: 3 + 2 = 5. Puluhan: 3 − 1 = 2. Satuannya tetap 5. Jadi, bilangannya sekarang 525."
+        "en": "(4 − 3) × 2 = 2 shells.",
+        "id": "(4 − 3) × 2 = 2 kerang."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 4,
+              "label": "Monday"
+            },
+            {
+              "count": 3,
+              "label": "Tuesday"
+            }
+          ],
+          "scale": 2,
+          "unit": "🐚"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:4 label:Monday] map[count:3 label:Tuesday]], scale=2, unit=🐚)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -12844,36 +12864,54 @@
     {
       "code": "PL-CUR-G2-032",
       "grade": 2,
-      "topicCode": "g2-numbers-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Numbers to 1,000",
-        "id": "Bilangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-round-10",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Round to Nearest 10",
-        "id": "Membulatkan ke Puluhan Terdekat"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
-        "CAMBRIDGE_0096",
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 4,
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A book costs 28 thousand rupiah. A pen costs 11 thousand rupiah. Round both prices to the nearest ten thousand, then add them. About how many thousand rupiah is it?",
-        "id": "Harga buku 28 ribu rupiah. Harga pulpen 11 ribu rupiah. Bulatkan kedua harga ke puluhan ribu terdekat, lalu jumlahkan. Kira-kira berapa ribu rupiah semuanya?"
+        "en": "Each ★ symbol stands for 3 stars. The Monday row has 5 ★ symbols and the Tuesday row has 2 ★ symbols. How many more stars are in the Monday row than in the Tuesday row?",
+        "id": "Setiap simbol ★ mewakili 3 bintang. Baris Senin memiliki 5 simbol ★ dan baris Selasa memiliki 2 simbol ★. Berapa lebih banyak bintang pada baris Senin daripada baris Selasa?"
       },
-      "answer": "40",
+      "answer": "9",
       "hint": {
-        "en": "Round 28 first. Then round 11.",
-        "id": "Bulatkan 28 dulu. Lalu bulatkan 11."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "28 rounds to 30 and 11 rounds to 10. 30 + 10 = 40. So it is about 40 thousand rupiah.",
-        "id": "28 menjadi 30 dan 11 menjadi 10. 30 + 10 = 40. Jadi, kira-kira 40 ribu rupiah."
+        "en": "(5 − 2) × 3 = 9 stars.",
+        "id": "(5 − 2) × 3 = 9 bintang."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Monday"
+            },
+            {
+              "count": 2,
+              "label": "Tuesday"
+            }
+          ],
+          "scale": 3,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:5 label:Monday] map[count:2 label:Tuesday]], scale=3, unit=★)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -13203,37 +13241,54 @@
     {
       "code": "PL-CUR-G2-041",
       "grade": 2,
-      "topicCode": "g2-add-sub-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Addition \u0026 Subtraction within 1,000",
-        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-add-1000",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Addition within 1,000",
-        "id": "Penjumlahan sampai 1.000"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 4,
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are three number cards: 210, 340, and 290. Two of the cards add up to 500. Which number is on the other card?",
-        "id": "Ada tiga kartu bilangan: 210, 340, dan 290. Dua kartu di antaranya berjumlah 500. Bilangan berapa yang ada di kartu satunya lagi?"
+        "en": "Each 💎 symbol stands for 2 gems. The Thursday row has 6 💎 symbols and the Friday row has 2 💎 symbols. How many more gems are in the Thursday row than in the Friday row?",
+        "id": "Setiap simbol 💎 mewakili 2 permata. Baris Kamis memiliki 6 simbol 💎 dan baris Jumat memiliki 2 simbol 💎. Berapa lebih banyak permata pada baris Kamis daripada baris Jumat?"
       },
-      "answer": "340",
+      "answer": "8",
       "hint": {
-        "en": "Try adding two cards at a time. Start with the tens.",
-        "id": "Coba jumlahkan dua kartu setiap kali. Lihat puluhannya dulu."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "210 + 290 = 500. So the two cards are 210 and 290, and the other card is 340.",
-        "id": "210 + 290 = 500. Kedua kartu itu 210 dan 290. Jadi, kartu satunya lagi 340."
+        "en": "(6 − 2) × 2 = 8 gems.",
+        "id": "(6 − 2) × 2 = 8 permata."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Thursday"
+            },
+            {
+              "count": 2,
+              "label": "Friday"
+            }
+          ],
+          "scale": 2,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:6 label:Thursday] map[count:2 label:Friday]], scale=2, unit=💎)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -13555,15 +13610,15 @@
     {
       "code": "PL-CUR-G2-050",
       "grade": 2,
-      "topicCode": "g2-add-sub-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Addition \u0026 Subtraction within 1,000",
-        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-mental-add-tens",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Mental Addition of Tens",
-        "id": "Penjumlahan Puluhan Cepat"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
         "SINGAPORE_MOE",
@@ -13573,18 +13628,36 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Work it out in your head: 506 + 30 + 40 = ?",
-        "id": "Hitung di dalam hati: 506 + 30 + 40 = ?"
+        "en": "Each 💎 symbol stands for 4 gems. The Wednesday row has 6 💎 symbols and the Thursday row has 2 💎 symbols. How many more gems are in the Wednesday row than in the Thursday row?",
+        "id": "Setiap simbol 💎 mewakili 4 permata. Baris Rabu memiliki 6 simbol 💎 dan baris Kamis memiliki 2 simbol 💎. Berapa lebih banyak permata pada baris Rabu daripada baris Kamis?"
       },
-      "answer": "576",
+      "answer": "16",
       "hint": {
-        "en": "Add the two tens first: 30 + 40.",
-        "id": "Jumlahkan kedua puluhan dulu: 30 + 40."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "30 + 40 = 70. Then 506 + 70 = 576. So the answer is 576.",
-        "id": "30 + 40 = 70. Lalu 506 + 70 = 576. Jadi, hasilnya 576."
+        "en": "(6 − 2) × 4 = 16 gems.",
+        "id": "(6 − 2) × 4 = 16 permata."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Wednesday"
+            },
+            {
+              "count": 2,
+              "label": "Thursday"
+            }
+          ],
+          "scale": 4,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:6 label:Wednesday] map[count:2 label:Thursday]], scale=4, unit=💎)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -13914,65 +13987,60 @@
     {
       "code": "PL-CUR-G2-059",
       "grade": 2,
-      "topicCode": "g2-add-sub-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Addition \u0026 Subtraction within 1,000",
-        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-sub-1000",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Subtraction within 1,000",
-        "id": "Pengurangan sampai 1.000"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 4,
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Two teams dig a tunnel that will be 800 metres long. They start from opposite ends. Team A has dug 350 metres and Team B has dug 280 metres. How many more metres must they dig until they meet?",
-        "id": "Dua tim menggali terowongan sepanjang 800 meter dari dua ujung yang berbeda. Tim A sudah menggali 350 meter. Tim B sudah menggali 280 meter. Berapa meter lagi yang harus digali sampai kedua tim bertemu?"
+        "en": "Each ★ represents 2 stars. The Thursday row shows 6 ★ and the Monday row shows 2 ★. How many more stars are in the Thursday row than in the Monday row?",
+        "id": "Setiap ★ mewakili 2 bintang. Baris Kamis menunjukkan 6 ★ dan baris Senin menunjukkan 2 ★. Berapa lebih banyak bintang pada baris Kamis daripada baris Senin?"
       },
-      "answer": "170",
+      "answer": "8",
       "hint": {
-        "en": "First find how much of the tunnel is finished.",
-        "id": "Cari dulu berapa meter terowongan yang sudah selesai."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "The teams have dug 350 + 280 = 630 metres. 800 − 630 = 170. So they must dig 170 more metres.",
-        "id": "Kedua tim sudah menggali 350 + 280 = 630 meter. 800 − 630 = 170. Jadi, masih 170 meter yang harus digali."
+        "en": "(6 − 2) × 2 = 8",
+        "id": "(6 − 2) × 2 = 8"
       },
       "diagram": {
-        "type": "bar_model",
+        "type": "pictograph",
         "params": {
-          "bars": [
+          "rows": [
             {
-              "label": "A",
-              "units": 350,
-              "value": "350"
+              "count": 6,
+              "label": "Thursday"
             },
             {
-              "label": "B",
-              "units": 280,
-              "value": "280"
-            },
-            {
-              "label": "Total",
-              "units": 800,
-              "value": "800"
+              "count": 2,
+              "label": "Monday"
             }
-          ]
+          ],
+          "scale": 2,
+          "unit": "★"
         }
       },
-      "diagramNote": "bar_model (bars=[map[label:A units:350 value:350] map[label:B units:280 value:280] map[label:Total units:800 value:800]])",
-      "source": "STORY_CURATED",
+      "diagramNote": "pictograph (rows=[map[count:6 label:Thursday] map[count:2 label:Monday]], scale=2, unit=★)",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g2_scaled_pictograph_compare",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Soal tantangan: menggambar model. Gambar baru."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-060",
@@ -14431,39 +14499,56 @@
     {
       "code": "PL-CUR-G2-068",
       "grade": 2,
-      "topicCode": "g2-add-sub-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Addition \u0026 Subtraction within 1,000",
-        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "wp-bar-model-compare",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Comparison Word Problems",
-        "id": "Soal Cerita Perbandingan"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
-        "HOTS_WHEEL",
         "SINGAPORE_MOE",
-        "EXPLORER_SERIES"
+        "KURIKULUM_MERDEKA"
       ],
-      "category": "WORD_PROBLEM",
-      "heuristicCode": "DRAW_MODELS",
-      "difficulty": 4,
+      "category": "CORE",
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Siti has 40 stamps. Rina has 10 fewer stamps than Siti. Made has 5 more stamps than Rina. How many stamps does Made have?",
-        "id": "Siti punya 40 prangko. Prangko Rina 10 lebih sedikit dari prangko Siti. Prangko Made 5 lebih banyak dari prangko Rina. Berapa prangko Made?"
+        "en": "Each 💎 represents 2 gems. The Monday row shows 2 💎 and the Thursday row shows 6 💎. How many more gems are in the Thursday row than in the Monday row?",
+        "id": "Setiap 💎 mewakili 2 permata. Baris Senin menunjukkan 2 💎 dan baris Kamis menunjukkan 6 💎. Berapa lebih banyak permata pada baris Kamis daripada baris Senin?"
       },
-      "answer": "35",
+      "answer": "8",
       "hint": {
-        "en": "Find Rina's stamps first.",
-        "id": "Cari prangko Rina dulu."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "Rina has 40 − 10 = 30 stamps. Made has 30 + 5 = 35 stamps. So Made has 35 stamps.",
-        "id": "Prangko Rina 40 − 10 = 30. Prangko Made 30 + 5 = 35. Jadi, Made punya 35 prangko."
+        "en": "(6 − 2) × 2 = 8",
+        "id": "(6 − 2) × 2 = 8"
       },
-      "source": "STORY_CURATED",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Monday"
+            },
+            {
+              "count": 6,
+              "label": "Thursday"
+            }
+          ],
+          "scale": 2,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:2 label:Monday] map[count:6 label:Thursday]], scale=2, unit=💎)",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g2_scaled_pictograph_compare",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
@@ -14815,67 +14900,59 @@
     {
       "code": "PL-CUR-G2-075",
       "grade": 2,
-      "topicCode": "g2-add-sub-1000",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Addition \u0026 Subtraction within 1,000",
-        "id": "Penjumlahan \u0026 Pengurangan sampai 1.000"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "wp-bar-model-part-whole",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Part-Whole Bar Model",
-        "id": "Model Batang Bagian-Keseluruhan"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "HOTS_WHEEL",
         "KURIKULUM_MERDEKA"
       ],
-      "category": "WORD_PROBLEM",
-      "heuristicCode": "DRAW_MODELS",
-      "difficulty": 2,
+      "category": "CORE",
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Farmers pick 161 red tomatoes and 127 green tomatoes. How many tomatoes do they pick altogether?",
-        "id": "Petani memetik 161 tomat merah dan 127 tomat hijau. Berapa tomat yang dipetik semuanya?"
+        "en": "Each ★ symbol stands for 10 stars. The Tuesday row has 5 ★ symbols and the Wednesday row has 3 ★ symbols. How many more stars are in the Tuesday row than in the Wednesday row?",
+        "id": "Setiap simbol ★ mewakili 10 bintang. Baris Selasa memiliki 5 simbol ★ dan baris Rabu memiliki 3 simbol ★. Berapa lebih banyak bintang pada baris Selasa daripada baris Rabu?"
       },
-      "answer": "288",
+      "answer": "20",
       "hint": {
-        "en": "The total bar is as long as both parts together.",
-        "id": "Batang Total sama panjang dengan kedua bagian bersama-sama."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "161 + 127 = 288. So they pick 288 tomatoes.",
-        "id": "161 + 127 = 288. Jadi, ada 288 tomat."
+        "en": "(5 − 3) × 10 = 20 stars.",
+        "id": "(5 − 3) × 10 = 20 bintang."
       },
       "diagram": {
-        "type": "bar_model",
+        "type": "pictograph",
         "params": {
-          "bars": [
+          "rows": [
             {
-              "label": "🔴",
-              "units": 161,
-              "value": "161"
+              "count": 5,
+              "label": "Tuesday"
             },
             {
-              "label": "🟢",
-              "units": 127,
-              "value": "127"
-            },
-            {
-              "label": "Total",
-              "units": 288,
-              "value": "?"
+              "count": 3,
+              "label": "Wednesday"
             }
-          ]
+          ],
+          "scale": 10,
+          "unit": "★"
         }
       },
-      "diagramNote": "bar_model (bars=[map[label:🔴 units:161 value:161] map[label:🟢 units:127 value:127] map[label:Total units:288 value:?]])",
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_bar_model_part_whole",
+      "diagramNote": "pictograph (rows=[map[count:5 label:Tuesday] map[count:3 label:Wednesday]], scale=10, unit=★)",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki. Gambar baru."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-076",
@@ -15341,43 +15418,59 @@
     {
       "code": "PL-CUR-G2-086",
       "grade": 2,
-      "topicCode": "g2-mul-div",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-div-2-5-10",
+      "skillCode": "data-pictograph-scaled-compare",
       "skillName": {
-        "en": "Division Facts (2, 5, 10)",
-        "id": "Pembagian 2, 5, dan 10"
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 2,
+      "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Calculate 80 ÷ 10 = ?",
-        "id": "Hitung 80 ÷ 10 = ?"
+        "en": "Each 🐚 symbol stands for 5 shells. The Friday row has 4 🐚 symbols and the Monday row has 1 🐚 symbols. How many more shells are in the Friday row than in the Monday row?",
+        "id": "Setiap simbol 🐚 mewakili 5 kerang. Baris Jumat memiliki 4 simbol 🐚 dan baris Senin memiliki 1 simbol 🐚. Berapa lebih banyak kerang pada baris Jumat daripada baris Senin?"
       },
-      "answer": "8",
+      "answer": "15",
       "hint": {
-        "en": "Ask yourself: 10 × ? = 80.",
-        "id": "Pikirkan: 10 × ? = 80."
+        "en": "Subtract the smaller number of symbols from the larger number of symbols, then multiply by the value of one symbol.",
+        "id": "Kurangi banyak simbol yang lebih kecil dari yang lebih besar, lalu kalikan dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "80 ÷ 10 = 8",
-        "id": "80 ÷ 10 = 8"
+        "en": "(4 − 1) × 5 = 15 shells.",
+        "id": "(4 − 1) × 5 = 15 kerang."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_div_by_2_5_10",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 4,
+              "label": "Friday"
+            },
+            {
+              "count": 1,
+              "label": "Monday"
+            }
+          ],
+          "scale": 5,
+          "unit": "🐚"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:4 label:Friday] map[count:1 label:Monday]], scale=5, unit=🐚)",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-087",
@@ -15712,37 +15805,50 @@
     {
       "code": "PL-CUR-G2-095",
       "grade": 2,
-      "topicCode": "g2-mul-div",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-div-equal-sharing",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Equal Sharing Division",
-        "id": "Pembagian Sama Rata"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
-        "CAMBRIDGE_0096",
         "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 4,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "17 candies are shared equally among 5 children. Each child gets as many as possible. How many candies are left over?",
-        "id": "Sebanyak 17 permen dibagikan sama banyak kepada 5 anak. Setiap anak mendapat sebanyak mungkin. Berapa permen yang tersisa?"
+        "en": "The picture graph key shows that each ★ symbol stands for 3 stars. The Tuesday row has 5 ★ symbols. How many stars does the Tuesday row show?",
+        "id": "Kunci grafik gambar menunjukkan bahwa setiap simbol ★ mewakili 3 bintang. Baris Selasa memiliki 5 simbol ★. Berapa bintang yang ditunjukkan baris Selasa?"
       },
-      "answer": "2",
+      "answer": "15",
       "hint": {
-        "en": "Can each child get 4 candies? Try it.",
-        "id": "Apakah setiap anak bisa mendapat 4 permen? Coba hitung."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "5 × 3 = 15 and 5 × 4 = 20, which is too many. 17 − 15 = 2. So 2 candies are left over.",
-        "id": "5 × 3 = 15, sedangkan 5 × 4 = 20 terlalu banyak. 17 − 15 = 2. Jadi, tersisa 2 permen."
+        "en": "5 × 3 = 15 stars.",
+        "id": "5 × 3 = 15 bintang."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Tuesday"
+            }
+          ],
+          "scale": 3,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:5 label:Tuesday]], scale=3, unit=★)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -16008,42 +16114,55 @@
     {
       "code": "PL-CUR-G2-102",
       "grade": 2,
-      "topicCode": "g2-mul-div",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-missing-factor-g2",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Missing Factor in Multiplication",
-        "id": "Mencari Faktor Perkalian"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
-        "CHALLENGING_MATHS",
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
       ],
-      "category": "CHALLENGING",
-      "difficulty": 3,
+      "category": "CORE",
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Find the missing number: 3 × ? = 12",
-        "id": "Temukan bilangan yang hilang: 3 × ? = 12"
+        "en": "The picture graph key shows that each 🐚 symbol stands for 2 shells. The Monday row has 4 🐚 symbols. How many shells does the Monday row show?",
+        "id": "Kunci grafik gambar menunjukkan bahwa setiap simbol 🐚 mewakili 2 kerang. Baris Senin memiliki 4 simbol 🐚. Berapa kerang yang ditunjukkan baris Senin?"
       },
-      "answer": "4",
+      "answer": "8",
       "hint": {
-        "en": "Use division to find the missing factor.",
-        "id": "Gunakan pembagian untuk mencari angka yang hilang."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "12 ÷ 3 = 4",
-        "id": "12 ÷ 3 = 4"
+        "en": "4 × 2 = 8 shells.",
+        "id": "4 × 2 = 8 kerang."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_missing_factor",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 4,
+              "label": "Monday"
+            }
+          ],
+          "scale": 2,
+          "unit": "🐚"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:4 label:Monday]], scale=2, unit=🐚)",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": ""
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-103",
@@ -16534,37 +16653,50 @@
     {
       "code": "PL-CUR-G2-113",
       "grade": 2,
-      "topicCode": "g2-mul-div",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-mul-2-3-4-5-10",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Multiplication Tables (2–5, 10)",
-        "id": "Perkalian 2–5 \u0026 10"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 4,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 3 big boxes and 4 small boxes. A big box holds 10 crayons. A small box holds 5 crayons. How many crayons are there altogether?",
-        "id": "Ada 3 kotak besar dan 4 kotak kecil. Satu kotak besar berisi 10 krayon. Satu kotak kecil berisi 5 krayon. Berapa krayon semuanya?"
+        "en": "The picture graph key shows that each 🐚 symbol stands for 5 shells. The Thursday row has 2 🐚 symbols. How many shells does the Thursday row show?",
+        "id": "Kunci grafik gambar menunjukkan bahwa setiap simbol 🐚 mewakili 5 kerang. Baris Kamis memiliki 2 simbol 🐚. Berapa kerang yang ditunjukkan baris Kamis?"
       },
-      "answer": "50",
+      "answer": "10",
       "hint": {
-        "en": "Work out the big boxes and the small boxes one at a time.",
-        "id": "Hitung kotak besar dulu, lalu kotak kecil."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "Big boxes: 3 × 10 = 30. Small boxes: 4 × 5 = 20. 30 + 20 = 50. So there are 50 crayons.",
-        "id": "Kotak besar: 3 × 10 = 30. Kotak kecil: 4 × 5 = 20. 30 + 20 = 50. Jadi, ada 50 krayon."
+        "en": "2 × 5 = 10 shells.",
+        "id": "2 × 5 = 10 kerang."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Thursday"
+            }
+          ],
+          "scale": 5,
+          "unit": "🐚"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:2 label:Thursday]], scale=5, unit=🐚)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -16846,43 +16978,56 @@
     {
       "code": "PL-CUR-G2-120",
       "grade": 2,
-      "topicCode": "g2-mul-div",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "num-mul-3-4",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Multiplication Tables of 3 and 4",
-        "id": "Perkalian 3 dan 4"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 1,
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Work out: 3 × 4 = ?",
-        "id": "Hitung: 3 × 4 = ?"
+        "en": "Each ★ represents 3 stars. The Wednesday row shows 2 ★. How many stars does the Wednesday row represent?",
+        "id": "Setiap ★ mewakili 3 bintang. Baris Rabu menunjukkan 2 ★. Berapa bintang yang diwakili baris Rabu?"
       },
-      "answer": "12",
+      "answer": "6",
       "hint": {
-        "en": "3 × 4 means 3 groups of 4.",
-        "id": "3 × 4 artinya 3 kelompok berisi 4."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "4 + 4 + 4 = 12. So 3 × 4 = 12.",
-        "id": "4 + 4 + 4 = 12. Jadi, 3 × 4 = 12."
+        "en": "2 × 3 = 6",
+        "id": "2 × 3 = 6"
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Wednesday"
+            }
+          ],
+          "scale": 3,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:2 label:Wednesday]], scale=3, unit=★)",
       "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_mul_table_3_4",
+      "templateCode": "g2_scaled_pictograph_key",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-121",
@@ -17314,38 +17459,52 @@
     {
       "code": "PL-CUR-G2-131",
       "grade": 2,
-      "topicCode": "g2-mul-div",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Multiplication \u0026 Division",
-        "id": "Perkalian \u0026 Pembagian"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "wp-mul-groups-g2",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Multiplication Word Problems",
-        "id": "Soal Cerita Perkalian"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
-        "EXPLORER_SERIES",
         "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA"
       ],
-      "category": "WORD_PROBLEM",
-      "difficulty": 4,
+      "category": "CORE",
+      "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 10 steps between one floor and the next. Citra walks from floor 1 up to floor 4. How many steps does Citra climb?",
-        "id": "Dari satu lantai ke lantai berikutnya ada 10 anak tangga. Citra naik dari lantai 1 sampai lantai 4. Berapa anak tangga yang dinaiki Citra?"
+        "en": "Each 💎 represents 4 gems. The Wednesday row shows 6 💎. How many gems does the Wednesday row represent?",
+        "id": "Setiap 💎 mewakili 4 permata. Baris Rabu menunjukkan 6 💎. Berapa permata yang diwakili baris Rabu?"
       },
-      "answer": "30",
+      "answer": "24",
       "hint": {
-        "en": "How many times does Citra go up one floor? Draw it.",
-        "id": "Berapa kali Citra naik satu lantai? Coba gambar."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "1 to 2, 2 to 3, and 3 to 4: that is 3 times, not 4. 3 × 10 = 30. So Citra climbs 30 steps.",
-        "id": "Dari 1 ke 2, 2 ke 3, dan 3 ke 4: itu 3 kali, bukan 4. 3 × 10 = 30. Jadi, Citra menaiki 30 anak tangga."
+        "en": "6 × 4 = 24",
+        "id": "6 × 4 = 24"
       },
-      "source": "STORY_CURATED",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Wednesday"
+            }
+          ],
+          "scale": 4,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:6 label:Wednesday]], scale=4, unit=💎)",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g2_scaled_pictograph_key",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
@@ -17635,54 +17794,15 @@
     {
       "code": "PL-CUR-G2-139",
       "grade": 2,
-      "topicCode": "g2-fractions",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Introduction to Fractions",
-        "id": "Pengenalan Pecahan"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "frac-add-like-g2",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Add Like Fractions",
-        "id": "Penjumlahan Pecahan Berpenyebut Sama"
-      },
-      "curricula": [
-        "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA"
-      ],
-      "category": "CORE",
-      "difficulty": 2,
-      "inputType": "fraction",
-      "stem": {
-        "en": "A red ribbon is 4/9 of a metre long. A blue ribbon is 3/9 of a metre long. They are joined end to end. What fraction of a metre long are they now?",
-        "id": "Panjang pita merah 4/9 meter. Panjang pita biru 3/9 meter. Kedua pita disambung ujung ke ujung. Berapa meter panjangnya sekarang?"
-      },
-      "answer": "7/9",
-      "hint": {
-        "en": "Both ribbons are measured in ninths of a metre.",
-        "id": "Kedua pita diukur dengan persembilan meter."
-      },
-      "solutionText": {
-        "en": "4 ninths + 3 ninths = 7 ninths. 4/9 + 3/9 = 7/9. So they are 7/9 of a metre long.",
-        "id": "4 persembilan + 3 persembilan = 7 persembilan. 4/9 + 3/9 = 7/9. Jadi, panjangnya 7/9 meter."
-      },
-      "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
-      "qaNotes": "Soal baru."
-    },
-    {
-      "code": "PL-CUR-G2-140",
-      "grade": 2,
-      "topicCode": "g2-fractions",
-      "topicName": {
-        "en": "Introduction to Fractions",
-        "id": "Pengenalan Pecahan"
-      },
-      "skillCode": "frac-add-like-g2",
-      "skillName": {
-        "en": "Add Like Fractions",
-        "id": "Penjumlahan Pecahan Berpenyebut Sama"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
         "SINGAPORE_MOE",
@@ -17692,18 +17812,85 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Siti eats 1/2 of a pancake. Nia eats the other 1/2 of the same pancake. How many whole pancakes do they eat altogether?",
-        "id": "Siti makan 1/2 kue dadar. Nia makan 1/2 lagi dari kue dadar yang sama. Berapa kue dadar utuh yang mereka makan bersama?"
+        "en": "The picture graph key shows that each ★ symbol stands for 10 stars. The Friday row has 6 ★ symbols. How many stars does the Friday row show?",
+        "id": "Kunci grafik gambar menunjukkan bahwa setiap simbol ★ mewakili 10 bintang. Baris Jumat memiliki 6 simbol ★. Berapa bintang yang ditunjukkan baris Jumat?"
       },
-      "answer": "1",
+      "answer": "60",
       "hint": {
-        "en": "Put the two halves back together.",
-        "id": "Gabungkan lagi kedua setengah itu."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "1/2 + 1/2 = 2/2, and 2/2 is one whole. So they eat 1 whole pancake.",
-        "id": "1/2 + 1/2 = 2/2, dan 2/2 sama dengan satu utuh. Jadi, mereka makan 1 kue dadar utuh."
+        "en": "6 × 10 = 60 stars.",
+        "id": "6 × 10 = 60 bintang."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Friday"
+            }
+          ],
+          "scale": 10,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:6 label:Friday]], scale=10, unit=★)",
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Soal baru."
+    },
+    {
+      "code": "PL-CUR-G2-140",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "topicName": {
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
+      },
+      "skillCode": "data-pictograph-scaled-key",
+      "skillName": {
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "The picture graph key shows that each 💎 symbol stands for 3 gems. The Monday row has 4 💎 symbols. How many gems does the Monday row show?",
+        "id": "Kunci grafik gambar menunjukkan bahwa setiap simbol 💎 mewakili 3 permata. Baris Senin memiliki 4 simbol 💎. Berapa permata yang ditunjukkan baris Senin?"
+      },
+      "answer": "12",
+      "hint": {
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
+      },
+      "solutionText": {
+        "en": "4 × 3 = 12 gems.",
+        "id": "4 × 3 = 12 permata."
+      },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 4,
+              "label": "Monday"
+            }
+          ],
+          "scale": 3,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:4 label:Monday]], scale=3, unit=💎)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -18984,37 +19171,50 @@
     {
       "code": "PL-CUR-G2-164",
       "grade": 2,
-      "topicCode": "g2-fractions",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Introduction to Fractions",
-        "id": "Pengenalan Pecahan"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "frac-sub-like-g2",
+      "skillCode": "data-pictograph-scaled-key",
       "skillName": {
-        "en": "Subtract Like Fractions",
-        "id": "Pengurangan Pecahan Berpenyebut Sama"
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
       },
       "curricula": [
-        "CAMBRIDGE_0096",
         "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
       "difficulty": 3,
-      "inputType": "fraction",
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Two walls are the same size. Nova paints 7/8 of one wall. Leo paints 2/8 of the other wall. What fraction more does Nova paint?",
-        "id": "Ada dua dinding yang sama besar. Nova mengecat 7/8 dinding pertama. Leo mengecat 2/8 dinding kedua. Nova mengecat lebih banyak berapa bagian?"
+        "en": "The picture graph key shows that each 💎 symbol stands for 4 gems. The Wednesday row has 3 💎 symbols. How many gems does the Wednesday row show?",
+        "id": "Kunci grafik gambar menunjukkan bahwa setiap simbol 💎 mewakili 4 permata. Baris Rabu memiliki 3 simbol 💎. Berapa permata yang ditunjukkan baris Rabu?"
       },
-      "answer": "5/8",
+      "answer": "12",
       "hint": {
-        "en": "Find the difference between 7 eighths and 2 eighths.",
-        "id": "Cari selisih 7 perdelapan dan 2 perdelapan."
+        "en": "Multiply the number of symbols by the value of one symbol.",
+        "id": "Kalikan banyak simbol dengan nilai satu simbol."
       },
       "solutionText": {
-        "en": "7/8 − 2/8 = 5/8. So Nova paints 5/8 more.",
-        "id": "7/8 − 2/8 = 5/8. Jadi, Nova mengecat 5/8 lebih banyak."
+        "en": "3 × 4 = 12 gems.",
+        "id": "3 × 4 = 12 permata."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "Wednesday"
+            }
+          ],
+          "scale": 4,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:3 label:Wednesday]], scale=4, unit=💎)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -19258,42 +19458,60 @@
     {
       "code": "PL-CUR-G2-171",
       "grade": 2,
-      "topicCode": "g2-fractions",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Introduction to Fractions",
-        "id": "Pengenalan Pecahan"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "frac-write",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Writing Fractions",
-        "id": "Menulis Pecahan"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "CAMBRIDGE_0096",
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 1,
-      "inputType": "fraction",
+      "difficulty": 2,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "A pie is cut into 4 equal slices. 1 slice is eaten. What fraction of the pie is eaten?",
-        "id": "Pai dipotong menjadi 4 bagian sama besar. Satu potong dimakan. Berapa bagian pai yang dimakan?"
+        "en": "The picture graph shows 14 shells altogether. Each 🐚 symbol stands for 2 shells. The Monday row has 4 🐚 symbols. How many 🐚 icons belong in the Tuesday row?",
+        "id": "Grafik gambar menunjukkan 14 kerang seluruhnya. Setiap simbol 🐚 mewakili 2 kerang. Baris Senin memiliki 4 simbol 🐚. Berapa ikon 🐚 yang seharusnya ada di baris Selasa?"
       },
-      "answer": "1/4",
+      "answer": "3",
       "hint": {
-        "en": "1 slice out of how many?",
-        "id": "1 potong dari berapa potong?"
+        "en": "Divide 14 by 2 to find the total symbols, then subtract the 4 symbols in the Monday row.",
+        "id": "Bagi 14 dengan 2 untuk mencari total simbol, lalu kurangi 4 simbol pada baris Senin."
       },
       "solutionText": {
-        "en": "1 out of 4 equal slices is eaten. So the fraction is 1/4.",
-        "id": "Ada 1 dari 4 potong sama besar yang dimakan. Jadi, pecahannya 1/4."
+        "en": "14 ÷ 2 = 7 symbols; 7 − 4 = 3 icons.",
+        "id": "14 ÷ 2 = 7 simbol; 7 − 4 = 3 ikon."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_fraction_build",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 4,
+              "label": "Monday"
+            },
+            {
+              "count": 0,
+              "label": "Tuesday",
+              "missing": true
+            }
+          ],
+          "scale": 2,
+          "unit": "🐚"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:4 label:Monday] map[count:0 label:Tuesday missing:true]], scale=2, unit=🐚)",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-172",
@@ -20379,37 +20597,55 @@
     {
       "code": "PL-CUR-G2-190",
       "grade": 2,
-      "topicCode": "g2-measurement-time-money",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "measure-elapsed-minutes",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Elapsed Minutes",
-        "id": "Selisih Waktu Menit"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "EXPLORER_SERIES",
         "SINGAPORE_MOE",
         "KURIKULUM_MERDEKA"
       ],
-      "category": "EXPLORER",
-      "difficulty": 4,
+      "category": "CORE",
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Raka reads from 4:00 PM to 4:45 PM. Budi reads from 4:10 PM to 4:40 PM. How many minutes longer does Raka read?",
-        "id": "Raka membaca dari pukul 16.00 sampai 16.45. Budi membaca dari pukul 16.10 sampai 16.40. Raka membaca lebih lama berapa menit dari Budi?"
+        "en": "The picture graph shows 21 stars altogether. Each ★ symbol stands for 3 stars. The Tuesday row has 5 ★ symbols. How many ★ icons belong in the Wednesday row?",
+        "id": "Grafik gambar menunjukkan 21 bintang seluruhnya. Setiap simbol ★ mewakili 3 bintang. Baris Selasa memiliki 5 simbol ★. Berapa ikon ★ yang seharusnya ada di baris Rabu?"
       },
-      "answer": "15",
+      "answer": "2",
       "hint": {
-        "en": "Find each reading time first.",
-        "id": "Cari lama membaca setiap anak dulu."
+        "en": "Divide 21 by 3 to find the total symbols, then subtract the 5 symbols in the Tuesday row.",
+        "id": "Bagi 21 dengan 3 untuk mencari total simbol, lalu kurangi 5 simbol pada baris Selasa."
       },
       "solutionText": {
-        "en": "Raka reads for 45 minutes. Budi reads for 40 − 10 = 30 minutes. 45 − 30 = 15. So Raka reads 15 minutes longer.",
-        "id": "Raka membaca 45 menit. Budi membaca 40 − 10 = 30 menit. 45 − 30 = 15. Jadi, Raka membaca 15 menit lebih lama."
+        "en": "21 ÷ 3 = 7 symbols; 7 − 5 = 2 icons.",
+        "id": "21 ÷ 3 = 7 simbol; 7 − 5 = 2 ikon."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 5,
+              "label": "Tuesday"
+            },
+            {
+              "count": 0,
+              "label": "Wednesday",
+              "missing": true
+            }
+          ],
+          "scale": 3,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:5 label:Tuesday] map[count:0 label:Wednesday missing:true]], scale=3, unit=★)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -20727,43 +20963,60 @@
     {
       "code": "PL-CUR-G2-197",
       "grade": 2,
-      "topicCode": "g2-measurement-time-money",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "measure-length-m-cm",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Meters \u0026 Centimeters",
-        "id": "Meter \u0026 Sentimeter"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
         "SINGAPORE_MOE",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 2,
-      "inputType": "multi_numeric",
+      "difficulty": 3,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "A rope is 327 cm long. How many metres and centimetres is that?",
-        "id": "Panjang tali 327 cm. Berapa meter dan berapa sentimeter panjang tali itu?"
+        "en": "The picture graph shows 30 shells altogether. Each 🐚 symbol stands for 5 shells. The Thursday row has 2 🐚 symbols. How many 🐚 icons belong in the Friday row?",
+        "id": "Grafik gambar menunjukkan 30 kerang seluruhnya. Setiap simbol 🐚 mewakili 5 kerang. Baris Kamis memiliki 2 simbol 🐚. Berapa ikon 🐚 yang seharusnya ada di baris Jumat?"
       },
-      "answer": "cm=27; m=3",
+      "answer": "4",
       "hint": {
-        "en": "Every 100 cm makes 1 metre.",
-        "id": "Setiap 100 cm menjadi 1 meter."
+        "en": "Divide 30 by 5 to find the total symbols, then subtract the 2 symbols in the Thursday row.",
+        "id": "Bagi 30 dengan 5 untuk mencari total simbol, lalu kurangi 2 simbol pada baris Kamis."
       },
       "solutionText": {
-        "en": "327 = 300 + 27. 300 cm = 3 m. So the rope is 3 m 27 cm long.",
-        "id": "327 = 300 + 27. 300 cm = 3 m. Jadi, panjang tali 3 m 27 cm."
+        "en": "30 ÷ 5 = 6 symbols; 6 − 2 = 4 icons.",
+        "id": "30 ÷ 5 = 6 simbol; 6 − 2 = 4 ikon."
       },
-      "source": "TEMPLATE_CURATED",
-      "templateCode": "g2_length_meters_cm",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Thursday"
+            },
+            {
+              "count": 0,
+              "label": "Friday",
+              "missing": true
+            }
+          ],
+          "scale": 5,
+          "unit": "🐚"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:2 label:Thursday] map[count:0 label:Friday missing:true]], scale=5, unit=🐚)",
+      "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
-      "qaNotes": "Diperbaiki."
+      "qaNotes": "Soal baru."
     },
     {
       "code": "PL-CUR-G2-198",
@@ -21181,70 +21434,55 @@
     {
       "code": "PL-CUR-G2-208",
       "grade": 2,
-      "topicCode": "g2-measurement-time-money",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "measure-mass-kg-g2",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Mass in Kilograms",
-        "id": "Massa dalam Kilogram"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
-      "difficulty": 1,
-      "inputType": "mcq",
+      "difficulty": 3,
+      "inputType": "single_numeric",
       "stem": {
-        "en": "Which one weighs about 1 kg?",
-        "id": "Benda mana yang beratnya kira-kira 1 kg?"
+        "en": "The picture graph shows 32 gems altogether. Each 💎 symbol stands for 4 gems. The Wednesday row has 3 💎 symbols. How many 💎 icons belong in the Thursday row?",
+        "id": "Grafik gambar menunjukkan 32 permata seluruhnya. Setiap simbol 💎 mewakili 4 permata. Baris Rabu memiliki 3 simbol 💎. Berapa ikon 💎 yang seharusnya ada di baris Kamis?"
       },
-      "options": [
-        {
-          "id": "A",
-          "label": {
-            "en": "An eraser",
-            "id": "Penghapus"
-          }
-        },
-        {
-          "id": "B",
-          "label": {
-            "en": "A sheet of paper",
-            "id": "Selembar kertas"
-          }
-        },
-        {
-          "id": "C",
-          "label": {
-            "en": "A motorbike",
-            "id": "Sepeda motor"
-          }
-        },
-        {
-          "id": "D",
-          "label": {
-            "en": "A bag of sugar",
-            "id": "Sebungkus gula pasir"
-          }
-        }
-      ],
-      "answer": "D",
-      "answerDisplay": {
-        "en": "A bag of sugar",
-        "id": "Sebungkus gula pasir"
-      },
+      "answer": "5",
       "hint": {
-        "en": "Think of something you can buy at a food stall.",
-        "id": "Pikirkan barang yang biasa dibeli di warung."
+        "en": "Divide 32 by 4 to find the total symbols, then subtract the 3 symbols in the Wednesday row.",
+        "id": "Bagi 32 dengan 4 untuk mencari total simbol, lalu kurangi 3 simbol pada baris Rabu."
       },
       "solutionText": {
-        "en": "An eraser and a sheet of paper are much lighter. A motorbike is much heavier. So the answer is a bag of sugar.",
-        "id": "Penghapus dan selembar kertas jauh lebih ringan. Sepeda motor jauh lebih berat. Jadi, jawabannya sebungkus gula pasir."
+        "en": "32 ÷ 4 = 8 symbols; 8 − 3 = 5 icons.",
+        "id": "32 ÷ 4 = 8 simbol; 8 − 3 = 5 ikon."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 3,
+              "label": "Wednesday"
+            },
+            {
+              "count": 0,
+              "label": "Thursday",
+              "missing": true
+            }
+          ],
+          "scale": 4,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:3 label:Wednesday] map[count:0 label:Thursday missing:true]], scale=4, unit=💎)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -21574,38 +21812,57 @@
     {
       "code": "PL-CUR-G2-217",
       "grade": 2,
-      "topicCode": "g2-measurement-time-money",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "measure-money-change",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Making Change with Money",
-        "id": "Menghitung Uang Kembalian"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "EXPLORER_SERIES",
-        "KURIKULUM_MERDEKA",
-        "SINGAPORE_MOE"
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
       ],
-      "category": "EXPLORER",
-      "difficulty": 4,
+      "category": "CORE",
+      "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A book costs 32 thousand rupiah. Raka pays with 50 thousand rupiah. The seller gives back only 8 thousand rupiah. How many thousand rupiah must the seller still give Raka?",
-        "id": "Harga buku 32 ribu rupiah. Raka membayar dengan uang 50 ribu rupiah. Penjual baru memberi kembalian 8 ribu rupiah. Berapa ribu rupiah lagi yang harus diberikan penjual?"
+        "en": "Each ★ represents 2 stars. The two rows show 14 stars altogether. The Thursday row shows 2 ★. How many ★ icons are in the Monday row?",
+        "id": "Setiap ★ mewakili 2 bintang. Kedua baris menunjukkan 14 bintang seluruhnya. Baris Kamis menunjukkan 2 ★. Berapa ikon ★ pada baris Senin?"
       },
-      "answer": "10",
+      "answer": "5",
       "hint": {
-        "en": "What is the correct change?",
-        "id": "Berapa kembalian yang seharusnya?"
+        "en": "Divide the total stars by 2 to find the total symbols, then subtract the symbols shown in the Thursday row.",
+        "id": "Bagi total bintang dengan 2 untuk mencari total simbol, lalu kurangi simbol pada baris Kamis."
       },
       "solutionText": {
-        "en": "The correct change is 50 − 32 = 18. Raka already has 8. 18 − 8 = 10. So the seller must give 10 thousand rupiah more.",
-        "id": "Kembalian yang benar 50 − 32 = 18. Raka sudah menerima 8. 18 − 8 = 10. Jadi, penjual harus memberi 10 ribu rupiah lagi."
+        "en": "14 ÷ 2 = 7; 7 − 2 = 5",
+        "id": "14 ÷ 2 = 7; 7 − 2 = 5"
       },
-      "source": "STORY_CURATED",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Thursday"
+            },
+            {
+              "count": 0,
+              "label": "Monday",
+              "missing": true
+            }
+          ],
+          "scale": 2,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:2 label:Thursday] map[count:0 label:Monday missing:true]], scale=2, unit=★)",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g2_scaled_pictograph_missing",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
@@ -21989,38 +22246,57 @@
     {
       "code": "PL-CUR-G2-226",
       "grade": 2,
-      "topicCode": "g2-measurement-time-money",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "measure-volume-litres",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Volume in Litres",
-        "id": "Volume dalam Liter"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
         "SINGAPORE_MOE",
-        "KURIKULUM_MERDEKA",
-        "CAMBRIDGE_0096"
+        "KURIKULUM_MERDEKA"
       ],
       "category": "CORE",
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "1 litre of tea fills 5 small glasses. How many small glasses do 3 litres of tea fill?",
-        "id": "1 liter teh cukup untuk 5 gelas kecil. Berapa gelas kecil yang bisa diisi dengan 3 liter teh?"
+        "en": "Each 💎 represents 2 gems. The two rows show 12 gems altogether. The Monday row shows 2 💎. How many 💎 icons are in the Thursday row?",
+        "id": "Setiap 💎 mewakili 2 permata. Kedua baris menunjukkan 12 permata seluruhnya. Baris Senin menunjukkan 2 💎. Berapa ikon 💎 pada baris Kamis?"
       },
-      "answer": "15",
+      "answer": "4",
       "hint": {
-        "en": "Each litre fills 5 glasses.",
-        "id": "Setiap liter mengisi 5 gelas."
+        "en": "Divide the total gems by 2 to find the total symbols, then subtract the symbols shown in the Monday row.",
+        "id": "Bagi total permata dengan 2 untuk mencari total simbol, lalu kurangi simbol pada baris Senin."
       },
       "solutionText": {
-        "en": "3 × 5 = 15. So 3 litres fill 15 small glasses.",
-        "id": "3 × 5 = 15. Jadi, 3 liter teh mengisi 15 gelas kecil."
+        "en": "12 ÷ 2 = 6; 6 − 2 = 4",
+        "id": "12 ÷ 2 = 6; 6 − 2 = 4"
       },
-      "source": "STORY_CURATED",
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Monday"
+            },
+            {
+              "count": 0,
+              "label": "Thursday",
+              "missing": true
+            }
+          ],
+          "scale": 2,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:2 label:Monday] map[count:0 label:Thursday missing:true]], scale=2, unit=💎)",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g2_scaled_pictograph_missing",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
       "qaReviewedAt": "",
@@ -22349,37 +22625,55 @@
     {
       "code": "PL-CUR-G2-235",
       "grade": 2,
-      "topicCode": "g2-measurement-time-money",
+      "topicCode": "g2-shapes-graphs",
       "topicName": {
-        "en": "Measurement, Time \u0026 Money",
-        "id": "Pengukuran, Waktu \u0026 Uang"
+        "en": "2D/3D Shapes \u0026 Picture Graphs",
+        "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "wp-add-sub-two-step",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Two-Step Word Problem",
-        "id": "Soal Cerita Dua Langkah"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "CHALLENGING_MATHS",
         "SINGAPORE_MOE",
-        "EXPLORER_SERIES"
+        "KURIKULUM_MERDEKA"
       ],
-      "category": "CHALLENGING",
+      "category": "CORE",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Lala reads 20 pages on Monday. On Tuesday, Lala reads 5 fewer pages than on Monday. How many pages does Lala read on both days?",
-        "id": "Lala membaca 20 halaman pada hari Senin. Pada hari Selasa, Lala membaca 5 halaman lebih sedikit dari hari Senin. Berapa halaman yang dibaca Lala pada dua hari itu?"
+        "en": "The picture graph shows 27 gems altogether. Each 💎 symbol stands for 3 gems. The Monday row has 4 💎 symbols. How many 💎 icons belong in the Tuesday row?",
+        "id": "Grafik gambar menunjukkan 27 permata seluruhnya. Setiap simbol 💎 mewakili 3 permata. Baris Senin memiliki 4 simbol 💎. Berapa ikon 💎 yang seharusnya ada di baris Selasa?"
       },
-      "answer": "35",
+      "answer": "5",
       "hint": {
-        "en": "How many pages does Lala read on Tuesday?",
-        "id": "Berapa halaman yang dibaca Lala pada hari Selasa?"
+        "en": "Divide 27 by 3 to find the total symbols, then subtract the 4 symbols in the Monday row.",
+        "id": "Bagi 27 dengan 3 untuk mencari total simbol, lalu kurangi 4 simbol pada baris Senin."
       },
       "solutionText": {
-        "en": "Tuesday: 20 − 5 = 15 pages. Both days: 20 + 15 = 35. So Lala reads 35 pages.",
-        "id": "Hari Selasa: 20 − 5 = 15 halaman. Dua hari: 20 + 15 = 35. Jadi, Lala membaca 35 halaman."
+        "en": "27 ÷ 3 = 9 symbols; 9 − 4 = 5 icons.",
+        "id": "27 ÷ 3 = 9 simbol; 9 − 4 = 5 ikon."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 4,
+              "label": "Monday"
+            },
+            {
+              "count": 0,
+              "label": "Tuesday",
+              "missing": true
+            }
+          ],
+          "scale": 3,
+          "unit": "💎"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:4 label:Monday] map[count:0 label:Tuesday missing:true]], scale=3, unit=💎)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
@@ -23604,32 +23898,50 @@
         "en": "2D/3D Shapes \u0026 Picture Graphs",
         "id": "Bangun Ruang \u0026 Grafik Gambar"
       },
-      "skillCode": "hots-make-list-g2",
+      "skillCode": "data-pictograph-scaled-missing",
       "skillName": {
-        "en": "Count Combinations (Make a List)",
-        "id": "Menghitung Kombinasi (Membuat Daftar)"
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
       },
       "curricula": [
-        "HOTS_WHEEL",
-        "CHALLENGING_MATHS"
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
       ],
-      "category": "HOTS",
-      "heuristicCode": "MAKE_A_LIST",
+      "category": "CORE",
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "4 children play chess. Every two children play one game against each other. How many games are there altogether?",
-        "id": "Ada 4 anak bermain catur. Setiap dua anak bertanding satu kali. Berapa pertandingan semuanya?"
+        "en": "The picture graph shows 80 stars altogether. Each ★ symbol stands for 10 stars. The Friday row has 6 ★ symbols. How many ★ icons belong in the Monday row?",
+        "id": "Grafik gambar menunjukkan 80 bintang seluruhnya. Setiap simbol ★ mewakili 10 bintang. Baris Jumat memiliki 6 simbol ★. Berapa ikon ★ yang seharusnya ada di baris Senin?"
       },
-      "answer": "6",
+      "answer": "2",
       "hint": {
-        "en": "Name them A, B, C, and D. Start with the games of A.",
-        "id": "Beri nama A, B, C, dan D. Mulai dari pertandingan A."
+        "en": "Divide 80 by 10 to find the total symbols, then subtract the 6 symbols in the Friday row.",
+        "id": "Bagi 80 dengan 10 untuk mencari total simbol, lalu kurangi 6 simbol pada baris Jumat."
       },
       "solutionText": {
-        "en": "A plays B, C, and D: 3 games. B plays C and D: 2 games. C plays D: 1 game. 3 + 2 + 1 = 6. So there are 6 games.",
-        "id": "A melawan B, C, dan D: 3 kali. B melawan C dan D: 2 kali. C melawan D: 1 kali. 3 + 2 + 1 = 6. Jadi, ada 6 pertandingan."
+        "en": "80 ÷ 10 = 8 symbols; 8 − 6 = 2 icons.",
+        "id": "80 ÷ 10 = 8 simbol; 8 − 6 = 2 ikon."
       },
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Friday"
+            },
+            {
+              "count": 0,
+              "label": "Monday",
+              "missing": true
+            }
+          ],
+          "scale": 10,
+          "unit": "★"
+        }
+      },
+      "diagramNote": "pictograph (rows=[map[count:6 label:Friday] map[count:0 label:Monday missing:true]], scale=10, unit=★)",
       "source": "STORY_CURATED",
       "qaStatus": "PENDING_HUMAN_QA",
       "qaReviewer": "",
