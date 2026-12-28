@@ -129,6 +129,7 @@
     "sundayClosedError": "Tantangan Meteor Minggu sedang tutup. Kembali lagi hari Minggu 06:00–22:00 waktu lokal.",
     "sundayAlreadyDoneError": "Kamu sudah menyelesaikan Tantangan Meteor Minggu hari ini.",
     "sundayStartError": "Tantangan Meteor belum bisa dimulai. Periksa koneksimu lalu coba lagi.",
+    "sundayAnswerInput": "Jawaban soal {{n}}",
     "sundaySubmitError": "Jawabanmu belum terkirim. Jawabanmu masih tersimpan di sini — silakan coba lagi.",
     "creatorTitle": "Tantangan Kreator Triwulan",
     "creatorQuarter": "Musim {{quarter}}",
@@ -160,6 +161,11 @@
     "finishErrorBody": "Terjadi kendala saat mencatat skormu. Jawabanmu tetap aman terkunci — ketuk Coba Kirim Lagi untuk mengirim jawaban yang sama persis.",
     "finishAmbiguousError": "Koneksi terputus atau waktu habis sebelum balasan diterima. Jawabanmu yang terkunci mungkin sudah dinilai — ketuk Coba Kirim Lagi untuk memeriksa atau mengirim ulang jawaban yang sama persis dengan aman.",
     "retryFinish": "Coba Kirim Lagi",
-    "retryingFinish": "Mengirim Ulang..."
+    "retryingFinish": "Mengirim Ulang...",
+    "pausesLeft": "Sisa jeda: {{left}}",
+    "pauseFailed": "Jedanya gagal, jadi waktu tetap berjalan.",
+    "resumeFailed": "Sprint ini belum bisa dilanjutkan. Coba lagi, atau selesaikan dengan jawaban yang sudah ada.",
+    "expiredTitle": "Waktunya sudah habis",
+    "expiredBody": "Jawabanmu sampai setelah sprint berakhir, jadi sprint ini tidak diberi skor. Ayo coba sprint baru!"
   }
 }

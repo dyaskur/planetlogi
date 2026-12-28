@@ -881,7 +881,17 @@ export interface SuperWarpStart {
   isPractice: boolean;
   durationSec: number;
   autoSkipSec: number;
+  /** Missing on an API without server-side pauses: the sprint can't be paused then. */
+  pausesLeft?: number;
   questions: Array<{ index: number; question: RenderedQuestion }>;
+}
+
+/** Server clock of a sprint, returned by pause and resume. */
+export interface SuperWarpClock {
+  sessionId: string;
+  paused: boolean;
+  remainingSec: number;
+  pausesLeft: number;
 }
 
 export interface StoryChapterSummary {
@@ -2396,8 +2406,21 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify({ isPractice }),
       });
     },
+    /** `pause` numbers the pauses of a sprint from 1. It can be repeated while that pause is on; out of order it is refused (409). */
+    pauseSuperWarp(sessionId: string, pause: number, locale: string) {
+      return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/pause?locale=${locale}`, {
+        method: "POST",
+        body: JSON.stringify({ sessionId, pause }),
+      });
+    },
+    resumeSuperWarp(sessionId: string, pause: number, locale: string) {
+      return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/resume?locale=${locale}`, {
+        method: "POST",
+        body: JSON.stringify({ sessionId, pause }),
+      });
+    },
     finishSuperWarp(sessionId: string, answers: Record<number, Record<string, string>>, locale: string) {
-      return request<{ score: number; hub: SuperNovaHubSummary }>(
+      return request<{ score: number; expired?: boolean; hub: SuperNovaHubSummary }>(
         `/api/v1/super-nova/super-warp/finish?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, answers }) }
       );

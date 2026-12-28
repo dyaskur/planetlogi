@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
 
@@ -114,6 +115,7 @@ export const SHOT_MATRIX = [
     authenticated: true,
     readyText: "Orbit Pairs",
   },
+  ...QUICK_GAME_SHOTS,
   ...BADGE_SHOTS,
   ...MOVIE_SHOTS,
 ];
@@ -465,6 +467,9 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   if (pathname === "/api/v1/brain-galaxy/hub") {
     return { status: 200, body: makeBrainGalaxyHub() };
   }
+  const quickGame = quickGameFixture(pathname, shot);
+  if (quickGame) return { status: 200, body: quickGame };
+
   const badges = badgeFixture(pathname, shot);
   if (badges) return { status: 200, body: badges };
   const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);

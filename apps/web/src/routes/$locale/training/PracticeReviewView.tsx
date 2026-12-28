@@ -4,6 +4,7 @@ import { Bookmark, CheckCircle2, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, StarRating } from "@planetlogi/ui";
+import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
 
 function formatSubmittedAnswer(submitted?: Record<string, string>): string {
@@ -165,7 +166,7 @@ export function PracticeReviewView({
                 ) : null}
               </div>
 
-              <p className="text-sm font-semibold text-white">{item.question.stem}</p>
+              <QuestionStem question={item.question} className="text-sm font-semibold text-white" />
 
               {item.answered ? (
                 <div className="space-y-2 rounded-xl bg-[#0B1026]/70 p-3 text-xs text-slate-200">
