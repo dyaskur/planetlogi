@@ -42,6 +42,16 @@ func (s *Service) subjectIDPG(ctx context.Context, db pgExecutor) (string, error
 }
 
 func (s *Service) loadRecordPG(ctx context.Context, db pgExecutor, studentID string) (*record, error) {
+	return s.queryRecordPG(ctx, db, studentID, "")
+}
+
+// lockRecordPG holds the streak row until tx ends, so the hourly job and a
+// completion that arrive together cannot overwrite each other.
+func (s *Service) lockRecordPG(ctx context.Context, tx pgx.Tx, studentID string) (*record, error) {
+	return s.queryRecordPG(ctx, tx, studentID, "FOR UPDATE")
+}
+
+func (s *Service) queryRecordPG(ctx context.Context, db pgExecutor, studentID, lockClause string) (*record, error) {
 	if s.pool == nil || !isUUID(studentID) {
 		return nil, nil
 	}
@@ -62,7 +72,7 @@ func (s *Service) loadRecordPG(ctx context.Context, db pgExecutor, studentID str
 		       today_local_date, reminder_time_local
 		FROM student_streaks
 		WHERE student_id = $1::uuid AND subject_id = $2::uuid
-	`, studentID, subjID).Scan(
+		`+lockClause, studentID, subjID).Scan(
 		&st.CurrentStreak,
 		&st.LongestStreak,
 		&st.CryoShields,
@@ -125,16 +135,28 @@ func (s *Service) loadRecordPG(ctx context.Context, db pgExecutor, studentID str
 	return rec, nil
 }
 
-func (s *Service) saveRecordPG(ctx context.Context, studentID string, rec *record, changedDate string) error {
-	if s.pool == nil || !isUUID(studentID) {
-		return nil
-	}
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return s.writeRecordPG(ctx, tx, studentID, rec, changedDate)
+// updateRecordPG loads, changes and saves one record while holding its row lock.
+func (s *Service) updateRecordPG(ctx context.Context, studentID string, fn func(*record) ([]string, error)) (Status, error) {
+	var out Status
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		r, err := s.lockRecordPG(ctx, tx, studentID)
+		if err != nil {
+			return err
+		}
+		changedDates, err := fn(r)
+		if err != nil {
+			return err
+		}
+		out = r.status
+		return s.writeRecordPG(ctx, tx, studentID, r, changedDates)
 	})
+	if err != nil {
+		return Status{}, err
+	}
+	return out, nil
 }
 
-func (s *Service) writeRecordPG(ctx context.Context, db pgExecutor, studentID string, rec *record, changedDate string) error {
+func (s *Service) writeRecordPG(ctx context.Context, db pgExecutor, studentID string, rec *record, changedDates []string) error {
 	if s.pool == nil || !isUUID(studentID) {
 		return nil
 	}
@@ -175,7 +197,7 @@ func (s *Service) writeRecordPG(ctx context.Context, db pgExecutor, studentID st
 	}
 	rec.exists = true
 
-	if changedDate != "" {
+	for _, changedDate := range changedDates {
 		if st, ok := rec.calendar[changedDate]; ok {
 			if _, err := db.Exec(ctx, `
 				INSERT INTO streak_calendar_days (student_id, subject_id, local_date, status)
