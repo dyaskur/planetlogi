@@ -587,10 +587,16 @@ function TrainingPageContent({
   }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
 
   const startMutation = useMutation({
-    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter }) =>
-      vars.difficulty && vars.difficulty !== "all"
-        ? apiClient.startPracticeSession(vars.skillCode, locale, vars.difficulty)
-        : apiClient.startPracticeSession(vars.skillCode, locale),
+    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter }) => {
+      const difficulty =
+        vars.difficulty && vars.difficulty !== "all" ? vars.difficulty : undefined;
+      return apiClient.startPracticeSession(
+        vars.skillCode,
+        locale,
+        difficulty,
+        activeCurriculum
+      );
+    },
     onSuccess: (sess) => {
       if (!mountedRef.current) return;
       setStartError(null);

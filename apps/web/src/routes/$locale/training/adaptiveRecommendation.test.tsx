@@ -265,7 +265,9 @@ describe("Training adaptive recommendation UI (Issue #120)", () => {
     );
     expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledWith(
       "num-add-within-20",
-      "en"
+      "en",
+      undefined,
+      "SINGAPORE_MOE"
     );
   });
 
@@ -296,7 +298,8 @@ describe("Training adaptive recommendation UI (Issue #120)", () => {
     expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledWith(
       "num-add-within-20",
       "id",
-      "easy"
+      "easy",
+      "SINGAPORE_MOE"
     );
   });
 });

@@ -1842,10 +1842,21 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/training/hots?ageBand=${encodeURIComponent(ageBand)}&locale=${locale}${diff}`
       );
     },
-    startPracticeSession(skillCode: string, locale: string, difficulty?: DifficultyFilter) {
-      const body: { skillCode: string; difficulty?: string } = { skillCode };
+    startPracticeSession(
+      skillCode: string,
+      locale: string,
+      difficulty?: DifficultyFilter,
+      curriculum?: string
+    ) {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string } = {
+        skillCode,
+      };
       if (difficulty && difficulty !== "all") {
         body.difficulty = difficulty;
+      }
+      const selectedCurriculum = curriculum?.trim();
+      if (selectedCurriculum) {
+        body.curriculum = selectedCurriculum;
       }
       return request<PracticeSession>(`/api/v1/training/sessions?locale=${locale}`, {
         method: "POST",
