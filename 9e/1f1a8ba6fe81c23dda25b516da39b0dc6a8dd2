@@ -1,0 +1,19 @@
+apps/api/internal/mathengine/bounds_issue213_test.go
+  s_da516a7705b575::t_b3957913c26e3a 4,65-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e1f1a8ba6fe81c23dda25b516da39b0dc6a8dd2",
+  "prompts": {},
+  "sessions": {
+    "s_da516a7705b575": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be7d-a40b-7eb0-985f-2c33ed27e695",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
