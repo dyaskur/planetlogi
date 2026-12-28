@@ -34,7 +34,10 @@ func recordSkillAttempts(t *testing.T, trn *training.Service, studentID, skillCo
 		prob, _ := mathengine.GenerateByCodeVersion(q.TemplateCode, mathengine.CurrentTemplateVersion(q.TemplateCode), q.Seed, "en")
 		ans := prob.Solution.CorrectAnswers
 		if i >= correctCount {
-			ans = map[string]string{"answer": "__wrong__", "choice": "__wrong__", "numerator": "999", "denominator": "1001"}
+			ans = make(map[string]string, len(prob.Solution.CorrectAnswers))
+			for key := range prob.Solution.CorrectAnswers {
+				ans[key] = "__wrong__"
+			}
 		}
 		if _, _, err := trn.SubmitPracticeAnswer(context.Background(), studentID, sess.SessionID, i+1, "en", ans); err != nil {
 			t.Fatalf("SubmitPracticeAnswer(%s, q%d): %v", skillCode, i+1, err)

@@ -37,10 +37,21 @@
     "cryoTitle": "Cryo Shields (Streak Freeze)",
     "cryoDesc": "Store up to 3 Cryo Shields. If you miss a day, 1 shield activates automatically at midnight to keep your streak safe.",
     "calendarTitle": "Monthly Orbit Calendar",
+    "calendarEmpty": "Complete 5 Daily Orbit questions today to light up your first star on this month's calendar!",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "shieldActive": "Active",
+    "shieldEmpty": "Empty",
     "reminderOn": "Daily Reminder Active ({{time}})",
     "reminderOff": "Turn on Daily Reminder",
     "statusCompleted": "Completed",
     "statusFrozen": "Cryo-Protected",
-    "statusMissed": "Missed"
+    "statusMissed": "Missed",
+    "loading": "Loading your Orbit Streak…",
+    "loadError": "We couldn't load your Orbit Streak. Check your connection and try again.",
+    "retry": "Try again",
+    "calendarLoading": "Loading your calendar…",
+    "calendarError": "We couldn't load your calendar. Check your connection and try again."
   }
 }

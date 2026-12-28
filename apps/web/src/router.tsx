@@ -250,7 +250,10 @@ const dailyOrbitRoute = createRoute({
 const streakRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/streak",
-  component: StreakPage,
+  component: function StreakRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/streak" });
+    return <StreakPage locale={normalizeLocale(locale)} />;
+  },
 });
 
 const trainingRoute = createRoute({

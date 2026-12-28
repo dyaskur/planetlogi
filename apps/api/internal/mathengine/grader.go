@@ -1,13 +1,43 @@
 package mathengine
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
+
+// ErrBlankAnswer reports a submission that omitted a required answer part or
+// supplied only whitespace for it.
+var ErrBlankAnswer = errors.New("blank answer")
+
+// BlankAnswerKeys returns the expected answer parts whose submitted value is
+// missing or whitespace-only, sorted for deterministic error messages.
+func BlankAnswerKeys(problem GeneratedProblem, submitted map[string]string) []string {
+	var keys []string
+	for key := range problem.Solution.CorrectAnswers {
+		if strings.TrimSpace(submitted[key]) == "" {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// ValidateSubmission rejects single-question submissions where any expected
+// answer part is missing or whitespace-only. Paper-level and draft flows must
+// not call this so incomplete work can still be saved or submitted as a whole.
+func ValidateSubmission(problem GeneratedProblem, submitted map[string]string) error {
+	blank := BlankAnswerKeys(problem, submitted)
+	if len(blank) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: required answer part(s) %s", ErrBlankAnswer, strings.Join(blank, ", "))
+}
 
 // Grade evaluates student answers authoritatively on the server.
 // Handles English (3.5) and Indonesian (3,5) decimal separators, whitespace,

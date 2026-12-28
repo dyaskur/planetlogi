@@ -429,6 +429,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 		}
 
 		prob, _ := mathengine.GenerateByCodeVersion(slot.templateCode, slot.generatorVersion, slot.seed, locale)
+		if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
+			return err
+		}
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		xpDelta := int64(1)
@@ -945,7 +948,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error409Conflict(err.Error())
 			case errors.Is(err, ErrOutsideOperatingHours):
 				return nil, huma.Error403Forbidden(err.Error())
-			case errors.Is(err, ErrInvalidSlot):
+			case errors.Is(err, ErrInvalidSlot), errors.Is(err, mathengine.ErrBlankAnswer):
 				return nil, huma.Error400BadRequest(err.Error())
 			default:
 				return nil, huma.Error503ServiceUnavailable("daily orbit unavailable")

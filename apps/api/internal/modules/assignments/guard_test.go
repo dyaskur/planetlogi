@@ -59,3 +59,40 @@ func TestCustomAssignmentPayloadBounds(t *testing.T) {
 		t.Fatalf("expected ErrInvalidAnswers, got %v", err)
 	}
 }
+
+func TestBlankAssignmentAnswerIsRejectedWithoutProgress(t *testing.T) {
+	ctx := context.Background()
+	fx := reqguardtest.New(t, auth.Principal{ID: "stu-blank", Role: auth.RoleStudent})
+	svc := NewService(nil)
+	svc.LinkParentChild("par-1", "stu-blank")
+	created, err := svc.CreateParentCustomAssignment(ctx, "par-1", "Budi", "stu-blank", "Drill", "", []string{"g1_add_within_20"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, api := humatest.New(t)
+	NewHandler(svc, fx.Service).RegisterRoutes(nil, api)
+	header := fx.BearerHeader(t, "stu-blank")
+	path := "/api/v1/assignments/" + created.ID + "/submit"
+
+	for _, raw := range []string{"", "   "} {
+		resp := api.Post(path, header, map[string]any{
+			"questionIndex": 1,
+			"answers":       map[string]string{"answer": raw},
+		})
+		if resp.Code != http.StatusBadRequest {
+			t.Fatalf("blank assignment answer %q: expected 400, got %d: %s", raw, resp.Code, resp.Body.String())
+		}
+	}
+
+	detail, err := svc.GetDetail(ctx, "stu-blank", created.ID, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Summary.CompletedCount != 0 || detail.Summary.Score != 0 {
+		t.Fatalf("blank answer recorded progress: %+v", detail.Summary)
+	}
+	q := detail.Questions[0]
+	if len(q.SubmittedAnswer) != 0 || q.IsCorrect != nil || q.WorkedSolution != nil {
+		t.Fatalf("blank answer was stored: %+v", q)
+	}
+}

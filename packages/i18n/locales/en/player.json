@@ -5,6 +5,7 @@
   "reportQuestion": "Feedback",
   "submitAnswer": "Submit Answer",
   "checkAnswer": "Check Answer",
+  "answerRequired": "Type your answer first!",
   "tryAgain": "Try Again",
   "saveDraft": "Save",
   "saved": "Saved",
@@ -21,6 +22,7 @@
   "yourAnswer": "Your Answer",
   "correctAnswer": "Correct Answer",
   "recommendedHeuristic": "Recommended Heuristic: {{name}}",
+  "fractionPlaceholder": "e.g. 3/4",
   "tools": {
     "title": "Math Tools",
     "sketchpad": "Sketchpad",

@@ -2470,6 +2470,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "tierCode": {
+            "type": "string"
+          },
           "tierName": {
             "type": "string"
           },
@@ -2484,6 +2487,7 @@
           "date",
           "dayOfMonth",
           "tier",
+          "tierCode",
           "tierName",
           "category",
           "triviaTitle",

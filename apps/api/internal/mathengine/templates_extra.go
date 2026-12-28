@@ -213,7 +213,10 @@ func extraTemplates() []TemplateMeta {
 				return buildMCQ("g1_compare_numbers_mcq", seed, 1, "num-place-value-100",
 					LocaleText{EN: "Comparing Two-Digit Numbers", ID: "Membandingkan Bilangan Dua Angka"}, "CAMBRIDGE_0096", 1, locale, stem, opts, "B",
 					[]string{LocaleText{EN: "Compare the tens digit first.", ID: "Bandingkan angka puluhan terlebih dahulu."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d is greater than %d, %d, and %d.", b, a, c, d)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d is greater than %d, %d, and %d.", b, a, c, d),
+						ID: fmt.Sprintf("%d lebih besar dari %d, %d, dan %d.", b, a, c, d),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -597,7 +600,10 @@ func extraTemplates() []TemplateMeta {
 				return buildMCQ("g3_multiple_mcq", seed, 3, "num-identify-multiples",
 					LocaleText{EN: "Multiples Check", ID: "Mengenal Kelipatan"}, "CHALLENGING_MATHS", 3, locale, stem, opts, "C",
 					[]string{LocaleText{EN: fmt.Sprintf("Divide each option by %d.", base), ID: fmt.Sprintf("Bagi setiap pilihan dengan %d.", base)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d (no remainder)", mult, base, mult/base)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d ÷ %d = %d (no remainder)", mult, base, mult/base),
+						ID: fmt.Sprintf("%d ÷ %d = %d (tanpa sisa)", mult, base, mult/base),
+					}.For(locale)}})
 			},
 		},
 
@@ -638,7 +644,10 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Greatest Common Factor", ID: "Faktor Persekutuan Terbesar (FPB)"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", actualG), "",
 					[]string{LocaleText{EN: "List common factors of both numbers.", ID: "Daftarkan faktor persekutuan dari kedua bilangan."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("GCF(%d, %d) = %d", a, b, actualG)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("GCF(%d, %d) = %d", a, b, actualG),
+						ID: fmt.Sprintf("FPB(%d, %d) = %d", a, b, actualG),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -707,7 +716,10 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Multiplying Decimals", ID: "Perkalian Desimal"}, "EXPLORER_SERIES", 4, "", LocaleText{},
 					locale, stem, ansStr, "kg",
 					[]string{LocaleText{EN: "Multiply as whole numbers, then place 1 decimal digit.", ID: "Kalikan seperti bilangan bulat lalu beri 1 angka di belakang koma."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d.%d × %d = %s kg", whole, tenth, qty, ansStr)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d.%d × %d = %s kg", whole, tenth, qty, ansStr),
+						ID: fmt.Sprintf("%s × %d = %s kg", formatLocaleDecimal(fmt.Sprintf("%d.%d", whole, tenth), "id"), qty, formatLocaleDecimal(ansStr, "id")),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -879,7 +891,10 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Water Tank Rate", ID: "Debit Pengisian Tangki"}, "EXPLORER_SERIES", 4, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "liters", ID: "liter"}.For(locale),
 					[]string{LocaleText{EN: "Multiply rate by time.", ID: "Kalikan debit dengan waktu."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d liters", rate, mins, total)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d × %d = %d liters", rate, mins, total),
+						ID: fmt.Sprintf("%d × %d = %d liter", rate, mins, total),
+					}.For(locale)}})
 			},
 		},
 
@@ -1011,16 +1026,22 @@ func extraTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A cargo pod travels %d km at a steady speed of %d km/h. How long does the trip take?", dist, speed),
 					ID: fmt.Sprintf("Kapsul kargo menempuh jarak %d km dengan kecepatan tetap %d km/jam. Berapa lama waktu tempuhnya?", dist, speed),
 				}.For(locale)
+				label := func(h int) string {
+					return LocaleText{EN: fmt.Sprintf("%d h", h), ID: fmt.Sprintf("%d jam", h)}.For(locale)
+				}
 				opts := []MCQOption{
-					{Key: "A", Label: fmt.Sprintf("%d h", hrs-1)},
-					{Key: "B", Label: fmt.Sprintf("%d h", hrs)},
-					{Key: "C", Label: fmt.Sprintf("%d h", hrs+1)},
-					{Key: "D", Label: fmt.Sprintf("%d h", hrs+2)},
+					{Key: "A", Label: label(hrs - 1)},
+					{Key: "B", Label: label(hrs)},
+					{Key: "C", Label: label(hrs + 1)},
+					{Key: "D", Label: label(hrs + 2)},
 				}
 				return buildMCQ("g6_speed_time_mcq", seed, 6, "rate-speed-dst",
 					LocaleText{EN: "Travel Time Calculation", ID: "Menghitung Waktu Tempuh"}, "EXPLORER_SERIES", 4, locale, stem, opts, "B",
 					[]string{LocaleText{EN: "Time = Distance ÷ Speed.", ID: "Waktu = Jarak ÷ Kecepatan."}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d hours", dist, speed, hrs)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d ÷ %d = %d hours", dist, speed, hrs),
+						ID: fmt.Sprintf("%d ÷ %d = %d jam", dist, speed, hrs),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -1040,7 +1061,10 @@ func extraTemplates() []TemplateMeta {
 					LocaleText{EN: "Finding Original Price", ID: "Mencari Harga Awal"}, "HOTS_WHEEL", 5, "WORK_BACKWARDS", LocaleText{EN: "Work Backwards", ID: "Bekerja Mundur"},
 					locale, stem, fmt.Sprintf("%d", orig), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: "The sale price is 80% of the original price.", ID: "Harga diskon adalah 80% dari harga awal."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("80%% = %d → 100%% = %d ÷ 0.8 = %d", sale, sale, orig)}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("80%% = %d → 100%% = %d ÷ 0.8 = %d", sale, sale, orig),
+						ID: fmt.Sprintf("80%% = %d → 100%% = %d ÷ 0,8 = %d", sale, sale, orig),
+					}.For(locale)}})
 			},
 		},
 		{

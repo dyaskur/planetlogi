@@ -103,6 +103,27 @@ packages/i18n/
 1. **Automated CI Gate (`pnpm i18n:check`)**: Runs on every PR to verify 100% key parity between `locales/en/*.json` and `locales/id/*.json` and valid ICU syntax.
 2. **Pedagogical Terminology Glossary**: Maintained in `packages/i18n/GLOSSARY.md` so math terms stay consistent across all agents and content editors (e.g., *Fraction* = *Pecahan*, *Remainder* = *Sisa*, *Perimeter* = *Keliling*, *Area* = *Luas*, *Bar Model* = *Model Batang*, *Place Value* = *Nilai Tempat*, *LCM/GCF* = *KPK/FPB*).
 
+### 6.1 Names kept in English in Indonesian UI
+
+The following names are intentionally kept in English when the locale is `id`:
+
+- Brand: **PlanetLogi** (including the `PlanetLogi •` print footer and product/plan name **PlanetLogi Galaxy All-Access**).
+- Mode and feature names: **Super Nova**, **Super Sight**, **Super Warp**, **Star Crew**.
+- Acronym: **HOTS** (the Indonesian explanations around it are still translated).
+- Compact symbols, units, and abbreviations: **SP**, **AC**, **Q** (question), **G** (grade), **cm/m/kg**, numeric place labels (`x`, `y`), and language codes/endonyms (**EN**, **ID**, **English**, **Bahasa Indonesia**).
+- User-authored content: approved Creator Challenge entries stay in the language the student wrote; curated sample entries are localized by the API for the active locale.
+
+Everything else a child sees on student pages must resolve through `packages/i18n/locales/{en,id}`.
+
+### 6.2 Hardcoded JSX literal gate
+
+`pnpm i18n:check` also runs `packages/i18n/scripts/check-jsx-literals.mjs`, a TypeScript AST scanner over non-test `*.tsx` files in `apps/web/src`:
+
+- It fails on alphabetic JSX text nodes, user-facing literal attributes (`placeholder`, `aria-label`, `aria-description`, `title`, `alt`, `label`, and related aria text attrs), and literal child expressions such as `{ok ? "Yes" : t("no")}`.
+- The script keeps an explicit allowlist for the intentional kept-English names and symbols above (`KEPT_ENGLISH_NAMES`, `KEPT_SYMBOLS_AND_UNITS`), plus an exact file+kind+text `LEGACY_BASELINE` for pre-existing strings owned by other workstreams (for example, Issue #170's Orbit Streak page). New code must use `t()` or not add literals to the baseline.
+- `<style>` and `<script>` blocks, comments, numbers, emoji, and punctuation-only symbols are ignored.
+- `packages/i18n/scripts/check-jsx-literals.test.mjs` covers new-literal failures, allowed names/symbols, baseline scoping, and the current repository scan.
+
 ---
 
 ## 7. Landing page rendering and accessibility

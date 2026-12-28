@@ -5,6 +5,7 @@
   "reportQuestion": "Lapor Soal",
   "submitAnswer": "Kirim Jawaban",
   "checkAnswer": "Periksa Jawaban",
+  "answerRequired": "Isi jawabanmu dulu, ya!",
   "tryAgain": "Coba Lagi",
   "saveDraft": "Simpan",
   "saved": "Tersimpan",
@@ -21,6 +22,7 @@
   "yourAnswer": "Jawabanmu",
   "correctAnswer": "Jawaban Benar",
   "recommendedHeuristic": "Strategi Disarankan: {{name}}",
+  "fractionPlaceholder": "mis. 3/4",
   "tools": {
     "title": "Alat Bantu Matematika",
     "sketchpad": "Coretan",

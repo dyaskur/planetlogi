@@ -838,6 +838,11 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 		if qIndex < 1 || qIndex > len(rec.items) {
 			return AssignmentDetail{}, fmt.Errorf("%w: invalid question index", ErrInvalidInput)
 		}
+		item := rec.items[qIndex-1]
+		prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
+		if err := mathengine.ValidateSubmission(prob, answers); err != nil {
+			return AssignmentDetail{}, err
+		}
 		if _, done := rec.submitted[qIndex]; done {
 			// Retry only flushes an unpersisted snapshot or an uncredited
 			// reward; stored answers are never overwritten.
@@ -852,14 +857,10 @@ func (s *Service) SubmitQuestion(ctx context.Context, studentID, assignmentID st
 			// Re-submitting an answered question is idempotent: the stored answer and its result
 			// are returned (never overwritten), so a client retrying after a failed response gets
 			// the real outcome instead of an error.
-			item := rec.items[qIndex-1]
-			prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
 			gradedAnswers = rec.submitted[qIndex]
 			res = mathengine.Grade(prob, gradedAnswers)
 			return renderDetail(rec, locale), nil
 		}
-		item := rec.items[qIndex-1]
-		prob, _ := mathengine.GenerateByCodeVersion(item.templateCode, item.generatorVersion, item.seed, locale)
 		gradedAnswers = answers
 		res = mathengine.Grade(prob, gradedAnswers)
 		rec.submitted[qIndex] = answers
@@ -1071,7 +1072,7 @@ func toHTTPError(ctx context.Context, err error) error {
 		return huma.Error403Forbidden(err.Error())
 	case errors.Is(err, ErrAssignmentNotFound):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, ErrInvalidInput), errors.Is(err, reqguard.ErrInvalidAnswers):
+	case errors.Is(err, ErrInvalidInput), errors.Is(err, reqguard.ErrInvalidAnswers), errors.Is(err, mathengine.ErrBlankAnswer):
 		return huma.Error400BadRequest(err.Error())
 	case errors.Is(err, ErrRewardUnavailable):
 		slog.WarnContext(ctx, "assignment reward credit failed", "err", err)

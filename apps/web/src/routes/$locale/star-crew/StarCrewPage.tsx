@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Crown, Users } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
 export function StarCrewPage({ locale }: { locale: Locale }) {
@@ -16,6 +17,8 @@ export function StarCrewPage({ locale }: { locale: Locale }) {
   const [joinCode, setJoinCode] = useState("");
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const leaveInFlightRef = useRef(false);
 
   const crewQuery = useQuery({
     queryKey: ["star-crew", grade, locale],
@@ -38,9 +41,20 @@ export function StarCrewPage({ locale }: { locale: Locale }) {
       qc.setQueryData(["star-crew", grade, locale], crew);
       setNotice(null);
     },
+    onError: () => setNotice({ kind: "err", text: t("crew.leaveError") }),
+    onSettled: () => {
+      leaveInFlightRef.current = false;
+    },
   });
 
   const crew = crewQuery.data;
+
+  function confirmLeaveCrew() {
+    setLeaveConfirmOpen(false);
+    if (leaveInFlightRef.current || leaveMut.isPending) return;
+    leaveInFlightRef.current = true;
+    leaveMut.mutate();
+  }
 
   async function handleCopy() {
     if (!crew) return;
@@ -62,6 +76,7 @@ export function StarCrewPage({ locale }: { locale: Locale }) {
 
       {notice ? (
         <div
+          role={notice.kind === "err" ? "alert" : "status"}
           className={`rounded-xl px-4 py-3 text-sm font-semibold ${
             notice.kind === "ok"
               ? "bg-emerald-500/20 text-emerald-200"
@@ -148,18 +163,40 @@ export function StarCrewPage({ locale }: { locale: Locale }) {
               <GalaxyButton type="submit" disabled={joinMut.isPending}>
                 {t("crew.joinButton")}
               </GalaxyButton>
-              <GalaxyButton
-                type="button"
-                variant="secondary"
-                onClick={() => leaveMut.mutate()}
-                disabled={leaveMut.isPending}
-              >
-                {t("crew.leaveButton")}
-              </GalaxyButton>
             </div>
           </form>
         </GalaxyCard>
       </div>
+
+      {crew && crew.members.length > 1 ? (
+        <GalaxyCard className="space-y-3 border-rose-400/30">
+          <div>
+            <h2 className="text-lg font-extrabold text-white">{t("crew.leaveTitle")}</h2>
+            <p className="mt-1 text-sm text-slate-300">
+              {t("crew.leaveDescription", { name: crew.name })}
+            </p>
+          </div>
+          <GalaxyButton
+            variant="danger"
+            onClick={() => setLeaveConfirmOpen(true)}
+            disabled={leaveMut.isPending}
+          >
+            {t("crew.leaveButton")}
+          </GalaxyButton>
+        </GalaxyCard>
+      ) : null}
+
+      <ConfirmDialog
+        open={leaveConfirmOpen}
+        title={t("crew.leaveConfirmTitle", { name: crew?.name ?? "" })}
+        description={t("crew.leaveConfirmBody")}
+        cancelLabel={t("crew.leaveCancel")}
+        confirmLabel={t("crew.leaveConfirmAction")}
+        confirmVariant="danger"
+        confirmDisabled={leaveMut.isPending}
+        onCancel={() => setLeaveConfirmOpen(false)}
+        onConfirm={confirmLeaveCrew}
+      />
     </div>
   );
 }

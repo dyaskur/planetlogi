@@ -591,8 +591,8 @@ func (s *Service) GetParentOverview(ctx context.Context, actor auth.Principal, l
 
 	ov := ParentChildOverview{
 		Child:          bundle.Child,
-		StreakDays:     3,
-		CryoShields:    2,
+		StreakDays:     0,
+		CryoShields:    streak.StartingCryoShields,
 		FocusSkills:    []training.SkillView{},
 		StrengthSkills: []training.SkillView{},
 	}

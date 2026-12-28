@@ -60,6 +60,13 @@
     "joinPlaceholder": "Enter 9-digit code (e.g. 482-910-375)",
     "joinButton": "Join Crew",
     "leaveButton": "Leave & Create Fresh Crew",
+    "leaveTitle": "Leave Star Crew",
+    "leaveDescription": "Leaving {{name}} moves you to a new crew of your own. You'll need this crew's 9-digit code to come back.",
+    "leaveConfirmTitle": "Leave crew {{name}}?",
+    "leaveConfirmBody": "You will leave this crew and start a new crew of your own. You'll need the old crew's 9-digit code to come back.",
+    "leaveConfirmAction": "Leave crew",
+    "leaveCancel": "Cancel",
+    "leaveError": "We couldn't leave your crew. Check your connection and try again.",
     "joinSuccess": "Welcome to your new Star Crew!",
     "joinError": "Crew code not found or invalid (must be 9 digits)."
   },
@@ -85,6 +92,15 @@
     "scoreCol": "Score",
     "youBadge": "YOU",
     "hallOfFame": "Hall of Fame Archive",
+    "emptyTitle": "Be the first!",
+    "emptyBody": "No pilots have scored on this board yet. Play Daily Orbit or Training to claim the top spot!",
+    "emptyCta": "Play Daily Orbit",
+    "emptySuperNovaBody": "No pilots have scored in Super Nova this week yet. Complete a scored Super Nova challenge run to claim the top spot!",
+    "emptySuperNovaCta": "Play Super Nova",
+    "gradeFilterEmptyTitle": "No scores for that grade",
+    "gradeFilterEmptyBody": "This leaderboard is limited to your grade (Grade {{grade}}). Choose your grade or show all grades to see scores.",
+    "gradeFilterAllGrades": "All grades",
+    "gradeFilterMyGrade": "Grade {{grade}}",
     "metrics": {
       "SP": "SP",
       "Class_SP": "Class SP",
@@ -94,7 +110,10 @@
       "Stars": "Stars",
       "Faction_SP": "Faction SP",
       "Cup_SP": "Cup SP"
-    }
+    },
+    "loading": "Loading leaderboards…",
+    "loadError": "We couldn't load the leaderboards. Check your connection and try again.",
+    "retry": "Try again"
   },
   "events": {
     "title": "Cosmic Events",
@@ -112,7 +131,10 @@
     "creatorSummaryPlaceholder": "Describe your creative math puzzle for elementary pilots...",
     "creatorSubmit": "Submit Idea",
     "creatorSubmitted": "Submitted! Your idea will appear in the Creator Showcase after a moderator reviews it.",
-    "creatorGallery": "Featured Pilot Creations"
+    "creatorGallery": "Featured Pilot Creations",
+    "loading": "Loading cosmic events…",
+    "loadError": "We couldn't load cosmic events. Check your connection and try again.",
+    "retry": "Try again"
   },
   "shell": {
     "bonusGiftTitle": "Daily Bonus Gift",

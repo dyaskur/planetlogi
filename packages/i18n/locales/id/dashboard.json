@@ -1,6 +1,8 @@
 {
   "welcome": "Selamat datang kembali, {{name}}!",
   "planetLabel": "Planet Saat Ini: {{planet}}",
+  "streakDays_one": "{{count}} hari",
+  "streakDays_other": "{{count}} hari",
   "pillarsLabel": "Pilar PlanetLogi",
   "pillars": {
     "challenges": "Tantangan Bintang",

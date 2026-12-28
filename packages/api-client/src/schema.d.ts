@@ -2893,6 +2893,7 @@ export interface components {
             recoverCostAc: number;
             /** Format: int64 */
             tier: number;
+            tierCode: string;
             tierName: string;
             triviaFact: string;
             triviaTitle: string;

@@ -361,13 +361,13 @@
       "source": "mathengine",
       "seed": 797646,
       "stem": "Lucas memakai 2/5 Koin Astro miliknya dan tersisa 69 Koin Astro. Berapa koin yang ia miliki mula-mula?",
-      "conceptSummary": "Jika 2/5 terpakai, tersisa 3/5 (3 unit).",
+      "conceptSummary": "Jika 2/5 terpakai, tersisa 3/5 (3 bagian).",
       "hints": [
-        "Jika 2/5 terpakai, tersisa 3/5 (3 unit)."
+        "Jika 2/5 terpakai, tersisa 3/5 (3 bagian)."
       ],
       "steps": [
         {
-          "text": "3 satuan = 69 → 1 satuan = 23 → 5 satuan = 115"
+          "text": "3 bagian = 69 → 1 bagian = 23 → 5 bagian = 115"
         }
       ],
       "answer": "115 koin",
@@ -412,7 +412,7 @@
           "text": "Jika semua 12 beroda 2: 12 × 2 = 24 roda"
         },
         {
-          "text": "Kelebihan roda: 34 − 24 = 10 → 10 ÷ 2 = 5 rover"
+          "text": "Roda tambahan: 34 − 24 = 10 → 10 ÷ 2 = 5 rover"
         }
       ],
       "answer": "5 rover",

@@ -34,7 +34,14 @@
     "childLoadError": "Belum ada anak terhubung. Buka Portal Orang Tua untuk menautkan anak.",
     "childLabel": "Anak",
     "childOption": "{{name}} (Kelas {{grade}})",
-    "assignmentChanged": "Tugas ini berubah saat kamu menjawab. Buka kembali dari daftar yang sudah diperbarui."
+    "assignmentChanged": "Tugas ini berubah saat kamu menjawab. Buka kembali dari daftar yang sudah diperbarui.",
+    "emptyTitle": "Belum ada tugas",
+    "emptyBody": "Saat guru atau orang tuamu memberi latihan, tugasnya akan muncul di sini. Sementara itu, kamu tetap bisa belajar sendiri!",
+    "emptyTrainingCta": "Buka Latihan",
+    "emptyDailyOrbitCta": "Coba Orbit Harian",
+    "emptyFilteredTitle": "Tidak ada tugas yang cocok",
+    "emptyFilteredBody": "Coba filter lain atau hapus filter untuk melihat semua tugasmu.",
+    "clearFilters": "Hapus filter"
   },
   "profile": {
     "title": "Profil & Pengaturan Keluarga",
@@ -51,6 +58,7 @@
     "subscriptionCard": "Langganan Saya",
     "featureFirstNotice": "Seluruh fitur PlanetLogi terbuka 100% selama Open Beta (Feature-First).",
     "openParentPortal": "Buka Portal Orang Tua",
+    "parentPortalGuidance": "Minta orang tuamu masuk dengan akun mereka sendiri untuk membuka Portal Orang Tua.",
     "otpCodeLabel": "Kode OTP 6 digit",
     "otpCodePlaceholder": "000000",
     "otpSendCode": "Kirim kode",

@@ -1,6 +1,8 @@
 {
   "welcome": "Welcome back, {{name}}!",
   "planetLabel": "Current Planet: {{planet}}",
+  "streakDays_one": "{{count}} day",
+  "streakDays_other": "{{count}} days",
   "pillarsLabel": "PlanetLogi Pillars",
   "pillars": {
     "challenges": "Star Challenges",

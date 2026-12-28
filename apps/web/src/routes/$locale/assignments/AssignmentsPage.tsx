@@ -1,9 +1,16 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
-import { CurrencyPill, GalaxyButton, GalaxyCard, ProficiencyPill } from "@planetlogi/ui";
+import {
+  CurrencyPill,
+  GalaxyButton,
+  GalaxyCard,
+  ProficiencyPill,
+  galaxyButtonClass,
+} from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 
@@ -398,6 +405,57 @@ export function AssignmentsPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
       ) : listQuery.isPending ? (
         <GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>
+      ) : null}
+
+      {listQuery.isSuccess && (listQuery.data?.assignments ?? []).length === 0 ? (
+        <GalaxyCard className="space-y-4 text-center">
+          {statusTab !== "ALL" || assignedBy !== "ALL" ? (
+            <>
+              <div className="space-y-1">
+                <h2 className="text-lg font-extrabold text-white">
+                  {t("portals:assignments.emptyFilteredTitle")}
+                </h2>
+                <p className="text-sm text-slate-300">
+                  {t("portals:assignments.emptyFilteredBody")}
+                </p>
+              </div>
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => {
+                  setStatusTab("ALL");
+                  setAssignedBy("ALL");
+                }}
+              >
+                {t("portals:assignments.clearFilters")}
+              </GalaxyButton>
+            </>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <h2 className="text-lg font-extrabold text-white">
+                  {t("portals:assignments.emptyTitle")}
+                </h2>
+                <p className="text-sm text-slate-300">{t("portals:assignments.emptyBody")}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/$locale/training"
+                  params={{ locale }}
+                  className={galaxyButtonClass("primary", "md")}
+                >
+                  {t("portals:assignments.emptyTrainingCta")}
+                </Link>
+                <Link
+                  to="/$locale/daily-orbit"
+                  params={{ locale }}
+                  className={galaxyButtonClass("secondary", "md")}
+                >
+                  {t("portals:assignments.emptyDailyOrbitCta")}
+                </Link>
+              </div>
+            </>
+          )}
+        </GalaxyCard>
       ) : null}
 
       <div className="space-y-3">

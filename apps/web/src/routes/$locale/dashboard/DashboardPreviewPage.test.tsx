@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from "@tanstack/react-router";
+import { resources } from "@planetlogi/i18n";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
+import { afterEach, expect, it, vi } from "vitest";
+import { apiClient, useAuthStore } from "../../../store/authStore";
+import { DashboardPreviewPage } from "./DashboardPreviewPage";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root | null = null;
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  root = null;
+  document.body.innerHTML = "";
+  useAuthStore.getState().setUser(null);
+  vi.restoreAllMocks();
+});
+
+async function renderPage(locale: "en" | "id"): Promise<HTMLElement> {
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    resources,
+    lng: locale,
+    fallbackLng: "en",
+    interpolation: { escapeValue: false },
+  });
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => <DashboardPreviewPage locale={locale} /> }),
+    history: createMemoryHistory(),
+  });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => {
+    root!.render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router as never} />
+        </QueryClientProvider>
+      </I18nextProvider>
+    );
+  });
+  return container;
+}
+
+it.each([
+  ["en", "0 days", "/en/streak"],
+  ["id", "0 hari", "/id/streak"],
+] as const)("shows a zero streak with the localized unit in %s", async (locale, label, href) => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({
+    id: "student-1",
+    role: "STUDENT",
+    displayName: "Raka",
+    grade: 3,
+    totalSp: 10,
+    currentStreak: 0,
+  } as User);
+  vi.spyOn(apiClient, "getStreakStatus").mockResolvedValue({
+    currentStreak: 0,
+    longestStreak: 0,
+    cryoShields: 2,
+  } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
+  vi.spyOn(apiClient, "getDailyOrbitToday").mockResolvedValue({
+    todaySpBreakdown: { totalToday: 0 },
+  } as Awaited<ReturnType<typeof apiClient.getDailyOrbitToday>>);
+
+  const container = await renderPage(locale);
+
+  await vi.waitFor(() => {
+    const streakLink = container.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
+    expect(streakLink?.textContent).toContain(label);
+    expect(streakLink?.textContent).not.toContain("🔥");
+    expect(streakLink?.textContent).not.toContain("0d");
+  });
+});

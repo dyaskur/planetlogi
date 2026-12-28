@@ -100,3 +100,25 @@ func TestHTTPAttemptsAreStudentOnly(t *testing.T) {
 		t.Fatalf("unknown paper: expected 404, got %d", resp.Code)
 	}
 }
+
+func TestSubmitPaperAllowsBlankAnswers(t *testing.T) {
+	svc := NewService(nil)
+	ctx := context.Background()
+	if _, err := svc.OpenPaper(ctx, "stu-blank", "G1-ESS-01", "en"); err != nil {
+		t.Fatal(err)
+	}
+	drafts := map[int]map[string]string{
+		1: {"answer": "   "},
+		2: {"answer": ""},
+	}
+	if _, err := svc.SavePaper(ctx, "stu-blank", "G1-ESS-01", "en", 0, drafts); err != nil {
+		t.Fatalf("blank paper draft save: %v", err)
+	}
+	sub, err := svc.SubmitPaper(ctx, "stu-blank", "G1-ESS-01", "en", 0, drafts)
+	if err != nil {
+		t.Fatalf("blank paper submit: %v", err)
+	}
+	if sub.Status != "SUBMITTED" {
+		t.Fatalf("expected submitted blank paper, got status %q", sub.Status)
+	}
+}

@@ -41,7 +41,7 @@ func TestBadgeRecoveryUsesLocalDateAndRejectsInvalidDatesWithoutDebit(t *testing
 
 	// A wallet with exactly 20 AC can still recover a valid missed card after the rejections.
 	card, err := svc.RecoverMissedBadge(ctx, "pilot", "Asia/Jakarta", "2026-11-30", "id")
-	if err != nil || card.Date != "2026-11-30" || card.Tier != 1 || card.TierName != "Bronze" {
+	if err != nil || card.Date != "2026-11-30" || card.Tier != 1 || card.TierCode != "TIER_1" || card.TierName != "Perunggu" {
 		t.Fatalf("valid recovery: card=%+v err=%v", card, err)
 	}
 	// Idempotent retry does not debit again.

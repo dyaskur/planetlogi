@@ -805,6 +805,12 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
 		}
 		p := s.getProgLocked(studentID, l)
+		seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
+		seed := seeds[questionIndex-1]
+		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
+		if err := mathengine.ValidateSubmission(prob, answers); err != nil {
+			return mathengine.GradeResult{}, LessonDetail{}, err
+		}
 		copied := make(map[string]string, len(answers))
 		for k, v := range answers {
 			copied[k] = v
@@ -812,9 +818,6 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 		p.drafts[questionIndex] = copied
 		p.draftUpdatedAt[questionIndex] = time.Now().UnixNano()
 
-		seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
-		seed := seeds[questionIndex-1]
-		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
 		gradeRes := mathengine.Grade(prob, answers)
 
 		if gradeRes.IsCorrect {
@@ -1102,7 +1105,7 @@ func toHTTPError(ctx context.Context, err error) error {
 		return huma.Error403Forbidden("student account required")
 	case errors.Is(err, ErrLessonNotFound):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, ErrInvalidInput), errors.Is(err, reqguard.ErrInvalidAnswers):
+	case errors.Is(err, ErrInvalidInput), errors.Is(err, reqguard.ErrInvalidAnswers), errors.Is(err, mathengine.ErrBlankAnswer):
 		return huma.Error400BadRequest(err.Error())
 	case errors.Is(err, ErrRewardUnavailable):
 		slog.WarnContext(ctx, "academy reward credit failed", "err", err)

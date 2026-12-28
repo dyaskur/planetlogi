@@ -78,8 +78,8 @@ func TestDailyOrbitScoringLimitsAndLocks(t *testing.T) {
 	if final.TotalSPEarned != 17 || !final.CompletionBonusAward {
 		t.Fatalf("expected 17 SP & completion bonus, got SP=%d bonus=%v", final.TotalSPEarned, final.CompletionBonusAward)
 	}
-	if st, err := streakSvc.GetStatus("stu-1", "Asia/Jakarta"); err != nil || st.CurrentStreak != 4 {
-		t.Fatalf("expected streak to advance from 3 -> 4, got %d", st.CurrentStreak)
+	if st, err := streakSvc.GetStatus("stu-1", "Asia/Jakarta"); err != nil || st.CurrentStreak != 1 {
+		t.Fatalf("expected streak to advance from 0 -> 1, got %d", st.CurrentStreak)
 	}
 
 	// Intermediate tier (15 SP) should now be unlockable; Master (100 SP) still locked
@@ -225,7 +225,7 @@ func TestDailyOrbitPGPersistenceRestart(t *testing.T) {
 		t.Fatalf("expected lost proficiency acknowledgement, got %v", err)
 	}
 	// The lost acknowledgement rolls back the streak, session, rewards, and receipt together.
-	if st, err := streaks.GetStatus(studentID, "Asia/Jakarta"); err != nil || st.TodayCorrectCount != 4 || st.CurrentStreak != 3 {
+	if st, err := streaks.GetStatus(studentID, "Asia/Jakarta"); err != nil || st.TodayCorrectCount != 4 || st.CurrentStreak != 0 {
 		t.Fatalf("expected streak rolled back, got %+v: %v", st, err)
 	}
 	if days, err := streaks.GetCalendar(studentID, "2099-01"); err != nil || len(days) != 0 {
