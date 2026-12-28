@@ -133,6 +133,37 @@ describe("AstroQuizPrintPage", () => {
     expect(item.textContent).not.toContain("answer");
   });
 
+  it("pairs answer key options with the questions from the key response", async () => {
+    const worksheetQuestion = makeQuestion({
+      id: "mcq-stale",
+      inputType: "mcq",
+      options: [
+        { key: "A", label: "12" },
+        { key: "B", label: "18" },
+      ],
+    });
+    const keyQuestion = makeQuestion({
+      id: "mcq-stale",
+      inputType: "mcq",
+      options: [
+        { key: "A", label: "99" },
+        { key: "B", label: "88" },
+      ],
+    });
+    mockPrintablePaper(
+      makePaper([worksheetQuestion]),
+      makePaper([keyQuestion], [{ choice: "B" }])
+    );
+
+    const container = await renderPrintPage("en");
+    await vi.waitFor(() => expect(container.textContent).toContain("Question"));
+
+    await openAnswerKey(container);
+    const item = container.querySelector("section ol li")!;
+    expect(item.textContent).toContain("B. 88");
+    expect(item.textContent).not.toContain("B. 18");
+  });
+
   it.each([
     ["en", "Answer"],
     ["id", "Jawaban"],
@@ -249,8 +280,11 @@ describe("AstroQuizPrintPage", () => {
     await vi.waitFor(() => expect(container.querySelector("article ol li")).not.toBeNull());
 
     const worksheetItem = container.querySelector("article ol li")!;
-    expect(worksheetItem.textContent).toContain("Jawaban:");
-    expect(worksheetItem.textContent).toContain("______");
+    const answerLine = Array.from(worksheetItem.querySelectorAll("p")).find((p) =>
+      p.textContent?.includes("Jawaban:")
+    );
+    expect(answerLine?.textContent?.trim()).toMatch(/^Jawaban:\s+_{6}$/);
+    expect(answerLine?.textContent?.trim()).not.toMatch(/_{7,}/);
     expect(worksheetItem.textContent).not.toContain("answer:");
   });
 });

@@ -215,7 +215,7 @@ export function AstroQuizPrintPage({
                   <li key={idx} className="break-inside-avoid break-words">
                     <strong>{idx + 1}.</strong>{" "}
                     {formatKeyAnswer(
-                      question,
+                      keyQuery.data.questions?.[idx] ?? question,
                       keyQuery.data.answerKeys?.[idx],
                       locale,
                       t("astro-quiz:print.answer")
