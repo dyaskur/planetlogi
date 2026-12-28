@@ -65,6 +65,11 @@
   - **Scope**: `apps/web/src/routes/$locale/leaderboard/`, `apps/web/src/routes/$locale/training/{SpeedDrillView.tsx,trainingFeatures.test.tsx}`, `TASKS.md`.
   - **Handoff**: `LeaderboardPage` replaces the whole page only while the challenge list itself is missing; a board that is loading or failed shows its state inside the board card. `SpeedDrillView` stops empty answers in the browser with `player:answerRequired` and focuses the first empty field. No new env vars, migrations, endpoints or i18n keys.
   - **Verified**: new component tests for both, run by CI on PR #190.
+- [!] **ISSUE-199** `[BE/FE/SHARED]` Daily Orbit replacement selection and fair rewards (#199) *(Owner: agent-orbit-199 | Blocked: repository-wide Go lint reports 27 pre-existing findings outside task scope; rerun after cleanup)*
+  - **Depends On**: `ISSUE-197`. **Spec**: `docs/02-features-student-portal.md` §3, issue #199.
+  - **Scope**: `apps/api/internal/modules/dailyorbit/`, `apps/web/src/routes/$locale/daily-orbit/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/daily-orbit.json`, `docs/02-features-student-portal.md`, `tests/e2e/`, `TASKS.md`. Shared contract and locale touches claimed here; PR #227 also changes Daily Orbit and will need coordination.
+  - **Acceptance Criteria**: Strict level/topic and curriculum selection, no daily duplicates, unavailable choices without consuming a swap, fair server-authoritative rewards previewed in both locales, and automated and responsive verification.
+
 - [x] **ISSUE-197** `[BE/ENGINE]` Vary the skills in Daily Orbit, Star Duels, Super Warp and Sunday Meteor (#197) *(Owner: agent-variety-197 | Done: 2026-12-28T12:35Z)*
   - **Spec**: `docs/02-features-student-portal.md` §3, `docs/04-curriculum-and-pedagogy.md` §4.3
   - **Scope**: `apps/api/internal/mathengine/pick*.go`, `apps/api/internal/modules/dailyorbit/`, question picking in `apps/api/internal/modules/{social,supernova,leaderboards}/service.go`, `docs/`, `TASKS.md`.
@@ -644,6 +649,8 @@
 - [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
 
 ## Section 7 — Handoff & Activity Log
+
+- 2026-12-28T21:58Z · `agent-orbit-199` · `ISSUE-199` `[!]` Implemented strict, curriculum-filtered, nonrepeating replacements and server-computed reward previews in Daily Orbit, bilingual UI, synced OpenAPI/client and regression coverage. No migration or env vars; PR #227 touches the same module and must preserve these rules. Go module tests, focused race tests, vet/build, scoped Go lint, TS typecheck/lint/build, i18n parity and EN/ID Chromium checks at 375/768/1440 passed. Full `golangci-lint run ./...` reports 27 pre-existing findings outside Daily Orbit, so task remains blocked pending cleanup.
 
 - **PR237-MIGRATION**: Renamed unapplied Training index migration to `202612280501_training_active_session_index.sql` to avoid the merged Stories version. Fresh isolated PostgreSQL 18 seed migrated all 21 versions successfully; focused PostgreSQL Training tests pass. No SQL or env changes.
 

@@ -4709,6 +4709,9 @@ export interface components {
             index: number;
             nodeShape: string;
             question: components["schemas"]["RenderedQuestion"];
+            replacementOptions?: {
+                [key: string]: number;
+            };
             /** Format: int64 */
             rewardSp: number;
             stageName: string;

@@ -53,5 +53,7 @@
     "retry": "Try again",
     "calendarLoading": "Loading your calendar…",
     "calendarError": "We couldn't load your calendar. Check your connection and try again."
-  }
+  },
+  "changeReward": "{{reward}} SP if correct",
+  "changeUnavailable": "No matching question is available. Your change was not used."
 }

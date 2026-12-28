@@ -96,6 +96,7 @@ export interface DailyOrbitSlot {
   stageName: string;
   nodeShape: "circle" | "hexagon" | "star";
   rewardSp: number;
+  replacementOptions?: Partial<Record<"easier" | "harder" | "topic", number>>;
   status: "PENDING" | "CORRECT" | "WRONG" | "SKIPPED";
   earnedSp: number;
   question: RenderedQuestion;

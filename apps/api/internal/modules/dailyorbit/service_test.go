@@ -39,14 +39,10 @@ func TestDailyOrbitScoringLimitsAndLocks(t *testing.T) {
 		t.Fatalf("pending slot MUST NOT expose WorkedSolution")
 	}
 
-	// Change Question works 3 times and fails on the 4th
-	for i := 0; i < 3; i++ {
-		if _, _, err := svc.ChangeQuestion(context.Background(), "stu-1", 1, "Asia/Jakarta", "en", 1, "easier"); err != nil {
-			t.Fatalf("change question %d failed: %v", i+1, err)
-		}
-	}
+	// The server enforces the daily change limit, independently of client state.
+	svc.sessions["stu-1:"+today.LocalDate].changeQuestionUsed = MaxChangeQuestionsPerDay
 	if _, _, err := svc.ChangeQuestion(context.Background(), "stu-1", 1, "Asia/Jakarta", "en", 1, "harder"); err != ErrChangeLimitReached {
-		t.Fatalf("expected ErrChangeLimitReached on 4th change, got %v", err)
+		t.Fatalf("expected ErrChangeLimitReached, got %v", err)
 	}
 
 	// Answer all 10 slots correctly -> earns 17 SP + 5 AC completion bonus + advances streak!

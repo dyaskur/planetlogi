@@ -242,57 +242,47 @@ func TestSmallCurriculumRepeatsWithOtherNumbers(t *testing.T) {
 
 func TestChangeQuestionFollowsTheRequest(t *testing.T) {
 	ctx := context.Background()
-	curricula := []string{"KURIKULUM_MERDEKA"}
 	for grade := 1; grade <= 6; grade++ {
 		for _, tier := range allTiers {
 			for _, mode := range []string{"easier", "harder", "topic"} {
-				for _, slot := range []int{1, 7, 10} {
-					studentID := fmt.Sprintf("change-%s-%d", mode, slot)
-					label := fmt.Sprintf("grade %d %s %s slot %d", grade, tier, mode, slot)
-					prefs := studentPrefs{grade: grade, tier: tier, activeCurricula: curricula}
+				for slot := 1; slot <= 10; slot++ {
+					studentID := fmt.Sprintf("change-%d-%s-%s-%d", grade, tier, mode, slot)
+					prefs := studentPrefs{grade: grade, tier: tier, activeCurricula: []string{"KURIKULUM_MERDEKA"}}
 					svc, _ := varietyService(studentID, prefs)
-					pool := templatesForPrefs(&prefs)
-
-					seen := map[string]bool{}
-					for _, tmpl := range todayMetas(t, svc, studentID, grade) {
-						seen[tmpl.SkillCode] = true
+					before, err := svc.GetToday(ctx, studentID, grade, "Asia/Jakarta", "en")
+					if err != nil {
+						t.Fatal(err)
 					}
-					for change := 1; change <= MaxChangeQuestionsPerDay; change++ {
-						before := todayMetas(t, svc, studentID, grade)[slot-1]
-						view, _, err := svc.ChangeQuestion(ctx, studentID, grade, "Asia/Jakarta", "en", slot, mode)
-						if err != nil {
-							t.Fatalf("%s: %v", label, err)
+					current := templateMeta(t, before.Slots[slot-1].Question.TemplateCode)
+					preview, available := before.Slots[slot-1].ReplacementOptions[mode]
+					view, after, err := svc.ChangeQuestion(ctx, studentID, grade, "Asia/Jakarta", "en", slot, mode)
+					if !available {
+						if err != ErrNoReplacementAvailable {
+							t.Fatalf("%s: expected unavailable, got %v", studentID, err)
 						}
-						after := templateMeta(t, view.Question.TemplateCode)
-						if !slices.ContainsFunc(pool, func(m mathengine.TemplateMeta) bool { return m.Code == after.Code }) {
-							t.Fatalf("%s: %s is outside the chosen curriculum", label, after.Code)
+						after, err = svc.GetToday(ctx, studentID, grade, "Asia/Jakarta", "en")
+						if err != nil || after.ChangeQuestionUsed != before.ChangeQuestionUsed {
+							t.Fatalf("%s: failed swap consumed a change", studentID)
 						}
-						exists := func(ok func(mathengine.TemplateMeta) bool) bool { return slices.ContainsFunc(pool, ok) }
-						switch mode {
-						case "easier":
-							if after.Difficulty > before.Difficulty ||
-								(after.Difficulty == before.Difficulty && exists(func(m mathengine.TemplateMeta) bool { return m.Difficulty < before.Difficulty })) {
-								t.Fatalf("%s: level %d became %d", label, before.Difficulty, after.Difficulty)
-							}
-						case "harder":
-							if after.Difficulty < before.Difficulty ||
-								(after.Difficulty == before.Difficulty && exists(func(m mathengine.TemplateMeta) bool { return m.Difficulty > before.Difficulty })) {
-								t.Fatalf("%s: level %d became %d", label, before.Difficulty, after.Difficulty)
-							}
-						case "topic":
-							if after.TopicCode == before.TopicCode {
-								t.Fatalf("%s: topic %s did not change", label, before.TopicCode)
-							}
+						continue
+					}
+					if err != nil {
+						t.Fatalf("%s: %v", studentID, err)
+					}
+					selected := templateMeta(t, view.Question.TemplateCode)
+					if !slices.ContainsFunc(templatesForPrefs(&prefs), func(m mathengine.TemplateMeta) bool { return m.Code == selected.Code }) {
+						t.Fatalf("%s: outside curriculum", studentID)
+					}
+					for _, old := range before.Slots {
+						if old.Question.TemplateCode == selected.Code {
+							t.Fatalf("%s: duplicate %s", studentID, selected.Code)
 						}
-						// The pools of this curriculum have unused skills on
-						// every level except the very small ones.
-						unused := exists(func(m mathengine.TemplateMeta) bool {
-							return m.Difficulty == after.Difficulty && !seen[m.SkillCode] && (mode != "topic" || m.TopicCode != before.TopicCode)
-						})
-						if seen[after.SkillCode] && unused {
-							t.Fatalf("%s change %d: %s was already shown today", label, change, after.SkillCode)
-						}
-						seen[after.SkillCode] = true
+					}
+					if (mode == "easier" && selected.Difficulty >= current.Difficulty) || (mode == "harder" && selected.Difficulty <= current.Difficulty) || (mode == "topic" && (selected.Difficulty != current.Difficulty || selected.TopicCode == current.TopicCode)) {
+						t.Fatalf("%s: incorrect relation", studentID)
+					}
+					if view.RewardSP != preview || view.RewardSP != replacementReward(svc.sessions[studentID+":"+after.LocalDate].slots[slot-1], selected.Difficulty) || after.ChangeQuestionUsed != before.ChangeQuestionUsed+1 {
+						t.Fatalf("%s: wrong reward or count", studentID)
 					}
 				}
 			}
@@ -368,4 +358,40 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 	if want := len(mathengine.TemplatesForGrade(1)); len(seen) != want {
 		t.Fatalf("saw %d of %d question types in 12 days", len(seen), want)
 	}
+}
+
+func TestReplacementRewardIsAwardedByServer(t *testing.T) {
+	ctx := context.Background()
+	prefs := studentPrefs{grade: 1, tier: TierElementary, activeCurricula: []string{"KURIKULUM_MERDEKA"}}
+	for n := 0; n < 30; n++ {
+		id := fmt.Sprintf("reward-%d", n)
+		svc, _ := varietyService(id, prefs)
+		before, err := svc.GetToday(ctx, id, 1, "Asia/Jakarta", "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, slot := range before.Slots[8:] {
+			reward, ok := slot.ReplacementOptions["easier"]
+			if !ok || reward >= slot.RewardSP {
+				continue
+			}
+			replacement, _, err := svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", slot.Index, "easier")
+			if err != nil {
+				t.Fatal(err)
+			}
+			prob, ok := mathengine.GenerateByCode(replacement.Question.TemplateCode, replacement.Question.Seed, "en")
+			if !ok {
+				t.Fatal("replacement could not be generated")
+			}
+			answered, _, err := svc.SubmitAnswer(ctx, id, 1, "Asia/Jakarta", "en", slot.Index, prob.Solution.CorrectAnswers, replacement.Question.TemplateCode, replacement.Question.Seed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if answered.EarnedSP != reward {
+				t.Fatalf("earned %d, previewed %d", answered.EarnedSP, reward)
+			}
+			return
+		}
+	}
+	t.Fatal("no easier replacement with lower reward found")
 }
