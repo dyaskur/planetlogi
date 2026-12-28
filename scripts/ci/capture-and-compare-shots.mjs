@@ -533,7 +533,7 @@ async function captureShot(browser, serverUrl, shot, screenshotPath) {
         timeout: 15_000,
       });
     }
-    if (shot.steps) await shot.steps(page, shot, viewport);
+    if (shot.steps) await shot.steps(page, shot, viewport, buildApiFixtureResponse);
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     });

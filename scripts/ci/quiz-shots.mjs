@@ -22,6 +22,20 @@ function check(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+/** Some browser calls wait forever when a page is stuck, and a stuck shot would hold up the whole job. */
+async function withDeadline(work) {
+  let step = "the start";
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no progress for too long after: ${step}`)), 75_000);
+  });
+  try {
+    await Promise.race([work((next) => (step = next)), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** A small stand-in for the API that remembers answers, so opening a paper again shows what was really saved. */
 function quizApi() {
   const state = { opened: false, drafts: {}, failSaves: false };
@@ -96,8 +110,7 @@ function quizApi() {
  * A request sent while the page goes away cannot be intercepted, so this check runs against a real server: the
  * paper API above, the other fixtures, and the built site behind it.
  */
-async function checkPageGone(page, shotInfo) {
-  const { buildApiFixtureResponse } = await import("./capture-and-compare-shots.mjs");
+async function checkPageGone(page, shotInfo, otherFixtures, at) {
   const site = new URL(page.url()).origin;
   const api = quizApi();
   const server = http.createServer(async (req, res) => {
@@ -108,7 +121,7 @@ async function checkPageGone(page, shotInfo) {
       if (url.pathname.startsWith("/api/v1/")) {
         const reply = url.pathname.startsWith("/api/v1/astro-quiz/")
           ? { status: 200, body: api.respond(url, body) }
-          : buildApiFixtureResponse(url.pathname, req.method, shotInfo);
+          : otherFixtures(url.pathname, req.method, shotInfo);
         res.writeHead(reply.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify(reply.body));
         return;
@@ -131,18 +144,30 @@ async function checkPageGone(page, shotInfo) {
     check(stored === value, `${step} did not save the typed answer (server has "${stored}")`);
   };
   try {
-    const tab = await context.newPage();
-    await tab.goto(`http://127.0.0.1:${server.address().port}${shotInfo.route}`, { waitUntil: "networkidle" });
+    const address = `http://127.0.0.1:${server.address().port}${shotInfo.route}`;
+    const first = await context.newPage();
+    await first.goto(address, { waitUntil: "networkidle" });
+    // Only a tab opened by a page may close itself the way a person closes it.
+    const [tab] = await Promise.all([
+      context.waitForEvent("page"),
+      first.evaluate((url) => void window.open(url), address),
+    ]);
+    await tab.waitForLoadState("networkidle");
     await openPaper(tab, shotInfo.locale);
+    at("the paper opened on the real server");
     await answerBox(tab).fill("11");
     await tab.reload({ waitUntil: "networkidle" });
     await saved("11", "a reload");
+    at("the reload saved");
     await openPaper(tab, shotInfo.locale);
     const shown = await answerBox(tab).inputValue();
     check(shown === "11", `after a reload question 1 shows "${shown}"`);
     await answerBox(tab).fill("10");
-    await tab.close({ runBeforeUnload: true });
+    tab.evaluate(() => window.close()).catch(() => {
+      // The tab is gone before it can answer.
+    });
     await saved("10", "a closed tab");
+    at("the closed tab saved");
   } finally {
     await context.close();
     server.closeAllConnections();
@@ -217,10 +242,17 @@ async function showLeaveQuestion(page, shotInfo) {
   await stillClock(page);
 }
 
-async function checkWaysOut(page, shotInfo) {
+async function checkWaysOut(page, shotInfo, _viewport, otherFixtures) {
+  await withDeadline(async (at) => {
+    await checkPageGone(page, shotInfo, otherFixtures, at);
+    await checkNavigation(page, shotInfo, at);
+  });
+}
+
+async function checkNavigation(page, shotInfo, at) {
   const { locale } = shotInfo;
-  await checkPageGone(page, shotInfo);
   const api = await start(page, shotInfo);
+  at("the paper opened");
   const savedValue = () => api.drafts[1]?.answer;
   const reopened = async (value, step) => {
     await openPaper(page, locale);
@@ -236,6 +268,7 @@ async function checkWaysOut(page, shotInfo) {
   await page.goBack();
   await page.waitForURL(`**${shotInfo.route}`);
   await reopened("12", "a header link");
+  at("the header link saved");
   await answerBox(page).fill("13");
   await page.goForward();
   // The address changes first; the page follows once the answer is saved.
@@ -244,6 +277,7 @@ async function checkWaysOut(page, shotInfo) {
   await page.goBack();
   await page.waitForURL(`**${shotInfo.route}`);
   await reopened("13", "the browser's Forward button");
+  at("the Forward button saved");
 
   // Without a connection the link is held back, and the answer stays.
   api.failSaves = true;
@@ -254,6 +288,7 @@ async function checkWaysOut(page, shotInfo) {
   check(new URL(page.url()).pathname === shotInfo.route, `left the paper for ${page.url()} without saving`);
   await dialog.getByRole("button").first().click();
   check((await answerBox(page).inputValue()) === "14", "the answer that could not be saved is gone");
+  at("the page was held back without a connection");
 
   // The language switch keeps the paper open, with the answer in it, and saves it once the connection is back.
   await page.locator("header button", { hasText: /^ID$/ }).click();
