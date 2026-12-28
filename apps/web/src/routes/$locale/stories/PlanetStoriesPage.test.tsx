@@ -181,6 +181,24 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it("requires a successful final bookmark before replay", async () => {
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
+    apiClientMock.openStoryChapter.mockImplementation(async (code: string, locale: "en" | "id") => viewerFor(locale, code));
+    apiClientMock.bookmarkStoryPage.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ ok: true });
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
+    await clickButton(container, "20");
+    await waitForAssertion(() => expect(container.textContent).toContain("couldn't save your page"));
+    expect(findButton(container, "Read again from the beginning").disabled).toBe(true);
+    await clickButton(container, "Try again");
+    await waitForAssertion(() => expect(findButton(container, "Read again from the beginning").disabled).toBe(false));
+    await clickButton(container, "Read again from the beginning");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 1 of 20"));
+    expect(apiClientMock.bookmarkStoryPage.mock.calls.map((call: unknown[]) => call[1])).toEqual([20, 20, 1]);
+  });
+
   it("keeps the ending when the next chapter unlock is canceled", async () => {
     apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
     apiClientMock.openStoryChapter.mockImplementation(async (code: string, locale: "en" | "id") => viewerFor(locale, code));

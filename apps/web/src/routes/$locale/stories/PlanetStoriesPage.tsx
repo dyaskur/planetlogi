@@ -131,8 +131,10 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     onSettled: () => { void qc.invalidateQueries({ queryKey: ["story-planets"] }); },
   });
 
+  const finalSaveBlocked = !!viewer && pageIdx === viewer.pages.length - 1 && (bookmarkMut.isPending || bookmarkMut.isError);
+
   function goToPage(nextIdx: number) {
-    if (!viewer) return;
+    if (!viewer || finalSaveBlocked) return;
     const bounded = Math.max(0, Math.min(viewer.pages.length - 1, nextIdx));
     setPageIdx(bounded);
     bookmarkMut.mutate({ code: viewer.chapterCode, page: bounded + 1 });
@@ -197,6 +199,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
             </button>
             <GalaxyButton
               variant="secondary"
+              disabled={finalSaveBlocked}
               onClick={() => {
                 stopNarration();
                 setTtsLocale(null);
@@ -252,7 +255,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           <div className="flex items-center justify-between border-t border-indigo-400/20 bg-[#131B3A] p-4">
             <GalaxyButton
               variant="secondary"
-              disabled={pageIdx <= 0}
+              disabled={pageIdx <= 0 || finalSaveBlocked}
               onClick={() => goToPage(pageIdx - 1)}
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
@@ -280,10 +283,10 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
               {(() => {
                 const chapters = planetsQuery.data?.planets.find(p => p.code === viewer.planetCode)?.chapters ?? [];
                 const next = chapters[chapters.findIndex(c => c.code === viewer.chapterCode) + 1];
-                return next && next.code !== viewer.chapterCode ? <GalaxyButton onClick={() => { stopNarration(); setTtsLocale(null); if (next.unlocked) openMut.mutate(next.code); else { setErrorMsg(null); setPendingChapter(next); } }}>{next.unlocked ? t("stories.nextChapter") : t("stories.nextChapterCost", { cost: next.unlockCostAc })}</GalaxyButton> : null;
+                return next && next.code !== viewer.chapterCode ? <GalaxyButton disabled={finalSaveBlocked} onClick={() => { stopNarration(); setTtsLocale(null); if (next.unlocked) openMut.mutate(next.code); else { setErrorMsg(null); setPendingChapter(next); } }}>{next.unlocked ? t("stories.nextChapter") : t("stories.nextChapterCost", { cost: next.unlockCostAc })}</GalaxyButton> : null;
               })()}
-              <GalaxyButton variant="secondary" onClick={() => goToPage(0)}>{t("stories.readAgain")}</GalaxyButton>
-              <GalaxyButton variant="secondary" onClick={() => { stopNarration(); setTtsLocale(null); setChapterCode(null); void qc.invalidateQueries({ queryKey: ["story-planets"] }); }}>{t("stories.backToWorlds")}</GalaxyButton>
+              <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => goToPage(0)}>{t("stories.readAgain")}</GalaxyButton>
+              <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => { stopNarration(); setTtsLocale(null); setChapterCode(null); void qc.invalidateQueries({ queryKey: ["story-planets"] }); }}>{t("stories.backToWorlds")}</GalaxyButton>
             </div>
           </GalaxyCard>
         )}
@@ -295,6 +298,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
               <button
                 key={p.page}
                 type="button"
+                disabled={finalSaveBlocked}
                 onClick={() => goToPage(idx)}
                 className={`min-h-11 min-w-11 shrink-0 rounded-xl text-xs font-extrabold cursor-pointer ${
                   idx === pageIdx

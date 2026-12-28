@@ -599,7 +599,11 @@
 
 - [x] **PR-238-CANCEL** Preserve story ending when canceling next chapter *(Owner: agent-stories-207 | Done: 2026-12-28T16:34Z)*
 
+- [x] **PR-238-SAVE** Preserve completion when the final bookmark fails *(Owner: agent-stories-207 | Done: 2026-12-28T16:36Z)*
+
 ## Section 7 — Handoff & Activity Log
+
+- **PR-238-SAVE:** Reader blocks replay/navigation until the final bookmark succeeds, retaining retry on failure. Story tests (14), scoped ESLint and web typecheck pass; no API or migration changes.
 
 - **PR-238-CANCEL:** Unlock confirmation remains in the reader; cancel preserves the ending. Story component tests (13), scoped ESLint and web typecheck pass; no API or translation changes.
 
