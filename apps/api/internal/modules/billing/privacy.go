@@ -829,6 +829,12 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_attempt_receipts", `SELECT student_id::text, attempt_id FROM training_attempt_receipts WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
 			return err
 		}
+		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_review_schedules", `SELECT student_id::text, skill_code, next_review_date::text, interval_days, success_streak, last_reviewed_date::text, last_outcome_correct, created_at, updated_at FROM training_review_schedules WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
+			return err
+		}
+		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_review_receipts", `SELECT student_id::text, application_id, skill_code, applied_at FROM training_review_receipts WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
+			return err
+		}
 		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "academy_lesson_progress", `SELECT student_id::text, lesson_id::text, stage_states, saved_draft_answers, star_scrolls_earned, completion_pct, updated_at FROM academy_lesson_progress WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
 			return err
 		}
@@ -1161,6 +1167,8 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 			`DELETE FROM training_skill_stats WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM training_practice_sessions WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM training_attempt_receipts WHERE student_id = ANY($1::uuid[])`,
+			`DELETE FROM training_review_receipts WHERE student_id = ANY($1::uuid[])`,
+			`DELETE FROM training_review_schedules WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM academy_lesson_progress WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM astro_quiz_attempts WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM student_assignments WHERE student_id = ANY($1::uuid[])`,
@@ -1573,6 +1581,8 @@ func countLearningRemainingTx(ctx context.Context, tx pgx.Tx, parentID string, c
 		`SELECT COUNT(*) FROM training_skill_stats WHERE student_id = ANY($1::uuid[])`,
 		`SELECT COUNT(*) FROM training_practice_sessions WHERE student_id = ANY($1::uuid[])`,
 		`SELECT COUNT(*) FROM training_attempt_receipts WHERE student_id = ANY($1::uuid[])`,
+		`SELECT COUNT(*) FROM training_review_receipts WHERE student_id = ANY($1::uuid[])`,
+		`SELECT COUNT(*) FROM training_review_schedules WHERE student_id = ANY($1::uuid[])`,
 		`SELECT COUNT(*) FROM academy_lesson_progress WHERE student_id = ANY($1::uuid[])`,
 		`SELECT COUNT(*) FROM astro_quiz_attempts WHERE student_id = ANY($1::uuid[])`,
 		`SELECT COUNT(*) FROM student_assignments WHERE student_id = ANY($1::uuid[])`,

@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
     getHotsWheel: vi.fn(),
     getWeeklyGoal: vi.fn(),
     updateWeeklyGoal: vi.fn(),
+    getReviewQueue: vi.fn(),
     bookmarkPracticeQuestion: vi.fn(),
     getPracticeReview: vi.fn(),
     getAcademyTopics: vi.fn(),
@@ -207,6 +208,12 @@ describe("Galaxy Training submitted answer visibility", () => {
       ),
     }));
     mocks.apiClient.getAcademyTopics.mockResolvedValue({ topics: [] });
+    mocks.apiClient.getReviewQueue.mockResolvedValue({
+      localDate: "2026-12-28",
+      timezone: "Asia/Jakarta",
+      dueCount: 0,
+      skills: [],
+    });
     mocks.apiClient.getWeeklyGoal.mockResolvedValue({
       weekStartDate: "2026-12-28",
       weekEndDate: "2027-01-03",
