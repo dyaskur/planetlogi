@@ -92,6 +92,45 @@ type liveFeedOutput struct {
 	}
 }
 
+type registerInput struct {
+	Body RegisterParentInput
+}
+
+type registerOutput struct {
+	SetCookie []http.Cookie `header:"Set-Cookie"`
+	Body      struct {
+		User  Principal  `json:"user"`
+		Child *Principal `json:"child,omitempty"`
+	}
+}
+
+type passwordResetRequestInput struct {
+	Body struct {
+		Email string `json:"email" minLength:"3" maxLength:"254" doc:"Registered parent account email"`
+	}
+}
+
+type passwordResetRequestOutput struct {
+	Body struct {
+		Sent    bool   `json:"sent"`
+		DevCode string `json:"devCode,omitempty" doc:"Populated only when OTP_DEV_ECHO=true in non-production environments"`
+	}
+}
+
+type passwordResetConfirmInput struct {
+	Body struct {
+		Email       string `json:"email" minLength:"3" maxLength:"254"`
+		Code        string `json:"code" minLength:"6" maxLength:"6"`
+		NewPassword string `json:"newPassword" minLength:"8" maxLength:"72"`
+	}
+}
+
+type okOutput struct {
+	Body struct {
+		OK bool `json:"ok"`
+	}
+}
+
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	// Register OpenAPI 3.1 Security Schemes
 	oapi := api.OpenAPI()
@@ -277,6 +316,86 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		out := &liveFeedOutput{}
 		out.Body.Items = items
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "auth-register",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/auth/register",
+		Summary:     "Register a new Parent account (with optional first child profile) and sign in",
+		Tags:        []string{"Auth"},
+	}, func(ctx context.Context, in *registerInput) (*registerOutput, error) {
+		result, pair, err := h.svc.RegisterParent(ctx, in.Body)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrEmailAlreadyExists):
+				return nil, huma.Error409Conflict("email is already registered")
+			case errors.Is(err, ErrLoginIDAlreadyExists):
+				return nil, huma.Error409Conflict("student login id is already taken")
+			case errors.Is(err, ErrRegisterRateLimited):
+				return nil, huma.Error429TooManyRequests("too many registration attempts; please try again later")
+			default:
+				return nil, huma.Error503ServiceUnavailable("registration service temporarily unavailable")
+			}
+		}
+		out := &registerOutput{SetCookie: h.buildAuthCookies(pair)}
+		out.Body.User = result.Parent
+		out.Body.Child = result.Child
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "auth-password-reset-request",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/auth/password-reset/request",
+		Summary:     "Request a 6-digit password reset code sent to the parent's registered email",
+		Tags:        []string{"Auth"},
+	}, func(ctx context.Context, in *passwordResetRequestInput) (*passwordResetRequestOutput, error) {
+		code, err := h.svc.RequestPasswordReset(ctx, in.Body.Email)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrPasswordResetRateLimited):
+				return nil, huma.Error429TooManyRequests("too many password reset requests; please try again later")
+			case errors.Is(err, ErrOTPDeliveryUnavailable):
+				return nil, huma.Error503ServiceUnavailable("password reset delivery service is not configured")
+			default:
+				return nil, huma.Error503ServiceUnavailable("password reset service temporarily unavailable")
+			}
+		}
+		out := &passwordResetRequestOutput{}
+		out.Body.Sent = true
+		if code != "" && h.cfg.OTPDevEcho && !strings.EqualFold(h.cfg.AppEnv, "production") {
+			out.Body.DevCode = code
+		}
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "auth-password-reset-confirm",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/auth/password-reset/confirm",
+		Summary:     "Confirm a 6-digit password reset code and set a new account password",
+		Tags:        []string{"Auth"},
+	}, func(ctx context.Context, in *passwordResetConfirmInput) (*okOutput, error) {
+		if err := h.svc.ConfirmPasswordReset(ctx, in.Body.Email, in.Body.Code, in.Body.NewPassword); err != nil {
+			switch {
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrPasswordResetInvalid):
+				return nil, huma.Error400BadRequest("invalid or expired password reset code")
+			case errors.Is(err, ErrPasswordResetRateLimited):
+				return nil, huma.Error429TooManyRequests("too many password reset attempts; try again in 15 minutes")
+			default:
+				return nil, huma.Error503ServiceUnavailable("password reset service temporarily unavailable")
+			}
+		}
+		out := &okOutput{}
+		out.Body.OK = true
 		return out, nil
 	})
 }

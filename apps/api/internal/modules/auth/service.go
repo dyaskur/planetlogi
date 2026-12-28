@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log/slog"
 	"math/big"
+	"net/mail"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -21,12 +23,19 @@ import (
 )
 
 const (
-	maxOTPAttempts   = 5
-	maxLoginAttempts = 10
-	otpTTL           = 5 * time.Minute
-	otpWindow        = 15 * time.Minute
-	loginWindow      = 15 * time.Minute
+	maxOTPAttempts           = 5
+	maxLoginAttempts         = 10
+	maxRegisterAttempts      = 5
+	maxPasswordResetRequests = 5
+	otpTTL                   = 5 * time.Minute
+	passwordResetTTL         = 10 * time.Minute
+	otpWindow                = 15 * time.Minute
+	loginWindow              = 15 * time.Minute
+	registerWindow           = 15 * time.Minute
+	passwordResetWindow      = 15 * time.Minute
 )
+
+var studentLoginIDPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$`)
 
 var (
 	otpVerifyScript = redis.NewScript(`
@@ -94,12 +103,15 @@ type Service struct {
 	logger    *slog.Logger
 	deliverer OTPDeliverer
 
-	mu             sync.Mutex
-	memOTPs        map[string]*otpMemoryEntry
-	memRefreshJTIs map[string]time.Time
-	memRevokedSIDs map[string]time.Time
-	memLoginTries  map[string]*loginAttemptEntry
-	nowClock       func() time.Time
+	mu                 sync.Mutex
+	memOTPs            map[string]*otpMemoryEntry
+	memPasswordResets  map[string]*otpMemoryEntry
+	memRefreshJTIs     map[string]time.Time
+	memRevokedSIDs     map[string]time.Time
+	memLoginTries      map[string]*loginAttemptEntry
+	memRegisterTries   map[string]*loginAttemptEntry
+	memPwdResetReqs    map[string]*loginAttemptEntry
+	nowClock           func() time.Time
 }
 
 func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.Logger) *Service {
@@ -107,15 +119,18 @@ func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.
 		logger = slog.Default()
 	}
 	return &Service{
-		cfg:            cfg,
-		store:          store,
-		rdb:            rdb,
-		logger:         logger,
-		memOTPs:        make(map[string]*otpMemoryEntry),
-		memRefreshJTIs: make(map[string]time.Time),
-		memRevokedSIDs: make(map[string]time.Time),
-		memLoginTries:  make(map[string]*loginAttemptEntry),
-		nowClock:       time.Now,
+		cfg:               cfg,
+		store:             store,
+		rdb:               rdb,
+		logger:            logger,
+		memOTPs:           make(map[string]*otpMemoryEntry),
+		memPasswordResets: make(map[string]*otpMemoryEntry),
+		memRefreshJTIs:    make(map[string]time.Time),
+		memRevokedSIDs:    make(map[string]time.Time),
+		memLoginTries:     make(map[string]*loginAttemptEntry),
+		memRegisterTries:  make(map[string]*loginAttemptEntry),
+		memPwdResetReqs:   make(map[string]*loginAttemptEntry),
+		nowClock:          time.Now,
 	}
 }
 
@@ -682,4 +697,355 @@ func HasAllowedRole(actual Role, allowed ...Role) bool {
 		}
 	}
 	return false
+}
+
+func normalizeEmail(raw string) (string, error) {
+	trimmed := strings.ToLower(strings.TrimSpace(raw))
+	if trimmed == "" || len(trimmed) > 254 {
+		return "", fmt.Errorf("%w: valid email is required", ErrInvalidInput)
+	}
+	addr, err := mail.ParseAddress(trimmed)
+	if err != nil || strings.ToLower(addr.Address) != trimmed || !strings.Contains(trimmed, "@") {
+		return "", fmt.Errorf("%w: valid email is required", ErrInvalidInput)
+	}
+	parts := strings.Split(trimmed, "@")
+	if len(parts) != 2 || parts[0] == "" || !strings.Contains(parts[1], ".") {
+		return "", fmt.Errorf("%w: valid email is required", ErrInvalidInput)
+	}
+	return trimmed, nil
+}
+
+func validatePassword(pw string, minLen int) error {
+	if len(pw) < minLen {
+		return fmt.Errorf("%w: password must be at least %d characters", ErrInvalidInput, minLen)
+	}
+	if len([]byte(pw)) > 72 {
+		return fmt.Errorf("%w: password must be at most 72 bytes", ErrInvalidInput)
+	}
+	return nil
+}
+
+func buildMaskedDisplayName(firstName, parentDisplayName string) string {
+	first := strings.TrimSpace(firstName)
+	if fields := strings.Fields(first); len(fields) > 0 {
+		first = fields[0]
+	}
+	parentFields := strings.Fields(strings.TrimSpace(parentDisplayName))
+	if len(parentFields) > 0 {
+		lastWord := parentFields[len(parentFields)-1]
+		runes := []rune(lastWord)
+		if len(runes) > 0 {
+			return fmt.Sprintf("%s %s.", first, strings.ToUpper(string(runes[0])))
+		}
+	}
+	return first
+}
+
+func nextAcademicPromotionDate(now time.Time) time.Time {
+	year := now.Year()
+	if now.Month() >= time.July {
+		year++
+	}
+	return time.Date(year, time.July, 1, 0, 0, 0, 0, time.UTC)
+}
+
+func (s *Service) checkRateLimit(
+	ctx context.Context,
+	redisPrefix string,
+	memMap map[string]*loginAttemptEntry,
+	key string,
+	maxAttempts int,
+	window time.Duration,
+	limitErr error,
+) error {
+	if s.rdb != nil {
+		count, err := incrWithWindowScript.Run(ctx, s.rdb, []string{redisPrefix + key}, window.Milliseconds()).Int64()
+		if err != nil {
+			return err
+		}
+		if count > int64(maxAttempts) {
+			return limitErr
+		}
+		return nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.nowClock()
+	e, ok := memMap[key]
+	if !ok || now.After(e.windowEnds) {
+		e = &loginAttemptEntry{count: 0, windowEnds: now.Add(window)}
+		memMap[key] = e
+	}
+	e.count++
+	if e.count > maxAttempts {
+		return limitErr
+	}
+	return nil
+}
+
+// RegisterParent creates a new B2C parent account (and optional first child profile),
+// persists initial student_wallets and student_streaks rows, and signs the parent in.
+func (s *Service) RegisterParent(ctx context.Context, in RegisterParentInput) (*RegisterParentResult, TokenPair, error) {
+	if !in.ParentalConsentAccepted {
+		return nil, TokenPair{}, fmt.Errorf("%w: parental consent is required", ErrInvalidInput)
+	}
+	email, err := normalizeEmail(in.Email)
+	if err != nil {
+		return nil, TokenPair{}, err
+	}
+	if err := validatePassword(in.Password, 8); err != nil {
+		return nil, TokenPair{}, err
+	}
+	displayName := strings.TrimSpace(in.DisplayName)
+	if displayName == "" || len([]rune(displayName)) > 80 {
+		return nil, TokenPair{}, fmt.Errorf("%w: display name is required", ErrInvalidInput)
+	}
+
+	locale := strings.ToLower(strings.TrimSpace(in.Locale))
+	if locale == "" {
+		locale = "en"
+	}
+	if locale != "en" && locale != "id" {
+		return nil, TokenPair{}, fmt.Errorf("%w: locale must be en or id", ErrInvalidInput)
+	}
+
+	tz := strings.TrimSpace(in.Timezone)
+	if tz == "" {
+		tz = "Asia/Jakarta"
+	}
+	if _, err := time.LoadLocation(tz); err != nil {
+		return nil, TokenPair{}, fmt.Errorf("%w: invalid timezone", ErrInvalidInput)
+	}
+
+	if err := s.checkRateLimit(ctx, "auth:register_attempts:", s.memRegisterTries, email, maxRegisterAttempts, registerWindow, ErrRegisterRateLimited); err != nil {
+		return nil, TokenPair{}, err
+	}
+
+	accountStore, ok := s.store.(AccountStore)
+	if !ok || s.store == nil {
+		return nil, TokenPair{}, ErrAccountStoreUnavailable
+	}
+
+	parentHash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, TokenPair{}, fmt.Errorf("hash parent password: %w", err)
+	}
+
+	params := RegisterParentStoreParams{
+		Email:           email,
+		PasswordHash:    string(parentHash),
+		DisplayName:     displayName,
+		PreferredLocale: locale,
+		Timezone:        tz,
+	}
+
+	if in.FirstChild != nil {
+		firstName := strings.TrimSpace(in.FirstChild.FirstName)
+		if firstName == "" || len([]rune(firstName)) > 60 {
+			return nil, TokenPair{}, fmt.Errorf("%w: child first name is required", ErrInvalidInput)
+		}
+		loginID := strings.TrimSpace(in.FirstChild.LoginID)
+		if !studentLoginIDPattern.MatchString(loginID) {
+			return nil, TokenPair{}, fmt.Errorf("%w: child loginId must be 3-32 letters, numbers, dots, underscores, or hyphens", ErrInvalidInput)
+		}
+		if err := validatePassword(in.FirstChild.Password, 6); err != nil {
+			return nil, TokenPair{}, err
+		}
+		if in.FirstChild.Grade < 1 || in.FirstChild.Grade > 6 {
+			return nil, TokenPair{}, fmt.Errorf("%w: child grade must be between 1 and 6", ErrInvalidInput)
+		}
+		childHash, err := bcrypt.GenerateFromPassword([]byte(in.FirstChild.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, TokenPair{}, fmt.Errorf("hash child password: %w", err)
+		}
+		params.FirstChild = &CreateChildStoreParams{
+			FirstName:         firstName,
+			MaskedDisplayName: buildMaskedDisplayName(firstName, displayName),
+			LoginID:           loginID,
+			PasswordHash:      string(childHash),
+			Grade:             in.FirstChild.Grade,
+			PreferredLocale:   locale,
+			Timezone:          tz,
+			AvatarItemID:      "astro_fox",
+			NextPromotionDate: nextAcademicPromotionDate(s.nowClock().UTC()),
+		}
+	}
+
+	result, err := accountStore.RegisterParent(ctx, params)
+	if err != nil {
+		return nil, TokenPair{}, err
+	}
+
+	pair, err := s.issueTokens(ctx, result.Parent)
+	if err != nil {
+		return nil, TokenPair{}, err
+	}
+	return result, pair, nil
+}
+
+// RequestPasswordReset issues a 6-digit password reset code for a non-student account
+// associated with the given email. Missing emails return ("", nil) to avoid enumeration.
+func (s *Service) RequestPasswordReset(ctx context.Context, rawEmail string) (string, error) {
+	email, err := normalizeEmail(rawEmail)
+	if err != nil {
+		return "", err
+	}
+
+	if err := s.checkRateLimit(ctx, "auth:pwdreset_req:", s.memPwdResetReqs, email, maxPasswordResetRequests, passwordResetWindow, ErrPasswordResetRateLimited); err != nil {
+		return "", err
+	}
+
+	s.mu.Lock()
+	deliverer := s.deliverer
+	s.mu.Unlock()
+
+	isDevEchoAllowed := s.cfg.OTPDevEcho && !strings.EqualFold(s.cfg.AppEnv, "production")
+	if deliverer == nil && !isDevEchoAllowed {
+		return "", ErrOTPDeliveryUnavailable
+	}
+
+	if s.store == nil {
+		return "", nil
+	}
+	rec, err := s.store.FindByIdentifier(ctx, email)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return "", nil
+		}
+		return "", err
+	}
+	// Students reset passwords through their parent account, never via unauthenticated email reset.
+	if rec.Principal.Role == RoleStudent {
+		return "", nil
+	}
+
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return "", fmt.Errorf("generate reset code: %w", err)
+	}
+	code := fmt.Sprintf("%06d", n.Int64())
+
+	if s.rdb != nil {
+		if err := s.rdb.Set(ctx, "pwdreset:code:"+email, code, passwordResetTTL).Err(); err != nil {
+			return "", fmt.Errorf("store password reset code: %w", err)
+		}
+	} else {
+		s.mu.Lock()
+		now := s.nowClock()
+		entry, ok := s.memPasswordResets[email]
+		if !ok {
+			entry = &otpMemoryEntry{}
+			s.memPasswordResets[email] = entry
+		}
+		entry.code = code
+		entry.expiresAt = now.Add(passwordResetTTL)
+		s.mu.Unlock()
+	}
+
+	if deliverer != nil {
+		if err := deliverer.SendOTP(ctx, rec.Principal, code); err != nil {
+			return "", fmt.Errorf("deliver password reset code: %w", err)
+		}
+	}
+	return code, nil
+}
+
+// ConfirmPasswordReset verifies the 6-digit reset code and updates the parent/adult account password.
+func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedCode, newPassword string) error {
+	email, err := normalizeEmail(rawEmail)
+	if err != nil {
+		return err
+	}
+	if len(submittedCode) != 6 {
+		return ErrPasswordResetInvalid
+	}
+	if err := validatePassword(newPassword, 8); err != nil {
+		return err
+	}
+
+	accountStore, ok := s.store.(AccountStore)
+	if !ok || s.store == nil {
+		return ErrAccountStoreUnavailable
+	}
+
+	if s.rdb != nil {
+		attemptKey := "pwdreset:attempts:" + email
+		codeKey := "pwdreset:code:" + email
+		attempts, err := incrWithWindowScript.Run(ctx, s.rdb, []string{attemptKey}, passwordResetWindow.Milliseconds()).Int64()
+		if err != nil {
+			return fmt.Errorf("check password reset attempts: %w", err)
+		}
+		if attempts > maxOTPAttempts {
+			return ErrPasswordResetRateLimited
+		}
+		matched, err := otpVerifyScript.Run(ctx, s.rdb, []string{codeKey, attemptKey}, submittedCode).Int64()
+		if err != nil {
+			return fmt.Errorf("verify password reset code: %w", err)
+		}
+		if matched != 1 {
+			return ErrPasswordResetInvalid
+		}
+	} else {
+		s.mu.Lock()
+		entry, ok := s.memPasswordResets[email]
+		now := s.nowClock()
+		if !ok {
+			s.mu.Unlock()
+			return ErrPasswordResetInvalid
+		}
+		if !entry.lockedUntil.IsZero() {
+			if now.Before(entry.lockedUntil) {
+				s.mu.Unlock()
+				return ErrPasswordResetRateLimited
+			}
+			entry.lockedUntil = time.Time{}
+			entry.attempts = 0
+			entry.windowEnds = time.Time{}
+		}
+		if !entry.windowEnds.IsZero() && now.After(entry.windowEnds) {
+			entry.attempts = 0
+			entry.windowEnds = time.Time{}
+		}
+		if entry.code == "" || now.After(entry.expiresAt) {
+			s.mu.Unlock()
+			return ErrPasswordResetInvalid
+		}
+		if entry.windowEnds.IsZero() {
+			entry.windowEnds = now.Add(passwordResetWindow)
+		}
+		entry.attempts++
+		if entry.attempts > maxOTPAttempts {
+			entry.lockedUntil = now.Add(passwordResetWindow)
+			s.mu.Unlock()
+			return ErrPasswordResetRateLimited
+		}
+		if subtle.ConstantTimeCompare([]byte(entry.code), []byte(submittedCode)) != 1 {
+			s.mu.Unlock()
+			return ErrPasswordResetInvalid
+		}
+		delete(s.memPasswordResets, email)
+		s.mu.Unlock()
+	}
+
+	rec, err := s.store.FindByIdentifier(ctx, email)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return ErrPasswordResetInvalid
+		}
+		return err
+	}
+	if rec.Principal.Role == RoleStudent {
+		return ErrPasswordResetInvalid
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("hash new password: %w", err)
+	}
+	if err := accountStore.UpdateUserPassword(ctx, rec.Principal.ID, string(hash)); err != nil {
+		return err
+	}
+	s.clearLoginAttempts(ctx, email)
+	return nil
 }

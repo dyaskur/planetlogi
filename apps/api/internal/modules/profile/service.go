@@ -2,10 +2,12 @@ package profile
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/big"
 	"net/http"
 	"regexp"
 	"strings"
@@ -15,7 +17,9 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/reports"
@@ -30,7 +34,10 @@ var (
 	ErrProfileNotFound = errors.New("student profile not found")
 	ErrInvalidInput    = errors.New("invalid settings")
 	ErrParentOnly      = errors.New("parent access required to change family settings")
+	ErrLoginIDConflict = errors.New("student login id is already taken")
 )
+
+var childLoginIDPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$`)
 
 type ParentProfile struct {
 	Name        string `json:"name"`
@@ -40,6 +47,7 @@ type ParentProfile struct {
 
 type ChildProfile struct {
 	StudentID         string `json:"studentId"`
+	LoginID           string `json:"loginId,omitempty"`
 	FirstName         string `json:"firstName"`
 	Grade             int    `json:"grade"`
 	SchoolName        string `json:"schoolName"`
@@ -47,6 +55,22 @@ type ChildProfile struct {
 	Birthday          string `json:"birthday"`
 	Gender            string `json:"gender"`
 	AvatarItemID      string `json:"avatarItemId"`
+}
+
+type CreateChildInput struct {
+	FirstName    string `json:"firstName" minLength:"1" maxLength:"60"`
+	LoginID      string `json:"loginId" minLength:"3" maxLength:"32"`
+	Password     string `json:"password" minLength:"6" maxLength:"72"`
+	Grade        int    `json:"grade" minimum:"1" maximum:"6"`
+	Language     string `json:"language,omitempty"`
+	Gender       string `json:"gender,omitempty"`
+	Birthday     string `json:"birthday,omitempty"`
+	AvatarItemID string `json:"avatarItemId,omitempty"`
+}
+
+type ResetChildPasswordInput struct {
+	NewPassword string `json:"newPassword" minLength:"6" maxLength:"72"`
+	OTPCode     string `json:"otpCode,omitempty"`
 }
 
 type FamilySettings struct {
@@ -81,22 +105,29 @@ type ParentChildOverview struct {
 }
 
 type Service struct {
-	mu          sync.Mutex
-	profiles    map[string]*ProfileBundle
-	pool        *pgxpool.Pool
-	reportsH    *reports.Handler
-	streakSvc   *streak.Service
-	authSvc     *auth.Service
-	billingFlag bool
+	mu               sync.Mutex
+	profiles         map[string]*ProfileBundle
+	memChildren      map[string][]ChildProfile
+	memChildLoginIDs map[string]string
+	memChildHashes   map[string]string
+	memChildSeq      int
+	pool             *pgxpool.Pool
+	reportsH         *reports.Handler
+	streakSvc        *streak.Service
+	authSvc          *auth.Service
+	billingFlag      bool
 }
 
 func NewService(reportsH *reports.Handler, streakSvc *streak.Service, authSvc *auth.Service, billingEnabled bool) *Service {
 	return &Service{
-		profiles:    make(map[string]*ProfileBundle),
-		reportsH:    reportsH,
-		streakSvc:   streakSvc,
-		authSvc:     authSvc,
-		billingFlag: billingEnabled,
+		profiles:         make(map[string]*ProfileBundle),
+		memChildren:      make(map[string][]ChildProfile),
+		memChildLoginIDs: make(map[string]string),
+		memChildHashes:   make(map[string]string),
+		reportsH:         reportsH,
+		streakSvc:        streakSvc,
+		authSvc:          authSvc,
+		billingFlag:      billingEnabled,
 	}
 }
 
@@ -148,6 +179,25 @@ func (s *Service) resolveChildID(ctx context.Context, actor auth.Principal, pref
 		}
 		return child, err
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if added := s.memChildren[actor.ID]; len(added) > 0 {
+		if preferred == "" {
+			if actor.ID == "demo-parent" {
+				return "demo-pilot1", nil
+			}
+			return added[0].StudentID, nil
+		}
+		if actor.ID == "demo-parent" && preferred == "demo-pilot1" {
+			return "demo-pilot1", nil
+		}
+		for _, ch := range added {
+			if ch.StudentID == preferred {
+				return ch.StudentID, nil
+			}
+		}
+		return "", ErrNoLinkedChild
+	}
 	if actor.ID != "demo-parent" {
 		return "", ErrNoLinkedChild
 	}
@@ -189,7 +239,7 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	var parentID, email, phone string
 	var otp bool
 	err := s.pool.QueryRow(ctx, `
-		SELECT sp.first_name, sp.grade, sp.birthday, sp.gender, sp.avatar_item_id,
+		SELECT sp.login_id, sp.first_name, sp.grade, sp.birthday, sp.gender, sp.avatar_item_id,
 		       sp.next_promotion_date, sp.preferred_locale,
 		       sp.active_daily_curricula_by_subject, sp.active_duel_curricula_by_subject,
 		       sp.brain_galaxy_daily_cap_sec, sp.brain_galaxy_window_start::text,
@@ -201,7 +251,7 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 		LEFT JOIN schools sc ON sc.id = sp.school_id
 		WHERE sp.id = $1::uuid
 	`, childID).Scan(
-		&b.Child.FirstName, &b.Child.Grade, &dob, &gender, &b.Child.AvatarItemID,
+		&b.Child.LoginID, &b.Child.FirstName, &b.Child.Grade, &dob, &gender, &b.Child.AvatarItemID,
 		&promo, &b.Settings.Language, &dailyRaw, &duelRaw, &capSec, &winStart, &winEnd,
 		&school, &parentID, &b.Parent.Name, &email, &phone, &otp,
 	)
@@ -538,10 +588,19 @@ func (s *Service) ListChildren(ctx context.Context, actor auth.Principal) ([]Chi
 		return []ChildProfile{bundle.Child}, nil
 	}
 	if s.pool == nil || !isUUID(actor.ID) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		var out []ChildProfile
 		if actor.ID == "demo-parent" {
-			return []ChildProfile{{StudentID: "demo-pilot1", FirstName: "Demo Pilot", Grade: 1}}, nil
+			out = append(out, ChildProfile{StudentID: "demo-pilot1", LoginID: "pilot1", FirstName: "Demo Pilot", Grade: 1, AvatarItemID: "astro_fox"})
 		}
-		return nil, ErrNoLinkedChild
+		if added := s.memChildren[actor.ID]; len(added) > 0 {
+			out = append(out, added...)
+		}
+		if len(out) == 0 {
+			return nil, ErrNoLinkedChild
+		}
+		return out, nil
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT id::text FROM student_profiles
@@ -577,6 +636,299 @@ func (s *Service) ListChildren(ctx context.Context, actor auth.Principal) ([]Chi
 		return nil, ErrNoLinkedChild
 	}
 	return children, nil
+}
+
+func generateCrewCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(900000000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%09d", 100000000+n.Int64()), nil
+}
+
+func buildMaskedName(firstName, parentName string) string {
+	first := strings.TrimSpace(firstName)
+	if fields := strings.Fields(first); len(fields) > 0 {
+		first = fields[0]
+	}
+	parentFields := strings.Fields(strings.TrimSpace(parentName))
+	if len(parentFields) > 0 {
+		last := []rune(parentFields[len(parentFields)-1])
+		if len(last) > 0 {
+			return fmt.Sprintf("%s %s.", first, strings.ToUpper(string(last[0])))
+		}
+	}
+	return first
+}
+
+func nextPromotionDate(now time.Time) time.Time {
+	year := now.Year()
+	if now.Month() >= time.July {
+		year++
+	}
+	return time.Date(year, time.July, 1, 0, 0, 0, 0, time.UTC)
+}
+
+func pgUniqueConstraintName(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return strings.ToLower(pgErr.ConstraintName)
+	}
+	return ""
+}
+
+func validateCreateChildInput(in CreateChildInput) error {
+	firstName := strings.TrimSpace(in.FirstName)
+	if firstName == "" || len([]rune(firstName)) > 60 {
+		return fmt.Errorf("%w: first name is required", ErrInvalidInput)
+	}
+	loginID := strings.TrimSpace(in.LoginID)
+	if !childLoginIDPattern.MatchString(loginID) {
+		return fmt.Errorf("%w: loginId must be 3-32 letters, numbers, dots, underscores, or hyphens", ErrInvalidInput)
+	}
+	if len(in.Password) < 6 || len([]byte(in.Password)) > 72 {
+		return fmt.Errorf("%w: password must be 6-72 characters", ErrInvalidInput)
+	}
+	if in.Grade < 1 || in.Grade > 6 {
+		return fmt.Errorf("%w: grade must be between 1 and 6", ErrInvalidInput)
+	}
+	if in.Language != "" && in.Language != "en" && in.Language != "id" {
+		return fmt.Errorf("%w: language must be en or id", ErrInvalidInput)
+	}
+	if in.Gender != "" && in.Gender != "MALE" && in.Gender != "FEMALE" && in.Gender != "UNSPECIFIED" {
+		return fmt.Errorf("%w: gender must be MALE, FEMALE, or UNSPECIFIED", ErrInvalidInput)
+	}
+	if in.Birthday != "" {
+		if _, err := time.Parse("2006-01-02", in.Birthday); err != nil {
+			return fmt.Errorf("%w: birthday must be YYYY-MM-DD", ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
+// CreateChild creates an additional Grade 1-6 student profile linked to the authenticated parent,
+// along with initial student_wallets and student_streaks rows.
+func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in CreateChildInput) (ChildProfile, error) {
+	if actor.Role != auth.RoleParent {
+		return ChildProfile{}, ErrParentOnly
+	}
+	if err := validateCreateChildInput(in); err != nil {
+		return ChildProfile{}, err
+	}
+
+	firstName := strings.TrimSpace(in.FirstName)
+	loginID := strings.TrimSpace(in.LoginID)
+	lang := in.Language
+	if lang == "" {
+		lang = actor.PreferredLocale
+	}
+	if lang != "id" {
+		lang = "en"
+	}
+	tz := strings.TrimSpace(actor.Timezone)
+	if tz == "" {
+		tz = "Asia/Jakarta"
+	}
+	avatar := strings.TrimSpace(in.AvatarItemID)
+	if avatar == "" {
+		avatar = "astro_fox"
+	}
+	promoDate := nextPromotionDate(time.Now().UTC())
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return ChildProfile{}, fmt.Errorf("hash child password: %w", err)
+	}
+
+	if s.pool != nil && isUUID(actor.ID) {
+		tx, err := s.pool.Begin(ctx)
+		if err != nil {
+			return ChildProfile{}, err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		var birthdayArg any
+		if in.Birthday != "" {
+			birthdayArg = in.Birthday
+		}
+		var genderArg any
+		if in.Gender != "" {
+			genderArg = in.Gender
+		}
+
+		var studentID string
+		var insertErr error
+		maskedName := buildMaskedName(firstName, actor.DisplayName)
+		for attempt := 0; attempt < 5; attempt++ {
+			crewCode, cerr := generateCrewCode()
+			if cerr != nil {
+				return ChildProfile{}, cerr
+			}
+			insertErr = tx.QueryRow(ctx, `
+				INSERT INTO student_profiles (
+					parent_account_id, login_id, password_hash, first_name, masked_display_name,
+					grade, birthday, gender, preferred_locale, timezone, avatar_item_id, crew_code, next_promotion_date
+				)
+				VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::date, $8, $9, $10, $11, $12, $13)
+				RETURNING id::text
+			`, actor.ID, loginID, string(hash), firstName, maskedName,
+				in.Grade, birthdayArg, genderArg, lang, tz, avatar, crewCode, promoDate).Scan(&studentID)
+			if insertErr == nil {
+				break
+			}
+			c := pgUniqueConstraintName(insertErr)
+			if strings.Contains(c, "login_id") {
+				return ChildProfile{}, ErrLoginIDConflict
+			}
+			if strings.Contains(c, "crew_code") {
+				continue
+			}
+			return ChildProfile{}, insertErr
+		}
+		if insertErr != nil {
+			return ChildProfile{}, insertErr
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO student_wallets (student_id, total_sp, astro_coins, pilot_xp, pilot_level, total_star_scrolls)
+			VALUES ($1::uuid, 0, 0, 0, 1, 0)
+			ON CONFLICT (student_id) DO NOTHING
+		`, studentID); err != nil {
+			return ChildProfile{}, fmt.Errorf("init child wallet: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage)
+			SELECT $1::uuid, id, 0, 0, 1, 1 FROM subjects WHERE code = 'math'
+			ON CONFLICT (student_id, subject_id) DO NOTHING
+		`, studentID); err != nil {
+			return ChildProfile{}, fmt.Errorf("init child streak: %w", err)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return ChildProfile{}, err
+		}
+		return ChildProfile{
+			StudentID:         studentID,
+			LoginID:           loginID,
+			FirstName:         firstName,
+			Grade:             in.Grade,
+			NextPromotionDate: promoDate.Format("2 Jan 2006"),
+			Birthday:          in.Birthday,
+			Gender:            in.Gender,
+			AvatarItemID:      avatar,
+		}, nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	normLogin := strings.ToLower(loginID)
+	if normLogin == "pilot1" {
+		return ChildProfile{}, ErrLoginIDConflict
+	}
+	if _, exists := s.memChildLoginIDs[normLogin]; exists {
+		return ChildProfile{}, ErrLoginIDConflict
+	}
+	s.memChildSeq++
+	studentID := fmt.Sprintf("mem-child-%d", s.memChildSeq)
+	child := ChildProfile{
+		StudentID:         studentID,
+		LoginID:           loginID,
+		FirstName:         firstName,
+		Grade:             in.Grade,
+		NextPromotionDate: promoDate.Format("2 Jan 2006"),
+		Birthday:          in.Birthday,
+		Gender:            in.Gender,
+		AvatarItemID:      avatar,
+	}
+	s.memChildLoginIDs[normLogin] = studentID
+	s.memChildHashes[studentID] = string(hash)
+	s.memChildren[actor.ID] = append(s.memChildren[actor.ID], child)
+	s.profiles[studentID] = &ProfileBundle{
+		Parent: ParentProfile{
+			Name: actor.DisplayName,
+		},
+		Child: child,
+		Settings: FamilySettings{
+			OTPEnabled:             actor.OTPEnabled,
+			Language:               lang,
+			DailyOrbitCurricula:    []string{"SINGAPORE_MOE", "HOTS_WHEEL"},
+			StarDuelCurricula:      []string{"SINGAPORE_MOE"},
+			BrainGalaxyDailyCapMin: 25,
+			BrainGalaxyWindowStart: "08:00",
+			BrainGalaxyWindowEnd:   "20:00",
+			SubscriptionPlanName:   "PlanetLogi Galaxy All-Access (Feature-First)",
+			SubscriptionValidUntil: "Open Beta",
+			BillingEnabled:         s.billingFlag,
+		},
+	}
+	return child, nil
+}
+
+// ResetChildPassword lets an authenticated parent reset the password of one of their linked children.
+// If Parent OTP is enabled on the parent account, a valid 6-digit OTP code is required.
+func (s *Service) ResetChildPassword(ctx context.Context, actor auth.Principal, childID string, in ResetChildPasswordInput) error {
+	if actor.Role != auth.RoleParent {
+		return ErrParentOnly
+	}
+	if strings.TrimSpace(childID) == "" {
+		return fmt.Errorf("%w: childId is required", ErrInvalidInput)
+	}
+	if len(in.NewPassword) < 6 || len([]byte(in.NewPassword)) > 72 {
+		return fmt.Errorf("%w: password must be 6-72 characters", ErrInvalidInput)
+	}
+
+	resolvedID, err := s.resolveChildID(ctx, actor, childID)
+	if err != nil {
+		return err
+	}
+
+	otpEnabled := actor.OTPEnabled
+	if s.pool != nil && isUUID(actor.ID) {
+		if err := s.pool.QueryRow(ctx, `SELECT otp_enabled FROM user_accounts WHERE id = $1::uuid`, actor.ID).Scan(&otpEnabled); err != nil {
+			return err
+		}
+	} else {
+		s.mu.Lock()
+		if b, ok := s.profiles[resolvedID]; ok {
+			otpEnabled = b.Settings.OTPEnabled
+		}
+		s.mu.Unlock()
+	}
+
+	if otpEnabled {
+		if in.OTPCode == "" || s.authSvc == nil {
+			return ErrOTPRequired
+		}
+		if err := s.authSvc.VerifyParentOTP(ctx, actor, in.OTPCode); err != nil {
+			return ErrOTPRequired
+		}
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(in.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("hash child password: %w", err)
+	}
+
+	if s.pool != nil && isUUID(resolvedID) {
+		tag, err := s.pool.Exec(ctx, `
+			UPDATE student_profiles
+			SET password_hash = $1, updated_at = NOW()
+			WHERE id = $2::uuid AND parent_account_id = $3::uuid
+		`, string(hash), resolvedID, actor.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNoLinkedChild
+		}
+		return nil
+	}
+
+	s.mu.Lock()
+	s.memChildHashes[resolvedID] = string(hash)
+	s.mu.Unlock()
+	return nil
 }
 
 func (s *Service) GetParentOverview(ctx context.Context, actor auth.Principal, locale, childID string) (ParentChildOverview, error) {
@@ -721,6 +1073,96 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			}
 		}{}
 		out.Body.Children = children
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "profile-create-child",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/profile/children",
+		Summary:     "Create an additional Grade 1-6 child profile linked to the authenticated parent",
+		Tags:        []string{"Profile"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body CreateChildInput
+	}) (*struct {
+		Body struct {
+			Child ChildProfile `json:"child"`
+		}
+	}, error) {
+		actor, _, err := h.resolvePrincipal(ctx, in.AuthIn)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if actor.Role != auth.RoleParent {
+			return nil, huma.Error403Forbidden("parent account required")
+		}
+		child, err := h.svc.CreateChild(ctx, actor, in.Body)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrParentOnly):
+				return nil, huma.Error403Forbidden(err.Error())
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrLoginIDConflict):
+				return nil, huma.Error409Conflict("student login id is already taken")
+			default:
+				slog.ErrorContext(ctx, "create child failed", "err", err)
+				return nil, huma.Error500InternalServerError("internal error")
+			}
+		}
+		out := &struct {
+			Body struct {
+				Child ChildProfile `json:"child"`
+			}
+		}{}
+		out.Body.Child = child
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "profile-reset-child-password",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/profile/children/{childId}/reset-password",
+		Summary:     "Reset a linked child's password from an authenticated parent account",
+		Tags:        []string{"Profile"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ChildID string `path:"childId" doc:"Linked child's student ID"`
+		Body    ResetChildPasswordInput
+	}) (*struct {
+		Body struct {
+			OK bool `json:"ok"`
+		}
+	}, error) {
+		actor, _, err := h.resolvePrincipal(ctx, in.AuthIn)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if actor.Role != auth.RoleParent {
+			return nil, huma.Error403Forbidden("parent account required")
+		}
+		if err := h.svc.ResetChildPassword(ctx, actor, in.ChildID, in.Body); err != nil {
+			switch {
+			case errors.Is(err, ErrOTPRequired), errors.Is(err, ErrParentOnly):
+				return nil, huma.Error403Forbidden(err.Error())
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrNoLinkedChild), errors.Is(err, ErrProfileNotFound):
+				return nil, huma.Error404NotFound(err.Error())
+			default:
+				slog.ErrorContext(ctx, "reset child password failed", "err", err)
+				return nil, huma.Error500InternalServerError("internal error")
+			}
+		}
+		out := &struct {
+			Body struct {
+				OK bool `json:"ok"`
+			}
+		}{}
+		out.Body.OK = true
 		return out, nil
 	})
 

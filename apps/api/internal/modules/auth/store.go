@@ -2,28 +2,68 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
+	"fmt"
+	"math/big"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var (
-	ErrNotFound               = errors.New("account not found")
-	ErrInvalidCredentials     = errors.New("invalid login credentials")
-	ErrForbidden              = errors.New("forbidden role")
-	ErrOTPInvalid             = errors.New("invalid or expired otp")
-	ErrOTPRateLimited         = errors.New("too many otp attempts")
-	ErrLoginRateLimited       = errors.New("too many login attempts")
-	ErrOTPDeliveryUnavailable = errors.New("otp delivery provider not configured")
+	ErrNotFound                 = errors.New("account not found")
+	ErrInvalidCredentials       = errors.New("invalid login credentials")
+	ErrForbidden                = errors.New("forbidden role")
+	ErrOTPInvalid               = errors.New("invalid or expired otp")
+	ErrOTPRateLimited           = errors.New("too many otp attempts")
+	ErrLoginRateLimited         = errors.New("too many login attempts")
+	ErrOTPDeliveryUnavailable   = errors.New("otp delivery provider not configured")
+	ErrEmailAlreadyExists       = errors.New("email is already registered")
+	ErrLoginIDAlreadyExists     = errors.New("student login id is already taken")
+	ErrInvalidInput             = errors.New("invalid input")
+	ErrRegisterRateLimited      = errors.New("too many registration attempts")
+	ErrPasswordResetRateLimited = errors.New("too many password reset attempts")
+	ErrPasswordResetInvalid     = errors.New("invalid or expired password reset code")
+	ErrAccountStoreUnavailable  = errors.New("account persistence unavailable")
 )
 
 type Store interface {
 	FindByIdentifier(ctx context.Context, identifier string) (*CredentialRecord, error)
 	FindByIDAndRole(ctx context.Context, id string, role Role) (*Principal, error)
 	RecentStarPointsFeed(ctx context.Context, limit int) ([]LiveFeedItem, error)
+}
+
+// CreateChildStoreParams holds already-validated, password-hashed fields for creating a student row.
+type CreateChildStoreParams struct {
+	FirstName         string
+	MaskedDisplayName string
+	LoginID           string
+	PasswordHash      string
+	Grade             int
+	PreferredLocale   string
+	Timezone          string
+	AvatarItemID      string
+	NextPromotionDate time.Time
+}
+
+// RegisterParentStoreParams holds already-validated, password-hashed fields for creating a parent account.
+type RegisterParentStoreParams struct {
+	Email           string
+	PasswordHash    string
+	DisplayName     string
+	PreferredLocale string
+	Timezone        string
+	FirstChild      *CreateChildStoreParams
+}
+
+// AccountStore is an optional extension of Store for self-registration and password reset writes.
+type AccountStore interface {
+	RegisterParent(ctx context.Context, params RegisterParentStoreParams) (*RegisterParentResult, error)
+	UpdateUserPassword(ctx context.Context, userID string, passwordHash string) error
 }
 
 type PGStore struct {
@@ -271,4 +311,144 @@ func defaultLiveFeed() []LiveFeedItem {
 		{ID: "seed-4", MaskedName: "Siti R.", Grade: 2, AvatarID: "star_owl", Points: 2, SourceLabel: "Daily Orbit", SubmittedAt: now.Add(-8 * time.Minute)},
 		{ID: "seed-5", MaskedName: "Lucas W.", Grade: 6, AvatarID: "mecha_pilot", Points: 3, SourceLabel: "Daily Orbit", SubmittedAt: now.Add(-11 * time.Minute)},
 	}
+}
+
+func generateCrewCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(900000000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%09d", 100000000+n.Int64()), nil
+}
+
+func pgUniqueConstraint(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return strings.ToLower(pgErr.ConstraintName)
+	}
+	return ""
+}
+
+func (s *PGStore) RegisterParent(ctx context.Context, params RegisterParentStoreParams) (*RegisterParentResult, error) {
+	if s.pool == nil {
+		return nil, ErrAccountStoreUnavailable
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var parentID string
+	err = tx.QueryRow(ctx, `
+		INSERT INTO user_accounts (role, email, display_name, password_hash, otp_enabled, preferred_locale, timezone)
+		VALUES ('PARENT', $1, $2, $3, FALSE, $4, $5)
+		RETURNING id::text
+	`, params.Email, params.DisplayName, params.PasswordHash, params.PreferredLocale, params.Timezone).Scan(&parentID)
+	if err != nil {
+		if c := pgUniqueConstraint(err); c != "" {
+			return nil, ErrEmailAlreadyExists
+		}
+		return nil, err
+	}
+
+	result := &RegisterParentResult{
+		Parent: Principal{
+			ID:              parentID,
+			Role:            RoleParent,
+			DisplayName:     params.DisplayName,
+			PreferredLocale: params.PreferredLocale,
+			Timezone:        params.Timezone,
+			OTPEnabled:      false,
+		},
+	}
+
+	if params.FirstChild != nil {
+		ch := params.FirstChild
+		avatar := ch.AvatarItemID
+		if avatar == "" {
+			avatar = "astro_fox"
+		}
+		var studentID string
+		var insertErr error
+		for attempt := 0; attempt < 5; attempt++ {
+			crewCode, cerr := generateCrewCode()
+			if cerr != nil {
+				return nil, cerr
+			}
+			insertErr = tx.QueryRow(ctx, `
+				INSERT INTO student_profiles (
+					parent_account_id, login_id, password_hash, first_name, masked_display_name,
+					grade, preferred_locale, timezone, avatar_item_id, crew_code, next_promotion_date
+				)
+				VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+				RETURNING id::text
+			`, parentID, ch.LoginID, ch.PasswordHash, ch.FirstName, ch.MaskedDisplayName,
+				ch.Grade, ch.PreferredLocale, ch.Timezone, avatar, crewCode, ch.NextPromotionDate).Scan(&studentID)
+			if insertErr == nil {
+				break
+			}
+			constraint := pgUniqueConstraint(insertErr)
+			if strings.Contains(constraint, "login_id") {
+				return nil, ErrLoginIDAlreadyExists
+			}
+			if strings.Contains(constraint, "crew_code") {
+				continue
+			}
+			return nil, insertErr
+		}
+		if insertErr != nil {
+			return nil, insertErr
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO student_wallets (student_id, total_sp, astro_coins, pilot_xp, pilot_level, total_star_scrolls)
+			VALUES ($1::uuid, 0, 0, 0, 1, 0)
+			ON CONFLICT (student_id) DO NOTHING
+		`, studentID); err != nil {
+			return nil, fmt.Errorf("init student wallet: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage)
+			SELECT $1::uuid, id, 0, 0, 1, 1 FROM subjects WHERE code = 'math'
+			ON CONFLICT (student_id, subject_id) DO NOTHING
+		`, studentID); err != nil {
+			return nil, fmt.Errorf("init student streak: %w", err)
+		}
+
+		result.Child = &Principal{
+			ID:              studentID,
+			Role:            RoleStudent,
+			DisplayName:     ch.FirstName,
+			Grade:           ch.Grade,
+			PreferredLocale: ch.PreferredLocale,
+			Timezone:        ch.Timezone,
+			AvatarItemID:    avatar,
+			PilotLevel:      1,
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *PGStore) UpdateUserPassword(ctx context.Context, userID string, passwordHash string) error {
+	if s.pool == nil {
+		return ErrAccountStoreUnavailable
+	}
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE user_accounts
+		SET password_hash = $2, updated_at = NOW()
+		WHERE id = $1::uuid
+	`, userID, passwordHash)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }

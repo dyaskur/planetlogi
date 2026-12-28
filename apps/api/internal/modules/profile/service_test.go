@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/reports"
@@ -150,5 +152,102 @@ func TestParentOverviewFallbackUsesZeroStreakDefaults(t *testing.T) {
 	}
 	if ov.StreakDays != 0 || ov.CryoShields != streak.StartingCryoShields {
 		t.Fatalf("parent overview fallback = streak %d shields %d, want 0 and %d", ov.StreakDays, ov.CryoShields, streak.StartingCryoShields)
+	}
+}
+
+func TestCreateChildAndResetChildPassword(t *testing.T) {
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	cfg.OTPDevEcho = true
+	authSvc := auth.NewService(cfg, nil, nil, nil)
+	svc := NewService(nil, nil, authSvc, false)
+	ctx := context.Background()
+
+	parent := auth.Principal{ID: "demo-parent", Role: auth.RoleParent, DisplayName: "Budi Santoso", PreferredLocale: "id"}
+	otherParent := auth.Principal{ID: "other-parent", Role: auth.RoleParent, DisplayName: "Other"}
+	student := auth.Principal{ID: "demo-pilot1", Role: auth.RoleStudent}
+
+	// Student cannot create child
+	if _, err := svc.CreateChild(ctx, student, CreateChildInput{
+		FirstName: "Luna", LoginID: "luna2026", Password: "kidpassword", Grade: 2,
+	}); !errors.Is(err, ErrParentOnly) {
+		t.Fatalf("expected ErrParentOnly for student, got %v", err)
+	}
+
+	// Grade outside 1-6 rejected
+	if _, err := svc.CreateChild(ctx, parent, CreateChildInput{
+		FirstName: "Luna", LoginID: "luna2026", Password: "kidpassword", Grade: 7,
+	}); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("expected ErrInvalidInput for grade 7, got %v", err)
+	}
+
+	// Valid child creation succeeds
+	created, err := svc.CreateChild(ctx, parent, CreateChildInput{
+		FirstName: "Luna", LoginID: "luna2026", Password: "kidpassword", Grade: 4,
+	})
+	if err != nil {
+		t.Fatalf("CreateChild failed: %v", err)
+	}
+	if created.FirstName != "Luna" || created.Grade != 4 || created.LoginID != "luna2026" {
+		t.Fatalf("unexpected child profile: %+v", created)
+	}
+
+	// Duplicate loginId rejected with ErrLoginIDConflict
+	if _, err := svc.CreateChild(ctx, parent, CreateChildInput{
+		FirstName: "Luna 2", LoginID: "LUNA2026", Password: "kidpassword", Grade: 5,
+	}); !errors.Is(err, ErrLoginIDConflict) {
+		t.Fatalf("expected ErrLoginIDConflict, got %v", err)
+	}
+
+	// Parent sees new child in ListChildren
+	children, err := svc.ListChildren(ctx, parent)
+	if err != nil || len(children) != 2 {
+		t.Fatalf("expected 2 children for demo-parent, got %d err=%v", len(children), err)
+	}
+
+	// Unrelated parent cannot reset this child's password
+	if err := svc.ResetChildPassword(ctx, otherParent, created.StudentID, ResetChildPasswordInput{
+		NewPassword: "newkidpassword",
+	}); !errors.Is(err, ErrNoLinkedChild) {
+		t.Fatalf("expected ErrNoLinkedChild for unrelated parent, got %v", err)
+	}
+
+	// Linked parent can reset child password
+	if err := svc.ResetChildPassword(ctx, parent, created.StudentID, ResetChildPasswordInput{
+		NewPassword: "newkidpassword",
+	}); err != nil {
+		t.Fatalf("ResetChildPassword failed: %v", err)
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(svc.memChildHashes[created.StudentID]), []byte("newkidpassword")); err != nil {
+		t.Fatalf("expected bcrypt hash to match new child password: %v", err)
+	}
+
+	// When OTP is enabled on the parent, resetting child password requires valid OTP
+	enable := true
+	enrollCode, err := authSvc.RequestParentOTP(ctx, parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateSettings(ctx, parent, UpdateSettingsInput{
+		ChildID:    created.StudentID,
+		OTPEnabled: &enable,
+		OTPCode:    enrollCode,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.ResetChildPassword(ctx, parent, created.StudentID, ResetChildPasswordInput{
+		NewPassword: "anotherkidpw",
+	}); !errors.Is(err, ErrOTPRequired) {
+		t.Fatalf("expected ErrOTPRequired when OTP is enabled, got %v", err)
+	}
+	resetOTP, err := authSvc.RequestParentOTP(ctx, parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.ResetChildPassword(ctx, parent, created.StudentID, ResetChildPasswordInput{
+		NewPassword: "anotherkidpw",
+		OTPCode:     resetOTP,
+	}); err != nil {
+		t.Fatalf("expected OTP-verified ResetChildPassword to succeed, got %v", err)
 	}
 }
