@@ -282,6 +282,7 @@ var pr149WidenedTemplates = map[string]bool{
 	"g1_money_coins_total":       true,
 	"g1_pictograph_read":         true,
 	"g2_scaled_pictograph":       true,
+	"g3_bar_chart_read":          true,
 }
 
 func seedLegacyStudentProgress(svc *Service, studentID string) {

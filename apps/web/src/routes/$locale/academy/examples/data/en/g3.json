@@ -59,37 +59,39 @@
       "conceptTitle": "Matching Each Bar Top to the Vertical Scale",
       "source": "mathengine",
       "seed": 847919,
-      "stem": "How many books are shown altogether in the bar graph?",
-      "conceptSummary": "Read each bar height and add them together.",
+      "stem": "The vertical bar graph shows crystals collected by teams A, B and C. How many crystals were collected altogether?",
+      "conceptSummary": "Read each bar against the vertical scale, then add the three values.",
       "hints": [
-        "Read each bar height and add them together."
+        "Read each bar against the vertical scale, then add the three values."
       ],
       "diagram": {
         "type": "bar_chart",
         "params": {
           "bars": [
             {
-              "label": "Red",
-              "value": 25
+              "label": "A",
+              "value": 2
             },
             {
-              "label": "Blue",
-              "value": 25
+              "label": "B",
+              "value": 10
             },
             {
-              "label": "Gold",
-              "value": 15
+              "label": "C",
+              "value": 4
             }
           ],
-          "yLabel": "Books"
+          "orientation": "vertical",
+          "tickCount": 5,
+          "tickStep": 2
         }
       },
       "steps": [
         {
-          "text": "25 + 25 + 15 = 65"
+          "text": "2 + 10 + 4 = 16"
         }
       ],
-      "answer": "65 books",
+      "answer": "16 crystals",
       "recap": "Now try similar problems for Reading Bar Graphs in Guided Practice."
     },
     "g3-ag-l3": {
@@ -142,6 +144,131 @@
       ],
       "answer": "B. Perpendicular lines",
       "recap": "Parallel = never meet. Perpendicular = meet at a 90° right angle."
+    },
+    "g3-ag-l4": {
+      "lessonCode": "g3-ag-l4",
+      "grade": 3,
+      "skillCode": "data-bar-chart-horizontal",
+      "title": "Reading Horizontal Bar Graphs",
+      "conceptTitle": "Reading the Horizontal Axis Tick by Tick",
+      "source": "mathengine",
+      "seed": 847921,
+      "stem": "The horizontal bar graph counts shells in steps of 5 shells per tick. How many shells does bar B show?",
+      "conceptSummary": "Start at 0 on the horizontal axis and count tick marks up to the end of bar B, then multiply by 5.",
+      "hints": [
+        "Start at 0 on the horizontal axis and count tick marks up to the end of bar B, then multiply by 5."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 20
+            },
+            {
+              "label": "B",
+              "value": 15
+            },
+            {
+              "label": "C",
+              "value": 15
+            }
+          ],
+          "orientation": "horizontal",
+          "tickCount": 4,
+          "tickStep": 5
+        }
+      },
+      "steps": [
+        {
+          "text": "Bar B ends at tick 3 on a scale of 5: 3 × 5 = 15 shells."
+        }
+      ],
+      "answer": "15 shells",
+      "recap": "Now try similar problems for Reading Horizontal Bar Graphs in Guided Practice."
+    },
+    "g3-ag-l5": {
+      "lessonCode": "g3-ag-l5",
+      "grade": 3,
+      "skillCode": "data-bar-chart-compare",
+      "title": "Comparing Two Bar Values",
+      "conceptTitle": "Subtracting Bar Values to Find the Difference",
+      "source": "mathengine",
+      "seed": 847922,
+      "stem": "The horizontal bar graph uses a scale of 5 books per tick. What is the difference between the values of bar A and bar B?",
+      "conceptSummary": "Read both bars on the numbered scale, then subtract the smaller value from the larger value.",
+      "hints": [
+        "Read both bars on the numbered scale, then subtract the smaller value from the larger value."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 10
+            },
+            {
+              "label": "B",
+              "value": 0
+            }
+          ],
+          "orientation": "horizontal",
+          "tickCount": 5,
+          "tickStep": 5
+        }
+      },
+      "steps": [
+        {
+          "text": "Bar A = 10 and bar B = 0: 10 − 0 = 10 books."
+        }
+      ],
+      "answer": "10 books",
+      "recap": "Now try similar problems for Comparing Two Bar Values in Guided Practice."
+    },
+    "g3-ag-l6": {
+      "lessonCode": "g3-ag-l6",
+      "grade": 3,
+      "skillCode": "data-bar-chart-story",
+      "title": "Two-Step Bar Graph Stories",
+      "conceptTitle": "Combine the Bars First, Then Subtract What Leaves",
+      "source": "mathengine",
+      "seed": 847923,
+      "stem": "The horizontal bar graph shows star cards collected by teams A, B and C. The teams combine all the star cards, then give 4 star cards away. How many star cards remain?",
+      "conceptSummary": "Add the values of all three bars first, then subtract the 4 star cards that are given away.",
+      "hints": [
+        "Add the values of all three bars first, then subtract the 4 star cards that are given away."
+      ],
+      "diagram": {
+        "type": "bar_chart",
+        "params": {
+          "bars": [
+            {
+              "label": "A",
+              "value": 10
+            },
+            {
+              "label": "B",
+              "value": 10
+            },
+            {
+              "label": "C",
+              "value": 4
+            }
+          ],
+          "orientation": "horizontal",
+          "tickCount": 5,
+          "tickStep": 2
+        }
+      },
+      "steps": [
+        {
+          "text": "10 + 10 + 4 = 24; 24 − 4 = 20 star cards."
+        }
+      ],
+      "answer": "20 cards",
+      "recap": "Now try similar problems for Two-Step Bar Graph Stories in Guided Practice."
     },
     "g3-ap-l1": {
       "lessonCode": "g3-ap-l1",

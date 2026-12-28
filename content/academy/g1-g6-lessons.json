@@ -3776,7 +3776,7 @@
       "code": "g3-angles-graphs",
       "grade": 3,
       "ageBand": "8-10",
-      "totalScrolls": 3,
+      "totalScrolls": 6,
       "translations": {
         "en": "Angles & Bar Graphs",
         "id": "Sudut & Diagram Batang"
@@ -3854,6 +3854,81 @@
               "key": "g3_par_perp",
               "en": "I can tell parallel and perpendicular lines apart.",
               "id": "Saya bisa membedakan garis sejajar dan tegak lurus."
+            }
+          ]
+        },
+        {
+          "code": "g3-ag-l4",
+          "ageBand": "8-10",
+          "templateCode": "g3_bar_chart_horizontal",
+          "skillCode": "data-bar-chart-horizontal",
+          "translations": {
+            "en": "Reading Horizontal Bar Graphs",
+            "id": "Membaca Diagram Batang Horizontal"
+          },
+          "storyVideo": {
+            "en": "Rock Garden Survey on Planet Aquaris",
+            "id": "Survei Kebun Batu di Planet Aquaris"
+          },
+          "conceptVideo": {
+            "en": "Reading the Horizontal Axis Tick by Tick",
+            "id": "Membaca Sumbu Horizontal Langkah demi Langkah"
+          },
+          "selfCheck": [
+            {
+              "key": "g3_bar_horizontal",
+              "en": "I can read a horizontal scale to find the value of a bar.",
+              "id": "Saya bisa membaca skala horizontal untuk mencari nilai sebuah batang."
+            }
+          ]
+        },
+        {
+          "code": "g3-ag-l5",
+          "ageBand": "8-10",
+          "templateCode": "g3_bar_chart_compare",
+          "skillCode": "data-bar-chart-compare",
+          "translations": {
+            "en": "Comparing Two Bar Values",
+            "id": "Membandingkan Dua Nilai Batang"
+          },
+          "storyVideo": {
+            "en": "Crystal Cargo at the Docking Bay",
+            "id": "Muatan Kristal di Dermaga"
+          },
+          "conceptVideo": {
+            "en": "Subtracting Bar Values to Find the Difference",
+            "id": "Mengurangkan Nilai Batang untuk Mencari Selisih"
+          },
+          "selfCheck": [
+            {
+              "key": "g3_bar_compare",
+              "en": "I can compare two bars and find their difference, including a tie.",
+              "id": "Saya bisa membandingkan dua batang dan mencari selisihnya, termasuk saat sama."
+            }
+          ]
+        },
+        {
+          "code": "g3-ag-l6",
+          "ageBand": "8-10",
+          "templateCode": "g3_bar_chart_story",
+          "skillCode": "data-bar-chart-story",
+          "translations": {
+            "en": "Two-Step Bar Graph Stories",
+            "id": "Soal Cerita Dua Langkah Diagram Batang"
+          },
+          "storyVideo": {
+            "en": "Aquaris Supply Run Remaining Stock",
+            "id": "Sisa Stok Perjalanan Pasokan Aquaris"
+          },
+          "conceptVideo": {
+            "en": "Combine the Bars First, Then Subtract What Leaves",
+            "id": "Gabungkan Batang Dulu, Lalu Kurangi yang Keluar"
+          },
+          "selfCheck": [
+            {
+              "key": "g3_bar_story",
+              "en": "I can combine bar values and subtract the amount that leaves.",
+              "id": "Saya bisa menggabungkan nilai batang lalu mengurangi jumlah yang keluar."
             }
           ]
         }

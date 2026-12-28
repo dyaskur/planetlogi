@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "total": 183,
+  "total": 186,
   "byGrade": {
     "1": 33,
     "2": 33,
-    "3": 28,
+    "3": 31,
     "4": 29,
     "5": 27,
     "6": 33
   },
   "bySource": {
-    "mathengine": 179,
+    "mathengine": 182,
     "supplemental": 4
   },
   "pendingSupplementalCount": 4,
@@ -1053,6 +1053,51 @@
       "hasDiagramId": true,
       "stepCountEn": 2,
       "stepCountId": 2,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g3-ag-l4",
+      "topicCode": "g3-angles-graphs",
+      "grade": 3,
+      "skillCode": "data-bar-chart-horizontal",
+      "templateCode": "g3_bar_chart_horizontal",
+      "source": "mathengine",
+      "seed": 847921,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 1,
+      "stepCountId": 1,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g3-ag-l5",
+      "topicCode": "g3-angles-graphs",
+      "grade": 3,
+      "skillCode": "data-bar-chart-compare",
+      "templateCode": "g3_bar_chart_compare",
+      "source": "mathengine",
+      "seed": 847922,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 1,
+      "stepCountId": 1,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g3-ag-l6",
+      "topicCode": "g3-angles-graphs",
+      "grade": 3,
+      "skillCode": "data-bar-chart-story",
+      "templateCode": "g3_bar_chart_story",
+      "source": "mathengine",
+      "seed": 847923,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 1,
+      "stepCountId": 1,
       "hasHintsEn": true,
       "hasHintsId": true
     },
