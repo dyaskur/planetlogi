@@ -255,6 +255,40 @@
       }
     },
     {
+      "code": "num-number-bonds-10",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "templateCode": "g1_number_bonds_compose_10",
+      "translations": {
+        "en": "Number Bonds to 10",
+        "id": "Pasangan Bilangan 10"
+      }
+    },
+    {
+      "code": "num-missing-part-10",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g1_missing_part_10",
+      "translations": {
+        "en": "Missing Part within 10",
+        "id": "Bagian yang Hilang sampai 10"
+      }
+    },
+    {
       "code": "num-before-after-20",
       "grade": 1,
       "topicCode": "g1-numbers-20-100",
@@ -401,6 +435,40 @@
       "translations": {
         "en": "Subtraction within 20",
         "id": "Pengurangan sampai 20"
+      }
+    },
+    {
+      "code": "num-sub-within-10",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "templateCode": "g1_sub_within_10_take_away",
+      "translations": {
+        "en": "Subtraction within 10",
+        "id": "Pengurangan sampai 10"
+      }
+    },
+    {
+      "code": "num-fact-family-10",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g1_fact_family_10",
+      "translations": {
+        "en": "Addition & Subtraction Fact Families",
+        "id": "Keluarga Fakta Penjumlahan & Pengurangan"
       }
     },
     {

@@ -230,6 +230,61 @@
       "answer": "B. three",
       "recap": "Now try similar problems for Numbers to 10 in Words in Guided Practice."
     },
+    "g1-n10-l6": {
+      "lessonCode": "g1-n10-l6",
+      "grade": 1,
+      "skillCode": "num-number-bonds-10",
+      "title": "Number Bonds to 10",
+      "conceptTitle": "Counting On to Make 10",
+      "source": "mathengine",
+      "seed": 862568,
+      "stem": "A tray holds 10 rockets. There are 9 rockets in the tray now. How many more rockets are needed to make 10? (9 + ? = 10)",
+      "conceptSummary": "Count on from the group you have to 10.",
+      "hints": [
+        "Count on from the group you have to 10."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 9,
+          "icon": "rocket"
+        }
+      },
+      "steps": [
+        {
+          "text": "Start with 9 and count on to 10."
+        },
+        {
+          "text": "9 + 1 = 10"
+        }
+      ],
+      "answer": "1 rockets",
+      "recap": "Now try similar problems for Number Bonds to 10 in Guided Practice."
+    },
+    "g1-n10-l7": {
+      "lessonCode": "g1-n10-l7",
+      "grade": 1,
+      "skillCode": "num-missing-part-10",
+      "title": "Missing Part within 10",
+      "conceptTitle": "Finding a Missing Part by Subtracting",
+      "source": "mathengine",
+      "seed": 862569,
+      "stem": "A group has 0 cubes in all. 0 of them are shown. How many cubes are hidden? (0 + ? = 0)",
+      "conceptSummary": "Find the part that is missing from the whole.",
+      "hints": [
+        "Find the part that is missing from the whole."
+      ],
+      "steps": [
+        {
+          "text": "The whole is 0 and the known part is 0."
+        },
+        {
+          "text": "0 − 0 = 0"
+        }
+      ],
+      "answer": "0 cubes",
+      "recap": "Now try similar problems for Missing Part within 10 in Guided Practice."
+    },
     "g1-sh-l1": {
       "lessonCode": "g1-sh-l1",
       "grade": 1,
@@ -406,6 +461,61 @@
       ],
       "answer": "3",
       "recap": "Now try similar problems for Missing Addend within 20 in Guided Practice."
+    },
+    "g1-sp-l4": {
+      "lessonCode": "g1-sp-l4",
+      "grade": 1,
+      "skillCode": "num-sub-within-10",
+      "title": "Taking Away within 10",
+      "conceptTitle": "Counting Back to Subtract within 10",
+      "source": "mathengine",
+      "seed": 832056,
+      "stem": "Start with 5 cubes and take away 1 cube. How many cubes are left? (5 − 1 = ?)",
+      "conceptSummary": "Count back by the number taken away.",
+      "hints": [
+        "Count back by the number taken away."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 5,
+          "icon": "cube"
+        }
+      },
+      "steps": [
+        {
+          "text": "Start with 5 and take away 1."
+        },
+        {
+          "text": "5 − 1 = 4"
+        }
+      ],
+      "answer": "4 cubes",
+      "recap": "Now try similar problems for Taking Away within 10 in Guided Practice."
+    },
+    "g1-sp-l5": {
+      "lessonCode": "g1-sp-l5",
+      "grade": 1,
+      "skillCode": "num-fact-family-10",
+      "title": "Fact Families: Addition and Subtraction",
+      "conceptTitle": "Using Addition to Check Subtraction",
+      "source": "mathengine",
+      "seed": 832057,
+      "stem": "Complete the fact family: 9 − 1 = ? and 1 + ? = 9. Both blanks are the same number. What is it?",
+      "conceptSummary": "Use the addition fact to check the subtraction fact.",
+      "hints": [
+        "Use the addition fact to check the subtraction fact."
+      ],
+      "steps": [
+        {
+          "text": "The whole is 9 and one part is 1."
+        },
+        {
+          "text": "1 + 8 = 9 and 9 − 1 = 8"
+        }
+      ],
+      "answer": "8 planets",
+      "recap": "Now try similar problems for Fact Families: Addition and Subtraction in Guided Practice."
     },
     "g1-tg-l1": {
       "lessonCode": "g1-tg-l1",

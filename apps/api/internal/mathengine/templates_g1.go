@@ -5,10 +5,42 @@ import (
 	"math/rand"
 )
 
+type g1CountItem struct {
+	icon       string
+	enPlural   string
+	enSingular string
+	id         string
+}
+
+func (it g1CountItem) enCount(n int) string {
+	if n == 1 {
+		return fmt.Sprintf("1 %s", it.enSingular)
+	}
+	return fmt.Sprintf("%d %s", n, it.enPlural)
+}
+
+func (it g1CountItem) enThereIs(n int) string {
+	if n == 1 {
+		return fmt.Sprintf("There is 1 %s", it.enSingular)
+	}
+	return fmt.Sprintf("There are %d %s", n, it.enPlural)
+}
+
+func (it g1CountItem) idCount(n int) string {
+	return fmt.Sprintf("%d %s", n, it.id)
+}
+
 func grade1ExpandedTemplates() []TemplateMeta {
 	numberWordsEN := []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
 	numberWordsID := []string{"nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh"}
 	iconKinds := []string{"star", "planet", "rocket", "gem", "cube"}
+	items := []g1CountItem{
+		{icon: "star", enPlural: "stars", enSingular: "star", id: "bintang"},
+		{icon: "rocket", enPlural: "rockets", enSingular: "rocket", id: "roket"},
+		{icon: "gem", enPlural: "gems", enSingular: "gem", id: "permata"},
+		{icon: "planet", enPlural: "planets", enSingular: "planet", id: "planet"},
+		{icon: "cube", enPlural: "cubes", enSingular: "cube", id: "kubus"},
+	}
 
 	return []TemplateMeta{
 		{
@@ -672,6 +704,193 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "cards", ID: "kartu"}.For(locale),
 					[]string{LocaleText{EN: "Follow each step in order: add first, then subtract.", ID: "Ikuti langkah berurutan: tambah dulu, lalu kurangi."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d → %d − %d = %d", start, gain, start+gain, start+gain, give, ans)}})
+			},
+		},
+		{
+			Code: "g1_number_bonds_compose_10", Grade: 1, SkillCode: "num-number-bonds-10",
+			SkillName:  LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"},
+			TopicCode:  "g1-numbers-10",
+			Curricula:  []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"},
+			Category:   "CORE",
+			Difficulty: 1, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				have := rng.Intn(11)
+				need := 10 - have
+				it := items[rng.Intn(len(items))]
+				mode := rng.Intn(3)
+				var stem LocaleText
+				switch mode {
+				case 0:
+					stem = LocaleText{
+						EN: fmt.Sprintf("%s. How many more %s are needed to make 10? (%d + ? = 10)", it.enThereIs(have), it.enPlural, have),
+						ID: fmt.Sprintf("Ada %s. Berapa %s lagi yang dibutuhkan agar menjadi 10? (%d + ? = 10)", it.idCount(have), it.id, have),
+					}
+				case 1:
+					stem = LocaleText{
+						EN: fmt.Sprintf("A tray holds 10 %s. %s in the tray now. How many more %s are needed to make 10? (%d + ? = 10)", it.enPlural, it.enThereIs(have), it.enPlural, have),
+						ID: fmt.Sprintf("Sebuah baki dapat menampung 10 %s. Sekarang ada %s di baki. Berapa %s lagi yang dibutuhkan agar menjadi 10? (%d + ? = 10)", it.id, it.idCount(have), it.id, have),
+					}
+				default:
+					stem = LocaleText{
+						EN: fmt.Sprintf("How many more %s make 10 with %s? (%d + ? = 10)", it.enPlural, it.enCount(have), have),
+						ID: fmt.Sprintf("Berapa %s lagi yang membuat 10 bersama %s? (%d + ? = 10)", it.id, it.idCount(have), have),
+					}
+				}
+				var diag *DiagramSpec
+				if need != have {
+					diag = &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": have}}
+				}
+				return buildSingleNumeric("g1_number_bonds_compose_10", seed, 1, "num-number-bonds-10",
+					LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
+					locale, stem.For(locale), fmt.Sprintf("%d", need), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
+					[]string{LocaleText{EN: "Count on from the group you have to 10.", ID: "Hitung maju dari kelompok yang sudah ada sampai 10."}.For(locale)},
+					diag,
+					[]SolutionStep{
+						{Text: LocaleText{EN: fmt.Sprintf("Start with %d and count on to 10.", have), ID: fmt.Sprintf("Mulai dari %d lalu hitung maju sampai 10.", have)}.For(locale)},
+						{Text: fmt.Sprintf("%d + %d = 10", have, need)},
+					})
+			},
+		},
+		{
+			Code: "g1_missing_part_10", Grade: 1, SkillCode: "num-missing-part-10",
+			SkillName:  LocaleText{EN: "Missing Part within 10", ID: "Bagian yang Hilang sampai 10"},
+			TopicCode:  "g1-numbers-10",
+			Curricula:  []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"},
+			Category:   "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				whole := rng.Intn(11)
+				known := rng.Intn(whole + 1)
+				missing := whole - known
+				it := items[rng.Intn(len(items))]
+				mode := rng.Intn(3)
+				var stem LocaleText
+				switch mode {
+				case 0:
+					shownClause := fmt.Sprintf("%d of them are shown", known)
+					if known == 1 {
+						shownClause = "1 of them is shown"
+					}
+					stem = LocaleText{
+						EN: fmt.Sprintf("A group has %s in all. %s. How many %s are hidden? (%d + ? = %d)", it.enCount(whole), shownClause, it.enPlural, known, whole),
+						ID: fmt.Sprintf("Ada %s semuanya. %d di antaranya terlihat. Berapa %s yang tersembunyi? (%d + ? = %d)", it.idCount(whole), known, it.id, known, whole),
+					}
+				case 1:
+					stem = LocaleText{
+						EN: fmt.Sprintf("The whole is %d. One part is %d. What is the missing part? (%d + ? = %d)", whole, known, known, whole),
+						ID: fmt.Sprintf("Keseluruhannya %d. Satu bagian %d. Berapa bagian yang hilang? (%d + ? = %d)", whole, known, known, whole),
+					}
+				default:
+					stem = LocaleText{
+						EN: fmt.Sprintf("Fill in the missing part: %s plus what makes %d? (%d + ? = %d)", it.enCount(known), whole, known, whole),
+						ID: fmt.Sprintf("Isi bagian yang hilang: %s ditambah berapa menjadi %d? (%d + ? = %d)", it.idCount(known), whole, known, whole),
+					}
+				}
+				var diag *DiagramSpec
+				if missing != known {
+					diag = &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": known}}
+				}
+				return buildSingleNumeric("g1_missing_part_10", seed, 1, "num-missing-part-10",
+					LocaleText{EN: "Missing Part within 10", ID: "Bagian yang Hilang sampai 10"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem.For(locale), fmt.Sprintf("%d", missing), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
+					[]string{LocaleText{EN: "Find the part that is missing from the whole.", ID: "Cari bagian yang hilang dari keseluruhan."}.For(locale)},
+					diag,
+					[]SolutionStep{
+						{Text: LocaleText{EN: fmt.Sprintf("The whole is %d and the known part is %d.", whole, known), ID: fmt.Sprintf("Keseluruhannya %d dan bagian yang diketahui %d.", whole, known)}.For(locale)},
+						{Text: fmt.Sprintf("%d − %d = %d", whole, known, missing)},
+					})
+			},
+		},
+		{
+			Code: "g1_sub_within_10_take_away", Grade: 1, SkillCode: "num-sub-within-10",
+			SkillName:  LocaleText{EN: "Subtraction within 10", ID: "Pengurangan sampai 10"},
+			TopicCode:  "g1-add-sub",
+			Curricula:  []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"},
+			Category:   "CORE",
+			Difficulty: 1, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				total := rng.Intn(11)
+				away := rng.Intn(total + 1)
+				ans := total - away
+				it := items[rng.Intn(len(items))]
+				mode := rng.Intn(3)
+				var stem LocaleText
+				switch mode {
+				case 0:
+					verb := "are"
+					if away == 1 {
+						verb = "is"
+					}
+					stem = LocaleText{
+						EN: fmt.Sprintf("%s. %s %s taken away. How many %s are left? (%d − %d = ?)", it.enThereIs(total), it.enCount(away), verb, it.enPlural, total, away),
+						ID: fmt.Sprintf("Ada %s. %s diambil. Berapa %s yang tersisa? (%d − %d = ?)", it.idCount(total), it.idCount(away), it.id, total, away),
+					}
+				case 1:
+					stem = LocaleText{
+						EN: fmt.Sprintf("Start with %s and take away %s. How many %s are left? (%d − %d = ?)", it.enCount(total), it.enCount(away), it.enPlural, total, away),
+						ID: fmt.Sprintf("Mulai dengan %s lalu ambil %s. Berapa %s yang tersisa? (%d − %d = ?)", it.idCount(total), it.idCount(away), it.id, total, away),
+					}
+				default:
+					stem = LocaleText{
+						EN: fmt.Sprintf("Work out %d − %d. How many %s are left? (%d − %d = ?)", total, away, it.enPlural, total, away),
+						ID: fmt.Sprintf("Hitung %d − %d. Berapa %s yang tersisa? (%d − %d = ?)", total, away, it.id, total, away),
+					}
+				}
+				var diag *DiagramSpec
+				if away > 0 && total > 0 {
+					diag = &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": total}}
+				}
+				return buildSingleNumeric("g1_sub_within_10_take_away", seed, 1, "num-sub-within-10",
+					LocaleText{EN: "Subtraction within 10", ID: "Pengurangan sampai 10"}, "KURIKULUM_MERDEKA", 1, "", LocaleText{},
+					locale, stem.For(locale), fmt.Sprintf("%d", ans), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
+					[]string{LocaleText{EN: "Count back by the number taken away.", ID: "Hitung mundur sebanyak benda yang diambil."}.For(locale)},
+					diag,
+					[]SolutionStep{
+						{Text: LocaleText{EN: fmt.Sprintf("Start with %d and take away %d.", total, away), ID: fmt.Sprintf("Mulai dari %d lalu ambil %d.", total, away)}.For(locale)},
+						{Text: fmt.Sprintf("%d − %d = %d", total, away, ans)},
+					})
+			},
+		},
+		{
+			Code: "g1_fact_family_10", Grade: 1, SkillCode: "num-fact-family-10",
+			SkillName:  LocaleText{EN: "Addition & Subtraction Fact Families", ID: "Keluarga Fakta Penjumlahan & Pengurangan"},
+			TopicCode:  "g1-add-sub",
+			Curricula:  []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"},
+			Category:   "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				whole := rng.Intn(11)
+				known := rng.Intn(whole + 1)
+				missing := whole - known
+				it := items[rng.Intn(len(items))]
+				mode := rng.Intn(3)
+				var stem LocaleText
+				switch mode {
+				case 0:
+					stem = LocaleText{
+						EN: fmt.Sprintf("Fact family: %d + ? = %d and %d − %d = ?. Both blanks are the same number. What is it?", known, whole, whole, known),
+						ID: fmt.Sprintf("Keluarga fakta: %d + ? = %d dan %d − %d = ?. Kedua titik-titik berisi bilangan yang sama. Berapa bilangan itu?", known, whole, whole, known),
+					}
+				case 1:
+					stem = LocaleText{
+						EN: fmt.Sprintf("Use the related facts: %d + ? = %d and %d − ? = %d. Both blanks are the same number. What is it?", known, whole, whole, known),
+						ID: fmt.Sprintf("Gunakan fakta terkait: %d + ? = %d dan %d − ? = %d. Kedua titik-titik berisi bilangan yang sama. Berapa bilangan itu?", known, whole, whole, known),
+					}
+				default:
+					stem = LocaleText{
+						EN: fmt.Sprintf("Complete the fact family: %d − %d = ? and %d + ? = %d. Both blanks are the same number. What is it?", whole, known, known, whole),
+						ID: fmt.Sprintf("Lengkapi keluarga fakta: %d − %d = ? dan %d + ? = %d. Kedua titik-titik berisi bilangan yang sama. Berapa bilangan itu?", whole, known, known, whole),
+					}
+				}
+				return buildSingleNumeric("g1_fact_family_10", seed, 1, "num-fact-family-10",
+					LocaleText{EN: "Addition & Subtraction Fact Families", ID: "Keluarga Fakta Penjumlahan & Pengurangan"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem.For(locale), fmt.Sprintf("%d", missing), LocaleText{EN: it.enPlural, ID: it.id}.For(locale),
+					[]string{LocaleText{EN: "Use the addition fact to check the subtraction fact.", ID: "Gunakan fakta penjumlahan untuk memeriksa fakta pengurangan."}.For(locale)},
+					nil,
+					[]SolutionStep{
+						{Text: LocaleText{EN: fmt.Sprintf("The whole is %d and one part is %d.", whole, known), ID: fmt.Sprintf("Keseluruhannya %d dan satu bagiannya %d.", whole, known)}.For(locale)},
+						{Text: fmt.Sprintf("%d + %d = %d and %d − %d = %d", known, missing, whole, whole, known, missing)},
+					})
 			},
 		},
 	}
