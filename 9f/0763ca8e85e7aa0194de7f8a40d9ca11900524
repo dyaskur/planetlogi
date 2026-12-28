@@ -1,0 +1,47 @@
+packages/api-client/src/index.ts
+  s_8f62263e348772::t_4b320ae378102a 905,923
+tests/e2e/stories-reader-responsive.spec.ts
+  s_8f62263e348772::t_2d3645b6ae35b8 23
+  s_8f62263e348772::t_f8e7a67ffc91b4 1-22,24-29
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.tsx
+  s_8f62263e348772::t_4b320ae378102a 104,116,389
+  s_8f62263e348772::t_72fc02ea3eee7c 131
+  s_8f62263e348772::t_6a26bd03a40472 263
+TASKS.md
+  s_8f62263e348772::t_2a6f432c80f8eb 15
+  s_8f62263e348772::t_0a957950c92e87 18,602-603
+apps/api/internal/modules/stories/service_test.go
+  s_8f62263e348772::t_72fc02ea3eee7c 304-326
+apps/api/internal/modules/stories/stories_pg_test.go
+  s_8f62263e348772::t_3075455a0c7d5a 268-286
+apps/api/internal/modules/stories/service.go
+  s_8f62263e348772::t_4b320ae378102a 41,59,88,102,114,185,189,193,203,248,252,263,295,318,334,342,365-370,384-389,394,410
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.test.tsx
+  s_8f62263e348772::t_3075455a0c7d5a 53,63,87
+apps/api/db/migrations/202612280401_stories_completion.sql
+  s_8f62263e348772::t_427dc90c2f2188 1-14
+packages/api-client/openapi.json
+  s_8f62263e348772::t_5324ffcb16dc7d 1887-1889,1920-1921,1943-1945,1976
+packages/api-client/src/schema.d.ts
+  s_8f62263e348772::t_a09076001e43c8 2936,2957
+packages/i18n/locales/en/stories.json
+  s_8f62263e348772::t_a2c2ea8611faca 92
+packages/i18n/locales/id/stories.json
+  s_8f62263e348772::t_8714cc4daa536c 92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f0763ca8e85e7aa0194de7f8a40d9ca11900524",
+  "prompts": {},
+  "sessions": {
+    "s_8f62263e348772": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd75-c764-7be3-bea9-512d98f05eaf",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
