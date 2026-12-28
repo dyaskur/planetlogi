@@ -61,8 +61,8 @@ function question(name, locale) {
 }
 
 const LABELS = {
-  en: { warp: "Launch Super Warp", pause: "Pause After This Question", check: "Check", finish: "Finish Sprint", tab: "Speed Drill", drill: "Start Speed Drill", duel: "Random Match", meteor: "☄️" },
-  id: { warp: "Mulai Super Warp", pause: "Jeda Setelah Soal Ini", check: "Periksa", finish: "Selesaikan Sprint", tab: "Latihan Cepat", drill: "Mulai Latihan Cepat", duel: "Lawan Acak", meteor: "☄️" },
+  en: { warp: "Launch Super Warp", pause: "Pause After This Question", check: "Check", finish: "Finish Sprint", tab: "Speed Drill", drill: "Start Speed Drill", duel: "Challenge a Random Pilot", duelGo: "Start · 1", meteor: "☄️" },
+  id: { warp: "Mulai Super Warp", pause: "Jeda Setelah Soal Ini", check: "Periksa", finish: "Selesaikan Sprint", tab: "Latihan Cepat", drill: "Mulai Latihan Cepat", duel: "Tantang Pilot Acak", duelGo: "Mulai · 1", meteor: "☄️" },
 };
 
 const press = (page, name) => page.locator("main").getByRole("button", { name }).first().click();
@@ -109,6 +109,7 @@ async function reviewDrill(page, shotInfo) {
 
 async function openDuel(page, shotInfo) {
   await press(page, LABELS[shotInfo.locale].duel);
+  await press(page, LABELS[shotInfo.locale].duelGo);
   await showQuestion(page, shotInfo);
 }
 
@@ -217,7 +218,7 @@ export function quickGameFixture(pathname, shotInfo) {
         })),
       };
     case "/api/v1/duels/lobby":
-      return { active: [], localDate: "2026-01-15", energyLeft: 3, energyMax: 3, opponents: [], incoming: [], history: [], rules: [] };
+      return { active: [], localDate: "2026-01-15", energyLeft: 3, energyMax: 3, opponents: [{ id: "o1", maskedName: "Nova K.", grade: 1, relation: "RANDOM", buddyColor: "#22D3EE", buddyName: "Nova", weeklySp: 0 }], incoming: [], history: [], rules: [] };
     case "/api/v1/duels/start":
       return {
         duel: { id: "visual-duel", mode: "RANDOM", status: "IN_PROGRESS", opponent: { id: "o1", maskedName: "Nova K." }, questions },

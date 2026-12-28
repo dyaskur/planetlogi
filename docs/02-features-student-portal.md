@@ -34,7 +34,10 @@
 - **Right Utility Cluster** (auto-collapses secondary actions—and primary navigation links at narrower widths—into a **3-dot overflow menu** on viewports `<1280px`):
   1. **Orbit Streak Counter** (glowing flame icon + active streak count; links to `/streak/daily-orbit`).
   2. **Bonus Gift Icon** (cosmic gift capsule; opens Daily Login / Mystery Bonus modal when claimable).
-  3. **Notification Bell**: Popover dropdown listing live notifications (incoming Star Duels, new Parent/Teacher Assignments, Event announcements, Streak warnings; displays localized *"No new notifications!"* when empty).
+  3. **Notification Bell**: Popover dropdown listing only what happened or can be done now: an incoming Star Duel, an assignment that was not started, the Sunday Meteor while it is open and not finished, today's gift until it is taken, and a reached weekly goal. Displays localized *"No new notifications!"* when empty.
+     - The list is worked out on every request from the data of those modules (`apps/api/internal/modules/notifications`); nothing is stored but the IDs that were read (`phase2_state`, module `notifications_read_v1`). An item disappears by itself once there is nothing left to do.
+     - The API sends a type and values; the web app writes the text in the active language. Pressing a message marks it as read and opens its page.
+     - To add a message: a type and a source in `notifications/`, then its icon, target and `social:shell.notifications.<TYPE>` texts in the web app.
   4. **9-Dot App Launcher**: Quick-jump grid modal linking directly to:
      - **Space Academy** (`/academy`)
      - **Star Duels** (`/star-duels`)
@@ -233,15 +236,13 @@ Structured exam and revision paper hub across **Grades 1–6**:
 ## 11. Social Features: Star Duels, Star Crew & Galaxy Leaderboards
 
 ### 11.1 Star Duels — 1v1 Peer Challenge (`/star-duels`)
-- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Unsubmitted answers remain in the current page only. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
+- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Typed answers are kept on the device per account and duel (`localStorage`, `pl_duel_<account>_<duel>`) until the duel is sent. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
 - After a failed submission, the player checks the refreshed lobby. A frozen grade offers only the save-result action. When grading rolled back, the student can edit the original answers and resubmit.
 - If the lobby cannot load, show a retry action and withhold launch controls until the server confirms the balance.
 - **Daily Energy Cap**: **3 energy cells per day** (prevents grinding; resets midnight user TZ).
-- **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules**.
-- **3 Matchmaking Options**:
-  1. **My Classmate** (select from class roster dropdown)
-  2. **My Star Crew** (select from friend crew list)
-  3. **Random Pilot** (`Match` button pairing with a same-grade opponent using masked identity)
+- **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules** (`?tab=incoming` opens a tab directly).
+- **Choosing an opponent**: **All Pilots**, **My Classmate** and **My Star Crew** only filter the list (crewmates and classmates come first, at most 30 pilots). A duel starts from the card of a pilot or with the separate **Random Pilot** button (same-grade opponent, masked identity).
+- **Energy is spent only after a question**: starting and accepting both ask first and show the energy left. Sending a duel with empty boxes asks first too.
 - Awards **Star Points (SP)** based on duel score & win bonus (counted in Today's SP breakdown).
 
 ### 11.2 Star Crew — Best Friends Team (`/star-crew`)
