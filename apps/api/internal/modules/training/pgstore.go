@@ -14,6 +14,7 @@ import (
 )
 
 type pgPracticePayload struct {
+	ResumeEligible   bool                      `json:"resumeEligible,omitempty"`
 	Seeds            []int64                   `json:"seeds"`
 	Answered         map[int]bool              `json:"answered"`
 	Bookmarked       map[int]bool              `json:"bookmarked,omitempty"`
@@ -211,6 +212,18 @@ func saveSkillStatPG(ctx context.Context, tx pgx.Tx, studentID, skillCode string
 	return err
 }
 
+func (s *Service) latestActiveSessionIDPG(ctx context.Context, tx pgx.Tx, studentID string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT id FROM training_practice_sessions WHERE student_id = $1::uuid AND mode = 'PRACTICE'
+ AND answered->'resumeEligible' = 'true'::jsonb
+ AND (SELECT count(*) FROM jsonb_each(COALESCE(answered->'answered', '{}'::jsonb)) AS a WHERE a.value = 'true'::jsonb) < jsonb_array_length(COALESCE(answered->'seeds', '[]'::jsonb))
+ ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE`, studentID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrSessionNotFound
+	}
+	return id, err
+}
+
 func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string) (*activePractice, error) {
 	var studentID, skillCode string
 	var payloadRaw []byte
@@ -246,6 +259,7 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 		}
 	}
 	return &activePractice{
+		resumeEligible:   payload.ResumeEligible,
 		sessionID:        sessionID,
 		studentID:        studentID,
 		skillCode:        skillCode,
@@ -264,6 +278,7 @@ func (s *Service) saveSessionPG(ctx context.Context, sess *activePractice, grade
 		return nil
 	}
 	raw, err := json.Marshal(pgPracticePayload{
+		ResumeEligible:   sess.resumeEligible,
 		Seeds:            sess.seeds,
 		Answered:         sess.answered,
 		Bookmarked:       sess.bookmarked,

@@ -145,12 +145,13 @@ function makeLesson(code: string, skillCode: string, grade: number, title: strin
 
 async function mockApi(page: Page, locale: "en" | "id") {
   let practiceStarts = 0;
+  let studentId = "student-1";
 
   await page.route("**/api/v1/auth/me", (route) =>
     route.fulfill({
       json: {
         user: {
-          id: "student-1",
+          id: studentId,
           role: "STUDENT",
           displayName: "Nova",
           grade: 1,
@@ -202,9 +203,12 @@ async function mockApi(page: Page, locale: "en" | "id") {
   });
   // Include trailing ** because apiClient appends ?locale=...
   await page.route("**/api/v1/training/sessions**", (route) => {
-    practiceStarts += 1;
-    return route.fulfill({ status: 503, json: { message: "unavailable" } });
+    if (route.request().method() === "POST") practiceStarts += 1;
+    return route.fulfill({ status: 404, json: { message: "unavailable" } });
   });
+  await page.route("**/api/v1/profile/bundle**", (route) => route.fulfill({ status: 404 }));
+  await page.route("**/api/v1/training/review-queue**", (route) => route.fulfill({ json: { dueCount: 0, skills: [] } }));
+  await page.route("**/api/v1/training/weekly-goal**", (route) => route.fulfill({ status: 404 }));
   await page.route("**/api/v1/academy/topics**", (route) => {
     const grade = Number(new URL(route.request().url()).searchParams.get("grade") ?? "1");
     return route.fulfill({
@@ -221,7 +225,7 @@ async function mockApi(page: Page, locale: "en" | "id") {
     route.fulfill({ json: makeLesson("g3-n10k-l6", "wp-sum-difference", 3, "Sum & Difference") })
   );
 
-  return { getPracticeStarts: () => practiceStarts };
+  return { getPracticeStarts: () => practiceStarts, setStudent: (id: string) => { studentId = id; } };
 }
 
 for (const locale of ["en", "id"] as const) {
@@ -348,3 +352,34 @@ test("direct lesson, HOTS round-trip, non-wheel fallback, locale switch, and JSO
 
   expect(tracker.getPracticeStarts()).toBe(0);
 });
+
+for (const locale of ["en", "id"] as const) {
+  test(`training remembers each account on a shared device (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const tracker = await mockApi(page, locale);
+    await page.goto(`/${locale}/training`);
+    await page.getByRole("button", { name: /Cambridge Primary/ }).click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("pl_training_curriculum:student-1"))).toBe("CAMBRIDGE_0096");
+    tracker.setStudent("student-2");
+    await page.goto(`/${locale}/training`);
+    await expect(page.getByRole("button", { name: /Cambridge Primary/ })).not.toHaveClass(/border-\[#22D3EE\]/);
+    await page.getByRole("button", { name: /Kurikulum Merdeka/ }).click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("pl_training_curriculum:student-2"))).toBe("KURIKULUM_MERDEKA");
+    tracker.setStudent("student-1");
+    await page.goto(`/${locale}/training`);
+    await expect(page.getByRole("button", { name: /Cambridge Primary/ })).toHaveClass(/border-\[#22D3EE\]/);
+  });
+}
+
+for (const locale of ["en", "id"] as const) {
+  test(`first skill is within one mobile viewport of scrolling (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page, locale);
+    await page.goto(`/${locale}/training?curriculum=KURIKULUM_MERDEKA&grade=3`);
+    const skill = page.getByText("Division with Remainders", { exact: true }).first();
+    await expect(skill).toBeVisible();
+    const distance = await skill.evaluate((element) => Math.max(0, element.getBoundingClientRect().bottom - window.innerHeight));
+    console.log(`first skill scroll distance (${locale}): ${distance}px`);
+    expect(distance).toBeLessThanOrEqual(422);
+  });
+}

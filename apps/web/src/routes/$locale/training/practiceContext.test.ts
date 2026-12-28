@@ -116,10 +116,19 @@ describe("practiceContext helpers", () => {
     expect(pickSupportedCurriculum({ curricula: ["OLD_TRACK"] }, CURRICULA)).toBeNull();
   });
 
+  it("resolves curriculum by address, account, profile, language, then catalog order", () => {
+    const base = { defaultGrade: 1, curricula: CURRICULA, locale: "id", savedCurriculum: "CAMBRIDGE_0096", profileCurriculum: "SINGAPORE_MOE" };
+    expect(resolveTrainingContext({ ...base, search: { curriculum: "HOTS_WHEEL" } }).curriculum).toBe("HOTS_WHEEL");
+    expect(resolveTrainingContext({ ...base, search: {} }).curriculum).toBe("CAMBRIDGE_0096");
+    expect(resolveTrainingContext({ ...base, savedCurriculum: "removed", search: {} }).curriculum).toBe("SINGAPORE_MOE");
+    expect(resolveTrainingContext({ ...base, savedCurriculum: null, profileCurriculum: null, search: {} }).curriculum).toBe("KURIKULUM_MERDEKA");
+    expect(resolveTrainingContext({ ...base, locale: "en", savedCurriculum: null, profileCurriculum: null, curricula: CURRICULA.slice(1), search: {} }).curriculum).toBe("SINGAPORE_MOE");
+  });
+
   it("returns ordinary mode when no context params exist", () => {
     expect(resolveTrainingContext({ search: {}, defaultGrade: 2, curricula: CURRICULA })).toEqual({
       mode: "ordinary",
-      curriculum: "SINGAPORE_MOE",
+      curriculum: "KURIKULUM_MERDEKA",
       grade: 2,
       focusedSkillCode: null,
     });
