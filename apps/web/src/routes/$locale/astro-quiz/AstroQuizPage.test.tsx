@@ -199,11 +199,11 @@ describe("AstroQuizPage", () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await act(async () => root.unmount());
     container.remove();
     queryClient.clear();
     onlineManager.setOnline(true);
-    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 

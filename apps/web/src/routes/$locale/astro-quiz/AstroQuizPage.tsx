@@ -349,7 +349,7 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
 
   // The page can disappear without another event after it is hidden (reload, closed tab, phone
   // switching apps). saveAstroQuizPaper uses a keepalive request, which outlives the page.
-  const saveDraftsRef = useRef(saveDrafts);
+  const saveDraftsRef = useRef<typeof saveDrafts | null>(null);
   useEffect(() => {
     saveDraftsRef.current = saveDrafts;
   });
@@ -370,7 +370,7 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
     };
     const onVisibilityChange = () => {
       if (document.visibilityState !== "hidden" || pageGone || submitInFlightRef.current) return;
-      void saveDraftsRef.current();
+      void saveDraftsRef.current?.();
     };
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
@@ -439,7 +439,7 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
       if (document.visibilityState === "hidden") return;
       if (Date.now() - lastActivityRef.current > CHECKPOINT_IDLE_MS) return;
       const next = checkpointRef.current;
-      if (next && next.elapsedSec > 0) void saveDraftsRef.current({ evenIfClean: true });
+      if (next && next.elapsedSec > 0) void saveDraftsRef.current?.({ evenIfClean: true });
     }, 60_000);
     return () => window.clearInterval(id);
   }, [
