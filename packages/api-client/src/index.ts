@@ -801,6 +801,7 @@ export interface DailyBadgeCard {
   tier: number;
   tierCode: string;
   tierName: string;
+  state: components["schemas"]["DailyBadgeCard"]["state"];
   category: string;
   triviaTitle: string;
   triviaFact: string;
