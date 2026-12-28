@@ -55,18 +55,43 @@ func TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres(t *testing.T) {
 	sessionID := "trn-legacy-pg-" + studentID
 	writer := NewServiceWithPG(pool, nil)
 	stored := &activePractice{
-		sessionID:    sessionID,
-		studentID:    studentID,
-		skillCode:    "num-add-within-20",
-		templateCode: "g1_add_within_20",
-		seeds:        seeds,
-		answered:     make(map[int]bool),
+		resumeEligible: true,
+		sessionID:      sessionID,
+		studentID:      studentID,
+		skillCode:      "num-add-within-20",
+		templateCode:   "g1_add_within_20",
+		seeds:          seeds,
+		answered:       make(map[int]bool),
 	}
 	if err := writer.saveSessionPG(ctx, stored, 1); err != nil {
 		t.Fatalf("save legacy practice session: %v", err)
 	}
 
 	restarted := NewServiceWithPG(pool, nil)
+	lockTx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lockTx.Rollback(ctx) }()
+	if id, err := restarted.latestActiveSessionIDPG(ctx, lockTx, studentID); err != nil || id != sessionID {
+		t.Fatalf("lock active session: id=%s err=%v", id, err)
+	}
+	waitCtx, cancelWait := context.WithTimeout(ctx, 150*time.Millisecond)
+	_, waitErr := restarted.ActivePracticeSession(waitCtx, studentID, "en")
+	cancelWait()
+	if !errors.Is(waitErr, context.DeadlineExceeded) {
+		t.Fatalf("concurrent active selection must wait for row lock, got %v", waitErr)
+	}
+	if err := lockTx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := restarted.ActivePracticeSession(ctx, studentID, "en")
+	if err != nil || restored.SessionID != sessionID || len(restored.Questions) != len(seeds) {
+		t.Fatalf("restore persisted session: %+v, %v", restored, err)
+	}
+	if _, err := restarted.ActivePracticeSession(ctx, "00000000-0000-0000-0000-000000000000", "en"); !errors.Is(err, ErrSessionNotFound) {
+		t.Fatalf("another student must not see the session: %v", err)
+	}
 	if len(restarted.sessions) != 0 {
 		t.Fatalf("fresh service should start with empty in-memory sessions, got %d", len(restarted.sessions))
 	}

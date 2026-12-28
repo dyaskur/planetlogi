@@ -184,5 +184,7 @@
     "activeNote": "Cek mandiri sedang berjalan. Petunjuk tidak tersedia di sini; jika butuh bantuan terpandu, kembali ke pelajaran. Jawaban yang dibantu tidak dihitung sebagai kemahiran mandiri.",
     "backToGuided": "Kembali ke pelajaran terpandu",
     "result": "Hasil cek mandiri: {{correct}} dari {{answered}} benar"
-  }
+  },
+  "continuePractice": "Lanjutkan: {{skill}}, soal {{step}}",
+  "continueAction": "Lanjutkan"
 }
