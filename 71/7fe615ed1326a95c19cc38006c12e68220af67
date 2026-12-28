@@ -1,0 +1,45 @@
+apps/api/internal/modules/stories/service_test.go
+  s_da516a7705b575::t_61917daf4b8e41 304-326
+TASKS.md
+  s_da516a7705b575::t_6b2fb7a27beec1 199-200,202
+  s_da516a7705b575::t_61917daf4b8e41 19-23,605-620,625-646
+  s_da516a7705b575::t_2eb9e3a6de9749 24,647
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.tsx
+  s_da516a7705b575::t_61917daf4b8e41 6,18,26-27,29-30,33-34,86-103,105-111,114,118-127,130-143,149,151,154-155,157,160,169,173,188-198,222,225-229,248,280,299-314,323,336,341-342,378-380,425,427,434,445
+apps/api/internal/modules/stories/service.go
+  s_da516a7705b575::t_61917daf4b8e41 41,59,88,102,114,185,189,193,203,248,252,263,295,318,334,342,365-370,384-389,394,410
+apps/api/internal/modules/stories/stories_pg_test.go
+  s_da516a7705b575::t_61917daf4b8e41 8,269-316
+packages/api-client/src/schema.d.ts
+  s_da516a7705b575::t_61917daf4b8e41 2936,2957
+packages/i18n/locales/en/stories.json
+  s_da516a7705b575::t_61917daf4b8e41 78-96
+packages/i18n/locales/id/stories.json
+  s_da516a7705b575::t_61917daf4b8e41 78-96
+packages/api-client/src/index.ts
+  s_da516a7705b575::t_61917daf4b8e41 905,923
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.test.tsx
+  s_da516a7705b575::t_61917daf4b8e41 8,16-17,54,64,88,163,170,185-478,534-536,539,560-562,586-588
+packages/api-client/openapi.json
+  s_da516a7705b575::t_61917daf4b8e41 1887-1889,1920-1921,1943-1945,1976
+apps/api/db/migrations/202612280401_stories_completion.sql
+  s_da516a7705b575::t_61917daf4b8e41 1-14
+tests/e2e/stories-reader-responsive.spec.ts
+  s_da516a7705b575::t_61917daf4b8e41 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "717fe615ed1326a95c19cc38006c12e68220af67",
+  "prompts": {},
+  "sessions": {
+    "s_da516a7705b575": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be7d-a40b-7eb0-985f-2c33ed27e695",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
