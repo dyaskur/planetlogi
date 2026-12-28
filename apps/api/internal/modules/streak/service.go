@@ -18,6 +18,7 @@ import (
 const (
 	DailyStreakMilestone = 5
 	MaxCryoShields       = 3
+	StartingCryoShields  = 1
 )
 
 type DayStatus string
@@ -53,6 +54,7 @@ type record struct {
 	status    Status
 	calendar  map[string]DayStatus
 	todayDate string
+	exists    bool
 }
 
 type Service struct {
@@ -83,25 +85,42 @@ func (s *Service) isPG(studentID string) bool {
 	return s.pool != nil && isUUID(studentID)
 }
 
+func defaultStatus() Status {
+	return Status{
+		CurrentStreak:        0,
+		LongestStreak:        0,
+		CryoShields:          StartingCryoShields,
+		MaxCryoShields:       MaxCryoShields,
+		NovaPetStage:         NovaPetStageForStreak(0),
+		DailyMilestoneTarget: DailyStreakMilestone,
+		ReminderTimeLocal:    "19:00",
+	}
+}
+
 // getOrCreateMemoryLocked requires s.mu and only serves in-memory students.
 func (s *Service) getOrCreateMemoryLocked(studentID string) *record {
 	r, ok := s.records[studentID]
-	if !ok {
+	if !ok || r == nil {
 		r = &record{
-			status: Status{
-				CurrentStreak:        3,
-				LongestStreak:        3,
-				CryoShields:          2,
-				MaxCryoShields:       MaxCryoShields,
-				NovaPetStage:         NovaPetStageForStreak(3),
-				DailyMilestoneTarget: DailyStreakMilestone,
-				ReminderTimeLocal:    "19:00",
-			},
+			status:   defaultStatus(),
 			calendar: map[string]DayStatus{},
+			exists:   true,
 		}
 		s.records[studentID] = r
 	}
 	return r
+}
+
+// peekMemoryLocked requires s.mu and returns a default status without storing
+// a new record when the student has not been recorded yet.
+func (s *Service) peekMemoryLocked(studentID string) *record {
+	if r, ok := s.records[studentID]; ok && r != nil {
+		return r
+	}
+	return &record{
+		status:   defaultStatus(),
+		calendar: map[string]DayStatus{},
+	}
 }
 
 func NovaPetStageForStreak(streak int) int {
@@ -129,7 +148,7 @@ func (s *Service) GetStatus(studentID, tz string) (Status, error) {
 		out = r.status
 	} else {
 		s.mu.Lock()
-		out = s.getOrCreateMemoryLocked(studentID).status
+		out = s.peekMemoryLocked(studentID).status
 		s.mu.Unlock()
 	}
 	out.MaxCryoShields = MaxCryoShields
@@ -148,7 +167,7 @@ func (s *Service) GetCalendar(studentID, monthPrefix string) ([]CalendarEntry, e
 		cal = r.calendar
 	} else {
 		s.mu.Lock()
-		records := s.getOrCreateMemoryLocked(studentID).calendar
+		records := s.peekMemoryLocked(studentID).calendar
 		cal = make(map[string]DayStatus, len(records))
 		for dt, st := range records {
 			cal[dt] = st
@@ -290,7 +309,13 @@ func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string
 		if err != nil {
 			return Status{}, err
 		}
+		if !r.exists {
+			return r.status, nil
+		}
 		localToday, yesterday := reconcileDates(tz, now)
+		if r.calendar[yesterday] == "" && r.status.CurrentStreak <= 0 {
+			return r.status, nil
+		}
 		resetToday := applyTodayReset(r, localToday)
 		if r.calendar[yesterday] != "" {
 			if resetToday {
@@ -308,8 +333,14 @@ func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r := s.getOrCreateMemoryLocked(studentID)
+	r, ok := s.records[studentID]
+	if !ok || r == nil {
+		return defaultStatus(), nil
+	}
 	localToday, yesterday := reconcileDates(tz, now)
+	if r.calendar[yesterday] == "" && r.status.CurrentStreak <= 0 {
+		return r.status, nil
+	}
 	applyTodayReset(r, localToday)
 	if r.calendar[yesterday] != "" {
 		return r.status, nil
