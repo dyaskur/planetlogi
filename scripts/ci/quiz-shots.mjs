@@ -196,6 +196,8 @@ async function showReopened(page, shotInfo) {
   await answerFirst(page, "15");
   await byText(page, LABELS[shotInfo.locale].back).click();
   await openPaper(page, shotInfo.locale);
+  // The question numbers and the answer in one picture, also on a phone.
+  await answerBox(page).evaluate((el) => el.scrollIntoView({ block: "end" }));
   await stillClock(page);
 }
 
