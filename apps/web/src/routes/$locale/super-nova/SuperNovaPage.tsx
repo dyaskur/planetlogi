@@ -183,6 +183,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const pauseQueuedRef = useRef(false);
   const warpLocaleRef = useRef<Locale>(locale);
   const activeWarpSessionIdRef = useRef<string | null>(null);
+  const activeSightSessionIdRef = useRef<string | null>(null);
   const frozenWarpRef = useRef<FrozenWarpSubmission | null>(null);
 
   const hubQuery = useQuery({
@@ -193,6 +194,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const startSightMut = useMutation({
     mutationFn: (practice: boolean) => apiClient.startSuperSight(practice, locale),
     onSuccess: (s, practice) => {
+      activeSightSessionIdRef.current = s.sessionId;
       setSightSess(s);
       setSightPractice(practice);
       setSightTimeLeft(s.timeLimitSec);
@@ -201,16 +203,25 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   });
 
   const tapSightMut = useMutation({
-    mutationFn: (coords: { x: number; y: number }) =>
-      apiClient.tapSuperSight(sightSess!.sessionId, coords.x, coords.y, locale),
-    onSuccess: (res) => {
+    mutationFn: (vars: { sessionId: string; x: number; y: number; practice: boolean }) =>
+      apiClient.tapSuperSight(vars.sessionId, vars.x, vars.y, locale),
+    onSuccess: (res, vars) => {
+      if (activeSightSessionIdRef.current !== vars.sessionId) return;
       setSightSess(res.session);
+      setSightPractice(vars.practice);
       setSightFeedback(res.hit ? "hit" : "miss");
       if (res.session.completed) {
         void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
       }
     },
   });
+
+  function leaveSightSession() {
+    activeSightSessionIdRef.current = null;
+    setSightPractice(false);
+    setSightFeedback(null);
+    setSightSess(null);
+  }
 
   const finishWarpMut = useMutation({
     retry: false,
@@ -462,7 +473,12 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
               targetLabel={(id) => t("superNova.sightTarget", { n: id })}
               onTapNormalized={(x, y) => {
                 if (!sightSess.completed && !tapSightMut.isPending) {
-                  tapSightMut.mutate({ x, y });
+                  tapSightMut.mutate({
+                    sessionId: sightSess.sessionId,
+                    x,
+                    y,
+                    practice: sightPractice,
+                  });
                 }
               }}
             />
@@ -476,13 +492,13 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
               <p className="text-sm text-white">
                 {sightPractice
                   ? t("superNova.sightPracticeScore", { score: sightSess.score })
-                  : `+${sightSess.score} S`}
+                  : t("superNova.scoreAward", { score: sightSess.score })}
               </p>
             </div>
-            <GalaxyButton onClick={() => setSightSess(null)}>{t("superNova.backToHub")}</GalaxyButton>
+            <GalaxyButton onClick={leaveSightSession}>{t("superNova.backToHub")}</GalaxyButton>
           </GalaxyCard>
         ) : (
-          <GalaxyButton variant="secondary" onClick={() => setSightSess(null)}>
+          <GalaxyButton variant="secondary" onClick={leaveSightSession}>
             {t("superNova.backToHub")}
           </GalaxyButton>
         )}
@@ -758,7 +774,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
                   <span className="font-bold text-cyan-300 planetlogi-tabular">
                     {h.isPractice
                       ? t("superNova.practiceHistoryScore", { score: h.score })
-                      : `+${h.score} S`}
+                      : t("superNova.scoreAward", { score: h.score })}
                   </span>
                 </div>
               ))}

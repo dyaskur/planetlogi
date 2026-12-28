@@ -38,7 +38,10 @@
     "emptyTitle": "Belum ada tugas",
     "emptyBody": "Saat guru atau orang tuamu memberi latihan, tugasnya akan muncul di sini. Sementara itu, kamu tetap bisa belajar sendiri!",
     "emptyTrainingCta": "Buka Latihan",
-    "emptyDailyOrbitCta": "Coba Orbit Harian"
+    "emptyDailyOrbitCta": "Coba Orbit Harian",
+    "emptyFilteredTitle": "Tidak ada tugas yang cocok",
+    "emptyFilteredBody": "Coba filter lain atau hapus filter untuk melihat semua tugasmu.",
+    "clearFilters": "Hapus filter"
   },
   "profile": {
     "title": "Profil & Pengaturan Keluarga",

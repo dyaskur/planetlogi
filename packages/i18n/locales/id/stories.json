@@ -21,6 +21,7 @@
     "sightComplete": "Super Sight Selesai!",
     "sightPracticeScore": "Skor latihan: {{score}} — S mingguan tidak berubah",
     "practiceHistoryScore": "Latihan: {{score}} S",
+    "scoreAward": "+{{score}} S",
     "warpTitle": "Super Warp",
     "warpDesc": "Sprint matematika cepat 2 menit dengan pengatur waktu 10 detik per soal!",
     "warpStart": "Mulai Super Warp",

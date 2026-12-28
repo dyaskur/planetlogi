@@ -38,7 +38,10 @@
     "emptyTitle": "No assignments yet",
     "emptyBody": "When a teacher or parent assigns practice, it will appear here. Keep learning on your own in the meantime!",
     "emptyTrainingCta": "Go to Training",
-    "emptyDailyOrbitCta": "Try Daily Orbit"
+    "emptyDailyOrbitCta": "Try Daily Orbit",
+    "emptyFilteredTitle": "No matching assignments",
+    "emptyFilteredBody": "Try another filter or clear the filters to see all your assignments.",
+    "clearFilters": "Clear filters"
   },
   "profile": {
     "title": "Profile & Family Settings",

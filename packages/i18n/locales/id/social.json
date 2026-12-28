@@ -95,6 +95,12 @@
     "emptyTitle": "Jadilah yang pertama!",
     "emptyBody": "Belum ada pilot yang mencetak skor di papan ini. Mainkan Orbit Harian atau Latihan untuk merebut posisi teratas!",
     "emptyCta": "Main Orbit Harian",
+    "emptySuperNovaBody": "Belum ada pilot yang mencetak skor Super Nova minggu ini. Selesaikan satu sesi tantangan Super Nova untuk merebut posisi teratas!",
+    "emptySuperNovaCta": "Main Super Nova",
+    "gradeFilterEmptyTitle": "Belum ada skor untuk kelas itu",
+    "gradeFilterEmptyBody": "Papan peringkat ini dibatasi untuk kelasmu (Kelas {{grade}}). Pilih kelasmu atau tampilkan semua kelas untuk melihat skor.",
+    "gradeFilterAllGrades": "Semua kelas",
+    "gradeFilterMyGrade": "Kelas {{grade}}",
     "metrics": {
       "SP": "SP",
       "Class_SP": "SP Kelas",

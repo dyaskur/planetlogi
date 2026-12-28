@@ -21,6 +21,7 @@
     "sightComplete": "Super Sight Complete!",
     "sightPracticeScore": "Practice score: {{score}} — weekly S unchanged",
     "practiceHistoryScore": "Practice: {{score}} S",
+    "scoreAward": "+{{score}} S",
     "warpTitle": "Super Warp",
     "warpDesc": "2-minute rapid-fire math sprint with a 10-second timer per question!",
     "warpStart": "Launch Super Warp",

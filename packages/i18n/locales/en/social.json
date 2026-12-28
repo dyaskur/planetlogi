@@ -95,6 +95,12 @@
     "emptyTitle": "Be the first!",
     "emptyBody": "No pilots have scored on this board yet. Play Daily Orbit or Training to claim the top spot!",
     "emptyCta": "Play Daily Orbit",
+    "emptySuperNovaBody": "No pilots have scored in Super Nova this week yet. Complete a scored Super Nova challenge run to claim the top spot!",
+    "emptySuperNovaCta": "Play Super Nova",
+    "gradeFilterEmptyTitle": "No scores for that grade",
+    "gradeFilterEmptyBody": "This leaderboard is limited to your grade (Grade {{grade}}). Choose your grade or show all grades to see scores.",
+    "gradeFilterAllGrades": "All grades",
+    "gradeFilterMyGrade": "Grade {{grade}}",
     "metrics": {
       "SP": "SP",
       "Class_SP": "Class SP",

@@ -6,10 +6,11 @@ import { Award, Clock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
-import { apiClient } from "../../../store/authStore";
+import { apiClient, useAuthStore } from "../../../store/authStore";
 
 export function LeaderboardPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("social");
+  const user = useAuthStore((s) => s.user);
   const [selectedCode, setSelectedCode] = useState("HERO_OF_DAY");
   const [scope, setScope] = useState<"CLASS" | "SCHOOL" | "NATIONAL">("NATIONAL");
   const [filterGrade, setFilterGrade] = useState<number>(0);
@@ -47,6 +48,10 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
   const openChallenges = challenges.filter((c) => c.category === "OPEN");
   const seasonalChallenges = challenges.filter((c) => c.category === "SEASONAL");
   const board = boardQuery.data;
+  const studentGrade =
+    typeof user?.grade === "number" && user.grade >= 1 && user.grade <= 6 ? user.grade : null;
+  const gradeFilterIncompatible =
+    filterGrade !== 0 && studentGrade !== null && filterGrade !== studentGrade;
 
   if (challengesQuery.isError || boardQuery.isError) {
     return (
@@ -218,17 +223,59 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
           {/* Table */}
           {boardQuery.isSuccess && (board?.entries ?? []).length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center">
-              <p className="text-xl font-extrabold text-white">
-                {t("leaderboard.emptyTitle")}
-              </p>
-              <p className="text-sm text-slate-300">{t("leaderboard.emptyBody")}</p>
-              <Link
-                to="/$locale/daily-orbit"
-                params={{ locale }}
-                className={galaxyButtonClass("primary", "md")}
-              >
-                {t("leaderboard.emptyCta")}
-              </Link>
+              {gradeFilterIncompatible ? (
+                <>
+                  <p className="text-xl font-extrabold text-white">
+                    {t("leaderboard.gradeFilterEmptyTitle")}
+                  </p>
+                  <p className="text-sm text-slate-300">
+                    {t("leaderboard.gradeFilterEmptyBody", {
+                      grade: studentGrade ?? filterGrade,
+                    })}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <GalaxyButton onClick={() => setFilterGrade(0)}>
+                      {t("leaderboard.gradeFilterAllGrades")}
+                    </GalaxyButton>
+                    {studentGrade !== null ? (
+                      <GalaxyButton
+                        variant="secondary"
+                        onClick={() => setFilterGrade(studentGrade)}
+                      >
+                        {t("leaderboard.gradeFilterMyGrade", { grade: studentGrade })}
+                      </GalaxyButton>
+                    ) : null}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xl font-extrabold text-white">
+                    {t("leaderboard.emptyTitle")}
+                  </p>
+                  <p className="text-sm text-slate-300">
+                    {board?.challenge.code === "SUPER_NOVA"
+                      ? t("leaderboard.emptySuperNovaBody")
+                      : t("leaderboard.emptyBody")}
+                  </p>
+                  {board?.challenge.code === "SUPER_NOVA" ? (
+                    <Link
+                      to="/$locale/super-nova"
+                      params={{ locale }}
+                      className={galaxyButtonClass("primary", "md")}
+                    >
+                      {t("leaderboard.emptySuperNovaCta")}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/$locale/daily-orbit"
+                      params={{ locale }}
+                      className={galaxyButtonClass("primary", "md")}
+                    >
+                      {t("leaderboard.emptyCta")}
+                    </Link>
+                  )}
+                </>
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
