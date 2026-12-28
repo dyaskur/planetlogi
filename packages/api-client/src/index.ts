@@ -183,6 +183,24 @@ export interface HOTSQuadrant {
 
 export type DifficultyFilter = "all" | "easy" | "medium" | "hard" | "challenge";
 
+export type PracticeRecommendationReason =
+  | "NEW_LEARNER"
+  | "STRUGGLING_EASIER"
+  | "STRUGGLING_SUPPORT"
+  | "MASTERED_HARDER"
+  | "MASTERED_STAY"
+  | "EXPLICIT_FILTER"
+  | "NORMAL_LEVEL"
+  | "SINGLE_LEVEL";
+
+export interface PracticeRecommendation {
+  reason: PracticeRecommendationReason;
+  difficulty: number;
+  adjusted: boolean;
+  tutorialHint: boolean;
+  tutorialLessonCode?: string;
+}
+
 export interface PracticeSession {
   sessionId: string;
   skillCode: string;
@@ -192,6 +210,7 @@ export interface PracticeSession {
   correct: number;
   starsEarned: number;
   bookmarkedIndexes?: number[];
+  recommendation?: PracticeRecommendation;
 }
 
 export type PracticeSessionProgress = Pick<
@@ -1826,10 +1845,25 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/training/hots?ageBand=${encodeURIComponent(ageBand)}&locale=${locale}${diff}`
       );
     },
-    startPracticeSession(skillCode: string, locale: string) {
+    startPracticeSession(
+      skillCode: string,
+      locale: string,
+      difficulty?: DifficultyFilter,
+      curriculum?: string
+    ) {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string } = {
+        skillCode,
+      };
+      if (difficulty && difficulty !== "all") {
+        body.difficulty = difficulty;
+      }
+      const selectedCurriculum = curriculum?.trim();
+      if (selectedCurriculum) {
+        body.curriculum = selectedCurriculum;
+      }
       return request<PracticeSession>(`/api/v1/training/sessions?locale=${locale}`, {
         method: "POST",
-        body: JSON.stringify({ skillCode }),
+        body: JSON.stringify(body),
       });
     },
     submitPracticeAnswer(

@@ -84,6 +84,14 @@ type HOTSQuadrant struct {
 	Heuristics []HeuristicNode `json:"heuristics"`
 }
 
+type PracticeRecommendation struct {
+	Reason             AdaptiveReason `json:"reason"`
+	Difficulty         int            `json:"difficulty"`
+	Adjusted           bool           `json:"adjusted"`
+	TutorialHint       bool           `json:"tutorialHint"`
+	TutorialLessonCode string         `json:"tutorialLessonCode,omitempty"`
+}
+
 type PracticeSession struct {
 	SessionID         string                        `json:"sessionId"`
 	SkillCode         string                        `json:"skillCode"`
@@ -93,6 +101,7 @@ type PracticeSession struct {
 	Correct           int                           `json:"correct"`
 	StarsEarned       int                           `json:"starsEarned"`
 	BookmarkedIndexes []int                         `json:"bookmarkedIndexes,omitempty"`
+	Recommendation    *PracticeRecommendation       `json:"recommendation,omitempty"`
 }
 
 type skillCatalogEntry struct {
@@ -643,13 +652,29 @@ func normalizeFingerprintText(s string) string {
 	return strings.Join(strings.Fields(strings.ToLower(s)), " ")
 }
 
+// StartPracticeOptions carries explicit UI choices for the next practice set.
+// Difficulty is the manual difficulty filter (empty/"all" means no filter).
+type StartPracticeOptions struct {
+	Difficulty string
+	Curriculum string
+	Grade      int
+}
+
 func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (PracticeSession, error) {
-	return s.StartPracticeSessionContext(context.Background(), studentID, skillCode, locale)
+	return s.StartPracticeSessionWithOptionsContext(context.Background(), studentID, skillCode, locale, StartPracticeOptions{})
 }
 
 // StartPracticeSessionContext starts a 10-question practice session using ctx for
 // PostgreSQL persistence without holding s.mu across database I/O.
 func (s *Service) StartPracticeSessionContext(ctx context.Context, studentID, skillCode, locale string) (PracticeSession, error) {
+	return s.StartPracticeSessionWithOptionsContext(ctx, studentID, skillCode, locale, StartPracticeOptions{})
+}
+
+func (s *Service) StartPracticeSessionWithOptions(studentID, skillCode, locale string, opts StartPracticeOptions) (PracticeSession, error) {
+	return s.StartPracticeSessionWithOptionsContext(context.Background(), studentID, skillCode, locale, opts)
+}
+
+func (s *Service) StartPracticeSessionWithOptionsContext(ctx context.Context, studentID, skillCode, locale string, opts StartPracticeOptions) (PracticeSession, error) {
 	if err := ctx.Err(); err != nil {
 		return PracticeSession{}, err
 	}
@@ -664,6 +689,34 @@ func (s *Service) StartPracticeSessionContext(ctx context.Context, studentID, sk
 	if target == nil {
 		return PracticeSession{}, fmt.Errorf("%w: %q", ErrSkillNotFound, skillCode)
 	}
+	if opts.Grade > 0 && opts.Grade != target.grade {
+		return PracticeSession{}, fmt.Errorf("%w: %q belongs to grade %d", ErrSkillNotFound, skillCode, target.grade)
+	}
+
+	stMap, _, err := s.loadSkillStatsForRead(ctx, studentID)
+	if err != nil {
+		return PracticeSession{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return PracticeSession{}, err
+	}
+	var evidence []bool
+	if st := stMap[target.code]; st != nil {
+		evidence = append(evidence, st.recentWindow...)
+	}
+
+	recommendation, err := SelectAdaptiveCandidate(AdaptiveSelectionRequest{
+		SkillCode:        target.code,
+		Grade:            target.grade,
+		Curriculum:       strings.TrimSpace(opts.Curriculum),
+		DifficultyFilter: opts.Difficulty,
+		NormalDifficulty: target.difficulty,
+		RecentEvidence:   evidence,
+	}, s.buildAdaptiveCandidates(*target, opts))
+	if err != nil {
+		return PracticeSession{}, err
+	}
+	selected := recommendation.Candidate
 
 	seq := s.nextSequence()
 	var rnd [4]byte
@@ -671,20 +724,20 @@ func (s *Service) StartPracticeSessionContext(ctx context.Context, studentID, sk
 	sessID := fmt.Sprintf("trn-%d-%s-%d", time.Now().UnixMilli(), hex.EncodeToString(rnd[:]), seq)
 	baseSeed := randomBaseSeed()
 	seeds, err := selectPracticeSeeds(practiceSessionQuestionCount, baseSeed, func(seed int64) (mathengine.RenderedQuestion, bool) {
-		prob, ok := mathengine.GenerateByCode(target.templateCode, seed, "en")
+		prob, ok := mathengine.GenerateByCode(selected.TemplateCode, seed, "en")
 		return prob.Question, ok
 	}, func(uniqueCount int) {
-		log.Printf("training practice dedup fallback: skillCode=%s templateCode=%s uniqueCount=%d", target.code, target.templateCode, uniqueCount)
+		log.Printf("training practice dedup fallback: skillCode=%s templateCode=%s uniqueCount=%d", target.code, selected.TemplateCode, uniqueCount)
 	})
 	if err != nil {
 		return PracticeSession{}, err
 	}
-	generatorVersion := mathengine.CurrentTemplateVersion(target.templateCode)
+	generatorVersion := mathengine.CurrentTemplateVersion(selected.TemplateCode)
 	questions := make([]mathengine.RenderedQuestion, len(seeds))
 	for i, seed := range seeds {
-		prob, ok := mathengine.GenerateByCodeVersion(target.templateCode, generatorVersion, seed, locale)
+		prob, ok := mathengine.GenerateByCodeVersion(selected.TemplateCode, generatorVersion, seed, locale)
 		if !ok {
-			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", target.templateCode)
+			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", selected.TemplateCode)
 		}
 		q := prob.Question
 		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
@@ -697,7 +750,7 @@ func (s *Service) StartPracticeSessionContext(ctx context.Context, studentID, sk
 		sessionID:        sessID,
 		studentID:        studentID,
 		skillCode:        target.code,
-		templateCode:     target.templateCode,
+		templateCode:     selected.TemplateCode,
 		generatorVersion: generatorVersion,
 		seeds:            seeds,
 		answered:         make(map[int]bool),
@@ -724,7 +777,64 @@ func (s *Service) StartPracticeSessionContext(ctx context.Context, studentID, sk
 		SkillName:         target.name.For(locale),
 		Questions:         questions,
 		BookmarkedIndexes: []int{},
+		Recommendation: &PracticeRecommendation{
+			Reason:             recommendation.Reason,
+			Difficulty:         recommendation.Difficulty,
+			Adjusted:           recommendation.Adjusted,
+			TutorialHint:       recommendation.TutorialHint,
+			TutorialLessonCode: recommendation.TutorialLessonCode,
+		},
 	}, nil
+}
+
+func (s *Service) buildAdaptiveCandidates(target skillCatalogEntry, opts StartPracticeOptions) []AdaptiveCandidate {
+	lesson := academy.LessonCodeForSkill(target.code)
+	base := AdaptiveCandidate{
+		SkillCode:    target.code,
+		Grade:        target.grade,
+		Curricula:    append([]string(nil), target.curricula...),
+		TemplateCode: target.templateCode,
+		Difficulty:   target.difficulty,
+		LessonCode:   lesson,
+	}
+	out := []AdaptiveCandidate{base}
+	seen := map[string]bool{base.TemplateCode: true}
+	requestedTrack := strings.TrimSpace(opts.Curriculum)
+
+	for _, tmpl := range mathengine.Registry() {
+		if tmpl.SkillCode != target.code || tmpl.Grade != target.grade || seen[tmpl.Code] {
+			continue
+		}
+		curricula := append([]string(nil), tmpl.Curricula...)
+		if len(curricula) == 0 && tmpl.CurriculumCode != "" {
+			curricula = []string{tmpl.CurriculumCode}
+		}
+		if !curriculaOverlap(curricula, target.curricula) {
+			continue
+		}
+		if requestedTrack != "" && requestedTrack != "ALL" && !containsStr(curricula, requestedTrack) {
+			continue
+		}
+		seen[tmpl.Code] = true
+		out = append(out, AdaptiveCandidate{
+			SkillCode:    target.code,
+			Grade:        target.grade,
+			Curricula:    curricula,
+			TemplateCode: tmpl.Code,
+			Difficulty:   tmpl.Difficulty,
+			LessonCode:   lesson,
+		})
+	}
+	return out
+}
+
+func curriculaOverlap(a, b []string) bool {
+	for _, left := range a {
+		if containsStr(b, left) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) SubmitPracticeAnswer(ctx context.Context, studentID, sessionID string, questionIndex int, locale string, submitted map[string]string) (mathengine.GradeResult, PracticeSession, error) {
@@ -1362,7 +1472,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {
-			SkillCode string `json:"skillCode" minLength:"1"`
+			SkillCode  string `json:"skillCode" minLength:"1"`
+			Difficulty string `json:"difficulty,omitempty"`
+			Curriculum string `json:"curriculum,omitempty"`
+			Grade      int    `json:"grade,omitempty"`
 		}
 	}) (*struct{ Body PracticeSession }, error) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
@@ -1372,10 +1485,17 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if p.Role == auth.RoleStudent && p.Timezone != "" {
 			h.svc.SetStudentTimezone(p.ID, p.Timezone)
 		}
-		sess, err := h.svc.StartPracticeSessionContext(ctx, p.ID, in.Body.SkillCode, locale)
+		sess, err := h.svc.StartPracticeSessionWithOptionsContext(ctx, p.ID, in.Body.SkillCode, locale, StartPracticeOptions{
+			Difficulty: in.Body.Difficulty,
+			Curriculum: in.Body.Curriculum,
+			Grade:      in.Body.Grade,
+		})
 		if err != nil {
 			if errors.Is(err, ErrSkillNotFound) {
 				return nil, huma.Error404NotFound(err.Error())
+			}
+			if errors.Is(err, ErrInvalidDifficulty) || errors.Is(err, ErrNoEligibleCandidate) {
+				return nil, huma.Error400BadRequest(err.Error())
 			}
 			return nil, huma.Error503ServiceUnavailable("unable to start practice session")
 		}

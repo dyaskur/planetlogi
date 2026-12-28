@@ -5329,6 +5329,34 @@
         ],
         "type": "object"
       },
+      "PracticeRecommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "adjusted": {
+            "type": "boolean"
+          },
+          "difficulty": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tutorialHint": {
+            "type": "boolean"
+          },
+          "tutorialLessonCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "difficulty",
+          "adjusted",
+          "tutorialHint"
+        ],
+        "type": "object"
+      },
       "PracticeReviewItem": {
         "additionalProperties": false,
         "properties": {
@@ -5474,6 +5502,9 @@
               "array",
               "null"
             ]
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/PracticeRecommendation"
           },
           "sessionId": {
             "type": "string"
@@ -8419,6 +8450,16 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "curriculum": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
           },
           "skillCode": {
             "minLength": 1,

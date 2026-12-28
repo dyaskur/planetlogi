@@ -138,5 +138,19 @@
     "subtitle": "Earn XP on every math mission to advance from Level 1 to Level 100!",
     "currentRank": "Current Rank",
     "nextLevel": "{{xp}} XP needed for Level {{next}}"
+  },
+  "recommendation": {
+    "label": "Personalized for you",
+    "reason": {
+      "NEW_LEARNER": "New skill: starting with the standard level for your grade.",
+      "STRUGGLING_EASIER": "Recent mistakes detected: trying an easier level of this same skill.",
+      "STRUGGLING_SUPPORT": "Recent mistakes detected: staying on this skill with the tutorial for support.",
+      "MASTERED_HARDER": "Sustained mastery: trying a harder level of this same skill.",
+      "MASTERED_STAY": "Sustained mastery: staying on the standard level, the hardest level available for this skill.",
+      "EXPLICIT_FILTER": "Using your chosen difficulty filter for this practice.",
+      "NORMAL_LEVEL": "Building steady evidence: practicing at the standard level for your grade.",
+      "SINGLE_LEVEL": "Only one level exists for this skill: staying on this skill and offering the tutorial."
+    },
+    "tutorialHint": "Need a refresher? Open the tutorial for this skill."
   }
 }

@@ -50,6 +50,24 @@ describe("Phase 3 API client", () => {
       body: { gameId: "rule-switcher", elapsedSec: 0, sessionId: "sess/1", final: true },
     },
     {
+      name: "start a practice session with the active curriculum and difficulty",
+      call: () => client.startPracticeSession("num-add-within-20", "id", "easy", "KURIKULUM_MERDEKA"),
+      path: "/api/v1/training/sessions?locale=id",
+      method: "POST",
+      body: {
+        skillCode: "num-add-within-20",
+        difficulty: "easy",
+        curriculum: "KURIKULUM_MERDEKA",
+      },
+    },
+    {
+      name: "omit the curriculum when starting practice without a selected track",
+      call: () => client.startPracticeSession("num-add-within-20", "en"),
+      path: "/api/v1/training/sessions?locale=en",
+      method: "POST",
+      body: { skillCode: "num-add-within-20" },
+    },
+    {
       name: "submit a Brain Galaxy score proof with a session id and move transcript",
       call: () =>
         client.submitBrainGalaxyScore("rule/switcher", {

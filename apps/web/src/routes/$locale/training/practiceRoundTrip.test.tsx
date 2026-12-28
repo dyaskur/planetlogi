@@ -793,7 +793,12 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     });
 
     expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledTimes(1);
-    expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledWith("num-div-remainder", "en");
+    expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledWith(
+      "num-div-remainder",
+      "en",
+      undefined,
+      "KURIKULUM_MERDEKA"
+    );
 
     await act(async () => {
       startDef.reject(new ApiError(503, "unavailable"));

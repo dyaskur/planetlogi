@@ -19,6 +19,7 @@ type pgPracticePayload struct {
 	Bookmarked       map[int]bool              `json:"bookmarked,omitempty"`
 	Submitted        map[int]map[string]string `json:"submitted,omitempty"`
 	GeneratorVersion int                       `json:"generatorVersion,omitempty"`
+	TemplateCode     string                    `json:"templateCode,omitempty"`
 }
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
@@ -235,11 +236,13 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 	if payload.Submitted == nil {
 		payload.Submitted = make(map[int]map[string]string)
 	}
-	var tmplCode string
-	for _, entry := range s.catalog {
-		if entry.code == skillCode {
-			tmplCode = entry.templateCode
-			break
+	tmplCode := payload.TemplateCode
+	if tmplCode == "" {
+		for _, entry := range s.catalog {
+			if entry.code == skillCode {
+				tmplCode = entry.templateCode
+				break
+			}
 		}
 	}
 	return &activePractice{
@@ -266,6 +269,7 @@ func (s *Service) saveSessionPG(ctx context.Context, sess *activePractice, grade
 		Bookmarked:       sess.bookmarked,
 		Submitted:        sess.submitted,
 		GeneratorVersion: sess.generatorVersion,
+		TemplateCode:     sess.templateCode,
 	})
 	if err != nil {
 		return err
