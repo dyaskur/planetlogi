@@ -506,6 +506,8 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
         (candidate) => candidate.id === raw || `faq-${candidate.id}` === raw
       );
       if (item) {
+        setSearchQuery("");
+        setCollapsedInSearch(new Set());
         setActiveTab(item.group);
         setExpandedIds((prev) => new Set(prev).add(item.id));
         window.setTimeout(() => {

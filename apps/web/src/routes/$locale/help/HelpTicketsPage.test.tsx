@@ -56,14 +56,17 @@ vi.mock("../../../store/authStore", () => ({
     getHelpTicket: mocks.getHelpTicket,
     replyHelpTicket: mocks.replyHelpTicket,
   },
-  useAuthStore: (selector: (s: typeof mocks.state) => unknown) =>
-    useSyncExternalStore(
-      (onChange) => {
-        mocks.listeners.add(onChange);
-        return () => mocks.listeners.delete(onChange);
-      },
-      () => selector(mocks.state)
-    ),
+  useAuthStore: Object.assign(
+    (selector: (s: typeof mocks.state) => unknown) =>
+      useSyncExternalStore(
+        (onChange) => {
+          mocks.listeners.add(onChange);
+          return () => mocks.listeners.delete(onChange);
+        },
+        () => selector(mocks.state)
+      ),
+    { getState: () => mocks.state }
+  ),
 }));
 
 const summary: HelpTicketSummaryDTO = {
@@ -118,6 +121,16 @@ function setInputValue(el: HTMLTextAreaElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
   setter?.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 interface Host {
@@ -225,6 +238,7 @@ describe("HelpTicketsPage", () => {
         );
       });
       expect(host.container.textContent).toContain(copy.authorSupport);
+      expect(host.container.textContent).toContain(copy.createdLabel.split("{{date}}")[0]);
       expect(host.container.textContent).not.toContain("Internal secret never shown to student");
       expect(host.container.querySelector(`a[href="/${locale}/help"]`)).toBeTruthy();
 
@@ -352,5 +366,186 @@ describe("HelpTicketsPage", () => {
         expect(container.textContent).toContain(resources.en.portals.help.tickets.statuses.OPEN)
       );
     });
+  });
+
+  it("clears the reply draft on account switch while preserving it for same-account refresh", async () => {
+    const { container } = await renderTickets("en");
+    await act(async () => {
+      await vi.waitFor(() => expect(container.querySelector("#help-ticket-reply")).toBeTruthy());
+    });
+    const textarea = container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")!;
+    await act(async () => {
+      setInputValue(textarea, "Private draft from student A");
+    });
+
+    await act(async () => {
+      mocks.setAuthState({
+        user: { id: "stu-1", role: "STUDENT", displayName: "Raka Refreshed" },
+      });
+    });
+    expect(
+      container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")!.value
+    ).toBe("Private draft from student A");
+
+    const summaryB: HelpTicketSummaryDTO = {
+      ...summary,
+      id: "fb-200",
+      message: "Second account ticket",
+      replyCount: 0,
+    };
+    const detailB: HelpTicketDetailDTO = {
+      ...summaryB,
+      messages: [],
+    };
+    mocks.getHelpTickets.mockResolvedValue({ tickets: [summaryB] });
+    mocks.getHelpTicket.mockResolvedValue(detailB);
+    await act(async () => {
+      mocks.setAuthState({
+        user: { id: "stu-2", role: "STUDENT", displayName: "Account B" },
+      });
+    });
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")).toBeTruthy()
+      );
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("Second account ticket"));
+    });
+    expect(
+      container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")!.value
+    ).toBe("");
+  });
+
+  it("does not show a submitted reply result on a different selected ticket", async () => {
+    const summaryB: HelpTicketSummaryDTO = {
+      ...summary,
+      id: "fb-200",
+      message: "Another ticket",
+      replyCount: 0,
+    };
+    const detailB: HelpTicketDetailDTO = { ...summaryB, messages: [] };
+    mocks.getHelpTickets.mockResolvedValue({ tickets: [summary, summaryB] });
+    mocks.getHelpTicket.mockImplementation((id: string) =>
+      Promise.resolve(id === summaryB.id ? detailB : detail)
+    );
+    const pending = deferred<HelpTicketDetailDTO>();
+    mocks.replyHelpTicket.mockReturnValueOnce(pending.promise);
+    const { container } = await renderTickets("en");
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain("We are checking this on tablets now.")
+      );
+    });
+
+    const textarea = container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")!;
+    await act(async () => {
+      setInputValue(textarea, "Reply for ticket A");
+    });
+    await act(async () => {
+      textarea
+        .closest("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.replyHelpTicket).toHaveBeenCalledTimes(1));
+    });
+
+    const ticketBButton = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.getAttribute("aria-label")?.includes("fb-200")
+    )!;
+    await act(async () => {
+      ticketBButton.click();
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("Another ticket"));
+    });
+    await act(async () => {
+      pending.resolve({
+        ...detail,
+        id: summary.id,
+        messages: [
+          ...detail.messages,
+          {
+            id: "m-reply-a",
+            visibility: "PUBLIC_REPLY",
+            authorId: "stu-1",
+            authorRole: "STUDENT",
+            body: "Reply for ticket A",
+            createdAt: "2026-12-27T12:00:00Z",
+          },
+        ],
+      });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('[data-testid="help-ticket-reply-success"]')).toBeNull();
+  });
+
+  it("rejects stale-account cache writes when the signed-in account changes mid-submission", async () => {
+    const host = await renderTickets("en");
+    const { container } = host;
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain("We are checking this on tablets now.")
+      );
+    });
+    const pending = deferred<HelpTicketDetailDTO>();
+    mocks.replyHelpTicket.mockReturnValueOnce(pending.promise);
+    const textarea = container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")!;
+    await act(async () => {
+      setInputValue(textarea, "Reply from student A");
+    });
+    await act(async () => {
+      textarea
+        .closest("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.replyHelpTicket).toHaveBeenCalledTimes(1));
+    });
+
+    const summaryB: HelpTicketSummaryDTO = {
+      ...summary,
+      id: "fb-300",
+      message: "Account B ticket",
+      replyCount: 0,
+    };
+    const detailB: HelpTicketDetailDTO = { ...summaryB, messages: [] };
+    mocks.getHelpTickets.mockResolvedValue({ tickets: [summaryB] });
+    mocks.getHelpTicket.mockResolvedValue(detailB);
+    await act(async () => {
+      mocks.setAuthState({ user: { id: "stu-3", role: "STUDENT", displayName: "Account B" } });
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("Account B ticket"));
+    });
+    await act(async () => {
+      pending.resolve({
+        ...detail,
+        messages: [
+          ...detail.messages,
+          {
+            id: "m-reply-stale",
+            visibility: "PUBLIC_REPLY",
+            authorId: "stu-1",
+            authorRole: "STUDENT",
+            body: "Reply from student A",
+            createdAt: "2026-12-27T12:15:00Z",
+          },
+        ],
+      });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(
+      host.queryClient.getQueryData(["help-ticket-detail", "stu-3", "fb-100", "en"])
+    ).toBeUndefined();
+    expect(host.queryClient.getQueryData(["help-ticket-detail", "stu-3", "fb-300", "en"])).toMatchObject({
+      message: "Account B ticket",
+    });
+    expect(container.querySelector('[data-testid="help-ticket-reply-success"]')).toBeNull();
   });
 });

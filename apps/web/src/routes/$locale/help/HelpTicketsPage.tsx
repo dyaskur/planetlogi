@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -83,6 +83,11 @@ export interface HelpTicketsPageProps {
 }
 
 export function HelpTicketsPage({ locale }: HelpTicketsPageProps = {}) {
+  const user = useAuthStore((s) => s.user);
+  return <HelpTicketsAccountView key={user?.id ?? "guest"} locale={locale} />;
+}
+
+function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
   const { t, i18n } = useTranslation(["portals", "common"]);
   const activeLocale = locale ?? normalizeLocale(i18n.language);
   const user = useAuthStore((s) => s.user);
@@ -113,6 +118,10 @@ export function HelpTicketsPage({ locale }: HelpTicketsPageProps = {}) {
     selectedId && tickets.some((ticket) => ticket.id === selectedId)
       ? selectedId
       : tickets[0]?.id ?? null;
+  const effectiveSelectedIdRef = useRef<string | null>(effectiveSelectedId);
+  useEffect(() => {
+    effectiveSelectedIdRef.current = effectiveSelectedId;
+  }, [effectiveSelectedId]);
 
   function selectTicket(id: string) {
     if (id === effectiveSelectedId) return;
@@ -132,22 +141,35 @@ export function HelpTicketsPage({ locale }: HelpTicketsPageProps = {}) {
   const detail = detailQuery.data;
 
   const replyMutation = useMutation({
-    mutationFn: (payload: { id: string; message: string; reopen: boolean }) =>
-      apiClient.replyHelpTicket(payload.id, {
+    mutationFn: (payload: {
+      ticketId: string;
+      message: string;
+      reopen: boolean;
+      userId: string;
+      locale: Locale;
+    }) =>
+      apiClient.replyHelpTicket(payload.ticketId, {
         message: payload.message,
         reopen: payload.reopen,
       }),
-    onSuccess: (updated: HelpTicketDetailDTO) => {
-      queryClient.setQueryData(["help-ticket-detail", userId, updated.id, activeLocale], updated);
-      void queryClient.invalidateQueries({ queryKey: ["help-tickets", userId] });
+    onSuccess: (updated: HelpTicketDetailDTO, vars) => {
       submitInFlightRef.current = false;
+      if (useAuthStore.getState().user?.id !== vars.userId) return;
+      queryClient.setQueryData(
+        ["help-ticket-detail", vars.userId, updated.id, vars.locale],
+        updated
+      );
+      void queryClient.invalidateQueries({ queryKey: ["help-tickets", vars.userId] });
+      if (effectiveSelectedIdRef.current !== vars.ticketId) return;
       setReplyText("");
       setValidationErrorKey(null);
       setSubmitErrorKey(null);
       setReplySent(true);
     },
-    onError: (err) => {
+    onError: (err, vars) => {
       submitInFlightRef.current = false;
+      if (useAuthStore.getState().user?.id !== vars.userId) return;
+      if (effectiveSelectedIdRef.current !== vars.ticketId) return;
       setReplySent(false);
       setSubmitErrorKey(replyErrorKey(err));
     },
@@ -175,7 +197,13 @@ export function HelpTicketsPage({ locale }: HelpTicketsPageProps = {}) {
     setSubmitErrorKey(null);
     setReplySent(false);
     submitInFlightRef.current = true;
-    replyMutation.mutate({ id: effectiveSelectedId, message: trimmed, reopen });
+    replyMutation.mutate({
+      ticketId: effectiveSelectedId,
+      message: trimmed,
+      reopen,
+      userId,
+      locale: activeLocale,
+    });
   }
 
   const selectedTicket = tickets.find((ticket) => ticket.id === effectiveSelectedId) ?? null;
@@ -352,7 +380,7 @@ export function HelpTicketsPage({ locale }: HelpTicketsPageProps = {}) {
                   </div>
                   {selectedTicket ? (
                     <span className="text-xs text-slate-400">
-                      {t("help.tickets.updatedLabel", { date: formatTicketDate(selectedTicket.createdAt, activeLocale) })}
+                      {t("help.tickets.createdLabel", { date: formatTicketDate(selectedTicket.createdAt, activeLocale) })}
                     </span>
                   ) : null}
                 </div>

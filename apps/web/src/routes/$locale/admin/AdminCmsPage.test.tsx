@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   previewCmsGenerator: vi.fn(),
   getAdminSupportTickets: vi.fn(),
   replyAdminSupportTicket: vi.fn(),
+  createCmsFeedback: vi.fn(),
+  triageCmsFeedback: vi.fn(),
 }));
 vi.mock("../../../store/authStore", () => ({
   apiClient: mocks,
@@ -93,6 +95,23 @@ describe("AdminCmsPage question reports", () => {
     vi.unstubAllGlobals();
   });
 
+  function setInputValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+    setter?.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
   async function click(label: string) {
     const buttons = [...container.querySelectorAll("button")].filter((b) => b.textContent === label);
     expect(buttons, label).toHaveLength(1);
@@ -113,5 +132,119 @@ describe("AdminCmsPage question reports", () => {
     await act(async () => {
       await vi.waitFor(() => expect(container.textContent).toContain("Soal ID"));
     });
+  });
+
+  it("shows a localized loading/unavailable state instead of a false no-replies thread", async () => {
+    const pending = deferred<{ tickets: never[] }>();
+    mocks.getAdminSupportTickets.mockReturnValueOnce(pending.promise);
+    await click(i18n.t("teacher-admin:admin.feedbackTab"));
+
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.getAdminSupportTickets).toHaveBeenCalledTimes(1));
+    });
+    expect(container.textContent).not.toContain(cmsId.feedbackNoMessages);
+    expect(container.textContent).toContain(cmsId.feedbackMessagesLoading);
+
+    await act(async () => {
+      pending.reject(new Error("queue unavailable"));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain(cmsId.feedbackMessagesUnavailable));
+    });
+    expect(container.textContent).not.toContain(cmsId.feedbackNoMessages);
+  });
+
+  it("refreshes the support queue after creating a feedback ticket", async () => {
+    mocks.createCmsFeedback.mockResolvedValueOnce({ id: "fb-3" });
+    await click(i18n.t("teacher-admin:admin.feedbackTab"));
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.getAdminSupportTickets).toHaveBeenCalledTimes(1));
+    });
+
+    const [codeInput, messageInput] = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input[type="text"]')
+    );
+    await act(async () => {
+      setInputValue(codeInput!, "help-center");
+      setInputValue(messageInput!, "New ticket from test");
+    });
+    await click(cmsId.feedbackCreateBtn);
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.getAdminSupportTickets).toHaveBeenCalledTimes(2));
+    });
+    expect(container.textContent).toContain(cmsId.feedbackCreateSuccess);
+  });
+
+  it("localizes message author roles instead of rendering raw API enum codes", async () => {
+    mocks.getAdminSupportTickets.mockResolvedValueOnce({
+      tickets: [
+        {
+          ...overview.feedback[1],
+          category: "GENERAL",
+          priority: "NORMAL",
+          messages: [
+            {
+              id: "m-edit",
+              visibility: "INTERNAL_NOTE",
+              authorId: "editor-1",
+              authorRole: "CONTENT_EDITOR",
+              body: "Internal editor note",
+              createdAt: "2026-12-28T01:00:00Z",
+            },
+          ],
+        },
+      ],
+    });
+    await click(i18n.t("teacher-admin:admin.feedbackTab"));
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("Internal editor note"));
+    });
+    expect(container.textContent).toContain(cmsId.feedbackAuthorRoles.CONTENT_EDITOR);
+    expect(container.textContent).not.toContain("CONTENT_EDITOR");
+  });
+
+  it("disables the submitted ticket reply draft while pending and preserves newer text", async () => {
+    const pending = deferred<never>();
+    mocks.replyAdminSupportTicket.mockReturnValueOnce(pending.promise);
+    mocks.getAdminSupportTickets.mockResolvedValueOnce({
+      tickets: [
+        {
+          ...overview.feedback[1],
+          category: "GENERAL",
+          priority: "NORMAL",
+          messages: [],
+        },
+      ],
+    });
+    await click(i18n.t("teacher-admin:admin.feedbackTab"));
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.getAdminSupportTickets).toHaveBeenCalledTimes(1));
+    });
+
+    const textarea = container.querySelector<HTMLTextAreaElement>("textarea")!;
+    await act(async () => {
+      setInputValue(textarea, "First reply draft");
+    });
+    await click(cmsId.feedbackPublicReplyBtn);
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.replyAdminSupportTicket).toHaveBeenCalledTimes(1));
+    });
+    expect(textarea.disabled).toBe(true);
+
+    await act(async () => {
+      setInputValue(textarea, "Newer unsent draft");
+    });
+    await act(async () => {
+      pending.resolve({
+        ...overview.feedback[1],
+        category: "GENERAL",
+        priority: "NORMAL",
+        messages: [],
+      } as never);
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain(cmsId.feedbackReplySent));
+    });
+    expect(textarea.value).toBe("Newer unsent draft");
   });
 });

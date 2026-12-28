@@ -474,6 +474,8 @@ func (s *Service) AddSupportMessageContext(ctx context.Context, actor auth.Princ
 	return buildSupportTicket(*fb, msgs), nil
 }
 
+var helpdeskAuthSecurity = []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}}
+
 func helpdeskPrivateNoStoreMiddleware(ctx huma.Context, next func(huma.Context)) {
 	ctx.SetHeader("Cache-Control", "private, no-store")
 	ctx.SetHeader("Vary", "Cookie, Authorization")
@@ -486,6 +488,7 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/api/v1/help/tickets",
 		Summary:     "List the signed-in user's own helpdesk tickets",
+		Security:    helpdeskAuthSecurity,
 		Tags:        []string{"Help"},
 		Middlewares: huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusServiceUnavailable},
@@ -519,6 +522,7 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/api/v1/help/tickets/{id}",
 		Summary:     "Get one of the signed-in user's own helpdesk tickets with public replies only",
+		Security:    helpdeskAuthSecurity,
 		Tags:        []string{"Help"},
 		Middlewares: huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusServiceUnavailable},
@@ -545,6 +549,7 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 		Method:        http.MethodPost,
 		Path:          "/api/v1/help/tickets/{id}/replies",
 		Summary:       "Add a public reply to one of the signed-in user's own helpdesk tickets",
+		Security:      helpdeskAuthSecurity,
 		Tags:          []string{"Help"},
 		DefaultStatus: http.StatusCreated,
 		MaxBodyBytes:  MaxHelpFeedbackBodyBytes,
@@ -588,6 +593,7 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/api/v1/admin/help/tickets",
 		Summary:     "List the filterable staff support queue with public replies and internal notes",
+		Security:    helpdeskAuthSecurity,
 		Tags:        []string{"Help", "AdminCMS"},
 		Middlewares: huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors:      []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusServiceUnavailable},
@@ -634,6 +640,7 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 		Method:        http.MethodPost,
 		Path:          "/api/v1/admin/help/tickets/{id}/messages",
 		Summary:       "Append a PUBLIC_REPLY or INTERNAL_NOTE to a helpdesk ticket as staff",
+		Security:      helpdeskAuthSecurity,
 		Tags:          []string{"Help", "AdminCMS"},
 		DefaultStatus: http.StatusCreated,
 		MaxBodyBytes:  MaxHelpFeedbackBodyBytes,

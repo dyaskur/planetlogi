@@ -249,6 +249,7 @@
       "ticketCount_other": "{{count}} tickets",
       "selectTicket": "Open ticket {{id}}",
       "updatedLabel": "Updated {{date}}",
+      "createdLabel": "Created {{date}}",
       "replyCount_one": "{{count}} reply",
       "replyCount_other": "{{count}} replies",
       "threadTitle": "Conversation",

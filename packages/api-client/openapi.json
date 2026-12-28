@@ -11092,6 +11092,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "List the filterable staff support queue with public replies and internal notes",
         "tags": [
           "Help",
@@ -11228,6 +11236,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Append a PUBLIC_REPLY or INTERNAL_NOTE to a helpdesk ticket as staff",
         "tags": [
           "Help",
@@ -14906,6 +14922,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "List the signed-in user's own helpdesk tickets",
         "tags": [
           "Help"
@@ -15011,6 +15035,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Get one of the signed-in user's own helpdesk tickets with public replies only",
         "tags": [
           "Help"
@@ -15146,6 +15178,14 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
         "summary": "Add a public reply to one of the signed-in user's own helpdesk tickets",
         "tags": [
           "Help"

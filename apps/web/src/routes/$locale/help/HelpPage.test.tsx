@@ -523,6 +523,29 @@ describe("HelpPage", () => {
     });
   });
 
+  it("clears conflicting search state before revealing and scrolling to a topic hash", async () => {
+    await renderHelp("en");
+    const search = container.querySelector<HTMLInputElement>("#help-search")!;
+    await act(async () => {
+      setInputValue(search, "print");
+    });
+    expect(search.value).toBe("print");
+    expect(container.querySelector("#brainGalaxyCap")).toBeNull();
+
+    await act(async () => {
+      window.location.hash = "#brainGalaxyCap";
+      window.dispatchEvent(new Event("hashchange"));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.querySelector("#brainGalaxyCap")).not.toBeNull());
+    });
+    expect(search.value).toBe("");
+    expect(
+      container.querySelector<HTMLButtonElement>("#faq-question-brainGalaxyCap")?.getAttribute("aria-expanded")
+    ).toBe("true");
+    window.history.replaceState(null, "", "/en/help");
+  });
+
   it("links to the ticket tracker and exposes stable category and topic anchors", async () => {
     await renderHelp("en");
     const trackLink = container.querySelector<HTMLAnchorElement>('[data-testid="help-track-tickets-link"]');

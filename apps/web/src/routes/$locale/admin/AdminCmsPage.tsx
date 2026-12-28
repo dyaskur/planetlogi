@@ -268,6 +268,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       setNewFbMessage("");
       setFbMsg({ kind: "ok", text: tc("feedbackCreateSuccess") });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+      void qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
     },
     onError: (err) => setFbMsg({ kind: "err", text: errorMessage(err, tc("feedbackCreateError")) }),
   });
@@ -289,7 +290,11 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
     }) => cmsApi.replySupportTicket(vars.id, { visibility: vars.visibility, body: vars.body }),
     onMutate: () => setFbReplyMsg(null),
     onSuccess: (_, vars) => {
-      setFbReplies((prev) => ({ ...prev, [vars.id]: "" }));
+      setFbReplies((prev) =>
+        (prev[vars.id] ?? "").trim() === vars.body
+          ? { ...prev, [vars.id]: "" }
+          : prev
+      );
       setFbReplyMsg({ kind: "ok", text: tc("feedbackReplySent") });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
       void qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
@@ -1200,7 +1205,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                     {tc("feedbackMessagesTitle")}
                   </p>
-                  {fb.messages.length === 0 ? (
+                  {!supportQuery.isSuccess ? (
+                    <p className="text-xs text-slate-400">
+                      {supportQuery.isLoading
+                        ? tc("feedbackMessagesLoading")
+                        : tc("feedbackMessagesUnavailable")}
+                    </p>
+                  ) : fb.messages.length === 0 ? (
                     <p className="text-xs text-slate-400">{tc("feedbackNoMessages")}</p>
                   ) : (
                     <ul className="space-y-2">
@@ -1216,7 +1227,11 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-bold text-slate-100">
                               {tc(`feedbackVisibility.${message.visibility}`)}
-                              {message.authorRole ? ` • ${message.authorRole}` : ""}
+                              {message.authorRole
+                                ? ` • ${tc(`feedbackAuthorRoles.${message.authorRole}`, {
+                                    defaultValue: message.authorRole,
+                                  })}`
+                                : ""}
                             </span>
                             <span className="text-slate-400">
                               {message.createdAt ? new Date(message.createdAt).toLocaleString(locale) : "—"}
@@ -1287,10 +1302,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                       rows={2}
                       value={fbReplies[fb.id] ?? ""}
                       placeholder={tc("feedbackReplyPlaceholder")}
+                      disabled={
+                        supportReplyMut.isPending && supportReplyMut.variables?.id === fb.id
+                      }
                       onChange={(e) =>
                         setFbReplies((prev) => ({ ...prev, [fb.id]: e.target.value }))
                       }
-                      className="mt-1 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 text-sm text-white"
+                      className="mt-1 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 text-sm text-white disabled:opacity-60"
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">

@@ -249,6 +249,7 @@
       "ticketCount_other": "{{count}} tiket",
       "selectTicket": "Buka tiket {{id}}",
       "updatedLabel": "Diperbarui {{date}}",
+      "createdLabel": "Dibuat {{date}}",
       "replyCount_one": "{{count}} balasan",
       "replyCount_other": "{{count}} balasan",
       "threadTitle": "Percakapan",

@@ -762,3 +762,124 @@ func TestPrivacyEraseConcurrentCrewWriteCannotResurrectCrewPG(t *testing.T) {
 		t.Fatalf("shared_state still references erased child: count=%d err=%v", childRefs, err)
 	}
 }
+
+func TestPrivacyErasureAnonymizesHelpdeskTicketsPGRedis(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_helpdesk")
+	rdb := newPrivacyWorkerRedis(t)
+	ctx := context.Background()
+
+	parent := seedWorkerParent(t, pool, "privacy-helpdesk-parent")
+	other := seedWorkerParent(t, pool, "privacy-helpdesk-other")
+	var child string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'helpdesk_erasure_child', 'synthetic-hash', 'HelpdeskChild', 'Pilot H.', 3, '444555666')
+		RETURNING id::text
+	`, parent).Scan(&child); err != nil {
+		t.Fatalf("seed child: %v", err)
+	}
+
+	for _, ticket := range []struct {
+		id        string
+		submitter string
+		role      string
+	}{
+		{"ticket-parent", parent, "PARENT"},
+		{"ticket-child", child, "STUDENT"},
+		{"ticket-other", other, "PARENT"},
+	} {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO cms_feedback_tickets (id, question_code, locale, message, status, submitter_id, submitter_role, category, priority)
+			VALUES ($1, 'help-center', 'en', 'Synthetic helpdesk history', 'OPEN', $2, $3, 'GENERAL', 'NORMAL')
+		`, ticket.id, ticket.submitter, ticket.role); err != nil {
+			t.Fatalf("seed ticket %s: %v", ticket.id, err)
+		}
+	}
+	for _, message := range []struct {
+		ticketID string
+		author   string
+		role     string
+		body     string
+	}{
+		{"ticket-parent", parent, "PARENT", "Parent message"},
+		{"ticket-parent", child, "STUDENT", "Child message"},
+		{"ticket-parent", "staff-1", "ADMIN", "Staff reply"},
+		{"ticket-other", other, "PARENT", "Other parent message"},
+	} {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO help_ticket_messages (ticket_id, visibility, author_id, author_role, body)
+			VALUES ($1, 'PUBLIC_REPLY', $2, $3, $4)
+		`, message.ticketID, message.author, message.role, message.body); err != nil {
+			t.Fatalf("seed message %s: %v", message.ticketID, err)
+		}
+	}
+
+	svc := NewServiceWithPG(pool, rdb, false)
+	receipt, err := svc.EraseAccountDataCtx(ctx, auth.Principal{ID: parent, Role: auth.RoleParent}, ErasureRequest{})
+	if err != nil {
+		t.Fatalf("EraseAccountDataCtx: %v", err)
+	}
+	if !receipt.Purged || receipt.RetainedPII != 0 {
+		t.Fatalf("unexpected erasure receipt: %+v", receipt)
+	}
+	var ticketProof, messageProof *StoreProof
+	for i := range receipt.StoreProofs {
+		switch receipt.StoreProofs[i].Store {
+		case "cms_feedback_tickets":
+			ticketProof = &receipt.StoreProofs[i]
+		case "help_ticket_messages":
+			messageProof = &receipt.StoreProofs[i]
+		}
+	}
+	if ticketProof == nil || messageProof == nil {
+		t.Fatalf("missing helpdesk store proofs: %+v", receipt.StoreProofs)
+	}
+	if !ticketProof.Verified || ticketProof.AnonymizedCount != 2 || ticketProof.RemainingPIICount != 0 {
+		t.Fatalf("unexpected cms_feedback_tickets proof: %+v", *ticketProof)
+	}
+	if !messageProof.Verified || messageProof.AnonymizedCount != 2 || messageProof.RemainingPIICount != 0 {
+		t.Fatalf("unexpected help_ticket_messages proof: %+v", *messageProof)
+	}
+	policy, ok := receipt.RetentionPolicy["helpdesk_tickets"]
+	if !ok || policy.Basis == "" {
+		t.Fatalf("missing helpdesk retention basis: %+v", receipt.RetentionPolicy)
+	}
+
+	var anonymizedTickets, anonymizedMessages, preservedOtherTickets, preservedOtherMessages, preservedStaffMessages int
+	if err := pool.QueryRow(ctx, `
+		SELECT
+			COUNT(*) FILTER (WHERE id IN ('ticket-parent', 'ticket-child') AND submitter_id LIKE 'ERASED:%'),
+			COUNT(*) FILTER (WHERE id = 'ticket-other' AND submitter_id = $1)
+		FROM cms_feedback_tickets
+	`, other).Scan(&anonymizedTickets, &preservedOtherTickets); err != nil {
+		t.Fatalf("verify tickets: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `
+		SELECT
+			COUNT(*) FILTER (WHERE ticket_id = 'ticket-parent' AND author_id LIKE 'ERASED:%'),
+			COUNT(*) FILTER (WHERE ticket_id = 'ticket-other' AND author_id = $1),
+			COUNT(*) FILTER (WHERE ticket_id = 'ticket-parent' AND author_id = 'staff-1')
+		FROM help_ticket_messages
+	`, other).Scan(&anonymizedMessages, &preservedOtherMessages, &preservedStaffMessages); err != nil {
+		t.Fatalf("verify messages: %v", err)
+	}
+	if anonymizedTickets != 2 || preservedOtherTickets != 1 || anonymizedMessages != 2 || preservedOtherMessages != 1 || preservedStaffMessages != 1 {
+		t.Fatalf("helpdesk anonymization mismatch: ticketsAnon=%d otherTickets=%d messagesAnon=%d otherMessages=%d staffMessages=%d",
+			anonymizedTickets, preservedOtherTickets, anonymizedMessages, preservedOtherMessages, preservedStaffMessages)
+	}
+	var leakedTickets, leakedMessages int
+	erasedIDs := []string{parent, child}
+	if err := pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM cms_feedback_tickets WHERE submitter_id = ANY($1::text[])
+	`, erasedIDs).Scan(&leakedTickets); err != nil {
+		t.Fatalf("verify no leaked ticket ids: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM help_ticket_messages WHERE author_id = ANY($1::text[])
+	`, erasedIDs).Scan(&leakedMessages); err != nil {
+		t.Fatalf("verify no leaked message ids: %v", err)
+	}
+	if leakedTickets != 0 || leakedMessages != 0 {
+		t.Fatalf("helpdesk identifiers survived erasure: tickets=%d messages=%d", leakedTickets, leakedMessages)
+	}
+}

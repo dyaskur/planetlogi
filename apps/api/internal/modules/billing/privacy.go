@@ -72,6 +72,12 @@ func DefaultRetentionPolicy() map[string]RetentionRule {
 			RetentionDays: 365,
 			Basis:         "Proposed 1-year retention pending legal review: actor/entity identifiers tombstoned and diff_json redacted",
 		},
+		"helpdesk_tickets": {
+			Store:         "helpdesk_tickets",
+			Action:        "PSEUDONYMIZED_PROPOSED_1_YEAR",
+			RetentionDays: 365,
+			Basis:         "Proposed 1-year retention pending privacy review: support ticket threads retained for service history; submitter_id and help_ticket_messages.author_id tombstoned",
+		},
 		"redis_sessions_and_cache": {
 			Store:         "redis_sessions_and_cache",
 			Action:        "IMMEDIATE_INVALIDATE",
@@ -1289,13 +1295,31 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 			return err
 		}
 
-		// 8. Parent account
+		// 8. Helpdesk conversation identifiers (ticket content retained; account ids tombstoned)
+		ticketTag, err := tx.Exec(ctx, `
+			UPDATE cms_feedback_tickets
+			SET submitter_id = $2
+			WHERE submitter_id = ANY($1::text[])
+		`, subjectIDs, tombstone)
+		if err != nil {
+			return err
+		}
+		messageTag, err := tx.Exec(ctx, `
+			UPDATE help_ticket_messages
+			SET author_id = $2
+			WHERE author_id = ANY($1::text[])
+		`, subjectIDs, tombstone)
+		if err != nil {
+			return err
+		}
+
+		// 9. Parent account
 		uaTag, err := tx.Exec(ctx, `DELETE FROM user_accounts WHERE id = $1::uuid`, accountID)
 		if err != nil {
 			return err
 		}
 
-		// 9. Post-deletion verification inside the same transaction
+		// 10. Post-deletion verification inside the same transaction
 		remUA, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, accountID)
 		if err != nil {
 			return err
@@ -1355,6 +1379,14 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 		if err != nil {
 			return err
 		}
+		remTicketSubmitter, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM cms_feedback_tickets WHERE submitter_id = ANY($1::text[])`, subjectIDs)
+		if err != nil {
+			return err
+		}
+		remMessageAuthor, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM help_ticket_messages WHERE author_id = ANY($1::text[])`, subjectIDs)
+		if err != nil {
+			return err
+		}
 
 		proofs = []StoreProof{
 			{Store: "user_accounts", Action: "IMMEDIATE_DELETE", DeletedCount: uaTag.RowsAffected(), RemainingPIICount: remUA, Verified: remUA == 0},
@@ -1365,6 +1397,8 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 			{Store: "billing_subscriptions", Action: "IMMEDIATE_DELETE", DeletedCount: legacySubTag.RowsAffected() + bSubTag.RowsAffected(), RemainingPIICount: remLegacySub + remBSub, Verified: (remLegacySub + remBSub) == 0},
 			{Store: "billing_fiscal_records", Action: "PSEUDONYMIZED_PROPOSED_7_YEARS", DeletedCount: unpaidChkTag.RowsAffected(), AnonymizedCount: paidChkTag.RowsAffected() + invTag.RowsAffected() + whTag.RowsAffected(), RemainingPIICount: remChk + remInv + remWH, Verified: (remChk + remInv + remWH) == 0},
 			{Store: "audit_logs", Action: "REDACTED_PROPOSED_1_YEAR", AnonymizedCount: auditTag.RowsAffected(), RemainingPIICount: remAudit, Verified: remAudit == 0},
+			{Store: "cms_feedback_tickets", Action: "PSEUDONYMIZED_PROPOSED_1_YEAR", AnonymizedCount: ticketTag.RowsAffected(), RemainingPIICount: remTicketSubmitter, Verified: remTicketSubmitter == 0},
+			{Store: "help_ticket_messages", Action: "PSEUDONYMIZED_PROPOSED_1_YEAR", AnonymizedCount: messageTag.RowsAffected(), RemainingPIICount: remMessageAuthor, Verified: remMessageAuthor == 0},
 		}
 		for _, proof := range proofs {
 			if !proof.Verified {
