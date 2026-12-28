@@ -1,0 +1,68 @@
+apps/api/internal/modules/assignments/service.go
+  s_da516a7705b575::t_65a890cccd09b1 18,23,476,480-483,503-509,514-522,535-541,842,853-856,868,874,892-895,898-905,907-909,911,914-917,924-974,1015-1018,1021-1022,1059-1062,1065,1076-1080
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_da516a7705b575::t_65a890cccd09b1 25,393,887-894,899,954-956
+apps/api/db/migrations/202612280933_practice_mistakes.sql
+  s_da516a7705b575::t_65a890cccd09b1 1-23
+apps/api/internal/modules/training/features.go
+  s_da516a7705b575::t_65a890cccd09b1 20,1210-1214
+apps/web/src/store/authStore.ts
+  s_da516a7705b575::t_65a890cccd09b1 81
+apps/api/internal/modules/academy/service.go
+  s_da516a7705b575::t_65a890cccd09b1 18,22,322,806-812,821-827,829-832,834,839-871,1560-1571,1573-1574,1576,1583-1586,1590,1601-1603,1606,1609-1610,1612,1616,1618,1623-1624,1631-1664,1670-1673,1676-1681,1701-1703,1705-1717
+packages/api-client/src/index.ts
+  s_da516a7705b575::t_65a890cccd09b1 86-102,2118-2133
+apps/api/internal/platform/state/store.go
+  s_da516a7705b575::t_65a890cccd09b1 188-208
+apps/api/internal/modules/training/mistakes_test.go
+  s_da516a7705b575::t_65a890cccd09b1 1-208
+packages/i18n/locales/en/training.json
+  s_da516a7705b575::t_65a890cccd09b1 2-25
+packages/i18n/locales/id/training.json
+  s_da516a7705b575::t_65a890cccd09b1 2-25
+apps/web/src/routes/$locale/training/MistakeBank.tsx
+  s_da516a7705b575::t_65a890cccd09b1 1-199
+tests/e2e/mistake-bank.spec.ts
+  s_da516a7705b575::t_65a890cccd09b1 1-109
+apps/api/cmd/server/main.go
+  s_da516a7705b575::t_65a890cccd09b1 84
+apps/api/internal/modules/billing/privacy.go
+  s_da516a7705b575::t_65a890cccd09b1 844-846,1225,1701
+apps/api/internal/modules/dailyorbit/service.go
+  s_da516a7705b575::t_65a890cccd09b1 23,529-533
+apps/api/internal/modules/training/service.go
+  s_da516a7705b575::t_65a890cccd09b1 27,945-949,1392
+apps/api/internal/modules/mistakes/capture.go
+  s_da516a7705b575::t_65a890cccd09b1 1-32
+apps/api/internal/modules/dailyorbit/service_test.go
+  s_da516a7705b575::t_65a890cccd09b1 568-599
+apps/api/internal/platform/state/state_integration_test.go
+  s_da516a7705b575::t_65a890cccd09b1 12,246-277
+  s_da516a7705b575::t_d657a1d46ea95c 278
+packages/api-client/openapi.json
+  s_da516a7705b575::t_65a890cccd09b1 5095-5217,6916-6945,16443-16667
+packages/api-client/src/schema.d.ts
+  s_da516a7705b575::t_65a890cccd09b1 1384-1415,4041-4083,4632-4644,9584-9666
+TASKS.md
+  s_da516a7705b575::t_65a890cccd09b1 10-17,237,240,660-663
+apps/api/internal/modules/billing/privacy_pg_test.go
+  s_da516a7705b575::t_65a890cccd09b1 181-183,359
+apps/api/internal/modules/training/mistakes.go
+  s_da516a7705b575::t_65a890cccd09b1 1-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3131e71ac77a0676f089190d9e8146c18373b236",
+  "prompts": {},
+  "sessions": {
+    "s_da516a7705b575": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be7d-a40b-7eb0-985f-2c33ed27e695",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
