@@ -1,0 +1,31 @@
+packages/i18n/locales/en/academy.json
+  s_400302381ebcf6::t_e0bcb0306d545c 380
+packages/i18n/locales/id/academy.json
+  s_400302381ebcf6::t_e0bcb0306d545c 380
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_400302381ebcf6::t_6ab50fd9224860 64,74-76,148-153,255,304,792-801
+  s_400302381ebcf6::t_e69f8200a83797 802-803
+apps/web/src/components/question-player/QuestionPlayer.tsx
+  s_400302381ebcf6::t_0f60b56dde4482 42-43,87,146-147,156,344,363,495-498
+apps/web/src/components/question-player/QuestionPlayer.stagedHints.test.tsx
+  s_400302381ebcf6::t_2bca6a198d59ee 280-314
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_400302381ebcf6::t_2bca6a198d59ee 1639-1643,1676,1679-1685,1689-1796
+  s_400302381ebcf6::t_6867bb08c919cf 1797
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b55dd02bf9908a0fbb0dddf0b60773e7b11da680",
+  "prompts": {},
+  "sessions": {
+    "s_400302381ebcf6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d43713325ffe60OWowoGOmioJJ",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
