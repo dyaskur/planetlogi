@@ -625,8 +625,12 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   it("handles direct lesson URLs (including HOTS-only skill) and ignores unchecked URL params", async () => {
     await mountAt("/en/academy?grade=1&curriculum=FAKE_TRACK&lesson=g4-hots-l1&skill=wrong-skill");
 
-    const notice = container.querySelector('[role="status"]');
-    expect(notice?.textContent).toBe(resources.en.academy.contextCorrectedNotice);
+    await vi.waitFor(() => {
+      const notices = Array.from(container.querySelectorAll('[role="status"]'));
+      expect(
+        notices.some((notice) => notice.textContent === resources.en.academy.contextCorrectedNotice)
+      ).toBe(true);
+    });
 
     const extraLink = Array.from(container.querySelectorAll("a")).find((a) =>
       a.textContent?.includes(resources.en.academy.extraPractice)
@@ -744,9 +748,14 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   it("shows localized unavailable notice for removed skill in Academy lesson", async () => {
     await mountAt("/id/academy?lesson=g3-removed-l1", "id");
 
-    expect(container.querySelector('[role="status"]')?.textContent).toBe(
-      resources.id.academy.extraPracticeUnavailable
-    );
+    await vi.waitFor(() => {
+      const notices = Array.from(container.querySelectorAll('[role="status"]'));
+      expect(
+        notices.some(
+          (notice) => notice.textContent === resources.id.academy.extraPracticeUnavailable
+        )
+      ).toBe(true);
+    });
     const browseLink = Array.from(container.querySelectorAll("a")).find((a) =>
       a.textContent?.includes(resources.id.academy.openTrainingCatalog)
     );
@@ -792,8 +801,12 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   it("handles HOTS_WHEEL non-wheel skills on Academy & Training and shows recovery CTA", async () => {
     await mountAt("/en/academy?curriculum=HOTS_WHEEL&grade=3&lesson=g3-n10k-l6");
 
-    const notice = container.querySelector('[role="status"]');
-    expect(notice?.textContent).toBe(resources.en.academy.contextCorrectedNotice);
+    await vi.waitFor(() => {
+      const notices = Array.from(container.querySelectorAll('[role="status"]'));
+      expect(
+        notices.some((notice) => notice.textContent === resources.en.academy.contextCorrectedNotice)
+      ).toBe(true);
+    });
 
     const extraLink = Array.from(container.querySelectorAll("a")).find((a) =>
       a.textContent?.includes(resources.en.academy.extraPractice)

@@ -40,7 +40,7 @@ async function renderPage(): Promise<HTMLElement> {
     root!.render(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
-          <StreakPage />
+          <StreakPage locale="en" />
         </QueryClientProvider>
       </I18nextProvider>
     );
