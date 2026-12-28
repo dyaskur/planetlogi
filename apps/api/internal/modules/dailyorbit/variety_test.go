@@ -658,3 +658,64 @@ func TestReplacementPrefersUnseenSkillsAndRecentHistory(t *testing.T) {
 		t.Fatal("no suitable equally eligible history tie")
 	}
 }
+
+func TestConcurrentChangePreviewPostgresInstances(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	id := newTestStudent(t, pool)
+	now := time.Date(2099, 3, 1, 10, 0, 0, 0, timewindow.LoadLocationSafe("Asia/Jakarta"))
+	service := func() *Service {
+		svc := NewServiceWithPG(pool, nil, nil)
+		svc.nowClock = func() time.Time { return now }
+		return svc
+	}
+	before := getToday(t, service(), id)
+	var slot SlotView
+	var mode, token string
+	for _, sl := range before.Slots {
+		for m, v := range sl.ReplacementTokens {
+			slot, mode, token = sl, m, v
+			break
+		}
+		if token != "" {
+			break
+		}
+	}
+	if token == "" {
+		t.Fatal("no replacement available")
+	}
+	const n = 8
+	results := make(chan error, n)
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		svc := service()
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, err := svc.ChangeQuestion(ctx, id, 1, "Asia/Jakarta", "en", slot.Index, mode, token)
+			results <- err
+		}()
+	}
+	wg.Wait()
+	close(results)
+	successes := 0
+	for err := range results {
+		if err == nil {
+			successes++
+		} else if err != ErrQuestionReplaced && err != ErrNoReplacementAvailable {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	after := getToday(t, service(), id)
+	if successes != 1 || after.ChangeQuestionUsed != 1 || after.Slots[slot.Index-1].RewardSP != slot.ReplacementOptions[mode] {
+		t.Fatalf("successes=%d changes=%d reward=%d preview=%d", successes, after.ChangeQuestionUsed, after.Slots[slot.Index-1].RewardSP, slot.ReplacementOptions[mode])
+	}
+}

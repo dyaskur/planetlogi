@@ -65,7 +65,7 @@
   - **Scope**: `apps/web/src/routes/$locale/leaderboard/`, `apps/web/src/routes/$locale/training/{SpeedDrillView.tsx,trainingFeatures.test.tsx}`, `TASKS.md`.
   - **Handoff**: `LeaderboardPage` replaces the whole page only while the challenge list itself is missing; a board that is loading or failed shows its state inside the board card. `SpeedDrillView` stops empty answers in the browser with `player:answerRequired` and focuses the first empty field. No new env vars, migrations, endpoints or i18n keys.
   - **Verified**: new component tests for both, run by CI on PR #190.
-- [!] **ISSUE-199** `[BE/FE/SHARED]` Daily Orbit replacement selection and fair rewards (#199) *(Owner: agent-orbit-199-review | Blocked: repository-wide Go lint previously reported unrelated findings; golangci-lint unavailable in this environment)*
+- [!] **ISSUE-199** `[BE/FE/SHARED]` Daily Orbit replacement selection and fair rewards (#199) *(Owner: agent-orbit-199-review | Blocked: repository-wide Go lint reports 27 pre-existing findings outside task scope)*
   - **Depends On**: `ISSUE-197`. **Spec**: `docs/02-features-student-portal.md` §3, issue #199.
   - **Scope**: `apps/api/internal/modules/dailyorbit/`, `apps/web/src/routes/$locale/daily-orbit/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/daily-orbit.json`, `docs/02-features-student-portal.md`, `tests/e2e/`, `TASKS.md`. Shared contract and locale touches claimed here; PR #227 also changes Daily Orbit and will need coordination.
   - **Acceptance Criteria**: Strict level/topic and curriculum selection, no daily duplicates, unavailable choices without consuming a swap, fair server-authoritative rewards previewed in both locales, and automated and responsive verification.
@@ -650,6 +650,7 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- 2026-12-28T22:09Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Seeded isolated PostgreSQL 16 and passed Daily Orbit race suite plus a new concurrent multi-instance preview regression; container removed. `golangci-lint run --new-from-rev=de1f160 ./...` passed (0 issues); full lint still reports 27 unrelated baseline findings, so the existing blocker remains.
 - 2026-12-28T22:05Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Added locked preview tokens, pending-button protection, repick reward resets, replaced-template exclusion, and skill/topic/recency preference; regenerated API contract. Go suite, Daily Orbit race regressions, vet/build, web tests/typecheck/lint, API-client tests/typecheck and i18n checks passed; PostgreSQL-specific tests skipped without TEST_DATABASE_URL. Go lint remains blocked (binary unavailable; prior unrelated findings). No migration or env vars.
 - 2026-12-28T21:58Z · `agent-orbit-199` · `ISSUE-199` `[!]` Implemented strict, curriculum-filtered, nonrepeating replacements and server-computed reward previews in Daily Orbit, bilingual UI, synced OpenAPI/client and regression coverage. No migration or env vars; PR #227 touches the same module and must preserve these rules. Go module tests, focused race tests, vet/build, scoped Go lint, TS typecheck/lint/build, i18n parity and EN/ID Chromium checks at 375/768/1440 passed. Full `golangci-lint run ./...` reports 27 pre-existing findings outside Daily Orbit, so task remains blocked pending cleanup.
 
