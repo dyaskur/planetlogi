@@ -1,0 +1,39 @@
+tests/e2e/shell-menus.spec.ts
+  s_95a02d24cc972c::t_d098e6b6dcbaef 40-46,49
+  s_95a02d24cc972c::t_c6655b49df829d 27-39,47-48,50
+TASKS.md
+  s_95a02d24cc972c::t_e1a289fb22ad56 579,586
+  s_95a02d24cc972c::t_49cbae8c846c6e 587
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.test.tsx
+  s_95a02d24cc972c::t_c6935a00965cbc 18,58,67,116-134
+apps/api/internal/modules/profile/service.go
+  s_95a02d24cc972c::t_a242f73d634792 286,320,872
+apps/web/src/components/shell/TopNavShell.tsx
+  s_95a02d24cc972c::t_ec4ab82760f085 191,257-258,615
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_95a02d24cc972c::t_55add2ebaf480a 373,376-377
+apps/web/src/routes/$locale/profile-settings/subscription/SubscriptionPage.tsx
+  s_95a02d24cc972c::t_d0a45c937b6393 12,18,22
+packages/i18n/locales/en/portals.json
+  s_95a02d24cc972c::t_2102a8323be035 61
+packages/i18n/locales/id/common.json
+  s_95a02d24cc972c::t_475ef7fc06b236 49-50
+packages/i18n/locales/id/portals.json
+  s_95a02d24cc972c::t_0252fc32d23e04 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8e9d84a57a919919a21e2d891fb30d6c0c80a778",
+  "prompts": {},
+  "sessions": {
+    "s_95a02d24cc972c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd20-319a-7832-be1c-8b215dc8bab6",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
