@@ -3,6 +3,7 @@ package mathengine
 import (
 	"fmt"
 	"math/rand"
+	"strings"
 )
 
 type g1CountItem struct {
@@ -28,6 +29,27 @@ func (it g1CountItem) enThereIs(n int) string {
 
 func (it g1CountItem) idCount(n int) string {
 	return fmt.Sprintf("%d %s", n, it.id)
+}
+
+var g1PictographCategoryList = []LocaleText{
+	{EN: "Blue", ID: "Biru"},
+	{EN: "Gold", ID: "Emas"},
+	{EN: "Teal", ID: "Toska"},
+	{EN: "Red", ID: "Merah"},
+	{EN: "Green", ID: "Hijau"},
+}
+
+func g1PictographCategory(i int) LocaleText {
+	return g1PictographCategoryList[i%len(g1PictographCategoryList)]
+}
+
+func g1PictographCategoriesFor(rng *rand.Rand, n int) []LocaleText {
+	perm := rng.Perm(len(g1PictographCategoryList))
+	out := make([]LocaleText, n)
+	for i := 0; i < n; i++ {
+		out[i] = g1PictographCategoryList[perm[i]]
+	}
+	return out
 }
 
 func grade1ExpandedTemplates() []TemplateMeta {
@@ -475,8 +497,8 @@ func grade1ExpandedTemplates() []TemplateMeta {
 			SkillName: LocaleText{EN: "Read Picture Graphs", ID: "Membaca Grafik Gambar"},
 			TopicCode: "g1-mul-div-graphs", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
-			Difficulty: 2, InputType: InputSingleNumeric,
-			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+			Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				a := 2 + rng.Intn(5)
 				b := 2 + rng.Intn(5)
 				c := 2 + rng.Intn(5)
@@ -497,6 +519,261 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: "Add the counts from all three rows.", ID: "Jumlahkan banyak simbol pada ketiga baris."}.For(locale)},
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("%d + %d + %d = %d", a, b, c, total)}})
+			},
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				rowCount := 2
+				if rng.Intn(2) == 0 {
+					rowCount = 3
+				}
+				counts := make([]int, rowCount)
+				if rowCount == 2 {
+					counts[0] = 1 + rng.Intn(5)
+					counts[1] = 1 + rng.Intn(5)
+				} else {
+					zeros := 0
+					for i := range counts {
+						counts[i] = rng.Intn(6)
+						if counts[i] == 0 {
+							zeros++
+						}
+					}
+					if zeros > 1 {
+						for i := range counts {
+							if counts[i] == 0 {
+								counts[i] = 1 + rng.Intn(5)
+								zeros--
+								if zeros == 1 {
+									break
+								}
+							}
+						}
+					}
+				}
+				rows := make([]map[string]any, rowCount)
+				terms := make([]string, rowCount)
+				total := 0
+				for i, count := range counts {
+					rows[i] = map[string]any{"label": g1PictographCategory(i).For(locale), "count": count}
+					terms[i] = fmt.Sprintf("%d", count)
+					total += count
+				}
+				diag := &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": 1, "unit": "★"}}
+				stem := LocaleText{
+					EN: "Each ★ stands for 1 star badge. How many star badges are shown in total?",
+					ID: "Setiap ★ mewakili 1 lencana bintang. Berapa jumlah lencana bintang seluruhnya?",
+				}.For(locale)
+				return buildSingleNumeric("g1_pictograph_read", seed, 1, "data-pictograph-read",
+					LocaleText{EN: "Read Picture Graphs", ID: "Membaca Grafik Gambar"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "badges", ID: "lencana"}.For(locale),
+					[]string{LocaleText{EN: "Add the counts from all rows.", ID: "Jumlahkan banyak simbol pada semua baris."}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%s = %d", strings.Join(terms, " + "), total)}})
+			},
+		},
+		{
+			Code: "g1_pictograph_compare", Grade: 1, SkillCode: "data-pictograph-compare",
+			SkillName: LocaleText{EN: "Compare Picture Graph Rows", ID: "Membandingkan Baris Grafik Gambar"},
+			TopicCode: "g1-mul-div-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				categories := g1PictographCategoriesFor(rng, 2)
+				a := rng.Intn(7)
+				b := rng.Intn(7)
+				if a == 0 && b == 0 {
+					b = 1 + rng.Intn(6)
+				}
+				diff := a - b
+				larger, smaller := a, b
+				if diff < 0 {
+					diff = -diff
+					larger, smaller = b, a
+				}
+				rows := []map[string]any{
+					{"label": categories[0].For(locale), "count": a},
+					{"label": categories[1].For(locale), "count": b},
+				}
+				diag := &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": 1, "unit": "★"}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("What is the difference between the number of ★ in the %s row and the %s row?", categories[0].EN, categories[1].EN),
+					ID: fmt.Sprintf("Berapa selisih banyak ★ pada baris %s dan baris %s?", categories[0].ID, categories[1].ID),
+				}.For(locale)
+				return buildSingleNumeric("g1_pictograph_compare", seed, 1, "data-pictograph-compare",
+					LocaleText{EN: "Compare Picture Graph Rows", ID: "Membandingkan Baris Grafik Gambar"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", diff), LocaleText{EN: "stars", ID: "bintang"}.For(locale),
+					[]string{LocaleText{
+						EN: "Look at both rows and subtract the smaller number from the larger number.",
+						ID: "Perhatikan kedua baris lalu kurangi bilangan yang lebih kecil dari yang lebih besar.",
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d − %d = %d", larger, smaller, diff)}})
+			},
+		},
+		{
+			Code: "g1_pictograph_most_least", Grade: 1, SkillCode: "data-pictograph-most-least",
+			SkillName: LocaleText{EN: "Most & Least on Picture Graphs", ID: "Terbanyak & Terkecil pada Grafik Gambar"},
+			TopicCode: "g1-mul-div-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				categories := g1PictographCategoriesFor(rng, 3)
+				counts := make([]int, 3)
+				askMost := rng.Intn(2) == 0
+				switch rng.Intn(3) {
+				case 0:
+					perm := rng.Perm(7)
+					counts = []int{perm[0], perm[1], perm[2]}
+				case 1:
+					low := rng.Intn(4)
+					high := low + 1 + rng.Intn(6-low)
+					vals := []int{low, low, high}
+					rng.Shuffle(len(vals), func(i, j int) { vals[i], vals[j] = vals[j], vals[i] })
+					counts = vals
+					askMost = true
+				default:
+					high := 1 + rng.Intn(5)
+					low := rng.Intn(high)
+					vals := []int{high, high, low}
+					rng.Shuffle(len(vals), func(i, j int) { vals[i], vals[j] = vals[j], vals[i] })
+					counts = vals
+					askMost = false
+				}
+				targetIdx := 0
+				if askMost {
+					for i := 1; i < len(counts); i++ {
+						if counts[i] > counts[targetIdx] {
+							targetIdx = i
+						}
+					}
+				} else {
+					for i := 1; i < len(counts); i++ {
+						if counts[i] < counts[targetIdx] {
+							targetIdx = i
+						}
+					}
+				}
+				rows := make([]map[string]any, 3)
+				options := make([]MCQOption, 3)
+				keys := []string{"A", "B", "C"}
+				for i := range categories {
+					rows[i] = map[string]any{"label": categories[i].For(locale), "count": counts[i]}
+					options[i] = MCQOption{Key: keys[i], Label: categories[i].For(locale)}
+				}
+				diag := &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": 1, "unit": "★"}}
+				roleEN, roleID := "most", "terbanyak"
+				if !askMost {
+					roleEN, roleID = "least", "paling sedikit"
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("The picture graph shows the %s, %s, and %s rows. Which row has the %s ★?", categories[0].EN, categories[1].EN, categories[2].EN, roleEN),
+					ID: fmt.Sprintf("Grafik gambar menunjukkan baris %s, %s, dan %s. Baris manakah yang memiliki ★ %s?", categories[0].ID, categories[1].ID, categories[2].ID, roleID),
+				}.For(locale)
+				step := LocaleText{
+					EN: fmt.Sprintf("%s = %d ★, %s = %d ★, %s = %d ★. The %s row has the %s.", categories[0].EN, counts[0], categories[1].EN, counts[1], categories[2].EN, counts[2], categories[targetIdx].EN, roleEN),
+					ID: fmt.Sprintf("%s = %d ★, %s = %d ★, %s = %d ★. Baris %s memiliki ★ %s.", categories[0].ID, counts[0], categories[1].ID, counts[1], categories[2].ID, counts[2], categories[targetIdx].ID, roleID),
+				}.For(locale)
+				return buildMCQWithDiagram("g1_pictograph_most_least", seed, 1, "data-pictograph-most-least",
+					LocaleText{EN: "Most & Least on Picture Graphs", ID: "Terbanyak & Terkecil pada Grafik Gambar"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, options, keys[targetIdx],
+					[]string{LocaleText{
+						EN: "Compare the star counts in all three rows. The longest row has the most; the shortest row has the least.",
+						ID: "Bandingkan banyak ★ pada ketiga baris. Baris terpanjang paling banyak; baris terpendek paling sedikit.",
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: step}})
+			},
+		},
+		{
+			Code: "g1_pictograph_story", Grade: 1, SkillCode: "data-pictograph-story",
+			SkillName: LocaleText{EN: "Picture Graph Story Problems", ID: "Soal Cerita Grafik Gambar"},
+			TopicCode: "g1-mul-div-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				categories := g1PictographCategoriesFor(rng, 2)
+				name := pickName(rng)
+				rowCount := 1 + rng.Intn(6)
+				extra := 1 + rng.Intn(3)
+				add := rng.Intn(2) == 0
+				if !add {
+					for rowCount <= extra || rowCount-extra == extra {
+						rowCount = 1 + rng.Intn(6)
+					}
+				}
+				answer := rowCount + extra
+				opTextEN, opTextID := "more", "lebih banyak"
+				sign := "+"
+				if !add {
+					answer = rowCount - extra
+					opTextEN, opTextID = "fewer", "lebih sedikit"
+					sign = "−"
+				}
+				otherCount := rng.Intn(7)
+				for otherCount == answer {
+					otherCount = (otherCount + 1) % 7
+				}
+				rows := []map[string]any{
+					{"label": categories[0].For(locale), "count": rowCount},
+					{"label": categories[1].For(locale), "count": otherCount},
+				}
+				diag := &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": 1, "unit": "★"}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("%s has %d %s ★ than the %s row. How many ★ does %s have?", name, extra, opTextEN, categories[0].EN, name),
+					ID: fmt.Sprintf("%s memiliki %d ★ %s daripada baris %s. Berapa ★ yang dimiliki %s?", name, extra, opTextID, categories[0].ID, name),
+				}.For(locale)
+				hintEN := fmt.Sprintf("Read the %s row in the picture graph, then add %d more.", categories[0].EN, extra)
+				hintID := fmt.Sprintf("Baca baris %s pada grafik gambar, lalu tambahkan %d lagi.", categories[0].ID, extra)
+				if !add {
+					hintEN = fmt.Sprintf("Read the %s row in the picture graph, then take away %d.", categories[0].EN, extra)
+					hintID = fmt.Sprintf("Baca baris %s pada grafik gambar, lalu kurangi %d.", categories[0].ID, extra)
+				}
+				return buildSingleNumeric("g1_pictograph_story", seed, 1, "data-pictograph-story",
+					LocaleText{EN: "Picture Graph Story Problems", ID: "Soal Cerita Grafik Gambar"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", answer), LocaleText{EN: "stars", ID: "bintang"}.For(locale),
+					[]string{LocaleText{EN: hintEN, ID: hintID}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%d %s %d = %d", rowCount, sign, extra, answer)}})
+			},
+		},
+		{
+			Code: "g1_pictograph_tally", Grade: 1, SkillCode: "data-pictograph-tally",
+			SkillName: LocaleText{EN: "Tally Marks & Picture Graph Rows", ID: "Tally dan Baris Grafik Gambar"},
+			TopicCode: "g1-mul-div-graphs", CurriculumCode: "SINGAPORE_MOE",
+			Curricula: []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				categories := g1PictographCategoriesFor(rng, 3)
+				perm := rng.Perm(7)
+				counts := []int{perm[0], perm[1], perm[2]}
+				targetIdx := rng.Intn(3)
+				tallyCount := counts[targetIdx]
+				tallyLabel := LocaleText{EN: "Tally marks", ID: "Tanda turus"}.For(locale)
+				rows := make([]map[string]any, 0, 4)
+				options := make([]MCQOption, 3)
+				keys := []string{"A", "B", "C"}
+				for i := range categories {
+					rows = append(rows, map[string]any{"label": categories[i].For(locale), "count": counts[i]})
+					options[i] = MCQOption{Key: keys[i], Label: categories[i].For(locale)}
+				}
+				rows = append(rows, map[string]any{"label": tallyLabel, "count": tallyCount, "tally": true})
+				diag := &DiagramSpec{Type: "pictograph", Params: map[string]any{"rows": rows, "scale": 1, "unit": "★"}}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Which row (%s, %s, or %s) has the same number of ★ as the tally marks?", categories[0].EN, categories[1].EN, categories[2].EN),
+					ID: fmt.Sprintf("Baris manakah (%s, %s, atau %s) yang memiliki jumlah ★ sama dengan tanda turus?", categories[0].ID, categories[1].ID, categories[2].ID),
+				}.For(locale)
+				step := LocaleText{
+					EN: fmt.Sprintf("The tally marks show %d. The %s row has %d ★, so it matches the tally marks.", tallyCount, categories[targetIdx].EN, tallyCount),
+					ID: fmt.Sprintf("Tanda turus menunjukkan %d. Baris %s memiliki %d ★, sehingga cocok dengan tanda turus.", tallyCount, categories[targetIdx].ID, tallyCount),
+				}.For(locale)
+				return buildMCQWithDiagram("g1_pictograph_tally", seed, 1, "data-pictograph-tally",
+					LocaleText{EN: "Tally Marks & Picture Graph Rows", ID: "Tally dan Baris Grafik Gambar"}, "SINGAPORE_MOE", 2, "", LocaleText{},
+					locale, stem, options, keys[targetIdx],
+					[]string{LocaleText{
+						EN: "Count the tally marks in groups of five and ones, then find the row with the same count.",
+						ID: "Hitung tanda turus dalam kelompok lima dan satuan, lalu temukan baris dengan banyak yang sama.",
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: step}})
 			},
 		},
 		{

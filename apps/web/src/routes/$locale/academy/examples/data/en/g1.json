@@ -526,9 +526,9 @@
       "source": "mathengine",
       "seed": 787455,
       "stem": "Each ★ stands for 1 star badge. How many star badges are shown in total?",
-      "conceptSummary": "Add the counts from all three rows.",
+      "conceptSummary": "Add the counts from all rows.",
       "hints": [
-        "Add the counts from all three rows."
+        "Add the counts from all rows."
       ],
       "diagram": {
         "type": "pictograph",
@@ -539,11 +539,11 @@
               "label": "Blue"
             },
             {
-              "count": 6,
+              "count": 3,
               "label": "Gold"
             },
             {
-              "count": 4,
+              "count": 0,
               "label": "Teal"
             }
           ],
@@ -553,10 +553,10 @@
       },
       "steps": [
         {
-          "text": "2 + 6 + 4 = 12"
+          "text": "2 + 3 + 0 = 5"
         }
       ],
-      "answer": "12 badges",
+      "answer": "5 badges",
       "recap": "Now try similar problems for Reading Star Picture Graphs in Guided Practice."
     },
     "g1-tg-l2": {
@@ -609,6 +609,199 @@
       ],
       "answer": "20 gems",
       "recap": "Now try similar problems for Equal Groups \u0026 Repeated Addition in Guided Practice."
+    },
+    "g1-tg-l4": {
+      "lessonCode": "g1-tg-l4",
+      "grade": 1,
+      "skillCode": "data-pictograph-compare",
+      "title": "Comparing Picture Graph Rows",
+      "conceptTitle": "Finding How Many More or Fewer",
+      "source": "mathengine",
+      "seed": 787458,
+      "stem": "What is the difference between the number of ★ in the Blue row and the Teal row?",
+      "conceptSummary": "Look at both rows and subtract the smaller number from the larger number.",
+      "hints": [
+        "Look at both rows and subtract the smaller number from the larger number."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 6,
+              "label": "Blue"
+            },
+            {
+              "count": 2,
+              "label": "Teal"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "6 − 2 = 4"
+        }
+      ],
+      "answer": "4 stars",
+      "recap": "Now try similar problems for Comparing Picture Graph Rows in Guided Practice."
+    },
+    "g1-tg-l5": {
+      "lessonCode": "g1-tg-l5",
+      "grade": 1,
+      "skillCode": "data-pictograph-most-least",
+      "title": "Most and Least on Picture Graphs",
+      "conceptTitle": "Spotting the Most and Least Rows",
+      "source": "mathengine",
+      "seed": 787459,
+      "stem": "The picture graph shows the Red, Blue, and Green rows. Which row has the most ★?",
+      "conceptSummary": "Compare the star counts in all three rows. The longest row has the most; the shortest row has the least.",
+      "hints": [
+        "Compare the star counts in all three rows. The longest row has the most; the shortest row has the least."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 0,
+              "label": "Red"
+            },
+            {
+              "count": 1,
+              "label": "Blue"
+            },
+            {
+              "count": 5,
+              "label": "Green"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Blue"
+        },
+        {
+          "key": "B",
+          "label": "Red"
+        },
+        {
+          "key": "C",
+          "label": "Green"
+        }
+      ],
+      "steps": [
+        {
+          "text": "Red = 0 ★, Blue = 1 ★, Green = 5 ★. The Green row has the most."
+        }
+      ],
+      "answer": "C. Green",
+      "recap": "Now try similar problems for Most and Least on Picture Graphs in Guided Practice."
+    },
+    "g1-tg-l6": {
+      "lessonCode": "g1-tg-l6",
+      "grade": 1,
+      "skillCode": "data-pictograph-story",
+      "title": "Picture Graph Story Problems",
+      "conceptTitle": "Using One Row to Solve a Story",
+      "source": "mathengine",
+      "seed": 787460,
+      "stem": "Lucas has 3 more ★ than the Gold row. How many ★ does Lucas have?",
+      "conceptSummary": "Read the Gold row in the picture graph, then add 3 more.",
+      "hints": [
+        "Read the Gold row in the picture graph, then add 3 more."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 1,
+              "label": "Gold"
+            },
+            {
+              "count": 5,
+              "label": "Red"
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "steps": [
+        {
+          "text": "1 + 3 = 4"
+        }
+      ],
+      "answer": "4 stars",
+      "recap": "Now try similar problems for Picture Graph Story Problems in Guided Practice."
+    },
+    "g1-tg-l7": {
+      "lessonCode": "g1-tg-l7",
+      "grade": 1,
+      "skillCode": "data-pictograph-tally",
+      "title": "Tally Marks and Picture Graph Rows",
+      "conceptTitle": "Matching Tally Marks to a Row",
+      "source": "mathengine",
+      "seed": 787461,
+      "stem": "Which row (Green, Teal, or Red) has the same number of ★ as the tally marks?",
+      "conceptSummary": "Count the tally marks in groups of five and ones, then find the row with the same count.",
+      "hints": [
+        "Count the tally marks in groups of five and ones, then find the row with the same count."
+      ],
+      "diagram": {
+        "type": "pictograph",
+        "params": {
+          "rows": [
+            {
+              "count": 2,
+              "label": "Green"
+            },
+            {
+              "count": 3,
+              "label": "Teal"
+            },
+            {
+              "count": 0,
+              "label": "Red"
+            },
+            {
+              "count": 0,
+              "label": "Tally marks",
+              "tally": true
+            }
+          ],
+          "scale": 1,
+          "unit": "★"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Red"
+        },
+        {
+          "key": "B",
+          "label": "Teal"
+        },
+        {
+          "key": "C",
+          "label": "Green"
+        }
+      ],
+      "steps": [
+        {
+          "text": "The tally marks show 0. The Red row has 0 ★, so it matches the tally marks."
+        }
+      ],
+      "answer": "A. Red",
+      "recap": "Now try similar problems for Tally Marks and Picture Graph Rows in Guided Practice."
     },
     "g1-wn-l1": {
       "lessonCode": "g1-wn-l1",
