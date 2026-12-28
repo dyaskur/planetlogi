@@ -803,6 +803,13 @@ func mergeAcademyState(currentRaw []byte, snapshot academyState) (any, error) {
 }
 
 func (s *Service) persistStudent(ctx context.Context, studentID string) error {
+	return s.persistStudentWith(ctx, studentID, nil, nil)
+}
+
+func (s *Service) persistStudentWith(ctx context.Context, studentID string, override *struct {
+	code string
+	dto  lessonProgressDTO
+}, capture func(pgx.Tx, any) error) error {
 	if s.store == nil || !isUUID(studentID) {
 		return nil
 	}
@@ -811,28 +818,55 @@ func (s *Service) persistStudent(ctx context.Context, studentID string) error {
 	for code, p := range s.progress[studentID] {
 		st.Lessons[code] = p.toDTO()
 	}
+	if override != nil {
+		if existing, ok := st.Lessons[override.code]; ok {
+			st.Lessons[override.code] = mergeLessonProgress(existing, override.dto)
+		} else {
+			st.Lessons[override.code] = override.dto
+		}
+	}
 	s.mu.Unlock()
 	merge := func(current []byte) (any, error) { return mergeAcademyState(current, st) }
-	if pg, ok := s.store.(*state.PGStore); ok && s.MistakeWriter != nil {
-		return pg.SaveMergedWith(ctx, studentID, "academy", merge, func(tx pgx.Tx, value any) error {
-			for code, lesson := range value.(academyState).Lessons {
-				for index, wrong := range lesson.LastWrong {
-					if !wrong || index < 1 || index > len(lesson.SetQuestions) {
-						continue
-					}
-					q := lesson.SetQuestions[index-1]
-					if err := mistakes.Capture(ctx, tx, studentID, "academy", code+":"+lesson.SetID, index, q.TemplateCode, q.GeneratorVersion, q.Seed); err != nil {
-						return err
-					}
-				}
-			}
-			return nil
-		})
+	if pg, ok := s.store.(*state.PGStore); ok && s.MistakeWriter != nil && capture != nil {
+		return pg.SaveMergedWith(ctx, studentID, "academy", merge, capture)
 	}
 	if ms, ok := s.store.(state.MergeStore); ok {
 		return ms.SaveMerged(ctx, studentID, "academy", merge)
 	}
 	return s.store.Save(ctx, studentID, "academy", st)
+}
+
+func (s *Service) refreshStudent(ctx context.Context, studentID string) error {
+	if s.store == nil || !isUUID(studentID) {
+		return nil
+	}
+	var st academyState
+	found, err := s.store.Load(ctx, studentID, "academy", &st)
+	if err != nil || !found {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.progress[studentID] == nil {
+		s.progress[studentID] = make(map[string]*lessonProgress)
+	}
+	for code, durable := range st.Lessons {
+		if local, ok := s.progress[studentID][code]; ok {
+			merged := mergeLessonProgress(local.toDTO(), durable).toProgress()
+			s.progress[studentID][code] = merged
+			if at := merged.activityAt(); at > s.lastStamp {
+				s.lastStamp = at
+			}
+		} else {
+			p := durable.toProgress()
+			s.progress[studentID][code] = p
+			if at := p.activityAt(); at > s.lastStamp {
+				s.lastStamp = at
+			}
+		}
+	}
+	s.loaded[studentID] = true
+	return nil
 }
 
 func (s *Service) getProgLocked(studentID string, l lessonDef) *lessonProgress {
@@ -1523,30 +1557,37 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return mathengine.GradeResult{}, LessonDetail{}, err
 	}
-	if _, ok := s.store.(*state.PGStore); ok {
-		if err := s.persistStudent(ctx, studentID); err != nil {
-			return mathengine.GradeResult{}, LessonDetail{}, err
-		}
+	if _, ok := s.findLesson(lessonCode); !ok {
+		return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
+	}
+	if questionIndex < 1 || questionIndex > 4 {
+		return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
+	}
+	// Refresh durable state after basic input validation so an already-loaded
+	// instance sees a newer set advanced on another instance before grading.
+	if err := s.refreshStudent(ctx, studentID); err != nil {
+		return mathengine.GradeResult{}, LessonDetail{}, err
 	}
 
 	s.mu.Lock()
 	var attempt practiceQuestion
 	var attemptSet string
 	var shouldAward bool
+	var candidateDTO lessonProgressDTO
 	res, detail, err := func() (mathengine.GradeResult, LessonDetail, error) {
 		l, ok := s.findLesson(lessonCode)
 		if !ok {
 			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
 		}
-		if questionIndex < 1 || questionIndex > 4 {
-			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
-		}
 		p := s.getProgLocked(studentID, l)
-		active := activeSetLocked(l, p)
+		// Clone before mutating so a failed persistence or mistake capture
+		// cannot leave rolled-back state in memory.
+		candidate := p.toDTO().toProgress()
+		active := activeSetLocked(l, candidate)
 		if setID != "" && setID != active.id {
 			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: supplied %q, active %q", ErrStaleSubmission, setID, active.id)
 		}
-		storeActiveSetLocked(p, active)
+		storeActiveSetLocked(candidate, active)
 		choice := active.questions[questionIndex-1]
 		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		if err := mathengine.ValidateSubmission(prob, answers); err != nil {
@@ -1557,33 +1598,61 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 			copied[k] = v
 		}
 		stamp := s.nextActivityStampLocked()
-		p.drafts[questionIndex] = copied
-		p.draftUpdatedAt[questionIndex] = stamp
-		p.lastActivityAt = stamp
+		candidate.drafts[questionIndex] = copied
+		candidate.draftUpdatedAt[questionIndex] = stamp
+		candidate.lastActivityAt = stamp
 
 		gradeRes := mathengine.Grade(prob, answers)
 		attempt, attemptSet = choice, active.id
 
 		if gradeRes.IsCorrect {
-			p.solved[questionIndex] = true
-			p.lastWrong[questionIndex] = false
+			candidate.solved[questionIndex] = true
+			candidate.lastWrong[questionIndex] = false
 		} else {
-			p.lastWrong[questionIndex] = true
+			candidate.lastWrong[questionIndex] = true
 		}
 
 		// Award 1 Star Scroll once all 4 guided Do & Learn questions are solved.
-		if allLessonQuestionsSolved(p) && !p.scrollEarned {
+		if allLessonQuestionsSolved(candidate) && !candidate.scrollEarned {
 			if s.ledger == nil {
-				p.scrollEarned = true
+				candidate.scrollEarned = true
 			} else {
 				shouldAward = true
 			}
 		}
-		return gradeRes, s.buildLessonDetailLocked(l, p, locale), nil
+		candidateDTO = candidate.toDTO()
+		return gradeRes, s.buildLessonDetailLocked(l, candidate, locale), nil
 	}()
 	s.mu.Unlock()
 	if err != nil {
 		return res, detail, err
+	}
+
+	override := &struct {
+		code string
+		dto  lessonProgressDTO
+	}{code: lessonCode, dto: candidateDTO}
+	var capture func(pgx.Tx, any) error
+	if !res.IsCorrect && s.MistakeWriter != nil {
+		capture = func(tx pgx.Tx, _ any) error {
+			return mistakes.Capture(ctx, tx, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed)
+		}
+	}
+	applyCandidate := func(dto lessonProgressDTO) LessonDetail {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		l, _ := s.findLesson(lessonCode)
+		if s.progress[studentID] == nil {
+			s.progress[studentID] = make(map[string]*lessonProgress)
+		}
+		if existing, ok := s.progress[studentID][lessonCode]; ok {
+			merged := mergeLessonProgress(existing.toDTO(), dto).toProgress()
+			s.progress[studentID][lessonCode] = merged
+			return s.buildLessonDetailLocked(l, merged, locale)
+		}
+		p := dto.toProgress()
+		s.progress[studentID][lessonCode] = p
+		return s.buildLessonDetailLocked(l, p, locale)
 	}
 
 	var awardErr error
@@ -1591,9 +1660,13 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 		// Make the four solved answers durable before crediting: a crash after the credit must
 		// never lose the progress that earned it. The scroll-retry path then only re-attempts the
 		// (idempotent) credit.
-		if err := s.persistStudent(ctx, studentID); err != nil {
+		if err := s.persistStudentWith(ctx, studentID, override, capture); err != nil {
+			if capture == nil {
+				detail = applyCandidate(candidateDTO)
+			}
 			return res, detail, err
 		}
+		detail = applyCandidate(candidateDTO)
 		// Keep the ledger outside the service lock; the idempotency key makes
 		// a retry after a transient failure safe.
 		if _, err := s.ledger.Apply(ctx, economy.MutationRequest{
@@ -1613,13 +1686,18 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 				detail = s.buildLessonDetailLocked(l, p, locale)
 			}
 			s.mu.Unlock()
+			if err := s.persistStudent(ctx, studentID); err != nil {
+				return res, detail, err
+			}
 		}
-	}
-
-	// Persist solved answers even if the reward failed, so the retry can use
-	// the existing idempotency key without re-answering.
-	if err := s.persistStudent(ctx, studentID); err != nil {
-		return res, detail, err
+	} else {
+		if err := s.persistStudentWith(ctx, studentID, override, capture); err != nil {
+			if capture == nil {
+				detail = applyCandidate(candidateDTO)
+			}
+			return res, detail, err
+		}
+		detail = applyCandidate(candidateDTO)
 	}
 	if _, transactional := s.store.(*state.PGStore); !res.IsCorrect && s.MistakeWriter != nil && !transactional {
 		if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {

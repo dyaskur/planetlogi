@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
@@ -16,10 +16,12 @@ const limit = 10;
 export function MistakeBank({ locale }: { locale: Locale }) {
   const { t } = useTranslation("training");
   const account = useAccountScope();
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<Mistake["status"]>("open");
   const [page, setPage] = useState(1);
   const [queue, setQueue] = useState<Mistake[]>([]);
   const [show, setShow] = useState(false);
+  const [staleNotice, setStaleNotice] = useState(false);
   const current = queue[0];
   const bank = useQuery({
     queryKey: ["mistakes", account, locale, status, page],
@@ -43,6 +45,8 @@ export function MistakeBank({ locale }: { locale: Locale }) {
     },
     onSuccess: (items) => {
       setPage(1);
+      setStaleNotice(false);
+      retry.reset();
       setQueue(items);
       if (!items.length) void bank.refetch();
     },
@@ -50,17 +54,44 @@ export function MistakeBank({ locale }: { locale: Locale }) {
   const retry = useMutation({
     mutationFn: ({ item, answers }: { item: Mistake; answers: Record<string, string> }) =>
       apiClient.retryMistake(item.id, item.revision, answers, locale),
+    onSuccess: (data, { item }) => {
+      setStaleNotice(false);
+      // Immediately reflect server revision/streak/status in cache so returning
+      // to the bank before refetch settles cannot trigger a self-inflicted 409.
+      queryClient.setQueriesData<{ items: Mistake[]; total: number }>(
+        { queryKey: ["mistakes", account, locale, "open"] },
+        (old) => {
+          if (!old) return old;
+          if (data.status === "mastered") {
+            const nextItems = old.items.filter((entry) => entry.id !== item.id);
+            const removed = nextItems.length !== old.items.length ? 1 : 0;
+            return { items: nextItems, total: Math.max(0, old.total - removed) };
+          }
+          return {
+            ...old,
+            items: old.items.map((entry) =>
+              entry.id === item.id
+                ? { ...entry, revision: data.revision, streak: data.streak, wrongCount: data.wrongCount, status: data.status as Mistake["status"] }
+                : entry,
+            ),
+          };
+        },
+      );
+    },
     onError: (error, { item }) => {
       if (error instanceof ApiError && error.status === 409) {
         setQueue((items) => items.filter((entry) => entry.id !== item.id));
         setShow(false);
+        setStaleNotice(true);
+        retry.reset();
       }
     },
-    onSettled: () => { void bank.refetch(); },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ["mistakes", account] }); },
   });
   function advance(rest: Mistake[]) {
     setQueue(rest);
     setShow(false);
+    setStaleNotice(false);
     retry.reset();
     if (!rest.length) setPage(1);
   }
@@ -77,7 +108,9 @@ export function MistakeBank({ locale }: { locale: Locale }) {
   }
 
   if (current) {
-    const feedback = retry.data;
+    const feedback = retry.variables?.item.id === current.id ? retry.data : undefined;
+    const isError = retry.isError && retry.variables?.item.id === current.id;
+    const submittedAnswer = retry.variables?.item.id === current.id ? retry.variables.answers : undefined;
     return (
       <div className="space-y-4">
         <GalaxyCard className="flex flex-wrap items-center gap-3">
@@ -95,14 +128,15 @@ export function MistakeBank({ locale }: { locale: Locale }) {
             </button>
           )}
           {lesson(current)}
-          {retry.isError && <p role="alert">{t("mistakes.error")}</p>}
+          {staleNotice && <p role="status" className="text-amber-200">{t("mistakes.stale")}</p>}
+          {isError && <p role="alert">{t("mistakes.error")}</p>}
         </GalaxyCard>
         <QuestionPlayer key={current.id} mode="GALAXY_TRAINING" locale={locale}
           question={current.question} locked={!!feedback} submitting={retry.isPending}
           isCorrect={feedback?.result.isCorrect ?? null}
-          submittedAnswer={retry.variables?.answers}
+          submittedAnswer={submittedAnswer}
           workedSolution={show ? feedback?.result.workedSolution : null}
-          onSubmit={(answers) => retry.mutate({ item: current, answers })}
+          onSubmit={(answers) => { setStaleNotice(false); retry.mutate({ item: current, answers }); }}
           onNext={() => advance(queue.slice(1))}
         />
       </div>
@@ -116,7 +150,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
       <div className="flex flex-wrap gap-2">
         {(["open", "mastered"] as const).map((tab) => (
           <button key={tab} className={control} aria-pressed={status === tab} disabled={all.isPending}
-            onClick={() => { setStatus(tab); setPage(1); all.reset(); }}>
+            onClick={() => { setStatus(tab); setPage(1); setStaleNotice(false); all.reset(); }}>
             {t(`mistakes.${tab}`)} {status === tab && bank.data && `(${bank.data.total})`}
           </button>
         ))}
@@ -127,6 +161,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
         )}
       </div>
       {(bank.isPending || all.isPending) && <p role="status">{t("mistakes.loading")}</p>}
+      {staleNotice && <p role="status" className="text-amber-200">{t("mistakes.stale")}</p>}
       {(bank.isError || all.isError) && <p role="alert">{t("mistakes.error")}</p>}
       {bank.data?.items.length === 0 && <p>{t("mistakes.empty")}</p>}
       {bank.data?.items.map((item) => (
@@ -141,7 +176,8 @@ export function MistakeBank({ locale }: { locale: Locale }) {
           </div>
           {lesson(item)}
           {status === "open" && (
-            <button className={primary} disabled={all.isPending} onClick={() => setQueue([item])}>
+            <button className={primary} disabled={all.isPending || bank.isError}
+              onClick={() => { setStaleNotice(false); retry.reset(); setQueue([item]); }}>
               {t("mistakes.retry")}
             </button>
           )}

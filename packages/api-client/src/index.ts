@@ -2127,7 +2127,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     retryMistake(id: string, revision: number, answers: Record<string, string>, locale: string) {
       return request<MistakeRetry>(
-        `/api/v1/practice/mistakes/${encodeURIComponent(id)}/retry?locale=${locale}`,
+        `/api/v1/practice/mistakes/${encodeURIComponent(id)}/retry?locale=${encodeURIComponent(locale)}`,
         { method: "POST", body: JSON.stringify({ revision, answers }) }
       );
     },

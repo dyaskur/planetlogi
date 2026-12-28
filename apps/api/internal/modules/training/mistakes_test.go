@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
@@ -172,9 +173,36 @@ VALUES ($1,'academy',$2,$3,1,$4,1,'test-pagination','num-add-within-20')`, stude
 	if err != nil {
 		t.Fatal(err)
 	}
-	next, err := s.listMistakes(ctx, student, "en", &mistakeQuery{Status: "open", Topic: "test-pagination", Page: 1, Limit: 50, After: first.Items[49].ID})
-	if err != nil || len(next.Items) != 1 {
-		t.Fatalf("next page: %d %v", len(next.Items), err)
+	next, err := s.listMistakes(ctx, student, "en", &mistakeQuery{Status: "open", Topic: "test-pagination", Page: 2, Limit: 50, After: first.Items[49].ID})
+	if err != nil || len(next.Items) != 1 || next.Total != 50 {
+		t.Fatalf("next page: len=%d total=%d err=%v", len(next.Items), next.Total, err)
+	}
+
+	// Concurrent retries at the same revision: exactly one wins, the other gets 409.
+	raceItem := next.Items[0]
+	raceProb, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i := range 2 {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			_, errs[idx] = s.retryMistake(ctx, student, "en", raceItem.ID, 0, raceProb.Solution.CorrectAnswers)
+		}(i)
+	}
+	wg.Wait()
+	won, conflicted := 0, 0
+	for _, e := range errs {
+		if e == nil {
+			won++
+		} else if strings.Contains(e.Error(), "already updated") {
+			conflicted++
+		} else {
+			t.Fatalf("unexpected concurrent retry error: %v", e)
+		}
+	}
+	if won != 1 || conflicted != 1 {
+		t.Fatalf("concurrent retry expected 1 win / 1 conflict, got won=%d conflicted=%d errs=%v", won, conflicted, errs)
 	}
 
 }

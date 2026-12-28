@@ -14,6 +14,7 @@
     "empty": "Belum ada soal di sini.",
     "loading": "Memuat soal…",
     "error": "Bank soal belum bisa diperbarui. Silakan coba lagi.",
+    "stale": "Soal ini sudah diperbarui di tab lain, jadi kita lanjut ke soal berikutnya.",
     "previous": "Sebelumnya",
     "next": "Berikutnya",
     "lesson": "Pelajaran Space Academy",

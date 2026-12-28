@@ -17,7 +17,7 @@ CREATE TABLE practice_mistakes (
     status text GENERATED ALWAYS AS (CASE WHEN streak = 2 THEN 'mastered' ELSE 'open' END) STORED,
     UNIQUE (student_id, source, instance)
 );
-CREATE INDEX practice_mistakes_list ON practice_mistakes(student_id, status, last_attempt_at DESC, id);
+CREATE INDEX practice_mistakes_list ON practice_mistakes(student_id, status, id);
 
 -- +goose Down
 DROP TABLE practice_mistakes;

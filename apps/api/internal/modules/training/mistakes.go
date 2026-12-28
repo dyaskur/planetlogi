@@ -52,13 +52,19 @@ type MistakeRetry struct {
 
 func (s *Service) listMistakes(ctx context.Context, student, locale string, q *mistakeQuery) (MistakePage, error) {
 	out := MistakePage{Items: []Mistake{}}
-	const filter = ` FROM practice_mistakes
+	const baseFilter = ` FROM practice_mistakes
  WHERE student_id=$1 AND status=$2 AND ($3::int=0 OR grade=$3)
- AND ($4::text='' OR topic=$4) AND ($5::text='' OR source=$5) AND ($6::text='' OR id > NULLIF($6,'')::uuid)`
-	args := []any{student, q.Status, q.Grade, q.Topic, q.Source, q.After}
+ AND ($4::text='' OR topic=$4) AND ($5::text='' OR source=$5)`
+	const pageFilter = baseFilter + ` AND ($6::text='' OR id > NULLIF($6,'')::uuid)`
+	baseArgs := []any{student, q.Status, q.Grade, q.Topic, q.Source}
+	offset := (q.Page - 1) * q.Limit
+	if q.After != "" {
+		offset = 0
+	}
+	pageArgs := append(append([]any{}, baseArgs...), q.After, q.Limit, offset)
 	rows, err := s.pool.Query(ctx, `SELECT id::text,source,topic,status,wrong_count,last_attempt_at,
- revision,streak,template_code,generator_version,seed,count(*) OVER()`+filter+
-		` ORDER BY id LIMIT $7 OFFSET $8`, append(args, q.Limit, (q.Page-1)*q.Limit)...)
+ revision,streak,template_code,generator_version,seed`+pageFilter+
+		` ORDER BY id LIMIT $7 OFFSET $8`, pageArgs...)
 	if err != nil {
 		return out, err
 	}
@@ -68,7 +74,7 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 		var code string
 		var version int
 		var seed int64
-		if err := rows.Scan(&m.ID, &m.Source, &m.Topic, &m.Status, &m.WrongCount, &m.LastAttemptAt, &m.Revision, &m.Streak, &code, &version, &seed, &out.Total); err != nil {
+		if err := rows.Scan(&m.ID, &m.Source, &m.Topic, &m.Status, &m.WrongCount, &m.LastAttemptAt, &m.Revision, &m.Streak, &code, &version, &seed); err != nil {
 			return out, err
 		}
 		prob, ok := mathengine.GenerateByCodeVersion(code, version, seed, locale)
@@ -83,10 +89,7 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 	if err := rows.Err(); err != nil {
 		return out, err
 	}
-	// An out-of-range page has no row to carry the window count.
-	if q.Page > 1 && len(out.Items) == 0 {
-		err = s.pool.QueryRow(ctx, "SELECT count(*)"+filter, args...).Scan(&out.Total)
-	}
+	err = s.pool.QueryRow(ctx, "SELECT count(*)"+baseFilter, baseArgs...).Scan(&out.Total)
 	return out, err
 }
 
