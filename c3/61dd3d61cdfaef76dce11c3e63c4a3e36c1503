@@ -1,0 +1,58 @@
+packages/i18n/locales/en/training.json
+  s_6eec13212dd21f::t_a0bbbcd842363a 164-166
+packages/i18n/locales/id/training.json
+  s_6eec13212dd21f::t_a0bbbcd842363a 164-166
+TASKS.md
+  s_6eec13212dd21f::t_a0bbbcd842363a 10-39,225-227,663-677,1121-1126
+tests/e2e/academy-training-roundtrip.spec.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 148,154,206-207,209-211,228,355-385
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_6eec13212dd21f::t_a0bbbcd842363a 34-35,373,382-384,503-564,570,868-869,1116,1123,1734-1735,1759-1821,1995-1996,2047-2048
+apps/web/src/routes/$locale/training/practiceContext.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 381-383,391-392
+packages/api-client/src/index.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 214,1994-1995,1997,1999,2013-2014
+  s_6eec13212dd21f::t_2087e0f8ddc781 2015
+apps/api/internal/modules/training/service.go
+  s_6eec13212dd21f::t_a0bbbcd842363a 101,130-131,661-664,754-755,796-853,1539-1543,1554-1557,1571-1590
+  s_6eec13212dd21f::t_5f0fbdffa6f437 1591-1593
+apps/web/src/store/authStore.test.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 704-716
+apps/web/src/store/authStore.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 80
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_6eec13212dd21f::t_a0bbbcd842363a 74,128-129,147,155,277,282,350-355,390,426-438,487-490,495,497-501,677-678,735,786,822,833,841-855,913,930,937,1560,1563
+apps/api/internal/modules/training/active_session_test.go
+  s_6eec13212dd21f::t_a0bbbcd842363a 1-48
+apps/web/src/routes/$locale/training/adaptiveRecommendation.test.tsx
+  s_6eec13212dd21f::t_a0bbbcd842363a 270-271,303-304
+apps/api/internal/modules/training/pgstore.go
+  s_6eec13212dd21f::t_a0bbbcd842363a 17,215-226,262,281
+packages/api-client/openapi.json
+  s_6eec13212dd21f::t_a0bbbcd842363a 5982-5991,9333-9335,19268-19376
+  s_6eec13212dd21f::t_d3358145062910 19377-19381
+apps/api/db/migrations/202612280501_training_active_session_index.sql
+  s_6eec13212dd21f::t_a0bbbcd842363a 1-5
+apps/api/internal/modules/training/pgstore_test.go
+  s_6eec13212dd21f::t_a0bbbcd842363a 58-64,71-94
+apps/web/src/routes/$locale/training/practiceContext.test.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 119-127,131
+packages/api-client/src/schema.d.ts
+  s_6eec13212dd21f::t_a0bbbcd842363a 2032-2048,4299,5424,11136-11215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c361dd3d61cdfaef76dce11c3e63c4a3e36c1503",
+  "prompts": {},
+  "sessions": {
+    "s_6eec13212dd21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be82-e1c4-7ca2-bfd8-a423b27271b1",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
