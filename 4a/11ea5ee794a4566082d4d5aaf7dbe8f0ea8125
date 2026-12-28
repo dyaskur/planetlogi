@@ -1,0 +1,82 @@
+tests/e2e/academy-training-roundtrip.spec.ts
+  s_c82a3d0e7a2e17::t_07e5247d527f63 205-206,208-210
+packages/i18n/locales/en/training.json
+  s_04056b3a0f0047::t_f04504717a61ad 164-166
+apps/api/internal/modules/training/service.go
+  s_c82a3d0e7a2e17::t_d176be4c2135a1 801
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_c82a3d0e7a2e17::t_ca9e41ee4b0e86 506
+  s_c82a3d0e7a2e17::t_d176be4c2135a1 522,1067
+  s_c82a3d0e7a2e17::t_7d76c9c2ba6654 34-35,381-383,502-505,507-515
+  s_c82a3d0e7a2e17::t_07cf1ec070c24b 516,1074
+TASKS.md
+  s_c82a3d0e7a2e17::t_3870054e377404 15
+  s_042b8230ce04f5::t_5599cf8f822430 1015-1016
+  s_402eaf0fd3d4ec::t_ecfc7763abb679 1017-1018
+  s_43ed1d1d7225e1::t_0ffa6f6b7089bb 1019-1020
+  s_042b8230ce04f5::t_33ca2b03e3361b 16,18-19
+  s_43ed1d1d7225e1::t_c99782c9916aba 17
+  s_c82a3d0e7a2e17::t_583c4168a67522 10,591-594
+apps/web/src/routes/$locale/training/practiceContext.ts
+  s_042b8230ce04f5::t_92abaac5171efa 381-383,391-392
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_c82a3d0e7a2e17::t_d176be4c2135a1 482-483
+  s_c82a3d0e7a2e17::t_9e7cc22897e2d9 489
+  s_c82a3d0e7a2e17::t_64f357d09a16e2 775
+  s_c82a3d0e7a2e17::t_ca9e41ee4b0e86 833,838,1548,1551
+  s_042b8230ce04f5::t_92abaac5171efa 481,484,491,724,901,918,925
+  s_c82a3d0e7a2e17::t_9277cf1bb53c4d 345-350
+  s_04056b3a0f0047::t_f04504717a61ad 420-432,821,829-832,834-837,839-843
+apps/web/src/routes/$locale/training/practiceContext.test.ts
+  s_c82a3d0e7a2e17::t_d176be4c2135a1 119-127,131
+packages/i18n/locales/id/training.json
+  s_04056b3a0f0047::t_f04504717a61ad 164-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4a11ea5ee794a4566082d4d5aaf7dbe8f0ea8125",
+  "prompts": {},
+  "sessions": {
+    "s_04056b3a0f0047": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd0e-ac68-7a93-b3e6-7797ff71770e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_042b8230ce04f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd10-856d-7202-bfa7-21a24aa96fd7",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_402eaf0fd3d4ec": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd17-d05b-71e2-b9fc-c56b2b8523ae",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_43ed1d1d7225e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd18-f7ab-7302-a69a-db7c605c419c",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_c82a3d0e7a2e17": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd1d-5451-7783-b34b-e81f4536fd72",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
