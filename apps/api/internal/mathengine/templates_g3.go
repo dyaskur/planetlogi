@@ -749,7 +749,7 @@ func grade3ExpandedTemplates() []TemplateMeta {
 				diag := g3BarChartDiagram("horizontal", step, maxTicks, values)
 				stem := LocaleText{
 					EN: fmt.Sprintf("The horizontal bar graph counts %s in steps of %d %s per tick. How many %s does bar %s show?", ctx.en, step, ctx.en, ctx.en, targetLabel),
-					ID: fmt.Sprintf("Diagram batang horizontal menghitung %s dengan skala %d %s per garis. Berapa %s yang ditunjukkan batang %s?", ctx.id, step, ctx.id, ctx.id, targetLabel),
+					ID: fmt.Sprintf("Diagram batang mendatar menghitung %s dengan skala %d %s per garis. Berapa %s yang ditunjukkan batang %s?", ctx.id, step, ctx.id, ctx.id, targetLabel),
 				}.For(locale)
 				hint := LocaleText{
 					EN: fmt.Sprintf("Start at 0 on the horizontal axis and count tick marks up to the end of bar %s, then multiply by %d.", targetLabel, step),

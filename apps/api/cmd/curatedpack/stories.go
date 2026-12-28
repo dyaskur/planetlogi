@@ -1808,16 +1808,14 @@ func storiesG3() []CuratedQuestion {
 		target    int
 		unitEN    string
 		unitID    string
-		suffixEN  string
-		suffixID  string
 		notes     string
 		heuristic string
 	}{
-		{1, 2, 5, []int{4, 8, 6}, 1, "books", "buku", "books", "buku", "", ""},
-		{2, 2, 6, []int{12, 4, 10}, 0, "shells", "kerang", "shells", "kerang", "", ""},
-		{3, 5, 5, []int{15, 25, 10}, 1, "crystals", "kristal", "crystals", "kristal", "", ""},
-		{4, 2, 5, []int{6, 10, 0}, 2, "badges", "lencana", "badges", "lencana", "Subketerampilan — membaca batang bernilai nol pada skala horizontal", ""},
-		{5, 5, 7, []int{10, 30, 35}, 2, "paper rockets", "roket kertas", "rockets", "roket", "Tantangan HOTS — membaca batang terjauh pada skala horizontal besar", "DRAW_DIAGRAMS"},
+		{1, 2, 5, []int{4, 8, 6}, 1, "books", "buku", "", ""},
+		{2, 2, 6, []int{12, 4, 10}, 0, "shells", "kerang", "", ""},
+		{3, 5, 5, []int{15, 25, 10}, 1, "crystals", "kristal", "", ""},
+		{4, 2, 5, []int{6, 10, 0}, 2, "badges", "lencana", "Subketerampilan — membaca batang bernilai nol pada skala horizontal", ""},
+		{5, 5, 7, []int{10, 30, 35}, 2, "paper rockets", "roket kertas", "Tantangan HOTS — membaca batang terjauh pada skala horizontal besar", "DRAW_DIAGRAMS"},
 	}
 	for _, hc := range horizontalCases {
 		targetLabel := g3BarChartLabel(hc.target)
@@ -1846,16 +1844,14 @@ func storiesG3() []CuratedQuestion {
 		orient    string
 		unitEN    string
 		unitID    string
-		suffixEN  string
-		suffixID  string
 		notes     string
 		heuristic string
 	}{
-		{1, 2, 5, []int{8, 6}, "vertical", "books", "buku", "books", "buku", "", ""},
-		{2, 2, 6, []int{12, 8}, "vertical", "shells", "kerang", "shells", "kerang", "", ""},
-		{3, 5, 6, []int{25, 10}, "horizontal", "crystals", "kristal", "crystals", "kristal", "", ""},
-		{4, 2, 5, []int{6, 6}, "vertical", "badges", "lencana", "badges", "lencana", "Subketerampilan — dua batang sama tinggi memberi selisih nol", ""},
-		{5, 5, 4, []int{20, 0}, "horizontal", "paper rockets", "roket kertas", "rockets", "roket", "Tantangan HOTS — bandingkan batang pertama dengan batang nol", "DRAW_DIAGRAMS"},
+		{1, 2, 5, []int{8, 6}, "vertical", "books", "buku", "", ""},
+		{2, 2, 6, []int{12, 8}, "vertical", "shells", "kerang", "", ""},
+		{3, 5, 6, []int{25, 10}, "horizontal", "crystals", "kristal", "", ""},
+		{4, 2, 5, []int{6, 6}, "vertical", "badges", "lencana", "Subketerampilan — dua batang sama tinggi memberi selisih nol", ""},
+		{5, 5, 4, []int{20, 0}, "horizontal", "paper rockets", "roket kertas", "Tantangan HOTS — bandingkan batang pertama dengan batang nol", "DRAW_DIAGRAMS"},
 	}
 	for _, cc := range compareCases {
 		larger, smaller := cc.values[0], cc.values[1]
@@ -1892,16 +1888,14 @@ func storiesG3() []CuratedQuestion {
 		orient    string
 		unitEN    string
 		unitID    string
-		suffixEN  string
-		suffixID  string
 		notes     string
 		heuristic string
 	}{
-		{1, 2, 4, []int{4, 2, 2}, 3, "vertical", "books", "buku", "books", "buku", "", ""},
-		{2, 2, 5, []int{6, 4, 2}, 3, "vertical", "shells", "kerang", "shells", "kerang", "", ""},
-		{3, 2, 5, []int{8, 6, 4}, 4, "vertical", "crystals", "kristal", "crystals", "kristal", "", ""},
-		{4, 2, 5, []int{8, 8, 4}, 5, "vertical", "badges", "lencana", "badges", "lencana", "Subketerampilan — gabungkan dua batang sama tinggi lalu kurangi yang keluar", ""},
-		{5, 5, 5, []int{15, 10, 0}, 7, "horizontal", "paper rockets", "roket kertas", "rockets", "roket", "Tantangan HOTS — gabungkan tiga batang termasuk batang nol lalu kurangi", "ACT_IT_OUT"},
+		{1, 2, 4, []int{4, 2, 2}, 3, "vertical", "books", "buku", "", ""},
+		{2, 2, 5, []int{6, 4, 2}, 3, "vertical", "shells", "kerang", "", ""},
+		{3, 2, 5, []int{8, 6, 4}, 4, "vertical", "crystals", "kristal", "", ""},
+		{4, 2, 5, []int{8, 8, 4}, 5, "vertical", "badges", "lencana", "Subketerampilan — gabungkan dua batang sama tinggi lalu kurangi yang keluar", ""},
+		{5, 5, 5, []int{15, 10, 0}, 7, "horizontal", "paper rockets", "roket kertas", "Tantangan HOTS — gabungkan tiga batang termasuk batang nol lalu kurangi", "ACT_IT_OUT"},
 	}
 	for _, sc := range storyCases {
 		total := sc.values[0] + sc.values[1] + sc.values[2]

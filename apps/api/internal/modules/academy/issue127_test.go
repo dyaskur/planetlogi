@@ -22,6 +22,10 @@ func TestIssue127Grade3BarGraphLessonsCatalogExamplesAndCuratedParity(t *testing
 		"data-bar-chart-compare",
 		"data-bar-chart-story",
 	}
+	newSkillSet := make(map[string]bool, len(newSkills))
+	for _, skill := range newSkills {
+		newSkillSet[skill] = true
+	}
 
 	for _, locale := range []string{"en", "id"} {
 		topics, err := svc.ListTopics(ctx, "issue127-student", 3, locale)
@@ -117,20 +121,25 @@ func TestIssue127Grade3BarGraphLessonsCatalogExamplesAndCuratedParity(t *testing
 		t.Fatalf("parse curated pack: %v", err)
 	}
 	seenSkills := map[string]int{}
+	diagramAssertions := 0
 	for _, q := range pack.Questions {
 		if q.Stem.EN == "" || q.Stem.ID == "" {
 			t.Fatalf("curated question %s has empty bilingual stem", q.Code)
 		}
 		seenSkills[q.SkillCode]++
-		if _, ok := allLessons[q.SkillCode]; !ok {
+		if !newSkillSet[q.SkillCode] {
 			continue
 		}
+		diagramAssertions++
 		if q.Diagram == nil || q.Diagram.Type != "bar_chart" {
 			t.Fatalf("curated question %s (%s) missing bar_chart diagram", q.Code, q.SkillCode)
 		}
 		if q.Diagram.Params["tickStep"] == nil || q.Diagram.Params["orientation"] == nil {
 			t.Fatalf("curated question %s (%s) missing scaled axis params", q.Code, q.SkillCode)
 		}
+	}
+	if diagramAssertions != 15 {
+		t.Fatalf("asserted diagrams on %d curated questions, want 15", diagramAssertions)
 	}
 	for _, skill := range newSkills {
 		if seenSkills[skill] < 5 {

@@ -153,7 +153,7 @@
       "conceptTitle": "Membaca Sumbu Horizontal Langkah demi Langkah",
       "source": "mathengine",
       "seed": 847921,
-      "stem": "Diagram batang horizontal menghitung kerang dengan skala 5 kerang per garis. Berapa kerang yang ditunjukkan batang B?",
+      "stem": "Diagram batang mendatar menghitung kerang dengan skala 5 kerang per garis. Berapa kerang yang ditunjukkan batang B?",
       "conceptSummary": "Mulai dari 0 pada sumbu horizontal dan hitung garis sampai ujung batang B, lalu kalikan dengan 5.",
       "hints": [
         "Mulai dari 0 pada sumbu horizontal dan hitung garis sampai ujung batang B, lalu kalikan dengan 5."
