@@ -576,6 +576,11 @@
 
 ---
 
+- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-fe-208 | Blocked: live student and parent navigation through every menu item and complete student route coverage remain unverified)*
+  - Implemented role-aware shell links, dismissal, student read-only settings and bilingual copy; added unit and browser tests. No API, migration or environment changes.
+  - Verified: web lint, build/typecheck, 588 unit tests (two workers), i18n parity, and mocked student launcher checks at 375/768/1440 in EN/ID. Live backend role navigation remains to verify.
+
+
 ## Section 7 — Handoff & Activity Log
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*

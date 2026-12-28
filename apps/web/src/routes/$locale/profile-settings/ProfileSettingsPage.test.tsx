@@ -92,6 +92,8 @@ it("hides the parent portal link from students and explains who must sign in", a
   await vi.waitFor(() => expect(container.textContent).toContain("Raka"));
   expect(container.querySelector('a[href="/en/parent"]')).toBeNull();
   expect(container.textContent).toContain(resources.en.portals.profile.parentPortalGuidance);
+  expect(container.querySelector("input, select")).toBeNull();
+  expect(container.textContent).not.toContain(resources.en.portals.profile.saveSettings);
 });
 
 it("keeps the parent portal link for parents", async () => {

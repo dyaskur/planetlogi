@@ -275,6 +275,7 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
           </h2>
         </div>
 
+        {isParent ? <>
         <label className="flex min-h-12 items-start gap-3 rounded-xl border border-indigo-400/20 bg-[#1E2A55]/70 p-3 cursor-pointer">
           <input
             type="checkbox"
@@ -369,6 +370,11 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
         >
           {t("portals:profile.saveSettings")}
         </GalaxyButton>
+        </> : <div className="space-y-2 text-sm text-slate-200">
+          <p>{t("common:language.label")}: {t(`common:language.${bundle?.settings.language ?? locale}`)}</p>
+          <p>{t("portals:profile.brainCapLabel")}: {t("portals:profile.minutesShort", { count: bundle?.settings.brainGalaxyDailyCapMin ?? 25 })}</p>
+          <p>{t("portals:parentOnlyNotice")}</p>
+        </div>}
       </GalaxyCard>
 
       {isParent ? (
@@ -573,7 +579,7 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
       ) : null}
 
       {/* Subscription Placeholder (Feature-First: 100% Unlocked during Phases 0-4) */}
-      <GalaxyCard className="space-y-1.5 border-emerald-400/30">
+      {isParent ? <GalaxyCard className="space-y-1.5 border-emerald-400/30">
         <h2 className="text-base font-extrabold text-white">
           {t("portals:profile.subscriptionCard")}
         </h2>
@@ -581,7 +587,7 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
           {bundle?.settings.subscriptionPlanName ?? "PlanetLogi Galaxy All-Access"}
         </p>
         <p className="text-xs text-slate-300">{t("portals:profile.featureFirstNotice")}</p>
-      </GalaxyCard>
+      </GalaxyCard> : null}
     </div>
   );
 }

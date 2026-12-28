@@ -204,4 +204,37 @@ describe("TopNavShell guest vs authenticated header", () => {
     expect(accountBtn).not.toBeNull();
     expect(accountBtn?.textContent).toContain("R");
   });
+  it.each(["STUDENT", "PARENT"])("shows role-appropriate account links for %s", async (role) => {
+    mocks.authState.user = { id: "user", role, displayName: "Star" };
+    mocks.authState.hydrated = true;
+    await renderShell("en");
+    const button = container.querySelector<HTMLButtonElement>(`button[aria-label="${resources.en.common.nav.accountMenu}"]`)!;
+    await act(async () => button.click());
+    expect(container.querySelector('[data-menu="account"] a[href="/en/profile-settings"]')).not.toBeNull();
+    expect(Boolean(container.querySelector('[data-menu="account"] a[href="/en/profile-settings/subscription"]'))).toBe(role === "PARENT");
+    expect(Boolean(container.querySelector('[data-menu="account"] a[href="/en/showcase"]'))).toBe(role === "STUDENT");
+  });
+
+  it.each(["account", "launcher", "notif", "overflow"])("dismisses %s only on outside pointerdown", async (menu) => {
+    mocks.authState.user = { id: "student", role: "STUDENT", displayName: "Star" };
+    mocks.authState.hydrated = true;
+    await renderShell("en");
+    const wrapper = container.querySelector<HTMLElement>(`[data-menu="${menu}"]`)!;
+    const button = wrapper.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+    await act(async () => button.click());
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => wrapper.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => container.querySelector("main")!.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("links the additional student activities from the launcher", async () => {
+    await renderShell("en");
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-menu="launcher"] button')!.click());
+    for (const path of ["super-nova", "star-crew", "showcase"]) {
+      expect(container.querySelector(`[data-menu="launcher"] a[href="/en/${path}"]`)).not.toBeNull();
+    }
+  });
+
 });

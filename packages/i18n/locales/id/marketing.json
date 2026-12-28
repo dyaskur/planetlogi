@@ -57,7 +57,13 @@
     "unavailable": "Informasi langganan tidak tersedia.",
     "currentPlan": "Paket Saat Ini",
     "statusLabel": "Status",
-    "status": { "ACTIVE": "Aktif", "GRACE_PERIOD": "Masa tenggang", "CANCELLED": "Dibatalkan", "EXPIRED": "Kedaluwarsa", "FREE": "Gratis" },
+    "status": {
+      "ACTIVE": "Aktif",
+      "GRACE_PERIOD": "Masa tenggang",
+      "CANCELLED": "Dibatalkan",
+      "EXPIRED": "Kedaluwarsa",
+      "FREE": "Gratis"
+    },
     "validUntil": "Berlaku Hingga",
     "allUnlocked": "Semua Fitur Terbuka",
     "cancelAutoRenew": "Hentikan Perpanjangan Otomatis",
@@ -65,6 +71,8 @@
     "invoicesTitle": "Riwayat Tagihan & Kwitansi",
     "noInvoices": "Belum ada kwitansi pembayaran.",
     "exportDataBtn": "Ekspor Dataku (UU PDP / COPPA)",
-    "exportReady": "Ekspor data siap: {{compliance}} • Status: {{status}}"
+    "exportReady": "Ekspor data siap: {{compliance}} • Status: {{status}}",
+    "parentManaged": "Langganan diatur oleh orang tua.",
+    "backToSettings": "Kembali ke profil & pengaturan"
   }
 }
