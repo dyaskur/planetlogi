@@ -37,6 +37,10 @@
   - **Scope**: Training backend, API contract, additive migrations if needed, Training routes and locales, relevant tests, TASKS.md.
   - **Acceptance Criteria**: Per-account curriculum precedence and persistence; compact mobile selector and resume action; EN/ID parity and responsive verification.
 
+- [~] **ISSUE-198/200** `[BE/FE/SHARED]` Name and order the parts of an answer; keep the Training review correct and answer each question once (#198, #200) *(Owner: agent-answers-198 | Started: 2026-12-28T22:10Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §6, `docs/03-question-engine-and-math-tools.md`, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/training/`, `apps/api/internal/mathengine/` (tests only), `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/training/`, `apps/web/src/routes/$locale/astro-quiz/AstroQuizPrintPage.tsx`, `packages/i18n/locales/{en,id}/training.json`, `packages/api-client/`, `docs/`, `TASKS.md`. The Star Duels page stays with #205.
+
 - [x] **ISSUE-196** `[FE/SHARED]` AstroQuiz • keep the answers when a student leaves a paper (#196) *(Owner: agent-quiz-196 | Done: 2026-12-28T12:45Z)*
   - **Spec**: `docs/02-features-student-portal.md` §9, `docs/03-question-engine-and-math-tools.md` §1
   - **Scope**: `apps/web/src/routes/$locale/astro-quiz/`, `apps/web/src/components/question-player/QuestionPlayer.tsx`, `packages/api-client/src/`, `packages/i18n/locales/{en,id}/{astro-quiz,player}.json`, `scripts/ci/quiz-shots.mjs`, `docs/`, `TASKS.md`.
