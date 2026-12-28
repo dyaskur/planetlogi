@@ -170,48 +170,6 @@ describe("TopNavShell guest vs authenticated header", () => {
     });
   }
 
-  it("renders neither Sign In link nor Account menu while auth hydration is pending", async () => {
-    mocks.authState.user = null;
-    mocks.authState.hydrated = false;
-    mocks.authState.hydrationError = false;
-
-    await renderShell("en");
-
-    const header = container.querySelector("header")!;
-    expect(header.querySelector('a[href="/en/login"]')).toBeNull();
-    expect(header.querySelector('button[aria-label="Account menu"]')).toBeNull();
-  });
-
-  it("renders Sign In link when hydration failed with network error", async () => {
-    mocks.authState.user = null;
-    mocks.authState.hydrated = false;
-    mocks.authState.hydrationError = true;
-
-    await renderShell("id");
-
-    const header = container.querySelector("header")!;
-    expect(header.querySelector('a[href="/id/login"]')?.textContent).toBe("Masuk");
-    expect(header.querySelector('button[aria-label="Menu akun"]')).toBeNull();
-  });
-
-  it("renders account menu with user initial for signed-in student", async () => {
-    mocks.authState.user = {
-      id: "stu-1",
-      role: "STUDENT",
-      displayName: "Raka",
-      currentStreak: 5,
-    };
-    mocks.authState.hydrated = true;
-
-    await renderShell("en");
-
-    const header = container.querySelector("header")!;
-    expect(header.querySelector('a[href="/en/login"]')).toBeNull();
-    const accountBtn = header.querySelector('button[aria-label="Account menu"]');
-    expect(accountBtn).not.toBeNull();
-    expect(accountBtn?.textContent).toContain("R");
-  });
-
   describe("bell", () => {
     const text = resources.id.social.shell;
     const gift = { id: "gift:2026-12-28", type: "BONUS_GIFT", read: false, rewardAc: 2 };
@@ -321,5 +279,47 @@ describe("TopNavShell guest vs authenticated header", () => {
       expect(bell().textContent).toBe("");
       expect(container.textContent).not.toContain("N. K.");
     });
+  });
+
+  it("renders neither Sign In link nor Account menu while auth hydration is pending", async () => {
+    mocks.authState.user = null;
+    mocks.authState.hydrated = false;
+    mocks.authState.hydrationError = false;
+
+    await renderShell("en");
+
+    const header = container.querySelector("header")!;
+    expect(header.querySelector('a[href="/en/login"]')).toBeNull();
+    expect(header.querySelector('button[aria-label="Account menu"]')).toBeNull();
+  });
+
+  it("renders Sign In link when hydration failed with network error", async () => {
+    mocks.authState.user = null;
+    mocks.authState.hydrated = false;
+    mocks.authState.hydrationError = true;
+
+    await renderShell("id");
+
+    const header = container.querySelector("header")!;
+    expect(header.querySelector('a[href="/id/login"]')?.textContent).toBe("Masuk");
+    expect(header.querySelector('button[aria-label="Menu akun"]')).toBeNull();
+  });
+
+  it("renders account menu with user initial for signed-in student", async () => {
+    mocks.authState.user = {
+      id: "stu-1",
+      role: "STUDENT",
+      displayName: "Raka",
+      currentStreak: 5,
+    };
+    mocks.authState.hydrated = true;
+
+    await renderShell("en");
+
+    const header = container.querySelector("header")!;
+    expect(header.querySelector('a[href="/en/login"]')).toBeNull();
+    const accountBtn = header.querySelector('button[aria-label="Account menu"]');
+    expect(accountBtn).not.toBeNull();
+    expect(accountBtn?.textContent).toContain("R");
   });
 });
