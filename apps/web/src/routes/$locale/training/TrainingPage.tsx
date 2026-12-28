@@ -382,6 +382,7 @@ function TrainingPageContent({
   );
 
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
+  const [topicCurriculum, setTopicCurriculum] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
   const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL">("SKILLS");
   const [localDifficulty, setLocalDifficulty] = useState<DifficultyFilter>(() =>
@@ -489,6 +490,10 @@ function TrainingPageContent({
   }, [defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes, locale, user, profileQuery.data]);
 
   const activeCurriculum = resolution.curriculum;
+  if (topicCurriculum !== activeCurriculum) {
+    setTopicCurriculum(activeCurriculum);
+    setSelectedTopic("ALL");
+  }
   const grade = hasContextParams ? resolution.grade : defaultGrade;
   const focusedSkillCode =
     !isResolvingContext && resolution.mode === "ready"
@@ -833,9 +838,9 @@ function TrainingPageContent({
             skill: resumeQuery.data.skillName,
             step: Math.max(0, resumeQuery.data.questions.findIndex((_, index) => !resumeQuery.data.answeredIndexes?.includes(index + 1))) + 1,
           })}</p>
-          <GalaxyButton className="min-h-11" onClick={() => {
+          <GalaxyButton className="min-h-11" disabled={startMutation.isPending} onClick={() => {
             const session = resumeQuery.data;
-            if (!session) return;
+            if (!session || startingSkillRef.current || startMutation.isPending) return;
             const next = session.questions.findIndex((_, index) => !session.answeredIndexes?.includes(index + 1));
             setActiveStartIdx(Math.max(0, next));
             setActiveSession(session);

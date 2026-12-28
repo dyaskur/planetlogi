@@ -370,6 +370,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    mocks.authState.user!.grade = 1;
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -500,10 +501,10 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
   }
 
   it("restores the first unanswered question from the active session", async () => {
-    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!;
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
     mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
       sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
-      questions: [question, question], answered: 1, answeredIndexes: [1], correct: 1, starsEarned: 0,
+      questions: [question, { ...question, id: "q-2", stem: "7 + 8 = ?" }], answered: 1, answeredIndexes: [1], correct: 1, starsEarned: 0,
     });
     await mountAt("/en/training");
     expect(container.textContent).toContain("Continue: Remainders, question 2");
@@ -511,11 +512,12 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await act(async () => button.click());
     await flush();
     expect(container.textContent).toContain("Question 2 of 2");
+    expect(container.textContent).toContain("7 + 8 = ?");
     expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
   });
 
   it("hides cached resume data when refreshing fails", async () => {
-    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!;
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
     mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
       sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
       questions: [question], answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
@@ -526,6 +528,38 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await act(async () => { await queryClient.invalidateQueries({ queryKey: ["training-active-session"] }); });
     await flush();
     expect(container.textContent).not.toContain("Continue: Remainders");
+  });
+
+  it("clears the topic when a delayed profile changes curriculum", async () => {
+    mocks.authState.user!.grade = 3;
+    const profile = makeDeferred<{ settings: { dailyOrbitCurricula: string[] } }>();
+    mocks.apiClient.getProfileBundle.mockReturnValueOnce(profile.promise);
+    await mountAt("/en/training");
+    const topic = Array.from(container.querySelectorAll<HTMLButtonElement>("aside button")).find((b) => b.textContent?.includes("Multiplication & Division"))!;
+    await act(async () => topic.click());
+    await act(async () => profile.resolve({ settings: { dailyOrbitCurricula: ["CAMBRIDGE_0096"] } }));
+    await flush();
+    expect(container.querySelector('[data-skill-row="geo-area-perimeter-rect"]')).not.toBeNull();
+    expect(container.textContent).not.toContain(resources.en.training.emptySkills);
+  });
+
+  it("disables Continue while a new practice session is starting", async () => {
+    const question = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
+    mocks.apiClient.getActivePracticeSession.mockResolvedValueOnce({
+      sessionId: "resume-1", skillCode: "num-div-remainder", skillName: "Remainders",
+      questions: [question], answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
+    });
+    const pending = makeDeferred<never>();
+    mocks.apiClient.startPracticeSession.mockReturnValueOnce(pending.promise);
+    await mountAt("/en/training");
+    const practice = Array.from(container.querySelector('[data-skill-row="num-add-within-20"]')!.querySelectorAll("button"))
+      .find((b) => b.textContent?.includes(resources.en.training.practiceBtn))!;
+    await act(async () => practice.click());
+    await flush();
+    const continueButton = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Continue")!;
+    expect(continueButton.disabled).toBe(true);
+    await act(async () => continueButton.click());
+    expect(container.textContent).not.toContain("Question 1 of 1");
   });
 
   it("keeps ordinary Training visits clean without fetching all skills or focusing a row", async () => {

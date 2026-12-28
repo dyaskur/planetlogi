@@ -68,6 +68,23 @@ func TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres(t *testing.T) {
 	}
 
 	restarted := NewServiceWithPG(pool, nil)
+	lockTx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lockTx.Rollback(ctx) }()
+	if id, err := restarted.latestActiveSessionIDPG(ctx, lockTx, studentID); err != nil || id != sessionID {
+		t.Fatalf("lock active session: id=%s err=%v", id, err)
+	}
+	waitCtx, cancelWait := context.WithTimeout(ctx, 150*time.Millisecond)
+	_, waitErr := restarted.ActivePracticeSession(waitCtx, studentID, "en")
+	cancelWait()
+	if !errors.Is(waitErr, context.DeadlineExceeded) {
+		t.Fatalf("concurrent active selection must wait for row lock, got %v", waitErr)
+	}
+	if err := lockTx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
 	restored, err := restarted.ActivePracticeSession(ctx, studentID, "en")
 	if err != nil || restored.SessionID != sessionID || len(restored.Questions) != len(seeds) {
 		t.Fatalf("restore persisted session: %+v, %v", restored, err)
