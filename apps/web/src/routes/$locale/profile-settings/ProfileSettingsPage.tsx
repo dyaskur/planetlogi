@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react";
+import { KeyRound, ShieldCheck, UserPlus } from "lucide-react";
+import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../../i18n/init";
@@ -38,6 +39,32 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
   const [otpNotice, setOtpNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState(false);
+
+  // Add Child form state (Parent only)
+  const [newChildName, setNewChildName] = useState("");
+  const [newChildLoginId, setNewChildLoginId] = useState("");
+  const [newChildPassword, setNewChildPassword] = useState("");
+  const [newChildGrade, setNewChildGrade] = useState(1);
+  const [addChildStatus, setAddChildStatus] = useState<{
+    kind: "ok" | "err";
+    msg: string;
+  } | null>(null);
+
+  // Reset Child Password form state (Parent only)
+  const [resetChildPw, setResetChildPw] = useState("");
+  const [resetChildOtp, setResetChildOtp] = useState("");
+  const [resetChildStatus, setResetChildStatus] = useState<{
+    kind: "ok" | "err";
+    msg: string;
+  } | null>(null);
+
+  const noLinkedChildren =
+    isParent &&
+    bundleQuery.isError &&
+    bundleQuery.error instanceof ApiError &&
+    bundleQuery.error.status === 404;
+
+  const activeChildId = childId || bundle?.child.studentId || children[0]?.studentId || "";
 
   const otpEnabled = otpDraft ?? bundle?.settings.otpEnabled ?? false;
   const lang = langDraft ?? bundle?.settings.language ?? locale;
@@ -91,6 +118,63 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
     },
   });
 
+  const addChildMutation = useMutation({
+    mutationFn: () =>
+      apiClient.createProfileChild({
+        firstName: newChildName.trim(),
+        loginId: newChildLoginId.trim(),
+        password: newChildPassword,
+        grade: newChildGrade,
+        language: locale,
+      }),
+    onSuccess: (res) => {
+      setNewChildName("");
+      setNewChildLoginId("");
+      setNewChildPassword("");
+      setNewChildGrade(1);
+      setChildId(res.child.studentId);
+      setAddChildStatus({ kind: "ok", msg: t("portals:profile.addChildSuccess") });
+      void queryClient.invalidateQueries({ queryKey: ["profile-children", userId] });
+      void queryClient.invalidateQueries({ queryKey: ["profile-bundle", userId] });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        setAddChildStatus({ kind: "err", msg: t("portals:profile.addChildConflict") });
+      } else {
+        setAddChildStatus({ kind: "err", msg: t("portals:profile.addChildError") });
+      }
+    },
+  });
+
+  const resetChildPwMutation = useMutation({
+    mutationFn: () =>
+      apiClient.resetChildPassword(activeChildId, {
+        newPassword: resetChildPw,
+        otpCode: resetChildOtp.trim() || undefined,
+      }),
+    onSuccess: () => {
+      setResetChildPw("");
+      setResetChildOtp("");
+      setResetChildStatus({ kind: "ok", msg: t("portals:profile.resetChildPwSuccess") });
+    },
+    onError: () => {
+      setResetChildStatus({ kind: "err", msg: t("portals:profile.resetChildPwError") });
+    },
+  });
+
+  function handleAddChildSubmit(e: FormEvent) {
+    e.preventDefault();
+    setAddChildStatus(null);
+    addChildMutation.mutate();
+  }
+
+  function handleResetChildPwSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!activeChildId) return;
+    setResetChildStatus(null);
+    resetChildPwMutation.mutate();
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -110,7 +194,11 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
         ) : null}
       </div>
 
-      {bundleQuery.isError ? (
+      {noLinkedChildren ? (
+        <GalaxyCard className="border-cyan-400/30 text-sm text-cyan-100">
+          {t("portals:profile.noChildrenYet")}
+        </GalaxyCard>
+      ) : bundleQuery.isError ? (
         <GalaxyCard className="space-y-3 text-center">
           <p role="alert" className="text-sm font-bold text-red-300">
             {t("portals:profile.loadError")}
@@ -163,6 +251,12 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
             <p className="text-lg font-extrabold text-white">
               {bundle.child.firstName} • {t("common:common.grade", { grade: bundle.child.grade })}
             </p>
+            {bundle.child.loginId ? (
+              <p className="text-xs text-slate-300">
+                {t("portals:profile.childLoginIdLabel")}:{" "}
+                <span className="font-mono text-cyan-200">{bundle.child.loginId}</span>
+              </p>
+            ) : null}
             <p className="text-xs text-slate-300">
               {t("portals:profile.schoolLabel")}: {bundle.child.schoolName}
             </p>
@@ -276,6 +370,207 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
           {t("portals:profile.saveSettings")}
         </GalaxyButton>
       </GalaxyCard>
+
+      {isParent ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <GalaxyCard className="space-y-4">
+            <div className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-[#22D3EE]" aria-hidden="true" />
+              <div>
+                <h2 className="text-base font-extrabold text-white">
+                  {t("portals:profile.addChildCard")}
+                </h2>
+                <p className="text-xs text-slate-300">{t("portals:profile.addChildSubtitle")}</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleAddChildSubmit} className="space-y-3">
+              <div>
+                <label htmlFor="add-child-name" className="block text-xs font-bold text-slate-200">
+                  {t("portals:profile.addChildNameLabel")}
+                </label>
+                <input
+                  id="add-child-name"
+                  type="text"
+                  required
+                  maxLength={60}
+                  value={newChildName}
+                  onChange={(e) => setNewChildName(e.target.value)}
+                  placeholder={t("portals:profile.addChildNamePlaceholder")}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white placeholder:text-slate-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="add-child-login" className="block text-xs font-bold text-slate-200">
+                    {t("portals:profile.addChildLoginLabel")}
+                  </label>
+                  <input
+                    id="add-child-login"
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={32}
+                    value={newChildLoginId}
+                    onChange={(e) => setNewChildLoginId(e.target.value)}
+                    placeholder={t("portals:profile.addChildLoginPlaceholder")}
+                    className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white placeholder:text-slate-500"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-child-grade" className="block text-xs font-bold text-slate-200">
+                    {t("portals:profile.addChildGradeLabel")}
+                  </label>
+                  <select
+                    id="add-child-grade"
+                    value={newChildGrade}
+                    onChange={(e) => setNewChildGrade(Number(e.target.value))}
+                    className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
+                  >
+                    {[1, 2, 3, 4, 5, 6].map((g) => (
+                      <option key={g} value={g}>
+                        {t("common:common.grade", { grade: g })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="add-child-password" className="block text-xs font-bold text-slate-200">
+                  {t("portals:profile.addChildPasswordLabel")}
+                </label>
+                <input
+                  id="add-child-password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  maxLength={72}
+                  value={newChildPassword}
+                  onChange={(e) => setNewChildPassword(e.target.value)}
+                  placeholder={t("portals:profile.addChildPasswordPlaceholder")}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white placeholder:text-slate-500"
+                />
+              </div>
+
+              {addChildStatus ? (
+                <p
+                  role={addChildStatus.kind === "err" ? "alert" : "status"}
+                  className={`text-xs font-bold ${
+                    addChildStatus.kind === "err" ? "text-red-300" : "text-emerald-300"
+                  }`}
+                >
+                  {addChildStatus.msg}
+                </p>
+              ) : null}
+
+              <GalaxyButton type="submit" disabled={addChildMutation.isPending}>
+                {addChildMutation.isPending
+                  ? t("portals:profile.addChildSubmitting")
+                  : t("portals:profile.addChildSubmit")}
+              </GalaxyButton>
+            </form>
+          </GalaxyCard>
+
+          {activeChildId ? (
+            <GalaxyCard className="space-y-4">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-extrabold text-white">
+                    {t("portals:profile.resetChildPwCard")}
+                  </h2>
+                  <p className="text-xs text-slate-300">
+                    {t("portals:profile.resetChildPwSubtitle")}
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleResetChildPwSubmit} className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="reset-child-password"
+                    className="block text-xs font-bold text-slate-200"
+                  >
+                    {t("portals:profile.resetChildPwLabel")}
+                  </label>
+                  <input
+                    id="reset-child-password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    maxLength={72}
+                    value={resetChildPw}
+                    onChange={(e) => setResetChildPw(e.target.value)}
+                    placeholder={t("portals:profile.resetChildPwPlaceholder")}
+                    className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white placeholder:text-slate-500"
+                  />
+                </div>
+
+                {bundle?.settings.otpEnabled ? (
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="reset-child-otp"
+                      className="block text-xs font-bold text-slate-200"
+                    >
+                      {t("portals:profile.otpCodeLabel")}
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        id="reset-child-otp"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={resetChildOtp}
+                        onChange={(e) => setResetChildOtp(e.target.value.replace(/\D/g, ""))}
+                        placeholder={t("portals:profile.otpCodePlaceholder")}
+                        className="min-h-11 w-36 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm tracking-widest text-white"
+                      />
+                      <GalaxyButton
+                        type="button"
+                        variant="secondary"
+                        disabled={otpMutation.isPending}
+                        onClick={() => otpMutation.mutate()}
+                      >
+                        {t("portals:profile.otpSendCode")}
+                      </GalaxyButton>
+                    </div>
+                  </div>
+                ) : null}
+
+                {resetChildStatus ? (
+                  <p
+                    role={resetChildStatus.kind === "err" ? "alert" : "status"}
+                    className={`text-xs font-bold ${
+                      resetChildStatus.kind === "err" ? "text-red-300" : "text-emerald-300"
+                    }`}
+                  >
+                    {resetChildStatus.msg}
+                  </p>
+                ) : null}
+
+                <GalaxyButton
+                  type="submit"
+                  variant="secondary"
+                  disabled={
+                    resetChildPwMutation.isPending ||
+                    (Boolean(bundle?.settings.otpEnabled) && resetChildOtp.length !== 6)
+                  }
+                >
+                  {resetChildPwMutation.isPending
+                    ? t("portals:profile.resetChildPwSubmitting")
+                    : t("portals:profile.resetChildPwSubmit")}
+                </GalaxyButton>
+              </form>
+            </GalaxyCard>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Subscription Placeholder (Feature-First: 100% Unlocked during Phases 0-4) */}
       <GalaxyCard className="space-y-1.5 border-emerald-400/30">

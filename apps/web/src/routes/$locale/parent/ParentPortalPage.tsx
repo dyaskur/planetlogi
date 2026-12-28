@@ -194,7 +194,30 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         <GalaxyCard>
           <p className="text-sm font-semibold text-amber-200">{t("portals:parentOnlyNotice")}</p>
         </GalaxyCard>
-      ) : sessionExpired ? null : childrenQuery.isError || overviewQuery.isError ? (
+      ) : sessionExpired ? null : (childrenQuery.isError &&
+          childrenQuery.error instanceof ApiError &&
+          childrenQuery.error.status === 404) ||
+        (overviewQuery.isError &&
+          overviewQuery.error instanceof ApiError &&
+          overviewQuery.error.status === 404) ? (
+        <GalaxyCard className="space-y-3 text-center py-8">
+          <h2 className="text-lg font-extrabold text-white">
+            {t("portals:parentPortal.noChildrenTitle")}
+          </h2>
+          <p className="mx-auto max-w-md text-sm text-slate-300">
+            {t("portals:parentPortal.noChildrenBody")}
+          </p>
+          <div className="pt-1">
+            <Link
+              to="/$locale/profile-settings"
+              params={{ locale }}
+              className={galaxyButtonClass("primary")}
+            >
+              {t("portals:parentPortal.noChildrenCta")} →
+            </Link>
+          </div>
+        </GalaxyCard>
+      ) : childrenQuery.isError || overviewQuery.isError ? (
         <GalaxyCard className="space-y-3 text-center">
           <p role="alert" className="text-sm font-bold text-red-300">
             {t("portals:parentPortal.loadError")}

@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,16 +21,79 @@ import (
 )
 
 type memoryStore struct {
-	records     map[string]*CredentialRecord
-	findByIDErr error
+	records           map[string]*CredentialRecord
+	findByIDErr       error
+	updatePasswordErr error
+	seq               int
 }
 
 func (m *memoryStore) FindByIdentifier(_ context.Context, id string) (*CredentialRecord, error) {
-	r, ok := m.records[id]
-	if !ok {
-		return nil, ErrNotFound
+	if r, ok := m.records[id]; ok {
+		return r, nil
 	}
-	return r, nil
+	if r, ok := m.records[strings.ToLower(strings.TrimSpace(id))]; ok {
+		return r, nil
+	}
+	return nil, ErrNotFound
+}
+
+func (m *memoryStore) RegisterParent(_ context.Context, params RegisterParentStoreParams) (*RegisterParentResult, error) {
+	if m.records == nil {
+		m.records = make(map[string]*CredentialRecord)
+	}
+	normEmail := strings.ToLower(strings.TrimSpace(params.Email))
+	if _, exists := m.records[normEmail]; exists {
+		return nil, ErrEmailAlreadyExists
+	}
+	if params.FirstChild != nil {
+		normLogin := strings.ToLower(strings.TrimSpace(params.FirstChild.LoginID))
+		if _, exists := m.records[normLogin]; exists {
+			return nil, ErrLoginIDAlreadyExists
+		}
+	}
+	m.seq++
+	parent := Principal{
+		ID:              fmt.Sprintf("par-%d", m.seq),
+		Role:            RoleParent,
+		DisplayName:     params.DisplayName,
+		PreferredLocale: params.PreferredLocale,
+		Timezone:        params.Timezone,
+	}
+	m.records[normEmail] = &CredentialRecord{Principal: parent, PasswordHash: params.PasswordHash}
+
+	res := &RegisterParentResult{Parent: parent}
+	if params.FirstChild != nil {
+		m.seq++
+		child := Principal{
+			ID:              fmt.Sprintf("stu-%d", m.seq),
+			Role:            RoleStudent,
+			DisplayName:     params.FirstChild.FirstName,
+			Grade:           params.FirstChild.Grade,
+			PreferredLocale: params.FirstChild.PreferredLocale,
+			Timezone:        params.FirstChild.Timezone,
+			AvatarItemID:    params.FirstChild.AvatarItemID,
+			PilotLevel:      1,
+		}
+		m.records[strings.ToLower(strings.TrimSpace(params.FirstChild.LoginID))] = &CredentialRecord{
+			Principal:    child,
+			PasswordHash: params.FirstChild.PasswordHash,
+		}
+		res.Child = &child
+	}
+	return res, nil
+}
+
+func (m *memoryStore) UpdateUserPassword(_ context.Context, userID string, passwordHash string) error {
+	if m.updatePasswordErr != nil {
+		return m.updatePasswordErr
+	}
+	for _, rec := range m.records {
+		if rec.Principal.ID == userID {
+			rec.PasswordHash = passwordHash
+			return nil
+		}
+	}
+	return ErrNotFound
 }
 
 func (m *memoryStore) FindByIDAndRole(_ context.Context, id string, role Role) (*Principal, error) {
@@ -449,5 +514,293 @@ func TestLogoutReturns503OnRedisRevocationFailure(t *testing.T) {
 	app.Router.ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503 when Redis revocation fails, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestRegisterParentConflictsRateLimitAndConsent(t *testing.T) {
+	store := &memoryStore{records: map[string]*CredentialRecord{}}
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	svc := NewService(cfg, store, nil, nil)
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+
+	postJSON := func(path string, payload any) *httptest.ResponseRecorder {
+		raw, _ := json.Marshal(payload)
+		req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Missing parental consent -> 400
+	rec := postJSON("/api/v1/auth/register", map[string]any{
+		"email":                   "newparent@example.com",
+		"password":                "strongpass123",
+		"displayName":             "Ibu Rina",
+		"locale":                  "id",
+		"parentalConsentAccepted": false,
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 without parental consent, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 2. Valid parent + first child -> 200 with cookies
+	rec = postJSON("/api/v1/auth/register", map[string]any{
+		"email":                   "newparent@example.com",
+		"password":                "strongpass123",
+		"displayName":             "Ibu Rina",
+		"locale":                  "id",
+		"parentalConsentAccepted": true,
+		"firstChild": map[string]any{
+			"firstName": "Bima",
+			"loginId":   "bima2026",
+			"password":  "kidpass12",
+			"grade":     3,
+		},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on register, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(rec.Result().Cookies()) < 2 {
+		t.Fatalf("expected auth cookies on register, got %d", len(rec.Result().Cookies()))
+	}
+	if strings.Contains(rec.Body.String(), "strongpass123") || strings.Contains(rec.Body.String(), "kidpass12") {
+		t.Fatalf("plaintext password leaked in register response")
+	}
+
+	// 3. Duplicate email -> 409
+	rec = postJSON("/api/v1/auth/register", map[string]any{
+		"email":                   "NEWPARENT@example.com",
+		"password":                "strongpass123",
+		"displayName":             "Another Parent",
+		"parentalConsentAccepted": true,
+	})
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("expected 409 on duplicate email, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 4. Duplicate child login_id -> 409
+	rec = postJSON("/api/v1/auth/register", map[string]any{
+		"email":                   "secondparent@example.com",
+		"password":                "strongpass123",
+		"displayName":             "Pak Andi",
+		"parentalConsentAccepted": true,
+		"firstChild": map[string]any{
+			"firstName": "Bima Two",
+			"loginId":   "BIMA2026",
+			"password":  "kidpass12",
+			"grade":     4,
+		},
+	})
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("expected 409 on duplicate child login_id, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 5. Newly registered child can log in immediately
+	loginRec := postJSON("/api/v1/auth/login", map[string]string{
+		"identifier": "bima2026",
+		"password":   "kidpass12",
+	})
+	if loginRec.Code != http.StatusOK {
+		t.Fatalf("expected newly registered child to log in, got %d: %s", loginRec.Code, loginRec.Body.String())
+	}
+
+	// 6. Rate limiting after maxRegisterAttempts (5) on same email -> 429
+	for i := 0; i < 4; i++ {
+		_ = postJSON("/api/v1/auth/register", map[string]any{
+			"email":                   "newparent@example.com",
+			"password":                "strongpass123",
+			"displayName":             "Spammer",
+			"parentalConsentAccepted": true,
+		})
+	}
+	rateRec := postJSON("/api/v1/auth/register", map[string]any{
+		"email":                   "newparent@example.com",
+		"password":                "strongpass123",
+		"displayName":             "Spammer",
+		"parentalConsentAccepted": true,
+	})
+	if rateRec.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 after register rate limit, got %d: %s", rateRec.Code, rateRec.Body.String())
+	}
+}
+
+func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldpass123"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"parent@example.com": {
+				PasswordHash: string(hash),
+				Principal: Principal{
+					ID: "par-reset-1", Role: RoleParent, DisplayName: "Parent One", PreferredLocale: "en", Timezone: "Asia/Jakarta",
+				},
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	cfg.OTPDevEcho = true
+	svc := NewService(cfg, store, nil, nil)
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+
+	postJSON := func(path string, payload any) *httptest.ResponseRecorder {
+		raw, _ := json.Marshal(payload)
+		req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Unknown email still returns 200 sent:true without devCode (no account enumeration)
+	unknownRec := postJSON("/api/v1/auth/password-reset/request", map[string]string{"email": "nobody@example.com"})
+	if unknownRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for unknown email, got %d", unknownRec.Code)
+	}
+	var unknownResp struct {
+		Sent    bool   `json:"sent"`
+		DevCode string `json:"devCode"`
+	}
+	_ = json.Unmarshal(unknownRec.Body.Bytes(), &unknownResp)
+	if !unknownResp.Sent || unknownResp.DevCode != "" {
+		t.Fatalf("unexpected unknown email reset response: %+v", unknownResp)
+	}
+
+	// 2. Registered parent gets devCode in dev mode; capture pre-reset tokens first
+	preResetLogin := postJSON("/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "oldpass123"})
+	if preResetLogin.Code != http.StatusOK {
+		t.Fatalf("expected pre-reset login to succeed, got %d", preResetLogin.Code)
+	}
+	var preAccess, preRefresh *http.Cookie
+	for _, c := range preResetLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			preAccess = c
+		}
+		if c.Name == RefreshCookieName {
+			preRefresh = c
+		}
+	}
+
+	reqRec := postJSON("/api/v1/auth/password-reset/request", map[string]string{"email": "parent@example.com"})
+	if reqRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on reset request, got %d: %s", reqRec.Code, reqRec.Body.String())
+	}
+	var reqResp struct {
+		Sent    bool   `json:"sent"`
+		DevCode string `json:"devCode"`
+	}
+	_ = json.Unmarshal(reqRec.Body.Bytes(), &reqResp)
+	if !reqResp.Sent || len(reqResp.DevCode) != 6 {
+		t.Fatalf("expected 6-digit devCode in dev mode, got %+v", reqResp)
+	}
+
+	// 3. Wrong code (guaranteed distinct from DevCode) rejected with 400
+	wrongCode := "000000"
+	if reqResp.DevCode == wrongCode {
+		wrongCode = "111111"
+	}
+	badRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        wrongCode,
+		"newPassword": "newpassword456",
+	})
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for wrong reset code, got %d", badRec.Code)
+	}
+
+	// 3b. Too-short password returns 400 without echoing the password value
+	shortRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        reqResp.DevCode,
+		"newPassword": "sec1",
+	})
+	if shortRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for short password, got %d: %s", shortRec.Code, shortRec.Body.String())
+	}
+	if strings.Contains(shortRec.Body.String(), "sec1") {
+		t.Fatalf("short password leaked in validation error response: %s", shortRec.Body.String())
+	}
+
+	// 3c. Transient DB write failure preserves the valid reset code for retry
+	store.updatePasswordErr = errors.New("db write timeout")
+	failRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        reqResp.DevCode,
+		"newPassword": "newpassword456",
+	})
+	if failRec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 on transient DB failure, got %d: %s", failRec.Code, failRec.Body.String())
+	}
+	store.updatePasswordErr = nil
+
+	// 4. Valid code succeeds on retry after DB recovers and does not echo password
+	okRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        reqResp.DevCode,
+		"newPassword": "newpassword456",
+	})
+	if okRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on valid reset confirm, got %d: %s", okRec.Code, okRec.Body.String())
+	}
+	if strings.Contains(okRec.Body.String(), "newpassword456") {
+		t.Fatalf("new password leaked in confirm response")
+	}
+
+	// 4b. Pre-reset access and refresh tokens are immediately invalidated
+	meReq := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	meReq.AddCookie(preAccess)
+	meRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(meRec, meReq)
+	if meRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected pre-reset access token to be revoked, got %d", meRec.Code)
+	}
+	refReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	refReq.AddCookie(preRefresh)
+	refRec := httptest.NewRecorder()
+	app.Router.ServeHTTP(refRec, refReq)
+	if refRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected pre-reset refresh token to be revoked, got %d", refRec.Code)
+	}
+
+	// 5. Replay of consumed code fails with 400
+	replayRec := postJSON("/api/v1/auth/password-reset/confirm", map[string]string{
+		"email":       "parent@example.com",
+		"code":        reqResp.DevCode,
+		"newPassword": "anotherpassword789",
+	})
+	if replayRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on reset code replay, got %d", replayRec.Code)
+	}
+
+	// 6. Old password fails, new password succeeds and new session works
+	oldLogin := postJSON("/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "oldpass123"})
+	if oldLogin.Code != http.StatusUnauthorized {
+		t.Fatalf("expected old password to be rejected, got %d", oldLogin.Code)
+	}
+	newLogin := postJSON("/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "newpassword456"})
+	if newLogin.Code != http.StatusOK {
+		t.Fatalf("expected new password to succeed, got %d: %s", newLogin.Code, newLogin.Body.String())
+	}
+	for _, c := range newLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			meReq2 := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+			meReq2.AddCookie(c)
+			meRec2 := httptest.NewRecorder()
+			app.Router.ServeHTTP(meRec2, meReq2)
+			if meRec2.Code != http.StatusOK {
+				t.Fatalf("expected post-reset access token to work, got %d", meRec2.Code)
+			}
+		}
 	}
 }
