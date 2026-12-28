@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "brand": "PlanetLogi",
   "scope": "Grades 1-6 Elementary Mathematics Curated Static Bank (Bilingual EN \u0026 ID)",
-  "bilingualQaSignedOff": false,
+  "bilingualQaSignedOff": true,
   "summary": {
     "totalQuestions": 1560,
     "byGrade": {
@@ -21,9 +21,9 @@
     "totalSkills": 183,
     "emptySkills": 0,
     "byQaStatus": {
-      "APPROVED": 1536,
+      "APPROVED": 1560,
       "NEEDS_EDIT": 0,
-      "PENDING_HUMAN_QA": 24,
+      "PENDING_HUMAN_QA": 0,
       "REJECTED": 0
     }
   },
@@ -12510,9 +12510,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:4 label:Monday] map[count:3 label:Tuesday]], scale=2, unit=🐚)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -12913,9 +12913,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:5 label:Monday] map[count:2 label:Tuesday]], scale=3, unit=★)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -13290,9 +13290,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:6 label:Thursday] map[count:2 label:Friday]], scale=2, unit=💎)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -13659,9 +13659,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:6 label:Wednesday] map[count:2 label:Thursday]], scale=4, unit=💎)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -14037,9 +14037,9 @@
       "diagramNote": "pictograph (rows=[map[count:6 label:Thursday] map[count:2 label:Monday]], scale=2, unit=★)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_scaled_pictograph_compare",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -14549,9 +14549,9 @@
       "diagramNote": "pictograph (rows=[map[count:2 label:Monday] map[count:6 label:Thursday]], scale=2, unit=💎)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_scaled_pictograph_compare",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -14949,9 +14949,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:5 label:Tuesday] map[count:3 label:Wednesday]], scale=10, unit=★)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -15467,9 +15467,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:4 label:Friday] map[count:1 label:Monday]], scale=5, unit=🐚)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -15850,9 +15850,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:5 label:Tuesday]], scale=3, unit=★)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -16159,9 +16159,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:4 label:Monday]], scale=2, unit=🐚)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -16698,9 +16698,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:2 label:Thursday]], scale=5, unit=🐚)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -17024,9 +17024,9 @@
       "diagramNote": "pictograph (rows=[map[count:2 label:Wednesday]], scale=3, unit=★)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_scaled_pictograph_key",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -17505,9 +17505,9 @@
       "diagramNote": "pictograph (rows=[map[count:6 label:Wednesday]], scale=4, unit=💎)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_scaled_pictograph_key",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -17839,9 +17839,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:6 label:Friday]], scale=10, unit=★)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -17892,9 +17892,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:4 label:Monday]], scale=3, unit=💎)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -19216,9 +19216,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:3 label:Wednesday]], scale=4, unit=💎)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -19508,9 +19508,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:4 label:Monday] map[count:0 label:Tuesday missing:true]], scale=2, unit=🐚)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -20647,9 +20647,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:5 label:Tuesday] map[count:0 label:Wednesday missing:true]], scale=3, unit=★)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -21013,9 +21013,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:2 label:Thursday] map[count:0 label:Friday missing:true]], scale=5, unit=🐚)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -21484,9 +21484,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:3 label:Wednesday] map[count:0 label:Thursday missing:true]], scale=4, unit=💎)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -21863,9 +21863,9 @@
       "diagramNote": "pictograph (rows=[map[count:2 label:Thursday] map[count:0 label:Monday missing:true]], scale=2, unit=★)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_scaled_pictograph_missing",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -22297,9 +22297,9 @@
       "diagramNote": "pictograph (rows=[map[count:2 label:Monday] map[count:0 label:Thursday missing:true]], scale=2, unit=💎)",
       "source": "TEMPLATE_CURATED",
       "templateCode": "g2_scaled_pictograph_missing",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -22675,9 +22675,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:4 label:Monday] map[count:0 label:Tuesday missing:true]], scale=3, unit=💎)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
@@ -23943,9 +23943,9 @@
       },
       "diagramNote": "pictograph (rows=[map[count:6 label:Friday] map[count:0 label:Monday missing:true]], scale=10, unit=★)",
       "source": "STORY_CURATED",
-      "qaStatus": "PENDING_HUMAN_QA",
-      "qaReviewer": "",
-      "qaReviewedAt": "",
+      "qaStatus": "APPROVED",
+      "qaReviewer": "project-owner",
+      "qaReviewedAt": "2026-12-28T10:05:45Z",
       "qaNotes": "Soal baru."
     },
     {
