@@ -3,6 +3,7 @@ package streak
 import (
 	"context"
 	"net/http"
+	"sort"
 	"sync"
 	"time"
 
@@ -174,13 +175,20 @@ func (s *Service) GetCalendar(studentID, monthPrefix string) ([]CalendarEntry, e
 		}
 		s.mu.Unlock()
 	}
+	return calendarEntries(cal, monthPrefix), nil
+}
+
+func calendarEntries(cal map[string]DayStatus, monthPrefix string) []CalendarEntry {
 	entries := make([]CalendarEntry, 0, len(cal))
 	for dt, st := range cal {
 		if monthPrefix == "" || (len(dt) >= len(monthPrefix) && dt[:len(monthPrefix)] == monthPrefix) {
 			entries = append(entries, CalendarEntry{Date: dt, Status: st})
 		}
 	}
-	return entries, nil
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].Date < entries[j].Date
+	})
+	return entries
 }
 
 // PeekStatus returns the stored status without creating default in-memory
@@ -220,11 +228,7 @@ func (s *Service) PeekCalendar(studentID string) []CalendarEntry {
 	if !ok || r == nil || len(r.calendar) == 0 {
 		return nil
 	}
-	entries := make([]CalendarEntry, 0, len(r.calendar))
-	for dt, st := range r.calendar {
-		entries = append(entries, CalendarEntry{Date: dt, Status: st})
-	}
-	return entries
+	return calendarEntries(r.calendar, "")
 }
 
 // RecordDailyOrbitProgress updates today's correct count and advances the Orbit Streak
