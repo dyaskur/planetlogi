@@ -14,9 +14,11 @@ import (
 )
 
 type pgPracticePayload struct {
-	Seeds            []int64      `json:"seeds"`
-	Answered         map[int]bool `json:"answered"`
-	GeneratorVersion int          `json:"generatorVersion,omitempty"`
+	Seeds            []int64                   `json:"seeds"`
+	Answered         map[int]bool              `json:"answered"`
+	Bookmarked       map[int]bool              `json:"bookmarked,omitempty"`
+	Submitted        map[int]map[string]string `json:"submitted,omitempty"`
+	GeneratorVersion int                       `json:"generatorVersion,omitempty"`
 }
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
@@ -144,14 +146,25 @@ func (s *Service) recordSkillAttemptPG(ctx context.Context, studentID, attemptID
 }
 
 func recordSkillAttemptTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, correct bool, sessionScore int) error {
+	_, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, correct, sessionScore)
+	return err
+}
+
+func recordSkillAttemptTxFlag(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, correct bool, sessionScore int) (bool, error) {
 	if attemptID != "" {
 		tag, err := tx.Exec(ctx, `INSERT INTO training_attempt_receipts (student_id, attempt_id)
 			VALUES ($1::uuid, $2) ON CONFLICT DO NOTHING`, studentID, attemptID)
-		if err != nil || tag.RowsAffected() == 0 {
-			return err
+		if err != nil {
+			return false, err
+		}
+		if tag.RowsAffected() == 0 {
+			return false, nil
 		}
 	}
-	return recordSkillStatPG(ctx, tx, studentID, skillCode, correct, sessionScore)
+	if err := recordSkillStatPG(ctx, tx, studentID, skillCode, correct, sessionScore); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func recordSkillStatPG(ctx context.Context, tx pgx.Tx, studentID, skillCode string, correct bool, sessionScore int) error {
@@ -214,6 +227,12 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 	if payload.Answered == nil {
 		payload.Answered = make(map[int]bool)
 	}
+	if payload.Bookmarked == nil {
+		payload.Bookmarked = make(map[int]bool)
+	}
+	if payload.Submitted == nil {
+		payload.Submitted = make(map[int]map[string]string)
+	}
 	var tmplCode string
 	for _, entry := range s.catalog {
 		if entry.code == skillCode {
@@ -229,6 +248,8 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 		generatorVersion: payload.GeneratorVersion,
 		seeds:            payload.Seeds,
 		answered:         payload.Answered,
+		bookmarked:       payload.Bookmarked,
+		submitted:        payload.Submitted,
 		correct:          correct,
 	}, nil
 }
@@ -240,6 +261,8 @@ func (s *Service) saveSessionPG(ctx context.Context, sess *activePractice, grade
 	raw, err := json.Marshal(pgPracticePayload{
 		Seeds:            sess.seeds,
 		Answered:         sess.answered,
+		Bookmarked:       sess.bookmarked,
+		Submitted:        sess.submitted,
 		GeneratorVersion: sess.generatorVersion,
 	})
 	if err != nil {
