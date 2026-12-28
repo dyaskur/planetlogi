@@ -13,6 +13,7 @@ import { PlanetStoriesPage } from "./PlanetStoriesPage";
 
 const apiClientMock = vi.hoisted(() => ({
   getStoryPlanets: vi.fn(),
+  me: vi.fn(),
   openStoryChapter: vi.fn(),
   unlockStoryChapter: vi.fn(),
   bookmarkStoryPage: vi.fn(),
@@ -155,13 +156,14 @@ async function mountPage(locale: "en" | "id") {
     root.render(tree);
   });
   mounted.push({ root, container, client });
-  return { container, client };
+  return { container, client, root, i18n };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   apiClientMock.bookmarkStoryPage.mockResolvedValue({ ok: true });
+  apiClientMock.me.mockResolvedValue({ user: { astroCoins: 43 } });
 });
 
 afterEach(async () => {
@@ -176,6 +178,35 @@ afterEach(async () => {
 });
 
 describe("PlanetStoriesPage", () => {
+  it("reloads the chapter in the new language while keeping the page", async () => {
+    apiClientMock.getStoryPlanets.mockImplementation(async (locale: "en" | "id") => ({ planets: planetsFor(locale) }));
+    apiClientMock.openStoryChapter.mockImplementation(async (code: string, locale: "en" | "id") => viewerFor(locale, code, 7));
+    const { container, root, client, i18n } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Read Chapter"));
+    await clickButton(container, "Read Chapter");
+    await waitForAssertion(() => expect(container.textContent).toContain("Page 7 of 20"));
+    await act(async () => {
+      await i18n.changeLanguage("id");
+      root.render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><PlanetStoriesPage locale="id" /></I18nextProvider></QueryClientProvider>);
+    });
+    await waitForAssertion(() => {
+      expect(apiClientMock.openStoryChapter).toHaveBeenCalledWith("terra_pebble-ch0", "id");
+      expect(container.textContent).toContain("Halaman 7 dari 20");
+      expect(container.textContent).toContain("Planet Kerikil");
+    });
+  });
+
+  it("does not allow a purchase when the balance is too low", async () => {
+    apiClientMock.me.mockResolvedValue({ user: { astroCoins: 5 } });
+    apiClientMock.getStoryPlanets.mockResolvedValue({ planets: planetsFor("en") });
+    const { container } = await mountPage("en");
+    await waitForAssertion(() => expect(container.textContent).toContain("Unlock (20 AC)"));
+    await clickButton(container, "Unlock (20 AC)");
+    await waitForAssertion(() => expect(container.textContent).toContain("15 more AC"));
+    expect(findButton(container, "Unlock chapter").disabled).toBe(true);
+    expect(apiClientMock.unlockStoryChapter).not.toHaveBeenCalled();
+  });
+
   it.each(["en", "id"] as const)(
     "renders authored bilingual content, localizes labels and saves bookmarks in %s",
     async (locale) => {
@@ -231,9 +262,12 @@ describe("PlanetStoriesPage", () => {
       expect(readButtons).toHaveLength(1);
 
       await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => expect(container.textContent).toContain(t("stories.confirmBalance", { balance: 43, remaining: 23 })));
+      expect(apiClientMock.unlockStoryChapter).not.toHaveBeenCalled();
+      await clickButton(container, t("stories.confirmUnlock"));
       await waitForAssertion(() => {
         expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
-        expect(container.textContent).toContain(t("stories.unlockError"));
+        expect(container.textContent).toContain(t("stories.unlockFailed"));
       });
       expect(apiClientMock.openStoryChapter).not.toHaveBeenCalled();
       expect(apiClientMock.bookmarkStoryPage).not.toHaveBeenCalled();
@@ -254,6 +288,9 @@ describe("PlanetStoriesPage", () => {
       });
 
       await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => expect(container.textContent).toContain(t("stories.confirmBalance", { balance: 43, remaining: 23 })));
+      expect(apiClientMock.unlockStoryChapter).not.toHaveBeenCalled();
+      await clickButton(container, t("stories.confirmUnlock"));
       await waitForAssertion(() => {
         expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
         expect(container.textContent).toContain(authoredPages[locale][0]!);
@@ -277,6 +314,9 @@ describe("PlanetStoriesPage", () => {
       });
 
       await clickButton(container, t("stories.unlockAction", { cost: 20 }));
+      await waitForAssertion(() => expect(container.textContent).toContain(t("stories.confirmBalance", { balance: 43, remaining: 23 })));
+      expect(apiClientMock.unlockStoryChapter).not.toHaveBeenCalled();
+      await clickButton(container, t("stories.confirmUnlock"));
       await waitForAssertion(() => {
         expect(apiClientMock.unlockStoryChapter).toHaveBeenCalledWith("terra_pebble-ch1", locale);
         expect(container.textContent).toContain(t("stories.pageOf", { current: 7, total: 20 }));
