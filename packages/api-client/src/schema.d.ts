@@ -3815,6 +3815,14 @@ export interface components {
             grade: number;
             name: string;
         };
+        PracticeRecommendation: {
+            adjusted: boolean;
+            /** Format: int64 */
+            difficulty: number;
+            reason: string;
+            tutorialHint: boolean;
+            tutorialLessonCode?: string;
+        };
         PracticeReviewItem: {
             answered: boolean;
             bookmarked: boolean;
@@ -3861,6 +3869,7 @@ export interface components {
             /** Format: int64 */
             correct: number;
             questions: components["schemas"]["RenderedQuestion"][] | null;
+            recommendation?: components["schemas"]["PracticeRecommendation"];
             sessionId: string;
             skillCode: string;
             skillName: string;
@@ -4840,6 +4849,10 @@ export interface components {
              * @example https://example.com/schemas/Training-start-sessionRequest.json
              */
             readonly $schema?: string;
+            curriculum?: string;
+            difficulty?: string;
+            /** Format: int64 */
+            grade?: number;
             skillCode: string;
         };
         "Training-submit-answerRequest": {

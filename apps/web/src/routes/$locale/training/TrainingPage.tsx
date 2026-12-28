@@ -169,7 +169,7 @@ function ActivePracticeSession({
   return (
     <div className="space-y-4">
       <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 space-y-2">
           <p className="text-xs font-bold uppercase text-cyan-300">{session.skillName}</p>
           <p className="text-sm font-semibold text-white">
             {t("training:sessionProgress", {
@@ -177,6 +177,42 @@ function ActivePracticeSession({
               total: session.questions.length,
             })}
           </p>
+          {session.recommendation ? (
+            <div
+              data-testid="practice-recommendation"
+              className="space-y-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-2"
+            >
+              <p
+                role="status"
+                className="text-xs font-semibold text-cyan-100"
+              >
+                <span className="font-extrabold uppercase tracking-wide text-cyan-300">
+                  {t("training:recommendation.label")}:
+                </span>{" "}
+                {t(`training:recommendation.reason.${session.recommendation.reason}`)}
+              </p>
+              {session.recommendation.tutorialHint &&
+              session.recommendation.tutorialLessonCode ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-cyan-100">
+                  <span>{t("training:recommendation.tutorialHint")}</span>
+                  <Link
+                    to="/$locale/academy"
+                    params={{ locale }}
+                    search={buildAcademySearch({
+                      grade: currentQuestion.grade,
+                      curriculum: currentQuestion.curriculumCode,
+                      lesson: session.recommendation.tutorialLessonCode,
+                      skill: session.skillCode,
+                    })}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-cyan-400/40 bg-[#0B1026]/80 px-2.5 font-bold text-cyan-200 hover:bg-cyan-500/15"
+                  >
+                    <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>{t("training:tutorialBtn")}</span>
+                  </Link>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
@@ -551,7 +587,10 @@ function TrainingPageContent({
   }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
 
   const startMutation = useMutation({
-    mutationFn: (skillCode: string) => apiClient.startPracticeSession(skillCode, locale),
+    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter }) =>
+      vars.difficulty && vars.difficulty !== "all"
+        ? apiClient.startPracticeSession(vars.skillCode, locale, vars.difficulty)
+        : apiClient.startPracticeSession(vars.skillCode, locale),
     onSuccess: (sess) => {
       if (!mountedRef.current) return;
       setStartError(null);
@@ -570,11 +609,11 @@ function TrainingPageContent({
     },
   });
 
-  function startPracticeSkill(skillCode: string) {
+  function startPracticeSkill(skillCode: string, difficulty?: DifficultyFilter) {
     if (startingSkillRef.current || startMutation.isPending) return;
     startingSkillRef.current = true;
     setStartError(null);
-    startMutation.mutate(skillCode);
+    startMutation.mutate({ skillCode, difficulty });
   }
 
   function setRowRef(code: string) {
@@ -1055,7 +1094,7 @@ function TrainingPageContent({
                                           if (startingSkillRef.current || startMutation.isPending) return;
                                           startingSkillRef.current = true;
                                           setStartError(null);
-                                          startMutation.mutate(sk.code);
+                                          startMutation.mutate({ skillCode: sk.code, difficulty });
                                         }}
                                         disabled={startMutation.isPending}
                                         className="min-h-11 shrink-0 rounded-lg bg-[#6366F1] px-3 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer disabled:opacity-60"
@@ -1281,7 +1320,7 @@ function TrainingPageContent({
                                   if (startingSkillRef.current || startMutation.isPending) return;
                                   startingSkillRef.current = true;
                                   setStartError(null);
-                                  startMutation.mutate(sk.code);
+                                  startMutation.mutate({ skillCode: sk.code, difficulty });
                                 }}
                                 disabled={startMutation.isPending}
                                 className="min-h-11"

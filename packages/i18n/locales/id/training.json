@@ -138,5 +138,19 @@
     "subtitle": "Kumpulkan XP dari setiap misi matematika untuk naik dari Level 1 hingga Level 100!",
     "currentRank": "Pangkat Saat Ini",
     "nextLevel": "Butuh {{xp}} XP lagi untuk Level {{next}}"
+  },
+  "recommendation": {
+    "label": "Dipersonalisasi untukmu",
+    "reason": {
+      "NEW_LEARNER": "Materi baru: mulai dengan tingkat standar untuk kelasmu.",
+      "STRUGGLING_EASIER": "Ada beberapa kesalahan terakhir: mencoba tingkat lebih mudah untuk materi yang sama.",
+      "STRUGGLING_SUPPORT": "Ada beberapa kesalahan terakhir: tetap di materi ini dengan tutorial sebagai pendamping.",
+      "MASTERED_HARDER": "Kemahiran stabil: mencoba tingkat lebih sulit untuk materi yang sama.",
+      "MASTERED_STAY": "Kemahiran stabil: tetap di tingkat standar, tingkat tersulit yang tersedia untuk materi ini.",
+      "EXPLICIT_FILTER": "Menggunakan filter kesulitan pilihanmu untuk latihan ini.",
+      "NORMAL_LEVEL": "Membangun bukti yang stabil: berlatih di tingkat standar untuk kelasmu.",
+      "SINGLE_LEVEL": "Hanya ada satu tingkat untuk materi ini: tetap di materi ini dan tersedia tutorial."
+    },
+    "tutorialHint": "Perlu penyegaran? Buka tutorial untuk materi ini."
   }
 }
