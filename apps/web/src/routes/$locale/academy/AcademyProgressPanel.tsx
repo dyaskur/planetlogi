@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, PlayCircle, ScrollText, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { AcademyTopicsResponse } from "@planetlogi/api-client";
+import type { AcademyTopicsResponse, SkillView } from "@planetlogi/api-client";
 import { galaxyButtonClass } from "@planetlogi/ui";
 import {
   buildResumeSearch,
@@ -11,7 +11,7 @@ import {
   firstUnstartedLessonOf,
   resolveAcademyHubState,
 } from "./academyProgress";
-import { buildAcademySearch } from "../training/practiceContext";
+import { buildAcademySearch, buildTrainingSearch } from "../training/practiceContext";
 
 export interface AcademyProgressPanelProps {
   locale: Locale;
@@ -22,6 +22,49 @@ export interface AcademyProgressPanelProps {
   isError?: boolean;
   variant?: "hub" | "dashboard";
   skillLimit?: number;
+  trainingSkills?: SkillView[];
+  trainingSkillsLoading?: boolean;
+}
+
+function findTrainingSkill(
+  trainingSkills: readonly SkillView[] | undefined,
+  skillCode: string
+): SkillView | undefined {
+  return trainingSkills?.find((skill) => skill.code === skillCode);
+}
+
+function TrainingMasteryValue({
+  skill,
+  loading,
+}: {
+  skill?: SkillView;
+  loading?: boolean;
+}) {
+  const { t } = useTranslation(["academy", "common"]);
+  if (!skill && loading) {
+    return (
+      <span data-testid="training-mastery-loading" className="text-slate-300">
+        {t("academy:masteryCheck.loading")}
+      </span>
+    );
+  }
+  if (!skill || skill.attemptsCount === 0) {
+    return (
+      <span data-testid="training-mastery-unassessed" className="text-slate-300">
+        {t("academy:skillProgress.trainingMasteryUnassessed")}
+      </span>
+    );
+  }
+  return (
+    <span data-testid="training-mastery-value" className="text-cyan-100">
+      {t("academy:skillProgress.trainingMasteryValue", {
+        tier: t(`common:proficiency.${skill.proficiencyTier.toLowerCase()}`),
+        pct: skill.proficiencyPct,
+        correct: skill.correctCount,
+        attempts: skill.attemptsCount,
+      })}
+    </span>
+  );
 }
 
 export function AcademyProgressPanel({
@@ -33,6 +76,8 @@ export function AcademyProgressPanel({
   isError = false,
   variant = "hub",
   skillLimit,
+  trainingSkills,
+  trainingSkillsLoading = false,
 }: AcademyProgressPanelProps) {
   const { t } = useTranslation(["academy"]);
   const state = resolveAcademyHubState(isError ? null : data);
@@ -121,7 +166,11 @@ export function AcademyProgressPanel({
             {t("academy:resume.completedDescription")}
           </p>
         </div>
-        <ProgressMetrics progress={progress} />
+        <ProgressMetrics
+          progress={progress}
+          skills={data?.skillProgress}
+          trainingSkills={trainingSkills}
+        />
         <Link
           to="/$locale/academy"
           params={{ locale }}
@@ -153,7 +202,13 @@ export function AcademyProgressPanel({
         <h2 className="text-base font-extrabold text-white">{resume.title}</h2>
         <p className="text-sm font-semibold text-slate-200">{nextStepLabel}</p>
       </div>
-      {progress.hasEvidence ? <ProgressMetrics progress={progress} /> : null}
+      {progress.hasEvidence ? (
+        <ProgressMetrics
+          progress={progress}
+          skills={data?.skillProgress}
+          trainingSkills={trainingSkills}
+        />
+      ) : null}
       <Link
         to="/$locale/academy"
         params={{ locale }}
@@ -167,6 +222,8 @@ export function AcademyProgressPanel({
         <SkillProgressList
           locale={locale}
           skills={data?.skillProgress}
+          trainingSkills={trainingSkills}
+          trainingSkillsLoading={trainingSkillsLoading}
           limit={skillLimit ?? 3}
           showTitle={false}
         />
@@ -177,6 +234,8 @@ export function AcademyProgressPanel({
 
 function ProgressMetrics({
   progress,
+  skills,
+  trainingSkills,
 }: {
   progress: {
     lessonsTotal: number;
@@ -187,6 +246,8 @@ function ProgressMetrics({
     completionPct: number | null;
     hasEvidence: boolean;
   };
+  skills?: AcademyTopicsResponse["skillProgress"];
+  trainingSkills?: SkillView[];
 }) {
   const { t } = useTranslation(["academy"]);
   if (!progress.hasEvidence) {
@@ -196,6 +257,15 @@ function ProgressMetrics({
       </p>
     );
   }
+  const visibleSkills = Array.isArray(skills) ? skills : [];
+  const assessedSkills = visibleSkills.filter((skill) => {
+    const training = findTrainingSkill(trainingSkills, skill.skillCode);
+    return Boolean(training && training.attemptsCount > 0);
+  });
+  const masteredSkills = assessedSkills.filter((skill) => {
+    const training = findTrainingSkill(trainingSkills, skill.skillCode);
+    return training?.proficiencyTier === "MASTERY";
+  });
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
@@ -214,7 +284,10 @@ function ProgressMetrics({
           })}
         </span>
         {progress.completionPct !== null && progress.completionPct > 0 ? (
-          <span className="text-xs font-semibold text-slate-300">
+          <span
+            data-testid="academy-completion-summary"
+            className="text-xs font-semibold text-slate-300"
+          >
             {t("academy:skillProgress.completionPct", {
               pct: progress.completionPct,
             })}
@@ -224,6 +297,19 @@ function ProgressMetrics({
             {t("academy:resume.inProgress")}
           </span>
         )}
+        {visibleSkills.length > 0 ? (
+          <span
+            data-testid="training-mastery-summary"
+            className="text-xs font-semibold text-cyan-100"
+          >
+            {assessedSkills.length === 0
+              ? t("academy:resume.trainingMasteryUnassessed")
+              : t("academy:resume.trainingMasterySummary", {
+                  mastered: masteredSkills.length,
+                  total: visibleSkills.length,
+                })}
+          </span>
+        ) : null}
       </div>
       <p className="text-[11px] text-slate-400">{t("academy:resume.separateNote")}</p>
     </div>
@@ -233,11 +319,15 @@ function ProgressMetrics({
 export function SkillProgressList({
   locale,
   skills,
+  trainingSkills,
+  trainingSkillsLoading = false,
   limit,
   showTitle = true,
 }: {
   locale: Locale;
   skills: AcademyTopicsResponse["skillProgress"];
+  trainingSkills?: SkillView[];
+  trainingSkillsLoading?: boolean;
   limit?: number;
   showTitle?: boolean;
 }) {
@@ -261,52 +351,76 @@ export function SkillProgressList({
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          {visible.map((skill) => (
-            <li
-              key={skill.skillCode}
-              data-skill-progress={skill.skillCode}
-              className="min-h-11 rounded-xl border border-indigo-400/20 bg-[#1E2A55]/70 px-3.5 py-2.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-bold text-white">{skill.skillName}</p>
-                <span className="text-[11px] font-semibold text-slate-400">
-                  {t("common:common.grade", { grade: skill.grade })}
-                </span>
-              </div>
-              {skill.hasEvidence ? (
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-200">
-                  <span>
-                    {t("academy:skillProgress.lessonsLabel", {
-                      completed: skill.lessonsCompleted,
-                      total: skill.lessonsTotal,
-                    })}
+          {visible.map((skill) => {
+            const trainingSkill = findTrainingSkill(trainingSkills, skill.skillCode);
+            return (
+              <li
+                key={skill.skillCode}
+                data-skill-progress={skill.skillCode}
+                className="min-h-11 rounded-xl border border-indigo-400/20 bg-[#1E2A55]/70 px-3.5 py-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-white">{skill.skillName}</p>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {t("common:common.grade", { grade: skill.grade })}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-emerald-200">
-                    <ScrollText className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t("academy:skillProgress.scrollsLabel", {
-                      earned: skill.scrollsEarned,
-                      total: skill.scrollsTotal,
-                    })}
-                  </span>
-                  {skill.completionPct !== null && skill.completionPct > 0 ? (
-                    <span className="text-cyan-200">
-                      {t("academy:skillProgress.completionPct", {
-                        pct: skill.completionPct,
+                </div>
+                {skill.hasEvidence ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-200">
+                    <span>
+                      {t("academy:skillProgress.lessonsLabel", {
+                        completed: skill.lessonsCompleted,
+                        total: skill.lessonsTotal,
                       })}
                     </span>
-                  ) : (
-                    <span className="text-slate-300">
-                      {t("academy:skillProgress.inProgress")}
+                    <span className="inline-flex items-center gap-1 text-emerald-200">
+                      <ScrollText className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t("academy:skillProgress.scrollsLabel", {
+                        earned: skill.scrollsEarned,
+                        total: skill.scrollsTotal,
+                      })}
                     </span>
-                  )}
+                    {skill.completionPct !== null && skill.completionPct > 0 ? (
+                      <span
+                        data-testid="academy-completion-value"
+                        className="text-cyan-200"
+                      >
+                        {t("academy:skillProgress.completionPct", {
+                          pct: skill.completionPct,
+                        })}
+                      </span>
+                    ) : (
+                      <span className="text-slate-300">
+                        {t("academy:skillProgress.inProgress")}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-1.5 text-xs font-semibold text-slate-400">
+                    {t("academy:skillProgress.unassessed")}
+                  </p>
+                )}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                  <TrainingMasteryValue
+                    skill={trainingSkill}
+                    loading={trainingSkillsLoading}
+                  />
+                  <Link
+                    to="/$locale/training"
+                    params={{ locale }}
+                    search={buildTrainingSearch({
+                      grade: skill.grade,
+                      skill: skill.skillCode,
+                      mode: "mastery-check",
+                    })}
+                    className="inline-flex min-h-11 items-center rounded-lg px-2 font-bold text-cyan-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
+                  >
+                    {t("academy:skillProgress.independentCheckAction")}
+                  </Link>
                 </div>
-              ) : (
-                <p className="mt-1.5 text-xs font-semibold text-slate-400">
-                  {t("academy:skillProgress.unassessed")}
-                </p>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
       {limit && skills.length > limit ? (

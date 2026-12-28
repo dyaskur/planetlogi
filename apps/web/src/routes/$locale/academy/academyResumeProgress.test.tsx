@@ -16,6 +16,7 @@ import type {
   AcademyLessonDetail,
   AcademyTopicsResponse,
   AcademyTopicSummary,
+  SkillView,
 } from "@planetlogi/api-client";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
@@ -640,6 +641,80 @@ describe("Space Academy resume and skill progress (#114)", () => {
       expect(panel!.textContent).toContain(resources[locale].academy.resume.unavailableTitle);
       expect(container.textContent).not.toContain("0%");
       expect(container.querySelector('[data-testid="academy-skill-progress"]')).toBeNull();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "shows Academy completion and Training mastery as separate labeled values with unassessed state (%s)",
+    async (locale) => {
+      const masterySkill: SkillView = {
+        code: "num-div-remainder",
+        name: "Division with Remainders",
+        grade: 3,
+        topicCode: "mul-div",
+        topicName: "Multiplication & Division",
+        curricula: ["SINGAPORE_MOE"],
+        category: "CORE",
+        difficulty: 3,
+        templateCode: "g3_div_with_remainder",
+        nationalAvgPct: null,
+        attemptsCount: 10,
+        correctCount: 8,
+        proficiencyPct: 80,
+        proficiencyTier: "MASTERY",
+        bestSessionScore: 8,
+        bestStars: 2,
+      };
+      const unassessedSkill: SkillView = {
+        ...masterySkill,
+        code: "num-div-facts",
+        name: "Division Facts",
+        attemptsCount: 0,
+        correctCount: 0,
+        proficiencyPct: 0,
+        proficiencyTier: "INCOMPLETE",
+        bestSessionScore: 0,
+        bestStars: 0,
+      };
+      mocks.apiClient.getSkills.mockResolvedValue({
+        skills: [masterySkill, unassessedSkill],
+      });
+      mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+
+      await renderAt(`/${locale}/academy?grade=3`, locale);
+
+      const startedSkill = container.querySelector(
+        '[data-skill-progress="num-div-remainder"]'
+      );
+      expect(startedSkill?.textContent).toContain(
+        resources[locale].academy.skillProgress.completionPct.replace("{{pct}}", "25")
+      );
+      expect(startedSkill?.textContent).toContain(
+        resources[locale].academy.skillProgress.trainingMasteryValue
+          .replace("{{tier}}", resources[locale].common.proficiency.mastery)
+          .replace("{{pct}}", "80")
+          .replace("{{correct}}", "8")
+          .replace("{{attempts}}", "10")
+      );
+
+      const unassessed = container.querySelector('[data-skill-progress="num-div-facts"]');
+      expect(unassessed?.textContent).toContain(
+        resources[locale].academy.skillProgress.trainingMasteryUnassessed
+      );
+      expect(unassessed?.textContent).not.toContain("0%");
+      expect(
+        container.querySelector('[data-testid="training-mastery-summary"]')?.textContent
+      ).toContain(
+        resources[locale].academy.resume.trainingMasterySummary
+          .replace("{{mastered}}", "1")
+          .replace("{{total}}", "2")
+      );
+      const checkLink = container.querySelector(
+        'a[href*="mode=mastery-check"][href*="skill=num-div-remainder"]'
+      );
+      expect(checkLink).not.toBeNull();
+      expect(checkLink?.className).toContain("min-h-11");
+      expect(mocks.apiClient.getSkills).toHaveBeenCalledWith("ALL", 0, locale);
     }
   );
 });

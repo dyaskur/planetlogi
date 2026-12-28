@@ -136,6 +136,7 @@ describe("SpaceAcademyPage auth UX", () => {
     mocks.apiClient.getAcademyLesson.mockReset();
     mocks.apiClient.getCurricula.mockReset();
     mocks.apiClient.getSkills.mockReset();
+    mocks.apiClient.getSkills.mockResolvedValue({ skills: [] });
     window.history.replaceState({}, "", "/");
   });
 
@@ -1097,6 +1098,73 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
       expect(container.textContent).toContain(resources[locale].player.hintUsed);
       const input = container.querySelector("#ans-answer") as HTMLInputElement;
       expect(input.value).toBe("28");
+    });
+  }
+
+  for (const locale of ["en", "id"] as const) {
+    it(`separates Academy completion from Training mastery and offers an independent check (${locale})`, async () => {
+      const base = makeLesson("g1-wn-l4", { completionPct: 25 });
+      mocks.apiClient.getAcademyLesson.mockResolvedValue({
+        ...base,
+        doAndLearn: base.doAndLearn.map((item, idx) =>
+          idx === 0 ? { ...item, assisted: true } : item
+        ),
+      });
+      mocks.apiClient.getCurricula.mockResolvedValue({
+        curricula: [
+          {
+            code: "SINGAPORE_MOE",
+            name: "Singapore Math MOE",
+            description: "CPA",
+            skillCount: 1,
+          },
+        ],
+      });
+      mocks.apiClient.getSkills.mockResolvedValue({
+        skills: [
+          {
+            code: "num-order-within-20",
+            name: "Order Numbers",
+            grade: 1,
+            topicCode: "whole-numbers",
+            topicName: "Whole Numbers",
+            curricula: ["SINGAPORE_MOE"],
+            category: "CORE",
+            difficulty: 2,
+            templateCode: "g1_order_numbers_20",
+            nationalAvgPct: null,
+            attemptsCount: 0,
+            correctCount: 0,
+            proficiencyPct: 0,
+            proficiencyTier: "INCOMPLETE",
+            bestSessionScore: 0,
+            bestStars: 0,
+          },
+        ],
+      });
+
+      await renderLesson(locale, "g1-wn-l4");
+
+      expect(container.textContent).toContain(
+        resources[locale].academy.skillProgress.completionPct.replace("{{pct}}", "25")
+      );
+      expect(container.textContent).toContain(resources[locale].academy.masteryCheck.unassessed);
+      expect(container.textContent).not.toContain("0%");
+      expect(container.textContent).toContain(
+        resources[locale].academy.masteryCheck.assistedQuestionNote
+      );
+      expect(container.textContent).toContain(
+        resources[locale].academy.masteryCheck.assistedNotice
+      );
+
+      const checkLink = container.querySelector(
+        'a[href*="mode=mastery-check"][href*="skill=num-order-within-20"]'
+      );
+      expect(checkLink).not.toBeNull();
+      expect(checkLink?.textContent).toContain(
+        resources[locale].academy.masteryCheck.action
+      );
+      expect(checkLink?.className).toContain("min-h-11");
     });
   }
 });

@@ -1628,9 +1628,64 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
 
       expect(numericRow!.textContent).toContain(`${expectedPrefix} 76%`);
       expect(numericRow!.textContent).toContain("•");
-      expect(numericRow!.textContent).toContain(
-        locale === "en" ? "Your Proficiency: 0% (0/0)" : "Kemahiranmu: 0% (0/0)"
+      expect(numericRow!.textContent).toContain(resources[locale].training.unassessed);
+      expect(numericRow!.textContent).not.toContain("0%");
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "auto-starts an independent mastery check from the lesson CTA and keeps guided help reachable (%s)",
+    async (locale) => {
+      const sampleQ = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders")
+        .doAndLearn[0]!.question;
+      mocks.apiClient.startPracticeSession.mockResolvedValueOnce({
+        sessionId: "mastery-sess-1",
+        skillCode: "num-div-remainder",
+        skillName: "Division with Remainders",
+        questions: [sampleQ],
+        answered: 0,
+        correct: 0,
+        starsEarned: 0,
+      });
+
+      await mountAt(
+        `/${locale}/training?curriculum=SINGAPORE_MOE&grade=3&skill=num-div-remainder&mode=mastery-check`,
+        locale
       );
+      await flush();
+
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledTimes(1);
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledWith(
+        "num-div-remainder",
+        locale,
+        undefined,
+        "SINGAPORE_MOE"
+      );
+      expect(container.textContent).toContain(resources[locale].training.masteryCheck.title);
+      expect(container.textContent).toContain(
+        resources[locale].training.masteryCheck.activeNote
+      );
+      const backLink = Array.from(container.querySelectorAll("a")).find((a) =>
+        a.textContent?.includes(resources[locale].training.masteryCheck.backToGuided)
+      );
+      expect(backLink).toBeDefined();
+      expect(backLink!.getAttribute("href")).toContain(`/${locale}/academy`);
+      expect(backLink!.getAttribute("href")).toContain("lesson=g3-md-l1");
+      expect(backLink!.className).toContain("min-h-11");
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "never shows a fake 0%% Training mastery value for an unassessed skill (%s)",
+    async (locale) => {
+      await mountAt(`/${locale}/training?curriculum=SINGAPORE_MOE&grade=3`, locale);
+
+      const row = container.querySelector('[data-skill-row="geo-area-perimeter-rect"]');
+      expect(row).toBeTruthy();
+      expect(row!.textContent).toContain(resources[locale].training.masteryLabel);
+      expect(row!.textContent).toContain(resources[locale].training.unassessed);
+      expect(row!.textContent).not.toContain("0%");
+      expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
     }
   );
 });

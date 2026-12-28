@@ -728,6 +728,15 @@ function SpaceAcademyLessonView({
             skill: matchedSkill.code,
           })
         : null;
+    const masteryCheckSearch =
+      matchedSkill && targetCurriculum
+        ? buildTrainingSearch({
+            grade: matchedSkill.grade,
+            curriculum: targetCurriculum,
+            skill: matchedSkill.code,
+            mode: "mastery-check",
+          })
+        : null;
     const contextCorrected = Boolean(
       extraPracticeSearch &&
         ((search.skill && search.skill !== matchedSkill!.code) ||
@@ -749,7 +758,8 @@ function SpaceAcademyLessonView({
         <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase text-cyan-300">
-              {t("academy:ageTag", { band: lesson.ageBand })} • {lesson.completionPct}%
+              {t("academy:ageTag", { band: lesson.ageBand })} •{" "}
+              {t("academy:skillProgress.completionPct", { pct: lesson.completionPct })}
             </p>
             <h1 className="text-2xl font-extrabold text-white">{lesson.title}</h1>
           </div>
@@ -916,6 +926,16 @@ function SpaceAcademyLessonView({
             onNext={activeQ.index < 4 ? () => setSelectedQIdx(activeQ.index + 1) : undefined}
           />
 
+          {activeQ.assisted ? (
+            <p
+              data-testid="academy-assisted-note"
+              role="status"
+              className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-100"
+            >
+              {t("academy:masteryCheck.assistedQuestionNote")}
+            </p>
+          ) : null}
+
           {actionError ? (
             <p role="alert" className="text-sm font-bold text-red-300">
               {actionError}
@@ -1015,6 +1035,88 @@ function SpaceAcademyLessonView({
             ))}
           </div>
         </GalaxyCard>
+
+        {/* Independent Mastery Check: separate from guided Academy completion. */}
+        <GalaxyCard className="space-y-3">
+          <div data-testid="academy-mastery-check" className="space-y-3">
+            <div className="space-y-1">
+              <h2 className="text-lg font-extrabold text-white">
+                {t("academy:masteryCheck.title")}
+              </h2>
+              <p className="text-sm text-slate-300">
+                {t("academy:masteryCheck.description")}
+              </p>
+            </div>
+            <div className="space-y-1 rounded-xl border border-indigo-400/25 bg-[#1E2A55]/70 px-3.5 py-2.5">
+              <p className="text-xs font-bold uppercase tracking-wide text-cyan-300">
+                {t("academy:masteryCheck.trainingMasteryLabel")}
+              </p>
+              {trainingSkillsQuery.isPending ? (
+                <p role="status" className="text-sm font-semibold text-slate-300">
+                  {t("academy:masteryCheck.loading")}
+                </p>
+              ) : matchedSkill && matchedSkill.attemptsCount > 0 ? (
+                <p
+                  data-testid="academy-training-mastery"
+                  className="text-sm font-bold text-cyan-100"
+                >
+                  {t("academy:masteryCheck.value", {
+                    tier: t(
+                      `common:proficiency.${matchedSkill.proficiencyTier.toLowerCase()}`
+                    ),
+                    pct: matchedSkill.proficiencyPct,
+                    correct: matchedSkill.correctCount,
+                    attempts: matchedSkill.attemptsCount,
+                  })}
+                </p>
+              ) : (
+                <div className="space-y-0.5">
+                  <p
+                    data-testid="academy-training-mastery-unassessed"
+                    className="text-sm font-bold text-slate-200"
+                  >
+                    {t("academy:masteryCheck.unassessed")}
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    {t("academy:masteryCheck.unassessedHint")}
+                  </p>
+                </div>
+              )}
+            </div>
+            {lesson.doAndLearn.some((item) => item.assisted) ? (
+              <p
+                data-testid="academy-assisted-summary"
+                role="status"
+                className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-100"
+              >
+                {t("academy:masteryCheck.assistedNotice")}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-300">
+                {t("academy:masteryCheck.actionHint")}
+              </p>
+              {catalogsPending ? (
+                <span className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300">
+                  {t("academy:extraPracticeLoading")}
+                </span>
+              ) : masteryCheckSearch ? (
+                <Link
+                  to="/$locale/training"
+                  params={{ locale }}
+                  search={masteryCheckSearch}
+                  className={`${galaxyButtonClass("primary", "md")} min-h-11`}
+                >
+                  {t("academy:masteryCheck.action")}
+                </Link>
+              ) : (
+                <p role="status" className="text-xs font-semibold text-amber-200">
+                  {t("academy:masteryCheck.unavailable")}
+                </p>
+              )}
+            </div>
+          </div>
+        </GalaxyCard>
       </div>
     );
   }
@@ -1103,6 +1205,13 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
         ? apiClient.getAcademyTopics(grade, locale, effectiveCurriculum)
         : apiClient.getAcademyTopics(grade, locale),
     enabled: !waitingForSavedPrefValidation,
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const trainingSkillsQuery = useQuery({
+    queryKey: ["training-skills", "ALL", 0, locale],
+    queryFn: () => apiClient.getSkills("ALL", 0, locale),
+    enabled: !activeLessonCode,
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
@@ -1290,12 +1399,16 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             curriculum={effectiveCurriculum}
             data={topicsQuery.data}
             isLoading={topicsQuery.isPending}
+            trainingSkills={trainingSkillsQuery.data?.skills}
+            trainingSkillsLoading={trainingSkillsQuery.isPending}
           />
           {Array.isArray(topicsQuery.data.skillProgress) ? (
             <div className="border-t border-indigo-400/20 pt-3">
               <SkillProgressList
                 locale={locale}
                 skills={topicsQuery.data.skillProgress}
+                trainingSkills={trainingSkillsQuery.data?.skills}
+                trainingSkillsLoading={trainingSkillsQuery.isPending}
               />
             </div>
           ) : null}
