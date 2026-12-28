@@ -2406,7 +2406,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify({ isPractice }),
       });
     },
-    /** `pause` numbers the pauses of a sprint from 1, so a repeated request is harmless and one out of order is refused. */
+    /** `pause` numbers the pauses of a sprint from 1. It can be repeated while that pause is on; out of order it is refused (409). */
     pauseSuperWarp(sessionId: string, pause: number, locale: string) {
       return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/pause?locale=${locale}`, {
         method: "POST",

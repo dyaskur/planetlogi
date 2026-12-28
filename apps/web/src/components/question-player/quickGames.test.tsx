@@ -337,11 +337,18 @@ it("moves from box to box with Enter and lets the last one submit the form", asy
   expect(container.querySelector('label[for="t-tens"]')!.textContent).toBe("Puluhan");
   expect(container.querySelector('label[for="t-ones"]')!.textContent).toBe("Satuan");
 
-  const enter = () => new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  const enter = (repeat = false) =>
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, repeat });
   tens!.focus();
   const first = enter();
   await act(async () => void tens!.dispatchEvent(first));
   expect(first.defaultPrevented).toBe(true);
+  expect(document.activeElement).toBe(ones);
+
+  // Held down, Enter stops here instead of answering question after question.
+  const held = enter(true);
+  await act(async () => void ones!.dispatchEvent(held));
+  expect(held.defaultPrevented).toBe(true);
   expect(document.activeElement).toBe(ones);
 
   const last = enter();

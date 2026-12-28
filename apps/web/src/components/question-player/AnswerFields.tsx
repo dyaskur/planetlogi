@@ -30,9 +30,14 @@ export function answerParts(question: AnswerShape): InputPart[] {
 }
 
 // Enter goes to the next box of the same question. From the last one it falls
-// through to the form, if there is one.
+// through to the form, if there is one. Enter that is still held down must not
+// submit the question that follows as well.
 function moveToNextField(event: KeyboardEvent<HTMLInputElement>) {
   if (event.key !== "Enter") return;
+  if (event.repeat) {
+    event.preventDefault();
+    return;
+  }
   const fields = Array.from(
     event.currentTarget.closest("[data-answer-fields]")?.querySelectorAll("input") ?? []
   );

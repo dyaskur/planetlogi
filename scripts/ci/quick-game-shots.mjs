@@ -139,6 +139,7 @@ export const QUICK_GAME_SHOTS = [
   warp("clock", "id", "phone-small", ["clock", "objects"]),
   warp("clock", "id", "mobile", ["clock", "objects"]),
   warp("clock", "en", "tablet", ["clock", "objects"]),
+  warp("clock", "id", "desktop", ["clock", "objects"]),
   warp("paused", "id", "mobile", ["objects", "parts"], pauseWarp),
   warp("expired", "id", "mobile", ["objects", "parts"], finishWarp),
   warp("expired", "en", "mobile", ["objects", "parts"], finishWarp),
