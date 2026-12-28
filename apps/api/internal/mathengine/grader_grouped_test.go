@@ -120,6 +120,8 @@ func TestGroupedThousandsExplicitCases(t *testing.T) {
 		{name: "bad grouped 2,00.0", expected: "2000", submitted: "2,00.0", want: false},
 		{name: "bad grouped 2.00.0", expected: "2000", submitted: "2.00.0", want: false},
 		{name: "bad grouped 2,0000", expected: "2000", submitted: "2,0000", want: false},
+		{name: "bad grouped internal space", expected: "2000", submitted: "2.0 00", want: false},
+		{name: "spaced decimal control", expected: "2000", submitted: "2 000", want: true},
 		{name: "mixed grouped millions dot-comma", expected: "1250000", submitted: "1.250,000", want: false},
 		{name: "mixed grouped millions comma-dot", expected: "1250000", submitted: "1,250.000", want: false},
 		{name: "bad grouped millions", expected: "1250000", submitted: "12.50.000", want: false},
@@ -148,6 +150,9 @@ func TestGroupedThousandsExplicitCases(t *testing.T) {
 		{name: "whole 1250 rejects 1.25", expected: "1250", submitted: "1.25", want: false},
 		{name: "decimal template style answer trailing zeros", expected: "2.0", submitted: "2.000", want: true},
 		{name: "decimal template style answer comma", expected: "2.0", submitted: "2,000", want: true},
+		{name: "large integer exact round down rejected", expected: "9007199254740992", submitted: "9.007.199.254.740.993", want: false},
+		{name: "large integer exact match accepted", expected: "9007199254740993", submitted: "9.007.199.254.740.993", want: true},
+		{name: "large integer grouped exact round down accepted", expected: "9007199254740992", submitted: "9.007.199.254.740.992", want: true},
 	}
 
 	for _, tc := range cases {
@@ -183,6 +188,20 @@ func TestGroupedThousandsOtherStrategiesUnchanged(t *testing.T) {
 	}
 	if Grade(orderIndependent, map[string]string{"a": "3,000", "b": "20.00"}).IsCorrect {
 		t.Fatal("expected badly grouped order-independent answer to grade wrong")
+	}
+	orderIndependentGrouped := GeneratedProblem{
+		Solution:        WorkedSolution{CorrectAnswers: map[string]string{"a": "1010", "b": "10000"}},
+		GradingStrategy: "exact_numeric",
+		OrderIndep:      true,
+	}
+	if !Grade(orderIndependentGrouped, map[string]string{"a": "1.010", "b": "10.000"}).IsCorrect {
+		t.Fatal("expected order-independent grouped multisets to grade correct")
+	}
+	if !Grade(orderIndependentGrouped, map[string]string{"a": "10,000", "b": "1,010"}).IsCorrect {
+		t.Fatal("expected order-independent grouped multiset in any key order to grade correct")
+	}
+	if Grade(orderIndependentGrouped, map[string]string{"a": "1.010", "b": "20.000"}).IsCorrect {
+		t.Fatal("expected order-independent wrong grouped multiset to grade wrong")
 	}
 
 	textProblem := GeneratedProblem{
