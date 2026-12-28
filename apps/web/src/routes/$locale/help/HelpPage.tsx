@@ -182,8 +182,10 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
       return { id: receipt.id, status: receipt.status };
     },
     onSuccess: (summary) => {
+      void queryClient.invalidateQueries({ queryKey: ["help-tickets"] });
       if (isStaff) {
         void queryClient.invalidateQueries({ queryKey: ["admin-cms-overview"] });
+        void queryClient.invalidateQueries({ queryKey: ["admin-support-tickets"] });
       }
       if (!mountedRef.current) return;
       setCreatedTicket(summary);
@@ -490,15 +492,27 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
   const [collapsedInSearch, setCollapsedInSearch] = useState<Set<FaqItemKey>>(() => new Set());
 
   useEffect(() => {
+    let scrollTimer: number | undefined;
+    function clearSearchState() {
+      setSearchQuery("");
+      setCollapsedInSearch(new Set());
+    }
     function applyHash() {
+      if (scrollTimer !== undefined) {
+        window.clearTimeout(scrollTimer);
+        scrollTimer = undefined;
+      }
       const raw = window.location.hash.replace(/^#/, "");
       if (!raw || raw === "feedback") return;
       if (raw === "all" || raw === "topics" || raw === "faq") {
         setActiveTab("all");
         return;
       }
-      const group = FAQ_GROUPS.find((candidate) => candidate === raw);
+      const group = FAQ_GROUPS.find(
+        (candidate) => candidate === raw || `help-${candidate}` === raw
+      );
       if (group) {
+        clearSearchState();
         setActiveTab(group);
         return;
       }
@@ -506,11 +520,11 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
         (candidate) => candidate.id === raw || `faq-${candidate.id}` === raw
       );
       if (item) {
-        setSearchQuery("");
-        setCollapsedInSearch(new Set());
+        clearSearchState();
         setActiveTab(item.group);
         setExpandedIds((prev) => new Set(prev).add(item.id));
-        window.setTimeout(() => {
+        scrollTimer = window.setTimeout(() => {
+          scrollTimer = undefined;
           const target = document.getElementById(item.id);
           if (target && typeof target.scrollIntoView === "function") {
             target.scrollIntoView({ block: "start" });
@@ -520,7 +534,12 @@ export function HelpPage({ locale }: HelpPageProps = {}) {
     }
     applyHash();
     window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
+    return () => {
+      window.removeEventListener("hashchange", applyHash);
+      if (scrollTimer !== undefined) {
+        window.clearTimeout(scrollTimer);
+      }
+    };
   }, []);
 
   const tabRefs = useRef<Record<FaqCategoryTab, HTMLButtonElement | null>>({

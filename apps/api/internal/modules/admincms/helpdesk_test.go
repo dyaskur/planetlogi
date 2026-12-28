@@ -1,7 +1,9 @@
 package admincms_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -34,10 +36,11 @@ func helpdeskToken(t *testing.T, cfg config.Config, subject string, role auth.Ro
 }
 
 type helpdeskHarness struct {
-	t   *testing.T
-	app *server.App
-	cfg config.Config
-	do  func(method, path, body, token string) *httptest.ResponseRecorder
+	t       *testing.T
+	app     *server.App
+	cfg     config.Config
+	handler *admincms.Handler
+	do      func(method, path, body, token string) *httptest.ResponseRecorder
 }
 
 func newHelpdeskHarness(t *testing.T) *helpdeskHarness {
@@ -58,7 +61,7 @@ func newHelpdeskHarness(t *testing.T) *helpdeskHarness {
 		app.Router.ServeHTTP(rec, req)
 		return rec
 	}
-	return &helpdeskHarness{t: t, app: app, cfg: cfg, do: do}
+	return &helpdeskHarness{t: t, app: app, cfg: cfg, handler: handler, do: do}
 }
 
 func assertPrivateTicketHeaders(t *testing.T, label string, rec *httptest.ResponseRecorder) {
@@ -461,5 +464,189 @@ func TestHelpdeskDurableFlowPG(t *testing.T) {
 	}
 	if len(urgentResp.Tickets) != 1 || urgentResp.Tickets[0].Category != admincms.TicketCategoryPrinting || urgentResp.Tickets[0].Priority != admincms.TicketPriorityUrgent {
 		t.Fatalf("PG urgent filter = %+v", urgentResp.Tickets)
+	}
+}
+
+func TestHelpdeskReplyRateLimitRefundsFailuresAndRejectsOverLimit(t *testing.T) {
+	h := newHelpdeskHarness(t)
+	student := helpdeskToken(t, h.cfg, "stu-rate-limit", auth.RoleStudent)
+	createRec := h.do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"Rate limit ticket"}`, student)
+	if createRec.Code != http.StatusCreated {
+		t.Fatalf("create ticket = %d: %s", createRec.Code, createRec.Body.String())
+	}
+	var receipt admincms.HelpFeedbackReceipt
+	if err := json.Unmarshal(createRec.Body.Bytes(), &receipt); err != nil {
+		t.Fatal(err)
+	}
+	h.handler.SetHelpFeedbackLimiter(admincms.NewMemoryHelpFeedbackLimiterForTest(1, time.Minute))
+
+	// A failed reply (unknown ticket) must refund its limiter slot.
+	if rec := h.do(http.MethodPost, "/api/v1/help/tickets/fb-missing/replies", `{"message":"Retry me"}`, student); rec.Code != http.StatusNotFound {
+		t.Fatalf("missing ticket reply = %d, want 404: %s", rec.Code, rec.Body.String())
+	}
+	okRec := h.do(http.MethodPost, "/api/v1/help/tickets/"+receipt.ID+"/replies", `{"message":"First allowed reply"}`, student)
+	if okRec.Code != http.StatusCreated {
+		t.Fatalf("first reply after refund = %d, want 201: %s", okRec.Code, okRec.Body.String())
+	}
+	limited := h.do(http.MethodPost, "/api/v1/help/tickets/"+receipt.ID+"/replies", `{"message":"Second reply over limit"}`, student)
+	if limited.Code != http.StatusTooManyRequests {
+		t.Fatalf("second reply = %d, want 429: %s", limited.Code, limited.Body.String())
+	}
+}
+
+func TestHelpdeskUserReplyRejectsEmptyActorID(t *testing.T) {
+	svc := admincms.NewService()
+	fb, err := svc.CreateFeedbackContext(context.Background(), "student-owner", string(auth.RoleStudent), admincms.FeedbackCreateInput{
+		QuestionCode:  admincms.HelpFeedbackQuestionCode,
+		Locale:        "en",
+		Message:       "Ownership test ticket",
+		SubmitterID:   "student-owner",
+		SubmitterRole: string(auth.RoleStudent),
+	})
+	if err != nil {
+		t.Fatalf("CreateFeedbackContext: %v", err)
+	}
+	if _, err := svc.AddUserReplyContext(context.Background(), auth.Principal{ID: "   ", Role: auth.RoleStudent}, fb.ID, "Reply", false); !errors.Is(err, admincms.ErrTicketNotFound) {
+		t.Fatalf("empty actor ID reply err = %v, want ErrTicketNotFound", err)
+	}
+}
+
+func TestHelpdeskInternalNoteDoesNotBumpOwnerUpdatedAt(t *testing.T) {
+	svc := admincms.NewService()
+	ctx := context.Background()
+	fb, err := svc.CreateFeedbackContext(ctx, "student-owner", string(auth.RoleStudent), admincms.FeedbackCreateInput{
+		QuestionCode:  admincms.HelpFeedbackQuestionCode,
+		Locale:        "en",
+		Message:       "UpdatedAt test ticket",
+		SubmitterID:   "student-owner",
+		SubmitterRole: string(auth.RoleStudent),
+	})
+	if err != nil {
+		t.Fatalf("CreateFeedbackContext: %v", err)
+	}
+	before := fb.UpdatedAt
+	time.Sleep(2 * time.Millisecond)
+	noteRec, err := svc.AddSupportMessageContext(ctx, auth.Principal{ID: "admin-note", Role: auth.RoleAdmin}, fb.ID, admincms.TicketVisibilityInternal, "Internal note")
+	if err != nil {
+		t.Fatalf("AddSupportMessageContext internal: %v", err)
+	}
+	if !noteRec.UpdatedAt.Equal(before) {
+		t.Fatalf("internal note updated_at = %s, want unchanged %s", noteRec.UpdatedAt, before)
+	}
+	list, err := svc.ListOwnTicketsContext(ctx, "student-owner")
+	if err != nil || len(list) != 1 {
+		t.Fatalf("ListOwnTicketsContext = %+v, err=%v", list, err)
+	}
+	if !list[0].UpdatedAt.Equal(before) {
+		t.Fatalf("owner summary updated_at = %s, want unchanged %s", list[0].UpdatedAt, before)
+	}
+	time.Sleep(2 * time.Millisecond)
+	publicRec, err := svc.AddSupportMessageContext(ctx, auth.Principal{ID: "admin-note", Role: auth.RoleAdmin}, fb.ID, admincms.TicketVisibilityPublic, "Public reply")
+	if err != nil {
+		t.Fatalf("AddSupportMessageContext public: %v", err)
+	}
+	if !publicRec.UpdatedAt.After(before) {
+		t.Fatalf("public reply updated_at = %s, want after %s", publicRec.UpdatedAt, before)
+	}
+}
+
+func TestHelpdeskStaffOwnTicketPublicReplyShowsAuthorRole(t *testing.T) {
+	h := newHelpdeskHarness(t)
+	admin := helpdeskToken(t, h.cfg, "admin-owner-1", auth.RoleAdmin)
+	createRec := h.do(http.MethodPost, "/api/v1/admin/cms/feedback", `{"questionCode":"help-general","locale":"en","message":"Staff own ticket"}`, admin)
+	if createRec.Code != http.StatusOK {
+		t.Fatalf("admin create ticket = %d: %s", createRec.Code, createRec.Body.String())
+	}
+	var created admincms.FeedbackTicket
+	if err := json.Unmarshal(createRec.Body.Bytes(), &created); err != nil {
+		t.Fatal(err)
+	}
+	replyRec := h.do(http.MethodPost, "/api/v1/admin/help/tickets/"+created.ID+"/messages", `{"visibility":"PUBLIC_REPLY","body":"Admin replying to self"}`, admin)
+	if replyRec.Code != http.StatusCreated {
+		t.Fatalf("admin own reply = %d: %s", replyRec.Code, replyRec.Body.String())
+	}
+	ownerRec := h.do(http.MethodGet, "/api/v1/help/tickets/"+created.ID, "", admin)
+	if ownerRec.Code != http.StatusOK {
+		t.Fatalf("admin own ticket detail = %d: %s", ownerRec.Code, ownerRec.Body.String())
+	}
+	var detail admincms.HelpTicketDetail
+	if err := json.Unmarshal(ownerRec.Body.Bytes(), &detail); err != nil {
+		t.Fatal(err)
+	}
+	if len(detail.Messages) != 1 {
+		t.Fatalf("own ticket messages = %+v, want 1", detail.Messages)
+	}
+	msg := detail.Messages[0]
+	if msg.AuthorRole != string(auth.RoleAdmin) || msg.AuthorID != "admin-owner-1" {
+		t.Fatalf("staff own message = %+v, want self author (role=%s, id=admin-owner-1)", msg, auth.RoleAdmin)
+	}
+	if msg.AuthorRole == "SUPPORT" {
+		t.Fatalf("staff own message was masked as support: %+v", msg)
+	}
+}
+
+func TestHelpdeskTicketsSummaryExposesQuestionReportReason(t *testing.T) {
+	h := newHelpdeskHarness(t)
+	student := helpdeskToken(t, h.cfg, "stu-reason-only", auth.RoleStudent)
+	reportRec := h.do(http.MethodPost, "/api/v1/help/question-reports", `{"locale":"id","mode":"GALAXY_TRAINING","templateCode":"g1_add_within_20","seed":"42","reason":"UNCLEAR"}`, student)
+	if reportRec.Code != http.StatusCreated {
+		t.Fatalf("question report = %d: %s", reportRec.Code, reportRec.Body.String())
+	}
+	listRec := h.do(http.MethodGet, "/api/v1/help/tickets", "", student)
+	if listRec.Code != http.StatusOK {
+		t.Fatalf("list tickets = %d: %s", listRec.Code, listRec.Body.String())
+	}
+	var list struct {
+		Tickets []admincms.HelpTicketSummary `json:"tickets"`
+	}
+	if err := json.Unmarshal(listRec.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Tickets) != 1 {
+		t.Fatalf("tickets = %+v, want 1", list.Tickets)
+	}
+	if list.Tickets[0].Message != "" || list.Tickets[0].ReportReason != "UNCLEAR" {
+		t.Fatalf("reason-only summary = %+v, want empty message and reportReason UNCLEAR", list.Tickets[0])
+	}
+}
+
+func TestHelpdeskInternalNoteKeepsOwnerUpdatedAtPG(t *testing.T) {
+	pool := openMigratedPool(t)
+	resetCMSTables(t, pool)
+	t.Cleanup(func() { resetCMSTables(t, pool) })
+	svc := admincms.NewServiceWithPG(pool)
+	ctx := context.Background()
+	fb, err := svc.CreateFeedbackContext(ctx, "student-pg-updated", string(auth.RoleStudent), admincms.FeedbackCreateInput{
+		QuestionCode:  admincms.HelpFeedbackQuestionCode,
+		Locale:        "en",
+		Message:       "PG UpdatedAt ticket",
+		SubmitterID:   "student-pg-updated",
+		SubmitterRole: string(auth.RoleStudent),
+	})
+	if err != nil {
+		t.Fatalf("CreateFeedbackContext PG: %v", err)
+	}
+	before := fb.UpdatedAt.Truncate(time.Microsecond)
+	time.Sleep(5 * time.Millisecond)
+	if _, err := svc.AddSupportMessageContext(ctx, auth.Principal{ID: "admin-pg-note", Role: auth.RoleAdmin}, fb.ID, admincms.TicketVisibilityInternal, "PG internal note"); err != nil {
+		t.Fatalf("AddSupportMessageContext internal PG: %v", err)
+	}
+	list, err := svc.ListOwnTicketsContext(ctx, "student-pg-updated")
+	if err != nil || len(list) != 1 {
+		t.Fatalf("ListOwnTicketsContext PG = %+v, err=%v", list, err)
+	}
+	if !list[0].UpdatedAt.Equal(before) {
+		t.Fatalf("PG owner summary updated_at = %s, want unchanged %s", list[0].UpdatedAt, before)
+	}
+	time.Sleep(5 * time.Millisecond)
+	if _, err := svc.AddSupportMessageContext(ctx, auth.Principal{ID: "admin-pg-note", Role: auth.RoleAdmin}, fb.ID, admincms.TicketVisibilityPublic, "PG public reply"); err != nil {
+		t.Fatalf("AddSupportMessageContext public PG: %v", err)
+	}
+	list, err = svc.ListOwnTicketsContext(ctx, "student-pg-updated")
+	if err != nil || len(list) != 1 {
+		t.Fatalf("ListOwnTicketsContext PG after reply = %+v, err=%v", list, err)
+	}
+	if !list[0].UpdatedAt.After(before) {
+		t.Fatalf("PG owner summary updated_at after public reply = %s, want after %s", list[0].UpdatedAt, before)
 	}
 }

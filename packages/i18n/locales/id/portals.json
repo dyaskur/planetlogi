@@ -281,6 +281,13 @@
         "ACCOUNT_SETTINGS": "Akun, OTP, atau batas waktu",
         "OTHER": "Masalah lainnya"
       },
+      "reportReasons": {
+        "WRONG_ANSWER": "Dilaporkan: jawaban salah",
+        "UNCLEAR": "Dilaporkan: sulit dipahami",
+        "PICTURE": "Dilaporkan: gambar bermasalah",
+        "SOUND": "Dilaporkan: suara bermasalah"
+      },
+      "messageUnavailable": "Tidak ada pesan.",
       "errors": {
         "unauthorized": "Sesi Anda berakhir atau belum masuk. Silakan masuk lalu coba lagi.",
         "forbidden": "Akun ini tidak memiliki izin untuk melihat tiket ini.",
@@ -289,7 +296,8 @@
         "generic": "Tiket bantuan belum dapat dimuat saat ini. Silakan coba lagi."
       },
       "replyErrors": {
-        "unauthorized": "Sesi Anda berakhir. Silakan masuk lalu coba lagi. Teks Anda tetap tersimpan.",
+        "tooMany": "Anda telah mengirim beberapa balasan belakangan ini. Tunggu beberapa menit lalu coba lagi. Teks Anda tetap tersimpan.",
+                "unauthorized": "Sesi Anda berakhir. Silakan masuk lalu coba lagi. Teks Anda tetap tersimpan.",
         "forbidden": "Akun ini tidak memiliki izin untuk membalas. Teks Anda tetap tersimpan.",
         "notFound": "Tiket ini sudah tidak tersedia di akun Anda.",
         "badRequest": "Harap tulis balasan 1–1000 karakter lalu coba lagi.",

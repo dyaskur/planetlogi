@@ -73,15 +73,16 @@ type HelpTicketMessage struct {
 
 // HelpTicketSummary is the owner-facing summary of a submitted ticket.
 type HelpTicketSummary struct {
-	ID         string    `json:"id"`
-	Status     string    `json:"status"`
-	Category   string    `json:"category"`
-	Locale     string    `json:"locale"`
-	Priority   string    `json:"priority,omitempty"`
-	Message    string    `json:"message"`
-	CreatedAt  time.Time `json:"createdAt"`
-	UpdatedAt  time.Time `json:"updatedAt"`
-	ReplyCount int       `json:"replyCount"`
+	ID           string    `json:"id"`
+	Status       string    `json:"status"`
+	Category     string    `json:"category"`
+	Locale       string    `json:"locale"`
+	Priority     string    `json:"priority,omitempty"`
+	Message      string    `json:"message"`
+	ReportReason string    `json:"reportReason,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+	ReplyCount   int       `json:"replyCount"`
 }
 
 // HelpTicketDetail is the owner-facing ticket with public replies only.
@@ -210,7 +211,10 @@ func isSupportRoleString(role string) bool {
 
 // sanitizePublicMessage hides staff identifiers from owner-facing responses while
 // preserving whether the message came from support or the ticket owner.
-func sanitizePublicMessage(m HelpTicketMessage) HelpTicketMessage {
+func sanitizePublicMessage(m HelpTicketMessage, submitterID string) HelpTicketMessage {
+	if m.AuthorID != "" && m.AuthorID == submitterID {
+		return m
+	}
 	if isSupportRoleString(m.AuthorRole) {
 		m.AuthorID = ""
 		m.AuthorRole = "SUPPORT"
@@ -221,13 +225,13 @@ func sanitizePublicMessage(m HelpTicketMessage) HelpTicketMessage {
 	return m
 }
 
-func publicTicketMessages(messages []HelpTicketMessage) []HelpTicketMessage {
+func publicTicketMessages(messages []HelpTicketMessage, submitterID string) []HelpTicketMessage {
 	out := make([]HelpTicketMessage, 0, len(messages))
 	for _, m := range messages {
 		if m.Visibility != TicketVisibilityPublic {
 			continue
 		}
-		out = append(out, sanitizePublicMessage(m))
+		out = append(out, sanitizePublicMessage(m, submitterID))
 	}
 	return out
 }
@@ -251,21 +255,26 @@ func ticketSummary(fb FeedbackTicket, publicReplyCount int) HelpTicketSummary {
 	if priority == "" {
 		priority = TicketPriorityNormal
 	}
+	reportReason := ""
+	if fb.Question != nil {
+		reportReason = strings.TrimSpace(fb.Question.Reason)
+	}
 	return HelpTicketSummary{
-		ID:         fb.ID,
-		Status:     fb.Status,
-		Category:   category,
-		Locale:     fb.Locale,
-		Priority:   priority,
-		Message:    fb.Message,
-		CreatedAt:  fb.CreatedAt,
-		UpdatedAt:  fb.UpdatedAt,
-		ReplyCount: publicReplyCount,
+		ID:           fb.ID,
+		Status:       fb.Status,
+		Category:     category,
+		Locale:       fb.Locale,
+		Priority:     priority,
+		Message:      fb.Message,
+		ReportReason: reportReason,
+		CreatedAt:    fb.CreatedAt,
+		UpdatedAt:    fb.UpdatedAt,
+		ReplyCount:   publicReplyCount,
 	}
 }
 
 func buildHelpTicketDetail(fb FeedbackTicket, messages []HelpTicketMessage) HelpTicketDetail {
-	public := publicTicketMessages(messages)
+	public := publicTicketMessages(messages, fb.SubmitterID)
 	return HelpTicketDetail{
 		HelpTicketSummary: ticketSummary(fb, len(public)),
 		Messages:          public,
@@ -339,18 +348,26 @@ func (s *Service) GetOwnTicketContext(ctx context.Context, userID, ticketID stri
 }
 
 func (s *Service) AddUserReplyContext(ctx context.Context, actor auth.Principal, ticketID, message string, reopen bool) (HelpTicketDetail, error) {
+	actor.ID = strings.TrimSpace(actor.ID)
+	if actor.ID == "" {
+		return HelpTicketDetail{}, ErrTicketNotFound
+	}
+	ticketID = strings.TrimSpace(ticketID)
+	if ticketID == "" {
+		return HelpTicketDetail{}, ErrTicketNotFound
+	}
 	msg, err := normalizeTicketMessage(message)
 	if err != nil {
 		return HelpTicketDetail{}, err
 	}
 	if s.pool != nil {
-		return s.addUserReplyPG(ctx, actor, strings.TrimSpace(ticketID), msg, reopen)
+		return s.addUserReplyPG(ctx, actor, ticketID, msg, reopen)
 	}
 	now := time.Now().UTC()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	fb, ok := s.feedback[strings.TrimSpace(ticketID)]
-	if !ok || fb.SubmitterID != strings.TrimSpace(actor.ID) {
+	fb, ok := s.feedback[ticketID]
+	if !ok || fb.SubmitterID != actor.ID {
 		return HelpTicketDetail{}, ErrTicketNotFound
 	}
 	s.messageSeq++
@@ -463,7 +480,9 @@ func (s *Service) AddSupportMessageContext(ctx context.Context, actor auth.Princ
 		CreatedAt:  now,
 	})
 	fb.UpdatedBy = actor.ID
-	fb.UpdatedAt = now
+	if vis == TicketVisibilityPublic {
+		fb.UpdatedAt = now
+	}
 	action := "SUPPORT_INTERNAL_NOTE"
 	if vis == TicketVisibilityPublic {
 		action = "SUPPORT_PUBLIC_REPLY"
@@ -561,6 +580,7 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 			http.StatusNotFound,
 			http.StatusRequestEntityTooLarge,
 			http.StatusUnprocessableEntity,
+			http.StatusTooManyRequests,
 			http.StatusServiceUnavailable,
 		},
 	}, func(ctx context.Context, in *struct {
@@ -572,8 +592,16 @@ func (h *Handler) registerHelpdeskRoutes(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		reservation, err := h.ensureHelpLimiter().Allow(ctx, actor.ID)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to add reply")
+		}
+		if !reservation.Allowed {
+			return nil, huma.Error429TooManyRequests(ErrHelpFeedbackTooMany.Error())
+		}
 		detail, err := h.svc.AddUserReplyContext(ctx, actor, in.ID, in.Body.Message, in.Body.Reopen)
 		if err != nil {
+			_ = reservation.Release(ctx)
 			switch {
 			case errors.Is(err, ErrTicketMessageInvalid):
 				return nil, huma.Error400BadRequest(err.Error())

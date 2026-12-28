@@ -121,10 +121,13 @@ describe("AdminCmsPage question reports", () => {
   it("shows which question was reported and opens exactly that question", async () => {
     await click(i18n.t("teacher-admin:admin.feedbackTab"));
 
-    expect(container.textContent).toContain("g3_equiv_fraction (ID) — OPEN");
+    expect(container.textContent).toContain(
+      `g3_equiv_fraction (ID) — ${cmsId.feedbackStatuses.OPEN}`
+    );
     expect(container.textContent).toContain("Dilaporkan dari Kuis Astro • seed 2230259377657585172");
     expect(container.textContent).toContain(cmsId.feedbackReasons.PICTURE);
-    expect(container.textContent).toContain("help-center (ID) — OPEN");
+    expect(container.textContent).toContain(`help-center (ID) — ${cmsId.feedbackStatuses.OPEN}`);
+    expect(container.textContent).not.toContain("(ID) — OPEN");
 
     // Only the question report has the button; the Help Center ticket does not.
     await click(cmsId.feedbackOpenQuestionBtn);
@@ -201,6 +204,44 @@ describe("AdminCmsPage question reports", () => {
     });
     expect(container.textContent).toContain(cmsId.feedbackAuthorRoles.CONTENT_EDITOR);
     expect(container.textContent).not.toContain("CONTENT_EDITOR");
+  });
+
+  it("applies default category and priority when filtering overview fallback tickets", async () => {
+    const pending = deferred<{ tickets: never[] }>();
+    mocks.getAdminSupportTickets.mockImplementation(() => pending.promise);
+    await click(i18n.t("teacher-admin:admin.feedbackTab"));
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("help-center (ID)"));
+    });
+    const selects = Array.from(container.querySelectorAll<HTMLSelectElement>("select"));
+    const categorySelect = selects.find((select) =>
+      Array.from(select.options).some((option) => option.value === "QUESTION")
+    )!;
+    const prioritySelect = selects.find((select) =>
+      Array.from(select.options).some((option) => option.value === "URGENT")
+    )!;
+    const setSelect = (select: HTMLSelectElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+      setter?.call(select, value);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    await act(async () => {
+      setSelect(categorySelect, "QUESTION");
+    });
+    expect(container.textContent).toContain(cmsId.feedbackEmptyFiltered);
+    await act(async () => {
+      setSelect(categorySelect, "GENERAL");
+    });
+    expect(container.textContent).toContain("help-center (ID)");
+    await act(async () => {
+      setSelect(prioritySelect, "URGENT");
+    });
+    expect(container.textContent).toContain(cmsId.feedbackEmptyFiltered);
+    await act(async () => {
+      setSelect(prioritySelect, "NORMAL");
+    });
+    expect(container.textContent).toContain("help-center (ID)");
   });
 
   it("disables the submitted ticket reply draft while pending and preserves newer text", async () => {

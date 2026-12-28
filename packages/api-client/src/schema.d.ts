@@ -3535,6 +3535,7 @@ export interface components {
             priority?: string;
             /** Format: int64 */
             replyCount: number;
+            reportReason?: string;
             status: string;
             /** Format: date-time */
             updatedAt: string;
@@ -3570,6 +3571,7 @@ export interface components {
             priority?: string;
             /** Format: int64 */
             replyCount: number;
+            reportReason?: string;
             status: string;
             /** Format: date-time */
             updatedAt: string;
@@ -8794,6 +8796,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

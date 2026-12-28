@@ -281,6 +281,13 @@
         "ACCOUNT_SETTINGS": "Account, OTP, or limits",
         "OTHER": "Other issue"
       },
+      "reportReasons": {
+        "WRONG_ANSWER": "Reported: wrong answer",
+        "UNCLEAR": "Reported: hard to understand",
+        "PICTURE": "Reported: picture problem",
+        "SOUND": "Reported: sound problem"
+      },
+      "messageUnavailable": "No message provided.",
       "errors": {
         "unauthorized": "Your session has expired or you are not signed in. Please sign in and try again.",
         "forbidden": "This account does not have permission to view these tickets.",
@@ -289,7 +296,8 @@
         "generic": "Could not load your support tickets right now. Please try again."
       },
       "replyErrors": {
-        "unauthorized": "Your session has expired. Please sign in and try again. Your text has been kept.",
+        "tooMany": "You\u2019ve sent several replies recently. Please wait a few minutes and try again. Your text has been kept.",
+                "unauthorized": "Your session has expired. Please sign in and try again. Your text has been kept.",
         "forbidden": "This account does not have permission to reply. Your text has been kept.",
         "notFound": "This ticket is no longer available in your account.",
         "badRequest": "Please write a reply of 1–1000 characters and try again.",

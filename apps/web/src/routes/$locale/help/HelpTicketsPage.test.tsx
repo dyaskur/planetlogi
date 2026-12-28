@@ -483,6 +483,64 @@ describe("HelpTicketsPage", () => {
     expect(container.querySelector('[data-testid="help-ticket-reply-success"]')).toBeNull();
   });
 
+  it("maps rate-limited replies to the localized tooMany error and keeps the draft", async () => {
+    const { container } = await renderTickets("en");
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain("We are checking this on tablets now.")
+      );
+    });
+    const textarea = container.querySelector<HTMLTextAreaElement>("#help-ticket-reply")!;
+    await act(async () => {
+      setInputValue(textarea, "One more reply");
+    });
+    mocks.replyHelpTicket.mockRejectedValueOnce(new ApiError(429, "Too Many Requests"));
+    await act(async () => {
+      textarea
+        .closest("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    const alert = await vi.waitFor(() => {
+      const el = container.querySelector('[data-testid="help-ticket-reply-error"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(alert.textContent).toContain("sent several replies recently");
+    expect(textarea.value).toBe("One more reply");
+  });
+
+  it("renders a localized fallback label for reason-only question reports in EN and ID", async () => {
+    for (const locale of ["en", "id"] as const) {
+      const reasonSummary: HelpTicketSummaryDTO = {
+        ...summary,
+        id: "fb-reason-only",
+        category: "QUESTION",
+        message: "",
+        reportReason: "UNCLEAR",
+        replyCount: 0,
+      };
+      const reasonDetail: HelpTicketDetailDTO = {
+        ...reasonSummary,
+        messages: [],
+      };
+      mocks.getHelpTickets.mockResolvedValueOnce({ tickets: [reasonSummary] });
+      mocks.getHelpTicket.mockResolvedValueOnce(reasonDetail);
+      const host = await renderTickets(locale);
+      const copy = resources[locale].portals.help.tickets;
+      await act(async () => {
+        await vi.waitFor(() => expect(host.container.textContent).toContain("fb-reason-only"));
+      });
+      expect(host.container.textContent).toContain(copy.reportReasons.UNCLEAR);
+      expect(host.container.textContent).not.toContain(copy.messageUnavailable);
+      await act(async () => {
+        host.root.unmount();
+      });
+      host.container.remove();
+      host.queryClient.clear();
+      hosts.splice(hosts.indexOf(host), 1);
+    }
+  });
+
   it("rejects stale-account cache writes when the signed-in account changes mid-submission", async () => {
     const host = await renderTickets("en");
     const { container } = host;

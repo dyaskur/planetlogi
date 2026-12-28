@@ -307,9 +307,9 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
     supportQuery.data?.tickets ??
     (overview?.feedback ?? [])
       .filter((fb) => !fbFilters.status || fb.status === fbFilters.status)
-      .filter((fb) => !fbFilters.category || fb.category === fbFilters.category)
+      .filter((fb) => !fbFilters.category || (fb.category ?? "GENERAL") === fbFilters.category)
       .filter((fb) => !fbFilters.locale || fb.locale === fbFilters.locale)
-      .filter((fb) => !fbFilters.priority || fb.priority === fbFilters.priority)
+      .filter((fb) => !fbFilters.priority || (fb.priority ?? "NORMAL") === fbFilters.priority)
       .map((fb) => ({ ...fb, messages: [] }));
 
   const editorBusy =
@@ -1171,7 +1171,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white break-words">
-                      {fb.question?.templateCode ?? fb.questionCode} ({fb.locale.toUpperCase()}) — {fb.status}
+                      {fb.question?.templateCode ?? fb.questionCode} ({fb.locale.toUpperCase()}) —{" "}
+                      {tc(`feedbackStatuses.${fb.status}`)}
                     </p>
                     <p className="text-xs font-semibold text-slate-300 break-words">
                       {tc(`feedbackCategories.${fb.category ?? "GENERAL"}`)} •{" "}

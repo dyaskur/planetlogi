@@ -4015,6 +4015,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "reportReason": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
@@ -4120,6 +4123,9 @@
           "replyCount": {
             "format": "int64",
             "type": "integer"
+          },
+          "reportReason": {
+            "type": "string"
           },
           "status": {
             "type": "string"
@@ -15156,6 +15162,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {

@@ -73,6 +73,7 @@ function replyErrorKey(err: unknown): string {
     if (err.status === 401) return "help.tickets.replyErrors.unauthorized";
     if (err.status === 403) return "help.tickets.replyErrors.forbidden";
     if (err.status === 404) return "help.tickets.replyErrors.notFound";
+    if (err.status === 429) return "help.tickets.replyErrors.tooMany";
     if (err.status === 400 || err.status === 422) return "help.tickets.replyErrors.badRequest";
   }
   return "help.tickets.replyErrors.generic";
@@ -104,6 +105,16 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
   const [replySent, setReplySent] = useState(false);
   const replyInputRef = useRef<HTMLTextAreaElement | null>(null);
   const submitInFlightRef = useRef(false);
+  const submitRequestIdRef = useRef(0);
+
+  function localizedTicketMessage(message: string, reportReason?: string): string {
+    const trimmed = message.trim();
+    if (trimmed) return trimmed;
+    if (reportReason) {
+      return t(`help.tickets.reportReasons.${reportReason}`, { defaultValue: reportReason });
+    }
+    return t("help.tickets.messageUnavailable");
+  }
 
   const userId = user?.id ?? "";
   const canLoad = Boolean(hydrated && user && userId);
@@ -142,6 +153,7 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
 
   const replyMutation = useMutation({
     mutationFn: (payload: {
+      requestId: number;
       ticketId: string;
       message: string;
       reopen: boolean;
@@ -153,13 +165,13 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
         reopen: payload.reopen,
       }),
     onSuccess: (updated: HelpTicketDetailDTO, vars) => {
-      submitInFlightRef.current = false;
       if (useAuthStore.getState().user?.id !== vars.userId) return;
       queryClient.setQueryData(
         ["help-ticket-detail", vars.userId, updated.id, vars.locale],
         updated
       );
       void queryClient.invalidateQueries({ queryKey: ["help-tickets", vars.userId] });
+      if (submitRequestIdRef.current !== vars.requestId) return;
       if (effectiveSelectedIdRef.current !== vars.ticketId) return;
       setReplyText("");
       setValidationErrorKey(null);
@@ -167,11 +179,16 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
       setReplySent(true);
     },
     onError: (err, vars) => {
-      submitInFlightRef.current = false;
       if (useAuthStore.getState().user?.id !== vars.userId) return;
+      if (submitRequestIdRef.current !== vars.requestId) return;
       if (effectiveSelectedIdRef.current !== vars.ticketId) return;
       setReplySent(false);
       setSubmitErrorKey(replyErrorKey(err));
+    },
+    onSettled: (_data, _err, vars) => {
+      if (vars && submitRequestIdRef.current === vars.requestId) {
+        submitInFlightRef.current = false;
+      }
     },
   });
 
@@ -197,7 +214,10 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
     setSubmitErrorKey(null);
     setReplySent(false);
     submitInFlightRef.current = true;
+    const requestId = submitRequestIdRef.current + 1;
+    submitRequestIdRef.current = requestId;
     replyMutation.mutate({
+      requestId,
       ticketId: effectiveSelectedId,
       message: trimmed,
       reopen,
@@ -333,7 +353,9 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
                       <span className="text-xs font-semibold text-slate-300">
                         {t(`help.tickets.categories.${ticket.category}`)}
                       </span>
-                      <span className="line-clamp-2 text-sm text-slate-200 break-words">{ticket.message}</span>
+                      <span className="line-clamp-2 text-sm text-slate-200 break-words">
+                        {localizedTicketMessage(ticket.message, ticket.reportReason)}
+                      </span>
                       <span className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                         <span>{t("help.tickets.updatedLabel", { date: formatTicketDate(ticket.updatedAt, activeLocale) })}</span>
                         <span>{t("help.tickets.replyCount", { count: ticket.replyCount })}</span>
@@ -389,7 +411,9 @@ function HelpTicketsAccountView({ locale }: HelpTicketsPageProps = {}) {
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                     {t("help.tickets.authorYou")}
                   </p>
-                  <p className="mt-1.5 text-sm text-slate-100 break-words whitespace-pre-wrap">{detail.message}</p>
+                  <p className="mt-1.5 text-sm text-slate-100 break-words whitespace-pre-wrap">
+                    {localizedTicketMessage(detail.message, detail.reportReason)}
+                  </p>
                   <p className="mt-2 text-xs text-slate-400">{formatTicketDate(detail.createdAt, activeLocale)}</p>
                 </div>
 

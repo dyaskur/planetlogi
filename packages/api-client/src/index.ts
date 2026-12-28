@@ -1335,6 +1335,7 @@ export interface HelpTicketSummaryDTO {
   locale: string;
   priority?: HelpTicketPriority;
   message: string;
+  reportReason?: string;
   createdAt: string;
   updatedAt: string;
   replyCount: number;
@@ -1534,6 +1535,7 @@ export interface PrivacyExportBundle {
   economy?: Record<string, unknown>;
   billing?: Record<string, unknown>;
   auditLogs?: Array<Record<string, unknown>>;
+  helpdesk?: Record<string, unknown>;
   retentionPolicy?: Record<string, RetentionRule>;
   storeCounts?: Record<string, number>;
 }

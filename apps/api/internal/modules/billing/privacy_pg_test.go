@@ -837,7 +837,7 @@ func TestPrivacyErasureAnonymizesHelpdeskTicketsPGRedis(t *testing.T) {
 	if !ticketProof.Verified || ticketProof.AnonymizedCount != 2 || ticketProof.RemainingPIICount != 0 {
 		t.Fatalf("unexpected cms_feedback_tickets proof: %+v", *ticketProof)
 	}
-	if !messageProof.Verified || messageProof.AnonymizedCount != 2 || messageProof.RemainingPIICount != 0 {
+	if !messageProof.Verified || messageProof.AnonymizedCount != 3 || messageProof.RemainingPIICount != 0 {
 		t.Fatalf("unexpected help_ticket_messages proof: %+v", *messageProof)
 	}
 	policy, ok := receipt.RetentionPolicy["helpdesk_tickets"]
@@ -845,27 +845,34 @@ func TestPrivacyErasureAnonymizesHelpdeskTicketsPGRedis(t *testing.T) {
 		t.Fatalf("missing helpdesk retention basis: %+v", receipt.RetentionPolicy)
 	}
 
-	var anonymizedTickets, anonymizedMessages, preservedOtherTickets, preservedOtherMessages, preservedStaffMessages int
+	var anonymizedTickets, redactedTickets, preservedOtherTickets, preservedOtherTicketBody int
 	if err := pool.QueryRow(ctx, `
 		SELECT
 			COUNT(*) FILTER (WHERE id IN ('ticket-parent', 'ticket-child') AND submitter_id LIKE 'ERASED:%'),
-			COUNT(*) FILTER (WHERE id = 'ticket-other' AND submitter_id = $1)
+			COUNT(*) FILTER (WHERE id IN ('ticket-parent', 'ticket-child') AND message = '[REDACTED]' AND resolution_note = '' AND updated_by = ''),
+			COUNT(*) FILTER (WHERE id = 'ticket-other' AND submitter_id = $1),
+			COUNT(*) FILTER (WHERE id = 'ticket-other' AND message = 'Synthetic helpdesk history')
 		FROM cms_feedback_tickets
-	`, other).Scan(&anonymizedTickets, &preservedOtherTickets); err != nil {
+	`, other).Scan(&anonymizedTickets, &redactedTickets, &preservedOtherTickets, &preservedOtherTicketBody); err != nil {
 		t.Fatalf("verify tickets: %v", err)
 	}
+	var anonymizedMessages, redactedMessages, preservedOtherMessages, preservedOtherMessageBody, preservedStaffMessages int
 	if err := pool.QueryRow(ctx, `
 		SELECT
 			COUNT(*) FILTER (WHERE ticket_id = 'ticket-parent' AND author_id LIKE 'ERASED:%'),
+			COUNT(*) FILTER (WHERE ticket_id = 'ticket-parent' AND body = '[REDACTED]'),
 			COUNT(*) FILTER (WHERE ticket_id = 'ticket-other' AND author_id = $1),
+			COUNT(*) FILTER (WHERE ticket_id = 'ticket-other' AND body = 'Other parent message'),
 			COUNT(*) FILTER (WHERE ticket_id = 'ticket-parent' AND author_id = 'staff-1')
 		FROM help_ticket_messages
-	`, other).Scan(&anonymizedMessages, &preservedOtherMessages, &preservedStaffMessages); err != nil {
+	`, other).Scan(&anonymizedMessages, &redactedMessages, &preservedOtherMessages, &preservedOtherMessageBody, &preservedStaffMessages); err != nil {
 		t.Fatalf("verify messages: %v", err)
 	}
-	if anonymizedTickets != 2 || preservedOtherTickets != 1 || anonymizedMessages != 2 || preservedOtherMessages != 1 || preservedStaffMessages != 1 {
-		t.Fatalf("helpdesk anonymization mismatch: ticketsAnon=%d otherTickets=%d messagesAnon=%d otherMessages=%d staffMessages=%d",
-			anonymizedTickets, preservedOtherTickets, anonymizedMessages, preservedOtherMessages, preservedStaffMessages)
+	if anonymizedTickets != 2 || redactedTickets != 2 || preservedOtherTickets != 1 || preservedOtherTicketBody != 1 ||
+		anonymizedMessages != 2 || redactedMessages != 3 || preservedOtherMessages != 1 || preservedOtherMessageBody != 1 || preservedStaffMessages != 1 {
+		t.Fatalf("helpdesk anonymization mismatch: ticketsAnon=%d ticketsRedacted=%d otherTickets=%d otherTicketBody=%d messagesAnon=%d messagesRedacted=%d otherMessages=%d otherMessageBody=%d staffMessages=%d",
+			anonymizedTickets, redactedTickets, preservedOtherTickets, preservedOtherTicketBody,
+			anonymizedMessages, redactedMessages, preservedOtherMessages, preservedOtherMessageBody, preservedStaffMessages)
 	}
 	var leakedTickets, leakedMessages int
 	erasedIDs := []string{parent, child}
@@ -881,5 +888,107 @@ func TestPrivacyErasureAnonymizesHelpdeskTicketsPGRedis(t *testing.T) {
 	}
 	if leakedTickets != 0 || leakedMessages != 0 {
 		t.Fatalf("helpdesk identifiers survived erasure: tickets=%d messages=%d", leakedTickets, leakedMessages)
+	}
+}
+
+func TestPrivacyExportIncludesFamilyHelpdeskTicketsPublicRepliesOnlyPG(t *testing.T) {
+	pool, _ := newIsolatedMigratedPGPool(t, "privacy_helpdesk_export")
+	ctx := context.Background()
+
+	parent := seedWorkerParent(t, pool, "privacy-export-parent")
+	other := seedWorkerParent(t, pool, "privacy-export-other")
+	var child string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO student_profiles (parent_account_id, login_id, password_hash, first_name, masked_display_name, grade, crew_code)
+		VALUES ($1::uuid, 'helpdesk_export_child', 'synthetic-hash', 'ExportChild', 'Pilot E.', 3, '555666777')
+		RETURNING id::text
+	`, parent).Scan(&child); err != nil {
+		t.Fatalf("seed child: %v", err)
+	}
+	for _, ticket := range []struct {
+		id        string
+		submitter string
+		role      string
+	}{
+		{"ticket-parent", parent, "PARENT"},
+		{"ticket-child", child, "STUDENT"},
+		{"ticket-other", other, "PARENT"},
+	} {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO cms_feedback_tickets (id, question_code, locale, message, status, submitter_id, submitter_role, category, priority)
+			VALUES ($1, 'help-center', 'en', 'Family ticket ' || $1, 'OPEN', $2, $3, 'GENERAL', 'NORMAL')
+		`, ticket.id, ticket.submitter, ticket.role); err != nil {
+			t.Fatalf("seed ticket %s: %v", ticket.id, err)
+		}
+	}
+	for _, message := range []struct {
+		ticketID   string
+		visibility string
+		author     string
+		role       string
+		body       string
+	}{
+		{"ticket-parent", "PUBLIC_REPLY", parent, "PARENT", "Parent public reply"},
+		{"ticket-parent", "INTERNAL_NOTE", "staff-1", "ADMIN", "Internal staff note secret"},
+		{"ticket-parent", "PUBLIC_REPLY", "staff-1", "ADMIN", "Staff public reply"},
+		{"ticket-child", "PUBLIC_REPLY", child, "STUDENT", "Child public reply"},
+		{"ticket-other", "PUBLIC_REPLY", other, "PARENT", "Other family secret"},
+	} {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO help_ticket_messages (ticket_id, visibility, author_id, author_role, body)
+			VALUES ($1, $2, $3, $4, $5)
+		`, message.ticketID, message.visibility, message.author, message.role, message.body); err != nil {
+			t.Fatalf("seed message %s: %v", message.ticketID, err)
+		}
+	}
+
+	svc := NewServiceWithPG(pool, nil, false)
+	bundle, err := svc.ExportPrivacyDataCtx(ctx, auth.Principal{ID: parent, Role: auth.RoleParent}, PrivacyExportRequest{})
+	if err != nil {
+		t.Fatalf("ExportPrivacyDataCtx: %v", err)
+	}
+	if bundle.StoreCounts["cms_feedback_tickets"] != 2 || bundle.StoreCounts["help_ticket_messages"] != 3 {
+		t.Fatalf("unexpected helpdesk export counts: %+v", bundle.StoreCounts)
+	}
+	tickets, ok := bundle.Helpdesk["cms_feedback_tickets"].([]map[string]any)
+	if !ok || len(tickets) != 2 {
+		t.Fatalf("exported helpdesk tickets = %#v", bundle.Helpdesk["cms_feedback_tickets"])
+	}
+	messages, ok := bundle.Helpdesk["help_ticket_messages"].([]map[string]any)
+	if !ok || len(messages) != 3 {
+		t.Fatalf("exported helpdesk messages = %#v", bundle.Helpdesk["help_ticket_messages"])
+	}
+	staffNormalized := false
+	for _, msg := range messages {
+		if msg["visibility"] != "PUBLIC_REPLY" {
+			t.Fatalf("exported non-public message: %#v", msg)
+		}
+		if msg["body"] == "Staff public reply" {
+			if _, hasAuthorID := msg["author_id"]; hasAuthorID {
+				t.Fatalf("staff author_id was exported: %#v", msg)
+			}
+			if msg["author_role"] != "SUPPORT" {
+				t.Fatalf("staff author_role = %v, want SUPPORT", msg["author_role"])
+			}
+			staffNormalized = true
+		}
+	}
+	if !staffNormalized {
+		t.Fatalf("staff public reply missing from export: %#v", messages)
+	}
+	raw, err := json.Marshal(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(raw)
+	for _, want := range []string{"Family ticket ticket-parent", "Family ticket ticket-child", "Parent public reply", "Staff public reply", "Child public reply"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("export missing %q: %s", want, body)
+		}
+	}
+	for _, forbidden := range []string{"Internal staff note secret", "Other family secret", "staff-1", "Family ticket ticket-other"} {
+		if strings.Contains(body, forbidden) {
+			t.Fatalf("export leaked forbidden string %q", forbidden)
+		}
 	}
 }

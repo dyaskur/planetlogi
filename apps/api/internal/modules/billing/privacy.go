@@ -76,7 +76,7 @@ func DefaultRetentionPolicy() map[string]RetentionRule {
 			Store:         "helpdesk_tickets",
 			Action:        "PSEUDONYMIZED_PROPOSED_1_YEAR",
 			RetentionDays: 365,
-			Basis:         "Proposed 1-year retention pending privacy review: support ticket threads retained for service history; submitter_id and help_ticket_messages.author_id tombstoned",
+			Basis:         "Proposed 1-year retention pending privacy review: support ticket threads retained for service history; submitter_id and help_ticket_messages.author_id tombstoned and free-text content redacted",
 		},
 		"redis_sessions_and_cache": {
 			Store:         "redis_sessions_and_cache",
@@ -98,6 +98,15 @@ func erasureTombstone(jobID string) string {
 		clean = "unknown"
 	}
 	return "ERASED:" + clean
+}
+
+func isStaffHelpdeskRole(role string) bool {
+	switch strings.ToUpper(strings.TrimSpace(role)) {
+	case "", "ADMIN", "CONTENT_EDITOR", "SUPPORT":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) authorizeParentPrivacyAction(ctx context.Context, actor auth.Principal, targetAccountID string, requireOTP bool, otpCode string) (string, error) {
@@ -1011,14 +1020,49 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 			"billing_webhook_events":        webhooks,
 		}
 
+		// Helpdesk tickets and public replies for the parent and children.
+		familyIDs := append([]string{accountID}, childIDs...)
+		helpdeskTickets, err := queryRowsAsMaps(ctx, tx, `
+			SELECT id, question_code, locale, message, status, category, priority, submitter_id, created_at, updated_at
+			FROM cms_feedback_tickets
+			WHERE submitter_id = ANY($1::text[])
+			ORDER BY created_at ASC, id ASC
+		`, familyIDs)
+		if err != nil {
+			return err
+		}
+		helpdeskMessages, err := queryRowsAsMaps(ctx, tx, `
+			SELECT ticket_id, id::text AS id, visibility, author_id, author_role, body, created_at
+			FROM help_ticket_messages
+			WHERE ticket_id IN (
+				SELECT id FROM cms_feedback_tickets WHERE submitter_id = ANY($1::text[])
+			) AND visibility = 'PUBLIC_REPLY'
+			ORDER BY ticket_id ASC, created_at ASC, id ASC
+		`, familyIDs)
+		if err != nil {
+			return err
+		}
+		for _, msg := range helpdeskMessages {
+			role, _ := msg["author_role"].(string)
+			if isStaffHelpdeskRole(role) {
+				delete(msg, "author_id")
+				msg["author_role"] = "SUPPORT"
+			}
+		}
+		bundle.Helpdesk = map[string]any{
+			"cms_feedback_tickets": helpdeskTickets,
+			"help_ticket_messages": helpdeskMessages,
+		}
+		bundle.StoreCounts["cms_feedback_tickets"] = int64(len(helpdeskTickets))
+		bundle.StoreCounts["help_ticket_messages"] = int64(len(helpdeskMessages))
+
 		// Audit logs tied to parent or children
-		entityIDs := append([]string{accountID}, childIDs...)
 		auditRows, err := queryRowsAsMaps(ctx, tx, `
 			SELECT id::text, actor_role, action, entity_type, CASE WHEN entity_id=ANY($2::text[]) THEN entity_id END AS entity_id, created_at, anonymized_at, retention_until
 			FROM audit_logs
 			WHERE actor_id::text = ANY($2::text[]) OR entity_id = ANY($2::text[]) OR actor_id=$1::uuid
 			ORDER BY created_at DESC
-		`, accountID, entityIDs)
+		`, accountID, familyIDs)
 		if err != nil {
 			return err
 		}
@@ -1295,20 +1339,45 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 			return err
 		}
 
-		// 8. Helpdesk conversation identifiers (ticket content retained; account ids tombstoned)
+		// 8. Helpdesk conversation identifiers and free text (retained threads are tombstoned and redacted)
+		ticketRows, err := tx.Query(ctx, `
+			SELECT id FROM cms_feedback_tickets
+			WHERE submitter_id = ANY($1::text[])
+			FOR UPDATE
+		`, subjectIDs)
+		if err != nil {
+			return err
+		}
+		ticketIDs := make([]string, 0)
+		for ticketRows.Next() {
+			var ticketID string
+			if err := ticketRows.Scan(&ticketID); err != nil {
+				ticketRows.Close()
+				return err
+			}
+			ticketIDs = append(ticketIDs, ticketID)
+		}
+		ticketRows.Close()
+		if err := ticketRows.Err(); err != nil {
+			return err
+		}
 		ticketTag, err := tx.Exec(ctx, `
 			UPDATE cms_feedback_tickets
-			SET submitter_id = $2
-			WHERE submitter_id = ANY($1::text[])
-		`, subjectIDs, tombstone)
+			SET submitter_id = $2,
+			    message = '[REDACTED]',
+			    resolution_note = '',
+			    updated_by = ''
+			WHERE id = ANY($1::text[])
+		`, ticketIDs, tombstone)
 		if err != nil {
 			return err
 		}
 		messageTag, err := tx.Exec(ctx, `
 			UPDATE help_ticket_messages
-			SET author_id = $2
-			WHERE author_id = ANY($1::text[])
-		`, subjectIDs, tombstone)
+			SET author_id = CASE WHEN author_id = ANY($2::text[]) THEN $3 ELSE author_id END,
+			    body = '[REDACTED]'
+			WHERE ticket_id = ANY($1::text[]) OR author_id = ANY($2::text[])
+		`, ticketIDs, subjectIDs, tombstone)
 		if err != nil {
 			return err
 		}
@@ -1383,7 +1452,15 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 		if err != nil {
 			return err
 		}
+		remTicketContent, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM cms_feedback_tickets WHERE id = ANY($1::text[]) AND (message <> '[REDACTED]' OR resolution_note <> '' OR updated_by <> '')`, ticketIDs)
+		if err != nil {
+			return err
+		}
 		remMessageAuthor, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM help_ticket_messages WHERE author_id = ANY($1::text[])`, subjectIDs)
+		if err != nil {
+			return err
+		}
+		remMessageContent, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM help_ticket_messages WHERE ticket_id = ANY($1::text[]) AND body <> '[REDACTED]'`, ticketIDs)
 		if err != nil {
 			return err
 		}
@@ -1397,8 +1474,8 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 			{Store: "billing_subscriptions", Action: "IMMEDIATE_DELETE", DeletedCount: legacySubTag.RowsAffected() + bSubTag.RowsAffected(), RemainingPIICount: remLegacySub + remBSub, Verified: (remLegacySub + remBSub) == 0},
 			{Store: "billing_fiscal_records", Action: "PSEUDONYMIZED_PROPOSED_7_YEARS", DeletedCount: unpaidChkTag.RowsAffected(), AnonymizedCount: paidChkTag.RowsAffected() + invTag.RowsAffected() + whTag.RowsAffected(), RemainingPIICount: remChk + remInv + remWH, Verified: (remChk + remInv + remWH) == 0},
 			{Store: "audit_logs", Action: "REDACTED_PROPOSED_1_YEAR", AnonymizedCount: auditTag.RowsAffected(), RemainingPIICount: remAudit, Verified: remAudit == 0},
-			{Store: "cms_feedback_tickets", Action: "PSEUDONYMIZED_PROPOSED_1_YEAR", AnonymizedCount: ticketTag.RowsAffected(), RemainingPIICount: remTicketSubmitter, Verified: remTicketSubmitter == 0},
-			{Store: "help_ticket_messages", Action: "PSEUDONYMIZED_PROPOSED_1_YEAR", AnonymizedCount: messageTag.RowsAffected(), RemainingPIICount: remMessageAuthor, Verified: remMessageAuthor == 0},
+			{Store: "cms_feedback_tickets", Action: "PSEUDONYMIZED_PROPOSED_1_YEAR", AnonymizedCount: ticketTag.RowsAffected(), RemainingPIICount: remTicketSubmitter + remTicketContent, Verified: remTicketSubmitter+remTicketContent == 0},
+			{Store: "help_ticket_messages", Action: "PSEUDONYMIZED_PROPOSED_1_YEAR", AnonymizedCount: messageTag.RowsAffected(), RemainingPIICount: remMessageAuthor + remMessageContent, Verified: remMessageAuthor+remMessageContent == 0},
 		}
 		for _, proof := range proofs {
 			if !proof.Verified {
