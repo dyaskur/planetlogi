@@ -59,13 +59,23 @@ type manifestSelfCheck struct {
 }
 
 type curriculaDoc struct {
+	Topics []curriculumTopic `json:"topics"`
 	Skills []curriculumSkill `json:"skills"`
 }
 
+type curriculumTopic struct {
+	Code         string            `json:"code"`
+	Grade        int               `json:"grade"`
+	Order        int               `json:"order"`
+	Translations map[string]string `json:"translations"`
+}
+
 type curriculumSkill struct {
-	Code         string `json:"code"`
-	Grade        int    `json:"grade"`
-	TemplateCode string `json:"templateCode"`
+	Code         string   `json:"code"`
+	Grade        int      `json:"grade"`
+	TopicCode    string   `json:"topicCode"`
+	Curricula    []string `json:"curricula"`
+	TemplateCode string   `json:"templateCode"`
 }
 
 func decodeStrict(raw []byte, dest any) error {
@@ -102,15 +112,16 @@ func checkLocaleMap(errs *[]error, owner, field string, m map[string]string) {
 	}
 }
 
-func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.TemplateMeta) (manifestDoc, error) {
+// parseAndValidate returns both the validated academy manifest and optional curricula index data.
+func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.TemplateMeta) (manifestDoc, curriculaDoc, error) {
 	var doc manifestDoc
 	if err := decodeStrict(manifestRaw, &doc); err != nil {
-		return manifestDoc{}, fmt.Errorf("decode academy manifest: %w", err)
+		return manifestDoc{}, curriculaDoc{}, fmt.Errorf("decode academy manifest: %w", err)
 	}
 
 	var curr curriculaDoc
 	if err := json.Unmarshal(curriculaRaw, &curr); err != nil {
-		return manifestDoc{}, fmt.Errorf("decode curricula manifest: %w", err)
+		return manifestDoc{}, curriculaDoc{}, fmt.Errorf("decode curricula manifest: %w", err)
 	}
 
 	var errs []error
@@ -134,6 +145,27 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 		tmplByCode[tm.Code] = tm
 	}
 
+	// Validate optional curricula topics table when supplied.
+	currTopicByCode := make(map[string]curriculumTopic, len(curr.Topics))
+	for ti, ct := range curr.Topics {
+		topicLabel := fmt.Sprintf("curricula manifest topic %q", ct.Code)
+		if !isValidCode(ct.Code) {
+			topicLabel = fmt.Sprintf("curricula manifest topic[%d] (%q)", ti, ct.Code)
+			errs = append(errs, fmt.Errorf("%s: invalid or empty topic code", topicLabel))
+		} else if _, dup := currTopicByCode[ct.Code]; dup {
+			errs = append(errs, fmt.Errorf("%s: duplicate topic code", topicLabel))
+		} else {
+			currTopicByCode[ct.Code] = ct
+		}
+		if ct.Grade < 1 || ct.Grade > 6 {
+			errs = append(errs, fmt.Errorf("%s: grade %d out of range 1..6", topicLabel, ct.Grade))
+		}
+		if ct.Order <= 0 {
+			errs = append(errs, fmt.Errorf("%s: order %d must be positive", topicLabel, ct.Order))
+		}
+		checkLocaleMap(&errs, topicLabel, "translations", ct.Translations)
+	}
+
 	// Validate curricula skills and their primary mathengine template joins independently
 	// so lessons may reference any registered secondary template matching the same grade and skill.
 	skillByCode := make(map[string]curriculumSkill, len(curr.Skills))
@@ -145,6 +177,15 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 		if _, dup := skillByCode[sk.Code]; dup {
 			errs = append(errs, fmt.Errorf("curricula manifest: duplicate skill code %q", sk.Code))
 			continue
+		}
+		if len(currTopicByCode) > 0 {
+			if !isValidCode(sk.TopicCode) {
+				errs = append(errs, fmt.Errorf("curricula manifest: skill %q has invalid or empty topicCode %q", sk.Code, sk.TopicCode))
+			} else if ct, ok := currTopicByCode[sk.TopicCode]; !ok {
+				errs = append(errs, fmt.Errorf("curricula manifest: skill %q topicCode %q not found in topics", sk.Code, sk.TopicCode))
+			} else if ct.Grade != sk.Grade {
+				errs = append(errs, fmt.Errorf("curricula manifest: grade mismatch between skill %q (grade %d) and topic %q (grade %d)", sk.Code, sk.Grade, sk.TopicCode, ct.Grade))
+			}
 		}
 		if !isValidCode(sk.TemplateCode) {
 			errs = append(errs, fmt.Errorf("curricula manifest: skill %q has invalid or empty primary templateCode %q", sk.Code, sk.TemplateCode))
@@ -272,15 +313,15 @@ func parseAndValidate(manifestRaw, curriculaRaw []byte, templates []mathengine.T
 	}
 
 	if len(errs) > 0 {
-		return manifestDoc{}, errors.Join(errs...)
+		return manifestDoc{}, curriculaDoc{}, errors.Join(errs...)
 	}
-	return doc, nil
+	return doc, curr, nil
 }
 
 // Generate validates the academy manifest and returns deterministic,
 // gofmt-formatted Go source for package academy.
 func Generate(manifestRaw, curriculaRaw []byte, templates []mathengine.TemplateMeta) ([]byte, error) {
-	doc, err := parseAndValidate(manifestRaw, curriculaRaw, templates)
+	doc, curr, err := parseAndValidate(manifestRaw, curriculaRaw, templates)
 	if err != nil {
 		return nil, err
 	}
@@ -341,6 +382,67 @@ func Generate(manifestRaw, curriculaRaw []byte, templates []mathengine.TemplateM
 	}
 	buf.WriteString("\t}\n\n")
 	buf.WriteString("\treturn topics, lessons\n")
+	buf.WriteString("}\n\n")
+
+	sortedTopics := append([]curriculumTopic(nil), curr.Topics...)
+	sort.Slice(sortedTopics, func(i, j int) bool {
+		if sortedTopics[i].Grade != sortedTopics[j].Grade {
+			return sortedTopics[i].Grade < sortedTopics[j].Grade
+		}
+		if sortedTopics[i].Order != sortedTopics[j].Order {
+			return sortedTopics[i].Order < sortedTopics[j].Order
+		}
+		return sortedTopics[i].Code < sortedTopics[j].Code
+	})
+
+	sortedSkills := append([]curriculumSkill(nil), curr.Skills...)
+	sort.Slice(sortedSkills, func(i, j int) bool {
+		return sortedSkills[i].Code < sortedSkills[j].Code
+	})
+
+	buf.WriteString("func buildCurriculumIndexData() ([]curriculumTopicDef, map[string]skillCurriculumDef) {\n")
+	buf.WriteString("\tcurrTopics := []curriculumTopicDef{\n")
+	for _, ct := range sortedTopics {
+		fmt.Fprintf(&buf, "\t\t{\n")
+		fmt.Fprintf(&buf, "\t\t\tcode:  %s,\n", strconv.Quote(ct.Code))
+		fmt.Fprintf(&buf, "\t\t\tgrade: %d,\n", ct.Grade)
+		fmt.Fprintf(&buf, "\t\t\torder: %d,\n", ct.Order)
+		fmt.Fprintf(&buf, "\t\t\ttitle: mathengine.LocaleText{EN: %s, ID: %s},\n",
+			strconv.Quote(ct.Translations["en"]),
+			strconv.Quote(ct.Translations["id"]),
+		)
+		fmt.Fprintf(&buf, "\t\t},\n")
+	}
+	buf.WriteString("\t}\n\n")
+
+	buf.WriteString("\tskillCurricula := map[string]skillCurriculumDef{\n")
+	for _, sk := range sortedSkills {
+		seen := make(map[string]bool, len(sk.Curricula))
+		dedup := make([]string, 0, len(sk.Curricula))
+		for _, c := range sk.Curricula {
+			c = strings.TrimSpace(c)
+			if c == "" || seen[c] {
+				continue
+			}
+			seen[c] = true
+			dedup = append(dedup, c)
+		}
+		sort.Strings(dedup)
+		if sk.TopicCode == "" && len(dedup) == 0 {
+			continue
+		}
+		quoted := make([]string, len(dedup))
+		for i, c := range dedup {
+			quoted[i] = strconv.Quote(c)
+		}
+		fmt.Fprintf(&buf, "\t\t%s: {topicCode: %s, curricula: []string{%s}},\n",
+			strconv.Quote(sk.Code),
+			strconv.Quote(sk.TopicCode),
+			strings.Join(quoted, ", "),
+		)
+	}
+	buf.WriteString("\t}\n\n")
+	buf.WriteString("\treturn currTopics, skillCurricula\n")
 	buf.WriteString("}\n")
 
 	formatted, err := format.Source(buf.Bytes())

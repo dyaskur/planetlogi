@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, ScrollText, Video } from "lucide-react";
+import { Sparkles, CheckCircle2, ScrollText, Video } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError } from "@planetlogi/api-client";
 import { CurrencyPill, GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, currentSessionGeneration, useAuthStore } from "../../../store/authStore";
 import {
+  HOTS_CURRICULUM_CODE,
   buildAcademySearch,
   buildTrainingSearch,
   collectHotsWheelSkillCodes,
@@ -18,6 +19,11 @@ import {
   pickSupportedCurriculum,
   type AcademySearch,
 } from "../training/practiceContext";
+import {
+  ACADEMY_ALL_CURRICULA,
+  readSavedAcademyCurriculum,
+  writeSavedAcademyCurriculum,
+} from "./curriculumPreference";
 import { ConceptWalkthroughPlayer } from "./ConceptWalkthroughPlayer";
 import { CONCEPT_WALKTHROUGHS } from "./conceptWalkthroughs";
 import { loadWorkedExample } from "./examples/loadWorkedExample";
@@ -424,10 +430,13 @@ function SpaceAcademyLessonView({
 
   // Keep the requested track during loading. Extra Practice validates it against the lesson separately.
   const navigationCurriculum =
-    search.curriculum &&
-    (trainingCurriculaQuery.isPending || trainingCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
-      ? search.curriculum
-      : undefined;
+    search.curriculum === ACADEMY_ALL_CURRICULA
+      ? ACADEMY_ALL_CURRICULA
+      : search.curriculum &&
+          (trainingCurriculaQuery.isPending ||
+            trainingCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
+        ? search.curriculum
+        : undefined;
 
   const saveMutation = useMutation({
     mutationFn: (vars: LessonMutationVars) =>
@@ -584,7 +593,9 @@ function SpaceAcademyLessonView({
       extraPracticeSearch &&
         ((search.skill && search.skill !== matchedSkill!.code) ||
           (search.grade !== undefined && parseValidGrade(search.grade) !== matchedSkill!.grade) ||
-          (search.curriculum && search.curriculum !== targetCurriculum))
+          (search.curriculum &&
+            search.curriculum !== ACADEMY_ALL_CURRICULA &&
+            search.curriculum !== targetCurriculum))
     );
     const catalogsPending =
       trainingCurriculaQuery.isPending ||
@@ -828,25 +839,93 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const grade = urlGrade ?? user?.grade ?? 1;
   const activeLessonCode = search.lesson ?? null;
   const sessionKey = user?.id ?? "guest";
-
-  const topicsQuery = useQuery({
-    queryKey: ["academy-topics", sessionKey, grade, locale],
-    queryFn: () => apiClient.getAcademyTopics(grade, locale),
-    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
-  });
+  const rawUrlCurriculum = search.curriculum?.trim() || undefined;
+  const hasExplicitUrlCurriculum = Boolean(rawUrlCurriculum);
+  const savedCurriculum = readSavedAcademyCurriculum(user?.id);
 
   const hubCurriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
     queryFn: () => apiClient.getCurricula(locale),
-    enabled: Boolean(!activeLessonCode && search.curriculum),
+    enabled: !activeLessonCode,
     retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
   });
 
-  const hubCurriculum =
-    search.curriculum &&
-    (hubCurriculaQuery.isPending || hubCurriculaQuery.data?.curricula.some((c) => c.code === search.curriculum))
-      ? search.curriculum
-      : undefined;
+  const curricula = hubCurriculaQuery.data?.curricula;
+  const isKnownCurriculum = (code: string | undefined) =>
+    Boolean(code && curricula?.some((c) => c.code === code));
+
+  let effectiveCurriculum: string | undefined;
+  let hasInvalidUrlCurriculum = false;
+  let preserveAllOverrideInUrl = false;
+  let waitingForSavedPrefValidation = false;
+
+  if (hasExplicitUrlCurriculum) {
+    if (rawUrlCurriculum === ACADEMY_ALL_CURRICULA) {
+      effectiveCurriculum = undefined;
+      preserveAllOverrideInUrl = true;
+    } else if (hubCurriculaQuery.isPending) {
+      effectiveCurriculum = rawUrlCurriculum;
+    } else if (hubCurriculaQuery.isError) {
+      effectiveCurriculum = undefined;
+    } else if (isKnownCurriculum(rawUrlCurriculum)) {
+      effectiveCurriculum = rawUrlCurriculum;
+    } else {
+      effectiveCurriculum = undefined;
+      hasInvalidUrlCurriculum = true;
+    }
+  } else if (savedCurriculum) {
+    if (hubCurriculaQuery.isPending) {
+      waitingForSavedPrefValidation = true;
+    } else if (hubCurriculaQuery.isError) {
+      effectiveCurriculum = undefined;
+    } else if (isKnownCurriculum(savedCurriculum)) {
+      effectiveCurriculum = savedCurriculum;
+    }
+  }
+
+  const visibleCurricula = hubCurriculaQuery.isError ? [] : (curricula ?? []);
+  const activeCurriculumKey = effectiveCurriculum ?? ACADEMY_ALL_CURRICULA;
+  const activeCurriculumName = effectiveCurriculum
+    ? (curricula?.find((c) => c.code === effectiveCurriculum)?.name ?? effectiveCurriculum)
+    : t("academy:curriculumFilter.allTracks");
+  const waitingForUrlCurriculumValidation =
+    hasExplicitUrlCurriculum &&
+    rawUrlCurriculum !== ACADEMY_ALL_CURRICULA &&
+    hubCurriculaQuery.isPending;
+  const preservedUrlCurriculum =
+    hubCurriculaQuery.isError && hasExplicitUrlCurriculum ? rawUrlCurriculum : undefined;
+  const urlCurriculumForNav =
+    effectiveCurriculum ??
+    (preserveAllOverrideInUrl ? ACADEMY_ALL_CURRICULA : preservedUrlCurriculum);
+  const urlCurriculumForGradeNav =
+    effectiveCurriculum ??
+    (preserveAllOverrideInUrl ? ACADEMY_ALL_CURRICULA : preservedUrlCurriculum);
+
+  const topicsQuery = useQuery({
+    queryKey: ["academy-topics", sessionKey, grade, activeCurriculumKey, locale],
+    queryFn: () =>
+      effectiveCurriculum
+        ? apiClient.getAcademyTopics(grade, locale, effectiveCurriculum)
+        : apiClient.getAcademyTopics(grade, locale),
+    enabled: !waitingForSavedPrefValidation,
+    retry: (failureCount, err) => !isAuthRequiredError(err) && failureCount < 1,
+  });
+
+  const handleSelectCurriculum = (nextCurriculum: string | undefined) => {
+    writeSavedAcademyCurriculum(user?.id, nextCurriculum);
+    const navCurriculum =
+      nextCurriculum ??
+      (readSavedAcademyCurriculum(user?.id) ? ACADEMY_ALL_CURRICULA : undefined);
+    void navigate({
+      to: "/$locale/academy",
+      params: { locale },
+      search: buildAcademySearch({
+        grade,
+        curriculum: navCurriculum,
+      }),
+      replace: true,
+    });
+  };
 
   if (activeLessonCode) {
     return (
@@ -871,6 +950,8 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
     );
   }
 
+  const topicsList = topicsQuery.data?.topics ?? [];
+
   return (
     <div className="space-y-6">
       <GalaxyCard className="space-y-4">
@@ -891,23 +972,36 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
           </p>
         ) : null}
 
+        {hasInvalidUrlCurriculum ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-sm font-semibold text-amber-100"
+          >
+            {t("academy:invalidCurriculumNotice", {
+              requestedCurriculum: rawUrlCurriculum,
+              grade,
+            })}
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap gap-1.5">
           {[1, 2, 3, 4, 5, 6].map((g) => (
             <button
               key={g}
               type="button"
+              aria-pressed={grade === g}
               onClick={() => {
                 void navigate({
                   to: "/$locale/academy",
                   params: { locale },
                   search: buildAcademySearch({
                     grade: g,
-                    curriculum: hubCurriculum,
+                    curriculum: urlCurriculumForGradeNav,
                   }),
                   replace: true,
                 });
               }}
-              className={`min-h-11 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
+              className={`min-h-11 rounded-xl px-3.5 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] ${
                 grade === g ? "bg-[#6366F1] text-white" : "bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
               }`}
             >
@@ -915,7 +1009,80 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             </button>
           ))}
         </div>
+
+        <fieldset className="space-y-2 border-t border-indigo-400/20 pt-3">
+          <legend className="text-xs font-bold uppercase tracking-wide text-cyan-300">
+            {t("academy:curriculumFilter.label")}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={!effectiveCurriculum}
+              onClick={() => handleSelectCurriculum(undefined)}
+              className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] ${
+                !effectiveCurriculum
+                  ? "border-[#22D3EE] bg-[#6366F1] text-white"
+                  : "border-indigo-400/25 bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
+              }`}
+            >
+              {t("academy:curriculumFilter.allTracks")}
+            </button>
+            {visibleCurricula.map((cur) => {
+              const selected = effectiveCurriculum === cur.code;
+              return (
+                <button
+                  key={cur.code}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => handleSelectCurriculum(cur.code)}
+                  className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] ${
+                    selected
+                      ? "border-[#22D3EE] bg-[#6366F1] text-white"
+                      : "border-indigo-400/25 bg-[#1E2A55] text-slate-200 hover:bg-[#2A3A73]"
+                  }`}
+                >
+                  {cur.name}
+                </button>
+              );
+            })}
+          </div>
+          {hubCurriculaQuery.isError ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <p role="status" className="text-xs font-semibold text-amber-200">
+                {t("academy:curriculumFilter.loadError", { grade })}
+              </p>
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => void hubCurriculaQuery.refetch()}
+              >
+                {t("common:common.retry")}
+              </GalaxyButton>
+            </div>
+          ) : null}
+        </fieldset>
       </GalaxyCard>
+
+      {effectiveCurriculum === HOTS_CURRICULUM_CODE ? (
+        <GalaxyCard className="flex flex-wrap items-center justify-between gap-3 border-cyan-400/35 bg-[#1A2550]/90">
+          <div className="space-y-1">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-white">
+              <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
+              <span>{t("academy:hotsBanner.title")}</span>
+            </h2>
+            <p className="text-xs text-slate-200">
+              {t("academy:hotsBanner.description", { grade })}
+            </p>
+          </div>
+          <Link
+            to="/$locale/training"
+            params={{ locale }}
+            search={buildTrainingSearch({ curriculum: HOTS_CURRICULUM_CODE, grade })}
+            className={galaxyButtonClass("gold", "md")}
+          >
+            {t("academy:hotsBanner.cta")}
+          </Link>
+        </GalaxyCard>
+      ) : null}
 
       {topicsQuery.isError ? (
         (() => {
@@ -949,12 +1116,31 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             </GalaxyCard>
           );
         })()
-      ) : topicsQuery.isPending ? (
+      ) : waitingForSavedPrefValidation ||
+        waitingForUrlCurriculumValidation ||
+        topicsQuery.isPending ? (
         <GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>
+      ) : topicsList.length === 0 && effectiveCurriculum ? (
+        <GalaxyCard className="space-y-3 text-center">
+          <h2 className="text-lg font-extrabold text-white">
+            {t("academy:curriculumFilter.emptyTitle")}
+          </h2>
+          <p className="text-sm text-slate-300">
+            {t("academy:curriculumFilter.emptyDescription", {
+              curriculum: activeCurriculumName,
+              grade,
+            })}
+          </p>
+          <div>
+            <GalaxyButton variant="secondary" onClick={() => handleSelectCurriculum(undefined)}>
+              {t("academy:curriculumFilter.showAllAction", { grade })}
+            </GalaxyButton>
+          </div>
+        </GalaxyCard>
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {(topicsQuery.data?.topics ?? []).map((topic) => (
+        {topicsList.map((topic) => (
           <GalaxyCard key={topic.code} className="space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -995,7 +1181,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                         search: buildAcademySearch({
                           grade,
                           lesson: l.code,
-                          curriculum: hubCurriculum,
+                          curriculum: urlCurriculumForNav,
                         }),
                       });
                     }}

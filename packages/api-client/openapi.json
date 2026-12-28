@@ -999,6 +999,47 @@
         ],
         "type": "object"
       },
+      "BookmarkResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/BookmarkResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          },
+          "bookmarkedIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "questionIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "questionIndex",
+          "bookmarked",
+          "bookmarkedIndexes"
+        ],
+        "type": "object"
+      },
       "Brain-galaxy-heartbeatRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4743,6 +4784,97 @@
         ],
         "type": "object"
       },
+      "ParentSkillInsights": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ParentSkillInsights.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attemptedSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "curriculum": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "masteredSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "neverAttempted": {
+            "items": {
+              "$ref": "#/components/schemas/UnattemptedSkillPreview"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "prioritySkills": {
+            "items": {
+              "$ref": "#/components/schemas/PrioritySkillInsight"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sparseSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "unattemptedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "weakSkillsCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "grade",
+          "locale",
+          "curriculum",
+          "generatedAt",
+          "status",
+          "attemptedSkillsCount",
+          "weakSkillsCount",
+          "sparseSkillsCount",
+          "masteredSkillsCount",
+          "unattemptedCount",
+          "prioritySkills",
+          "neverAttempted"
+        ],
+        "type": "object"
+      },
       "PlanTier": {
         "additionalProperties": false,
         "properties": {
@@ -4836,6 +4968,113 @@
         ],
         "type": "object"
       },
+      "PracticeReviewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "question": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          },
+          "questionIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "submittedAnswer": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "workedSolution": {
+            "$ref": "#/components/schemas/WorkedSolution"
+          }
+        },
+        "required": [
+          "questionIndex",
+          "question",
+          "bookmarked",
+          "answered"
+        ],
+        "type": "object"
+      },
+      "PracticeReviewView": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PracticeReviewView.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "answered": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bookmarkedIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "correct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeReviewItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "starsEarned": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalQuestions": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessionId",
+          "skillCode",
+          "skillName",
+          "answered",
+          "correct",
+          "starsEarned",
+          "totalQuestions",
+          "bookmarkedIndexes",
+          "items"
+        ],
+        "type": "object"
+      },
       "PracticeSession": {
         "additionalProperties": false,
         "properties": {
@@ -4851,6 +5090,16 @@
           "answered": {
             "format": "int64",
             "type": "integer"
+          },
+          "bookmarkedIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "correct": {
             "format": "int64",
@@ -5004,6 +5253,103 @@
           "category",
           "questions",
           "answerKeyAvailable"
+        ],
+        "type": "object"
+      },
+      "PrioritySkillInsight": {
+        "additionalProperties": false,
+        "properties": {
+          "activityKey": {
+            "type": "string"
+          },
+          "activityKind": {
+            "type": "string"
+          },
+          "attemptsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "correctCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "explanationKey": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "homeActivity": {
+            "type": "string"
+          },
+          "lastPracticedAt": {
+            "description": "Last practice date (YYYY-MM-DD in student timezone) when available",
+            "type": "string"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "lessonGrade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lessonTitle": {
+            "type": "string"
+          },
+          "lessonTopicTitle": {
+            "type": "string"
+          },
+          "priorityReason": {
+            "type": "string"
+          },
+          "proficiencyPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "proficiencyTier": {
+            "type": "string"
+          },
+          "sampleTarget": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "topicName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skillCode",
+          "skillName",
+          "topicCode",
+          "topicName",
+          "grade",
+          "proficiencyTier",
+          "proficiencyPct",
+          "attemptsCount",
+          "correctCount",
+          "sampleTarget",
+          "priorityReason",
+          "explanationKey",
+          "explanation",
+          "activityKind",
+          "activityKey",
+          "homeActivity"
         ],
         "type": "object"
       },
@@ -5772,6 +6118,264 @@
         },
         "required": [
           "text"
+        ],
+        "type": "object"
+      },
+      "SpeedDrillAnswerResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SpeedDrillAnswerResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "correctAnswers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "correctCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "drillId": {
+            "type": "string"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "questionIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serverNow": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalAnswered": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "drillId",
+          "questionIndex",
+          "isCorrect",
+          "correctAnswers",
+          "status",
+          "remainingSec",
+          "serverNow",
+          "totalAnswered",
+          "correctCount"
+        ],
+        "type": "object"
+      },
+      "SpeedDrillReviewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "question": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          },
+          "questionIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "submittedAnswer": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "workedSolution": {
+            "$ref": "#/components/schemas/WorkedSolution"
+          }
+        },
+        "required": [
+          "questionIndex",
+          "question",
+          "bookmarked",
+          "answered"
+        ],
+        "type": "object"
+      },
+      "SpeedDrillView": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SpeedDrillView.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accuracyPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "answeredIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "bookmarkedIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "correctCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "correctIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "curriculum": {
+            "type": "string"
+          },
+          "deadlineAt": {
+            "type": "string"
+          },
+          "difficultyFilter": {
+            "type": "string"
+          },
+          "drillId": {
+            "type": "string"
+          },
+          "durationSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "elapsedSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maxPauses": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pauseCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pausedAt": {
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedQuestion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "questionsPerMin": {
+            "format": "double",
+            "type": "number"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reviewItems": {
+            "items": {
+              "$ref": "#/components/schemas/SpeedDrillReviewItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "serverNow": {
+            "type": "string"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "totalAnswered": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalQuestions": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "drillId",
+          "grade",
+          "curriculum",
+          "difficultyFilter",
+          "status",
+          "durationSec",
+          "remainingSec",
+          "elapsedSec",
+          "serverNow",
+          "startedAt",
+          "deadlineAt",
+          "pauseCount",
+          "maxPauses",
+          "totalQuestions",
+          "totalAnswered",
+          "correctCount",
+          "accuracyPct",
+          "questionsPerMin",
+          "answeredIndexes",
+          "correctIndexes",
+          "bookmarkedIndexes",
+          "questions"
         ],
         "type": "object"
       },
@@ -7123,6 +7727,39 @@
         ],
         "type": "object"
       },
+      "Training-bookmark-questionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Training-bookmark-questionRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          },
+          "questionIndex": {
+            "format": "int64",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sessionId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "questionIndex",
+          "bookmarked"
+        ],
+        "type": "object"
+      },
       "Training-curriculaResponse": {
         "additionalProperties": false,
         "properties": {
@@ -7201,6 +7838,107 @@
         },
         "required": [
           "skills"
+        ],
+        "type": "object"
+      },
+      "Training-speed-drill-answerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Training-speed-drill-answerRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "answers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "questionIndex": {
+            "format": "int64",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questionIndex",
+          "answers"
+        ],
+        "type": "object"
+      },
+      "Training-speed-drill-bookmarkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Training-speed-drill-bookmarkRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          },
+          "questionIndex": {
+            "format": "int64",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questionIndex",
+          "bookmarked"
+        ],
+        "type": "object"
+      },
+      "Training-speed-drill-startRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Training-speed-drill-startRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "curriculum": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "durationSec": {
+            "enum": [
+              120,
+              300
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "grade",
+          "durationSec"
         ],
         "type": "object"
       },
@@ -7287,6 +8025,41 @@
         ],
         "type": "object"
       },
+      "Training-weekly-goal-updateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Training-weekly-goal-updateRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "goalType": {
+            "enum": [
+              "QUESTIONS",
+              "ACTIVE_DAYS"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "targetValue": {
+            "format": "int64",
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goalType",
+          "targetValue"
+        ],
+        "type": "object"
+      },
       "TryItDTO": {
         "additionalProperties": false,
         "properties": {
@@ -7345,6 +8118,64 @@
         "required": [
           "text",
           "locale"
+        ],
+        "type": "object"
+      },
+      "UnattemptedSkillPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "activityKey": {
+            "type": "string"
+          },
+          "activityKind": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "homeActivity": {
+            "type": "string"
+          },
+          "lessonCode": {
+            "type": "string"
+          },
+          "lessonTitle": {
+            "type": "string"
+          },
+          "lessonTopicTitle": {
+            "type": "string"
+          },
+          "proficiencyPct": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "topicCode": {
+            "type": "string"
+          },
+          "topicName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skillCode",
+          "skillName",
+          "topicCode",
+          "topicName",
+          "grade",
+          "proficiencyPct",
+          "activityKind",
+          "activityKey",
+          "homeActivity"
         ],
         "type": "object"
       },
@@ -7548,6 +8379,125 @@
           "date",
           "status",
           "orbitCompleted"
+        ],
+        "type": "object"
+      },
+      "WeeklyGoalDayEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "date": {
+            "type": "string"
+          },
+          "questionsSolved": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "questionsSolved",
+          "active"
+        ],
+        "type": "object"
+      },
+      "WeeklyGoalView": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WeeklyGoalView.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "activeDaysThisWeek": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currentValue": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dailyOrbitQuestions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyGoalDayEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "goalType": {
+            "type": "string"
+          },
+          "isCompleted": {
+            "type": "boolean"
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "progressPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "questionsSolvedThisWeek": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "speedDrillQuestions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "targetValue": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "trainingQuestions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedByRole": {
+            "type": "string"
+          },
+          "weekEndDate": {
+            "type": "string"
+          },
+          "weekStartDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStartDate",
+          "weekEndDate",
+          "localDate",
+          "timezone",
+          "goalType",
+          "targetValue",
+          "currentValue",
+          "progressPct",
+          "isCompleted",
+          "questionsSolvedThisWeek",
+          "activeDaysThisWeek",
+          "dailyOrbitQuestions",
+          "trainingQuestions",
+          "speedDrillQuestions",
+          "updatedByRole",
+          "days"
         ],
         "type": "object"
       },
@@ -8031,6 +8981,14 @@
               "default": 1,
               "format": "int64",
               "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "curriculum",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -13587,6 +14545,111 @@
         ]
       }
     },
+    "/api/v1/reports/parent-insights": {
+      "get": {
+        "operationId": "reports-parent-insights",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "curriculum",
+            "schema": {
+              "default": "ALL",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+            "explode": false,
+            "in": "query",
+            "name": "childId",
+            "schema": {
+              "description": "Optional linked child ID for parent accounts; must match the caller's linked child",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentSkillInsights"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get read-only bilingual weak-skill explanations, home activities, and matching lesson titles for a parent's linked child",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/api/v1/reports/proficiency": {
       "get": {
         "operationId": "reports-proficiency",
@@ -15078,6 +16141,14 @@
               "default": "ALL",
               "type": "string"
             }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "difficulty",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15182,6 +16253,80 @@
         ]
       }
     },
+    "/api/v1/training/sessions/bookmark": {
+      "post": {
+        "operationId": "training-bookmark-question",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Training-bookmark-questionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Bookmark or unflag a question for post-session review",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/api/v1/training/sessions/submit": {
       "post": {
         "operationId": "training-submit-answer",
@@ -15256,6 +16401,79 @@
         ]
       }
     },
+    "/api/v1/training/sessions/{sessionId}/review": {
+      "get": {
+        "operationId": "training-session-review",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeReviewView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Review a practice session including flagged questions (solutions shown only for answered items)",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/api/v1/training/skills": {
       "get": {
         "operationId": "training-skills",
@@ -15305,6 +16523,14 @@
           {
             "explode": false,
             "in": "query",
+            "name": "difficulty",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
             "name": "studentId",
             "schema": {
               "type": "string"
@@ -15334,6 +16560,682 @@
           }
         },
         "summary": "List skills for a curriculum and grade with High Score stars and Proficiency %",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills": {
+      "post": {
+        "operationId": "training-speed-drill-start",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Training-speed-drill-startRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a server-timed 2-minute or 5-minute fluency speed drill",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/{drillId}": {
+      "get": {
+        "operationId": "training-speed-drill-get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "drillId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Fetch current server-authoritative state of a speed drill",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/{drillId}/answer": {
+      "post": {
+        "operationId": "training-speed-drill-answer",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "drillId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Training-speed-drill-answerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillAnswerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Submit and server-grade a single answer in an active speed drill",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/{drillId}/bookmark": {
+      "post": {
+        "operationId": "training-speed-drill-bookmark",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "drillId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Training-speed-drill-bookmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Bookmark or unflag a speed drill question for post-sprint review",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/{drillId}/finish": {
+      "post": {
+        "operationId": "training-speed-drill-finish",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "drillId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Finish a speed drill idempotently and return the server-computed summary",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/{drillId}/pause": {
+      "post": {
+        "operationId": "training-speed-drill-pause",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "drillId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Pause an active speed drill using the server clock",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/{drillId}/resume": {
+      "post": {
+        "operationId": "training-speed-drill-resume",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "drillId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Resume a paused speed drill using the server clock",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/weekly-goal": {
+      "get": {
+        "operationId": "training-weekly-goal-get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "studentId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyGoalView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get the student's weekly practice goal and real-time progress across Daily Orbit and Training",
+        "tags": [
+          "Training"
+        ]
+      },
+      "put": {
+        "operationId": "training-weekly-goal-update",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Training-weekly-goal-updateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyGoalView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Configure a student's weekly practice goal (questions solved or active days)",
         "tags": [
           "Training"
         ]

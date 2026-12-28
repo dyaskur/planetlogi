@@ -74,6 +74,7 @@ func main() {
 	streakSvc := streak.NewServiceWithPG(pool)
 	dailyOrbitSvc := dailyorbit.NewServiceWithPG(pool, ledger, streakSvc)
 	trainingSvc := training.NewServiceWithPG(pool, ledger)
+	trainingSvc.SetStudentTimezoneLookup(authSvc.LookupStudentTimezone)
 	dailyOrbitSvc.SetAttemptRecorder(trainingSvc)
 	reportsH := reports.NewHandler(trainingSvc, authSvc)
 	reportsH.SetPool(pool)

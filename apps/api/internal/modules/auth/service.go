@@ -439,6 +439,19 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 	return p, nil
 }
 
+// LookupStudentTimezone returns the authoritative configured timezone for a student,
+// or an empty string if the store is unconfigured or the student cannot be found.
+func (s *Service) LookupStudentTimezone(ctx context.Context, studentID string) string {
+	if s == nil || s.store == nil || strings.TrimSpace(studentID) == "" {
+		return ""
+	}
+	p, err := s.store.FindByIDAndRole(ctx, studentID, RoleStudent)
+	if err != nil || p == nil {
+		return ""
+	}
+	return strings.TrimSpace(p.Timezone)
+}
+
 func (s *Service) mintTokenPair(p Principal) (TokenPair, string, time.Time, error) {
 	return s.mintTokenPairWithSession(p, "")
 }
