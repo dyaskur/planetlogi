@@ -517,7 +517,7 @@ function QuestionPlayerInner({
               </>
             ) : null}
 
-            {(mode === "SPACE_ACADEMY" || mode === "ASTRO_QUIZ") && onSaveDraft ? (
+            {mode === "SPACE_ACADEMY" && onSaveDraft ? (
               <GalaxyButton
                 type="button"
                 variant="secondary"
