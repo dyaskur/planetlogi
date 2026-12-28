@@ -67,6 +67,13 @@ func TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres(t *testing.T) {
 	}
 
 	restarted := NewServiceWithPG(pool, nil)
+	restored, err := restarted.ActivePracticeSession(ctx, studentID, "en")
+	if err != nil || restored.SessionID != sessionID || len(restored.Questions) != len(seeds) {
+		t.Fatalf("restore persisted session: %+v, %v", restored, err)
+	}
+	if _, err := restarted.ActivePracticeSession(ctx, "00000000-0000-0000-0000-000000000000", "en"); !errors.Is(err, ErrSessionNotFound) {
+		t.Fatalf("another student must not see the session: %v", err)
+	}
 	if len(restarted.sessions) != 0 {
 		t.Fatalf("fresh service should start with empty in-memory sessions, got %d", len(restarted.sessions))
 	}

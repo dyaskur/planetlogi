@@ -211,6 +211,7 @@ export interface PracticeSession {
   correct: number;
   starsEarned: number;
   bookmarkedIndexes?: number[];
+  answeredIndexes?: number[];
   recommendation?: PracticeRecommendation;
 }
 
@@ -1994,6 +1995,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
         body: JSON.stringify(body),
       });
+    },
+    getActivePracticeSession(locale: string) {
+      return request<PracticeSession>(`/api/v1/training/sessions/active?locale=${encodeURIComponent(locale)}`);
     },
     submitPracticeAnswer(
       sessionId: string,

@@ -7,6 +7,11 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [!] **ISSUE-214-API** `[BE/SHARED]` Restore latest unfinished Training practice *(Owner: agent-training-214-api | Blocked: PostgreSQL integration test requires seeded TEST_DATABASE_URL; golangci-lint unavailable)*
+  - **Depends On**: P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md.
+  - **Scope**: Training backend, generated API contract, TASKS.md.
+  - **Acceptance Criteria**: Authenticated student-scoped latest unfinished regular session restores questions and progress in memory and PostgreSQL; focused tests and API generation pass.
+
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
@@ -577,6 +582,8 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+
+- 2026-12-28T14:50Z · `agent-training-214-api` · `ISSUE-214-API` `[!]` Implemented authenticated student-scoped GET /api/v1/training/sessions/active with restored questions, answered indexes and bookmarks, plus generated OpenAPI/client. No migration or env changes. Training Go tests, vet/build, API generation and client typecheck pass; PostgreSQL integration test requires seeded TEST_DATABASE_URL and golangci-lint is unavailable.
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
   - **Depends On**: `P0-01`, `PR6-CI-TEST-CONTENTION`

@@ -211,6 +211,17 @@ func saveSkillStatPG(ctx context.Context, tx pgx.Tx, studentID, skillCode string
 	return err
 }
 
+func (s *Service) latestActiveSessionIDPG(ctx context.Context, tx pgx.Tx, studentID string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT id FROM training_practice_sessions WHERE student_id = $1::uuid AND mode = 'PRACTICE'
+ AND (SELECT count(*) FROM jsonb_each(COALESCE(answered->'answered', '{}'::jsonb)) AS a WHERE a.value = 'true'::jsonb) < jsonb_array_length(COALESCE(answered->'seeds', '[]'::jsonb))
+ ORDER BY created_at DESC, id DESC LIMIT 1`, studentID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrSessionNotFound
+	}
+	return id, err
+}
+
 func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string) (*activePractice, error) {
 	var studentID, skillCode string
 	var payloadRaw []byte
