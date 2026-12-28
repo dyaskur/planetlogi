@@ -45,3 +45,28 @@ type LiveFeedItem struct {
 	SourceLabel string    `json:"sourceLabel"`
 	SubmittedAt time.Time `json:"submittedAt"`
 }
+
+// RegisterChildInput captures optional initial child details during parent self-registration.
+type RegisterChildInput struct {
+	FirstName string `json:"firstName" minLength:"1" maxLength:"60"`
+	LoginID   string `json:"loginId" minLength:"3" maxLength:"32"`
+	Password  string `json:"password" doc:"Child account password (6-72 bytes; validated server-side without echoing)"`
+	Grade     int    `json:"grade" minimum:"1" maximum:"6"`
+}
+
+// RegisterParentInput is the payload for parent-gated B2C self-registration.
+type RegisterParentInput struct {
+	Email                   string              `json:"email" minLength:"3" maxLength:"254"`
+	Password                string              `json:"password" doc:"Parent account password (8-72 bytes; validated server-side without echoing)"`
+	DisplayName             string              `json:"displayName" minLength:"1" maxLength:"80"`
+	Locale                  string              `json:"locale,omitempty" enum:"en,id"`
+	Timezone                string              `json:"timezone,omitempty" maxLength:"64"`
+	ParentalConsentAccepted bool                `json:"parentalConsentAccepted"`
+	FirstChild              *RegisterChildInput `json:"firstChild,omitempty"`
+}
+
+// RegisterParentResult contains the newly created parent principal and optional first child.
+type RegisterParentResult struct {
+	Parent Principal
+	Child  *Principal
+}

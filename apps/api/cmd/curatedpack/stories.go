@@ -1384,6 +1384,29 @@ func storiesG2() []CuratedQuestion {
 	return qs
 }
 
+func g3BarChartLabel(index int) string {
+	return string(rune('A' + index))
+}
+
+func attachBarChart(q CuratedQuestion, orientation string, tickStep, tickCount int, values []int) CuratedQuestion {
+	labels := []string{"A", "B", "C"}
+	bars := make([]map[string]any, len(values))
+	for i, v := range values {
+		bars[i] = map[string]any{"label": labels[i], "value": v}
+	}
+	q.Diagram = &mathengine.DiagramSpec{
+		Type: "bar_chart",
+		Params: map[string]any{
+			"orientation": orientation,
+			"tickStep":    tickStep,
+			"tickCount":   tickCount,
+			"bars":        bars,
+		},
+	}
+	q.DiagramNote = summarizeDiagram(q.Diagram)
+	return q
+}
+
 func storiesG3() []CuratedQuestion {
 	var qs []CuratedQuestion
 
@@ -1774,6 +1797,126 @@ func storiesG3() []CuratedQuestion {
 			fmt.Sprintf("%d posts make %d intervals. %d × %d = %d m.", posts, posts-1, posts-1, gap, (posts-1)*gap),
 			fmt.Sprintf("%d tiang membentuk %d selang. %d × %d = %d m.", posts, posts-1, posts-1, gap, (posts-1)*gap),
 		))
+	}
+
+	// data-bar-chart-horizontal (5) — read a horizontal scale, including a zero bar.
+	horizontalCases := []struct {
+		diff      int
+		step      int
+		tickCount int
+		values    []int
+		target    int
+		unitEN    string
+		unitID    string
+		notes     string
+		heuristic string
+	}{
+		{1, 2, 5, []int{4, 8, 6}, 1, "books", "buku", "", ""},
+		{2, 2, 6, []int{12, 4, 10}, 0, "shells", "kerang", "", ""},
+		{3, 5, 5, []int{15, 25, 10}, 1, "crystals", "kristal", "", ""},
+		{4, 2, 5, []int{6, 10, 0}, 2, "badges", "lencana", "Subketerampilan — membaca batang bernilai nol pada skala horizontal", ""},
+		{5, 5, 7, []int{10, 30, 35}, 2, "paper rockets", "roket kertas", "Tantangan HOTS — membaca batang terjauh pada skala horizontal besar", "DRAW_DIAGRAMS"},
+	}
+	for _, hc := range horizontalCases {
+		targetLabel := g3BarChartLabel(hc.target)
+		ans := hc.values[hc.target]
+		q := numQ(3, "data-bar-chart-horizontal", hc.diff,
+			fmt.Sprintf("The horizontal bar graph counts %s in steps of %d %s per tick. How many %s does bar %s show?", hc.unitEN, hc.step, hc.unitEN, hc.unitEN, targetLabel),
+			fmt.Sprintf("Diagram batang horizontal menghitung %s dengan skala %d %s per garis. Berapa %s yang ditunjukkan batang %s?", hc.unitID, hc.step, hc.unitID, hc.unitID, targetLabel),
+			ans,
+			fmt.Sprintf("Start at 0 on the horizontal axis and count tick marks up to the end of bar %s, then multiply by %d.", targetLabel, hc.step),
+			fmt.Sprintf("Mulai dari 0 pada sumbu horizontal dan hitung garis sampai ujung batang %s, lalu kalikan dengan %d.", targetLabel, hc.step),
+			fmt.Sprintf("Bar %s ends at tick %d on a scale of %d: %d × %d = %d %s.", targetLabel, ans/hc.step, hc.step, ans/hc.step, hc.step, ans, hc.unitEN),
+			fmt.Sprintf("Batang %s berakhir pada garis %d dengan skala %d: %d × %d = %d %s.", targetLabel, ans/hc.step, hc.step, ans/hc.step, hc.step, ans, hc.unitID),
+		)
+		q = attachBarChart(q, "horizontal", hc.step, hc.tickCount, hc.values)
+		q.QaNotes = hc.notes
+		q.HeuristicCode = hc.heuristic
+		qs = append(qs, q)
+	}
+
+	// data-bar-chart-compare (5) — compare two bars, including ties and a zero bar.
+	compareCases := []struct {
+		diff      int
+		step      int
+		tickCount int
+		values    []int
+		orient    string
+		unitEN    string
+		unitID    string
+		notes     string
+		heuristic string
+	}{
+		{1, 2, 5, []int{8, 6}, "vertical", "books", "buku", "", ""},
+		{2, 2, 6, []int{12, 8}, "vertical", "shells", "kerang", "", ""},
+		{3, 5, 6, []int{25, 10}, "horizontal", "crystals", "kristal", "", ""},
+		{4, 2, 5, []int{6, 6}, "vertical", "badges", "lencana", "Subketerampilan — dua batang sama tinggi memberi selisih nol", ""},
+		{5, 5, 4, []int{20, 0}, "horizontal", "paper rockets", "roket kertas", "Tantangan HOTS — bandingkan batang pertama dengan batang nol", "DRAW_DIAGRAMS"},
+	}
+	for _, cc := range compareCases {
+		larger, smaller := cc.values[0], cc.values[1]
+		if smaller > larger {
+			larger, smaller = smaller, larger
+		}
+		ans := larger - smaller
+		orientEN, orientID := "vertical", "vertikal"
+		if cc.orient == "horizontal" {
+			orientEN, orientID = "horizontal", "mendatar"
+		}
+		q := numQ(3, "data-bar-chart-compare", cc.diff,
+			fmt.Sprintf("The %s bar graph uses a scale of %d %s per tick. What is the difference between the values of bar A and bar B?", orientEN, cc.step, cc.unitEN),
+			fmt.Sprintf("Diagram batang %s menggunakan skala %d %s per garis. Berapa selisih nilai batang A dan batang B?", orientID, cc.step, cc.unitID),
+			ans,
+			"Read both bars on the numbered scale, then subtract the smaller value from the larger value.",
+			"Baca kedua batang pada skala bernomor, lalu kurangi nilai yang lebih kecil dari yang lebih besar.",
+			fmt.Sprintf("Bar A = %d and bar B = %d: %d − %d = %d %s.", cc.values[0], cc.values[1], larger, smaller, ans, cc.unitEN),
+			fmt.Sprintf("Batang A = %d dan batang B = %d: %d − %d = %d %s.", cc.values[0], cc.values[1], larger, smaller, ans, cc.unitID),
+		)
+		q = attachBarChart(q, cc.orient, cc.step, cc.tickCount, cc.values)
+		q.QaNotes = cc.notes
+		q.HeuristicCode = cc.heuristic
+		qs = append(qs, q)
+	}
+
+	// data-bar-chart-story (5) — combine categories, subtract what leaves, including a zero bar.
+	storyCases := []struct {
+		diff      int
+		step      int
+		tickCount int
+		values    []int
+		leave     int
+		orient    string
+		unitEN    string
+		unitID    string
+		notes     string
+		heuristic string
+	}{
+		{1, 2, 4, []int{4, 2, 2}, 3, "vertical", "books", "buku", "", ""},
+		{2, 2, 5, []int{6, 4, 2}, 3, "vertical", "shells", "kerang", "", ""},
+		{3, 2, 5, []int{8, 6, 4}, 4, "vertical", "crystals", "kristal", "", ""},
+		{4, 2, 5, []int{8, 8, 4}, 5, "vertical", "badges", "lencana", "Subketerampilan — gabungkan dua batang sama tinggi lalu kurangi yang keluar", ""},
+		{5, 5, 5, []int{15, 10, 0}, 7, "horizontal", "paper rockets", "roket kertas", "Tantangan HOTS — gabungkan tiga batang termasuk batang nol lalu kurangi", "ACT_IT_OUT"},
+	}
+	for _, sc := range storyCases {
+		total := sc.values[0] + sc.values[1] + sc.values[2]
+		remaining := total - sc.leave
+		orientEN, orientID := "vertical", "vertikal"
+		if sc.orient == "horizontal" {
+			orientEN, orientID = "horizontal", "mendatar"
+		}
+		q := numQ(3, "data-bar-chart-story", sc.diff,
+			fmt.Sprintf("The %s bar graph shows %s collected by teams A, B and C. The teams combine all the %s, then give %d %s away. How many %s remain?", orientEN, sc.unitEN, sc.unitEN, sc.leave, sc.unitEN, sc.unitEN),
+			fmt.Sprintf("Diagram batang %s menunjukkan %s yang dikumpulkan regu A, B, dan C. Semua %s digabung, lalu %d %s diberikan. Berapa %s yang tersisa?", orientID, sc.unitID, sc.unitID, sc.leave, sc.unitID, sc.unitID),
+			remaining,
+			fmt.Sprintf("Add the values of all three bars first, then subtract the %d %s that are given away.", sc.leave, sc.unitEN),
+			fmt.Sprintf("Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi %d %s yang diberikan.", sc.leave, sc.unitID),
+			fmt.Sprintf("%d + %d + %d = %d; %d − %d = %d %s.", sc.values[0], sc.values[1], sc.values[2], total, total, sc.leave, remaining, sc.unitEN),
+			fmt.Sprintf("%d + %d + %d = %d; %d − %d = %d %s.", sc.values[0], sc.values[1], sc.values[2], total, total, sc.leave, remaining, sc.unitID),
+		)
+		q = attachBarChart(q, sc.orient, sc.step, sc.tickCount, sc.values)
+		q.QaNotes = sc.notes
+		q.HeuristicCode = sc.heuristic
+		qs = append(qs, q)
 	}
 
 	// data-bar-chart-read (8)

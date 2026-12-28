@@ -628,8 +628,11 @@ func TestCommittedPackG3(t *testing.T) {
 	levels := map[string][6]bool{}
 	challengeSkills := map[string]bool{}
 	diagramBySkill := map[string][]string{
-		"data-bar-chart-read": {"bar_chart", "pictograph"},
-		"geo-angle-types":     {"angle_figure"},
+		"data-bar-chart-read":       {"bar_chart", "pictograph"},
+		"data-bar-chart-horizontal": {"bar_chart"},
+		"data-bar-chart-compare":    {"bar_chart"},
+		"data-bar-chart-story":      {"bar_chart"},
+		"geo-angle-types":           {"angle_figure"},
 	}
 	for _, q := range pack.Questions {
 		if q.QaStatus == QAApproved && (q.QaReviewer == "" || q.QaReviewedAt == "") {
@@ -695,8 +698,8 @@ func TestCommittedPackG3(t *testing.T) {
 			checkG3Diagram(t, q)
 		}
 	}
-	if count != TargetPerGrade || len(levels) != 28 {
-		t.Errorf("Grade 3 has %d items in %d skills, want %d in 28", count, len(levels), TargetPerGrade)
+	if count != TargetPerGrade || len(levels) != 31 {
+		t.Errorf("Grade 3 has %d items in %d skills, want %d in 31", count, len(levels), TargetPerGrade)
 	}
 	for skill, seen := range levels {
 		for level := 1; level <= 5; level++ {
@@ -705,8 +708,8 @@ func TestCommittedPackG3(t *testing.T) {
 			}
 		}
 	}
-	if challenges < 28 || challenges > 40 || len(challengeSkills) != 28 {
-		t.Errorf("expected 28 to 40 Grade 3 challenges covering 28 skills, got %d in %d", challenges, len(challengeSkills))
+	if challenges < 31 || challenges > 44 || len(challengeSkills) != 31 {
+		t.Errorf("expected 31 to 44 Grade 3 challenges covering 31 skills, got %d in %d", challenges, len(challengeSkills))
 	}
 	letterCounts := []int{letters["A"], letters["B"], letters["C"], letters["D"]}
 	if slices.Min(letterCounts) == 0 || slices.Max(letterCounts)-slices.Min(letterCounts) > 1 {

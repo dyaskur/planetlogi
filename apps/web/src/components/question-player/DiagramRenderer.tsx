@@ -112,7 +112,7 @@ function ScaledBarChart({
   const thickness = Math.min(slot * 0.62, 34);
   const scale = valueExtent / (tickStep * tickCount);
   const ticks = Array.from({ length: tickCount + 1 }, (_, i) => i * tickStep);
-  const summary = bars.map(({ label, value }) => `${label}: ${value}`).join(", ");
+  const summary = bars.map(({ label }) => label).join(", ");
   const label = horizontal
     ? t("diagram.barChartScaledHorizontal", {
         step: tickStep,

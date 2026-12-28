@@ -7,6 +7,7 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **ISSUE-95-MERGE** Reconcile #231 content and QA records in content/questions, tests and TASKS.md. *(Owner: agent-practice-95 | Done: 2026-12-28T11:53Z)*
 - [x] **ISSUE-95-QA** Apply owner approval to the 24 Grade 2 replacements from #225 in content/questions and review CSVs. *(Owner: agent-practice-95 | Done: 2026-12-28T10:06Z)*
 - [x] **ISSUE-95** Curated student practice, strategies and inline answers *(Owner: agent-practice-95 | Done: 2026-12-28T09:49Z)*
   - Scope: content/questions, API seed, mathengine, practicebank, training, dailyorbit, academy, admincms report and preview, API client, web practice routes and question player, i18n, tests. Spec docs/02, 04, 07.
@@ -581,6 +582,7 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+- 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
 - 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
