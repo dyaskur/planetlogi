@@ -141,13 +141,15 @@ func (s *Service) ensureStatsLoadedPG(ctx context.Context, studentID string) (ma
 
 func (s *Service) recordSkillAttemptPG(ctx context.Context, studentID, attemptID, skillCode string, correct bool, sessionScore int) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return recordSkillAttemptTx(ctx, tx, studentID, attemptID, skillCode, correct, sessionScore)
+		inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, correct, sessionScore)
+		if err != nil {
+			return err
+		}
+		if inserted {
+			return s.applySpacedReviewOutcomeTx(ctx, tx, studentID, attemptID, skillCode, "", correct)
+		}
+		return nil
 	})
-}
-
-func recordSkillAttemptTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, correct bool, sessionScore int) error {
-	_, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, correct, sessionScore)
-	return err
 }
 
 func recordSkillAttemptTxFlag(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, correct bool, sessionScore int) (bool, error) {

@@ -85,6 +85,17 @@
     "completedBadge": "Goal Reached!",
     "breakdown": "Daily Orbit: {{orbit}} • Training: {{training}} • Speed Drills: {{speed}}"
   },
+  "reviewQueue": {
+    "title": "Due for Review",
+    "dueCount": "{{count}} due",
+    "dueToday": "Due today",
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "openMistakes_one": "{{count}} open mistake",
+    "openMistakes_other": "{{count}} open mistakes",
+    "empty": "You're all caught up! No skills are due for review today.",
+    "loadError": "Couldn't load your review queue. Please try again."
+  },
   "allTopics": "All Topics",
   "totalSkills": "Total {{count}} skills",
   "topicMastery": "{{mastered}}/{{total}} mastered",

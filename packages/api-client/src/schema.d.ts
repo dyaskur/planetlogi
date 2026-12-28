@@ -1773,6 +1773,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get due-today spaced review skills ordered by oldest due date */
+        get: operations["training-review-queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/sessions": {
         parameters: {
             query?: never;
@@ -2931,6 +2948,23 @@ export interface components {
             solved: boolean;
             workedSolution?: components["schemas"]["WorkedSolution"];
         };
+        DueReviewSkill: {
+            /** Format: int64 */
+            grade: number;
+            /** Format: int64 */
+            intervalDays: number;
+            lessonCode?: string;
+            nextReviewDate: string;
+            openMistakeRefs: components["schemas"]["OpenMistakeReference"][] | null;
+            /** Format: int64 */
+            overdueDays: number;
+            skillCode: string;
+            skillName: string;
+            /** Format: int64 */
+            successStreak: number;
+            topicCode: string;
+            topicName: string;
+        };
         DuelLobby: {
             /**
              * Format: uri
@@ -3552,6 +3586,12 @@ export interface components {
             readonly $schema?: string;
             ok: boolean;
         };
+        OpenMistakeReference: {
+            id: string;
+            lastAttemptAt?: string;
+            /** Format: int64 */
+            wrongCount?: number;
+        };
         OpponentProfile: {
             buddyColor: string;
             buddyName: string;
@@ -3948,6 +3988,19 @@ export interface components {
             kind: string;
             text: string;
             title: string;
+        };
+        ReviewQueueView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReviewQueueView.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            dueCount: number;
+            localDate: string;
+            skills: components["schemas"]["DueReviewSkill"][] | null;
+            timezone: string;
         };
         RolloverResult: {
             /**
@@ -9541,6 +9594,68 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-review-queue": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

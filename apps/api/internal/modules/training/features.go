@@ -1777,6 +1777,9 @@ func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, att
 		s.studentTimezones[studentID] = strings.TrimSpace(tz)
 	}
 	s.recordWeeklyProgressMemoryLocked(studentID, source, resolvedTZ, s.nowTime())
+	if err := s.applySpacedReviewOutcomeMemoryLocked(studentID, attemptID, skillCode, resolvedTZ, isCorrect); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -1788,6 +1791,9 @@ func (s *Service) RecordSkillAttemptWithMetaTx(ctx context.Context, tx pgx.Tx, s
 	}
 	if inserted {
 		if err := s.recordWeeklyProgressPG(ctx, tx, studentID, source, tz, s.nowTime()); err != nil {
+			return err
+		}
+		if err := s.applySpacedReviewOutcomeTx(ctx, tx, studentID, attemptID, skillCode, tz, isCorrect); err != nil {
 			return err
 		}
 	}

@@ -17,7 +17,6 @@ import {
   type AcademyLessonDetail,
   type AcademyTopicSummary,
   type CurriculumSummary,
-  type HOTSQuadrant,
   type SkillView,
 } from "@planetlogi/api-client";
 import { normalizeLocale, resources, type Locale } from "@planetlogi/i18n";
@@ -36,6 +35,7 @@ const mocks = vi.hoisted(() => ({
     getHotsWheel: vi.fn(),
     getWeeklyGoal: vi.fn(),
     updateWeeklyGoal: vi.fn(),
+    getReviewQueue: vi.fn(),
     bookmarkPracticeQuestion: vi.fn(),
     getPracticeReview: vi.fn(),
     getAcademyTopics: vi.fn(),
@@ -415,7 +415,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
           (grade === 0 || sk.grade === grade)
       ),
     }));
-    mocks.apiClient.getHotsWheel.mockImplementation(async (): Promise<{ quadrants: HOTSQuadrant[] }> => ({
+    mocks.apiClient.getHotsWheel.mockResolvedValue({
       quadrants: [
         {
           code: "PROCESS",
@@ -430,7 +430,13 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
           ],
         },
       ],
-    }));
+    });
+    mocks.apiClient.getReviewQueue.mockResolvedValue({
+      localDate: "2026-12-28",
+      timezone: "Asia/Jakarta",
+      dueCount: 0,
+      skills: [],
+    });
     mocks.apiClient.getAcademyTopics.mockImplementation(async (grade: number) => ({
       topics: grade === 0 ? TOPICS : TOPICS.filter((t) => t.grade === grade),
     }));

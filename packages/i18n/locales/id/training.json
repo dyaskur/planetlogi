@@ -85,6 +85,17 @@
     "completedBadge": "Target Tercapai!",
     "breakdown": "Orbit Harian: {{orbit}} • Latihan: {{training}} • Latihan Cepat: {{speed}}"
   },
+  "reviewQueue": {
+    "title": "Perlu Ditinjau",
+    "dueCount": "{{count}} jatuh tempo",
+    "dueToday": "Jatuh tempo hari ini",
+    "overdue_one": "Terlambat {{count}} hari",
+    "overdue_other": "Terlambat {{count}} hari",
+    "openMistakes_one": "{{count}} catatan salah terbuka",
+    "openMistakes_other": "{{count}} catatan salah terbuka",
+    "empty": "Semua sudah beres! Belum ada materi yang jatuh tempo hari ini.",
+    "loadError": "Gagal memuat antrean tinjauanmu. Silakan coba lagi."
+  },
   "allTopics": "Semua Topik",
   "totalSkills": "Total {{count}} materi",
   "topicMastery": "{{mastered}}/{{total}} dikuasai",

@@ -305,6 +305,33 @@ export interface WeeklyGoalView {
   days: WeeklyGoalDayEntry[];
 }
 
+export interface OpenMistakeReference {
+  id: string;
+  wrongCount?: number;
+  lastAttemptAt?: string;
+}
+
+export interface DueReviewSkill {
+  skillCode: string;
+  skillName: string;
+  grade: number;
+  topicCode: string;
+  topicName: string;
+  nextReviewDate: string;
+  intervalDays: number;
+  successStreak: number;
+  overdueDays: number;
+  lessonCode?: string;
+  openMistakeRefs: OpenMistakeReference[];
+}
+
+export interface ReviewQueueView {
+  localDate: string;
+  timezone: string;
+  dueCount: number;
+  skills: DueReviewSkill[];
+}
+
 export interface ProficiencyReport {
   studentId?: string;
   masteryCount: number;
@@ -1838,6 +1865,11 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getWeeklyGoal(studentId?: string) {
       const q = studentId ? `?studentId=${encodeURIComponent(studentId)}` : "";
       return request<WeeklyGoalView>(`/api/v1/training/weekly-goal${q}`);
+    },
+    getReviewQueue(locale: string) {
+      return request<ReviewQueueView>(
+        `/api/v1/training/review-queue?locale=${encodeURIComponent(locale)}`
+      );
     },
     updateWeeklyGoal(params: {
       goalType: "QUESTIONS" | "ACTIVE_DAYS";

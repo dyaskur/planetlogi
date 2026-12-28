@@ -142,6 +142,9 @@ type Service struct {
 	weeklyProgress   map[string]map[string]*weeklyDayRecord
 	studentTimezones map[string]string
 	studentTZLookup  func(ctx context.Context, studentID string) string
+	reviewSchedules  map[string]map[string]*ReviewSchedule
+	reviewReceipts   map[[2]string]struct{}
+	mistakeRefs      MistakeReferenceSource
 	nextSeq          atomic.Int64
 	nowClock         func() time.Time
 	beforeMemLock    func() // test hook invoked after pre-lock ctx.Err() check, before s.mu.Lock()
@@ -158,6 +161,8 @@ func NewService(ledger economy.Ledger) *Service {
 		weeklyGoals:      make(map[string]weeklyGoalConfig),
 		weeklyProgress:   make(map[string]map[string]*weeklyDayRecord),
 		studentTimezones: make(map[string]string),
+		reviewSchedules:  make(map[string]map[string]*ReviewSchedule),
+		reviewReceipts:   make(map[[2]string]struct{}),
 		nowClock:         time.Now,
 	}
 	svc.nextSeq.Store(1000)
@@ -804,6 +809,12 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 			if err := s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceTraining, tz, now); err != nil {
 				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist skill stats: %w", err)
 			}
+			if len(sess.answered) == len(sess.seeds) {
+				success := practiceSessionReviewSuccess(sess.correct, len(sess.seeds))
+				if err := s.applySpacedReviewOutcomeTx(ctx, tx, studentID, sessionID, sess.skillCode, tz, success); err != nil {
+					return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist spaced review schedule: %w", err)
+				}
+			}
 			answeredRaw, err := json.Marshal(sess.answered)
 			if err != nil {
 				return mathengine.GradeResult{}, PracticeSession{}, err
@@ -895,6 +906,12 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 			s.studentTimezones[studentID] = strings.TrimSpace(tz)
 		}
 		s.recordWeeklyProgressMemoryLocked(studentID, WeeklySourceTraining, resolvedTZ, s.nowTime())
+		if len(sess.answered) == len(sess.seeds) {
+			success := practiceSessionReviewSuccess(sess.correct, len(sess.seeds))
+			if err := s.applySpacedReviewOutcomeMemoryLocked(studentID, sessionID, sess.skillCode, resolvedTZ, success); err != nil {
+				return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("persist spaced review schedule: %w", err)
+			}
+		}
 	}
 
 	view := PracticeSession{
@@ -920,12 +937,25 @@ func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, 
 		return err
 	}
 	defer s.mu.Unlock()
-	return s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0)
+	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(ctx, studentID, "")
+	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0); err != nil {
+		return err
+	}
+	return s.applySpacedReviewOutcomeMemoryLocked(studentID, attemptID, skillCode, resolvedTZ, isCorrect)
 }
 
 // RecordSkillAttemptTx adds the attempt inside the caller's transaction.
 func (s *Service) RecordSkillAttemptTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, isCorrect bool) error {
-	return recordSkillAttemptTx(ctx, tx, studentID, attemptID, skillCode, isCorrect, 0)
+	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, 0)
+	if err != nil {
+		return err
+	}
+	if inserted {
+		if err := s.applySpacedReviewOutcomeTx(ctx, tx, studentID, attemptID, skillCode, "", isCorrect); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) recordSkillAttemptLocked(ctx context.Context, studentID, attemptID, skillCode string, isCorrect bool, sessionScore int) error {
@@ -1294,6 +1324,32 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
 		}
 		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-review-queue",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/training/review-queue",
+		Summary:     "Get due-today spaced review skills ordered by oldest due date",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized, http.StatusServiceUnavailable},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
+	}, func(ctx context.Context, in *struct {
+		AuthQuery
+	}) (*struct{ Body ReviewQueueView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if p.Role == auth.RoleStudent && p.Timezone != "" {
+			h.svc.SetStudentTimezone(p.ID, p.Timezone)
+		}
+		view, err := h.svc.GetReviewQueue(ctx, p.ID, p.Timezone, locale)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load review queue")
+		}
+		return &struct{ Body ReviewQueueView }{Body: view}, nil
 	})
 
 	huma.Register(api, huma.Operation{

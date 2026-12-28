@@ -22,6 +22,7 @@ import { apiClient, useAuthStore } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
 import { PracticeReviewView } from "./PracticeReviewView";
+import { ReviewQueueCard } from "./ReviewQueueCard";
 import { SpeedDrillView } from "./SpeedDrillView";
 import {
   DEFAULT_CURRICULUM_CODE,
@@ -119,6 +120,7 @@ function ActivePracticeSession({
     onSuccess: (data, vars) => {
       void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
       void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
+      void queryClient.invalidateQueries({ queryKey: ["training-review-queue"] });
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
       void queryClient.invalidateQueries({ queryKey: ["weekly-goal"] });
       if (!mountedRef.current) return;
@@ -568,6 +570,13 @@ function TrainingPageContent({
     },
   });
 
+  function startPracticeSkill(skillCode: string) {
+    if (startingSkillRef.current || startMutation.isPending) return;
+    startingSkillRef.current = true;
+    setStartError(null);
+    startMutation.mutate(skillCode);
+  }
+
   function setRowRef(code: string) {
     return (el: HTMLDivElement | null) => {
       if (el) rowRefs.current.set(code, el);
@@ -764,6 +773,11 @@ function TrainingPageContent({
       ) : (
         <>
           <WeeklyGoalCard locale={locale} compact />
+          <ReviewQueueCard
+            locale={locale}
+            onPractice={startPracticeSkill}
+            practicePending={startMutation.isPending}
+          />
 
       {startError ? (
         <GalaxyCard>
