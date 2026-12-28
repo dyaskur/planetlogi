@@ -28,6 +28,9 @@ var (
 	ErrInvalidInput   = errors.New("invalid input")
 	// ErrRewardUnavailable means the Star Scroll credit failed; it can be retried.
 	ErrRewardUnavailable = errors.New("star scroll could not be credited; please retry")
+	// ErrStaleSubmission means the answer belongs to a practice set that has been
+	// superseded by a newer fresh set.
+	ErrStaleSubmission = errors.New("practice set was replaced; reload the lesson")
 )
 
 type SelfCheckItem struct {
@@ -153,6 +156,8 @@ type LessonDetail struct {
 	ConceptYouTubeID string            `json:"conceptYoutubeId,omitempty"`
 	CompletionPct    int               `json:"completionPct"`
 	ScrollEarned     bool              `json:"scrollEarned"`
+	SetID            string            `json:"setId"`
+	SetVersion       int               `json:"setVersion"`
 	DoAndLearn       []DoLearnQuestion `json:"doAndLearn"`
 	SelfCheck        []SelfCheckItem   `json:"selfCheck"`
 	// TeachingBody is present only for lessons with authored teaching
@@ -214,6 +219,7 @@ type lessonDef struct {
 	grade        int
 	ageBand      string
 	templateCode string
+	templatePool []string
 	skillCode    string
 	title        mathengine.LocaleText
 	storyVideo   mathengine.LocaleText
@@ -257,7 +263,29 @@ func (sc skillCurriculumDef) hasCurriculum(code string) bool {
 	return false
 }
 
-const currentLessonSeedVersion = 1
+const (
+	currentLessonSeedVersion     = 1
+	maxFreshSetSelectionAttempts = 200
+	maxSeenQuestionFingerprints  = 512
+)
+
+type practiceQuestion struct {
+	templateCode     string
+	seed             int64
+	generatorVersion int
+}
+
+type practiceSet struct {
+	id        string
+	version   int
+	questions [4]practiceQuestion
+}
+
+type practiceQuestionDTO struct {
+	TemplateCode     string `json:"templateCode"`
+	Seed             int64  `json:"seed"`
+	GeneratorVersion int    `json:"generatorVersion"`
+}
 
 type lessonProgress struct {
 	generatorVersion   int
@@ -270,6 +298,10 @@ type lessonProgress struct {
 	selfCheckUpdatedAt map[string]int64
 	scrollEarned       bool
 	lastActivityAt     int64
+	setID              string
+	setVersion         int
+	setQuestions       []practiceQuestion
+	seenFingerprints   []string
 }
 
 type Service struct {
@@ -291,7 +323,21 @@ var (
 	lessonBySkillMap  map[string]string
 	skillNameOnce     sync.Once
 	skillNameMap      map[string]mathengine.LocaleText
+	templateMetaOnce  sync.Once
+	templateMetaMap   map[string]mathengine.TemplateMeta
 )
+
+func templateMetaFor(code string) (mathengine.TemplateMeta, bool) {
+	templateMetaOnce.Do(func() {
+		registry := mathengine.Registry()
+		templateMetaMap = make(map[string]mathengine.TemplateMeta, len(registry))
+		for _, tm := range registry {
+			templateMetaMap[tm.Code] = tm
+		}
+	})
+	tm, ok := templateMetaMap[code]
+	return tm, ok
+}
 
 func skillNameFor(skillCode, locale, fallback string) string {
 	skillNameOnce.Do(func() {
@@ -372,6 +418,10 @@ type lessonProgressDTO struct {
 	SelfCheckUpdatedAt map[string]int64          `json:"selfCheckUpdatedAt,omitempty"`
 	ScrollEarned       bool                      `json:"scrollEarned"`
 	LastActivityAt     int64                     `json:"lastActivityAt,omitempty"`
+	SetID              string                    `json:"setId,omitempty"`
+	SetVersion         int                       `json:"setVersion,omitempty"`
+	SetQuestions       []practiceQuestionDTO     `json:"setQuestions,omitempty"`
+	SeenFingerprints   []string                  `json:"seenFingerprints,omitempty"`
 }
 
 func (p *lessonProgress) toDTO() lessonProgressDTO {
@@ -403,13 +453,52 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 	for key, at := range p.selfCheckUpdatedAt {
 		selfCheckUpdatedAt[key] = at
 	}
+	setQuestions := make([]practiceQuestion, 0, len(p.setQuestions))
+	for _, q := range p.setQuestions {
+		setQuestions = append(setQuestions, q)
+	}
+	seen := append([]string(nil), p.seenFingerprints...)
 	return lessonProgressDTO{
 		GeneratorVersion: p.generatorVersion,
 		SeedVersion:      p.seedVersion,
 		Drafts:           drafts, DraftUpdatedAt: draftUpdatedAt, Solved: solved, LastWrong: lastWrong,
 		SelfChecked: selfChecked, SelfCheckUpdatedAt: selfCheckUpdatedAt, ScrollEarned: p.scrollEarned,
-		LastActivityAt: p.lastActivityAt,
+		LastActivityAt:   p.lastActivityAt,
+		SetID:            p.setID,
+		SetVersion:       p.setVersion,
+		SetQuestions:     practiceQuestionsToDTO(setQuestions),
+		SeenFingerprints: seen,
 	}
+}
+
+func practiceQuestionsToDTO(questions []practiceQuestion) []practiceQuestionDTO {
+	if len(questions) == 0 {
+		return nil
+	}
+	out := make([]practiceQuestionDTO, len(questions))
+	for i, q := range questions {
+		out[i] = practiceQuestionDTO{
+			TemplateCode:     q.templateCode,
+			Seed:             q.seed,
+			GeneratorVersion: q.generatorVersion,
+		}
+	}
+	return out
+}
+
+func practiceQuestionsFromDTO(questions []practiceQuestionDTO) []practiceQuestion {
+	if len(questions) == 0 {
+		return nil
+	}
+	out := make([]practiceQuestion, len(questions))
+	for i, q := range questions {
+		out[i] = practiceQuestion{
+			templateCode:     q.TemplateCode,
+			seed:             q.Seed,
+			generatorVersion: q.GeneratorVersion,
+		}
+	}
+	return out
 }
 
 func (d lessonProgressDTO) toProgress() *lessonProgress {
@@ -418,7 +507,11 @@ func (d lessonProgressDTO) toProgress() *lessonProgress {
 		seedVersion:      d.SeedVersion,
 		drafts:           d.Drafts, draftUpdatedAt: d.DraftUpdatedAt, solved: d.Solved, lastWrong: d.LastWrong,
 		selfChecked: d.SelfChecked, selfCheckUpdatedAt: d.SelfCheckUpdatedAt, scrollEarned: d.ScrollEarned,
-		lastActivityAt: d.LastActivityAt,
+		lastActivityAt:   d.LastActivityAt,
+		setID:            d.SetID,
+		setVersion:       d.SetVersion,
+		setQuestions:     practiceQuestionsFromDTO(d.SetQuestions),
+		seenFingerprints: append([]string(nil), d.SeenFingerprints...),
 	}
 	if p.drafts == nil {
 		p.drafts = make(map[int]map[string]string)
@@ -478,6 +571,58 @@ func (s *Service) ensureStudentLoaded(ctx context.Context, studentID string) err
 	return nil
 }
 
+func cloneDraftMap(src map[int]map[string]string) map[int]map[string]string {
+	out := make(map[int]map[string]string, len(src))
+	for idx, answers := range src {
+		copied := make(map[string]string, len(answers))
+		for k, v := range answers {
+			copied[k] = v
+		}
+		out[idx] = copied
+	}
+	return out
+}
+
+func cloneBoolMap[K comparable](src map[K]bool) map[K]bool {
+	out := make(map[K]bool, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
+}
+
+func cloneInt64Map(src map[int]int64) map[int]int64 {
+	out := make(map[int]int64, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
+}
+
+func mergeSeenFingerprints(current, snapshot []string) []string {
+	return appendSeenFingerprints(current, snapshot)
+}
+
+func appendSeenFingerprints(existing, extra []string) []string {
+	seen := make(map[string]bool, len(existing)+len(extra))
+	out := make([]string, 0, len(existing)+len(extra))
+	add := func(values []string) {
+		for _, fp := range values {
+			if fp == "" || seen[fp] {
+				continue
+			}
+			seen[fp] = true
+			out = append(out, fp)
+		}
+	}
+	add(existing)
+	add(extra)
+	if len(out) > maxSeenQuestionFingerprints {
+		out = out[len(out)-maxSeenQuestionFingerprints:]
+	}
+	return out
+}
+
 func mergeLessonProgress(current, snapshot lessonProgressDTO) lessonProgressDTO {
 	out := current
 	if out.Drafts == nil {
@@ -498,19 +643,55 @@ func mergeLessonProgress(current, snapshot lessonProgressDTO) lessonProgressDTO 
 	if out.SelfCheckUpdatedAt == nil {
 		out.SelfCheckUpdatedAt = make(map[string]int64)
 	}
-	for idx, answers := range snapshot.Drafts {
-		at, ok := out.DraftUpdatedAt[idx]
-		if !ok || snapshot.DraftUpdatedAt[idx] >= at {
-			out.Drafts[idx] = answers
-			out.DraftUpdatedAt[idx] = snapshot.DraftUpdatedAt[idx]
+
+	curVersion := current.SetVersion
+	if curVersion == 0 && len(current.SetQuestions) > 0 {
+		curVersion = 1
+	}
+	snapVersion := snapshot.SetVersion
+	if snapVersion == 0 && len(snapshot.SetQuestions) > 0 {
+		snapVersion = 1
+	}
+	snapshotWins := false
+	currentWinsStrict := false
+	switch {
+	case snapVersion > curVersion:
+		snapshotWins = true
+	case curVersion > snapVersion:
+		currentWinsStrict = true
+	case curVersion > 0 && curVersion == snapVersion &&
+		current.SetID != "" && snapshot.SetID != "" && current.SetID != snapshot.SetID:
+		if snapshot.SetID > current.SetID {
+			snapshotWins = true
+		} else {
+			currentWinsStrict = true
 		}
 	}
-	for idx, ok := range snapshot.Solved {
-		out.Solved[idx] = out.Solved[idx] || ok
+
+	if snapshotWins {
+		out.SetID = snapshot.SetID
+		out.SetVersion = snapshot.SetVersion
+		out.SetQuestions = append([]practiceQuestionDTO(nil), snapshot.SetQuestions...)
+		out.Drafts = cloneDraftMap(snapshot.Drafts)
+		out.DraftUpdatedAt = cloneInt64Map(snapshot.DraftUpdatedAt)
+		out.Solved = cloneBoolMap(snapshot.Solved)
+		out.LastWrong = cloneBoolMap(snapshot.LastWrong)
+	} else if !currentWinsStrict {
+		for idx, answers := range snapshot.Drafts {
+			at, ok := out.DraftUpdatedAt[idx]
+			if !ok || snapshot.DraftUpdatedAt[idx] >= at {
+				out.Drafts[idx] = answers
+				out.DraftUpdatedAt[idx] = snapshot.DraftUpdatedAt[idx]
+			}
+		}
+		for idx, ok := range snapshot.Solved {
+			out.Solved[idx] = out.Solved[idx] || ok
+		}
+		for idx, wrong := range snapshot.LastWrong {
+			out.LastWrong[idx] = wrong
+		}
 	}
-	for idx, wrong := range snapshot.LastWrong {
-		out.LastWrong[idx] = wrong
-	}
+	out.SeenFingerprints = mergeSeenFingerprints(current.SeenFingerprints, snapshot.SeenFingerprints)
 	for key, checked := range snapshot.SelfChecked {
 		at, ok := out.SelfCheckUpdatedAt[key]
 		snapAt := snapshot.SelfCheckUpdatedAt[key]
@@ -1048,6 +1229,151 @@ func lessonQuestionSeeds(lessonCode, templateCode string, generatorVersion, seed
 	return seeds
 }
 
+func lessonSetID(lessonCode string, version int) string {
+	return fmt.Sprintf("%s:v%d", lessonCode, version)
+}
+
+// effectiveTemplatePool returns the validated ordered template pool for a
+// lesson. Entries must exist in mathengine and match the lesson grade and skill;
+// lessons without a pool keep the legacy templateCode fallback.
+func effectiveTemplatePool(l lessonDef) []string {
+	if len(l.templatePool) == 0 {
+		return []string{l.templateCode}
+	}
+	out := make([]string, 0, len(l.templatePool))
+	seen := make(map[string]bool, len(l.templatePool))
+	for _, code := range l.templatePool {
+		if code == "" || seen[code] {
+			continue
+		}
+		tm, ok := templateMetaFor(code)
+		if !ok || tm.Grade != l.grade || tm.SkillCode != l.skillCode {
+			continue
+		}
+		seen[code] = true
+		out = append(out, code)
+	}
+	if len(out) == 0 {
+		return []string{l.templateCode}
+	}
+	return out
+}
+
+// activeSetLocked resolves the practice set currently shown to a student.
+// Persisted new sets are used verbatim; pre-change progress keeps the original
+// deterministic set derived from lessonQuestionSeeds.
+func activeSetLocked(l lessonDef, p *lessonProgress) practiceSet {
+	if len(p.setQuestions) == 4 {
+		version := p.setVersion
+		if version < 1 {
+			version = 1
+		}
+		id := p.setID
+		if id == "" {
+			id = lessonSetID(l.code, version)
+		}
+		var questions [4]practiceQuestion
+		copy(questions[:], p.setQuestions[:4])
+		return practiceSet{id: id, version: version, questions: questions}
+	}
+	seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
+	var questions [4]practiceQuestion
+	for i := 0; i < 4; i++ {
+		questions[i] = practiceQuestion{
+			templateCode:     l.templateCode,
+			seed:             seeds[i],
+			generatorVersion: p.generatorVersion,
+		}
+	}
+	return practiceSet{id: lessonSetID(l.code, 1), version: 1, questions: questions}
+}
+
+func storeActiveSetLocked(p *lessonProgress, set practiceSet) {
+	p.setID = set.id
+	p.setVersion = set.version
+	p.setQuestions = make([]practiceQuestion, len(set.questions))
+	copy(p.setQuestions, set.questions[:])
+}
+
+func fingerprintForChoice(choice practiceQuestion) (string, bool) {
+	prob, ok := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, "en")
+	if !ok {
+		return "", false
+	}
+	return questionFingerprint(prob.Question), true
+}
+
+func allLessonQuestionsSolved(p *lessonProgress) bool {
+	for idx := 1; idx <= 4; idx++ {
+		if !p.solved[idx] {
+			return false
+		}
+	}
+	return true
+}
+
+func freshSeedBase(lessonCode, templateCode string, version, slot int) int64 {
+	var h int64 = 104729
+	for _, ch := range lessonCode + "|" + templateCode {
+		h = (h*31 + int64(ch)) % 1_000_000_007
+	}
+	h = (h*31 + int64(version)*1009 + int64(slot)*17) % 1_000_000_007
+	if h < 0 {
+		h = -h
+	}
+	return h + int64(version)*100_003 + int64(slot)*101
+}
+
+// selectFreshSetQuestions builds four server-owned template/seed choices for a
+// new practice set. It prefers unseen rendered questions, avoids internal
+// duplicates, and relaxes those preferences in bounded passes for tiny pools.
+func selectFreshSetQuestions(l lessonDef, version int, seen map[string]bool) [4]practiceQuestion {
+	pool := effectiveTemplatePool(l)
+	var result [4]practiceQuestion
+	used := make(map[string]bool, 4)
+	for slot := 0; slot < 4; slot++ {
+		chosen := false
+		for pass := 0; pass < 3 && !chosen; pass++ {
+			requireUnseen := pass == 0
+			allowDuplicate := pass == 2
+			for attempt := 0; attempt < maxFreshSetSelectionAttempts && !chosen; attempt++ {
+				templateCode := pool[(slot+attempt)%len(pool)]
+				genVersion := mathengine.CurrentTemplateVersion(templateCode)
+				seed := freshSeedBase(l.code, templateCode, version, slot) + int64(attempt)
+				prob, ok := mathengine.GenerateByCodeVersion(templateCode, genVersion, seed, "en")
+				if !ok {
+					continue
+				}
+				fp := questionFingerprint(prob.Question)
+				if !allowDuplicate && used[fp] {
+					continue
+				}
+				if requireUnseen && seen[fp] {
+					continue
+				}
+				if !allowDuplicate {
+					used[fp] = true
+				}
+				result[slot] = practiceQuestion{
+					templateCode:     templateCode,
+					seed:             seed,
+					generatorVersion: genVersion,
+				}
+				chosen = true
+			}
+		}
+		if !chosen {
+			templateCode := pool[slot%len(pool)]
+			result[slot] = practiceQuestion{
+				templateCode:     templateCode,
+				seed:             freshSeedBase(l.code, templateCode, version, slot),
+				generatorVersion: mathengine.CurrentTemplateVersion(templateCode),
+			}
+		}
+	}
+	return result
+}
+
 func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale string) (LessonDetail, error) {
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return LessonDetail{}, err
@@ -1063,6 +1389,10 @@ func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale s
 }
 
 func (s *Service) SaveDraft(ctx context.Context, studentID, lessonCode, locale string, questionIndex int, answers map[string]string) (LessonDetail, error) {
+	return s.SaveDraftWithSetID(ctx, studentID, lessonCode, locale, "", questionIndex, answers)
+}
+
+func (s *Service) SaveDraftWithSetID(ctx context.Context, studentID, lessonCode, locale, setID string, questionIndex int, answers map[string]string) (LessonDetail, error) {
 	if err := reqguard.ValidateAnswers(answers); err != nil {
 		return LessonDetail{}, err
 	}
@@ -1079,6 +1409,11 @@ func (s *Service) SaveDraft(ctx context.Context, studentID, lessonCode, locale s
 			return LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
 		}
 		p := s.getProgLocked(studentID, l)
+		active := activeSetLocked(l, p)
+		if setID != "" && setID != active.id {
+			return LessonDetail{}, fmt.Errorf("%w: supplied %q, active %q", ErrStaleSubmission, setID, active.id)
+		}
+		storeActiveSetLocked(p, active)
 		copied := make(map[string]string, len(answers))
 		for k, v := range answers {
 			copied[k] = v
@@ -1102,6 +1437,10 @@ func (s *Service) SaveDraft(ctx context.Context, studentID, lessonCode, locale s
 // CheckAnswer evaluates a Do & Learn answer; wrong answers allow unlimited Try Again retries
 // while solving all 4 questions atomically awards 1 Star Scroll.
 func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale string, questionIndex int, answers map[string]string) (mathengine.GradeResult, LessonDetail, error) {
+	return s.CheckAnswerWithSetID(ctx, studentID, lessonCode, locale, "", questionIndex, answers)
+}
+
+func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCode, locale, setID string, questionIndex int, answers map[string]string) (mathengine.GradeResult, LessonDetail, error) {
 	if err := reqguard.ValidateAnswers(answers); err != nil {
 		return mathengine.GradeResult{}, LessonDetail{}, err
 	}
@@ -1119,9 +1458,13 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
 		}
 		p := s.getProgLocked(studentID, l)
-		seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
-		seed := seeds[questionIndex-1]
-		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
+		active := activeSetLocked(l, p)
+		if setID != "" && setID != active.id {
+			return mathengine.GradeResult{}, LessonDetail{}, fmt.Errorf("%w: supplied %q, active %q", ErrStaleSubmission, setID, active.id)
+		}
+		storeActiveSetLocked(p, active)
+		choice := active.questions[questionIndex-1]
+		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		if err := mathengine.ValidateSubmission(prob, answers); err != nil {
 			return mathengine.GradeResult{}, LessonDetail{}, err
 		}
@@ -1144,7 +1487,7 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 		}
 
 		// Award 1 Star Scroll once all 4 guided Do & Learn questions are solved.
-		if len(p.solved) == 4 && !p.scrollEarned {
+		if allLessonQuestionsSolved(p) && !p.scrollEarned {
 			if s.ledger == nil {
 				p.scrollEarned = true
 			} else {
@@ -1199,6 +1542,76 @@ func (s *Service) CheckAnswer(ctx context.Context, studentID, lessonCode, locale
 	return res, detail, nil
 }
 
+// FreshSet starts a new server-generated practice set after the current lesson
+// set is completed and its Star Scroll is settled. Passing the set ID being
+// replaced makes duplicate/simultaneous requests idempotent.
+func (s *Service) FreshSet(ctx context.Context, studentID, lessonCode, locale, fromSetID string) (LessonDetail, error) {
+	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
+		return LessonDetail{}, err
+	}
+	s.mu.Lock()
+	mutated := false
+	detail, err := func() (LessonDetail, error) {
+		l, ok := s.findLesson(lessonCode)
+		if !ok {
+			return LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
+		}
+		p := s.getProgLocked(studentID, l)
+		active := activeSetLocked(l, p)
+		if fromSetID != "" && fromSetID != active.id {
+			// Another fresh-set request already advanced this lesson. Return the
+			// active set instead of rolling again.
+			return s.buildLessonDetailLocked(l, p, locale), nil
+		}
+		if !allLessonQuestionsSolved(p) || !p.scrollEarned {
+			return LessonDetail{}, fmt.Errorf("%w: complete the lesson and earn its Star Scroll before starting a fresh set", ErrInvalidInput)
+		}
+		seen := make(map[string]bool, len(p.seenFingerprints)+8)
+		for _, fp := range p.seenFingerprints {
+			seen[fp] = true
+		}
+		toRecord := make([]string, 0, 8)
+		for _, choice := range active.questions {
+			if fp, ok := fingerprintForChoice(choice); ok {
+				seen[fp] = true
+				toRecord = append(toRecord, fp)
+			}
+		}
+		newVersion := active.version + 1
+		newQuestions := selectFreshSetQuestions(l, newVersion, seen)
+		for _, choice := range newQuestions {
+			if fp, ok := fingerprintForChoice(choice); ok {
+				toRecord = append(toRecord, fp)
+			}
+		}
+		newSet := practiceSet{
+			id:        lessonSetID(l.code, newVersion),
+			version:   newVersion,
+			questions: newQuestions,
+		}
+		p.drafts = make(map[int]map[string]string)
+		p.draftUpdatedAt = make(map[int]int64)
+		p.solved = make(map[int]bool)
+		p.lastWrong = make(map[int]bool)
+		storeActiveSetLocked(p, newSet)
+		p.seenFingerprints = appendSeenFingerprints(p.seenFingerprints, toRecord)
+		stamp := s.nextActivityStampLocked()
+		p.lastActivityAt = stamp
+		mutated = true
+		return s.buildLessonDetailLocked(l, p, locale), nil
+	}()
+	s.mu.Unlock()
+	if err != nil {
+		return LessonDetail{}, err
+	}
+	if mutated {
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			return LessonDetail{}, err
+		}
+	}
+	return detail, nil
+}
+
 // RetryScrollAward lets a learner retry a failed Star Scroll credit after a
 // reload, without re-answering the four already-solved questions.
 func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, locale string) (LessonDetail, error) {
@@ -1212,7 +1625,7 @@ func (s *Service) RetryScrollAward(ctx context.Context, studentID, lessonCode, l
 		return LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
 	}
 	p := s.getProgLocked(studentID, l)
-	if len(p.solved) != 4 {
+	if !allLessonQuestionsSolved(p) {
 		s.mu.Unlock()
 		return LessonDetail{}, fmt.Errorf("%w: all four Do & Learn questions must be solved first", ErrInvalidInput)
 	}
@@ -1309,11 +1722,11 @@ func (s *Service) ToggleSelfCheck(ctx context.Context, studentID, lessonCode, it
 
 func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale string) LessonDetail {
 	qs := make([]DoLearnQuestion, 4)
-	seeds := lessonQuestionSeeds(l.code, l.templateCode, p.generatorVersion, p.seedVersion)
+	set := activeSetLocked(l, p)
 	for i := 0; i < 4; i++ {
 		idx := i + 1
-		seed := seeds[i]
-		prob, _ := mathengine.GenerateByCodeVersion(l.templateCode, p.generatorVersion, seed, locale)
+		choice := set.questions[i]
+		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		item := DoLearnQuestion{
 			Index:       idx,
 			Question:    prob.Question,
@@ -1353,6 +1766,8 @@ func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale
 		ConceptYouTubeID:   l.conceptYouTubeID.For(locale),
 		CompletionPct:      completionPctFor(l, p),
 		ScrollEarned:       p.scrollEarned,
+		SetID:              set.id,
+		SetVersion:         set.version,
 		DoAndLearn:         qs,
 		SelfCheck:          checks,
 		TeachingBody:       teachingBodies[l.code].toDTO(locale),
@@ -1428,6 +1843,8 @@ func toHTTPError(ctx context.Context, err error) error {
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, ErrInvalidInput), errors.Is(err, reqguard.ErrInvalidAnswers), errors.Is(err, mathengine.ErrBlankAnswer):
 		return huma.Error400BadRequest(err.Error())
+	case errors.Is(err, ErrStaleSubmission):
+		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, ErrRewardUnavailable):
 		slog.WarnContext(ctx, "academy reward credit failed", "err", err)
 		return huma.Error503ServiceUnavailable(ErrRewardUnavailable.Error())
@@ -1496,13 +1913,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			LessonCode    string            `json:"lessonCode"`
 			QuestionIndex int               `json:"questionIndex" minimum:"1" maximum:"4"`
 			Answers       map[string]string `json:"answers"`
+			SetID         string            `json:"setId,omitempty"`
 		}
 	}) (*struct{ Body LessonDetail }, error) {
 		id, locale, err := h.resolveStudent(ctx, in.AuthIn, true)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
-		detail, err := h.svc.SaveDraft(ctx, id, in.Body.LessonCode, locale, in.Body.QuestionIndex, in.Body.Answers)
+		detail, err := h.svc.SaveDraftWithSetID(ctx, id, in.Body.LessonCode, locale, in.Body.SetID, in.Body.QuestionIndex, in.Body.Answers)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
@@ -1522,6 +1940,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			LessonCode    string            `json:"lessonCode"`
 			QuestionIndex int               `json:"questionIndex" minimum:"1" maximum:"4"`
 			Answers       map[string]string `json:"answers"`
+			SetID         string            `json:"setId,omitempty"`
 		}
 	}) (*struct {
 		Body struct {
@@ -1533,7 +1952,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
-		res, detail, err := h.svc.CheckAnswer(ctx, id, in.Body.LessonCode, locale, in.Body.QuestionIndex, in.Body.Answers)
+		res, detail, err := h.svc.CheckAnswerWithSetID(ctx, id, in.Body.LessonCode, locale, in.Body.SetID, in.Body.QuestionIndex, in.Body.Answers)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
@@ -1546,6 +1965,31 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out.Body.Result = res
 		out.Body.Lesson = detail
 		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "academy-do-learn-fresh-set",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/academy/do-learn/fresh-set",
+		Summary:     "Start a fresh server-generated Do & Learn practice set for a completed lesson",
+		Tags:        []string{"SpaceAcademy"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body struct {
+			LessonCode string `json:"lessonCode"`
+			SetID      string `json:"setId,omitempty"`
+		}
+	}) (*struct{ Body LessonDetail }, error) {
+		id, locale, err := h.resolveStudent(ctx, in.AuthIn, true)
+		if err != nil {
+			return nil, toHTTPError(ctx, err)
+		}
+		detail, err := h.svc.FreshSet(ctx, id, in.Body.LessonCode, locale, in.Body.SetID)
+		if err != nil {
+			return nil, toHTTPError(ctx, err)
+		}
+		return &struct{ Body LessonDetail }{Body: detail}, nil
 	})
 
 	huma.Register(api, huma.Operation{

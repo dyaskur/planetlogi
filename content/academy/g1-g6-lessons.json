@@ -15,6 +15,11 @@
           "code": "g1-wn-l1",
           "ageBand": "6-8",
           "templateCode": "g1_add_within_20",
+          "templatePool": [
+            "g1_add_within_20",
+            "g1_number_bonds_10",
+            "g1_doubles_within_20"
+          ],
           "skillCode": "num-add-within-20",
           "translations": {
             "en": "Counting On & Adding within 20",

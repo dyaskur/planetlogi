@@ -33,6 +33,13 @@
   "videoFallbackAction": "Video tidak termuat? Buka contoh langkah demi langkah",
   "videoReloadFallbackAction": "Video tidak termuat? Tampilkan opsi muat ulang",
   "scrollEarnedBanner": "Gulungan Bintang diraih untuk pelajaran ini!",
+  "freshSet": {
+    "action": "Coba set soal baru",
+    "loading": "Menyiapkan set soal baru...",
+    "hint": "Latih pelajaran ini lagi dengan soal baru. Gulungan Bintangmu tetap tersimpan.",
+    "error": "Belum bisa menyiapkan set soal baru. Silakan coba lagi.",
+    "stale": "Set soal ini sudah diganti. Memuat ulang soal yang berlaku."
+  },
   "extraPractice": "Latihan Tambahan di Latihan Galaksi →",
   "lessonNotFound": "Pelajaran ini tidak ditemukan. Mungkin sudah dipindahkan atau dihapus.",
   "invalidGradeNotice": "Kelas \"{{requestedGrade}}\" tidak valid. Menampilkan Kelas {{grade}} sebagai gantinya.",

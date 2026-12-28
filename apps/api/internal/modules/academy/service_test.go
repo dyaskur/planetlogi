@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -156,6 +157,7 @@ func TestCatalogMatchesContentManifest(t *testing.T) {
 				Code         string            `json:"code"`
 				AgeBand      string            `json:"ageBand"`
 				TemplateCode string            `json:"templateCode"`
+				TemplatePool []string          `json:"templatePool"`
 				SkillCode    string            `json:"skillCode"`
 				Translations map[string]string `json:"translations"`
 				StoryVideo   map[string]string `json:"storyVideo"`
@@ -202,6 +204,7 @@ func TestCatalogMatchesContentManifest(t *testing.T) {
 			}
 			if l.grade != mt.Grade || l.ageBand != ml.AgeBand ||
 				l.templateCode != ml.TemplateCode || l.skillCode != ml.SkillCode ||
+				!reflect.DeepEqual(l.templatePool, ml.TemplatePool) ||
 				l.title.EN != ml.Translations["en"] || l.title.ID != ml.Translations["id"] ||
 				l.storyVideo.EN != ml.StoryVideo["en"] || l.storyVideo.ID != ml.StoryVideo["id"] ||
 				l.conceptVideo.EN != ml.ConceptVideo["en"] || l.conceptVideo.ID != ml.ConceptVideo["id"] {

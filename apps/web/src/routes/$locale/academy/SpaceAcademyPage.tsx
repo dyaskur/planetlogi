@@ -47,6 +47,7 @@ type LessonMutationVars = {
   locale: string;
   questionIndex: number;
   answers: Record<string, string>;
+  setId?: string;
 };
 
 function isAuthRequiredError(err: unknown): boolean {
@@ -473,33 +474,88 @@ function SpaceAcademyLessonView({
         ? search.curriculum
         : undefined;
 
+  const handleLessonMutationError = (
+    err: unknown,
+    vars: { sessionKey: string; generation: number; lessonCode: string; locale: string },
+    fallbackKey: string
+  ) => {
+    if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
+    if (err instanceof ApiError && err.status === 409) {
+      setActionError(t("academy:freshSet.stale"));
+      void queryClient.invalidateQueries({
+        queryKey: ["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale],
+      });
+      return;
+    }
+    setActionError(t(fallbackKey));
+  };
+
   const saveMutation = useMutation({
     mutationFn: (vars: LessonMutationVars) =>
-      apiClient.saveAcademyDraft(vars.lessonCode, vars.questionIndex, vars.answers, vars.locale),
+      vars.setId
+        ? apiClient.saveAcademyDraft(
+            vars.lessonCode,
+            vars.questionIndex,
+            vars.answers,
+            vars.locale,
+            vars.setId
+          )
+        : apiClient.saveAcademyDraft(vars.lessonCode, vars.questionIndex, vars.answers, vars.locale),
     onSuccess: (lesson, vars) => {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
       void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
       if (mountedRef.current) setActionError(null);
     },
-    onError: (_err, vars) => {
-      if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
-      setActionError(t("academy:actionError"));
+    onError: (err, vars) => {
+      handleLessonMutationError(err, vars, "academy:actionError");
     },
   });
 
   const checkMutation = useMutation({
     mutationFn: (vars: LessonMutationVars) =>
-      apiClient.checkAcademyAnswer(vars.lessonCode, vars.questionIndex, vars.answers, vars.locale),
+      vars.setId
+        ? apiClient.checkAcademyAnswer(
+            vars.lessonCode,
+            vars.questionIndex,
+            vars.answers,
+            vars.locale,
+            vars.setId
+          )
+        : apiClient.checkAcademyAnswer(vars.lessonCode, vars.questionIndex, vars.answers, vars.locale),
     onSuccess: (data, vars) => {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], data.lesson);
       void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
       if (mountedRef.current) setActionError(null);
     },
-    onError: (_err, vars) => {
-      if (!mountedRef.current || currentSessionGeneration() !== vars.generation) return;
-      setActionError(t("academy:actionError"));
+    onError: (err, vars) => {
+      handleLessonMutationError(err, vars, "academy:actionError");
+    },
+  });
+
+  const freshSetMutation = useMutation({
+    mutationFn: (vars: {
+      sessionKey: string;
+      generation: number;
+      lessonCode: string;
+      locale: string;
+      setId?: string;
+    }) =>
+      vars.setId
+        ? apiClient.freshAcademySet(vars.lessonCode, vars.locale, vars.setId)
+        : apiClient.freshAcademySet(vars.lessonCode, vars.locale),
+    onSuccess: (lesson, vars) => {
+      if (currentSessionGeneration() !== vars.generation) return;
+      queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
+      void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
+      if (mountedRef.current) {
+        setActionError(null);
+        setSelectedQIdx(1);
+      }
+    },
+    onError: (err, vars) => {
+      handleLessonMutationError(err, vars, "academy:freshSet.error");
     },
   });
 
@@ -740,6 +796,30 @@ function SpaceAcademyLessonView({
             </div>
           ) : null}
 
+          {lesson.scrollEarned && lesson.doAndLearn.every((item) => item.solved) ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-2.5">
+              <p className="text-xs font-semibold text-cyan-100">{t("academy:freshSet.hint")}</p>
+              <GalaxyButton
+                variant="secondary"
+                disabled={freshSetMutation.isPending}
+                aria-busy={freshSetMutation.isPending}
+                onClick={() =>
+                  freshSetMutation.mutate({
+                    sessionKey,
+                    generation: currentSessionGeneration(),
+                    lessonCode: lesson.code,
+                    locale,
+                    setId: lesson.setId,
+                  })
+                }
+              >
+                {freshSetMutation.isPending
+                  ? t("academy:freshSet.loading")
+                  : t("academy:freshSet.action")}
+              </GalaxyButton>
+            </div>
+          ) : null}
+
           <QuestionPlayer
             mode="SPACE_ACADEMY"
             locale={locale}
@@ -758,6 +838,7 @@ function SpaceAcademyLessonView({
                 locale,
                 questionIndex: activeQ.index,
                 answers,
+                setId: lesson.setId,
               })
             }
             onSubmit={async (answers) => {
@@ -768,6 +849,7 @@ function SpaceAcademyLessonView({
                 locale,
                 questionIndex: activeQ.index,
                 answers,
+                setId: lesson.setId,
               });
             }}
             onNext={activeQ.index < 4 ? () => setSelectedQIdx(activeQ.index + 1) : undefined}
