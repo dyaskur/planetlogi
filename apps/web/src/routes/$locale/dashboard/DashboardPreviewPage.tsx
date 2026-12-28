@@ -15,6 +15,7 @@ import {
   isOnboardingDismissed,
   markOnboardingDismissed,
 } from "./OnboardingTourModal";
+import { WeeklyGoalCard } from "./WeeklyGoalCard";
 
 const PILLARS = ["challenges", "training", "academy", "fun"] as const;
 type PillarKey = (typeof PILLARS)[number];
@@ -319,6 +320,8 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
             <strong className="text-cyan-200">{cryoShields} / 3</strong>
           </Link>
         </GalaxyCard>
+
+        <WeeklyGoalCard locale={locale} />
       </aside>
       <OnboardingTourModal open={tourOpen} onClose={handleCloseTour} />
     </div>

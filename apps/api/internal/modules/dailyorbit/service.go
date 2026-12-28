@@ -148,6 +148,12 @@ type txSkillAttemptRecorder interface {
 	RecordSkillAttemptTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, isCorrect bool) error
 }
 
+// metaSkillAttemptRecorder passes attempt source and student timezone so weekly goals stay in sync.
+type metaSkillAttemptRecorder interface {
+	RecordSkillAttemptWithMetaTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode, source, tz string, isCorrect bool) error
+	RecordSkillAttemptWithMeta(ctx context.Context, studentID, attemptID, skillCode, source, tz string, isCorrect bool) error
+}
+
 type Service struct {
 	mu          sync.Mutex
 	ledger      economy.Ledger
@@ -494,7 +500,13 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 		if s.attemptRec != nil && prob.Question.SkillCode != "" {
 			attemptID := fmt.Sprintf("daily_orbit:%s:q%d", sess.localDate, slot.index)
 			var err error
-			if txRec, ok := s.attemptRec.(txSkillAttemptRecorder); ok && s.tx != nil {
+			if metaRec, ok := s.attemptRec.(metaSkillAttemptRecorder); ok {
+				if s.tx != nil {
+					err = metaRec.RecordSkillAttemptWithMetaTx(ctx, s.tx, studentID, attemptID, prob.Question.SkillCode, "DAILY_ORBIT", tz, gradeRes.IsCorrect)
+				} else {
+					err = metaRec.RecordSkillAttemptWithMeta(ctx, studentID, attemptID, prob.Question.SkillCode, "DAILY_ORBIT", tz, gradeRes.IsCorrect)
+				}
+			} else if txRec, ok := s.attemptRec.(txSkillAttemptRecorder); ok && s.tx != nil {
 				err = txRec.RecordSkillAttemptTx(ctx, s.tx, studentID, attemptID, prob.Question.SkillCode, gradeRes.IsCorrect)
 			} else {
 				err = s.attemptRec.RecordSkillAttempt(ctx, studentID, attemptID, prob.Question.SkillCode, gradeRes.IsCorrect)

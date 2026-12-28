@@ -8,12 +8,15 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "../report/downloadCsv";
+import { ParentSkillInsightsSection } from "./ParentSkillInsightsSection";
 
 export function ParentPortalPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["portals", "common", "dashboard", "reports"]);
 
   // The overview API is parent-only; don't fire a request that can only 403 for students.
   const isParent = useAuthStore((s) => s.user?.role === "PARENT");
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const canAccess = isParent && !sessionExpired;
   const account = useAccountScope();
 
   // The overview and its stats follow the selected child; empty keeps the server default.
@@ -27,19 +30,59 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
   const childrenQuery = useQuery({
     queryKey: ["profile-children", account],
     queryFn: apiClient.getProfileChildren,
-    enabled: isParent,
+    enabled: canAccess,
   });
-  const children = childrenQuery.data?.children ?? [];
+  const children =
+    canAccess && !childrenQuery.isError ? (childrenQuery.data?.children ?? []) : [];
+  const selectedChildId = childId || children[0]?.studentId || "";
 
   const overviewQuery = useQuery({
     queryKey: ["parent-overview", account, childId, locale],
     queryFn: () => apiClient.getParentOverview(locale, childId || undefined),
-    enabled: isParent,
+    enabled: canAccess,
   });
 
-  const ov = overviewQuery.data;
-  const activeChildId = childId || ov?.child.studentId || children[0]?.studentId || "";
-  const activeChildGrade = ov?.child.grade ?? children.find((c) => c.studentId === activeChildId)?.grade ?? 0;
+  // Never flash a previous sibling's overview or cached unvalidated sibling data
+  // while switching children, refetching, or after an authorization/network error.
+  const childReady =
+    canAccess &&
+    !childrenQuery.isError &&
+    !childrenQuery.isFetching &&
+    !overviewQuery.isError &&
+    !overviewQuery.isFetching &&
+    Boolean(overviewQuery.data) &&
+    (!childId || overviewQuery.data?.child.studentId === childId);
+
+  const ov = childReady ? overviewQuery.data : undefined;
+  const activeChildId = ov?.child.studentId ?? "";
+  const activeChildGrade = ov?.child.grade ?? 0;
+  const sectionChildId =
+    canAccess && !childrenQuery.isError && !overviewQuery.isError
+      ? childId || activeChildId || selectedChildId
+      : "";
+
+  const insightsQuery = useQuery({
+    queryKey: ["parent-insights", account, activeChildId, activeChildGrade, locale],
+    queryFn: () =>
+      apiClient.getParentSkillInsights({
+        curriculum: "ALL",
+        grade: activeChildGrade,
+        locale,
+        childId: activeChildId || undefined,
+      }),
+    enabled: childReady && Boolean(activeChildId),
+  });
+
+  // Guard against any transient cross-child mismatch, pending validation, or error
+  // so stale/cached sibling data never renders.
+  const insights =
+    childReady &&
+    !insightsQuery.isError &&
+    !insightsQuery.isFetching &&
+    insightsQuery.data &&
+    insightsQuery.data.studentId === activeChildId
+      ? insightsQuery.data
+      : undefined;
 
   async function handleExportCsv() {
     const targetId = activeChildId;
@@ -73,7 +116,7 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
           <p className="text-sm text-slate-300">{t("portals:parentPortal.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isParent && ov ? (
+          {canAccess && ov ? (
             <>
               <GalaxyButton
                 variant="secondary"
@@ -124,7 +167,7 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         </p>
       ) : null}
 
-      {isParent && children.length > 1 ? (
+      {canAccess && children.length > 1 ? (
         <div className="max-w-xs">
           <label className="block text-xs font-bold text-slate-200" htmlFor="parent-portal-child">
             {t("portals:assignments.childLabel")}
@@ -151,16 +194,22 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         <GalaxyCard>
           <p className="text-sm font-semibold text-amber-200">{t("portals:parentOnlyNotice")}</p>
         </GalaxyCard>
-      ) : overviewQuery.isError ? (
+      ) : sessionExpired ? null : childrenQuery.isError || overviewQuery.isError ? (
         <GalaxyCard className="space-y-3 text-center">
           <p role="alert" className="text-sm font-bold text-red-300">
             {t("portals:parentPortal.loadError")}
           </p>
-          <GalaxyButton variant="secondary" onClick={() => void overviewQuery.refetch()}>
+          <GalaxyButton
+            variant="secondary"
+            onClick={() => {
+              if (childrenQuery.isError) void childrenQuery.refetch();
+              if (overviewQuery.isError) void overviewQuery.refetch();
+            }}
+          >
             {t("common:common.retry")}
           </GalaxyButton>
         </GalaxyCard>
-      ) : overviewQuery.isPending ? (
+      ) : !childReady ? (
         <GalaxyCard className="text-center text-slate-300">{t("common:common.loading")}</GalaxyCard>
       ) : null}
 
@@ -225,6 +274,17 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
             </GalaxyCard>
           </div>
         </>
+      ) : null}
+
+      {canAccess && sectionChildId ? (
+        <ParentSkillInsightsSection
+          key={sectionChildId}
+          insights={insights}
+          isPending={!childReady || insightsQuery.isPending || insightsQuery.isFetching}
+          isError={childReady && insightsQuery.isError}
+          error={insightsQuery.error}
+          onRetry={() => void insightsQuery.refetch()}
+        />
       ) : null}
     </div>
   );

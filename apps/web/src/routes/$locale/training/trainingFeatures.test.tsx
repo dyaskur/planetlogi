@@ -1,0 +1,365 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
+import { resources, type Locale } from "@planetlogi/i18n";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
+import { PracticeReviewView } from "./PracticeReviewView";
+import { SpeedDrillView } from "./SpeedDrillView";
+
+const mocks = vi.hoisted(() => ({
+  apiClient: {
+    getWeeklyGoal: vi.fn(),
+    updateWeeklyGoal: vi.fn(),
+    getPracticeReview: vi.fn(),
+    startSpeedDrill: vi.fn(),
+    pauseSpeedDrill: vi.fn(),
+    resumeSpeedDrill: vi.fn(),
+    submitSpeedDrillAnswer: vi.fn(),
+    bookmarkSpeedDrillQuestion: vi.fn(),
+    finishSpeedDrill: vi.fn(),
+  },
+}));
+
+vi.mock("../../../store/authStore", () => ({
+  apiClient: mocks.apiClient,
+  useAccountScope: () => "stu-1",
+  useAuthStore: (selector?: (s: { user: { id: string; grade: number } }) => unknown) => {
+    const state = { user: { id: "stu-1", grade: 2 } };
+    return selector ? selector(state) : state;
+  },
+}));
+
+function makeI18n(locale: Locale) {
+  const instance = createInstance();
+  void instance.use(initReactI18next).init({
+    lng: locale,
+    fallbackLng: "en",
+    resources,
+    ns: Object.keys(resources.en),
+    defaultNS: "common",
+    interpolation: { escapeValue: false },
+  });
+  return instance;
+}
+
+async function flush() {
+  await act(async () => {
+    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 15));
+  });
+}
+
+describe("Issue #100 training & weekly goal UI", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    queryClient.clear();
+  });
+
+  function renderWithRouter(node: React.ReactNode, locale: Locale = "en") {
+    const rootRoute = createRootRoute({ component: () => <Outlet /> });
+    const localeRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "$locale",
+      component: () => <>{node}</>,
+    });
+    const trainingRoute = createRoute({
+      getParentRoute: () => localeRoute,
+      path: "training",
+      component: () => <div>Training</div>,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([localeRoute.addChildren([trainingRoute])]),
+      history: createMemoryHistory({ initialEntries: [`/${locale}/dashboard`] }),
+    });
+    return act(async () => {
+      root.render(
+        <I18nextProvider i18n={makeI18n(locale)}>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+  }
+
+  it("renders WeeklyGoalCard progress and lets students update target", async () => {
+    const baseGoal = {
+      weekStartDate: "2026-12-28",
+      weekEndDate: "2027-01-03",
+      localDate: "2026-12-29",
+      timezone: "Asia/Jakarta",
+      goalType: "QUESTIONS" as const,
+      targetValue: 30,
+      currentValue: 12,
+      progressPct: 40,
+      isCompleted: false,
+      questionsSolvedThisWeek: 12,
+      activeDaysThisWeek: 2,
+      dailyOrbitQuestions: 7,
+      trainingQuestions: 3,
+      speedDrillQuestions: 2,
+      updatedByRole: "STUDENT",
+      days: [
+        { date: "2026-12-28", questionsSolved: 7, active: true },
+        { date: "2026-12-29", questionsSolved: 5, active: true },
+        { date: "2026-12-30", questionsSolved: 0, active: false },
+        { date: "2026-12-31", questionsSolved: 0, active: false },
+        { date: "2027-01-01", questionsSolved: 0, active: false },
+        { date: "2027-01-02", questionsSolved: 0, active: false },
+        { date: "2027-01-03", questionsSolved: 0, active: false },
+      ],
+    };
+    mocks.apiClient.getWeeklyGoal.mockResolvedValue(baseGoal);
+    mocks.apiClient.updateWeeklyGoal.mockResolvedValue({
+      ...baseGoal,
+      goalType: "ACTIVE_DAYS",
+      targetValue: 5,
+      currentValue: 2,
+      progressPct: 40,
+    });
+
+    await renderWithRouter(<WeeklyGoalCard locale="en" />, "en");
+    await flush();
+
+    expect(container.textContent).toContain("12 / 30 questions");
+    expect(container.textContent).toContain("Daily Orbit: 7");
+    expect(container.textContent).toContain("Speed Drills: 2");
+
+    const editBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Edit Goal")
+    )!;
+    await act(async () => {
+      editBtn.click();
+    });
+
+    const daysBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Active Days")
+    )!;
+    await act(async () => {
+      daysBtn.click();
+    });
+
+    const form = container.querySelector("form")!;
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await flush();
+
+    expect(mocks.apiClient.updateWeeklyGoal).toHaveBeenCalledWith({
+      goalType: "ACTIVE_DAYS",
+      targetValue: 5,
+    });
+    expect(container.textContent).toContain("2 / 5 active days");
+  });
+
+  it("filters PracticeReviewView between all and flagged items without leaking unanswered solutions", async () => {
+    mocks.apiClient.getPracticeReview.mockResolvedValue({
+      sessionId: "trn-1",
+      skillCode: "num-add-within-20",
+      skillName: "Addition within 20",
+      answered: 1,
+      correct: 1,
+      starsEarned: 0,
+      totalQuestions: 2,
+      bookmarkedIndexes: [2],
+      items: [
+        {
+          questionIndex: 1,
+          question: {
+            id: "q1",
+            templateCode: "g1_add_within_20",
+            seed: 1,
+            grade: 1,
+            skillCode: "num-add-within-20",
+            skillName: "Addition within 20",
+            curriculumCode: "SINGAPORE_MOE",
+            difficulty: 1,
+            inputType: "single_numeric",
+            locale: "en",
+            stem: "3 + 4 = ?",
+            ttsText: "3 plus 4",
+            hints: [],
+          },
+          bookmarked: false,
+          answered: true,
+          isCorrect: true,
+          submittedAnswer: { answer: "7" },
+          workedSolution: { correctAnswers: { answer: "7" }, steps: [{ text: "3 + 4 = 7" }] },
+        },
+        {
+          questionIndex: 2,
+          question: {
+            id: "q2",
+            templateCode: "g1_add_within_20",
+            seed: 2,
+            grade: 1,
+            skillCode: "num-add-within-20",
+            skillName: "Addition within 20",
+            curriculumCode: "SINGAPORE_MOE",
+            difficulty: 1,
+            inputType: "single_numeric",
+            locale: "en",
+            stem: "8 + 5 = ?",
+            ttsText: "8 plus 5",
+            hints: [],
+          },
+          bookmarked: true,
+          answered: false,
+        },
+      ],
+    });
+
+    await renderWithRouter(
+      <PracticeReviewView locale="en" sessionId="trn-1" onBackToSkills={() => {}} />,
+      "en"
+    );
+    await flush();
+
+    expect(container.textContent).toContain("3 + 4 = ?");
+    expect(container.textContent).toContain("8 + 5 = ?");
+    expect(container.textContent).toContain("3 + 4 = 7");
+
+    const flaggedBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Flagged Only")
+    )!;
+    await act(async () => {
+      flaggedBtn.click();
+    });
+
+    expect(container.textContent).not.toContain("3 + 4 = ?");
+    expect(container.textContent).toContain("8 + 5 = ?");
+    expect(container.textContent).toContain("Not answered yet");
+  });
+
+  it("hides question stem while SpeedDrillView is paused and renders calm summary after finish", async () => {
+    const baseDrill = {
+      drillId: "spd-1",
+      grade: 2,
+      curriculum: "SINGAPORE_MOE",
+      difficultyFilter: "easy" as const,
+      status: "ACTIVE" as const,
+      durationSec: 120 as const,
+      remainingSec: 118,
+      elapsedSec: 2,
+      serverNow: "2026-12-28T09:00:02Z",
+      startedAt: "2026-12-28T09:00:00Z",
+      deadlineAt: "2026-12-28T09:02:00Z",
+      pauseCount: 0,
+      maxPauses: 3,
+      totalQuestions: 1,
+      totalAnswered: 0,
+      correctCount: 0,
+      accuracyPct: 0,
+      questionsPerMin: 0,
+      answeredIndexes: [],
+      correctIndexes: [],
+      bookmarkedIndexes: [],
+      questions: [
+        {
+          id: "sq1",
+          templateCode: "g2_add_within_1000",
+          seed: 9,
+          grade: 2,
+          skillCode: "num-add-1000",
+          skillName: "Addition within 1,000",
+          curriculumCode: "SINGAPORE_MOE",
+          difficulty: 2,
+          inputType: "single_numeric" as const,
+          locale: "id",
+          stem: "120 + 30 = ?",
+          ttsText: "120 ditambah 30",
+          hints: [],
+        },
+      ],
+    };
+    mocks.apiClient.startSpeedDrill.mockResolvedValue(baseDrill);
+    mocks.apiClient.pauseSpeedDrill.mockResolvedValue({
+      ...baseDrill,
+      status: "PAUSED",
+      pauseCount: 1,
+    });
+    mocks.apiClient.finishSpeedDrill.mockResolvedValue({
+      ...baseDrill,
+      status: "COMPLETED",
+      remainingSec: 0,
+      elapsedSec: 20,
+      totalAnswered: 1,
+      correctCount: 1,
+      accuracyPct: 100,
+      questionsPerMin: 3,
+      reviewItems: [],
+    });
+
+    await renderWithRouter(
+      <SpeedDrillView
+        locale="id"
+        grade={2}
+        curriculum="SINGAPORE_MOE"
+        difficulty="easy"
+        onBackToSkills={() => {}}
+      />,
+      "id"
+    );
+
+    const startBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Mulai Latihan Cepat")
+    )!;
+    await act(async () => {
+      startBtn.click();
+    });
+    await flush();
+
+    expect(container.textContent).toContain("120 + 30 = ?");
+
+    const pauseBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Jeda")
+    )!;
+    await act(async () => {
+      pauseBtn.click();
+    });
+    await flush();
+
+    // Question stem must be hidden while paused
+    expect(container.textContent).not.toContain("120 + 30 = ?");
+    expect(container.textContent).toContain("Dijeda — Tarik napas dulu!");
+
+    const finishBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Selesaikan Sprint")
+    )!;
+    await act(async () => {
+      finishBtn.click();
+    });
+    await flush();
+
+    expect(container.textContent).toContain("Latihan Cepat Selesai!");
+    expect(container.textContent).toContain("100%");
+  });
+});
