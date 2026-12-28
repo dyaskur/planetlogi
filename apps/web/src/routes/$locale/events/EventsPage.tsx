@@ -59,6 +59,33 @@ export function EventsPage({ locale }: { locale: Locale }) {
 
   const hub = hubQuery.data;
 
+  if (hubQuery.isError || !hub) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t("events.title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("events.subtitle")}</p>
+        </div>
+        <GalaxyCard className="space-y-4">
+          {hubQuery.isError ? (
+            <>
+              <p role="alert" className="text-sm font-semibold text-rose-200">
+                {t("events.loadError")}
+              </p>
+              <GalaxyButton onClick={() => void hubQuery.refetch()}>
+                {t("events.retry")}
+              </GalaxyButton>
+            </>
+          ) : (
+            <p role="status" className="text-sm font-semibold text-slate-300">
+              {t("events.loading")}
+            </p>
+          )}
+        </GalaxyCard>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -75,11 +102,11 @@ export function EventsPage({ locale }: { locale: Locale }) {
             </span>
             <div>
               <h2 className="text-xl font-extrabold text-white">{t("events.sundayTitle")}</h2>
-              <p className="text-xs text-slate-300">{hub?.sundayWindowNotice}</p>
+              <p className="text-xs text-slate-300">{hub.sundayWindowNotice}</p>
             </div>
           </div>
           <span className="rounded-lg bg-orange-500/20 px-3 py-1 text-xs font-extrabold text-orange-200">
-            {hub?.sundayMeteorOpen ? t("events.sundayOpen") : t("events.sundayPreview")}
+            {hub.sundayMeteorOpen ? t("events.sundayOpen") : t("events.sundayPreview")}
           </span>
         </div>
 
@@ -127,10 +154,10 @@ export function EventsPage({ locale }: { locale: Locale }) {
               <Sparkles className="h-5 w-5 text-cyan-300" /> {t("events.creatorTitle")}
             </h2>
             <span className="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-xs font-bold text-cyan-200">
-              {t("events.creatorQuarter", { quarter: hub?.creatorQuarter ?? "2026-Q4" })}
+              {t("events.creatorQuarter", { quarter: hub.creatorQuarter })}
             </span>
           </div>
-          <p className="text-sm text-cyan-100">{hub?.creatorTheme}</p>
+          <p className="text-sm text-cyan-100">{hub.creatorTheme}</p>
 
           <form
             onSubmit={(e) => {
@@ -174,7 +201,7 @@ export function EventsPage({ locale }: { locale: Locale }) {
         <GalaxyCard className="space-y-3">
           <h2 className="text-xl font-extrabold text-white">{t("events.creatorGallery")}</h2>
           <div className="space-y-3">
-            {(hub?.creatorEntries ?? []).map((entry) => (
+            {(hub.creatorEntries ?? []).map((entry) => (
               <div
                 key={entry.id}
                 className="rounded-2xl border border-indigo-400/20 bg-[#0B1026]/80 p-4 space-y-1"

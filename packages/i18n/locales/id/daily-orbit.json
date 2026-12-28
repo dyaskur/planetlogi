@@ -47,6 +47,11 @@
     "reminderOff": "Aktifkan Pengingat Harian",
     "statusCompleted": "Selesai",
     "statusFrozen": "Dilindungi Krio",
-    "statusMissed": "Terlewat"
+    "statusMissed": "Terlewat",
+    "loading": "Memuat Streak Orbit-mu…",
+    "loadError": "Streak Orbit-mu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi",
+    "calendarLoading": "Memuat kalendermu…",
+    "calendarError": "Kalender belum bisa dimuat. Periksa koneksimu dan coba lagi."
   }
 }

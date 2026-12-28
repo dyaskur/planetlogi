@@ -42,7 +42,10 @@
     "submitAnswer": "Check",
     "historyOlder": "Load older",
     "historyNewer": "Back to newer",
-    "historyPageLabel": "Page {{page}} of {{total}}"
+    "historyPageLabel": "Page {{page}} of {{total}}",
+    "loading": "Loading Super Nova…",
+    "loadError": "We couldn't load Super Nova. Check your connection and try again.",
+    "retry": "Try again"
   },
   "stories": {
     "title": "Planet Stories",
@@ -203,6 +206,9 @@
       "TIER_2": "Silver",
       "TIER_3": "Gold",
       "TIER_4": "Holographic"
-    }
+    },
+    "loading": "Loading your star badges…",
+    "loadError": "We couldn't load your star badges. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

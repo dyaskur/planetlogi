@@ -42,7 +42,10 @@
     "submitAnswer": "Periksa",
     "historyOlder": "Muat lebih lama",
     "historyNewer": "Kembali ke terbaru",
-    "historyPageLabel": "Halaman {{page}} dari {{total}}"
+    "historyPageLabel": "Halaman {{page}} dari {{total}}",
+    "loading": "Memuat Super Nova…",
+    "loadError": "Super Nova belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   },
   "stories": {
     "title": "Cerita Planet",
@@ -203,6 +206,9 @@
       "TIER_2": "Perak",
       "TIER_3": "Emas",
       "TIER_4": "Hologram"
-    }
+    },
+    "loading": "Memuat lencana bintangmu…",
+    "loadError": "Lencana bintangmu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "retry": "Coba lagi"
   }
 }

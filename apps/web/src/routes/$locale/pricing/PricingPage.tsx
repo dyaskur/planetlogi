@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient } from "../../../store/authStore";
 
 export function PricingPage({ locale }: { locale: Locale }) {
@@ -33,8 +33,19 @@ export function PricingPage({ locale }: { locale: Locale }) {
       <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-200">
         {t("pricing.pilotBanner")}
       </div>
-      {plansQuery.isLoading ? <p role="status">{t("pricing.loading")}</p> : null}
-      {plansQuery.isError ? <p role="alert">{t("pricing.error")}</p> : null}
+      {plansQuery.isError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-200"
+        >
+          <span>{t("pricing.error")}</span>
+          <GalaxyButton variant="secondary" onClick={() => void plansQuery.refetch()}>
+            {t("pricing.retry")}
+          </GalaxyButton>
+        </div>
+      ) : plansQuery.isPending ? (
+        <p role="status">{t("pricing.loading")}</p>
+      ) : null}
 
       {/* Currency Switcher (IDR / USD) */}
       <div className="flex flex-wrap gap-2">

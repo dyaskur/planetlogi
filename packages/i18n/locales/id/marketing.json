@@ -32,6 +32,7 @@
     "pilotBanner": "Hanya pratinjau demo: pembayaran, perubahan langganan, ekspor dan penghapusan data tidak tersedia. Harga hanya ilustrasi.",
     "loading": "Memuat paket…",
     "error": "Paket tidak dapat dimuat. Silakan coba lagi nanti.",
+    "retry": "Coba lagi",
     "currencyIDR": "Indonesia (IDR)",
     "currencyUSD": "Global (USD)",
     "recommended": "Paling Populer",

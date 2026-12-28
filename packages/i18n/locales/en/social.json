@@ -104,7 +104,10 @@
       "Stars": "Stars",
       "Faction_SP": "Faction SP",
       "Cup_SP": "Cup SP"
-    }
+    },
+    "loading": "Loading leaderboards…",
+    "loadError": "We couldn't load the leaderboards. Check your connection and try again.",
+    "retry": "Try again"
   },
   "events": {
     "title": "Cosmic Events",
@@ -122,7 +125,10 @@
     "creatorSummaryPlaceholder": "Describe your creative math puzzle for elementary pilots...",
     "creatorSubmit": "Submit Idea",
     "creatorSubmitted": "Submitted! Your idea will appear in the Creator Showcase after a moderator reviews it.",
-    "creatorGallery": "Featured Pilot Creations"
+    "creatorGallery": "Featured Pilot Creations",
+    "loading": "Loading cosmic events…",
+    "loadError": "We couldn't load cosmic events. Check your connection and try again.",
+    "retry": "Try again"
   },
   "shell": {
     "bonusGiftTitle": "Daily Bonus Gift",

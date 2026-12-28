@@ -637,6 +637,34 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
   // Main Super Nova Hub
   const hub = hubQuery.data;
+  if (hubQuery.isError || !hub) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t("superNova.title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("superNova.subtitle")}</p>
+          <p className="mt-1 text-xs text-cyan-300">{t("superNova.openHours")}</p>
+        </div>
+        <GalaxyCard className="space-y-4">
+          {hubQuery.isError ? (
+            <>
+              <p role="alert" className="text-sm font-semibold text-rose-200">
+                {t("superNova.loadError")}
+              </p>
+              <GalaxyButton onClick={() => void hubQuery.refetch()}>
+                {t("superNova.retry")}
+              </GalaxyButton>
+            </>
+          ) : (
+            <p role="status" className="text-sm font-semibold text-slate-300">
+              {t("superNova.loading")}
+            </p>
+          )}
+        </GalaxyCard>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -650,7 +678,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
           <div>
             <p className="text-xs font-semibold text-slate-300">{t("superNova.weeklyDiamond")}</p>
             <p className="text-2xl font-extrabold text-white planetlogi-tabular">
-              {hub?.weeklyDiamondScore ?? 0} S
+              {hub.weeklyDiamondScore} S
             </p>
           </div>
         </GalaxyCard>
@@ -718,7 +746,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
           <History className="h-5 w-5 text-indigo-300" />
           <h2 className="text-lg font-bold text-white">{t("superNova.historyTitle")}</h2>
         </div>
-        {hub?.history?.length ? (
+        {hub.history.length ? (
           <>
             <div className="divide-y divide-indigo-400/15">
               {hub.history.map((h) => (
