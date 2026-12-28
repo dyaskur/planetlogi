@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "total": 172,
+  "total": 176,
   "byGrade": {
-    "1": 25,
+    "1": 29,
     "2": 30,
     "3": 28,
     "4": 29,
@@ -10,7 +10,7 @@
     "6": 33
   },
   "bySource": {
-    "mathengine": 168,
+    "mathengine": 172,
     "supplemental": 4
   },
   "pendingSupplementalCount": 4,
@@ -142,6 +142,36 @@
       "hasHintsId": true
     },
     {
+      "lessonCode": "g1-n10-l6",
+      "topicCode": "g1-numbers-10",
+      "grade": 1,
+      "skillCode": "num-number-bonds-10",
+      "templateCode": "g1_number_bonds_compose_10",
+      "source": "mathengine",
+      "seed": 862568,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 2,
+      "stepCountId": 2,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g1-n10-l7",
+      "topicCode": "g1-numbers-10",
+      "grade": 1,
+      "skillCode": "num-missing-part-10",
+      "templateCode": "g1_missing_part_10",
+      "source": "mathengine",
+      "seed": 862569,
+      "hasDiagramEn": false,
+      "hasDiagramId": false,
+      "stepCountEn": 2,
+      "stepCountId": 2,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
       "lessonCode": "g1-sh-l1",
       "topicCode": "g1-shapes-patterns",
       "grade": 1,
@@ -243,6 +273,36 @@
       "hasDiagramId": false,
       "stepCountEn": 1,
       "stepCountId": 1,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g1-sp-l4",
+      "topicCode": "g1-sub-patterns",
+      "grade": 1,
+      "skillCode": "num-sub-within-10",
+      "templateCode": "g1_sub_within_10_take_away",
+      "source": "mathengine",
+      "seed": 832056,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 2,
+      "stepCountId": 2,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g1-sp-l5",
+      "topicCode": "g1-sub-patterns",
+      "grade": 1,
+      "skillCode": "num-fact-family-10",
+      "templateCode": "g1_fact_family_10",
+      "source": "mathengine",
+      "seed": 832057,
+      "hasDiagramEn": false,
+      "hasDiagramId": false,
+      "stepCountEn": 2,
+      "stepCountId": 2,
       "hasHintsEn": true,
       "hasHintsId": true
     },

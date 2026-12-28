@@ -230,6 +230,61 @@
       "answer": "B. tiga",
       "recap": "Sekarang coba soal serupa untuk Bilangan sampai 10 dalam Huruf di Latihan Terbimbing."
     },
+    "g1-n10-l6": {
+      "lessonCode": "g1-n10-l6",
+      "grade": 1,
+      "skillCode": "num-number-bonds-10",
+      "title": "Pasangan Bilangan 10",
+      "conceptTitle": "Hitung Maju agar Menjadi 10",
+      "source": "mathengine",
+      "seed": 862568,
+      "stem": "Sebuah baki dapat menampung 10 roket. Sekarang ada 9 roket di baki. Berapa roket lagi yang dibutuhkan agar menjadi 10? (9 + ? = 10)",
+      "conceptSummary": "Hitung maju dari kelompok yang sudah ada sampai 10.",
+      "hints": [
+        "Hitung maju dari kelompok yang sudah ada sampai 10."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 9,
+          "icon": "rocket"
+        }
+      },
+      "steps": [
+        {
+          "text": "Mulai dari 9 lalu hitung maju sampai 10."
+        },
+        {
+          "text": "9 + 1 = 10"
+        }
+      ],
+      "answer": "1 roket",
+      "recap": "Sekarang coba soal serupa untuk Pasangan Bilangan 10 di Latihan Terbimbing."
+    },
+    "g1-n10-l7": {
+      "lessonCode": "g1-n10-l7",
+      "grade": 1,
+      "skillCode": "num-missing-part-10",
+      "title": "Bagian yang Hilang sampai 10",
+      "conceptTitle": "Mencari Bagian Hilang dengan Pengurangan",
+      "source": "mathengine",
+      "seed": 862569,
+      "stem": "Ada 0 kubus semuanya. 0 di antaranya terlihat. Berapa kubus yang tersembunyi? (0 + ? = 0)",
+      "conceptSummary": "Cari bagian yang hilang dari keseluruhan.",
+      "hints": [
+        "Cari bagian yang hilang dari keseluruhan."
+      ],
+      "steps": [
+        {
+          "text": "Keseluruhannya 0 dan bagian yang diketahui 0."
+        },
+        {
+          "text": "0 − 0 = 0"
+        }
+      ],
+      "answer": "0 kubus",
+      "recap": "Sekarang coba soal serupa untuk Bagian yang Hilang sampai 10 di Latihan Terbimbing."
+    },
     "g1-sh-l1": {
       "lessonCode": "g1-sh-l1",
       "grade": 1,
@@ -406,6 +461,61 @@
       ],
       "answer": "3",
       "recap": "Sekarang coba soal serupa untuk Bilangan yang Hilang (Penjumlahan) di Latihan Terbimbing."
+    },
+    "g1-sp-l4": {
+      "lessonCode": "g1-sp-l4",
+      "grade": 1,
+      "skillCode": "num-sub-within-10",
+      "title": "Mengurangi sampai 10",
+      "conceptTitle": "Hitung Mundur untuk Mengurangi sampai 10",
+      "source": "mathengine",
+      "seed": 832056,
+      "stem": "Mulai dengan 5 kubus lalu ambil 1 kubus. Berapa kubus yang tersisa? (5 − 1 = ?)",
+      "conceptSummary": "Hitung mundur sebanyak benda yang diambil.",
+      "hints": [
+        "Hitung mundur sebanyak benda yang diambil."
+      ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "count": 5,
+          "icon": "cube"
+        }
+      },
+      "steps": [
+        {
+          "text": "Mulai dari 5 lalu ambil 1."
+        },
+        {
+          "text": "5 − 1 = 4"
+        }
+      ],
+      "answer": "4 kubus",
+      "recap": "Sekarang coba soal serupa untuk Mengurangi sampai 10 di Latihan Terbimbing."
+    },
+    "g1-sp-l5": {
+      "lessonCode": "g1-sp-l5",
+      "grade": 1,
+      "skillCode": "num-fact-family-10",
+      "title": "Keluarga Fakta: Penjumlahan dan Pengurangan",
+      "conceptTitle": "Memakai Penjumlahan untuk Memeriksa Pengurangan",
+      "source": "mathengine",
+      "seed": 832057,
+      "stem": "Lengkapi keluarga fakta: 9 − 1 = ? dan 1 + ? = 9. Kedua titik-titik berisi bilangan yang sama. Berapa bilangan itu?",
+      "conceptSummary": "Gunakan fakta penjumlahan untuk memeriksa fakta pengurangan.",
+      "hints": [
+        "Gunakan fakta penjumlahan untuk memeriksa fakta pengurangan."
+      ],
+      "steps": [
+        {
+          "text": "Keseluruhannya 9 dan satu bagiannya 1."
+        },
+        {
+          "text": "1 + 8 = 9 and 9 − 1 = 8"
+        }
+      ],
+      "answer": "8 planet",
+      "recap": "Sekarang coba soal serupa untuk Keluarga Fakta: Penjumlahan dan Pengurangan di Latihan Terbimbing."
     },
     "g1-tg-l1": {
       "lessonCode": "g1-tg-l1",

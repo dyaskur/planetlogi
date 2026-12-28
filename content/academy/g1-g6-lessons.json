@@ -351,7 +351,7 @@
       "code": "g1-sub-patterns",
       "grade": 1,
       "ageBand": "6-8",
-      "totalScrolls": 3,
+      "totalScrolls": 5,
       "translations": {
         "en": "Subtraction & Star Patterns",
         "id": "Pengurangan & Pola Bintang"
@@ -429,6 +429,56 @@
               "key": "g1_miss_add",
               "en": "I can find a missing number in an addition sentence.",
               "id": "Saya bisa mencari angka yang hilang dalam penjumlahan."
+            }
+          ]
+        },
+        {
+          "code": "g1-sp-l4",
+          "ageBand": "6-8",
+          "templateCode": "g1_sub_within_10_take_away",
+          "skillCode": "num-sub-within-10",
+          "translations": {
+            "en": "Taking Away within 10",
+            "id": "Mengurangi sampai 10"
+          },
+          "storyVideo": {
+            "en": "Sharing Star Stickers at Base Camp",
+            "id": "Berbagi Stiker Bintang di Kamp Dasar"
+          },
+          "conceptVideo": {
+            "en": "Counting Back to Subtract within 10",
+            "id": "Hitung Mundur untuk Mengurangi sampai 10"
+          },
+          "selfCheck": [
+            {
+              "key": "g1_sub_10",
+              "en": "I can subtract by taking objects away within 10, including 0 and 10.",
+              "id": "Saya bisa mengurangi dengan mengambil benda sampai 10, termasuk 0 dan 10."
+            }
+          ]
+        },
+        {
+          "code": "g1-sp-l5",
+          "ageBand": "6-8",
+          "templateCode": "g1_fact_family_10",
+          "skillCode": "num-fact-family-10",
+          "translations": {
+            "en": "Fact Families: Addition and Subtraction",
+            "id": "Keluarga Fakta: Penjumlahan dan Pengurangan"
+          },
+          "storyVideo": {
+            "en": "Twin Facts on the Number Station",
+            "id": "Fakta Kembar di Stasiun Bilangan"
+          },
+          "conceptVideo": {
+            "en": "Using Addition to Check Subtraction",
+            "id": "Memakai Penjumlahan untuk Memeriksa Pengurangan"
+          },
+          "selfCheck": [
+            {
+              "key": "g1_fact_family",
+              "en": "I can use one fact family to check addition and subtraction within 10.",
+              "id": "Saya bisa memakai satu keluarga fakta untuk memeriksa penjumlahan dan pengurangan sampai 10."
             }
           ]
         }
@@ -2497,7 +2547,7 @@
       "code": "g1-numbers-10",
       "grade": 1,
       "ageBand": "6-8",
-      "totalScrolls": 5,
+      "totalScrolls": 7,
       "translations": {
         "en": "Counting Objects & Zero",
         "id": "Menghitung Benda & Bilangan Nol"
@@ -2625,6 +2675,56 @@
               "key": "g1_words_10",
               "en": "I can read and write numbers 0 to 10 in words.",
               "id": "Saya bisa membaca dan menulis bilangan 0 sampai 10 dalam huruf."
+            }
+          ]
+        },
+        {
+          "code": "g1-n10-l6",
+          "ageBand": "6-8",
+          "templateCode": "g1_number_bonds_compose_10",
+          "skillCode": "num-number-bonds-10",
+          "translations": {
+            "en": "Number Bonds to 10",
+            "id": "Pasangan Bilangan 10"
+          },
+          "storyVideo": {
+            "en": "Filling the 10-Slot Star Tray",
+            "id": "Mengisi Baki Bintang 10 Slot"
+          },
+          "conceptVideo": {
+            "en": "Counting On to Make 10",
+            "id": "Hitung Maju agar Menjadi 10"
+          },
+          "selfCheck": [
+            {
+              "key": "g1_bonds_10",
+              "en": "I can find the missing group that makes 10.",
+              "id": "Saya bisa mencari kelompok yang hilang agar menjadi 10."
+            }
+          ]
+        },
+        {
+          "code": "g1-n10-l7",
+          "ageBand": "6-8",
+          "templateCode": "g1_missing_part_10",
+          "skillCode": "num-missing-part-10",
+          "translations": {
+            "en": "Missing Part within 10",
+            "id": "Bagian yang Hilang sampai 10"
+          },
+          "storyVideo": {
+            "en": "Hidden Stars in the Part-Whole Box",
+            "id": "Bintang Tersembunyi di Kotak Bagian-Keseluruhan"
+          },
+          "conceptVideo": {
+            "en": "Finding a Missing Part by Subtracting",
+            "id": "Mencari Bagian Hilang dengan Pengurangan"
+          },
+          "selfCheck": [
+            {
+              "key": "g1_missing_part",
+              "en": "I can find the missing part when I know the whole and one part.",
+              "id": "Saya bisa mencari bagian yang hilang jika tahu keseluruhan dan satu bagian."
             }
           ]
         }
