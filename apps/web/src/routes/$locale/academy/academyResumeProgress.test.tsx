@@ -345,6 +345,137 @@ describe("Space Academy resume and skill progress (#114)", () => {
     expect(q2Btn.className).toContain("bg-[#6366F1]");
   });
 
+  it("keeps question feedback and worked solution visible after answering without ?question=", async () => {
+    const lesson = makeLessonDetail("g3-md-l1");
+    const updatedLesson: AcademyLessonDetail = {
+      ...lesson,
+      doAndLearn: lesson.doAndLearn.map((item) =>
+        item.index === 1
+          ? {
+              ...item,
+              solved: true,
+              draftAnswer: { answer: "2" },
+              workedSolution: {
+                correctAnswers: { answer: "2" },
+                steps: [{ text: "1 + 1 = 2" }],
+              },
+            }
+          : item
+      ),
+    };
+    mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(lesson);
+    mocks.apiClient.checkAcademyAnswer.mockResolvedValue({
+      result: {
+        isCorrect: true,
+        correctAnswers: { answer: "2" },
+        workedSolution: updatedLesson.doAndLearn[0]!.workedSolution,
+      },
+      lesson: updatedLesson,
+    });
+
+    await renderAt("/en/academy?grade=3&lesson=g3-md-l1", "en");
+
+    const input = container.querySelector("#ans-answer") as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, "2");
+      input!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const checkButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === resources.en.player.checkAnswer
+    );
+    expect(checkButton).toBeDefined();
+    await act(async () => {
+      checkButton!.click();
+    });
+    await flush();
+
+    expect(mocks.apiClient.checkAcademyAnswer).toHaveBeenCalledWith(
+      "g3-md-l1",
+      1,
+      { answer: "2" },
+      "en"
+    );
+    expect(container.textContent).toContain(resources.en.player.correctBanner);
+    expect(container.textContent).toContain(resources.en.player.workedSolution);
+    expect(container.textContent).toContain("1 + 1 = 2");
+    expect(container.textContent).toContain("1 + 1 = ?");
+    expect(container.textContent).not.toContain("2 + 1 = ?");
+    const q1Button = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Q1"
+    );
+    expect(q1Button?.className).toContain("bg-[#6366F1]");
+  });
+
+  it("updates the hub resume target after saving a draft on another lesson", async () => {
+    const initialTopics = makeTopics();
+    const updatedTopics = makeTopics({
+      resume: {
+        ...initialTopics.resume!,
+        lessonCode: "g3-md-l2",
+        title: "Division Facts",
+        skillCode: "num-div-facts",
+        nextQuestionIndex: 1,
+        completionPct: 25,
+      },
+    });
+    mocks.apiClient.getAcademyTopics
+      .mockResolvedValueOnce(initialTopics)
+      .mockResolvedValue(updatedTopics);
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l2"));
+    mocks.apiClient.saveAcademyDraft.mockResolvedValue(makeLessonDetail("g3-md-l2"));
+
+    const { router } = await renderAt("/en/academy?grade=3", "en");
+    const row = container.querySelector('[data-lesson-row="g3-md-l2"]');
+    expect(row).not.toBeNull();
+    const openBtn = Array.from(row!.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === resources.en.academy.openLesson
+    );
+    expect(openBtn).toBeDefined();
+    await act(async () => {
+      openBtn!.click();
+    });
+    await flush();
+
+    expect(router.state.location.search).toMatchObject({ lesson: "g3-md-l2" });
+    const saveButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === resources.en.player.saveDraft
+    );
+    expect(saveButton).toBeDefined();
+    await act(async () => {
+      saveButton!.click();
+    });
+    await flush();
+
+    expect(mocks.apiClient.saveAcademyDraft).toHaveBeenCalledWith(
+      "g3-md-l2",
+      1,
+      {},
+      "en"
+    );
+    expect(mocks.apiClient.getAcademyTopics).toHaveBeenCalledTimes(2);
+
+    const backButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === resources.en.academy.backToTopics
+    );
+    expect(backButton).toBeDefined();
+    await act(async () => {
+      backButton!.click();
+    });
+    await flush();
+
+    const panel = container.querySelector('[data-testid="academy-progress-resume"]');
+    expect(panel).not.toBeNull();
+    expect(panel!.textContent).toContain("Division Facts");
+    const continueLink = Array.from(panel!.querySelectorAll("a")).find(
+      (link) => link.textContent?.trim() === resources.en.academy.resume.continueLesson
+    );
+    expect(continueLink).toBeDefined();
+    expect(continueLink!.getAttribute("href")).toContain("lesson=g3-md-l2");
+  });
+
   it.each(["en", "id"] as const)(
     "shows a friendly first-visit action without presenting missing evidence as 0%% (%s)",
     async (locale) => {

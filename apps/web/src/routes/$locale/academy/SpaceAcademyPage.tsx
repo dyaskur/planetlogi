@@ -378,6 +378,7 @@ function SpaceAcademyLessonView({
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
   const explicitQuestion = parseValidQuestion(search.question);
   const [selectedQIdx, setSelectedQIdx] = useState<number | null>(explicitQuestion);
+  const initializedQRef = useRef(explicitQuestion !== null);
   const [actionError, setActionError] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const practiceRef = useRef<HTMLHeadingElement>(null);
@@ -415,9 +416,18 @@ function SpaceAcademyLessonView({
   }, [lessonQuery.data, requestedStep]);
 
   // Direct lesson links resume at the first unsolved Do & Learn question unless
-  // the learner or the saved link chose a specific step.
+  // the learner or the saved link chose a specific step. Capture that default
+  // once when lesson data first arrives so answering a question does not jump
+  // away from its feedback or worked solution.
   const firstUnsolvedQuestion = lessonQuery.data?.doAndLearn.find((item) => !item.solved);
   const qIdx = selectedQIdx ?? firstUnsolvedQuestion?.index ?? 1;
+
+  useEffect(() => {
+    if (initializedQRef.current || !lessonQuery.data) return;
+    initializedQRef.current = true;
+    const firstUnsolved = lessonQuery.data.doAndLearn.find((item) => !item.solved);
+    setSelectedQIdx(firstUnsolved?.index ?? 1);
+  }, [lessonQuery.data]);
 
   const trainingCurriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
@@ -468,6 +478,7 @@ function SpaceAcademyLessonView({
     onSuccess: (lesson, vars) => {
       if (currentSessionGeneration() !== vars.generation) return;
       queryClient.setQueryData(["academy-lesson", vars.sessionKey, vars.lessonCode, vars.locale], lesson);
+      void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
       if (mountedRef.current) setActionError(null);
     },
     onError: (_err, vars) => {

@@ -109,6 +109,23 @@ type AcademyHub struct {
 	SkillProgress []AcademySkillProgress `json:"skillProgress"`
 }
 
+var _ huma.SchemaTransformer = (*AcademyHub)(nil)
+
+// TransformSchema marks resume as nullable in the generated OpenAPI schema.
+// Huma v2.41.0 panics on nullable:"true" for object $ref fields, so the
+// nullable object is expressed as anyOf [$ref, null] instead.
+func (h *AcademyHub) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
+	if resume, ok := s.Properties["resume"]; ok && resume.Ref != "" {
+		s.Properties["resume"] = &huma.Schema{
+			AnyOf: []*huma.Schema{
+				{Ref: resume.Ref},
+				{Type: huma.TypeNull},
+			},
+		}
+	}
+	return s
+}
+
 type DoLearnQuestion struct {
 	Index          int                         `json:"index"`
 	Question       mathengine.RenderedQuestion `json:"question"`
@@ -1432,14 +1449,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		AuthIn
 		Grade      int    `query:"grade" default:"1"`
 		Curriculum string `query:"curriculum,omitempty"`
-	}) (*struct {
-		Body struct {
-			Topics        []TopicSummary         `json:"topics"`
-			Resume        *AcademyResume         `json:"resume"`
-			Progress      AcademyProgressSummary `json:"progress"`
-			SkillProgress []AcademySkillProgress `json:"skillProgress"`
-		}
-	}, error) {
+	}) (*struct{ Body AcademyHub }, error) {
 		id, locale, err := h.resolveStudent(ctx, in.AuthIn, false)
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
@@ -1448,19 +1458,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
-		out := &struct {
-			Body struct {
-				Topics        []TopicSummary         `json:"topics"`
-				Resume        *AcademyResume         `json:"resume"`
-				Progress      AcademyProgressSummary `json:"progress"`
-				SkillProgress []AcademySkillProgress `json:"skillProgress"`
-			}
-		}{}
-		out.Body.Topics = hub.Topics
-		out.Body.Resume = hub.Resume
-		out.Body.Progress = hub.Progress
-		out.Body.SkillProgress = hub.SkillProgress
-		return out, nil
+		return &struct{ Body AcademyHub }{Body: hub}, nil
 	})
 
 	huma.Register(api, huma.Operation{

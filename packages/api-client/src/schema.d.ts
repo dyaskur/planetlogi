@@ -2108,15 +2108,15 @@ export interface components {
             itemKey: string;
             lessonCode: string;
         };
-        "Academy-topicsResponse": {
+        AcademyHub: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/Academy-topicsResponse.json
+             * @example https://example.com/schemas/AcademyHub.json
              */
             readonly $schema?: string;
             progress: components["schemas"]["AcademyProgressSummary"];
-            resume: components["schemas"]["AcademyResume"];
+            resume: components["schemas"]["AcademyResume"] | null;
             skillProgress: components["schemas"]["AcademySkillProgress"][] | null;
             topics: components["schemas"]["TopicSummary"][] | null;
         };
@@ -5191,7 +5191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Academy-topicsResponse"];
+                    "application/json": components["schemas"]["AcademyHub"];
                 };
             };
             /** @description Error */

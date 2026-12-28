@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
@@ -404,6 +405,32 @@ func TestAcademyHubUsesSingleLoadAndReadsDoNotWrite(t *testing.T) {
 	}
 	if saves != 0 {
 		t.Fatalf("GET hub/lesson requests must not write activity, got %d saves", saves)
+	}
+}
+
+func TestAcademyTopicsSchemaMarksResumeNullable(t *testing.T) {
+	svc := NewService(nil)
+	_, api := humatest.New(t)
+	NewHandler(svc, nil).RegisterRoutes(nil, api)
+	schema := api.OpenAPI().Components.Schemas.SchemaFromRef("#/components/schemas/AcademyHub")
+	if schema == nil {
+		t.Fatal("expected AcademyHub schema")
+	}
+	resume := schema.Properties["resume"]
+	if resume == nil || len(resume.AnyOf) != 2 {
+		t.Fatalf("expected resume anyOf schema, got %+v", resume)
+	}
+	var hasRef, hasNull bool
+	for _, sub := range resume.AnyOf {
+		if sub.Ref == "#/components/schemas/AcademyResume" {
+			hasRef = true
+		}
+		if sub.Type == huma.TypeNull {
+			hasNull = true
+		}
+	}
+	if !hasRef || !hasNull {
+		t.Fatalf("expected resume anyOf [AcademyResume, null], got %+v", resume.AnyOf)
 	}
 }
 

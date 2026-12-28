@@ -146,13 +146,13 @@
         ],
         "type": "object"
       },
-      "Academy-topicsResponse": {
+      "AcademyHub": {
         "additionalProperties": false,
         "properties": {
           "$schema": {
             "description": "A URL to the JSON Schema for this object.",
             "examples": [
-              "https://example.com/schemas/Academy-topicsResponse.json"
+              "https://example.com/schemas/AcademyHub.json"
             ],
             "format": "uri",
             "readOnly": true,
@@ -162,7 +162,14 @@
             "$ref": "#/components/schemas/AcademyProgressSummary"
           },
           "resume": {
-            "$ref": "#/components/schemas/AcademyResume"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcademyResume"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "skillProgress": {
             "items": {
@@ -9293,7 +9300,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Academy-topicsResponse"
+                  "$ref": "#/components/schemas/AcademyHub"
                 }
               }
             },
