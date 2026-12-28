@@ -14,6 +14,7 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
   const userId = useAuthStore((s) => s.user?.id ?? "guest");
   // Saving family settings is parent-only on the API (students get 403).
   const isParent = useAuthStore((s) => s.user?.role === "PARENT");
+  const role = useAuthStore((s) => s.user?.role);
 
   // Settings apply per child; empty keeps the server default (first linked child).
   const [childId, setChildId] = useState("");
@@ -94,13 +95,19 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold text-white">⚙️ {t("portals:profile.title")}</h1>
-        <Link
-          to="/$locale/parent"
-          params={{ locale }}
-          className={galaxyButtonClass("gold")}
-        >
-          {t("portals:profile.openParentPortal")} →
-        </Link>
+        {isParent ? (
+          <Link
+            to="/$locale/parent"
+            params={{ locale }}
+            className={galaxyButtonClass("gold")}
+          >
+            {t("portals:profile.openParentPortal")} →
+          </Link>
+        ) : role === "STUDENT" ? (
+          <p className="max-w-md text-sm font-semibold text-amber-200">
+            {t("portals:profile.parentPortalGuidance")}
+          </p>
+        ) : null}
       </div>
 
       {bundleQuery.isError ? (

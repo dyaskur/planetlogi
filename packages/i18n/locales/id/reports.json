@@ -1,4 +1,8 @@
 {
+  "filters": {
+    "curriculum": "Filter kurikulum",
+    "grade": "Filter kelas"
+  },
   "actions": {
     "downloadCsv": "Unduh CSV",
     "downloadingCsv": "Menyiapkan CSV...",
@@ -31,7 +35,7 @@
       "SINGAPORE_MOE": "Singapore Math MOE",
       "CAMBRIDGE_0096": "Cambridge Primary 0096",
       "CHALLENGING_MATHS": "Matematika Tantangan",
-      "HOTS_WHEEL": "Konstelasi HOTS",
+      "HOTS_WHEEL": "HOTS (Strategi Heuristik)",
       "EXPLORER_SERIES": "Seri Eksplorasi Dunia Nyata"
     },
     "generatedNote": "Dibuat langsung dari catatan aktivitas PlanetLogi yang terverifikasi. Nama disamarkan demi privasi anak.",

@@ -4,6 +4,7 @@ import { Flag, HelpCircle, PlayCircle, Sparkles, Volume2 } from "lucide-react";
 import type { RenderedQuestion, WorkedSolution } from "@planetlogi/api-client";
 import { DifficultyMeter, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { endSpeechTurn, takeSpeechTurn } from "../speechTurn";
+import { ConfirmDialog } from "../ConfirmDialog";
 import {
   isNeuralTtsReady,
   playAudioUrl,
@@ -14,6 +15,7 @@ import {
   warmTtsCapability,
 } from "../ttsAudio";
 import { DiagramRenderer } from "./DiagramRenderer";
+import { QuestionReportDialog } from "./QuestionReportDialog";
 import { MathToolsDrawer } from "./tools/MathToolsDrawer";
 
 export type PlayerMode = "DAILY_ORBIT" | "GALAXY_TRAINING" | "SPACE_ACADEMY" | "ASTRO_QUIZ";
@@ -24,6 +26,7 @@ export interface QuestionPlayerProps {
   locale: "en" | "id";
   locked?: boolean;
   isCorrect?: boolean | null;
+  initialRetryUnlocked?: boolean;
   submittedAnswer?: Record<string, string>;
   workedSolution?: WorkedSolution | null;
   submitting?: boolean;
@@ -44,6 +47,15 @@ const stopReading = () => {
   }
 };
 
+export function formatAnswerForLocale(value: string, locale: "en" | "id"): string {
+  if (locale !== "id") return value;
+  return value.replace(/\b(\d+)([.,])(\d+)\b/g, (match, whole: string, sep: string, frac: string) => {
+    if (sep === "." && frac.length === 3) return match;
+    const trimmed = frac.replace(/0+$/, "");
+    return trimmed ? `${whole},${trimmed}` : whole;
+  });
+}
+
 export function QuestionPlayer(props: QuestionPlayerProps) {
   return <QuestionPlayerInner key={props.question.id} {...props} />;
 }
@@ -54,6 +66,7 @@ function QuestionPlayerInner({
   locale,
   locked = false,
   isCorrect = null,
+  initialRetryUnlocked = false,
   submittedAnswer,
   workedSolution,
   submitting = false,
@@ -70,12 +83,15 @@ function QuestionPlayerInner({
   const [showHint, setShowHint] = useState(false);
   const [showSkipConfirm, setShowSkipConfirm] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  const [feedbackSent, setFeedbackSent] = useState(false);
-  const [feedbackText, setFeedbackText] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
-  const [retryUnlocked, setRetryUnlocked] = useState(false);
+  const [retryUnlocked, setRetryUnlocked] = useState(
+    () => mode === "SPACE_ACADEMY" && initialRetryUnlocked
+  );
+  const [answerRequired, setAnswerRequired] = useState(false);
   const draftRevision = useRef(0);
   const speechGenRef = useRef(0);
+  const answerRefs = useRef<Record<string, HTMLInputElement | HTMLButtonElement | null>>({});
+  const reportButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     void warmTtsCapability();
@@ -89,9 +105,15 @@ function QuestionPlayerInner({
     };
   }, []);
 
-  const effectiveLocked =
-    (locked && !(mode === "SPACE_ACADEMY" && retryUnlocked && isCorrect === false)) || submitting;
-  const answers = (effectiveLocked ? submittedAnswer : draftAnswers ?? submittedAnswer) ?? {};
+  const answerLocked =
+    locked && !(mode === "SPACE_ACADEMY" && retryUnlocked && isCorrect === false);
+  const effectiveLocked = answerLocked || submitting;
+  const answers = (answerLocked ? submittedAnswer : draftAnswers ?? submittedAnswer) ?? {};
+  const graded = locked && isCorrect !== null;
+  const correctChoiceKey = graded ? workedSolution?.correctAnswers?.choice : undefined;
+  const submittedAnswerValues = Object.values(submittedAnswer ?? {}).filter(
+    (value) => value.trim() !== ""
+  );
 
   function speakQuestion() {
     if (typeof window === "undefined") return;
@@ -128,13 +150,34 @@ function QuestionPlayerInner({
     const next = { ...answers, [key]: val };
     draftRevision.current += 1;
     setSavedNotice(false);
+    setAnswerRequired(false);
     setDraftAnswers(next);
     onDraftChange?.(next);
   }
 
+  const parts =
+    question.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
+
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (effectiveLocked || submitting) return;
+    if (question.inputType === "mcq" && question.options) {
+      const choice = (answers.choice ?? "").trim();
+      if (!choice || !question.options.some((opt) => opt.key === choice)) {
+        setAnswerRequired(true);
+        const firstKey = question.options[0]?.key;
+        if (firstKey) answerRefs.current[`choice:${firstKey}`]?.focus();
+        return;
+      }
+    } else {
+      const missing = parts.find((part) => (answers[part.key] ?? "").trim() === "");
+      if (missing) {
+        setAnswerRequired(true);
+        answerRefs.current[missing.key]?.focus();
+        return;
+      }
+    }
+    setAnswerRequired(false);
     setRetryUnlocked(false);
     try {
       await onSubmit(answers);
@@ -142,9 +185,6 @@ function QuestionPlayerInner({
       // Caller mutation handles error state & auth modals; keep draft intact.
     }
   }
-
-  const parts =
-    question.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
 
   return (
     <div className="space-y-4">
@@ -192,12 +232,10 @@ function QuestionPlayerInner({
             ) : null}
             {extraHeaderActions}
             <button
+              ref={reportButtonRef}
               type="button"
-              onClick={() => {
-                setShowFeedback(true);
-                setFeedbackSent(false);
-              }}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
+              onClick={() => setShowFeedback(true)}
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
             >
               <Flag className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t("reportQuestion")}</span>
@@ -234,22 +272,45 @@ function QuestionPlayerInner({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {question.options.map((opt) => {
                 const selected = answers.choice === opt.key;
+                const isCorrectOption =
+                  correctChoiceKey != null &&
+                  opt.key.toUpperCase() === correctChoiceKey.toUpperCase();
+                const isChosenWrong = graded && selected && !isCorrectOption;
                 return (
                   <button
                     key={opt.key}
                     type="button"
                     disabled={effectiveLocked}
+                    ref={(el) => {
+                      answerRefs.current[`choice:${opt.key}`] = el;
+                    }}
+                    aria-pressed={selected}
                     onClick={() => handleFieldChange("choice", opt.key)}
                     className={`min-h-14 rounded-xl border-2 px-4 py-3 text-left text-base font-bold transition-colors cursor-pointer ${
-                      selected
-                        ? "border-[#6366F1] bg-indigo-50 text-indigo-950"
-                        : "border-slate-300 bg-white text-slate-900 hover:border-indigo-300"
+                      isCorrectOption
+                        ? "border-emerald-500 bg-emerald-50 text-emerald-950"
+                        : isChosenWrong
+                          ? "border-red-400 bg-red-50 text-red-950"
+                          : selected
+                            ? "border-[#6366F1] bg-indigo-50 text-indigo-950"
+                            : "border-slate-300 bg-white text-slate-900 hover:border-indigo-300"
                     }`}
                   >
                     <span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold">
                       {opt.key}
                     </span>
                     {opt.label}
+                    {isCorrectOption ? (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">
+                        <span aria-hidden="true">✓</span>
+                        <span>{t("correctAnswer")}</span>
+                      </span>
+                    ) : isChosenWrong ? (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-xs font-extrabold text-white">
+                        <span aria-hidden="true">✕</span>
+                        <span>{t("yourAnswer")}</span>
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -275,9 +336,12 @@ function QuestionPlayerInner({
                       type="text"
                       inputMode={question.inputType === "fraction" ? "text" : "decimal"}
                       disabled={effectiveLocked}
+                      ref={(el) => {
+                        answerRefs.current[part.key] = el;
+                      }}
                       value={answers[part.key] ?? ""}
                       onChange={(e) => handleFieldChange(part.key, e.target.value)}
-                      placeholder={question.inputType === "fraction" ? "e.g. 3/4" : "?"}
+                      placeholder={question.inputType === "fraction" ? t("fractionPlaceholder") : "?"}
                       className="min-h-12 w-36 rounded-xl border-2 border-slate-300 bg-white px-4 text-lg font-extrabold text-slate-900 planetlogi-tabular focus:border-[#6366F1] focus:outline-none disabled:bg-slate-100"
                     />
                     {part.suffix ? (
@@ -289,6 +353,15 @@ function QuestionPlayerInner({
             </div>
           )}
 
+          {answerRequired && !effectiveLocked ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900"
+            >
+              {t("answerRequired")}
+            </p>
+          ) : null}
+
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {!effectiveLocked ? (
@@ -298,14 +371,27 @@ function QuestionPlayerInner({
             ) : null}
 
             {mode === "SPACE_ACADEMY" && locked && isCorrect === false && !retryUnlocked ? (
-              <GalaxyButton
-                type="button"
-                variant="gold"
-                size="lg"
-                onClick={() => setRetryUnlocked(true)}
-              >
-                {t("tryAgain")}
-              </GalaxyButton>
+              <>
+                <GalaxyButton
+                  type="button"
+                  variant="gold"
+                  size="lg"
+                  onClick={() => setRetryUnlocked(true)}
+                >
+                  {t("tryAgain")}
+                </GalaxyButton>
+                {question.hints && question.hints.length > 0 ? (
+                  <button
+                    type="button"
+                    aria-expanded={showHint}
+                    onClick={() => setShowHint((h) => !h)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <HelpCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                    <span>{t("hint")}</span>
+                  </button>
+                ) : null}
+              </>
             ) : null}
 
             {(mode === "SPACE_ACADEMY" || mode === "ASTRO_QUIZ") && onSaveDraft ? (
@@ -356,17 +442,27 @@ function QuestionPlayerInner({
             }`}
           >
             <p className="text-base font-extrabold">
-              {isCorrect ? `🎉 ${t("correctBanner")}` : `✨ ${t("wrongBanner")}`}
+              {isCorrect
+                ? `🎉 ${t("correctBanner")}`
+                : `✨ ${t(workedSolution ? "wrongBanner" : "wrongBannerRetry")}`}
             </p>
             {workedSolution ? (
               <div className="space-y-2 border-t border-black/10 pt-3">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-80">
                   {t("workedSolution")}
                 </p>
+                {!isCorrect && submittedAnswerValues.length > 0 ? (
+                  <p className="text-sm font-bold">
+                    {t("yourAnswer")}:{" "}
+                    <span className="font-mono">{submittedAnswerValues.join(", ")}</span>
+                  </p>
+                ) : null}
                 <p className="text-sm font-bold">
                   {t("correctAnswer")}:{" "}
                   <span className="font-mono">
-                    {Object.values(workedSolution.correctAnswers).join(", ")}
+                    {Object.values(workedSolution.correctAnswers)
+                      .map((answer) => formatAnswerForLocale(answer, locale))
+                      .join(", ")}
                   </span>
                 </p>
                 <ol className="list-decimal pl-5 space-y-2 text-sm">
@@ -387,75 +483,33 @@ function QuestionPlayerInner({
       <MathToolsDrawer />
 
       {/* Skip Confirmation Modal */}
-      {showSkipConfirm ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <GalaxyCard className="max-w-md w-full space-y-4">
-            <h3 className="text-lg font-extrabold text-white">{t("skipConfirmTitle")}</h3>
-            <p className="text-sm text-slate-300">{t("skipConfirmBody")}</p>
-            <div className="flex justify-end gap-2">
-              <GalaxyButton variant="secondary" onClick={() => setShowSkipConfirm(false)}>
-                {t("cancel")}
-              </GalaxyButton>
-              <GalaxyButton
-                variant="danger"
-                onClick={async () => {
-                  setShowSkipConfirm(false);
-                  try {
-                    await onSkip?.();
-                  } catch {
-                    // Caller mutation handles error state & auth modals.
-                  }
-                }}
-              >
-                {t("confirmSkip")}
-              </GalaxyButton>
-            </div>
-          </GalaxyCard>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={showSkipConfirm}
+        title={t("skipConfirmTitle")}
+        description={t("skipConfirmBody")}
+        cancelLabel={t("cancel")}
+        confirmLabel={t("confirmSkip")}
+        confirmVariant="danger"
+        onCancel={() => setShowSkipConfirm(false)}
+        onConfirm={async () => {
+          setShowSkipConfirm(false);
+          try {
+            await onSkip?.();
+          } catch {
+            // Caller mutation handles error state & auth modals.
+          }
+        }}
+      />
 
-      {/* Question Feedback Modal */}
-      {showFeedback ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <GalaxyCard className="max-w-md w-full space-y-4">
-            <h3 className="text-lg font-extrabold text-white">{t("feedbackModal.title")}</h3>
-            {feedbackSent ? (
-              <p className="text-sm text-emerald-300">{t("feedbackModal.sent")}</p>
-            ) : (
-              <textarea
-                rows={3}
-                value={feedbackText}
-                onChange={(e) => setFeedbackText(e.target.value)}
-                placeholder={t("feedbackModal.placeholder")}
-                className="w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] p-3 text-sm text-white"
-              />
-            )}
-            <div className="flex justify-end gap-2">
-              <GalaxyButton variant="secondary" onClick={() => setShowFeedback(false)}>
-                {t("cancel")}
-              </GalaxyButton>
-              {!feedbackSent ? (
-                <GalaxyButton
-                  onClick={() => {
-                    setFeedbackSent(true);
-                    setFeedbackText("");
-                  }}
-                >
-                  {t("feedbackModal.send")}
-                </GalaxyButton>
-              ) : null}
-            </div>
-          </GalaxyCard>
-        </div>
-      ) : null}
+      <QuestionReportDialog
+        question={question}
+        mode={mode}
+        open={showFeedback}
+        onClose={() => {
+          setShowFeedback(false);
+          reportButtonRef.current?.focus();
+        }}
+      />
     </div>
   );
 }

@@ -5,7 +5,10 @@
 
 const TODAY = 9;
 const EARNED_TIERS = { 1: 1, 2: 3, 5: 2, 7: 4 };
-const CATEGORIES = ["Space & Numbers", "Geometry", "Planets", "Fractions", "Patterns", "Speed"];
+const CATEGORIES = {
+  en: ["Space & Numbers", "Geometry", "Planets", "Fractions", "Patterns", "Speed"],
+  id: ["Antariksa & Bilangan", "Geometri", "Planet", "Pecahan", "Pola", "Kecepatan"],
+};
 const TIER_NAMES = ["Locked", "Bronze", "Silver", "Gold", "Holographic"];
 
 function badgeCard(month, day, tier, state) {
@@ -13,9 +16,9 @@ function badgeCard(month, day, tier, state) {
     date: `${month}-${String(day).padStart(2, "0")}`,
     dayOfMonth: day,
     tier,
+    tierCode: `TIER_${tier}`,
     tierName: TIER_NAMES[tier],
     state,
-    category: CATEGORIES[(day - 1) % CATEGORIES.length],
     triviaTitle: `Star Fact #${day}`,
     triviaFact: "Visual preview trivia.",
     recoverCostAc: 20,
@@ -69,5 +72,11 @@ export const BADGE_SHOTS = [
 
 export function badgeFixture(pathname, shotInfo) {
   if (pathname !== "/api/v1/badges/calendar" || !shotInfo.badgeCards) return null;
-  return { cards: shotInfo.badgeCards };
+  const categories = CATEGORIES[shotInfo.locale];
+  return {
+    cards: shotInfo.badgeCards.map((card) => ({
+      ...card,
+      category: categories[(card.dayOfMonth - 1) % categories.length],
+    })),
+  };
 }

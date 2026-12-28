@@ -180,7 +180,7 @@ type Service struct {
 	pilots          []LeaderboardEntry
 	bonusClaimed    map[string]bool // studentID:YYYY-MM-DD
 	notifications   map[string][]NotificationItem
-	creatorList     []CreatorSubmission            // approved entries only (public)
+	creatorList     []CreatorSubmission            // approved user-authored entries only (public, kept in their own language)
 	pendingCreators map[string][]CreatorSubmission // studentID -> moderation queue
 	meteorSess      map[string]*meteorSession
 	meteorDaily     map[string]string // studentID:YYYY-MM-DD -> active sessionID
@@ -198,26 +198,6 @@ func NewService(ledger economy.Ledger) *Service {
 		meteorSess:      make(map[string]*meteorSession),
 		meteorDaily:     make(map[string]string),
 		nowClock:        time.Now,
-	}
-	s.creatorList = []CreatorSubmission{
-		{
-			ID:          "cr-1",
-			AuthorMask:  "Maya K.",
-			Grade:       3,
-			Title:       "Rocket Fuel Fraction Relay",
-			Summary:     "Combine 1/4 and 3/4 fuel canisters to launch the PlanetLogi shuttle!",
-			Status:      "APPROVED",
-			SubmittedAt: time.Now().Add(-48 * time.Hour),
-		},
-		{
-			ID:          "cr-2",
-			AuthorMask:  "Budi P.",
-			Grade:       4,
-			Title:       "Crater Perimeter Adventure",
-			Summary:     "Measure rectangular moon bases to shield Astro Buddies from meteor showers.",
-			Status:      "APPROVED",
-			SubmittedAt: time.Now().Add(-24 * time.Hour),
-		},
 	}
 	return s
 }
@@ -523,17 +503,55 @@ func (s *Service) MarkAllNotificationsRead(studentID string) {
 	}
 }
 
+// sampleCreatorEntries returns the curated showcase samples in the active
+// locale. User-submitted entries in creatorList are never rewritten here; they
+// remain in the language the student wrote them in once approved.
+func sampleCreatorEntries(locale string, now time.Time) []CreatorSubmission {
+	return []CreatorSubmission{
+		{
+			ID:         "cr-1",
+			AuthorMask: "Maya K.",
+			Grade:      3,
+			Title: mathengine.LocaleText{
+				EN: "Rocket Fuel Fraction Relay",
+				ID: "Estafet Pecahan Bahan Bakar Roket",
+			}.For(locale),
+			Summary: mathengine.LocaleText{
+				EN: "Combine 1/4 and 3/4 fuel canisters to launch the PlanetLogi shuttle!",
+				ID: "Gabungkan tabung bahan bakar 1/4 dan 3/4 untuk meluncurkan pesawat ulang-alik PlanetLogi!",
+			}.For(locale),
+			Status:      "APPROVED",
+			SubmittedAt: now.Add(-48 * time.Hour),
+		},
+		{
+			ID:         "cr-2",
+			AuthorMask: "Budi P.",
+			Grade:      4,
+			Title: mathengine.LocaleText{
+				EN: "Crater Perimeter Adventure",
+				ID: "Petualangan Keliling Kawah",
+			}.For(locale),
+			Summary: mathengine.LocaleText{
+				EN: "Measure rectangular moon bases to shield Astro Buddies from meteor showers.",
+				ID: "Ukur pangkalan bulan berbentuk persegi panjang untuk melindungi Astro Buddy dari hujan meteor.",
+			}.For(locale),
+			Status:      "APPROVED",
+			SubmittedAt: now.Add(-24 * time.Hour),
+		},
+	}
+}
+
 func (s *Service) GetEventsHub(tz, locale string) EventsHub {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	eval := timewindow.Evaluate(s.nowClock(), tz, timewindow.SundayMeteorWindow)
+	now := s.nowClock()
+	eval := timewindow.Evaluate(now, tz, timewindow.SundayMeteorWindow)
 
 	notice := mathengine.LocaleText{
 		EN: "Open every Sunday 06:00–22:00 local time (practice preview always open during pilot).",
 		ID: "Buka setiap Minggu 06:00–22:00 waktu lokal (pratinjau latihan selalu terbuka selama pilot).",
 	}.For(locale)
-	entries := make([]CreatorSubmission, len(s.creatorList))
-	copy(entries, s.creatorList)
+	entries := append(sampleCreatorEntries(locale, now), s.creatorList...)
 	return EventsHub{
 		SundayMeteorOpen:   eval.IsOpen,
 		SundayWindowNotice: notice,

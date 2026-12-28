@@ -582,7 +582,7 @@ func TestDailyBadgesTiersAndRecoveryPersistAcrossRestartPG(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got := cards[dayIdx-1].Tier; got != want {
-			t.Fatalf("day %s tier = %d (%s); want %d (%s)", dt, got, cards[dayIdx-1].TierName, want, tierName(want))
+			t.Fatalf("day %s tier = %d (%s); want %d (%s)", dt, got, cards[dayIdx-1].TierName, want, tierName(want, "en"))
 		}
 	}
 

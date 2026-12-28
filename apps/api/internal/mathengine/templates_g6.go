@@ -648,8 +648,11 @@ func grade6ExpandedTemplates() []TemplateMeta {
 					LocaleText{EN: "Remaining Fraction Model (Draw Models)", ID: "Model Sisa Pecahan (Model Batang)"}, "HOTS_WHEEL", 5,
 					"DRAW_MODELS", LocaleText{EN: "Draw Models", ID: "Menggambar Model Batang"},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
-					[]string{LocaleText{EN: "If 2/5 is spent, 3/5 (3 units) remain.", ID: "Jika 2/5 terpakai, tersisa 3/5 (3 unit)."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("3 units = %d → 1 unit = %d → 5 units = %d", left, unit, total)}})
+					[]string{LocaleText{EN: "If 2/5 is spent, 3/5 (3 units) remain.", ID: "Jika 2/5 terpakai, tersisa 3/5 (3 bagian)."}.For(locale)}, nil,
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("3 units = %d → 1 unit = %d → 5 units = %d", left, unit, total),
+						ID: fmt.Sprintf("3 bagian = %d → 1 bagian = %d → 5 bagian = %d", left, unit, total),
+					}.For(locale)}})
 			},
 		},
 		{

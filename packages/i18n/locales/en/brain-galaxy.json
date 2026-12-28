@@ -20,6 +20,7 @@
   "discardScore": "Discard score",
   "discardScoreConfirm": "Discard this unsaved score?",
   "hubError": "Could not load Brain Galaxy.",
+  "hubLoading": "Preparing Brain Galaxy Island…",
   "retry": "Retry",
   "entryCost": "1 AC / day",
   "unlockedToday": "Unlocked Today (Free Re-entry)",

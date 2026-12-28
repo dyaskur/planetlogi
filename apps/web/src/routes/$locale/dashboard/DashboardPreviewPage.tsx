@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { CalendarDays, Flame } from "lucide-react";
 import { formatNumber, type Locale } from "@planetlogi/i18n";
 import {
   CurrencyPill,
@@ -71,7 +72,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
 
   const grade = user?.grade ?? 1;
   const planet = getPlanetForGrade(grade);
-  const name = user?.displayName ?? "Raka";
+  const name = user?.displayName ?? "";
 
   const orbitQuery = useQuery({
     queryKey: ["daily-orbit-today", account, locale, grade],
@@ -88,9 +89,11 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const todaySp = orbitQuery.data?.todaySpBreakdown.totalToday ?? 0;
   // user.totalSp comes from student_wallets.total_sp which already includes today's SP;
   // never add todaySp on top of it (use Math.max in case wallet hydration lags behind).
-  const totalSp = user ? Math.max(user.totalSp ?? 0, todaySp) : 12 + todaySp;
-  const astroCoins = user ? (user.astroCoins ?? 0) : 25;
-  const cryoShields = streakQuery.data?.cryoShields ?? 2;
+  const totalSp = Math.max(user?.totalSp ?? 0, todaySp);
+  const astroCoins = user?.astroCoins ?? 0;
+  // Show a dash until the streak request returns: zero must only mean a real zero balance.
+  const cryoShields = streakQuery.data?.cryoShields;
+  const streakCount = streakQuery.data?.currentStreak ?? (user?.currentStreak ?? 0);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -102,7 +105,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               className="flex h-14 w-14 items-center justify-center rounded-2xl text-2xl font-extrabold text-white shadow-lg"
               style={{ backgroundColor: planet.accentHex }}
             >
-              {name.slice(0, 1).toUpperCase()}
+              {(name.slice(0, 1) || "?").toUpperCase()}
             </div>
             <div>
               <h1 className="text-lg font-extrabold text-white">
@@ -132,7 +135,12 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               params={{ locale }}
               className={galaxyButtonClass("secondary", "md", "w-full text-xs")}
             >
-              🔥 {streakQuery.data?.currentStreak ?? (user ? (user.currentStreak ?? 0) : 0)}d
+              {streakCount > 0 ? (
+                <Flame className="h-4 w-4 text-[#F97316]" aria-hidden="true" />
+              ) : (
+                <CalendarDays className="h-4 w-4 text-slate-300" aria-hidden="true" />
+              )}
+              <span>{t("dashboard:streakDays", { count: streakCount })}</span>
             </Link>
             <Link
               to="/$locale/report"
@@ -317,7 +325,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
             className="block rounded-xl bg-[#1E2A55]/70 p-3 text-xs text-slate-300 hover:bg-[#2A3A73]"
           >
             ❄️ {t("dashboard:wallet.cryoShields")}:{" "}
-            <strong className="text-cyan-200">{cryoShields} / 3</strong>
+            <strong className="text-cyan-200">{cryoShields ?? "–"} / 3</strong>
           </Link>
         </GalaxyCard>
 

@@ -397,31 +397,36 @@ func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
-		reservation, err := h.ensureHelpLimiter().Allow(ctx, actor.ID)
-		if err != nil {
-			return nil, huma.Error503ServiceUnavailable("unable to submit feedback")
-		}
-		if !reservation.Allowed {
-			return nil, huma.Error429TooManyRequests(ErrHelpFeedbackTooMany.Error())
-		}
-		fb, err := h.svc.CreateFeedbackContext(ctx, auditActorIDForHelpFeedback(actor), string(actor.Role), FeedbackCreateInput{
+		receipt, err := h.createLearnerTicket(ctx, actor, FeedbackCreateInput{
 			QuestionCode: HelpFeedbackQuestionCode,
 			Locale:       loc,
 			Message:      msg,
-		})
+		}, ErrHelpFeedbackInvalid)
 		if err != nil {
-			// Refund this reservation's slot only when ticket creation failed.
-			_ = reservation.Release(ctx)
-			if errors.Is(err, ErrInvalidFeedback) {
-				return nil, huma.Error400BadRequest(ErrHelpFeedbackInvalid.Error())
-			}
-			return nil, huma.Error503ServiceUnavailable("unable to submit feedback")
+			return nil, err
 		}
-		return &struct{ Body HelpFeedbackReceipt }{
-			Body: HelpFeedbackReceipt{
-				ID:     fb.ID,
-				Status: fb.Status,
-			},
-		}, nil
+		return &struct{ Body HelpFeedbackReceipt }{Body: receipt}, nil
 	})
+}
+
+// createLearnerTicket stores a ticket for any signed-in user under the shared per-actor rate limit.
+// invalid is the error text returned when the service rejects the input.
+func (h *Handler) createLearnerTicket(ctx context.Context, actor auth.Principal, input FeedbackCreateInput, invalid error) (HelpFeedbackReceipt, error) {
+	reservation, err := h.ensureHelpLimiter().Allow(ctx, actor.ID)
+	if err != nil {
+		return HelpFeedbackReceipt{}, huma.Error503ServiceUnavailable("unable to submit feedback")
+	}
+	if !reservation.Allowed {
+		return HelpFeedbackReceipt{}, huma.Error429TooManyRequests(ErrHelpFeedbackTooMany.Error())
+	}
+	fb, err := h.svc.CreateFeedbackContext(ctx, auditActorIDForHelpFeedback(actor), string(actor.Role), input)
+	if err != nil {
+		// Refund this reservation's slot only when ticket creation failed.
+		_ = reservation.Release(ctx)
+		if errors.Is(err, ErrInvalidFeedback) {
+			return HelpFeedbackReceipt{}, huma.Error400BadRequest(invalid.Error())
+		}
+		return HelpFeedbackReceipt{}, huma.Error503ServiceUnavailable("unable to submit feedback")
+	}
+	return HelpFeedbackReceipt{ID: fb.ID, Status: fb.Status}, nil
 }

@@ -799,6 +799,7 @@ export interface DailyBadgeCard {
   date: string;
   dayOfMonth: number;
   tier: number;
+  tierCode: string;
   tierName: string;
   state: components["schemas"]["DailyBadgeCard"]["state"];
   category: string;
@@ -1167,6 +1168,27 @@ export interface CMSQuestion {
   updatedAt?: string;
 }
 
+export type QuestionReportMode = "DAILY_ORBIT" | "GALAXY_TRAINING" | "SPACE_ACADEMY" | "ASTRO_QUIZ";
+export type QuestionReportReason = "WRONG_ANSWER" | "UNCLEAR" | "PICTURE" | "SOUND";
+
+export interface QuestionReportInput {
+  locale: "en" | "id";
+  mode: QuestionReportMode;
+  templateCode: string;
+  /** Decimal string: some seeds exceed Number.MAX_SAFE_INTEGER. */
+  seed: string;
+  reason?: QuestionReportReason;
+  message?: string;
+}
+
+/** The generated question a learner reported; set only on tickets sent from the question player. */
+export interface FeedbackQuestionRef {
+  templateCode: string;
+  seed: string;
+  mode: QuestionReportMode;
+  reason?: QuestionReportReason;
+}
+
 export interface FeedbackTicket {
   id: string;
   questionCode: string;
@@ -1177,6 +1199,7 @@ export interface FeedbackTicket {
   updatedBy?: string;
   createdAt: string;
   updatedAt?: string;
+  question?: FeedbackQuestionRef;
 }
 
 export interface HelpFeedbackReceipt {
@@ -2308,13 +2331,19 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
       });
     },
-    previewCmsGenerator(templateCode: string, seed: number) {
+    previewCmsGenerator(templateCode: string, seed: string) {
       return request<{ en: RenderedQuestion; id: RenderedQuestion }>(
-        `/api/v1/admin/cms/generator/preview?templateCode=${encodeURIComponent(templateCode)}&seed=${seed}`
+        `/api/v1/admin/cms/generator/preview?templateCode=${encodeURIComponent(templateCode)}&seed=${encodeURIComponent(seed)}`
       );
     },
     submitHelpFeedback(input: { locale: "en" | "id"; message: string }) {
       return request<HelpFeedbackReceipt>("/api/v1/help/feedback", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+    reportQuestion(input: QuestionReportInput) {
+      return request<HelpFeedbackReceipt>("/api/v1/help/question-reports", {
         method: "POST",
         body: JSON.stringify(input),
       });

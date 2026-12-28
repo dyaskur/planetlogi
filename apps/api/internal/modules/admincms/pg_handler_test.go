@@ -549,3 +549,59 @@ func TestAdminCMSLegacySharedStateMigrationPG(t *testing.T) {
 		t.Fatalf("expected migrated legacy audit log + MIGRATE_LEGACY_STATE entry, got %+v", logs)
 	}
 }
+
+func TestQuestionReportReferenceSurvivesRestartAndTriagePG(t *testing.T) {
+	pool := openMigratedPool(t)
+	resetCMSTables(t, pool)
+	ctx := context.Background()
+
+	want := admincms.FeedbackQuestionRef{TemplateCode: "g3_equiv_fraction", Seed: "-1798412345678901235", Mode: "ASTRO_QUIZ", Reason: "PICTURE"}
+	svc := admincms.NewServiceWithPG(pool)
+	report, err := svc.CreateFeedbackContext(ctx, admincms.HelpFeedbackNonStaffAuditActorID, string(auth.RoleStudent), admincms.FeedbackCreateInput{
+		QuestionCode: admincms.QuestionReportCode,
+		Locale:       "id",
+		Question:     &want,
+	})
+	if err != nil {
+		t.Fatalf("create question report: %v", err)
+	}
+	plain, err := svc.CreateFeedbackContext(ctx, admincms.HelpFeedbackNonStaffAuditActorID, string(auth.RoleParent), admincms.FeedbackCreateInput{
+		QuestionCode: admincms.HelpFeedbackQuestionCode,
+		Locale:       "en",
+		Message:      "Printing question",
+	})
+	if err != nil {
+		t.Fatalf("create help ticket: %v", err)
+	}
+
+	restarted := admincms.NewServiceWithPG(pool)
+	triaged, err := restarted.UpdateFeedbackWithNoteContext(ctx, "editor-1", string(auth.RoleContentEditor), report.ID, "RESOLVED", "Fixed the picture.")
+	if err != nil {
+		t.Fatalf("triage: %v", err)
+	}
+	if triaged.Question == nil || *triaged.Question != want {
+		t.Fatalf("triage lost the question reference: %+v", triaged.Question)
+	}
+	tickets, err := restarted.ListFeedbackContext(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, fb := range tickets {
+		switch fb.ID {
+		case report.ID:
+			seen++
+			if fb.Question == nil || *fb.Question != want || fb.Message != "" {
+				t.Fatalf("report ticket = %+v, question %+v", fb, fb.Question)
+			}
+		case plain.ID:
+			seen++
+			if fb.Question != nil {
+				t.Fatalf("help ticket gained a question reference: %+v", fb.Question)
+			}
+		}
+	}
+	if seen != 2 {
+		t.Fatalf("saw %d of 2 tickets", seen)
+	}
+}

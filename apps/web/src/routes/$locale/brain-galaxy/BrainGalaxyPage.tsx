@@ -1113,6 +1113,33 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const hub = hubQuery.data;
   const syncPending = finalHeartbeatMut.isPending || exitSessionMut.isPending;
 
+  if (!hub) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t("title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("subtitle")}</p>
+        </div>
+        <GalaxyCard className="space-y-4">
+          {hubQuery.isError ? (
+            <>
+              <p role="alert" className="text-sm font-semibold text-rose-200">
+                {t("hubError")}
+              </p>
+              <GalaxyButton className="min-h-11" onClick={() => void hubQuery.refetch()}>
+                {t("retry")}
+              </GalaxyButton>
+            </>
+          ) : (
+            <p role="status" className="text-sm font-semibold text-slate-300">
+              {t("hubLoading")}
+            </p>
+          )}
+        </GalaxyCard>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">

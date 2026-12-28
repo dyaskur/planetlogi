@@ -46,7 +46,8 @@ function cardFor(date: string, state: DailyBadgeCard["state"], tier = 0): DailyB
     date,
     dayOfMonth: Number(date.slice(8)),
     tier,
-    tierName: tier > 0 ? "Silver" : "Locked",
+    tierCode: `TIER_${tier}`,
+    tierName: "server fallback name",
     state,
     category: "SPACE",
     triviaTitle: `Title ${date}`,
@@ -193,6 +194,7 @@ describe.each(["en", "id"] as const)("AchievementBadgesPage day states (%s)", (l
   it("still flips an earned card", async () => {
     const { tile, t } = await mountPage(locale);
     expect(tile(EARNED).textContent).toContain(t("badges.flipHint"));
+    expect(tile(EARNED).textContent).toContain(locale === "id" ? "Perak" : "Silver");
     await press(tile(EARNED));
     expect(tile(EARNED).textContent).toContain(`Fact ${EARNED}`);
   });

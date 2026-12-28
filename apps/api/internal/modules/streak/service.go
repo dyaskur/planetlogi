@@ -3,6 +3,7 @@ package streak
 import (
 	"context"
 	"net/http"
+	"sort"
 	"sync"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 const (
 	DailyStreakMilestone = 5
 	MaxCryoShields       = 3
+	StartingCryoShields  = 1
 )
 
 type DayStatus string
@@ -53,6 +55,7 @@ type record struct {
 	status    Status
 	calendar  map[string]DayStatus
 	todayDate string
+	exists    bool
 }
 
 type Service struct {
@@ -83,25 +86,42 @@ func (s *Service) isPG(studentID string) bool {
 	return s.pool != nil && isUUID(studentID)
 }
 
+func defaultStatus() Status {
+	return Status{
+		CurrentStreak:        0,
+		LongestStreak:        0,
+		CryoShields:          StartingCryoShields,
+		MaxCryoShields:       MaxCryoShields,
+		NovaPetStage:         NovaPetStageForStreak(0),
+		DailyMilestoneTarget: DailyStreakMilestone,
+		ReminderTimeLocal:    "19:00",
+	}
+}
+
 // getOrCreateMemoryLocked requires s.mu and only serves in-memory students.
 func (s *Service) getOrCreateMemoryLocked(studentID string) *record {
 	r, ok := s.records[studentID]
-	if !ok {
+	if !ok || r == nil {
 		r = &record{
-			status: Status{
-				CurrentStreak:        3,
-				LongestStreak:        3,
-				CryoShields:          2,
-				MaxCryoShields:       MaxCryoShields,
-				NovaPetStage:         NovaPetStageForStreak(3),
-				DailyMilestoneTarget: DailyStreakMilestone,
-				ReminderTimeLocal:    "19:00",
-			},
+			status:   defaultStatus(),
 			calendar: map[string]DayStatus{},
+			exists:   true,
 		}
 		s.records[studentID] = r
 	}
 	return r
+}
+
+// peekMemoryLocked requires s.mu and returns a default status without storing
+// a new record when the student has not been recorded yet.
+func (s *Service) peekMemoryLocked(studentID string) *record {
+	if r, ok := s.records[studentID]; ok && r != nil {
+		return r
+	}
+	return &record{
+		status:   defaultStatus(),
+		calendar: map[string]DayStatus{},
+	}
 }
 
 func NovaPetStageForStreak(streak int) int {
@@ -129,7 +149,7 @@ func (s *Service) GetStatus(studentID, tz string) (Status, error) {
 		out = r.status
 	} else {
 		s.mu.Lock()
-		out = s.getOrCreateMemoryLocked(studentID).status
+		out = s.peekMemoryLocked(studentID).status
 		s.mu.Unlock()
 	}
 	out.MaxCryoShields = MaxCryoShields
@@ -148,20 +168,27 @@ func (s *Service) GetCalendar(studentID, monthPrefix string) ([]CalendarEntry, e
 		cal = r.calendar
 	} else {
 		s.mu.Lock()
-		records := s.getOrCreateMemoryLocked(studentID).calendar
+		records := s.peekMemoryLocked(studentID).calendar
 		cal = make(map[string]DayStatus, len(records))
 		for dt, st := range records {
 			cal[dt] = st
 		}
 		s.mu.Unlock()
 	}
+	return calendarEntries(cal, monthPrefix), nil
+}
+
+func calendarEntries(cal map[string]DayStatus, monthPrefix string) []CalendarEntry {
 	entries := make([]CalendarEntry, 0, len(cal))
 	for dt, st := range cal {
 		if monthPrefix == "" || (len(dt) >= len(monthPrefix) && dt[:len(monthPrefix)] == monthPrefix) {
 			entries = append(entries, CalendarEntry{Date: dt, Status: st})
 		}
 	}
-	return entries, nil
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].Date < entries[j].Date
+	})
+	return entries
 }
 
 // PeekStatus returns the stored status without creating default in-memory
@@ -201,11 +228,7 @@ func (s *Service) PeekCalendar(studentID string) []CalendarEntry {
 	if !ok || r == nil || len(r.calendar) == 0 {
 		return nil
 	}
-	entries := make([]CalendarEntry, 0, len(r.calendar))
-	for dt, st := range r.calendar {
-		entries = append(entries, CalendarEntry{Date: dt, Status: st})
-	}
-	return entries
+	return calendarEntries(r.calendar, "")
 }
 
 // RecordDailyOrbitProgress updates today's correct count and advances the Orbit Streak
@@ -290,9 +313,15 @@ func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string
 		if err != nil {
 			return Status{}, err
 		}
+		if !r.exists {
+			return r.status, nil
+		}
 		localToday, yesterday := reconcileDates(tz, now)
+		// Reset a stale dated counter even when there is no streak to
+		// reconcile: a partial yesterday (below the milestone, so no
+		// calendar entry and streak 0) must not show as today's progress.
 		resetToday := applyTodayReset(r, localToday)
-		if r.calendar[yesterday] != "" {
+		if r.calendar[yesterday] != "" || r.status.CurrentStreak <= 0 {
 			if resetToday {
 				if err := s.resetTodayPG(ctx, s.pool, studentID, localToday); err != nil {
 					return Status{}, err
@@ -308,10 +337,14 @@ func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r := s.getOrCreateMemoryLocked(studentID)
+	r, ok := s.records[studentID]
+	if !ok || r == nil {
+		return defaultStatus(), nil
+	}
 	localToday, yesterday := reconcileDates(tz, now)
+	// Same stale-counter reset as the PostgreSQL path above.
 	applyTodayReset(r, localToday)
-	if r.calendar[yesterday] != "" {
+	if r.calendar[yesterday] != "" || r.status.CurrentStreak <= 0 {
 		return r.status, nil
 	}
 	applyMidnight(r, yesterday)
@@ -327,6 +360,11 @@ func reconcileDates(tz string, now time.Time) (string, string) {
 
 func applyTodayReset(r *record, localToday string) bool {
 	if r.todayDate == localToday {
+		return false
+	}
+	// A genuinely fresh zero row (no dated counter yet) stays untouched,
+	// so the hourly job never writes to never-active students.
+	if r.todayDate == "" && r.status.TodayCorrectCount == 0 {
 		return false
 	}
 	r.status.TodayCorrectCount = 0
@@ -385,7 +423,7 @@ type AuthHeaders struct {
 	Authorization string `header:"Authorization"`
 }
 
-func (h *Handler) resolveStudent(ctx context.Context, in AuthHeaders, requireAuth bool) (string, string, error) {
+func (h *Handler) resolveStudent(ctx context.Context, in AuthHeaders) (string, string, error) {
 	tok := in.CookieAccess
 	if tok == "" && len(in.Authorization) > 7 {
 		tok = in.Authorization[7:]
@@ -398,9 +436,7 @@ func (h *Handler) resolveStudent(ctx context.Context, in AuthHeaders, requireAut
 			}
 			return p.ID, p.Timezone, nil
 		}
-		if requireAuth {
-			return "", "", auth.ErrInvalidCredentials
-		}
+		return "", "", auth.ErrInvalidCredentials
 	}
 	return "demo-pilot1", "Asia/Jakarta", nil
 }
@@ -412,8 +448,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/streak/status",
 		Summary:     "Get student's Orbit Streak, Nova Pet stage, and Cryo Shields",
 		Tags:        []string{"Streak"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *AuthHeaders) (*struct{ Body Status }, error) {
-		studentID, tz, err := h.resolveStudent(ctx, *in, false)
+		studentID, tz, err := h.resolveStudent(ctx, *in)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -430,6 +468,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/streak/calendar",
 		Summary:     "Get monthly Orbit Streak calendar days",
 		Tags:        []string{"Streak"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:      []int{http.StatusUnauthorized},
 	}, func(ctx context.Context, in *struct {
 		AuthHeaders
 		Month string `query:"month" doc:"YYYY-MM filter"`
@@ -438,7 +478,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Days []CalendarEntry `json:"days"`
 		}
 	}, error) {
-		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders, false)
+		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("unauthenticated")
 		}
@@ -468,7 +508,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			TimeLocal string `json:"timeLocal,omitempty"`
 		}
 	}) (*struct{ Body Status }, error) {
-		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders, true)
+		studentID, _, err := h.resolveStudent(ctx, in.AuthHeaders)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}

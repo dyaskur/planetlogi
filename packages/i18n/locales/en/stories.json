@@ -16,8 +16,12 @@
     "sightSceneA": "Scene A (Original)",
     "sightSceneB": "Scene B (Tap 5 Differences!)",
     "sightHit": "Great eye! Difference spotted (+10 S)!",
+    "sightHitPractice": "Great eye! Difference spotted (practice run — no S added).",
     "sightMiss": "Look closer! That spot matches Scene A.",
     "sightComplete": "Super Sight Complete!",
+    "sightPracticeScore": "Practice score: {{score}} — weekly S unchanged",
+    "practiceHistoryScore": "Practice: {{score}} S",
+    "scoreAward": "+{{score}} S",
     "warpTitle": "Super Warp",
     "warpDesc": "2-minute rapid-fire math sprint with a 10-second timer per question!",
     "warpStart": "Launch Super Warp",
@@ -39,7 +43,10 @@
     "submitAnswer": "Check",
     "historyOlder": "Load older",
     "historyNewer": "Back to newer",
-    "historyPageLabel": "Page {{page}} of {{total}}"
+    "historyPageLabel": "Page {{page}} of {{total}}",
+    "loading": "Loading Super Nova…",
+    "loadError": "We couldn't load Super Nova. Check your connection and try again.",
+    "retry": "Try again"
   },
   "stories": {
     "title": "Planet Stories",
@@ -77,6 +84,25 @@
     "avatarPacks": "8 Theme Avatar Packs",
     "saveButton": "Save Astro Buddy",
     "savedToast": "Your Astro Buddy has been saved!",
+    "colorOption": "Color: {{color}}",
+    "colorFallback": "Color {{n}}",
+    "colors": {
+      "6366F1": "Indigo",
+      "22D3EE": "Sky Cyan",
+      "10B981": "Emerald Green",
+      "FBBF24": "Sunny Yellow",
+      "F97316": "Tangerine Orange",
+      "EC4899": "Bubblegum Pink",
+      "A855F7": "Cosmic Purple",
+      "3B82F6": "Cobalt Blue",
+      "14B8A6": "Teal",
+      "84CC16": "Lime Green",
+      "EF4444": "Rocket Red",
+      "F43F5E": "Rose Pink",
+      "8B5CF6": "Violet",
+      "06B6D4": "Aqua",
+      "F59E0B": "Amber"
+    },
     "shapes": {
       "round": "Orbit Round",
       "star": "Starburst",
@@ -181,6 +207,16 @@
     "balanceLoading": "Checking your Astro Coins...",
     "balance": "Your Astro Coins: {{balance}} AC",
     "balanceError": "We could not check your Astro Coins right now.",
-    "notEnough": "You do not have enough Astro Coins yet. You need {{cost}} AC."
+    "notEnough": "You do not have enough Astro Coins yet. You need {{cost}} AC.",
+    "tiers": {
+      "TIER_0": "Locked",
+      "TIER_1": "Bronze",
+      "TIER_2": "Silver",
+      "TIER_3": "Gold",
+      "TIER_4": "Holographic"
+    },
+    "loading": "Loading your star badges…",
+    "loadError": "We couldn't load your star badges. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

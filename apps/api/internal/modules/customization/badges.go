@@ -79,7 +79,7 @@ func EvaluateDailyBadgeTier(a DailyActivity) int {
 }
 
 type badgeTriviaEntry struct {
-	Category string
+	Category mathengine.LocaleText
 	Title    mathengine.LocaleText
 	Fact     mathengine.LocaleText
 }
@@ -119,7 +119,7 @@ func parseBadgeCatalog(raw []byte) map[int]badgeTriviaEntry {
 	var doc struct {
 		Days []struct {
 			DayOfYear int               `json:"dayOfYear"`
-			Category  string            `json:"category"`
+			Category  map[string]string `json:"category"`
 			Title     map[string]string `json:"title"`
 			Fact      map[string]string `json:"fact"`
 		} `json:"days"`
@@ -128,11 +128,14 @@ func parseBadgeCatalog(raw []byte) map[int]badgeTriviaEntry {
 		return nil
 	}
 	for _, d := range doc.Days {
-		if d.DayOfYear < 1 || d.DayOfYear > 365 || d.Title["en"] == "" || d.Title["id"] == "" || d.Fact["en"] == "" || d.Fact["id"] == "" {
+		if d.DayOfYear < 1 || d.DayOfYear > 365 ||
+			d.Category["en"] == "" || d.Category["id"] == "" ||
+			d.Title["en"] == "" || d.Title["id"] == "" ||
+			d.Fact["en"] == "" || d.Fact["id"] == "" {
 			return nil
 		}
 		catalog[d.DayOfYear] = badgeTriviaEntry{
-			Category: d.Category,
+			Category: mathengine.LocaleText{EN: d.Category["en"], ID: d.Category["id"]},
 			Title:    mathengine.LocaleText{EN: d.Title["en"], ID: d.Title["id"]},
 			Fact:     mathengine.LocaleText{EN: d.Fact["en"], ID: d.Fact["id"]},
 		}
@@ -145,7 +148,7 @@ func parseBadgeCatalog(raw []byte) map[int]badgeTriviaEntry {
 
 func triviaForDate(dt time.Time, locale string) (category, title, fact string) {
 	entry := loadBadgeCatalog()[((dt.YearDay()-1)%365)+1]
-	return entry.Category, entry.Title.For(locale), entry.Fact.For(locale)
+	return entry.Category.For(locale), entry.Title.For(locale), entry.Fact.For(locale)
 }
 
 func normalizeTier(tier int) int {
@@ -194,7 +197,8 @@ func buildBadgeCard(dt, today time.Time, tier int, locale string) DailyBadgeCard
 		Date:        dt.Format("2006-01-02"),
 		DayOfMonth:  dt.Day(),
 		Tier:        tier,
-		TierName:    tierName(tier),
+		TierCode:    tierCode(tier),
+		TierName:    tierName(tier, locale),
 		State:       badgeState(dt, today, tier),
 		Category:    cat,
 		TriviaTitle: title,

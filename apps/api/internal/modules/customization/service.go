@@ -62,8 +62,9 @@ type persistedShowcaseEntry struct {
 type DailyBadgeCard struct {
 	Date        string `json:"date"`
 	DayOfMonth  int    `json:"dayOfMonth"`
-	Tier        int    `json:"tier"` // 0=locked, 1=Bronze, 2=Silver, 3=Gold, 4=Holographic
-	TierName    string `json:"tierName"`
+	Tier        int    `json:"tier"`     // 0=locked, 1=Bronze, 2=Silver, 3=Gold, 4=Holographic
+	TierCode    string `json:"tierCode"` // TIER_0..TIER_4 (stable; localize in the client)
+	TierName    string `json:"tierName"` // localized display fallback
 	State       string `json:"state" enum:"EARNED,RECOVERABLE,EXPIRED,TODAY,UPCOMING" doc:"What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint"`
 	Category    string `json:"category"`
 	TriviaTitle string `json:"triviaTitle"`
@@ -333,18 +334,35 @@ const (
 	showcaseKey   = "entries"
 )
 
-func tierName(tier int) string {
+func tierName(tier int, locale string) string {
+	var label mathengine.LocaleText
 	switch tier {
-	case 4:
-		return "Holographic"
-	case 3:
-		return "Gold"
-	case 2:
-		return "Silver"
-	case 1:
-		return "Bronze"
+	case BadgeTierHolographic:
+		label = mathengine.LocaleText{EN: "Holographic", ID: "Hologram"}
+	case BadgeTierGold:
+		label = mathengine.LocaleText{EN: "Gold", ID: "Emas"}
+	case BadgeTierSilver:
+		label = mathengine.LocaleText{EN: "Silver", ID: "Perak"}
+	case BadgeTierBronze:
+		label = mathengine.LocaleText{EN: "Bronze", ID: "Perunggu"}
 	default:
-		return "Locked"
+		label = mathengine.LocaleText{EN: "Locked", ID: "Terkunci"}
+	}
+	return label.For(locale)
+}
+
+func tierCode(tier int) string {
+	switch tier {
+	case BadgeTierHolographic:
+		return "TIER_4"
+	case BadgeTierGold:
+		return "TIER_3"
+	case BadgeTierSilver:
+		return "TIER_2"
+	case BadgeTierBronze:
+		return "TIER_1"
+	default:
+		return "TIER_0"
 	}
 }
 

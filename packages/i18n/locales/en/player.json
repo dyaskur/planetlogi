@@ -5,6 +5,7 @@
   "reportQuestion": "Feedback",
   "submitAnswer": "Submit Answer",
   "checkAnswer": "Check Answer",
+  "answerRequired": "Type your answer first!",
   "tryAgain": "Try Again",
   "saveDraft": "Save",
   "saved": "Saved",
@@ -15,11 +16,13 @@
   "cancel": "Cancel",
   "nextQuestion": "Next Question",
   "correctBanner": "STAR SHOT! THAT'S RIGHT!",
-  "wrongBanner": "Nice try! Let's review the worked solution together.",
+  "wrongBanner": "Not quite yet. Let's review the worked solution together.",
+  "wrongBannerRetry": "Not quite yet. Have another look and try again!",
   "workedSolution": "Worked Solution",
   "yourAnswer": "Your Answer",
   "correctAnswer": "Correct Answer",
   "recommendedHeuristic": "Recommended Heuristic: {{name}}",
+  "fractionPlaceholder": "e.g. 3/4",
   "tools": {
     "title": "Math Tools",
     "sketchpad": "Sketchpad",
@@ -36,9 +39,27 @@
   },
   "feedbackModal": {
     "title": "Report Question Feedback",
+    "reasonLabel": "What is the problem?",
+    "reasons": {
+      "WRONG_ANSWER": "Wrong answer",
+      "UNCLEAR": "Hard to understand",
+      "PICTURE": "Picture problem",
+      "SOUND": "Sound problem"
+    },
+    "messageLabel": "Tell us more (optional if you picked a problem)",
     "placeholder": "Tell us if there is a typo, diagram issue, or translation improvement...",
+    "privacy": "Please don't write your name, school, phone number, or password here.",
     "send": "Send Feedback",
-    "sent": "Thank you! Our mission team received your feedback."
+    "sending": "Sending...",
+    "sent": "Thank you! Our mission team received your feedback.",
+    "close": "Close",
+    "errors": {
+      "empty": "Pick a problem or write a short message first.",
+      "unauthorized": "Please sign in again, then send your report. Your message is still here.",
+      "forbidden": "This account can't send reports right now.",
+      "tooMany": "You've sent several reports. Please wait a few minutes and try again. Your message is still here.",
+      "generic": "Your report hasn't been sent. Please try again. Your message is still here."
+    }
   },
   "diagram": {
     "numberLine": "Number line from {{start}} jumping {{jump}} to {{end}}",
