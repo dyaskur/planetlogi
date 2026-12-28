@@ -1745,4 +1745,56 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       window.localStorage.removeItem("pl_training_difficulty");
     }
   });
+
+  it.each(["en", "id"] as const)(
+    "allows retrying a failed mastery-check auto-start in place without leaving the page (%s)",
+    async (locale) => {
+      const sampleQ = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders")
+        .doAndLearn[0]!.question;
+      mocks.apiClient.startPracticeSession
+        .mockRejectedValueOnce(new ApiError(503, "unavailable"))
+        .mockResolvedValueOnce({
+          sessionId: "mastery-retry-1",
+          skillCode: "num-div-remainder",
+          skillName: "Division with Remainders",
+          questions: [sampleQ],
+          answered: 0,
+          correct: 0,
+          starsEarned: 0,
+        });
+
+      const { router } = await mountAt(
+        `/${locale}/training?curriculum=SINGAPORE_MOE&grade=3&skill=num-div-remainder&mode=mastery-check`,
+        locale
+      );
+      await flush();
+
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        resources[locale].training.startError
+      );
+      expect(router.state.location.href).toContain("mode=mastery-check");
+
+      const retryBtn = Array.from(container.querySelectorAll("button")).find(
+        (b) => b.textContent?.trim() === resources[locale].common.common.retry
+      );
+      expect(retryBtn).toBeDefined();
+
+      await act(async () => {
+        retryBtn!.click();
+      });
+      await flush();
+
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenCalledTimes(2);
+      expect(mocks.apiClient.startPracticeSession).toHaveBeenLastCalledWith(
+        "num-div-remainder",
+        locale,
+        undefined,
+        "SINGAPORE_MOE"
+      );
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+      expect(container.querySelector('[data-testid="mastery-check-active"]')).not.toBeNull();
+      expect(router.state.location.href).toContain("mode=mastery-check");
+    }
+  );
 });

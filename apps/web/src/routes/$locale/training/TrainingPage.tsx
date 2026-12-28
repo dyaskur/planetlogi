@@ -925,10 +925,20 @@ function TrainingPageContent({
       ) : null}
 
       {startError ? (
-        <GalaxyCard>
+        <GalaxyCard className="space-y-3">
           <p role="alert" className="text-sm font-bold text-red-300">
             {startError}
           </p>
+          {isMasteryCheck && focusedSkillCode ? (
+            <GalaxyButton
+              variant="secondary"
+              className="min-h-11"
+              disabled={startMutation.isPending}
+              onClick={() => startPracticeSkill(focusedSkillCode, "all")}
+            >
+              {t("common:common.retry")}
+            </GalaxyButton>
+          ) : null}
         </GalaxyCard>
       ) : null}
 
