@@ -48,6 +48,10 @@
   - **Scope**: `apps/api/internal/modules/stories/`, `apps/api/db/migrations/202612280401_stories_completion.sql`, `apps/web/src/routes/$locale/stories/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/stories.json`, `tests/e2e/`, `TASKS.md`.
   - **Acceptance Criteria**: Preserve page and reload localized chapter; confirm priced unlock with balance; actionable errors; chapter completion and replay; full-width illustration; bilingual responsive coverage.
 
+- [~] **ISSUE-204/205** `[BE/FE/SHARED]` Bell shows real notifications; Star Duels start only on purpose and keep their answers (#204, #205) *(Owner: agent-bell-duels-204 | Started: 2026-12-28T22:05Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §§2.1, 11.1, `docs/05-gamification-social-and-safety.md`, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/notifications/` (new), notification code in `apps/api/internal/modules/leaderboards/`, opponent list and incoming duels in `apps/api/internal/modules/social/`, `apps/api/cmd/{server,openapi}/main.go`, `apps/web/src/components/shell/`, `apps/web/src/routes/$locale/star-duels/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/{common,social}.json`, `scripts/ci/`, `tests/e2e/`, `docs/`, `TASKS.md`.
+
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
