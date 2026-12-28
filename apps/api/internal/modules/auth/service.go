@@ -65,6 +65,16 @@ redis.call("DEL", KEYS[1])
 redis.call("PSETEX", KEYS[2], ARGV[1], ARGV[2])
 return 1
 `)
+	setMaxWithTTLScript = redis.NewScript(`
+local cur = tonumber(redis.call("GET", KEYS[1]))
+local nextVal = tonumber(ARGV[1])
+if not cur or nextVal > cur then
+	redis.call("PSETEX", KEYS[1], ARGV[2], ARGV[1])
+	return nextVal
+end
+redis.call("PEXPIRE", KEYS[1], ARGV[2])
+return cur
+`)
 )
 
 // OTPDeliverer dispatches 6-digit Parent OTP challenges via email/SMS/WhatsApp in production.
@@ -403,7 +413,7 @@ func (s *Service) RevokeAllSessionsForPrincipal(ctx context.Context, principalID
 	}
 	cutoff := s.nowClock().UTC().UnixNano()
 	if s.rdb != nil {
-		if err := s.rdb.Set(ctx, "auth:revoked_before:"+principalID, strconv.FormatInt(cutoff, 10), ttl).Err(); err != nil {
+		if err := setMaxWithTTLScript.Run(ctx, s.rdb, []string{"auth:revoked_before:" + principalID}, strconv.FormatInt(cutoff, 10), ttl.Milliseconds()).Err(); err != nil {
 			return fmt.Errorf("revoke principal sessions: %w", err)
 		}
 		return nil
@@ -1163,12 +1173,14 @@ func (s *Service) ConfirmPasswordReset(ctx context.Context, rawEmail, submittedC
 		return err
 	}
 
-	// Consume the reset code only after the password write has committed.
+	// Consume only the reset code this confirmation verified, after the password write has committed.
 	if s.rdb != nil {
-		_ = s.rdb.Del(ctx, "pwdreset:code:"+email, "pwdreset:attempts:"+email).Err()
+		_ = otpVerifyScript.Run(ctx, s.rdb, []string{"pwdreset:code:" + email, "pwdreset:attempts:" + email}, submittedCode).Err()
 	} else {
 		s.mu.Lock()
-		delete(s.memPasswordResets, email)
+		if entry, ok := s.memPasswordResets[email]; ok && subtle.ConstantTimeCompare([]byte(entry.code), []byte(submittedCode)) == 1 {
+			delete(s.memPasswordResets, email)
+		}
 		s.mu.Unlock()
 	}
 

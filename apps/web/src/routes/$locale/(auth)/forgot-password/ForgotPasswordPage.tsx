@@ -257,8 +257,9 @@ export function ForgotPasswordPage({ locale }: { locale: Locale }) {
 
               <button
                 type="button"
+                disabled={submitting}
                 onClick={handleBackToEmailStep}
-                className="w-full min-h-11 rounded-xl text-xs font-semibold text-cyan-300 hover:bg-white/5 cursor-pointer"
+                className="w-full min-h-11 rounded-xl text-xs font-semibold text-cyan-300 hover:bg-white/5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t("auth:resetPassword.requestNewCode")}
               </button>

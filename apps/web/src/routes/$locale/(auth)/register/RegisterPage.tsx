@@ -39,6 +39,7 @@ export function RegisterPage({ locale }: { locale: Locale }) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    setCreatedNeedsLogin(false);
 
     if (!parentalConsentAccepted) {
       setErrorMsg(t("auth:register.errorConsentRequired"));
@@ -138,7 +139,22 @@ export function RegisterPage({ locale }: { locale: Locale }) {
             <p className="text-sm text-slate-300">{t("auth:register.subtitle")}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {createdNeedsLogin ? (
+            <div
+              role="status"
+              className="space-y-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 p-5 text-sm text-emerald-100"
+            >
+              <p>{t("auth:register.createdSignInRequired")}</p>
+              <Link
+                to="/$locale/login"
+                params={{ locale }}
+                className="inline-flex min-h-11 items-center rounded-xl bg-cyan-400 px-4 font-bold text-slate-950 hover:bg-cyan-300"
+              >
+                {t("auth:register.signInLink")} →
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-4">
               <div>
                 <label htmlFor="reg-display-name" className="block text-sm font-semibold text-slate-200">
@@ -339,22 +355,6 @@ export function RegisterPage({ locale }: { locale: Locale }) {
               </p>
             </div>
 
-            {createdNeedsLogin ? (
-              <div
-                role="status"
-                className="space-y-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-3 text-sm text-emerald-100"
-              >
-                <p>{t("auth:register.createdSignInRequired")}</p>
-                <Link
-                  to="/$locale/login"
-                  params={{ locale }}
-                  className="inline-block font-bold text-cyan-300 underline"
-                >
-                  {t("auth:register.signInLink")} →
-                </Link>
-              </div>
-            ) : null}
-
             {errorMsg ? (
               <div
                 role="alert"
@@ -367,7 +367,8 @@ export function RegisterPage({ locale }: { locale: Locale }) {
             <GalaxyButton type="submit" size="lg" disabled={submitting} className="w-full">
               {submitting ? t("auth:register.submitting") : t("auth:register.submit")}
             </GalaxyButton>
-          </form>
+            </form>
+          )}
 
           <p className="border-t border-indigo-400/20 pt-4 text-center text-sm text-slate-300">
             {t("auth:register.haveAccountPrompt")}{" "}

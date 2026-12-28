@@ -805,12 +805,16 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 			return ChildProfile{}, fmt.Errorf("init child wallet: %w", err)
 		}
 
-		if _, err := tx.Exec(ctx, `
+		streakTag, err := tx.Exec(ctx, `
 			INSERT INTO student_streaks (student_id, subject_id, current_streak, longest_streak, cryo_shields, nova_pet_stage)
 			SELECT $1::uuid, id, 0, 0, 1, 1 FROM subjects WHERE code = 'math'
 			ON CONFLICT (student_id, subject_id) DO NOTHING
-		`, studentID); err != nil {
+		`, studentID)
+		if err != nil {
 			return ChildProfile{}, fmt.Errorf("init child streak: %w", err)
+		}
+		if streakTag.RowsAffected() == 0 {
+			return ChildProfile{}, fmt.Errorf("init child streak: math subject not found")
 		}
 
 		if err := tx.Commit(ctx); err != nil {
