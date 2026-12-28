@@ -50,6 +50,10 @@
   - **Scope**: `apps/web/src/routes/$locale/astro-quiz/`, `apps/web/src/components/question-player/QuestionPlayer.tsx`, `packages/api-client/src/`, `packages/i18n/locales/{en,id}/{astro-quiz,player}.json`, `scripts/ci/quiz-shots.mjs`, `docs/`, `TASKS.md`.
   - **Handoff**: `AstroQuizPage` stores answers through the existing save endpoint after each question, on "Back", before another page opens (`useBlocker`), when the tab is hidden, and on reload or close (`saveAstroQuizPaper` is a `keepalive` request). A dialog asks before leaving only when a save fails. The page remounts per account, so typed answers never reach another child on the same device. AstroQuiz has one answer button ("Save & Next") and shows the save state beside the question numbers. No API change, migration or env var.
 
+- [!] **ISSUE-213** `[ENGINE]` Keep addition within 20 while preserving saved questions *(Owner: agent-issue-213 | Blocked: full API lint has 27 existing findings; full API test interrupted under resource pressure)*
+  - **Depends On**: ISSUE-82-PART2. **Spec**: `docs/04-curriculum-and-pedagogy.md` §2 and issue #213.
+  - **Scope**: `apps/api/internal/mathengine/`, `TASKS.md`. **Acceptance Criteria**: version the corrected generator, preserve version 1, and test bounded named templates over 5,000 seeds.
+
 - [x] **ISSUE-207** `[BE/FE/SHARED]` Fix Planet Stories reader and unlock flow (#207) *(Owner: agent-stories-207 | Done: 2026-12-28T16:30Z)*
   - **Depends On**: `P3-BE-02`, `P3-FE-02`.
   - **Spec**: `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
@@ -230,9 +234,10 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks | 46 | 43 | 0 | 3 | 0 | Includes blocked ISSUE-214 and ISSUE-99 tasks |
+| Top-level | Top-level follow-up tasks | 52 | 48 | 0 | 4 | 0 | Includes blocked ISSUE-213, ISSUE-214 and ISSUE-99 tasks |
+| PR #238 follow-ups | Story reader review tasks | 8 | 8 | 0 | 0 | 0 | Completed |
 | Section 7 | Handoff & Activity Log | 65 | 58 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All task checkboxes in TASKS.md** | **172** | **154** | **0** | **18** | **0** | **154/172 done, 18 blocked gates pending** |
+| **Total** | **All task checkboxes in TASKS.md** | **186** | **167** | **0** | **19** | **0** | **167/186 done, 19 blocked gates pending** |
 
 ---
 
@@ -656,6 +661,8 @@
 - 2026-12-28T11:37Z · `agent-99` · `ISSUE-99-SYNC` `[x]` Regenerated packages/api-client OpenAPI and TypeScript schema for PR #229 with main at 8058fb4. Verified combined operation set, client typecheck and 27 tests, plus six Admin CMS tests. No new migrations or settings.
 - 2026-12-28T09:45Z · `agent-99` · `ISSUE-99` `[!]` Implemented migration `202612280933_practice_mistakes.sql`, four source adapters, GET `/api/v1/practice/mistakes`, POST `/api/v1/practice/mistakes/{id}/retry`, generated client schema and bilingual Training `MistakeBank.tsx`. No new env vars.
   - Seeded PostgreSQL 16 source suites, HTTP/replay/isolation tests, Go vet/build, sqlc, OpenAPI parity, pnpm typecheck/lint/i18n:check, Vite build, 49 Training tests and six EN/ID Playwright cases passed. Go lint found zero new issues. Full lint still reports 25 existing findings (8 errcheck, 2 ineffassign, 11 staticcheck, 4 unused) outside the changed lines.
+
+- 2026-12-28T14:40Z · `agent-issue-213` · `ISSUE-213` `[!]` Version 2 bounds addition within 20 while versions 0/1 preserve saved questions; 5,000-seed bounds and legacy regression tests in `apps/api/internal/mathengine/`. No migrations, env vars, or endpoints. Verified `go vet ./...`, `go build ./...`, targeted mathengine, AstroQuiz, Daily Orbit and Academy tests, and lint of changes (0 issues); full lint reports 27 existing findings and full `go test ./...` was interrupted under resource pressure.
 
 - **PR237-MIGRATION**: Renamed unapplied Training index migration to `202612280501_training_active_session_index.sql` to avoid the merged Stories version. Fresh isolated PostgreSQL 18 seed migrated all 21 versions successfully; focused PostgreSQL Training tests pass. No SQL or env changes.
 
