@@ -31,6 +31,8 @@ export interface QuestionPlayerProps {
   workedSolution?: WorkedSolution | null;
   submitting?: boolean;
   saving?: boolean;
+  /** AstroQuiz: the shown answer is stored on the server. */
+  answerSaved?: boolean;
   onSubmit: (answers: Record<string, string>) => Promise<void> | void;
   onSkip?: () => Promise<void> | void;
   onNext?: () => void;
@@ -75,6 +77,7 @@ function QuestionPlayerInner({
   workedSolution,
   submitting = false,
   saving = false,
+  answerSaved = false,
   onSubmit,
   onSkip,
   onNext,
@@ -136,6 +139,18 @@ function QuestionPlayerInner({
   const submittedAnswerValues = Object.values(submittedAnswer ?? {}).filter(
     (value) => value.trim() !== ""
   );
+
+  // An AstroQuiz answer is saved now and graded only when the whole paper is submitted.
+  const submitLabelKey =
+    mode === "SPACE_ACADEMY"
+      ? "checkAnswer"
+      : mode !== "ASTRO_QUIZ"
+        ? "submitAnswer"
+        : onNext
+          ? "saveAndNext"
+          : answerSaved
+            ? "saved"
+            : "saveAnswer";
 
   const hasStagedHints = stagedHints.length > 0;
   const stagedHintsExhausted = hasStagedHints && effectiveHintStage >= stagedHints.length;
@@ -462,7 +477,7 @@ function QuestionPlayerInner({
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {!effectiveLocked ? (
               <GalaxyButton type="submit" size="lg" disabled={submitting}>
-                {mode === "SPACE_ACADEMY" ? t("checkAnswer") : t("submitAnswer")}
+                {t(submitLabelKey)}
               </GalaxyButton>
             ) : null}
 

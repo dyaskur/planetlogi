@@ -2278,7 +2278,8 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     saveAstroQuizPaper(code: string, elapsedSec: number, drafts: Record<number, Record<string, string>>, locale: string) {
       return request<AstroQuizAttemptView>(
         `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/save?locale=${locale}`,
-        { method: "POST", body: JSON.stringify({ elapsedSec, drafts }) }
+        // keepalive: a save in progress finishes even when the learner reloads or closes the tab.
+        { method: "POST", body: JSON.stringify({ elapsedSec, drafts }), keepalive: true }
       );
     },
     submitAstroQuizPaper(code: string, elapsedSec: number, drafts: Record<number, Record<string, string>>, locale: string) {

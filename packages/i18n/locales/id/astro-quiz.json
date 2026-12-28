@@ -38,6 +38,15 @@
   },
   "supplyPodBadge": "🎁 +5 AC Kapsul Hadiah!",
   "actionError": "Progres belum tersimpan. Silakan coba lagi.",
+  "saveState": {
+    "saving": "Menyimpan…",
+    "saved": "Tersimpan",
+    "unsaved": "Belum tersimpan"
+  },
+  "leaveUnsavedTitle": "Jawaban terakhirmu belum tersimpan",
+  "leaveUnsavedBody": "Jawabanmu gagal disimpan. Periksa koneksi internetmu, tetap di sini, lalu coba lagi. Kalau kamu keluar sekarang, jawaban itu akan hilang.",
+  "leaveUnsavedStay": "Tetap di kertas ini",
+  "leaveUnsavedLeave": "Keluar tanpa menyimpan",
   "submitError": "Kertas belum terkirim. Silakan coba lagi.",
   "loadError": "Gagal memuat Kuis Astro. Periksa koneksi lalu coba lagi.",
   "questionShort": "{{count}} Soal",

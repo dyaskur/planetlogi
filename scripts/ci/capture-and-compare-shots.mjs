@@ -4,6 +4,7 @@ import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
+import { quizFixture, QUIZ_SHOTS } from "./quiz-shots.mjs";
 
 let chromiumModule = null;
 async function loadChromium() {
@@ -115,6 +116,7 @@ export const SHOT_MATRIX = [
     readyText: "Orbit Pairs",
   },
   ...BADGE_SHOTS,
+  ...QUIZ_SHOTS,
   ...MOVIE_SHOTS,
 ];
 
@@ -467,6 +469,8 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   }
   const badges = badgeFixture(pathname, shot);
   if (badges) return { status: 200, body: badges };
+  const quiz = quizFixture(pathname);
+  if (quiz) return { status: 200, body: quiz };
   const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);
   if (academy) return { status: 200, body: academy };
   return {

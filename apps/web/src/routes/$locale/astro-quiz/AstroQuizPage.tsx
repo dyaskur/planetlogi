@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useBlocker } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Clock, Gift, Printer } from "lucide-react";
+import { Check, Clock, Gift, Printer } from "lucide-react";
 import type { AstroQuizAttemptView, RenderedQuestion } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
@@ -14,6 +14,8 @@ const MAX_ELAPSED_SEC = 24 * 60 * 60;
 // Stop checkpoints after two minutes without input so an abandoned tab cannot keep
 // resetting the server's 15-minute idle gap.
 const CHECKPOINT_IDLE_MS = 2 * 60 * 1000;
+// How long leaving the paper waits for the save before asking the learner what to do.
+const LEAVE_SAVE_TIMEOUT_MS = 8 * 1000;
 
 function formatTimer(sec: number): string {
   const h = Math.floor(sec / 3600);
@@ -39,8 +41,18 @@ function isQuestionBlank(
   });
 }
 
+function hasAnswerText(answer: Record<string, string> | undefined): boolean {
+  return answer !== undefined && Object.values(answer).some((value) => value.trim() !== "");
+}
 
+/** Another child signing in on the same device starts clean: answers typed under one account
+ * must never be saved to the next one. */
 export function AstroQuizPage({ locale }: { locale: Locale }) {
+  const account = useAccountScope();
+  return <AstroQuizPapers key={account} locale={locale} />;
+}
+
+function AstroQuizPapers({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["astro-quiz", "common"]);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -53,6 +65,9 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
   const [sessionSec, setSessionSec] = useState(0);
   const [draftEdits, setDraftEdits] = useState<Record<number, Record<string, string>>>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const submitInFlightRef = useRef(false);
 
@@ -68,6 +83,14 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
   });
 
   const attempt = attemptQuery.data;
+  const hasUnsavedDrafts = Object.keys(draftEdits).length > 0;
+
+  // Opening a paper starts it on the server, so the list must stop saying "Not started".
+  const openedPaperCode = attempt?.status === "IN_PROGRESS" ? attempt.paperCode : null;
+  useEffect(() => {
+    if (!openedPaperCode) return;
+    void queryClient.invalidateQueries({ queryKey: ["astro-quiz-papers", account] });
+  }, [openedPaperCode, account, queryClient]);
 
   // Saved answers come from the attempt; local edits win until the next save.
   const drafts = useMemo(() => {
@@ -126,19 +149,25 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
     revisions,
   });
   const draftRevisionsRef = useRef<Record<number, number>>({});
-  function markDraft(index: number, answers: Record<string, string>): number {
+  // Mirrors draftEdits so code that runs after an await sees what is unsaved right now.
+  const draftEditsRef = useRef<Record<number, Record<string, string>>>({});
+  function updateDraftEdits(next: Record<number, Record<string, string>>) {
+    draftEditsRef.current = next;
+    setDraftEdits(next);
+  }
+  function markDraft(index: number, answers: Record<string, string>) {
     const revision = (draftRevisionsRef.current[index] ?? 0) + 1;
     draftRevisionsRef.current[index] = revision;
-    setDraftEdits((prev) => ({ ...prev, [index]: answers }));
-    return revision;
+    updateDraftEdits({ ...draftEditsRef.current, [index]: answers });
   }
   function dirtyPayload(): PaperPayload {
+    const unsaved = draftEditsRef.current;
     const revisions: Record<number, number> = {};
-    for (const key of Object.keys(draftEdits)) {
+    for (const key of Object.keys(unsaved)) {
       const index = Number(key);
       revisions[index] = draftRevisionsRef.current[index] ?? 0;
     }
-    return payload(draftEdits, revisions);
+    return payload(unsaved, revisions);
   }
   const secondsSince = (sentAt: number) => Math.max(0, Math.floor((Date.now() - sentAt) / 1000));
 
@@ -173,19 +202,20 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
     sent: Record<number, Record<string, string>>,
     sentRevisions: Record<number, number>
   ) {
-    setDraftEdits((prev) => {
-      const next = { ...prev };
-      for (const key of Object.keys(sent)) {
-        const index = Number(key);
-        // An edit that happened after the request was sent keeps the draft
-        // dirty even when its value happens to match the saved value again.
-        if (draftRevisionsRef.current[index] === sentRevisions[index]) delete next[index];
-      }
-      return next;
-    });
+    const next = { ...draftEditsRef.current };
+    for (const key of Object.keys(sent)) {
+      const index = Number(key);
+      // An edit that happened after the request was sent keeps the draft
+      // dirty even when its value happens to match the saved value again.
+      if (draftRevisionsRef.current[index] === sentRevisions[index]) delete next[index];
+    }
+    updateDraftEdits(next);
   }
 
+  // networkMode "always": while offline the request must fail and say so instead of waiting
+  // silently for the connection.
   const saveMutation = useMutation({
+    networkMode: "always",
     mutationFn: (p: PaperPayload) =>
       apiClient.saveAstroQuizPaper(p.paperCode, p.elapsedSec, p.drafts, p.locale),
     onSuccess: (updated, p) => {
@@ -194,18 +224,166 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
         (current) =>
           current?.status === "SUBMITTED" && updated.status === "IN_PROGRESS" ? current : updated
       );
-      if (p.account === account && p.paperCode === activePaperCode) {
+      // The same paper cached in the other language does not have these answers yet.
+      queryClient.removeQueries({
+        queryKey: ["astro-quiz-attempt", p.account, p.paperCode],
+        type: "inactive",
+        predicate: (query) => query.queryKey[3] !== p.locale,
+      });
+      // After a language switch the answers stay unsaved here until the paper in the new
+      // language has them too.
+      if (p.account === account && p.paperCode === activePaperCode && p.locale === locale) {
         clearSavedDrafts(p.drafts, p.revisions);
         setSessionSec(secondsSince(p.sentAt));
         setActionError(null);
+        setSaveFailed(false);
       }
     },
     onError: (_err, p) => {
-      if (p.paperCode === activePaperCode) setActionError(t("astro-quiz:actionError"));
+      if (p.paperCode !== activePaperCode) return;
+      setActionError(t("astro-quiz:actionError"));
+      setSaveFailed(true);
     },
   });
 
+  // Cleared in the layout phase, before a redirect from another component (sign-out) can ask
+  // the navigation blocker below.
+  const mountedRef = useRef(false);
+  // Answers the pending "may I leave?" question once the learner chooses in the dialog.
+  const leaveDecisionRef = useRef<((leave: boolean) => void) | null>(null);
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      leaveDecisionRef.current?.(true);
+      leaveDecisionRef.current = null;
+    };
+  }, []);
+
+  const saveInFlightRef = useRef<Promise<boolean> | null>(null);
+  // Counts openings and closings, so late work can tell that it belongs to an earlier one.
+  const paperVisitRef = useRef(0);
+  /**
+   * Sends every unsaved answer, one request at a time so an older response cannot replace a
+   * newer one. Resolves to false when the save failed. `evenIfClean` also moves the paper timer.
+   */
+  async function saveDrafts({ evenIfClean = false } = {}): Promise<boolean> {
+    const visit = paperVisitRef.current;
+    while (saveInFlightRef.current) await saveInFlightRef.current;
+    // The paper this call belongs to may have been closed during the wait.
+    if (!mountedRef.current || visit !== paperVisitRef.current) return true;
+    if (!activePaperCode || attempt?.status === "SUBMITTED") return true;
+    if (!evenIfClean && Object.keys(draftEditsRef.current).length === 0) return true;
+    const request = saveMutation
+      .mutateAsync(dirtyPayload())
+      .then(
+        () => true,
+        () => false
+      )
+      .finally(() => {
+        saveInFlightRef.current = null;
+      });
+    saveInFlightRef.current = request;
+    return request;
+  }
+
+  /** Saves, but never holds the learner on the page longer than the timeout. */
+  function saveBeforeLeaving(): Promise<unknown> {
+    return Promise.race([
+      saveDrafts(),
+      new Promise((resolve) => window.setTimeout(resolve, LEAVE_SAVE_TIMEOUT_MS)),
+    ]);
+  }
+
+  function decideLeave(leave: boolean) {
+    setLeaveConfirmOpen(false);
+    leaveDecisionRef.current?.(leave);
+    leaveDecisionRef.current = null;
+  }
+
+  /** Resolves to true when the paper may close: everything is saved, or the learner gave it up. */
+  async function mayLeavePaper(): Promise<boolean> {
+    const nothingToKeep = () =>
+      !mountedRef.current || Object.keys(draftEditsRef.current).length === 0;
+    if (nothingToKeep()) return true;
+    setLeaving(true);
+    await saveBeforeLeaving();
+    if (nothingToKeep()) {
+      if (mountedRef.current) setLeaving(false);
+      return true;
+    }
+    setLeaving(false);
+    setSubmitConfirmOpen(false);
+    leaveDecisionRef.current?.(false);
+    return new Promise<boolean>((resolve) => {
+      leaveDecisionRef.current = resolve;
+      setLeaveConfirmOpen(true);
+    });
+  }
+
+  async function closePaper() {
+    setSubmitConfirmOpen(false);
+    if (!(await mayLeavePaper()) || !mountedRef.current) return;
+    paperVisitRef.current += 1;
+    updateDraftEdits({});
+    setActionError(null);
+    setSaveFailed(false);
+    setActivePaperCode(null);
+  }
+
+  // Header links, the print link and the browser's Back button.
+  useBlocker({
+    disabled: !activePaperCode || !hasUnsavedDrafts,
+    shouldBlockFn: async ({ current, next }) => {
+      if (current.routeId === next.routeId) {
+        // Language switch: the paper stays open and keeps its unsaved answers.
+        await saveBeforeLeaving();
+        return false;
+      }
+      return !(await mayLeavePaper());
+    },
+    // A reload or a closed tab saves through the listeners below. The browser's own warning is
+    // only for answers that already failed to save.
+    enableBeforeUnload: () => saveFailed && hasUnsavedDrafts,
+  });
+
+  // The page can disappear without another event after it is hidden (reload, closed tab, phone
+  // switching apps). saveAstroQuizPaper uses a keepalive request, which outlives the page.
+  const saveDraftsRef = useRef(saveDrafts);
+  useEffect(() => {
+    saveDraftsRef.current = saveDrafts;
+  });
+  useEffect(() => {
+    let pageGone = false;
+    const onPageHide = () => {
+      pageGone = true;
+      const last = checkpointRef.current;
+      if (!last || Object.keys(last.drafts).length === 0) return;
+      void apiClient
+        .saveAstroQuizPaper(last.paperCode, last.elapsedSec, last.drafts, last.locale)
+        .catch(() => {
+          // Nobody is left to tell. If the page comes back, the answers are still unsaved here.
+        });
+    };
+    const onPageShow = () => {
+      pageGone = false;
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "hidden" || pageGone || submitInFlightRef.current) return;
+      void saveDraftsRef.current();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
+
   const submitMutation = useMutation({
+    networkMode: "always",
     mutationFn: (p: PaperPayload) =>
       apiClient.submitAstroQuizPaper(p.paperCode, p.elapsedSec, p.drafts, p.locale),
     onSuccess: (updated, p) => {
@@ -219,6 +397,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
         clearSavedDrafts(p.drafts, p.revisions);
         setSessionSec(0);
         setActionError(null);
+        setSaveFailed(false);
       }
     },
     onError: (_err, p) => {
@@ -247,7 +426,6 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
 
   // Periodic checkpoints keep the server-measured timer current even when
   // the learner works for more than the 15-minute idle gap without saving.
-  const saveCheckpoint = saveMutation.mutate;
   useEffect(() => {
     if (
       !activePaperCode ||
@@ -261,27 +439,42 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
       if (document.visibilityState === "hidden") return;
       if (Date.now() - lastActivityRef.current > CHECKPOINT_IDLE_MS) return;
       const next = checkpointRef.current;
-      if (next && next.elapsedSec > 0) saveCheckpoint(next);
+      if (next && next.elapsedSec > 0) void saveDraftsRef.current({ evenIfClean: true });
     }, 60_000);
     return () => window.clearInterval(id);
   }, [
     activePaperCode,
     attempt?.status,
-    saveCheckpoint,
     saveMutation.isPending,
     submitMutation.isPending,
   ]);
 
+  const leaveDialog = (
+    <ConfirmDialog
+      open={leaveConfirmOpen}
+      title={t("astro-quiz:leaveUnsavedTitle")}
+      description={t("astro-quiz:leaveUnsavedBody")}
+      cancelLabel={t("astro-quiz:leaveUnsavedStay")}
+      confirmLabel={t("astro-quiz:leaveUnsavedLeave")}
+      cancelVariant="gold"
+      onCancel={() => decideLeave(false)}
+      onConfirm={() => decideLeave(true)}
+    />
+  );
+
   if (activePaperCode && attemptQuery.isError) {
     return (
-      <GalaxyCard className="space-y-3 text-center">
-        <p role="alert" className="text-sm font-bold text-red-300">
-          {t("astro-quiz:loadError")}
-        </p>
-        <GalaxyButton variant="secondary" onClick={() => setActivePaperCode(null)}>
-          {t("astro-quiz:backToPapers")}
-        </GalaxyButton>
-      </GalaxyCard>
+      <>
+        <GalaxyCard className="space-y-3 text-center">
+          <p role="alert" className="text-sm font-bold text-red-300">
+            {t("astro-quiz:loadError")}
+          </p>
+          <GalaxyButton variant="secondary" onClick={() => void closePaper()} disabled={leaving}>
+            {t("astro-quiz:backToPapers")}
+          </GalaxyButton>
+        </GalaxyCard>
+        {leaveDialog}
+      </>
     );
   }
 
@@ -294,6 +487,13 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
   if (activePaperCode && attempt) {
     const activeQ = attempt.questions[qIdx - 1] ?? attempt.questions[0]!;
     const submitted = attempt.status === "SUBMITTED";
+    const saveState = saveMutation.isPending
+      ? "saving"
+      : saveFailed && hasUnsavedDrafts
+        ? "unsaved"
+        : !hasUnsavedDrafts && attempt.questions.some((pq) => hasAnswerText(pq.draftAnswer))
+          ? "saved"
+          : null;
 
     return (
       <div className="space-y-4">
@@ -308,6 +508,21 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
               <Clock className="h-4 w-4" aria-hidden="true" />
               {formatTimer(submitted ? attempt.elapsedSec : elapsedSec)}
             </span>
+            {!submitted ? (
+              <span
+                role="status"
+                className={`inline-flex items-center gap-1 text-xs font-bold ${
+                  saveState === "unsaved"
+                    ? "text-amber-200"
+                    : saveState === "saved"
+                      ? "text-emerald-300"
+                      : "text-slate-300"
+                }`}
+              >
+                {saveState === "saved" ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+                {saveState ? t(`astro-quiz:saveState.${saveState}`) : null}
+              </span>
+            ) : null}
 
             <Link
               to="/$locale/astro-quiz/print/$paperCode"
@@ -323,7 +538,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
               <>
                 <GalaxyButton
                   variant="secondary"
-                  onClick={() => saveMutation.mutate(dirtyPayload())}
+                  onClick={() => void saveDrafts({ evenIfClean: true })}
                   disabled={saveMutation.isPending || submitMutation.isPending}
                 >
                   {t("astro-quiz:savePaper")}
@@ -340,10 +555,8 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
 
             <GalaxyButton
               variant="ghost"
-              onClick={() => {
-                setSubmitConfirmOpen(false);
-                setActivePaperCode(null);
-              }}
+              onClick={() => void closePaper()}
+              disabled={leaving}
             >
               {t("astro-quiz:backToPapers")}
             </GalaxyButton>
@@ -395,9 +608,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
         {/* Question Proficiency Sidebar Strip */}
         <div className="flex flex-wrap gap-1.5">
           {attempt.questions.map((pq) => {
-            const hasDraft =
-              Boolean(drafts[pq.index] && Object.values(drafts[pq.index]!).some((v) => v.trim() !== "")) ||
-              Boolean(pq.draftAnswer && Object.values(pq.draftAnswer).some((v) => v.trim() !== ""));
+            const hasDraft = hasAnswerText(drafts[pq.index]) || hasAnswerText(pq.draftAnswer);
             const tone = submitted
               ? pq.isCorrect
                 ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
@@ -432,28 +643,23 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
               : (drafts[activeQ.index] ?? activeQ.draftAnswer)
           }
           submitting={submitMutation.isPending}
-          saving={saveMutation.isPending}
+          answerSaved={
+            draftEdits[activeQ.index] === undefined && hasAnswerText(activeQ.draftAnswer)
+          }
           workedSolution={submitted ? (activeQ.workedSolution ?? null) : null}
           onDraftChange={(answers) => {
             markDraft(activeQ.index, answers);
           }}
-          onSaveDraft={(answers) => {
-            // Saving an untouched cached answer would let a stale tab
-            // overwrite a newer save from another tab. Returning false keeps
-            // QuestionPlayer from claiming the unchanged answer was saved.
-            if (draftEdits[activeQ.index] === undefined) return Promise.resolve(false);
-            const revision = markDraft(activeQ.index, answers);
-            return saveMutation.mutateAsync(
-              payload({ [activeQ.index]: answers }, { [activeQ.index]: revision })
-            );
-          }}
           onSubmit={(answers) => {
-            if (draftEdits[activeQ.index] !== undefined) {
+            // An untouched answer is already on the server. Sending it again would let a stale
+            // tab overwrite a newer save from another tab.
+            if (draftEditsRef.current[activeQ.index] !== undefined) {
               markDraft(activeQ.index, answers);
             }
             if (activeQ.index < attempt.questions.length) {
               setQIdx(activeQ.index + 1);
             }
+            void saveDrafts();
           }}
           onNext={
             activeQ.index < attempt.questions.length ? () => setQIdx(activeQ.index + 1) : undefined
@@ -502,6 +708,7 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
             </div>
           ) : null}
         </ConfirmDialog>
+        {leaveDialog}
       </div>
     );
   }
@@ -592,12 +799,18 @@ export function AstroQuizPage({ locale }: { locale: Locale }) {
               <GalaxyButton
                 className="flex-1"
                 onClick={() => {
+                  // Always continue from the server's copy of the answers and the timer.
+                  queryClient.removeQueries({
+                    queryKey: ["astro-quiz-attempt", account, paper.code],
+                  });
+                  paperVisitRef.current += 1;
                   setSubmitConfirmOpen(false);
                   setActivePaperCode(paper.code);
                   setQIdx(1);
                   setSessionSec(0);
-                  setDraftEdits({});
+                  updateDraftEdits({});
                   setActionError(null);
+                  setSaveFailed(false);
                 }}
               >
                 {t("astro-quiz:openPaper")}
