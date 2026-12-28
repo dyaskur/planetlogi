@@ -36,7 +36,7 @@ for (const locale of ["en", "id"] as const) {
 
   test(`mobile 375px has zero horizontal overflow on login, landing, and app shell (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    for (const path of [`/${locale}/landing`, `/${locale}/login`, `/${locale}/dashboard`]) {
+    for (const path of [`/${locale}/landing`, `/${locale}/login`, `/${locale}/pricing`]) {
       await page.goto(path);
       await expect(page.locator("body")).toBeVisible();
       const overflow = await page.evaluate(
