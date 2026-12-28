@@ -168,12 +168,19 @@
     "monthLabel": "Bulan Koleksi",
     "flipHint": "Ketuk kartu untuk membalik",
     "locked": "Hari Terlewat",
+    "today": "Selesaikan Orbit Harian untuk membuka kartu ini",
+    "todayAction": "Buka Orbit Harian",
+    "upcoming": "Segera hadir",
     "recoverAction": "Buka Kartu Terlewat ({{cost}} AC)",
     "recoverConfirmTitle": "Buka Kartu Bintang Terlewat?",
     "recoverConfirmBody": "Gunakan 20 Astro Coins untuk membuka Lencana Bintang Harian tanggal {{date}}?",
     "recoverConfirm": "Bayar 20 AC & Buka",
     "cancel": "Batal",
     "recoveredToast": "Lencana Bintang berhasil dibuka!",
-    "recoverError": "Astro Coins tidak cukup (butuh 20 AC)."
+    "recoverError": "Kartu ini belum bisa dibuka. Coba lagi, ya.",
+    "balanceLoading": "Mengecek Astro Coins kamu...",
+    "balance": "Astro Coins kamu: {{balance}} AC",
+    "balanceError": "Astro Coins kamu belum bisa dicek sekarang.",
+    "notEnough": "Astro Coins kamu belum cukup. Kamu butuh {{cost}} AC."
   }
 }

@@ -27,6 +27,17 @@ const (
 	BadgeTierHolographic = 4
 )
 
+// Day states tell the client what a Daily Star Badge card offers. They are
+// computed only on the server, in the student's timezone, because the device
+// clock can be wrong.
+const (
+	BadgeStateEarned      = "EARNED"      // unlocked through activity or recovery
+	BadgeStateRecoverable = "RECOVERABLE" // missed, and RecoverMissedBadge accepts it
+	BadgeStateExpired     = "EXPIRED"     // missed, before the recovery window
+	BadgeStateToday       = "TODAY"       // today, not earned yet
+	BadgeStateUpcoming    = "UPCOMING"    // has not started yet
+)
+
 var (
 	ErrInvalidBadgeDate   = errors.New("invalid badge date; expected YYYY-MM-DD")
 	ErrInvalidBadgeMonth  = errors.New("invalid badge month; expected YYYY-MM")
@@ -144,7 +155,39 @@ func normalizeTier(tier int) int {
 	return tier
 }
 
-func buildBadgeCard(dt time.Time, tier int, locale string) DailyBadgeCard {
+// checkRecoverableDate is the single rule for which local dates may be
+// recovered: past days of the current or previous calendar month. date and
+// today are both midnight UTC values of the student's local calendar dates.
+func checkRecoverableDate(date, today time.Time) error {
+	if date.After(today) {
+		return ErrBadgeDateFuture
+	}
+	if date.Equal(today) {
+		return ErrBadgeDateNotMissed
+	}
+	if date.Before(time.Date(today.Year(), today.Month()-1, 1, 0, 0, 0, 0, time.UTC)) {
+		return ErrBadgeDateTooOld
+	}
+	return nil
+}
+
+func badgeState(date, today time.Time, tier int) string {
+	if normalizeTier(tier) > BadgeTierLocked {
+		return BadgeStateEarned
+	}
+	switch err := checkRecoverableDate(date, today); {
+	case err == nil:
+		return BadgeStateRecoverable
+	case errors.Is(err, ErrBadgeDateFuture):
+		return BadgeStateUpcoming
+	case errors.Is(err, ErrBadgeDateNotMissed):
+		return BadgeStateToday
+	default:
+		return BadgeStateExpired
+	}
+}
+
+func buildBadgeCard(dt, today time.Time, tier int, locale string) DailyBadgeCard {
 	tier = normalizeTier(tier)
 	cat, title, fact := triviaForDate(dt, locale)
 	return DailyBadgeCard{
@@ -152,6 +195,7 @@ func buildBadgeCard(dt time.Time, tier int, locale string) DailyBadgeCard {
 		DayOfMonth:  dt.Day(),
 		Tier:        tier,
 		TierName:    tierName(tier),
+		State:       badgeState(dt, today, tier),
 		Category:    cat,
 		TriviaTitle: title,
 		TriviaFact:  fact,
@@ -229,7 +273,7 @@ func (s *Service) AwardBadge(ctx context.Context, studentID, tz, dateStr string,
 		}); err != nil {
 			return DailyBadgeCard{}, err
 		}
-		return buildBadgeCard(parsed, finalTier, locale), nil
+		return buildBadgeCard(parsed, today, finalTier, locale), nil
 	}
 
 	s.mu.Lock()
@@ -241,7 +285,7 @@ func (s *Service) AwardBadge(ctx context.Context, studentID, tz, dateStr string,
 		s.badges[studentID][dateStr] = tier
 		delete(s.recovered[studentID], dateStr)
 	}
-	return buildBadgeCard(parsed, s.badges[studentID][dateStr], locale), nil
+	return buildBadgeCard(parsed, today, s.badges[studentID][dateStr], locale), nil
 }
 
 // AwardBadgeFromActivity evaluates the tier from activity signals and persists
@@ -250,6 +294,10 @@ func (s *Service) AwardBadgeFromActivity(ctx context.Context, studentID, tz, dat
 	tier := EvaluateDailyBadgeTier(activity)
 	if tier == BadgeTierLocked {
 		parsed, err := parseStrictDate(dateStr)
+		if err != nil {
+			return DailyBadgeCard{}, err
+		}
+		today, _, err := s.localToday(tz)
 		if err != nil {
 			return DailyBadgeCard{}, err
 		}
@@ -265,7 +313,7 @@ func (s *Service) AwardBadgeFromActivity(ctx context.Context, studentID, tz, dat
 			currentTier = s.badges[studentID][dateStr]
 			s.mu.Unlock()
 		}
-		return buildBadgeCard(parsed, currentTier, locale), nil
+		return buildBadgeCard(parsed, today, currentTier, locale), nil
 	}
 	return s.AwardBadge(ctx, studentID, tz, dateStr, tier, locale)
 }
@@ -514,11 +562,11 @@ func (s *Service) syncEarnedBadgesForRangePG(ctx context.Context, studentID, tz,
 // monthPrefix (YYYY-MM), using exact calendar day counts (28/29/30/31) and the
 // 365-day bilingual trivia catalog without simulated entries.
 func (s *Service) GetMonthlyBadges(ctx context.Context, studentID, tz, monthPrefix, locale string) ([]DailyBadgeCard, error) {
+	today, todayStr, err := s.localToday(tz)
+	if err != nil {
+		return nil, err
+	}
 	if monthPrefix == "" {
-		_, todayStr, err := s.localToday(tz)
-		if err != nil {
-			return nil, err
-		}
 		monthPrefix = todayStr[:7]
 	}
 	monthStart, err := parseStrictMonth(monthPrefix)
@@ -550,7 +598,7 @@ func (s *Service) GetMonthlyBadges(ctx context.Context, studentID, tz, monthPref
 	cards := make([]DailyBadgeCard, daysInMonth)
 	for d := 1; d <= daysInMonth; d++ {
 		dt := time.Date(monthStart.Year(), monthStart.Month(), d, 0, 0, 0, 0, time.UTC)
-		cards[d-1] = buildBadgeCard(dt, badgeTiers[dt.Format("2006-01-02")], locale)
+		cards[d-1] = buildBadgeCard(dt, today, badgeTiers[dt.Format("2006-01-02")], locale)
 	}
 	return cards, nil
 }
@@ -568,15 +616,8 @@ func (s *Service) RecoverMissedBadge(ctx context.Context, studentID, tz, dateStr
 	if err != nil {
 		return DailyBadgeCard{}, err
 	}
-	if parsed.After(today) {
-		return DailyBadgeCard{}, ErrBadgeDateFuture
-	}
-	if parsed.Equal(today) {
-		return DailyBadgeCard{}, ErrBadgeDateNotMissed
-	}
-	minRecoverDate := time.Date(today.Year(), today.Month()-1, 1, 0, 0, 0, 0, time.UTC)
-	if parsed.Before(minRecoverDate) {
-		return DailyBadgeCard{}, ErrBadgeDateTooOld
+	if err := checkRecoverableDate(parsed, today); err != nil {
+		return DailyBadgeCard{}, err
 	}
 
 	if s.store != nil {
@@ -637,7 +678,7 @@ func (s *Service) RecoverMissedBadge(ctx context.Context, studentID, tz, dateStr
 		}); err != nil {
 			return DailyBadgeCard{}, err
 		}
-		return buildBadgeCard(parsed, finalTier, locale), nil
+		return buildBadgeCard(parsed, today, finalTier, locale), nil
 	}
 
 	s.mu.Lock()
@@ -649,7 +690,7 @@ func (s *Service) RecoverMissedBadge(ctx context.Context, studentID, tz, dateStr
 		s.recovered[studentID] = make(map[string]bool)
 	}
 	if s.recovered[studentID][dateStr] && normalizeTier(s.badges[studentID][dateStr]) >= BadgeTierBronze {
-		return buildBadgeCard(parsed, s.badges[studentID][dateStr], locale), nil
+		return buildBadgeCard(parsed, today, s.badges[studentID][dateStr], locale), nil
 	}
 	if normalizeTier(s.badges[studentID][dateStr]) > 0 {
 		return DailyBadgeCard{}, ErrBadgeAlreadyEarned
@@ -668,5 +709,5 @@ func (s *Service) RecoverMissedBadge(ctx context.Context, studentID, tz, dateStr
 	}
 	s.badges[studentID][dateStr] = BadgeTierBronze
 	s.recovered[studentID][dateStr] = true
-	return buildBadgeCard(parsed, BadgeTierBronze, locale), nil
+	return buildBadgeCard(parsed, today, BadgeTierBronze, locale), nil
 }

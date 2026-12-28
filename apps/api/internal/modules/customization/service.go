@@ -64,6 +64,7 @@ type DailyBadgeCard struct {
 	DayOfMonth  int    `json:"dayOfMonth"`
 	Tier        int    `json:"tier"` // 0=locked, 1=Bronze, 2=Silver, 3=Gold, 4=Holographic
 	TierName    string `json:"tierName"`
+	State       string `json:"state" enum:"EARNED,RECOVERABLE,EXPIRED,TODAY,UPCOMING" doc:"What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint"`
 	Category    string `json:"category"`
 	TriviaTitle string `json:"triviaTitle"`
 	TriviaFact  string `json:"triviaFact"`

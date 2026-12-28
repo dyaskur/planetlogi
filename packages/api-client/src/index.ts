@@ -800,6 +800,7 @@ export interface DailyBadgeCard {
   dayOfMonth: number;
   tier: number;
   tierName: string;
+  state: components["schemas"]["DailyBadgeCard"]["state"];
   category: string;
   triviaTitle: string;
   triviaFact: string;

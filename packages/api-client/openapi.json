@@ -2466,6 +2466,17 @@
             "format": "int64",
             "type": "integer"
           },
+          "state": {
+            "description": "What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint",
+            "enum": [
+              "EARNED",
+              "RECOVERABLE",
+              "EXPIRED",
+              "TODAY",
+              "UPCOMING"
+            ],
+            "type": "string"
+          },
           "tier": {
             "format": "int64",
             "type": "integer"
@@ -2485,6 +2496,7 @@
           "dayOfMonth",
           "tier",
           "tierName",
+          "state",
           "category",
           "triviaTitle",
           "triviaFact",

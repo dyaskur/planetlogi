@@ -265,7 +265,8 @@ Structured exam and revision paper hub across **Grades 1–6**:
 ### 12.1 Daily Star Badges (`/achievement`)
 - Monthly calendar grid of collectible cosmic/math trivia cards. The first request omits month so the server selects the student’s local month. The picker displays that result until the student chooses another month.
 - **4 Upgradeable Rarity Tiers** per day: **1★ Bronze**, **2★ Silver**, **3★ Gold**, **4★ Holographic** (upgraded by completing Daily Orbit + bonus milestones / future multi-subject challenges).
-- Missed days can be unlocked retroactively for **20 Astro Coins (AC)**.
+- Missed days of the current or previous calendar month can be unlocked retroactively for **20 Astro Coins (AC)**. The confirmation shows the current balance and blocks the button when it is too low. Older missed days show no price.
+- Today's card links to Daily Orbit until it is earned, and coming days read "Coming soon". Neither is shown as missed. See [`05`](./05-gamification-social-and-safety.md) §2.2 for the card states.
 
 ### 12.2 My Astro Buddy (`/astro-buddy`) & Galaxy Showcase (`/showcase`)
 - **Astro Buddy Builder**: Interactive SVG/layered alien-monster customizer:
