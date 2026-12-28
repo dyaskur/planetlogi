@@ -317,11 +317,11 @@ func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string
 			return r.status, nil
 		}
 		localToday, yesterday := reconcileDates(tz, now)
-		if r.calendar[yesterday] == "" && r.status.CurrentStreak <= 0 {
-			return r.status, nil
-		}
+		// Reset a stale dated counter even when there is no streak to
+		// reconcile: a partial yesterday (below the milestone, so no
+		// calendar entry and streak 0) must not show as today's progress.
 		resetToday := applyTodayReset(r, localToday)
-		if r.calendar[yesterday] != "" {
+		if r.calendar[yesterday] != "" || r.status.CurrentStreak <= 0 {
 			if resetToday {
 				if err := s.resetTodayPG(ctx, s.pool, studentID, localToday); err != nil {
 					return Status{}, err
@@ -342,11 +342,9 @@ func (s *Service) reconcileMidnightErr(ctx context.Context, studentID, tz string
 		return defaultStatus(), nil
 	}
 	localToday, yesterday := reconcileDates(tz, now)
-	if r.calendar[yesterday] == "" && r.status.CurrentStreak <= 0 {
-		return r.status, nil
-	}
+	// Same stale-counter reset as the PostgreSQL path above.
 	applyTodayReset(r, localToday)
-	if r.calendar[yesterday] != "" {
+	if r.calendar[yesterday] != "" || r.status.CurrentStreak <= 0 {
 		return r.status, nil
 	}
 	applyMidnight(r, yesterday)
@@ -362,6 +360,11 @@ func reconcileDates(tz string, now time.Time) (string, string) {
 
 func applyTodayReset(r *record, localToday string) bool {
 	if r.todayDate == localToday {
+		return false
+	}
+	// A genuinely fresh zero row (no dated counter yet) stays untouched,
+	// so the hourly job never writes to never-active students.
+	if r.todayDate == "" && r.status.TodayCorrectCount == 0 {
 		return false
 	}
 	r.status.TodayCorrectCount = 0

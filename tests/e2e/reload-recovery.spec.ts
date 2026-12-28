@@ -79,6 +79,7 @@ async function mockReloadApi(page: Page, locale: "en" | "id") {
             date: "2026-12-01",
             dayOfMonth: 1,
             tier: 1,
+            tierCode: "TIER_1",
             tierName: "Star Cadet",
             category: "ASTRO",
             triviaTitle: "Nebula fact",
@@ -226,7 +227,7 @@ async function mockReloadApi(page: Page, locale: "en" | "id") {
 }
 
 const scenarios = [
-  { slug: "achievement", content: "Star Cadet" },
+  { slug: "achievement", content: "Bronze" },
   { slug: "brain-galaxy", content: "Orbit Pairs" },
   { slug: "events", content: "Festival of Fractions" },
   { slug: "leaderboard", content: "Nova***" },
@@ -245,7 +246,13 @@ for (const locale of ["en", "id"] as const) {
       await mockReloadApi(page, locale);
       await page.goto(`/${locale}/${scenario.slug}`);
 
-      if (scenario.slug === "streak") {
+      if (scenario.slug === "achievement") {
+        // Tier labels are localized from tierCode (TIER_1), not tierName.
+        await expect(
+          page.getByText(locale === "id" ? "Perunggu" : "Bronze", { exact: true }).first()
+        ).toBeVisible();
+        await expect(page.getByText("Star Cadet")).toHaveCount(0);
+      } else if (scenario.slug === "streak") {
         const streakPattern =
           locale === "id" ? /(?:Streak|Runtutan) 7 Hari/ : /7 Day Streak/;
         await expect(page.getByText(streakPattern).first()).toBeVisible();

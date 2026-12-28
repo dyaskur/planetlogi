@@ -270,3 +270,43 @@ func TestHourlyJobLeavesNeverCompletedStudentUntouchedPG(t *testing.T) {
 		t.Fatalf("direct reconcile created %d streak rows for missing record", noRowCount)
 	}
 }
+
+func TestReconcileResetsPartialYesterdayForZeroStreakPG(t *testing.T) {
+	pool, ctx := newStreakTestPool(t)
+	studentID, _ := newStreakTestStudent(t, ctx, pool, "partial-yesterday")
+	svc := NewServiceWithPG(pool)
+	loc := timewindow.LoadLocationSafe("Asia/Jakarta")
+	day1 := time.Date(2026, 12, 27, 10, 0, 0, 0, loc)
+	day2 := time.Date(2026, 12, 28, 0, 5, 0, 0, loc)
+
+	// 3 correct is below the milestone: no calendar entry, streak stays 0.
+	if _, err := svc.RecordDailyOrbitProgress(studentID, "Asia/Jakarta", day1, 3); err != nil {
+		t.Fatal(err)
+	}
+	st := svc.ReconcileMidnight(studentID, "Asia/Jakarta", day2)
+	if st.TodayCorrectCount != 0 || st.CurrentStreak != 0 || st.CryoShields != StartingCryoShields {
+		t.Fatalf("partial yesterday must reset for zero streak, got %+v", st)
+	}
+
+	var todayCount, current, shields int
+	var todayDate string
+	if err := pool.QueryRow(ctx, `
+		SELECT today_correct_count, today_local_date::text, current_streak, cryo_shields
+		FROM student_streaks
+		WHERE student_id = $1::uuid
+	`, studentID).Scan(&todayCount, &todayDate, &current, &shields); err != nil {
+		t.Fatal(err)
+	}
+	if todayCount != 0 || todayDate != "2026-12-28" || current != 0 || shields != StartingCryoShields {
+		t.Fatalf("persisted reset = count %d date %q streak %d shields %d", todayCount, todayDate, current, shields)
+	}
+	var calendarCount int
+	if err := pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM streak_calendar_days WHERE student_id = $1::uuid
+	`, studentID).Scan(&calendarCount); err != nil {
+		t.Fatal(err)
+	}
+	if calendarCount != 0 {
+		t.Fatalf("zero-streak reconcile wrote %d calendar days", calendarCount)
+	}
+}

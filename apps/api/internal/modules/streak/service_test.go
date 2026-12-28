@@ -121,6 +121,45 @@ func TestReconcileResetsOnlyStaleDailyCount(t *testing.T) {
 	}
 }
 
+func TestReconcileResetsPartialYesterdayForZeroStreak(t *testing.T) {
+	svc := NewService()
+	tz := "Asia/Jakarta"
+	loc := timewindow.LoadLocationSafe(tz)
+	day1 := time.Date(2026, 12, 1, 10, 0, 0, 0, loc)
+	day2 := time.Date(2026, 12, 2, 0, 5, 0, 0, loc)
+	day3 := time.Date(2026, 12, 3, 0, 5, 0, 0, loc)
+
+	// 3 correct is below the milestone: no calendar entry, streak stays 0.
+	if _, err := svc.RecordDailyOrbitProgress("stu-partial", tz, day1, 3); err != nil {
+		t.Fatal(err)
+	}
+	st := svc.ReconcileMidnight("stu-partial", tz, day2)
+	if st.TodayCorrectCount != 0 || st.CurrentStreak != 0 || st.CryoShields != StartingCryoShields {
+		t.Fatalf("partial yesterday must reset for zero streak, got %+v", st)
+	}
+	if peeked, ok := svc.PeekStatus("stu-partial", tz); !ok || peeked.TodayLocalDate != "2026-12-02" {
+		t.Fatalf("reset must redate the counter to today, got ok=%v %+v", ok, peeked)
+	}
+	if days, err := svc.GetCalendar("stu-partial", ""); err != nil || len(days) != 0 {
+		t.Fatalf("zero-streak reconcile must not write calendar days, got %v err=%v", days, err)
+	}
+
+	// The stale count must not resurface on later days either.
+	st = svc.ReconcileMidnight("stu-partial", tz, day3)
+	if st.TodayCorrectCount != 0 {
+		t.Fatalf("stale partial count resurfaced, got %+v", st)
+	}
+
+	// Same-day progress after the reset is kept.
+	if _, err := svc.RecordDailyOrbitProgress("stu-partial", tz, day3, 2); err != nil {
+		t.Fatal(err)
+	}
+	st = svc.ReconcileMidnight("stu-partial", tz, time.Date(2026, 12, 3, 23, 0, 0, 0, loc))
+	if st.TodayCorrectCount != 2 {
+		t.Fatalf("same-day reconcile must keep today's answers, got %d", st.TodayCorrectCount)
+	}
+}
+
 func TestMissingMemoryStreakDefaultsAreReadOnly(t *testing.T) {
 	svc := NewService()
 	st, err := svc.GetStatus("stu-fresh", "Asia/Jakarta")
