@@ -3277,6 +3277,29 @@
         ],
         "type": "object"
       },
+      "FeedbackQuestionRef": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "string"
+          },
+          "templateCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "templateCode",
+          "seed",
+          "mode"
+        ],
+        "type": "object"
+      },
       "FeedbackTicket": {
         "additionalProperties": false,
         "properties": {
@@ -3301,6 +3324,9 @@
           },
           "message": {
             "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/FeedbackQuestionRef"
           },
           "questionCode": {
             "type": "string"
@@ -5456,6 +5482,71 @@
           "parent",
           "child",
           "settings"
+        ],
+        "type": "object"
+      },
+      "QuestionReportInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/QuestionReportInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "locale": {
+            "description": "Language the question was shown in",
+            "enum": [
+              "en",
+              "id"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "description": "Optional description without personal student details",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "mode": {
+            "description": "Question player mode",
+            "enum": [
+              "DAILY_ORBIT",
+              "GALAXY_TRAINING",
+              "SPACE_ACADEMY",
+              "ASTRO_QUIZ"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Quick reason; required when message is empty",
+            "enum": [
+              "WRONG_ANSWER",
+              "UNCLEAR",
+              "PICTURE",
+              "SOUND"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Generator seed as a decimal string, because some seeds exceed exact JavaScript integers",
+            "pattern": "^-?[0-9]{1,19}$",
+            "type": "string"
+          },
+          "templateCode": {
+            "description": "Generator template code of the reported question",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "locale",
+          "mode",
+          "templateCode",
+          "seed"
         ],
         "type": "object"
       },
@@ -13500,6 +13591,133 @@
           }
         },
         "summary": "Submit a Help Center feedback ticket as any signed-in user (no listing or triage access)",
+        "tags": [
+          "Help"
+        ]
+      }
+    },
+    "/api/v1/help/question-reports": {
+      "post": {
+        "operationId": "help-report-question",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionReportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpFeedbackReceipt"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Report a problem with a question as any signed-in user (shares the Help Center rate limit)",
         "tags": [
           "Help"
         ]
