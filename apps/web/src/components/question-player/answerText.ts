@@ -9,7 +9,8 @@ const WHOLE_NUMBER = /^-?\d+$/;
 export function formatAnswerForLocale(value: string, locale: "en" | "id"): string {
   if (locale !== "id") return value;
   return value.replace(/\b(\d+)([.,])(\d+)\b/g, (match, whole: string, sep: string, frac: string) => {
-    if (sep === "." && frac.length === 3) return match;
+    // "2.744" is two thousand; "0.125" and "1234.567" can only be decimals.
+    if (sep === "." && frac.length === 3 && /^[1-9]\d{0,2}$/.test(whole)) return match;
     const trimmed = frac.replace(/0+$/, "");
     return trimmed ? `${whole},${trimmed}` : whole;
   });

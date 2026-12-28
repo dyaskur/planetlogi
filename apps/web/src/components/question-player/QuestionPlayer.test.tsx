@@ -224,6 +224,8 @@ describe("QuestionPlayer feedback answer formatting", () => {
     expect(formatAnswerForLocale("3,5", "id")).toBe("3,5");
     expect(formatAnswerForLocale("3,50", "id")).toBe("3,5");
     expect(formatAnswerForLocale("2.744", "id")).toBe("2.744");
+    expect(formatAnswerForLocale("0.125", "id")).toBe("0,125");
+    expect(formatAnswerForLocale("1234.567", "id")).toBe("1234,567");
     expect(formatAnswerForLocale("3.5", "en")).toBe("3.5");
   });
 
