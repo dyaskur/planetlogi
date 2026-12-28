@@ -1756,7 +1756,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     }
   );
 
-  it("skips answers submitted before returning from review", async () => {
+  it("blocks review during submission and skips answers submitted before returning from review", async () => {
     const base = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders").doAndLearn[0]!.question;
     const questions = [base, { ...base, id: "q-2", stem: "Question two" }, { ...base, id: "q-3", stem: "Question three" }];
     const sessionId = "out-of-order";
@@ -1764,10 +1764,15 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       sessionId, skillCode: "num-div-remainder", skillName: "Remainders", questions,
       answered: 0, answeredIndexes: [], correct: 0, starsEarned: 0,
     });
-    mocks.apiClient.submitPracticeAnswer.mockImplementation(async (_session, index) => ({
-      result: { isCorrect: true, workedSolution: null },
-      session: { sessionId, answered: index === 1 ? 1 : index === 3 ? 2 : 3, correct: 1, starsEarned: 0 },
-    }));
+    let finishThird!: () => void;
+    const thirdPending = new Promise<void>((resolve) => { finishThird = resolve; });
+    mocks.apiClient.submitPracticeAnswer.mockImplementation(async (_session, index) => {
+      if (index === 3) await thirdPending;
+      return {
+        result: { isCorrect: true, workedSolution: null },
+        session: { sessionId, answered: index === 1 ? 1 : index === 3 ? 2 : 3, correct: 1, starsEarned: 0 },
+      };
+    });
     const review = (answered: number[]) => ({
       sessionId, skillCode: "num-div-remainder", skillName: "Remainders", answered: answered.length,
       correct: answered.length, starsEarned: 0, totalQuestions: 3, bookmarkedIndexes: [],
@@ -1793,7 +1798,14 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await click(resumes[1]!);
     expect(container.textContent).toContain("Question three");
     await answer();
-    await click(button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0")));
+    const reviewButton = button(resources.en.training.bookmark.reviewBtn.replace("{{count}}", "0"));
+    expect(reviewButton.disabled).toBe(true);
+    await act(async () => reviewButton.click());
+    expect(mocks.apiClient.getPracticeReview).toHaveBeenCalledTimes(1);
+    await act(async () => finishThird());
+    await flush();
+    expect(reviewButton.disabled).toBe(false);
+    await click(reviewButton);
     resumes = Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.trim() === resources.en.training.bookmark.resumeQuestionBtn);
     await click(resumes[0]!);
     expect(container.textContent).toContain("Question two");

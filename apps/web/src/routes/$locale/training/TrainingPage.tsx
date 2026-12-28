@@ -272,6 +272,7 @@ function ActivePracticeSession({
             variant="secondary"
             className="min-h-11"
             onClick={() => onReview(session.sessionId)}
+            disabled={submitMutation.isPending}
           >
             <Bookmark className="h-4 w-4" aria-hidden="true" />
             <span>{t("training:bookmark.reviewBtn", { count: bookmarkedIndexes.length })}</span>

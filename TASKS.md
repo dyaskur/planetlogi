@@ -7,6 +7,11 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **PR237-PENDING-REVIEW** `[FE]` Preserve Training progress during pending submissions *(Owner: agent-training-237-pending | Done: 2026-12-28T21:14Z)*
+  - **Depends On**: PR237-REVIEW. **Spec**: docs/02-features-student-portal.md §6.
+  - **Scope**: Training routes and tests, TASKS.md.
+  - **Acceptance Criteria**: Review cannot discard a pending answer update; regression and focused checks pass.
+
 - [x] **PR237-REVIEW** `[FE]` Keep Training answered indexes current after review *(Owner: agent-training-237-review | Done: 2026-12-28T21:07Z)*
   - **Depends On**: ISSUE-214-API. **Spec**: docs/02-features-student-portal.md §6.
   - **Scope**: Training routes and tests, TASKS.md.
@@ -606,6 +611,8 @@
 ---
 
 ## Section 7 — Handoff & Activity Log
+
+- **PR237-PENDING-REVIEW**: Disabled Training Review during answer submission; `TrainingPage.tsx` and `practiceRoundTrip.test.tsx` cover pending submission and out-of-order resume. Focused Vitest (42 tests), web typecheck and lint pass. No new endpoints, migrations, env vars or locale keys.
 
 - 2026-12-28T21:07Z · `agent-training-237-review` · `PR237-REVIEW` `[x]` Training keeps submitted indexes in both active and restored session state; out-of-order review/resume regression added in `practiceRoundTrip.test.tsx`. Focused Vitest (42 tests), web typecheck and lint passed; no API, env or locale changes. Node 22 produced an engine warning (project requests Node 24).
 
