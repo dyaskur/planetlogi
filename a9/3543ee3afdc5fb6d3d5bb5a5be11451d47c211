@@ -1,0 +1,29 @@
+apps/api/internal/modules/stories/stories_pg_test.go
+  s_8f62263e348772::t_e291edb616ca3d 8,288-315
+  s_8f62263e348772::t_577e66496f7b8f 316
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.tsx
+  s_8f62263e348772::t_87fc7a16886967 220-221,304
+  s_8f62263e348772::t_e6d456f5fecb7e 86-89,100,107,119-120,127-134,185-186
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.test.tsx
+  s_8f62263e348772::t_98830d750ddb50 17,185-195
+  s_8f62263e348772::t_57410e810a8da0 8,196-207,212-216,218
+  s_8f62263e348772::t_68f9e9f0f6447c 208-211,217,219
+TASKS.md
+  s_8f62263e348772::t_356fe095482327 604-605,608-609
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a93543ee3afdc5fb6d3d5bb5a5be11451d47c211",
+  "prompts": {},
+  "sessions": {
+    "s_8f62263e348772": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bd75-c764-7be3-bea9-512d98f05eaf",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
