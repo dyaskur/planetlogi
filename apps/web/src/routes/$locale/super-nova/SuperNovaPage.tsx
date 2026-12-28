@@ -155,6 +155,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
   const [isPractice, setIsPractice] = useState(false);
   const [sightSess, setSightSess] = useState<SuperSightSession | null>(null);
+  const [sightPractice, setSightPractice] = useState(false);
   const [sightFeedback, setSightFeedback] = useState<"hit" | "miss" | null>(null);
   const [sightTimeLeft, setSightTimeLeft] = useState(300);
 
@@ -190,9 +191,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   });
 
   const startSightMut = useMutation({
-    mutationFn: () => apiClient.startSuperSight(isPractice, locale),
-    onSuccess: (s) => {
+    mutationFn: (practice: boolean) => apiClient.startSuperSight(practice, locale),
+    onSuccess: (s, practice) => {
       setSightSess(s);
+      setSightPractice(practice);
       setSightTimeLeft(s.timeLimitSec);
       setSightFeedback(null);
     },
@@ -435,7 +437,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
                 : "bg-amber-500/20 text-amber-200"
             }`}
           >
-            {sightFeedback === "hit" ? t("superNova.sightHit") : t("superNova.sightMiss")}
+            {sightFeedback === "hit"
+              ? sightPractice
+                ? t("superNova.sightHitPractice")
+                : t("superNova.sightHit")
+              : t("superNova.sightMiss")}
           </div>
         ) : null}
 
@@ -467,7 +473,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
           <GalaxyCard className="flex flex-wrap items-center justify-between gap-4 border-emerald-400/40 bg-emerald-500/10">
             <div>
               <h2 className="text-xl font-extrabold text-emerald-200">{t("superNova.sightComplete")}</h2>
-              <p className="text-sm text-white">+{sightSess.score} S</p>
+              <p className="text-sm text-white">
+                {sightPractice
+                  ? t("superNova.sightPracticeScore", { score: sightSess.score })
+                  : `+${sightSess.score} S`}
+              </p>
             </div>
             <GalaxyButton onClick={() => setSightSess(null)}>{t("superNova.backToHub")}</GalaxyButton>
           </GalaxyCard>
@@ -681,7 +691,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
               <p className="text-sm text-slate-300">{t("superNova.sightDesc")}</p>
             </div>
           </div>
-          <GalaxyButton onClick={() => startSightMut.mutate()} disabled={startSightMut.isPending}>
+          <GalaxyButton onClick={() => startSightMut.mutate(isPractice)} disabled={startSightMut.isPending}>
             {t("superNova.sightStart")}
           </GalaxyButton>
         </GalaxyCard>
@@ -717,7 +727,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
                     {h.mode === "SUPER_SIGHT" ? t("superNova.sightTitle") : t("superNova.warpTitle")}{" "}
                     {h.isPractice ? `(${t("superNova.practiceMode")})` : ""}
                   </span>
-                  <span className="font-bold text-cyan-300 planetlogi-tabular">+{h.score} S</span>
+                  <span className="font-bold text-cyan-300 planetlogi-tabular">
+                    {h.isPractice
+                      ? t("superNova.practiceHistoryScore", { score: h.score })
+                      : `+${h.score} S`}
+                  </span>
                 </div>
               ))}
             </div>

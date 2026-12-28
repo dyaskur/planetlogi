@@ -34,7 +34,11 @@
     "childLoadError": "No linked child found. Open the Parent Portal to link a child first.",
     "childLabel": "Child",
     "childOption": "{{name}} (Grade {{grade}})",
-    "assignmentChanged": "This assignment changed while you were answering. Reopen it from the updated list."
+    "assignmentChanged": "This assignment changed while you were answering. Reopen it from the updated list.",
+    "emptyTitle": "No assignments yet",
+    "emptyBody": "When a teacher or parent assigns practice, it will appear here. Keep learning on your own in the meantime!",
+    "emptyTrainingCta": "Go to Training",
+    "emptyDailyOrbitCta": "Try Daily Orbit"
   },
   "profile": {
     "title": "Profile & Family Settings",
@@ -51,6 +55,7 @@
     "subscriptionCard": "My Subscription",
     "featureFirstNotice": "All PlanetLogi features are 100% unlocked during Open Beta (Feature-First).",
     "openParentPortal": "Open Parent Portal",
+    "parentPortalGuidance": "Ask your parent to sign in with their own account to open the Parent Portal.",
     "otpCodeLabel": "6-digit OTP code",
     "otpCodePlaceholder": "000000",
     "otpSendCode": "Send code",

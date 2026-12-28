@@ -1175,6 +1175,7 @@ function TrainingPageContent({
                     {group.skills.map((sk, idx) => {
                       const isFocused = focusedSkillCode === sk.code;
                       const lessonCode = lessonBySkill.get(sk.code);
+                      const remainingToMastery = Math.max(0, 10 - sk.attemptsCount);
                       return (
                         <div
                           key={sk.code}
@@ -1220,6 +1221,16 @@ function TrainingPageContent({
                                         attempts: sk.attemptsCount,
                                       })}
                                     </span>
+                                    {sk.proficiencyTier === "INCOMPLETE" && remainingToMastery > 0 ? (
+                                      <>
+                                        <span aria-hidden="true">•</span>
+                                        <span className="font-semibold text-amber-200">
+                                          {t("training:masteryRemaining", {
+                                            count: remainingToMastery,
+                                          })}
+                                        </span>
+                                      </>
+                                    ) : null}
                                   </div>
                                 ) : (
                                   <div className="flex items-center gap-3 text-xs text-slate-300">

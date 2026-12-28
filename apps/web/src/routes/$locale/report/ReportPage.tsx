@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -15,9 +15,20 @@ export function ReportPage({ locale }: { locale: Locale }) {
   const userId = user?.id ?? "guest";
   const account = useAccountScope();
   const isParent = user?.role === "PARENT";
+  const defaultGrade =
+    typeof user?.grade === "number" &&
+    Number.isInteger(user.grade) &&
+    user.grade >= 1 &&
+    user.grade <= 6 &&
+    user.role !== "PARENT" &&
+    user.role !== "TEACHER"
+      ? user.grade
+      : 0;
   const [tab, setTab] = useState<"PROFICIENCY" | "HIGH_SCORE">("PROFICIENCY");
   const [curriculum, setCurriculum] = useState("ALL");
-  const [grade, setGrade] = useState(0);
+  const [grade, setGrade] = useState<number>(defaultGrade);
+  const gradeDefaultKey = `${userId}:${defaultGrade}`;
+  const lastGradeDefaultKeyRef = useRef(gradeDefaultKey);
   const [childId, setChildId] = useState("");
   const [downloadingCsv, setDownloadingCsv] = useState(false);
   const [exportStatus, setExportStatus] = useState<{
@@ -25,6 +36,12 @@ export function ReportPage({ locale }: { locale: Locale }) {
     kind: "ok" | "err";
     msg: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (lastGradeDefaultKeyRef.current === gradeDefaultKey) return;
+    lastGradeDefaultKeyRef.current = gradeDefaultKey;
+    setGrade(defaultGrade);
+  }, [gradeDefaultKey, defaultGrade]);
 
   const childrenQuery = useQuery({
     queryKey: ["profile-children", account],

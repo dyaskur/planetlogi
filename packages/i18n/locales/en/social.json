@@ -85,6 +85,9 @@
     "scoreCol": "Score",
     "youBadge": "YOU",
     "hallOfFame": "Hall of Fame Archive",
+    "emptyTitle": "Be the first!",
+    "emptyBody": "No pilots have scored on this board yet. Play Daily Orbit or Training to claim the top spot!",
+    "emptyCta": "Play Daily Orbit",
     "metrics": {
       "SP": "SP",
       "Class_SP": "Class SP",

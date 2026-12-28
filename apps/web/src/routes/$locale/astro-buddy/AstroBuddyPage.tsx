@@ -126,18 +126,31 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
               {t("customization.cosmicColor")}
             </p>
             <div className="flex flex-wrap gap-2">
-              {colors.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  aria-label={hex}
-                  onClick={() => setDraft((d) => ({ ...d, colorHex: hex }))}
-                  className={`h-11 w-11 rounded-full cursor-pointer transition-transform ${
-                    draft.colorHex === hex ? "scale-110 ring-4 ring-white" : "opacity-85 hover:opacity-100"
-                  }`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
+              {colors.map((hex, idx) => {
+                const selected = draft.colorHex === hex;
+                const colorKey = hex.replace(/^#/, "").toUpperCase();
+                const colorLabel = t("customization.colorOption", {
+                  color: t(`customization.colors.${colorKey}`, {
+                    defaultValue: t("customization.colorFallback", { n: idx + 1 }),
+                  }),
+                });
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    aria-label={colorLabel}
+                    aria-pressed={selected}
+                    title={colorLabel}
+                    onClick={() => setDraft((d) => ({ ...d, colorHex: hex }))}
+                    className={`h-11 w-11 rounded-full cursor-pointer transition-transform ${
+                      selected
+                        ? "scale-110 ring-4 ring-white"
+                        : "opacity-85 hover:opacity-100"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                );
+              })}
             </div>
           </div>
 

@@ -498,6 +498,56 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
   });
 
+  it("explains how many questions remain before a mastery tier is awarded", async () => {
+    const almost = {
+      ...SKILLS[0]!,
+      code: "num-near-mastery",
+      name: "Near Mastery Skill",
+      attemptsCount: 9,
+      correctCount: 9,
+      proficiencyPct: 100,
+      proficiencyTier: "INCOMPLETE" as const,
+    };
+    mocks.apiClient.getSkills.mockImplementation(async (curriculum: string, grade: number) => ({
+      skills:
+        (curriculum === "ALL" || almost.curricula.includes(curriculum)) &&
+        (grade === 0 || almost.grade === grade)
+          ? [almost]
+          : [],
+    }));
+
+    await mountAt("/en/training");
+
+    expect(container.textContent).toContain("Your Proficiency: 100% (9/9)");
+    expect(container.textContent).toContain(
+      resources.en.training.masteryRemaining_one.replace("{{count}}", "1")
+    );
+  });
+
+  it("explains remaining mastery questions in Indonesian", async () => {
+    const almost = {
+      ...SKILLS[0]!,
+      code: "num-near-mastery-id",
+      name: "Materi Hampir Mahir",
+      attemptsCount: 9,
+      correctCount: 9,
+      proficiencyPct: 100,
+      proficiencyTier: "INCOMPLETE" as const,
+    };
+    mocks.apiClient.getSkills.mockImplementation(async (curriculum: string, grade: number) => ({
+      skills:
+        (curriculum === "ALL" || almost.curricula.includes(curriculum)) &&
+        (grade === 0 || almost.grade === grade)
+          ? [almost]
+          : [],
+    }));
+
+    await mountAt("/id/training", "id");
+
+    expect(container.textContent).toContain("Kemahiranmu: 100% (9/9)");
+    expect(container.textContent).toContain("1 soal lagi untuk menilai kemahiranmu");
+  });
+
   it("round-trips non-default curriculum → tutorial → Extra Practice → back without starting a session", async () => {
     const { router, history } = await mountAt("/en/training");
 
