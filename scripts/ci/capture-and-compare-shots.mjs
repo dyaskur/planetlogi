@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
+import { quizFixture, QUIZ_SHOTS } from "./quiz-shots.mjs";
 
 let chromiumModule = null;
 async function loadChromium() {
@@ -117,6 +118,7 @@ export const SHOT_MATRIX = [
   },
   ...QUICK_GAME_SHOTS,
   ...BADGE_SHOTS,
+  ...QUIZ_SHOTS,
   ...MOVIE_SHOTS,
 ];
 
@@ -472,6 +474,8 @@ export function buildApiFixtureResponse(pathname, method, shot) {
 
   const badges = badgeFixture(pathname, shot);
   if (badges) return { status: 200, body: badges };
+  const quiz = quizFixture(pathname);
+  if (quiz) return { status: 200, body: quiz };
   const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);
   if (academy) return { status: 200, body: academy };
   return {
@@ -534,7 +538,7 @@ async function captureShot(browser, serverUrl, shot, screenshotPath) {
         timeout: 15_000,
       });
     }
-    if (shot.steps) await shot.steps(page, shot, viewport);
+    if (shot.steps) await shot.steps(page, shot, viewport, buildApiFixtureResponse);
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     });

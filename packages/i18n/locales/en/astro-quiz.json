@@ -38,6 +38,15 @@
   },
   "supplyPodBadge": "🎁 +5 AC Supply Pod!",
   "actionError": "Progress wasn't saved. Please try again.",
+  "saveState": {
+    "saving": "Saving…",
+    "saved": "Saved",
+    "unsaved": "Not saved yet"
+  },
+  "leaveUnsavedTitle": "Your last answers are not saved yet",
+  "leaveUnsavedBody": "They could not be saved. Check your internet connection, then stay here and try again. If you leave now, those answers will be lost.",
+  "leaveUnsavedStay": "Stay on this paper",
+  "leaveUnsavedLeave": "Leave without saving",
   "submitError": "The paper wasn't submitted. Please try again.",
   "loadError": "Couldn't load AstroQuiz. Check your connection and try again.",
   "questionShort": "{{count}} Qs",

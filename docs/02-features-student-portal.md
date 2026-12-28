@@ -215,7 +215,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
   3. **HOTS Papers** (Heuristic papers grouped by strategy & age band)
 - **Weekly Supply Pod Reward**: Completing any paper before the weekly deadline (Sunday `23:59` local time) awards **1 Supply Pod per week** containing up to **5 Astro Coins (AC)**.
 - **Exam Player & Printable Mode**:
-  - Live elapsed timer (`00:00:00`), 20-question Proficiency sidebar, **Save** draft, **Submit** (*"Submit paper to see the solutions"*), and **Print Worksheet** (`/astro-quiz/print/[id]`) rendering an ink-friendly A4 printable layout.
+  - Live elapsed timer (`00:00:00`), 20-question Proficiency sidebar, answers saved to the student's account per question (**Save & Next**) and whenever the paper is left (back, another page, reload, closed tab), a warning before leaving when a save fails, **Save Progress**, **Submit** (*"Submit paper to see the solutions"*), and **Print Worksheet** (`/astro-quiz/print/[id]`) rendering an ink-friendly A4 printable layout.
 
 ---
 
