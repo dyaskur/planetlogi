@@ -1,0 +1,21 @@
+apps/api/internal/modules/dailyorbit/variety_test.go
+  s_9c57d01e503dde::t_34e6eb77ad3968 661-721
+TASKS.md
+  s_9c57d01e503dde::t_d4e8c81d65bc7b 68,653
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce797f890217075c86b420ba515094db3232c556",
+  "prompts": {},
+  "sessions": {
+    "s_9c57d01e503dde": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2beaa-87bf-77f2-94d0-5c01035b6d58",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
