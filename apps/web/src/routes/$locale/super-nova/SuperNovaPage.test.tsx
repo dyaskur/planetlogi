@@ -195,7 +195,8 @@ function numeric(
 
 async function startWarp(
   questions: Array<Partial<RenderedQuestion>>,
-  pausesLeft: number | null = 3
+  pausesLeft: number | null = 3,
+  durationSec = 120
 ): Promise<HTMLElement> {
   vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
     isOpen: true,
@@ -205,7 +206,7 @@ async function startWarp(
   vi.spyOn(apiClient, "startSuperWarp").mockResolvedValue({
     sessionId: "warp-1",
     isPractice: false,
-    durationSec: 120,
+    durationSec,
     autoSkipSec: 10,
     ...(pausesLeft === null ? {} : { pausesLeft }),
     questions: questions.map((question, idx) => ({
@@ -380,6 +381,20 @@ it("plays on after a resume without a reply and numbers the next pause", async (
   await press(container, ui.warpPauseAfter);
   await press(container, ui.submitAnswer);
   await vi.waitFor(() => expect(pause).toHaveBeenLastCalledWith("warp-1", 2, "en"));
+});
+
+it("sends the answers when the sprint ends while a pause waits for its reply", async () => {
+  vi.spyOn(apiClient, "pauseSuperWarp").mockReturnValue(new Promise(() => {}));
+  const finish = mockFinish({ score: 1 });
+  const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?")], 3, 2);
+  await press(container, ui.warpPauseAfter);
+  await fill(container.querySelector("form input") as HTMLInputElement, "2");
+  await press(container, ui.submitAnswer);
+  // Two seconds were left, so the page does not wait the usual five for a reply.
+  await vi.waitFor(
+    () => expect(finish).toHaveBeenCalledWith("warp-1", { 1: { answer: "2" } }, "en"),
+    { timeout: 4000 }
+  );
 });
 
 it("repeats the same pause number when the first try got no reply", async () => {

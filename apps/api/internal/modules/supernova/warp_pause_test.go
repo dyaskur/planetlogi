@@ -137,8 +137,8 @@ func TestSuperWarpFinishWhilePausedCounts(t *testing.T) {
 }
 
 // A request that timed out in the browser can still arrive, after the student
-// has moved on. It must not touch the clock of a later moment.
-func TestSuperWarpLateRequestsLeaveTheClockAlone(t *testing.T) {
+// has moved on. It is refused and must not touch the clock of a later moment.
+func TestSuperWarpRefusesRequestsOutOfOrder(t *testing.T) {
 	svc := NewService(nil)
 	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
 	svc.SetClockForTest(func() time.Time { return now })
@@ -146,29 +146,41 @@ func TestSuperWarpLateRequestsLeaveTheClockAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	step := func(name string, change func(studentID, sessionID string, pause int) (WarpClock, error), pause int, want WarpClock) {
+	type change func(studentID, sessionID string, pause int) (WarpClock, error)
+	step := func(name string, change change, pause int, want WarpClock) {
 		t.Helper()
 		want.SessionID = start.SessionID
 		if got, err := change("pilot", start.SessionID, pause); err != nil || got != want {
 			t.Fatalf("%s: %+v err=%v; want %+v", name, got, err, want)
 		}
 	}
+	refused := func(name string, change change, pause int) {
+		t.Helper()
+		if got, err := change("pilot", start.SessionID, pause); !errors.Is(err, ErrWarpPauseOrder) {
+			t.Fatalf("%s: %+v err=%v; want ErrWarpPauseOrder", name, got, err)
+		}
+	}
 
+	refused("second pause before the first", svc.PauseSuperWarp, 2)
+	refused("resume before any pause", svc.ResumeSuperWarp, 1)
 	step("first pause", svc.PauseSuperWarp, 1, WarpClock{Paused: true, RemainingS: 120, PausesLeft: 2})
 	now = now.Add(time.Minute)
 	step("first resume", svc.ResumeSuperWarp, 1, WarpClock{RemainingS: 120, PausesLeft: 2})
 	now = now.Add(10 * time.Second)
-	step("late first pause", svc.PauseSuperWarp, 1, WarpClock{RemainingS: 110, PausesLeft: 2})
+	refused("late first pause", svc.PauseSuperWarp, 1)
+	refused("third pause before the second", svc.PauseSuperWarp, 3)
 
+	// The refusals neither stopped the clock nor cost a pause.
 	step("second pause", svc.PauseSuperWarp, 2, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 1})
 	now = now.Add(time.Minute)
-	step("late first resume", svc.ResumeSuperWarp, 1, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 1})
+	refused("late first resume", svc.ResumeSuperWarp, 1)
+	step("repeated second pause", svc.PauseSuperWarp, 2, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 1})
 
 	// The second resume never arrives and the page plays on until the third
 	// pause. No time is lost, and that pause can be ended as usual.
 	now = now.Add(20 * time.Second)
 	step("third pause", svc.PauseSuperWarp, 3, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 0})
-	step("late second resume", svc.ResumeSuperWarp, 2, WarpClock{Paused: true, RemainingS: 110, PausesLeft: 0})
+	refused("late second resume", svc.ResumeSuperWarp, 2)
 	step("third resume", svc.ResumeSuperWarp, 3, WarpClock{RemainingS: 110, PausesLeft: 0})
 }
 
@@ -235,6 +247,8 @@ func TestSuperWarpHTTPPauseResumeAndExpired(t *testing.T) {
 	}
 	post("pause", map[string]any{"sessionId": "warp-unknown", "pause": 1}, http.StatusNotFound, nil)
 	post("pause", session(0), http.StatusUnprocessableEntity, nil)
+	post("pause", session(2), http.StatusConflict, nil)
+	post("resume", session(1), http.StatusConflict, nil)
 
 	for pause := 1; pause <= WarpMaxPauses; pause++ {
 		var clock WarpClock

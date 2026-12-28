@@ -346,9 +346,21 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     return Math.round((Date.now() - warpClockAskedAtRef.current) / 1000);
   }
 
-  // The question is back on the screen, so the page's clock runs again.
+  // No reply is worth more time than the sprint has left.
+  function warpReplyTimeoutMs(): number {
+    return Math.min(WARP_PAUSE_TIMEOUT_MS, warpGlobalSecRef.current * 1000);
+  }
+
+  // The question is back on the screen, so the page's clock runs again. If the
+  // time ran out while waiting, the answers go in at once, before the server's
+  // clock turns them down.
   function playOn(sec: number, error: "pause" | null) {
-    setWarpClock(Math.max(1, Math.min(warpGlobalSecRef.current, sec)));
+    const left = Math.max(0, Math.min(warpGlobalSecRef.current, sec));
+    setWarpClock(left);
+    if (left === 0) {
+      beginWarpFinish();
+      return;
+    }
     warpShownAtRef.current = Date.now();
     setWarpPauseError(error);
     setIsPaused(false);
@@ -361,7 +373,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     mutationFn: ({ sessionId, pause }: { sessionId: string; pause: number }) =>
       withWarpFinishTimeout(
         apiClient.pauseSuperWarp(sessionId, pause, locale),
-        WARP_PAUSE_TIMEOUT_MS
+        warpReplyTimeoutMs()
       ),
     onSuccess: (clock, { sessionId, pause }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
@@ -381,7 +393,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     mutationFn: ({ sessionId, pause }: { sessionId: string; pause: number }) =>
       withWarpFinishTimeout(
         apiClient.resumeSuperWarp(sessionId, pause, locale),
-        WARP_PAUSE_TIMEOUT_MS
+        warpReplyTimeoutMs()
       ),
     onSuccess: (clock, { sessionId }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;

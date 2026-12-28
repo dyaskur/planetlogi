@@ -53,6 +53,9 @@ var (
 	ErrWarpExpired    = errors.New("super warp time is up")
 	ErrWarpFinished   = errors.New("super warp session already finished")
 	ErrWarpPauseLimit = errors.New("super warp pause limit reached")
+	// ErrWarpPauseOrder refuses a pause or resume that is not about the current
+	// moment of the sprint, so a success always means that the clock did it.
+	ErrWarpPauseOrder = errors.New("super warp pause number is out of order")
 )
 
 // supernovaProgressDoc is the durable weekly score + score history document
@@ -490,9 +493,9 @@ func (s *Service) runningWarpLocked(studentID, sessionID string) (*warpState, er
 }
 
 // PauseSuperWarp stops the sprint's server clock for the given pause, counted
-// from 1. A pause that was already taken changes nothing, so a request whose
-// reply was lost can be sent again, and one that arrives late can't stop the
-// clock a second time.
+// from 1. Repeating the pause that is on changes nothing, so a request whose
+// reply was lost can be sent again. A pause that is over, or one that skips a
+// number, is refused.
 func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpClock, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -501,7 +504,7 @@ func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpCl
 		return WarpClock{}, err
 	}
 	now := s.nowClock()
-	if pause <= ws.pauseCount {
+	if pause == ws.pauseCount && !ws.pausedAt.IsZero() {
 		return ws.view(now), nil
 	}
 	if ws.clockNow(now).After(ws.deadline) {
@@ -509,6 +512,9 @@ func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpCl
 	}
 	if pause > WarpMaxPauses {
 		return WarpClock{}, ErrWarpPauseLimit
+	}
+	if pause != ws.pauseCount+1 {
+		return WarpClock{}, ErrWarpPauseOrder
 	}
 	ws.pauseCount = pause
 	// If the resume before this pause never arrived, the clock still stands
@@ -520,8 +526,8 @@ func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpCl
 }
 
 // ResumeSuperWarp ends the given pause and starts the clock again with the time
-// that was left. If that pause is over, nothing changes: a resume that arrives
-// late can't end a later pause.
+// that was left. Repeating it changes nothing. A resume of any other pause is
+// refused, so one that arrives late can't end a later pause.
 func (s *Service) ResumeSuperWarp(studentID, sessionID string, pause int) (WarpClock, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -529,8 +535,11 @@ func (s *Service) ResumeSuperWarp(studentID, sessionID string, pause int) (WarpC
 	if err != nil {
 		return WarpClock{}, err
 	}
+	if pause != ws.pauseCount {
+		return WarpClock{}, ErrWarpPauseOrder
+	}
 	now := s.nowClock()
-	if pause == ws.pauseCount && !ws.pausedAt.IsZero() {
+	if !ws.pausedAt.IsZero() {
 		if paused := now.Sub(ws.pausedAt); paused > 0 {
 			ws.deadline = ws.deadline.Add(paused)
 		}
