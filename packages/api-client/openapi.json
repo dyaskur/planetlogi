@@ -3843,6 +3843,10 @@
           "isOpen": {
             "type": "boolean"
           },
+          "nextOpenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "weeklyDiamondScore": {
             "format": "int64",
             "type": "integer"

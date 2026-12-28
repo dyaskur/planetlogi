@@ -157,3 +157,47 @@ func TestSuperSightDeadlineEndsSession(t *testing.T) {
 		t.Fatalf("expected completed session with 10 pts, got %+v", next)
 	}
 }
+
+func TestGetHubReportsOpenAndNextOpenAcrossTimezones(t *testing.T) {
+	svc := NewService(nil)
+	ctx := context.Background()
+
+	// 2026-11-30 05:59 WIB (2026-11-29 22:59 UTC): closed in both, next open 06:00 local.
+	earlyMonUTC := time.Date(2026, 11, 29, 22, 59, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return earlyMonUTC })
+
+	jkt := svc.GetHub(ctx, "stu-1", "Asia/Jakarta", 1)
+	if jkt.IsOpen || jkt.NextOpenAt == nil {
+		t.Fatalf("expected closed with nextOpenAt in Asia/Jakarta, got %+v", jkt)
+	}
+	if jkt.NextOpenAt.Hour() != 6 || jkt.NextOpenAt.Minute() != 0 || jkt.NextOpenAt.Day() != 30 {
+		t.Fatalf("expected 2026-11-30 06:00 WIB, got %s", jkt.NextOpenAt.Format(time.RFC3339))
+	}
+
+	// 2026-11-29 23:00 UTC = 2026-11-30 06:00 WIB: open in Jakarta, closed in UTC (Sunday 23:00 UTC).
+	sixAmWIB := time.Date(2026, 11, 29, 23, 0, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return sixAmWIB })
+
+	jktOpen := svc.GetHub(ctx, "stu-1", "Asia/Jakarta", 1)
+	if !jktOpen.IsOpen || jktOpen.NextOpenAt != nil {
+		t.Fatalf("expected open with nil nextOpenAt at 06:00 WIB, got %+v", jktOpen)
+	}
+	utcClosed := svc.GetHub(ctx, "stu-1", "UTC", 1)
+	if utcClosed.IsOpen || utcClosed.NextOpenAt == nil {
+		t.Fatalf("expected closed with nextOpenAt at 23:00 UTC Sunday, got %+v", utcClosed)
+	}
+	if utcClosed.NextOpenAt.Hour() != 6 || utcClosed.NextOpenAt.Minute() != 0 || utcClosed.NextOpenAt.Day() != 30 {
+		t.Fatalf("expected 2026-11-30 06:00 UTC, got %s", utcClosed.NextOpenAt.Format(time.RFC3339))
+	}
+
+	// 2026-11-30 22:00 UTC: closed in UTC, next open 2026-12-01 06:00 UTC.
+	tenPmUTC := time.Date(2026, 11, 30, 22, 0, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return tenPmUTC })
+	utcAfterClose := svc.GetHub(ctx, "stu-1", "UTC", 1)
+	if utcAfterClose.IsOpen || utcAfterClose.NextOpenAt == nil {
+		t.Fatalf("expected closed at 22:00 UTC, got %+v", utcAfterClose)
+	}
+	if utcAfterClose.NextOpenAt.Month() != time.December || utcAfterClose.NextOpenAt.Day() != 1 || utcAfterClose.NextOpenAt.Hour() != 6 {
+		t.Fatalf("expected 2026-12-01 06:00 UTC, got %s", utcAfterClose.NextOpenAt.Format(time.RFC3339))
+	}
+}

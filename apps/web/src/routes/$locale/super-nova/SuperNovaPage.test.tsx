@@ -7,7 +7,7 @@ import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, expect, it, vi } from "vitest";
-import type { SuperNovaHubSummary, SuperSightSession } from "@planetlogi/api-client";
+import { ApiError, type SuperNovaHubSummary, type SuperSightSession } from "@planetlogi/api-client";
 import { apiClient } from "../../../store/authStore";
 import { SuperNovaPage } from "./SuperNovaPage";
 
@@ -112,4 +112,67 @@ it("does not show misleading points after a hit in Super Sight practice mode", a
     resources.en.stories.superNova.sightPracticeScore.replace("{{score}}", "10")
   );
   expect(container.textContent).not.toContain("+10 S");
+});
+
+it("disables challenge starts when closed and lets students switch to Practice Mode", async () => {
+  vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
+    isOpen: false,
+    windowNotice: "closed on Sunday",
+    weeklyDiamondScore: 0,
+    history: [],
+  } as SuperNovaHubSummary);
+
+  const container = await renderPage();
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.stories.superNova.switchToPractice)
+  );
+
+  expect(findButton(container, resources.en.stories.superNova.sightStart)!.disabled).toBe(true);
+  expect(findButton(container, resources.en.stories.superNova.warpStart)!.disabled).toBe(true);
+
+  await act(async () => {
+    findButton(container, resources.en.stories.superNova.switchToPractice)!.click();
+  });
+
+  expect(findButton(container, resources.en.stories.superNova.sightStart)!.disabled).toBe(false);
+  expect(findButton(container, resources.en.stories.superNova.warpStart)!.disabled).toBe(false);
+});
+
+it("shows 403, 409, and network error messages when challenge starts fail", async () => {
+  vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
+    isOpen: true,
+    weeklyDiamondScore: 0,
+    history: [],
+  } as SuperNovaHubSummary);
+  const sightSpy = vi.spyOn(apiClient, "startSuperSight");
+  const warpSpy = vi.spyOn(apiClient, "startSuperWarp");
+
+  const container = await renderPage();
+  await vi.waitFor(() =>
+    expect(findButton(container, resources.en.stories.superNova.sightStart)).toBeTruthy()
+  );
+
+  sightSpy.mockRejectedValueOnce(new ApiError(403, "closed"));
+  await act(async () => {
+    findButton(container, resources.en.stories.superNova.sightStart)!.click();
+  });
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.stories.superNova.closedError)
+  );
+
+  warpSpy.mockRejectedValueOnce(new ApiError(409, "already done"));
+  await act(async () => {
+    findButton(container, resources.en.stories.superNova.warpStart)!.click();
+  });
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.stories.superNova.alreadyDoneError)
+  );
+
+  warpSpy.mockRejectedValueOnce(new Error("offline"));
+  await act(async () => {
+    findButton(container, resources.en.stories.superNova.warpStart)!.click();
+  });
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.stories.superNova.startError)
+  );
 });

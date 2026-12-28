@@ -548,8 +548,8 @@ func (s *Service) GetEventsHub(tz, locale string) EventsHub {
 	eval := timewindow.Evaluate(now, tz, timewindow.SundayMeteorWindow)
 
 	notice := mathengine.LocaleText{
-		EN: "Open every Sunday 06:00–22:00 local time (practice preview always open during pilot).",
-		ID: "Buka setiap Minggu 06:00–22:00 waktu lokal (pratinjau latihan selalu terbuka selama pilot).",
+		EN: "Open every Sunday 06:00–22:00 local time.",
+		ID: "Buka setiap Minggu 06:00–22:00 waktu lokal.",
 	}.For(locale)
 	entries := append(sampleCreatorEntries(locale, now), s.creatorList...)
 	return EventsHub{

@@ -90,6 +90,7 @@ type ScoreHistoryEntry struct {
 type HubSummary struct {
 	IsOpen             bool                `json:"isOpen"`
 	WindowNotice       string              `json:"windowNotice,omitempty"`
+	NextOpenAt         *time.Time          `json:"nextOpenAt,omitempty"`
 	WeeklyDiamondScore int                 `json:"weeklyDiamondScore"`
 	History            []ScoreHistoryEntry `json:"history"`
 	HistoryPage        int                 `json:"historyPage"`
@@ -236,7 +237,14 @@ func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) Hu
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ensureProgressLocked(ctx, studentID)
-	eval := timewindow.Evaluate(s.nowClock(), tz, timewindow.SuperNovaWindow)
+	now := s.nowClock()
+	eval := timewindow.Evaluate(now, tz, timewindow.SuperNovaWindow)
+	isOpen := !s.enforceOpen || eval.IsOpen
+	var nextOpenAt *time.Time
+	if !isOpen {
+		next := timewindow.NextOpenTime(now, tz, timewindow.SuperNovaWindow)
+		nextOpenAt = &next
+	}
 	hist := s.history[studentID]
 	total := len(hist)
 	pages := (total + HubHistoryPageSize - 1) / HubHistoryPageSize
@@ -258,8 +266,9 @@ func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) Hu
 		hist = []ScoreHistoryEntry{}
 	}
 	return HubSummary{
-		IsOpen:             !s.enforceOpen || eval.IsOpen,
+		IsOpen:             isOpen,
 		WindowNotice:       eval.Reason,
+		NextOpenAt:         nextOpenAt,
 		WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey()],
 		History:            hist[start:end],
 		HistoryPage:        page,

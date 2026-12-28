@@ -3355,6 +3355,8 @@ export interface components {
             /** Format: int64 */
             historyPages: number;
             isOpen: boolean;
+            /** Format: date-time */
+            nextOpenAt?: string;
             /** Format: int64 */
             weeklyDiamondScore: number;
             windowNotice?: string;
