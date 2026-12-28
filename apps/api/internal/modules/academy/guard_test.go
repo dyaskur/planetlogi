@@ -51,3 +51,42 @@ func TestHTTPProgressWritesAreStudentOnly(t *testing.T) {
 		t.Fatalf("unknown self-check item: expected 400, got %d", resp.Code)
 	}
 }
+
+func TestBlankDoLearnCheckIsRejectedWithoutProgress(t *testing.T) {
+	ctx := context.Background()
+	fx := reqguardtest.New(t, auth.Principal{ID: "stu-blank", Role: auth.RoleStudent})
+	svc := NewService(nil)
+	_, api := humatest.New(t)
+	NewHandler(svc, fx.Service).RegisterRoutes(nil, api)
+	header := fx.BearerHeader(t, "stu-blank")
+
+	for _, raw := range []string{"", "   "} {
+		resp := api.Post("/api/v1/academy/do-learn/check", header, map[string]any{
+			"lessonCode":    "g1-wn-l1",
+			"questionIndex": 1,
+			"answers":       map[string]string{"answer": raw},
+		})
+		if resp.Code != http.StatusBadRequest {
+			t.Fatalf("blank check %q: expected 400, got %d: %s", raw, resp.Code, resp.Body.String())
+		}
+	}
+
+	detail, err := svc.GetLesson(ctx, "stu-blank", "g1-wn-l1", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := detail.DoAndLearn[0]
+	if q.Solved || q.LastWrong || len(q.DraftAnswer) != 0 || q.WorkedSolution != nil {
+		t.Fatalf("blank check must not record progress: %+v", q)
+	}
+
+	// Draft saving remains allowed with a blank/incomplete answer.
+	save := api.Post("/api/v1/academy/do-learn/save", header, map[string]any{
+		"lessonCode":    "g1-wn-l1",
+		"questionIndex": 1,
+		"answers":       map[string]string{"answer": "   "},
+	})
+	if save.Code != http.StatusOK {
+		t.Fatalf("blank draft save: expected 200, got %d: %s", save.Code, save.Body.String())
+	}
+}
