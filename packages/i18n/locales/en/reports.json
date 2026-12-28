@@ -63,6 +63,7 @@
     "strengthsEmpty": "No skills have reached Mastery (80%+) yet. Keep exploring Galaxy Training!",
     "focusTitle": "Focus Areas",
     "focusEmpty": "No skills need extra support yet. Complete 10 questions on a skill to track mastery.",
+    "focusCheckAgain": "Worth another look: {{correct}} of {{attempts}} correct",
     "recommendedTitle": "Recommended Space Academy Lessons",
     "recommendedSubtitle": "Watch these guided lessons next to strengthen your skills.",
     "recommendedEmpty": "No Space Academy lesson recommendations are available for this filter.",

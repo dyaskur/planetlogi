@@ -7,6 +7,7 @@ import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
+import { bestScoreText } from "./bestScore";
 
 export interface StudentReportPrintSearch {
   curriculum?: string;
@@ -419,14 +420,19 @@ export function StudentReportCardPrintPage({
               ) : (
                 <ul className="space-y-1.5 text-sm">
                   {card.focusAreas.map((sk) => (
-                    <li key={sk.code} className="flex items-center justify-between gap-2">
+                    <li key={sk.code} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="font-semibold text-slate-900">{sk.name}</span>
                       <span
                         className={`shrink-0 rounded border px-2 py-0.5 text-xs font-bold planetlogi-tabular ${tierBadgeClass(
                           sk.proficiencyTier
                         )}`}
                       >
-                        {sk.proficiencyPct}%
+                        {sk.proficiencyTier === "INCOMPLETE"
+                          ? t("reports:studentCard.focusCheckAgain", {
+                              correct: sk.correctCount,
+                              attempts: sk.attemptsCount,
+                            })
+                          : `${sk.proficiencyPct}%`}
                       </span>
                     </li>
                   ))}
@@ -529,7 +535,7 @@ export function StudentReportCardPrintPage({
                           {sk.attemptsCount}
                         </td>
                         <td className="py-2 text-right planetlogi-tabular">
-                          {sk.bestSessionScore}/10
+                          {bestScoreText(sk)}
                         </td>
                       </tr>
                     ))}

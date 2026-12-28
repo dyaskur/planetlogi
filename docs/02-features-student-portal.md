@@ -313,9 +313,10 @@ Structured exam and revision paper hub across **Grades 1–6**:
 
 - **Proficiency Report Tab**:
   - Filters: All **6 Curricula** & **Grade Level (G1–G6)**.
-  - Categorizes every skill into **Mastery (80–100%)**, **Competent (60–79%)**, **Beginning (0–59%)**, and **Incomplete (<10 Qs)** with expandable per-topic grids and direct "Practice Now" deep links.
+  - Categorizes every skill into **Mastery (80–100%)**, **Competent (60–79%)**, **Beginning (0–59%)**, and **Incomplete (<10 Qs)** with expandable per-topic grids and "Practice Now" links that open that skill in Galaxy Training.
 - **High Score Report Tab**:
-  - Visualizes best scores across **star tiers** (`9–10`, `6–8`, `4–5`, `1–3` out of 10) for every practiced skill.
+  - Visualizes best scores across **star tiers** (`9–10`, `6–8`, `4–5`, `0–3` out of 10) for every skill with a finished 10-question session.
+  - Skills with answers but no finished session are listed as *Practiced, No 10-Question Session Yet* with their recent correct answers; only skills without a single answer are *Not Practiced Yet*.
 
 ---
 

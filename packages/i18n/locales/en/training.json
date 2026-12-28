@@ -128,7 +128,9 @@
     "tier9To10": "3 Stars (9–10 / 10)",
     "tier6To8": "2 Stars (6–8 / 10)",
     "tier4To5": "1 Star (4–5 / 10)",
-    "tier1To3": "Needs Practice (1–3 / 10)",
+    "tier1To3": "Needs Practice (0–3 / 10)",
+    "practiced": "Practiced, No 10-Question Session Yet",
+    "correctOfAttempts": "{{correct}} of {{attempts}} correct",
     "unplayed": "Not Practiced Yet",
     "practiceNow": "Practice Now",
     "topicMastered": "{{mastered}} / {{total}} skills mastered"
