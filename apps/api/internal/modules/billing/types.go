@@ -229,6 +229,7 @@ type PrivacyExportBundle struct {
 	Economy         map[string]any           `json:"economy,omitempty"`
 	Billing         map[string]any           `json:"billing,omitempty"`
 	AuditLogs       []map[string]any         `json:"auditLogs,omitempty"`
+	Helpdesk        map[string]any           `json:"helpdesk,omitempty"`
 	RetentionPolicy map[string]RetentionRule `json:"retentionPolicy,omitempty"`
 	StoreCounts     map[string]int64         `json:"storeCounts,omitempty"`
 }

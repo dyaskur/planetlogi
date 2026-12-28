@@ -64,6 +64,7 @@ func (h *Handler) registerQuestionReportRoute(api huma.API) {
 		Tags:          []string{"Help"},
 		DefaultStatus: http.StatusCreated,
 		MaxBodyBytes:  MaxHelpFeedbackBodyBytes,
+		Middlewares:   huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors: []int{
 			http.StatusBadRequest,
 			http.StatusUnauthorized,

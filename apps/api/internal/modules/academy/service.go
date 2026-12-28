@@ -135,7 +135,17 @@ type DoLearnQuestion struct {
 	DraftAnswer    map[string]string           `json:"draftAnswer,omitempty"`
 	Solved         bool                        `json:"solved"`
 	LastWrong      bool                        `json:"lastWrong"`
+	Assisted       bool                        `json:"assisted"`
+	HintStage      int                         `json:"hintStage"`
 	WorkedSolution *mathengine.WorkedSolution  `json:"workedSolution,omitempty"`
+}
+
+type HintRevealResult struct {
+	QuestionIndex int    `json:"questionIndex"`
+	HintStage     int    `json:"hintStage"`
+	TotalStages   int    `json:"totalStages"`
+	Assisted      bool   `json:"assisted"`
+	Hint          string `json:"hint,omitempty"`
 }
 
 type LessonDetail struct {
@@ -294,6 +304,8 @@ type lessonProgress struct {
 	draftUpdatedAt     map[int]int64
 	solved             map[int]bool
 	lastWrong          map[int]bool
+	assisted           map[int]bool
+	hintStage          map[int]int
 	selfChecked        map[string]bool
 	selfCheckUpdatedAt map[string]int64
 	scrollEarned       bool
@@ -414,6 +426,8 @@ type lessonProgressDTO struct {
 	DraftUpdatedAt     map[int]int64             `json:"draftUpdatedAt,omitempty"`
 	Solved             map[int]bool              `json:"solved"`
 	LastWrong          map[int]bool              `json:"lastWrong"`
+	Assisted           map[int]bool              `json:"assisted,omitempty"`
+	HintStage          map[int]int               `json:"hintStage,omitempty"`
 	SelfChecked        map[string]bool           `json:"selfChecked"`
 	SelfCheckUpdatedAt map[string]int64          `json:"selfCheckUpdatedAt,omitempty"`
 	ScrollEarned       bool                      `json:"scrollEarned"`
@@ -441,6 +455,14 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 	for idx, wrong := range p.lastWrong {
 		lastWrong[idx] = wrong
 	}
+	assisted := make(map[int]bool, len(p.assisted))
+	for idx, used := range p.assisted {
+		assisted[idx] = used
+	}
+	hintStage := make(map[int]int, len(p.hintStage))
+	for idx, stage := range p.hintStage {
+		hintStage[idx] = stage
+	}
 	selfChecked := make(map[string]bool, len(p.selfChecked))
 	for key, checked := range p.selfChecked {
 		selfChecked[key] = checked
@@ -462,6 +484,7 @@ func (p *lessonProgress) toDTO() lessonProgressDTO {
 		GeneratorVersion: p.generatorVersion,
 		SeedVersion:      p.seedVersion,
 		Drafts:           drafts, DraftUpdatedAt: draftUpdatedAt, Solved: solved, LastWrong: lastWrong,
+		Assisted: assisted, HintStage: hintStage,
 		SelfChecked: selfChecked, SelfCheckUpdatedAt: selfCheckUpdatedAt, ScrollEarned: p.scrollEarned,
 		LastActivityAt:   p.lastActivityAt,
 		SetID:            p.setID,
@@ -506,6 +529,7 @@ func (d lessonProgressDTO) toProgress() *lessonProgress {
 		generatorVersion: d.GeneratorVersion,
 		seedVersion:      d.SeedVersion,
 		drafts:           d.Drafts, draftUpdatedAt: d.DraftUpdatedAt, solved: d.Solved, lastWrong: d.LastWrong,
+		assisted: d.Assisted, hintStage: d.HintStage,
 		selfChecked: d.SelfChecked, selfCheckUpdatedAt: d.SelfCheckUpdatedAt, scrollEarned: d.ScrollEarned,
 		lastActivityAt:   d.LastActivityAt,
 		setID:            d.SetID,
@@ -521,6 +545,12 @@ func (d lessonProgressDTO) toProgress() *lessonProgress {
 	}
 	if p.lastWrong == nil {
 		p.lastWrong = make(map[int]bool)
+	}
+	if p.assisted == nil {
+		p.assisted = make(map[int]bool)
+	}
+	if p.hintStage == nil {
+		p.hintStage = make(map[int]int)
 	}
 	if p.selfChecked == nil {
 		p.selfChecked = make(map[string]bool)
@@ -599,6 +629,14 @@ func cloneInt64Map(src map[int]int64) map[int]int64 {
 	return out
 }
 
+func cloneIntMap(src map[int]int) map[int]int {
+	out := make(map[int]int, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
+}
+
 func mergeSeenFingerprints(current, snapshot []string) []string {
 	return appendSeenFingerprints(current, snapshot)
 }
@@ -633,6 +671,12 @@ func mergeLessonProgress(current, snapshot lessonProgressDTO) lessonProgressDTO 
 	}
 	if out.LastWrong == nil {
 		out.LastWrong = make(map[int]bool)
+	}
+	if out.Assisted == nil {
+		out.Assisted = make(map[int]bool)
+	}
+	if out.HintStage == nil {
+		out.HintStage = make(map[int]int)
 	}
 	if out.SelfChecked == nil {
 		out.SelfChecked = make(map[string]bool)
@@ -676,6 +720,8 @@ func mergeLessonProgress(current, snapshot lessonProgressDTO) lessonProgressDTO 
 		out.DraftUpdatedAt = cloneInt64Map(snapshot.DraftUpdatedAt)
 		out.Solved = cloneBoolMap(snapshot.Solved)
 		out.LastWrong = cloneBoolMap(snapshot.LastWrong)
+		out.Assisted = cloneBoolMap(snapshot.Assisted)
+		out.HintStage = cloneIntMap(snapshot.HintStage)
 	} else if !currentWinsStrict {
 		for idx, answers := range snapshot.Drafts {
 			at, ok := out.DraftUpdatedAt[idx]
@@ -689,6 +735,14 @@ func mergeLessonProgress(current, snapshot lessonProgressDTO) lessonProgressDTO 
 		}
 		for idx, wrong := range snapshot.LastWrong {
 			out.LastWrong[idx] = wrong
+		}
+		for idx, assisted := range snapshot.Assisted {
+			out.Assisted[idx] = out.Assisted[idx] || assisted
+		}
+		for idx, stage := range snapshot.HintStage {
+			if stage > out.HintStage[idx] {
+				out.HintStage[idx] = stage
+			}
 		}
 	}
 	out.SeenFingerprints = mergeSeenFingerprints(current.SeenFingerprints, snapshot.SeenFingerprints)
@@ -776,6 +830,8 @@ func (s *Service) getProgLocked(studentID string, l lessonDef) *lessonProgress {
 			draftUpdatedAt:     make(map[int]int64),
 			solved:             make(map[int]bool),
 			lastWrong:          make(map[int]bool),
+			assisted:           make(map[int]bool),
+			hintStage:          make(map[int]int),
 			selfChecked:        make(map[string]bool),
 			selfCheckUpdatedAt: make(map[string]int64),
 		}
@@ -814,6 +870,8 @@ func (p *lessonProgress) hasMeaningfulProgress() bool {
 		len(p.draftUpdatedAt) > 0 ||
 		len(p.solved) > 0 ||
 		len(p.lastWrong) > 0 ||
+		len(p.assisted) > 0 ||
+		len(p.hintStage) > 0 ||
 		len(p.selfChecked) > 0 ||
 		len(p.selfCheckUpdatedAt) > 0 ||
 		p.scrollEarned
@@ -1542,6 +1600,113 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 	return res, detail, nil
 }
 
+// RevealHint advances one staged hint for a Do & Learn question, records
+// server-side assistance, and never reveals more than one stage per accepted
+// activation. Replayed or out-of-order calls return the current state so rapid
+// double clicks cannot skip a stage or award lesson progress.
+func (s *Service) RevealHint(ctx context.Context, studentID, lessonCode, locale, setID string, questionIndex, expectedStage int) (HintRevealResult, error) {
+	if questionIndex < 1 || questionIndex > 4 {
+		return HintRevealResult{}, fmt.Errorf("%w: questionIndex must be 1..4", ErrInvalidInput)
+	}
+	if expectedStage < 0 || expectedStage > 3 {
+		return HintRevealResult{}, fmt.Errorf("%w: expectedStage must be 0..3", ErrInvalidInput)
+	}
+	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
+		return HintRevealResult{}, err
+	}
+	s.mu.Lock()
+	mutated := false
+	var (
+		progress        *lessonProgress
+		prevStage       int
+		prevAssisted    bool
+		prevUpdatedAt   int64
+		stageExisted    bool
+		assistedExisted bool
+		nextStage       int
+	)
+	result, err := func() (HintRevealResult, error) {
+		l, ok := s.findLesson(lessonCode)
+		if !ok {
+			return HintRevealResult{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
+		}
+		p := s.getProgLocked(studentID, l)
+		active := activeSetLocked(l, p)
+		if setID != "" && setID != active.id {
+			return HintRevealResult{}, fmt.Errorf("%w: supplied %q, active %q", ErrStaleSubmission, setID, active.id)
+		}
+		choice := active.questions[questionIndex-1]
+		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
+		stages := prob.Question.StagedHints
+		if len(stages) == 0 {
+			return HintRevealResult{}, fmt.Errorf("%w: staged hints are unavailable for this question", ErrInvalidInput)
+		}
+		current := p.hintStage[questionIndex]
+		if current > len(stages) {
+			current = len(stages)
+		}
+		out := HintRevealResult{
+			QuestionIndex: questionIndex,
+			HintStage:     current,
+			TotalStages:   len(stages),
+			Assisted:      p.assisted[questionIndex],
+		}
+		if p.solved[questionIndex] {
+			// Once solved, hints are read-only: never mutate assistance or stage
+			// and never persist a dirty progress change.
+			if current > 0 {
+				out.Hint = stages[current-1]
+			}
+			return out, nil
+		}
+		storeActiveSetLocked(p, active)
+		if expectedStage != current || current >= len(stages) {
+			if current > 0 {
+				out.Hint = stages[current-1]
+			}
+			return out, nil
+		}
+		prevStage, stageExisted = p.hintStage[questionIndex]
+		prevAssisted, assistedExisted = p.assisted[questionIndex]
+		prevUpdatedAt = p.lastActivityAt
+		progress = p
+		nextStage = current + 1
+		p.hintStage[questionIndex] = nextStage
+		p.assisted[questionIndex] = true
+		p.lastActivityAt = s.nextActivityStampLocked()
+		out.HintStage = nextStage
+		out.Assisted = true
+		out.Hint = stages[nextStage-1]
+		mutated = true
+		return out, nil
+	}()
+	s.mu.Unlock()
+	if err != nil {
+		return HintRevealResult{}, err
+	}
+	if mutated {
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			s.mu.Lock()
+			if progress != nil && progress.hintStage[questionIndex] == nextStage && progress.assisted[questionIndex] {
+				if stageExisted {
+					progress.hintStage[questionIndex] = prevStage
+				} else {
+					delete(progress.hintStage, questionIndex)
+				}
+				if assistedExisted {
+					progress.assisted[questionIndex] = prevAssisted
+				} else {
+					delete(progress.assisted, questionIndex)
+				}
+				progress.lastActivityAt = prevUpdatedAt
+			}
+			s.mu.Unlock()
+			return HintRevealResult{}, err
+		}
+	}
+	return result, nil
+}
+
 // FreshSet starts a new server-generated practice set after the current lesson
 // set is completed and its Star Scroll is settled. Passing the set ID being
 // replaced makes duplicate/simultaneous requests idempotent.
@@ -1593,6 +1758,8 @@ func (s *Service) FreshSet(ctx context.Context, studentID, lessonCode, locale, f
 		p.draftUpdatedAt = make(map[int]int64)
 		p.solved = make(map[int]bool)
 		p.lastWrong = make(map[int]bool)
+		p.assisted = make(map[int]bool)
+		p.hintStage = make(map[int]int)
 		storeActiveSetLocked(p, newSet)
 		p.seenFingerprints = appendSeenFingerprints(p.seenFingerprints, toRecord)
 		stamp := s.nextActivityStampLocked()
@@ -1733,6 +1900,8 @@ func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale
 			DraftAnswer: p.drafts[idx],
 			Solved:      p.solved[idx],
 			LastWrong:   p.lastWrong[idx],
+			Assisted:    p.assisted[idx],
+			HintStage:   p.hintStage[idx],
 		}
 		if p.solved[idx] {
 			sol := prob.Solution
@@ -1965,6 +2134,33 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out.Body.Result = res
 		out.Body.Lesson = detail
 		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "academy-do-learn-hint",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/academy/do-learn/hint",
+		Summary:     "Reveal the next staged Do & Learn hint and record assistance",
+		Tags:        []string{"SpaceAcademy"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body struct {
+			LessonCode    string `json:"lessonCode"`
+			QuestionIndex int    `json:"questionIndex" minimum:"1" maximum:"4"`
+			SetID         string `json:"setId,omitempty"`
+			ExpectedStage int    `json:"expectedStage" minimum:"0" maximum:"3"`
+		}
+	}) (*struct{ Body HintRevealResult }, error) {
+		id, locale, err := h.resolveStudent(ctx, in.AuthIn, true)
+		if err != nil {
+			return nil, toHTTPError(ctx, err)
+		}
+		res, err := h.svc.RevealHint(ctx, id, in.Body.LessonCode, locale, in.Body.SetID, in.Body.QuestionIndex, in.Body.ExpectedStage)
+		if err != nil {
+			return nil, toHTTPError(ctx, err)
+		}
+		return &struct{ Body HintRevealResult }{Body: res}, nil
 	})
 
 	huma.Register(api, huma.Operation{

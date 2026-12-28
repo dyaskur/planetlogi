@@ -522,4 +522,115 @@ describe("HelpPage", () => {
       message: emoji501,
     });
   });
+
+  it("clears conflicting search state before revealing and scrolling to a topic hash", async () => {
+    await renderHelp("en");
+    const search = container.querySelector<HTMLInputElement>("#help-search")!;
+    await act(async () => {
+      setInputValue(search, "print");
+    });
+    expect(search.value).toBe("print");
+    expect(container.querySelector("#brainGalaxyCap")).toBeNull();
+
+    await act(async () => {
+      window.location.hash = "#brainGalaxyCap";
+      window.dispatchEvent(new Event("hashchange"));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(container.querySelector("#brainGalaxyCap")).not.toBeNull());
+    });
+    expect(search.value).toBe("");
+    expect(
+      container.querySelector<HTMLButtonElement>("#faq-question-brainGalaxyCap")?.getAttribute("aria-expanded")
+    ).toBe("true");
+    window.history.replaceState(null, "", "/en/help");
+  });
+
+  it("refreshes ticket caches after submitting feedback for users and staff", async () => {
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    mocks.state.user = { id: "stu-cache", role: "STUDENT", displayName: "Raka" };
+    mocks.submitHelpFeedback.mockResolvedValueOnce({ id: "fb-cache-student", status: "OPEN" });
+    await renderHelp("en");
+
+    const message = container.querySelector<HTMLTextAreaElement>("#help-feedback-message")!;
+    await act(async () => {
+      setInputValue(message, "Refresh my tickets list");
+      message.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.submitHelpFeedback).toHaveBeenCalledTimes(1));
+    });
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["help-tickets"] })
+      );
+    });
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ["admin-support-tickets"] });
+
+    invalidateSpy.mockClear();
+    mocks.state.user = { id: "ed-cache", role: "CONTENT_EDITOR", displayName: "Editor" };
+    mocks.createCmsFeedback.mockResolvedValueOnce({
+      id: "fb-cache-staff",
+      questionCode: "help-general",
+      locale: "en",
+      message: "Staff cache refresh",
+      status: "OPEN",
+      createdAt: "2026-12-28T00:00:00Z",
+    } as never);
+    await act(async () => {
+      mocks.setAuthState({ user: { id: "ed-cache", role: "CONTENT_EDITOR", displayName: "Editor" } });
+    });
+    const staffMessage = container.querySelector<HTMLTextAreaElement>("#help-feedback-message")!;
+    await act(async () => {
+      setInputValue(staffMessage, "Staff cache refresh");
+      staffMessage.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["admin-support-tickets"] })
+      );
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["help-tickets"] });
+    invalidateSpy.mockRestore();
+  });
+
+  it("clears search state for group hashes and handles help-prefixed group hashes", async () => {
+    await renderHelp("en");
+    const search = container.querySelector<HTMLInputElement>("#help-search")!;
+    await act(async () => {
+      setInputValue(search, "print");
+    });
+    expect(search.value).toBe("print");
+
+    await act(async () => {
+      window.location.hash = "#help-parent";
+      window.dispatchEvent(new Event("hashchange"));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(search.value).toBe(""));
+    });
+    expect(container.querySelector<HTMLButtonElement>("#help-tab-parent")?.getAttribute("aria-selected")).toBe("true");
+
+    await act(async () => {
+      setInputValue(search, "print");
+    });
+    await act(async () => {
+      window.location.hash = "#student";
+      window.dispatchEvent(new Event("hashchange"));
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(search.value).toBe(""));
+    });
+    expect(container.querySelector<HTMLButtonElement>("#help-tab-student")?.getAttribute("aria-selected")).toBe("true");
+    window.history.replaceState(null, "", "/en/help");
+  });
+
+  it("links to the ticket tracker and exposes stable category and topic anchors", async () => {
+    await renderHelp("en");
+    const trackLink = container.querySelector<HTMLAnchorElement>('[data-testid="help-track-tickets-link"]');
+    expect(trackLink?.getAttribute("href")).toBe("/en/help/tickets");
+    for (const anchor of ["student", "parent", "teacher", "feedback", "dailyOrbitHours", "brainGalaxyCap"]) {
+      expect(document.getElementById(anchor), anchor).not.toBeNull();
+    }
+  });
 });

@@ -6,6 +6,16 @@ import entries from "./entries.json";
 
 type Picture = { src: string; alt: Record<Locale, string> };
 type Media = Picture & { before?: Picture };
+type ChangelogItem = {
+  category: string;
+  route: string;
+  title: Record<Locale, string>;
+  summary: Record<Locale, string>;
+  helpLink?: string;
+  media?: Media;
+};
+type ChangelogEntry = { id: string; date: string; kind: string; items: ChangelogItem[] };
+const changelog = entries as unknown as ChangelogEntry[];
 const filters = ["all", "content", "feature", "improvement", "fix"] as const;
 const control = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold cursor-pointer hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300";
 
@@ -100,14 +110,14 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
         <p className="mt-4 max-w-xl text-base text-indigo-100">{t("subtitle")}</p>
       </header>
       <div role="group" aria-label={t("filterLabel")} className="flex flex-wrap gap-2">
-        {filters.filter(key => key === "all" || entries.some(entry => entry.items.some(item => item.category === key))).map(key => (
+        {filters.filter(key => key === "all" || changelog.some(entry => entry.items.some(item => item.category === key))).map(key => (
           <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}
             className={control + " border border-indigo-300/20 bg-indigo-950 text-indigo-100 aria-pressed:bg-cyan-300 aria-pressed:text-slate-950"}>
             {t("filters." + key)}
           </button>
         ))}
       </div>
-      {entries.map(entry => {
+      {changelog.map(entry => {
         const items = entry.items.filter(item => filter === "all" || item.category === filter);
         if (!items.length) return null;
         const highlights = items.filter(item => item.media);
@@ -121,6 +131,15 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
                   {item.title[locale]} <span aria-hidden className="ml-2">→</span>
                 </a>
                 <p className="leading-relaxed text-slate-300">{item.summary[locale]}</p>
+                {item.helpLink ? (
+                  <a
+                    data-testid="whats-new-help-link"
+                    href={"/" + locale + "/" + item.helpLink}
+                    className="inline-flex min-h-11 items-center text-sm font-bold text-cyan-200 hover:underline"
+                  >
+                    {t("actions.helpLink")}
+                  </a>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -153,7 +172,18 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
                       <p className="flex items-center gap-2 text-sm font-bold text-amber-200"><Icon size={17} aria-hidden />{t("filters." + item.category)}</p>
                       <h3 className="mt-3 text-2xl font-extrabold leading-tight">{item.title[locale]}</h3>
                       <p className="mt-3 leading-relaxed text-slate-300">{item.summary[locale]}</p>
-                      <a className={control + " mt-4 bg-indigo-600 text-white hover:bg-indigo-500!"} href={"/" + locale + "/" + item.route}>{t("actions.tryNow")}</a>
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <a className={control + " bg-indigo-600 text-white hover:bg-indigo-500!"} href={"/" + locale + "/" + item.route}>{t("actions.tryNow")}</a>
+                        {item.helpLink ? (
+                          <a
+                            data-testid="whats-new-help-link"
+                            className={control + " text-cyan-200"}
+                            href={"/" + locale + "/" + item.helpLink}
+                          >
+                            {t("actions.helpLink")}
+                          </a>
+                        ) : null}
+                      </div>
                     </div>
                     {item.media && <Screenshot media={item.media} locale={locale} base={"/changelog/" + entry.id + "/" + locale + "-"} />}
                   </article>

@@ -192,7 +192,7 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					[]string{LocaleText{EN: fmt.Sprintf("Divide both numerator and denominator by %d.", g), ID: fmt.Sprintf("Bagi pembilang dan penyebut dengan %d.", g)}.For(locale)},
 					[]SolutionStep{{Text: fmt.Sprintf("%d/%d ÷ %d/%d = %d/%d", num, den, g, g, num/g, den/g)}})
 				p.GradingStrategy = "reduced_fraction"
-				return p
+				return AttachStagedHints(p, StagedHintSpec{Kind: "frac_simplify", N1: num, D1: den})
 			},
 		},
 		{
@@ -202,7 +202,9 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			Curricula: []string{"CAMBRIDGE_0096", "SINGAPORE_MOE"}, Category: "CORE",
 			Difficulty: 3, InputType: InputMCQ, Version: 3,
 			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
-				small := []string{"1/6", "1/8", "1/5"}[rng.Intn(3)]
+				smallOpts := []struct{ n, d int }{{1, 6}, {1, 8}, {1, 5}}
+				smallPick := smallOpts[rng.Intn(len(smallOpts))]
+				small := fmt.Sprintf("%d/%d", smallPick.n, smallPick.d)
 				mid1 := "1/4"
 				mid2 := "1/3"
 				big := "3/4"
@@ -216,10 +218,11 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: "Which of the following fractions is the greatest?",
 					ID: "Pecahan manakah yang nilainya paling besar?",
 				}.For(locale)
-				return buildMCQ("g3_compare_unlike_frac_mcq", seed, 3, "frac-compare-unlike",
+				return AttachStagedHints(buildMCQ("g3_compare_unlike_frac_mcq", seed, 3, "frac-compare-unlike",
 					LocaleText{EN: "Compare Fractions", ID: "Membandingkan Pecahan Berbeda"}, "CAMBRIDGE_0096", 3, locale, stem, opts, "D",
 					[]string{LocaleText{EN: "Compare each fraction with 1/2.", ID: "Bandingkan setiap pecahan dengan 1/2."}.For(locale)},
-					[]SolutionStep{{Text: LocaleText{EN: "Only 3/4 is greater than 1/2.", ID: "Hanya 3/4 yang lebih besar dari 1/2."}.For(locale)}})
+					[]SolutionStep{{Text: LocaleText{EN: "Only 3/4 is greater than 1/2.", ID: "Hanya 3/4 yang lebih besar dari 1/2."}.For(locale)}}),
+					StagedHintSpec{Kind: "frac_compare_unlike", Fractions: [][2]int{{smallPick.n, smallPick.d}, {1, 4}, {1, 3}, {3, 4}}, CompareGreatest: true})
 			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				type fracItem struct {
@@ -269,10 +272,15 @@ func grade3ExpandedTemplates() []TemplateMeta {
 						ID: fmt.Sprintf("Dengan penyebut sama %d, %d/%d (= %d/%d) adalah yang paling kecil.", commonDen, best.n, best.d, best.n*(commonDen/best.d), commonDen),
 					}.For(locale)
 				}
-				return buildMCQ("g3_compare_unlike_frac_mcq", seed, 3, "frac-compare-unlike",
+				fractions := make([][2]int, len(chosen))
+				for i, f := range chosen {
+					fractions[i] = [2]int{f.n, f.d}
+				}
+				return AttachStagedHints(buildMCQ("g3_compare_unlike_frac_mcq", seed, 3, "frac-compare-unlike",
 					LocaleText{EN: "Compare Fractions", ID: "Membandingkan Pecahan Berbeda"}, "CAMBRIDGE_0096", 3, locale, stem, opts, keys[bestIdx],
 					[]string{LocaleText{EN: "Convert the fractions to a common denominator, or compare each one to half.", ID: "Samakan penyebut pecahan-pecahan tersebut, atau bandingkan masing-masing dengan setengah."}.For(locale)},
-					[]SolutionStep{{Text: step}})
+					[]SolutionStep{{Text: step}}),
+					StagedHintSpec{Kind: "frac_compare_unlike", Fractions: fractions, CompareGreatest: askGreatest})
 			},
 		},
 		{
@@ -296,17 +304,23 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("Subtract: %d/%d − %d/%d = ?", a, bigDen, 1, bigDen),
 					ID: fmt.Sprintf("Kurangkan: %d/%d − %d/%d = ?", a, bigDen, 1, bigDen),
 				}.For(locale)
-				// Related form: rewrite a/bigDen when even so students practice equivalence too.
+				displayN1, displayD1 := a, bigDen
 				if a%2 == 0 && a/2 > 0 {
+					displayN1, displayD1 = a/2, baseDen
 					stem = LocaleText{
 						EN: fmt.Sprintf("Subtract: %d/%d − 1/%d = ?", a/2, baseDen, bigDen),
 						ID: fmt.Sprintf("Kurangkan: %d/%d − 1/%d = ?", a/2, baseDen, bigDen),
 					}.For(locale)
 				}
-				return buildFraction("g3_sub_related_fractions", seed, 3, "frac-sub-related",
+				specKind := "frac_sub_unlike"
+				if displayD1 == bigDen {
+					specKind = "frac_sub_like"
+				}
+				return AttachStagedHints(buildFraction("g3_sub_related_fractions", seed, 3, "frac-sub-related",
 					LocaleText{EN: "Subtract Related Fractions", ID: "Pengurangan Pecahan Senilai"}, "SINGAPORE_MOE", 3, locale, stem, num/g, bigDen/g,
 					[]string{LocaleText{EN: fmt.Sprintf("Convert to denominator %d first.", bigDen), ID: fmt.Sprintf("Samakan penyebut menjadi %d terlebih dahulu.", bigDen)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − 1/%d = %d/%d", a, bigDen, bigDen, num/g, bigDen/g)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d/%d − 1/%d = %d/%d", a, bigDen, bigDen, num/g, bigDen/g)}}),
+					StagedHintSpec{Kind: specKind, N1: displayN1, D1: displayD1, N2: 1, D2: bigDen})
 			},
 		},
 		{
@@ -391,11 +405,12 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A telescope kit costs %d Astro Coins and a star map costs %d Astro Coins. What is the total cost?", a, b),
 					ID: fmt.Sprintf("Kit teleskop berharga %d Koin Astro dan peta bintang berharga %d Koin Astro. Berapa total harganya?", a, b),
 				}.For(locale)
-				return buildSingleNumeric("g3_money_add_sub", seed, 3, "measure-money-total-g3",
+				return AttachStagedHints(buildSingleNumeric("g3_money_add_sub", seed, 3, "measure-money-total-g3",
 					LocaleText{EN: "Adding Prices", ID: "Menjumlahkan Harga"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: "Add both prices together.", ID: "Jumlahkan kedua harga."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, total)}})
+					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, total)}}),
+					StagedHintSpec{Kind: "add", A: a, B: b})
 			},
 		},
 		{

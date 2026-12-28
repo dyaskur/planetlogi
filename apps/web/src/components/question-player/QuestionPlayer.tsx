@@ -37,6 +37,10 @@ export interface QuestionPlayerProps {
   /** May return a promise; "Saved" is shown only after it resolves, unless it resolves to false. */
   onSaveDraft?: (answers: Record<string, string>) => void | Promise<unknown>;
   onDraftChange?: (answers: Record<string, string>) => void;
+  initialHintStage?: number;
+  assisted?: boolean;
+  /** Academy uses this to reveal one server-tracked stage at a time. */
+  onRevealHint?: (expectedStage: number) => Promise<number | void> | number | void;
   extraHeaderActions?: React.ReactNode;
 }
 
@@ -76,11 +80,29 @@ function QuestionPlayerInner({
   onNext,
   onSaveDraft,
   onDraftChange,
+  initialHintStage = 0,
+  assisted = false,
+  onRevealHint,
   extraHeaderActions,
 }: QuestionPlayerProps) {
   const { t } = useTranslation("player");
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string> | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const stagedHints = question.stagedHints ?? [];
+  const clampedInitialHintStage = Math.min(
+    stagedHints.length,
+    Math.max(0, initialHintStage)
+  );
+  const [hintStage, setHintStage] = useState(clampedInitialHintStage);
+  const effectiveHintStage = Math.min(
+    stagedHints.length,
+    Math.max(hintStage, clampedInitialHintStage)
+  );
+  const [hintRevealing, setHintRevealing] = useState(false);
+  const hintRevealLockRef = useRef(false);
+  const hintRevealLastAtRef = useRef(0);
+  const hintPanelRef = useRef<HTMLDivElement | null>(null);
+  const focusHintPanelRef = useRef(false);
   const [showSkipConfirm, setShowSkipConfirm] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -114,6 +136,49 @@ function QuestionPlayerInner({
   const submittedAnswerValues = Object.values(submittedAnswer ?? {}).filter(
     (value) => value.trim() !== ""
   );
+
+  const hasStagedHints = stagedHints.length > 0;
+  const stagedHintsExhausted = hasStagedHints && effectiveHintStage >= stagedHints.length;
+  const hintUsed = assisted || effectiveHintStage > 0;
+  const hintRevealDisabled = Boolean(locked && (isCorrect === true || workedSolution));
+
+  useEffect(() => {
+    if (!focusHintPanelRef.current || !stagedHintsExhausted) return;
+    focusHintPanelRef.current = false;
+    hintPanelRef.current?.focus();
+  }, [effectiveHintStage, stagedHintsExhausted]);
+
+  async function revealStagedHint(event?: React.MouseEvent<HTMLButtonElement>) {
+    if (!hasStagedHints || stagedHintsExhausted || hintRevealDisabled) return;
+    if (event && event.detail > 1) return;
+    const expectedStage = effectiveHintStage;
+    if (!onRevealHint) {
+      const now = Date.now();
+      if (now - hintRevealLastAtRef.current < 250) return;
+      hintRevealLastAtRef.current = now;
+      const next = Math.min(stagedHints.length, expectedStage + 1);
+      if (next >= stagedHints.length) focusHintPanelRef.current = true;
+      setHintStage(next);
+      return;
+    }
+    if (hintRevealLockRef.current) return;
+    hintRevealLockRef.current = true;
+    setHintRevealing(true);
+    try {
+      const nextStage = await onRevealHint(expectedStage);
+      const resolved =
+        typeof nextStage === "number"
+          ? Math.min(stagedHints.length, Math.max(expectedStage, nextStage))
+          : Math.min(stagedHints.length, expectedStage + 1);
+      if (resolved >= stagedHints.length) focusHintPanelRef.current = true;
+      setHintStage(resolved);
+    } catch {
+      // Keep the current hint stage and draft intact when the reveal request fails.
+    } finally {
+      setHintRevealing(false);
+      hintRevealLockRef.current = false;
+    }
+  }
 
   function speakQuestion() {
     if (typeof window === "undefined") return;
@@ -211,11 +276,23 @@ function QuestionPlayerInner({
               <Volume2 className="h-4 w-4 text-[#6366F1]" aria-hidden="true" />
               <span>{t("readAloud")}</span>
             </button>
-            {question.hints && question.hints.length > 0 ? (
+            {hasStagedHints && !stagedHintsExhausted && !hintRevealDisabled ? (
+              <button
+                type="button"
+                disabled={hintRevealing}
+                aria-expanded={effectiveHintStage > 0}
+                aria-controls={effectiveHintStage > 0 ? "question-hint-panel" : undefined}
+                onClick={(event) => void revealStagedHint(event)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60 cursor-pointer"
+              >
+                <HelpCircle className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                <span>{effectiveHintStage > 0 ? t("nextHint") : t("hint")}</span>
+              </button>
+            ) : !hasStagedHints && !hintRevealDisabled && question.hints && question.hints.length > 0 ? (
               <button
                 type="button"
                 onClick={() => setShowHint((h) => !h)}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-amber-50 cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
               >
                 <HelpCircle className="h-4 w-4 text-amber-500" aria-hidden="true" />
                 <span>{t("hint")}</span>
@@ -260,7 +337,26 @@ function QuestionPlayerInner({
         {question.diagram ? <DiagramRenderer diagram={question.diagram} /> : null}
 
         {/* Optional Hint Box */}
-        {showHint && question.hints.length > 0 ? (
+        {hasStagedHints && effectiveHintStage > 0 ? (
+          <div
+            ref={hintPanelRef}
+            id="question-hint-panel"
+            role="status"
+            aria-live="polite"
+            tabIndex={-1}
+            className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
+              {t("hintProgress", { current: effectiveHintStage, total: stagedHints.length })}
+              {hintUsed ? ` • ${t("hintUsed")}` : ""}
+            </p>
+            <ol className="list-decimal pl-5 space-y-1">
+              {stagedHints.slice(0, effectiveHintStage).map((hint, idx) => (
+                <li key={idx}>{hint}</li>
+              ))}
+            </ol>
+          </div>
+        ) : !hasStagedHints && showHint && question.hints.length > 0 ? (
           <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             💡 {question.hints[0]}
           </div>
@@ -380,7 +476,19 @@ function QuestionPlayerInner({
                 >
                   {t("tryAgain")}
                 </GalaxyButton>
-                {question.hints && question.hints.length > 0 ? (
+                {hasStagedHints && !stagedHintsExhausted && !hintRevealDisabled ? (
+                  <button
+                    type="button"
+                    disabled={hintRevealing}
+                    aria-expanded={effectiveHintStage > 0}
+                    aria-controls={effectiveHintStage > 0 ? "question-hint-panel" : undefined}
+                    onClick={(event) => void revealStagedHint(event)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-bold text-amber-900 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-60 cursor-pointer"
+                  >
+                    <HelpCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                    <span>{effectiveHintStage > 0 ? t("nextHint") : t("hint")}</span>
+                  </button>
+                ) : !hasStagedHints && question.hints && question.hints.length > 0 ? (
                   <button
                     type="button"
                     aria-expanded={showHint}

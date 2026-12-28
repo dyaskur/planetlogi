@@ -376,6 +376,7 @@ func (h *Handler) registerHelpFeedbackRoute(api huma.API) {
 		Tags:          []string{"Help"},
 		DefaultStatus: http.StatusCreated,
 		MaxBodyBytes:  MaxHelpFeedbackBodyBytes,
+		Middlewares:   huma.Middlewares{helpdeskPrivateNoStoreMiddleware},
 		Errors: []int{
 			http.StatusBadRequest,
 			http.StatusUnauthorized,
@@ -419,6 +420,8 @@ func (h *Handler) createLearnerTicket(ctx context.Context, actor auth.Principal,
 	if !reservation.Allowed {
 		return HelpFeedbackReceipt{}, huma.Error429TooManyRequests(ErrHelpFeedbackTooMany.Error())
 	}
+	input.SubmitterID = actor.ID
+	input.SubmitterRole = string(actor.Role)
 	fb, err := h.svc.CreateFeedbackContext(ctx, auditActorIDForHelpFeedback(actor), string(actor.Role), input)
 	if err != nil {
 		// Refund this reservation's slot only when ticket creation failed.

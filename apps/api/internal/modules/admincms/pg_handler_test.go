@@ -67,7 +67,7 @@ func openMigratedPool(t *testing.T) *pgxpool.Pool {
 
 func resetCMSTables(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), `TRUNCATE TABLE cms_audit_logs, cms_feedback_tickets, cms_questions RESTART IDENTITY`); err != nil {
+	if _, err := pool.Exec(context.Background(), `TRUNCATE TABLE help_ticket_messages, cms_audit_logs, cms_feedback_tickets, cms_questions RESTART IDENTITY`); err != nil {
 		t.Fatalf("truncate cms tables: %v", err)
 	}
 }

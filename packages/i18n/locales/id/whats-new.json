@@ -26,7 +26,8 @@
   "actions": {
     "tryNow": "Coba sekarang →",
     "copyLink": "Salin tautan",
-    "copied": "Tautan disalin!"
+    "copied": "Tautan disalin!",
+    "helpLink": "Pelajari lebih lanjut di Pusat Bantuan →"
   },
   "footerHelpLink": "Buka Pusat Bantuan →",
   "more": "Lainnya di edisi ini",

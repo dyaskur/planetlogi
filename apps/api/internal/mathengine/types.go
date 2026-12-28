@@ -63,6 +63,7 @@ type RenderedQuestion struct {
 	Stem            string       `json:"stem"`
 	TTSText         string       `json:"ttsText"`
 	Hints           []string     `json:"hints"`
+	StagedHints     []string     `json:"stagedHints,omitempty"`
 	Parts           []InputPart  `json:"parts,omitempty"`
 	Options         []MCQOption  `json:"options,omitempty"`
 	Diagram         *DiagramSpec `json:"diagram,omitempty"`

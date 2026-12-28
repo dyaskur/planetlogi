@@ -257,6 +257,79 @@
         "tooMany": "Anda sudah mengirim beberapa tiket dalam waktu singkat. Harap tunggu beberapa menit lalu coba lagi. Teks Anda tetap tersimpan.",
         "generic": "Tiket masukan belum dapat dikirim saat ini. Teks Anda tetap tersimpan—silakan coba lagi."
       }
+    },
+    "trackTickets": "Lacak tiket saya",
+    "tickets": {
+      "title": "Tiket Bantuan Saya",
+      "subtitle": "Pantau tiket Pusat Bantuan Anda, baca balasan tim misi kami, dan lanjutkan percakapan.",
+      "backToHelp": "Kembali ke Pusat Bantuan",
+      "signInRequired": "Masuk dengan akun PlanetLogi Anda untuk melihat tiket bantuan Anda.",
+      "signInAction": "Masuk",
+      "loadingSession": "Memeriksa akses akun...",
+      "loadingList": "Memuat tiket Anda...",
+      "loadingTicket": "Memuat percakapan...",
+      "emptyTitle": "Belum ada tiket bantuan",
+      "emptyBody": "Saat Anda mengirim masukan dari Pusat Bantuan, tiket Anda akan muncul di sini agar Anda dapat memantau status dan balasannya.",
+      "emptyAction": "Kirim masukan",
+      "listLabel": "Tiket bantuan Anda",
+      "ticketCount_one": "{{count}} tiket",
+      "ticketCount_other": "{{count}} tiket",
+      "selectTicket": "Buka tiket {{id}}",
+      "updatedLabel": "Diperbarui {{date}}",
+      "createdLabel": "Dibuat {{date}}",
+      "replyCount_one": "{{count}} balasan",
+      "replyCount_other": "{{count}} balasan",
+      "threadTitle": "Percakapan",
+      "noReplies": "Belum ada balasan. Tim dukungan akan menjawab di sini setelah meninjau tiket Anda.",
+      "authorSupport": "Dukungan PlanetLogi",
+      "authorYou": "Anda",
+      "replyLabel": "Tambah balasan",
+      "replyPlaceholder": "Balas tim dukungan (jangan sertakan nama siswa, email, atau kata sandi)...",
+      "replySubmit": "Kirim Balasan",
+      "replySubmitting": "Mengirim...",
+      "reopenLabel": "Buka kembali tiket ini dengan balasan saya",
+      "reopenHint": "Tiket ini sudah selesai. Centang kotak untuk mengembalikannya ke status Terbuka.",
+      "replySuccess": "Balasan Anda terkirim.",
+      "replyValidationRequired": "Harap tulis balasan sebelum mengirim.",
+      "replyValidationTooLong": "Harap batasi balasan maksimal {{max}} karakter.",
+      "detailError": "Gagal memuat tiket ini. Pilih tiket lain atau coba lagi.",
+      "listError": "Gagal memuat tiket bantuan Anda. Silakan coba lagi.",
+      "retry": "Coba lagi",
+      "statuses": {
+        "OPEN": "Terbuka",
+        "IN_REVIEW": "Ditinjau",
+        "RESOLVED": "Selesai"
+      },
+      "categories": {
+        "GENERAL": "Umum / Pusat Bantuan",
+        "QUESTION": "Soal atau jawaban matematika",
+        "VIDEO_AUDIO": "Pemutaran video / audio",
+        "PRINTING": "Cetak kuis / lembar kerja",
+        "ACCOUNT_SETTINGS": "Akun, OTP, atau batas waktu",
+        "OTHER": "Masalah lainnya"
+      },
+      "reportReasons": {
+        "WRONG_ANSWER": "Dilaporkan: jawaban salah",
+        "UNCLEAR": "Dilaporkan: sulit dipahami",
+        "PICTURE": "Dilaporkan: gambar bermasalah",
+        "SOUND": "Dilaporkan: suara bermasalah"
+      },
+      "messageUnavailable": "Tidak ada pesan.",
+      "errors": {
+        "unauthorized": "Sesi Anda berakhir atau belum masuk. Silakan masuk lalu coba lagi.",
+        "forbidden": "Akun ini tidak memiliki izin untuk melihat tiket ini.",
+        "notFound": "Tiket ini tidak ditemukan di akun Anda.",
+        "badRequest": "Periksa kembali balasan Anda lalu coba lagi.",
+        "generic": "Tiket bantuan belum dapat dimuat saat ini. Silakan coba lagi."
+      },
+      "replyErrors": {
+        "tooMany": "Anda telah mengirim beberapa balasan belakangan ini. Tunggu beberapa menit lalu coba lagi. Teks Anda tetap tersimpan.",
+                "unauthorized": "Sesi Anda berakhir. Silakan masuk lalu coba lagi. Teks Anda tetap tersimpan.",
+        "forbidden": "Akun ini tidak memiliki izin untuk membalas. Teks Anda tetap tersimpan.",
+        "notFound": "Tiket ini sudah tidak tersedia di akun Anda.",
+        "badRequest": "Harap tulis balasan 1–1000 karakter lalu coba lagi.",
+        "generic": "Balasan belum dapat dikirim saat ini. Teks Anda tetap tersimpan—silakan coba lagi."
+      }
     }
   },
   "parentOnlyNotice": "Hanya akun orang tua yang dapat melihat atau mengubah pengaturan keluarga ini.",

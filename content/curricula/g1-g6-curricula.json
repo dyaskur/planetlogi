@@ -1203,6 +1203,54 @@
       }
     },
     {
+      "code": "data-pictograph-scaled-key",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g2_scaled_pictograph_key",
+      "translations": {
+        "en": "Decode a Symbol Key",
+        "id": "Membaca Kunci Simbol"
+      }
+    },
+    {
+      "code": "data-pictograph-scaled-compare",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g2_scaled_pictograph_compare",
+      "translations": {
+        "en": "Compare Scaled Picture Graph Rows",
+        "id": "Membandingkan Baris Grafik Gambar Berskala"
+      }
+    },
+    {
+      "code": "data-pictograph-scaled-missing",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g2_scaled_pictograph_missing",
+      "translations": {
+        "en": "Missing Symbol Count on Picture Graphs",
+        "id": "Jumlah Simbol yang Hilang pada Grafik Gambar"
+      }
+    },
+    {
       "code": "geo-3d-shapes-faces",
       "grade": 2,
       "topicCode": "g2-shapes-graphs",

@@ -33,6 +33,9 @@ for (const entry of entries) {
   for (const item of entry.items) {
     assert(["content", "feature", "improvement", "fix"].includes(item.category));
     assert.match(item.route, /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/);
+    if (item.helpLink !== undefined) {
+      assert.match(item.helpLink, /^help(?:#[A-Za-z0-9_-]+)?$/, entry.id + " invalid helpLink");
+    }
     for (const locale of ["en", "id"]) {
       assert(item.title[locale]?.trim() && item.summary[locale]?.trim(), entry.id + " missing " + locale);
       for (const picture of [item.media, item.media?.before].filter(Boolean)) {

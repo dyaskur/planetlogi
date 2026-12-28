@@ -1,6 +1,9 @@
 {
   "readAloud": "Bacakan Soal",
   "hint": "Petunjuk",
+  "nextHint": "Petunjuk Berikutnya",
+  "hintProgress": "Petunjuk {{current}} dari {{total}}",
+  "hintUsed": "Petunjuk dipakai",
   "videoTutorial": "Video Tutorial",
   "reportQuestion": "Lapor Soal",
   "submitAnswer": "Kirim Jawaban",

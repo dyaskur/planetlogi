@@ -71,6 +71,7 @@ export interface RenderedQuestion {
   stem: string;
   ttsText: string;
   hints: string[];
+  stagedHints?: string[];
   parts?: InputPart[];
   options?: MCQOption[];
   diagram?: DiagramSpec;
@@ -677,11 +678,21 @@ export interface AcademyLessonDetail {
     draftAnswer?: Record<string, string>;
     solved: boolean;
     lastWrong: boolean;
+    assisted?: boolean;
+    hintStage?: number;
     workedSolution?: WorkedSolution;
   }>;
   selfCheck: Array<{ key: string; label: string; checked: boolean }>;
   /** Present only for lessons with authored teaching content. */
   teachingBody?: AcademyTeachingBody;
+}
+
+export interface AcademyHintRevealResult {
+  questionIndex: number;
+  hintStage: number;
+  totalStages: number;
+  assisted: boolean;
+  hint?: string;
 }
 
 export interface AstroQuizPaperSummary {
@@ -1327,6 +1338,9 @@ export interface FeedbackTicket {
   locale: string;
   message: string;
   status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+  category?: HelpTicketCategory;
+  priority?: HelpTicketPriority;
+  assigneeId?: string;
   resolutionNote?: string;
   updatedBy?: string;
   createdAt: string;
@@ -1337,6 +1351,64 @@ export interface FeedbackTicket {
 export interface HelpFeedbackReceipt {
   id: string;
   status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+}
+
+export type HelpTicketStatus = "OPEN" | "IN_REVIEW" | "RESOLVED";
+export type HelpTicketCategory =
+  | "GENERAL"
+  | "QUESTION"
+  | "VIDEO_AUDIO"
+  | "PRINTING"
+  | "ACCOUNT_SETTINGS"
+  | "OTHER";
+export type HelpTicketPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+export type HelpTicketVisibility = "PUBLIC_REPLY" | "INTERNAL_NOTE";
+
+export interface HelpTicketMessageDTO {
+  id: string;
+  visibility: HelpTicketVisibility;
+  authorId?: string;
+  authorRole?: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface HelpTicketSummaryDTO {
+  id: string;
+  status: HelpTicketStatus;
+  category: HelpTicketCategory;
+  locale: string;
+  priority?: HelpTicketPriority;
+  message: string;
+  reportReason?: string;
+  createdAt: string;
+  updatedAt: string;
+  replyCount: number;
+}
+
+export interface HelpTicketDetailDTO extends HelpTicketSummaryDTO {
+  messages: HelpTicketMessageDTO[];
+}
+
+export interface SupportTicketDTO extends FeedbackTicket {
+  messages: HelpTicketMessageDTO[];
+}
+
+export interface HelpTicketReplyInput {
+  message: string;
+  reopen?: boolean;
+}
+
+export interface SupportTicketMessageInput {
+  visibility: HelpTicketVisibility;
+  body: string;
+}
+
+export interface SupportTicketFilters {
+  status?: string;
+  category?: string;
+  locale?: string;
+  priority?: string;
 }
 
 export interface AuditLogEntry {
@@ -1508,6 +1580,7 @@ export interface PrivacyExportBundle {
   economy?: Record<string, unknown>;
   billing?: Record<string, unknown>;
   auditLogs?: Array<Record<string, unknown>>;
+  helpdesk?: Record<string, unknown>;
   retentionPolicy?: Record<string, RetentionRule>;
   storeCounts?: Record<string, number>;
 }
@@ -2159,6 +2232,25 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify(body),
       });
     },
+    revealAcademyHint(
+      lessonCode: string,
+      questionIndex: number,
+      expectedStage: number,
+      locale: string,
+      setId?: string
+    ) {
+      const body: {
+        lessonCode: string;
+        questionIndex: number;
+        expectedStage: number;
+        setId?: string;
+      } = { lessonCode, questionIndex, expectedStage };
+      if (setId) body.setId = setId;
+      return request<AcademyHintRevealResult>(
+        `/api/v1/academy/do-learn/hint?locale=${locale}`,
+        { method: "POST", body: JSON.stringify(body) }
+      );
+    },
     toggleAcademySelfCheck(lessonCode: string, itemKey: string, checked: boolean, locale: string) {
       return request<AcademyLessonDetail>(`/api/v1/academy/self-check?locale=${locale}`, {
         method: "PATCH",
@@ -2570,6 +2662,41 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
         body: JSON.stringify(input),
       });
+    },
+    getHelpTickets() {
+      return request<{ tickets: HelpTicketSummaryDTO[] }>("/api/v1/help/tickets", {
+        method: "GET",
+      });
+    },
+    getHelpTicket(id: string) {
+      return request<HelpTicketDetailDTO>(
+        `/api/v1/help/tickets/${encodeURIComponent(id)}`,
+        { method: "GET" }
+      );
+    },
+    replyHelpTicket(id: string, input: HelpTicketReplyInput) {
+      return request<HelpTicketDetailDTO>(
+        `/api/v1/help/tickets/${encodeURIComponent(id)}/replies`,
+        { method: "POST", body: JSON.stringify(input) }
+      );
+    },
+    getAdminSupportTickets(filters?: SupportTicketFilters) {
+      const sp = new URLSearchParams();
+      if (filters?.status) sp.set("status", filters.status);
+      if (filters?.category) sp.set("category", filters.category);
+      if (filters?.locale) sp.set("locale", filters.locale);
+      if (filters?.priority) sp.set("priority", filters.priority);
+      const qs = sp.toString();
+      return request<{ tickets: SupportTicketDTO[] }>(
+        `/api/v1/admin/help/tickets${qs ? `?${qs}` : ""}`,
+        { method: "GET" }
+      );
+    },
+    replyAdminSupportTicket(id: string, input: SupportTicketMessageInput) {
+      return request<SupportTicketDTO>(
+        `/api/v1/admin/help/tickets/${encodeURIComponent(id)}/messages`,
+        { method: "POST", body: JSON.stringify(input) }
+      );
     },
     createCmsFeedback(input: { questionCode: string; locale: "en" | "id"; message: string }) {
       return request<FeedbackTicket>("/api/v1/admin/cms/feedback", {
