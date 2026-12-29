@@ -93,7 +93,11 @@ Tracked per skill based on the student's **best 10-question Galaxy Training sess
 - `9 – 10 / 10` → **3 Stars (`★★★`)**
 - `6 – 8 / 10` → **2 Stars (`★★☆`)**
 - `4 – 5 / 10` → **1 Star (`★☆☆`)**
-- `1 – 3 / 10` → **0 Stars (`☆☆☆`)** — recorded in High Score Report under the `1–3` improvement tier.
+- `0 – 3 / 10` → **0 Stars (`☆☆☆`)** — recorded in High Score Report under the `0–3` improvement tier.
+
+`training_skill_stats.has_full_session` tells a real `0 / 10` from a skill without a finished session. Reports show `–` instead of `0/10` for the latter.
+
+Report cards order focus areas and lesson advice by: *Beginning*, then skills with 2–9 answers below 60%, then *Competent* (each lowest result first), then for lessons the remaining skills in curriculum order.
 
 ### 4.3 Daily Orbit Adaptive Selection Algorithm
 When generating a student's 10-question Daily Orbit set:

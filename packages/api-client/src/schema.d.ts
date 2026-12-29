@@ -1574,7 +1574,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3) */
+        /** Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3) */
         get: operations["reports-high-score"];
         put?: never;
         post?: never;
@@ -3797,11 +3797,15 @@ export interface components {
              * @example https://example.com/schemas/HighScoreBuckets.json
              */
             readonly $schema?: string;
+            /** @description Skills with answers but no finished 10-question session */
+            practiced: components["schemas"]["SkillView"][] | null;
             studentId?: string;
+            /** @description Best full session of 0 to 3 correct; the name predates counting 0 */
             tier1To3: components["schemas"]["SkillView"][] | null;
             tier4To5: components["schemas"]["SkillView"][] | null;
             tier6To8: components["schemas"]["SkillView"][] | null;
             tier9To10: components["schemas"]["SkillView"][] | null;
+            /** @description Skills without a single answer */
             unplayed: components["schemas"]["SkillView"][] | null;
         };
         HintRevealResult: {
@@ -4796,6 +4800,8 @@ export interface components {
             difficulty: number;
             /** Format: int64 */
             grade: number;
+            /** @description True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result */
+            hasFullSession: boolean;
             heuristicCode?: string;
             name: string;
             /** Format: int64 */

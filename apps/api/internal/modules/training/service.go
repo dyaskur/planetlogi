@@ -70,6 +70,7 @@ type SkillView struct {
 	ProficiencyTier  ProficiencyTier `json:"proficiencyTier"`
 	BestSessionScore int             `json:"bestSessionScore"`
 	BestStars        int             `json:"bestStars"`
+	HasFullSession   bool            `json:"hasFullSession" doc:"True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result"`
 }
 
 type HeuristicNode struct {
@@ -129,7 +130,12 @@ type skillStat struct {
 	recentWindow     []bool // max 20 recent valid attempts
 	bestSessionScore int
 	bestStars        int
+	hasFullSession   bool // a 10-question session was finished, even with 0 correct
 }
+
+// noSessionScore marks an answer that did not finish a 10-question session, so it
+// never counts as a session result of 0.
+const noSessionScore = -1
 
 type activePractice struct {
 	sequence         uint64
@@ -338,6 +344,7 @@ func (s *Service) loadSkillStatsForRead(ctx context.Context, studentID string) (
 			recentWindow:     win,
 			bestSessionScore: st.bestSessionScore,
 			bestStars:        st.bestStars,
+			hasFullSession:   st.hasFullSession,
 		}
 	}
 	s.mu.Unlock()
@@ -986,7 +993,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 			}
 			sess.submitted[questionIndex] = cloneStringMap(submitted)
 			sess.correct = correct
-			sessionScore := 0
+			sessionScore := noSessionScore
 			if len(sess.answered) == 10 {
 				sessionScore = correct
 			}
@@ -1075,7 +1082,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		}
 		sess.submitted[questionIndex] = cloneStringMap(submitted)
 		sess.correct = correct
-		sessionScore := 0
+		sessionScore := noSessionScore
 		if len(sess.answered) == 10 {
 			sessionScore = correct
 		}
@@ -1143,14 +1150,14 @@ func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, 
 		return err
 	}
 	if s.pool != nil && isUUID(studentID) {
-		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, 0)
+		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, noSessionScore)
 	}
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return err
 	}
 	defer s.mu.Unlock()
 	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(ctx, studentID, "")
-	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0); err != nil {
+	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, noSessionScore); err != nil {
 		return err
 	}
 	return s.applySpacedReviewOutcomeMemoryLocked(studentID, attemptID, skillCode, resolvedTZ, isCorrect)
@@ -1158,7 +1165,7 @@ func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, 
 
 // RecordSkillAttemptTx adds the attempt inside the caller's transaction.
 func (s *Service) RecordSkillAttemptTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, isCorrect bool) error {
-	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, 0)
+	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, noSessionScore)
 	if err != nil {
 		return err
 	}
@@ -1199,6 +1206,10 @@ func (st *skillStat) record(isCorrect bool, sessionScore int) {
 	if len(st.recentWindow) > 20 {
 		st.recentWindow = st.recentWindow[len(st.recentWindow)-20:]
 	}
+	if sessionScore == noSessionScore {
+		return
+	}
+	st.hasFullSession = true
 	if sessionScore > st.bestSessionScore {
 		st.bestSessionScore = sessionScore
 		st.bestStars = StarsForScore(sessionScore)
@@ -1207,6 +1218,7 @@ func (st *skillStat) record(isCorrect bool, sessionScore int) {
 
 func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillStat, avgMap map[string]int, locale string) SkillView {
 	var attempts, correct, pct, bestScore, bestStars int
+	var hasFullSession bool
 	tier := TierIncomplete
 	if stMap != nil {
 		if st, ok := stMap[entry.code]; ok {
@@ -1219,6 +1231,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 			pct, tier = ComputeProficiency(st.recentWindow)
 			bestScore = st.bestSessionScore
 			bestStars = st.bestStars
+			hasFullSession = st.hasFullSession
 		}
 	}
 	var nationalAvg *int
@@ -1245,6 +1258,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 		ProficiencyTier:  tier,
 		BestSessionScore: bestScore,
 		BestStars:        bestStars,
+		HasFullSession:   hasFullSession,
 	}
 }
 

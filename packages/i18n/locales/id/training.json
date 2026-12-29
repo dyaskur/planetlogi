@@ -153,7 +153,9 @@
     "tier9To10": "3 Bintang (9–10 / 10)",
     "tier6To8": "2 Bintang (6–8 / 10)",
     "tier4To5": "1 Bintang (4–5 / 10)",
-    "tier1To3": "Perlu Latihan (1–3 / 10)",
+    "tier1To3": "Perlu Latihan (0–3 / 10)",
+    "practiced": "Sudah Dilatih, Belum Ada Sesi 10 Soal",
+    "correctOfAttempts": "{{correct}} dari {{attempts}} benar",
     "unplayed": "Belum Dikerjakan",
     "practiceNow": "Latih Sekarang",
     "topicMastered": "{{mastered}} / {{total}} materi dikuasai"

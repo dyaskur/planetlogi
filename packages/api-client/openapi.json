@@ -4301,10 +4301,21 @@
             "readOnly": true,
             "type": "string"
           },
+          "practiced": {
+            "description": "Skills with answers but no finished 10-question session",
+            "items": {
+              "$ref": "#/components/schemas/SkillView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "studentId": {
             "type": "string"
           },
           "tier1To3": {
+            "description": "Best full session of 0 to 3 correct; the name predates counting 0",
             "items": {
               "$ref": "#/components/schemas/SkillView"
             },
@@ -4341,6 +4352,7 @@
             ]
           },
           "unplayed": {
+            "description": "Skills without a single answer",
             "items": {
               "$ref": "#/components/schemas/SkillView"
             },
@@ -4355,6 +4367,7 @@
           "tier6To8",
           "tier4To5",
           "tier1To3",
+          "practiced",
           "unplayed"
         ],
         "type": "object"
@@ -7395,6 +7408,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasFullSession": {
+            "description": "True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result",
+            "type": "boolean"
+          },
           "heuristicCode": {
             "type": "string"
           },
@@ -7441,7 +7458,8 @@
           "proficiencyPct",
           "proficiencyTier",
           "bestSessionScore",
-          "bestStars"
+          "bestStars",
+          "hasFullSession"
         ],
         "type": "object"
       },
@@ -17635,7 +17653,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3)",
+        "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3)",
         "tags": [
           "Reports"
         ]

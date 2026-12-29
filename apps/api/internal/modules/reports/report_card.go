@@ -491,42 +491,51 @@ func (h *Handler) loadAcademyLookup(ctx context.Context, studentID, locale strin
 	return lookup, nil
 }
 
+// Order in which skills need advice.
+const (
+	adviceBeginning  = iota // 10+ answers, below 60%
+	adviceEarlyWeak         // fewer than 10 answers, at least 2, below 60%
+	adviceCompetent         // 60-79%
+	adviceCurriculum        // the rest, in curriculum order
+)
+
+func adviceRank(sk training.SkillView) int {
+	switch {
+	case sk.ProficiencyTier == training.TierBeginning:
+		return adviceBeginning
+	case sk.ProficiencyTier == training.TierCompetent:
+		return adviceCompetent
+	case sk.ProficiencyTier == training.TierIncomplete && sk.AttemptsCount >= 2 && sk.ProficiencyPct < 60:
+		return adviceEarlyWeak
+	default:
+		return adviceCurriculum
+	}
+}
+
+// sortByAdvice puts skills with wrong answers first, lowest result first. Ties and
+// the remaining skills keep the catalog order (grade, topic, position in the topic).
+func sortByAdvice(skills []training.SkillView) {
+	sort.SliceStable(skills, func(i, j int) bool {
+		ri, rj := adviceRank(skills[i]), adviceRank(skills[j])
+		if ri != rj {
+			return ri < rj
+		}
+		return ri != adviceCurriculum && skills[i].ProficiencyPct < skills[j].ProficiencyPct
+	})
+}
+
 func (h *Handler) recommendLessonsForSkills(lookup map[string]academyLessonMeta, skills []training.SkillView, limit int) []RecommendedLesson {
 	if limit <= 0 {
 		return []RecommendedLesson{}
 	}
 
-	// Priority: BEGINNING (lowest %), COMPETENT (lowest %), INCOMPLETE (curriculum order).
 	ranked := make([]training.SkillView, 0, len(skills))
 	for _, sk := range skills {
-		if sk.ProficiencyTier == training.TierMastery {
-			continue
-		}
-		ranked = append(ranked, sk)
-	}
-	tierRank := func(t training.ProficiencyTier) int {
-		switch t {
-		case training.TierBeginning:
-			return 0
-		case training.TierCompetent:
-			return 1
-		default:
-			return 2
+		if sk.ProficiencyTier != training.TierMastery {
+			ranked = append(ranked, sk)
 		}
 	}
-	sort.SliceStable(ranked, func(i, j int) bool {
-		ri, rj := tierRank(ranked[i].ProficiencyTier), tierRank(ranked[j].ProficiencyTier)
-		if ri != rj {
-			return ri < rj
-		}
-		if ri < 2 && ranked[i].ProficiencyPct != ranked[j].ProficiencyPct {
-			return ranked[i].ProficiencyPct < ranked[j].ProficiencyPct
-		}
-		if ranked[i].Grade != ranked[j].Grade {
-			return ranked[i].Grade < ranked[j].Grade
-		}
-		return ranked[i].Code < ranked[j].Code
-	})
+	sortByAdvice(ranked)
 
 	out := make([]RecommendedLesson, 0, limit)
 	seen := make(map[string]bool)
@@ -679,7 +688,7 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 		}
 		if sk.ProficiencyTier == training.TierMastery {
 			strengths = append(strengths, sk)
-		} else if sk.ProficiencyTier == training.TierBeginning || sk.ProficiencyTier == training.TierCompetent {
+		} else if adviceRank(sk) != adviceCurriculum {
 			focusCandidates = append(focusCandidates, sk)
 		}
 	}
@@ -692,15 +701,7 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 	if len(strengths) > 5 {
 		strengths = strengths[:5]
 	}
-	sort.SliceStable(focusCandidates, func(i, j int) bool {
-		if focusCandidates[i].ProficiencyTier != focusCandidates[j].ProficiencyTier {
-			return focusCandidates[i].ProficiencyTier == training.TierBeginning
-		}
-		if focusCandidates[i].ProficiencyPct != focusCandidates[j].ProficiencyPct {
-			return focusCandidates[i].ProficiencyPct < focusCandidates[j].ProficiencyPct
-		}
-		return focusCandidates[i].Name < focusCandidates[j].Name
-	})
+	sortByAdvice(focusCandidates)
 	if len(focusCandidates) > 5 {
 		focusCandidates = focusCandidates[:5]
 	}
@@ -882,6 +883,9 @@ func tierLabel(tier, locale string) string {
 	}
 }
 
+// noScoreCell stands in for the best score of a skill without a finished session.
+const noScoreCell = "–"
+
 func RenderStudentProgressCSV(card StudentReportCard) ([]byte, error) {
 	headers := []string{
 		"Date", "Student", "Grade", "Curriculum", "Topic", "Skill", "Skill Code",
@@ -903,6 +907,10 @@ func RenderStudentProgressCSV(card StudentReportCard) ([]byte, error) {
 		if sk.ProficiencyTier != training.TierMastery {
 			recTitle = card.openLessonTitles[sk.Code]
 		}
+		bestScore, bestStars := noScoreCell, noScoreCell
+		if hasSessionScore(sk) {
+			bestScore, bestStars = strconv.Itoa(sk.BestSessionScore), strconv.Itoa(sk.BestStars)
+		}
 		rows = append(rows, []string{
 			card.LocalDate,
 			card.StudentName,
@@ -915,8 +923,8 @@ func RenderStudentProgressCSV(card StudentReportCard) ([]byte, error) {
 			strconv.Itoa(sk.ProficiencyPct),
 			strconv.Itoa(sk.AttemptsCount),
 			strconv.Itoa(sk.CorrectCount),
-			strconv.Itoa(sk.BestSessionScore),
-			strconv.Itoa(sk.BestStars),
+			bestScore,
+			bestStars,
 			strconv.Itoa(card.Streak.CurrentStreak),
 			strconv.Itoa(card.WeeklyConsistency.ActiveDays),
 			recTitle,

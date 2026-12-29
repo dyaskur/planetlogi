@@ -835,7 +835,7 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "streak_calendar_days", `SELECT student_id::text, subject_id::text, local_date::text, status FROM streak_calendar_days WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
 			return err
 		}
-		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_skill_stats", `SELECT student_id::text, skill_code, recent_results, recent_window_count, recent_correct_count, proficiency_pct, proficiency_tier, best_session_score, best_stars, updated_at FROM training_skill_stats WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
+		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_skill_stats", `SELECT student_id::text, skill_code, recent_results, recent_window_count, recent_correct_count, proficiency_pct, proficiency_tier, best_session_score, best_stars, has_full_session, updated_at FROM training_skill_stats WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
 			return err
 		}
 		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_practice_sessions", `SELECT id, student_id::text, skill_code, grade, mode, seed, answered, correct_count, created_at FROM training_practice_sessions WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {

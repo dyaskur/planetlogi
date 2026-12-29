@@ -186,6 +186,8 @@ export interface SkillView {
   proficiencyTier: "INCOMPLETE" | "BEGINNING" | "COMPETENT" | "MASTERY";
   bestSessionScore: number;
   bestStars: number;
+  /** True once a 10-question session was finished, so a best score of 0 is a real result. */
+  hasFullSession?: boolean;
 }
 
 export interface HOTSQuadrant {
@@ -384,7 +386,10 @@ export interface HighScoreReport {
   tier9To10: SkillView[];
   tier6To8: SkillView[];
   tier4To5: SkillView[];
+  /** Best full session of 0 to 3 correct. */
   tier1To3: SkillView[];
+  /** Skills with answers but no finished 10-question session. */
+  practiced?: SkillView[];
   unplayed: SkillView[];
 }
 
