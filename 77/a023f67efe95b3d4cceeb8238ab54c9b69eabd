@@ -1,0 +1,48 @@
+apps/api/db/migrations/202612290601_minimize_digest_history.sql
+  s_7ace82ba6a19c6::t_39960793829cda 1-9
+apps/web/src/routes/$locale/parent/ParentDigestSettingsSection.test.tsx
+  s_7ace82ba6a19c6::t_39960793829cda 50-51,55,138-144,147
+  s_7ace82ba6a19c6::t_b97c847862996f 145-146,148-149
+apps/web/src/routes/$locale/parent/ParentDigestSettingsSection.tsx
+  s_7ace82ba6a19c6::t_39960793829cda 50,136,140,169-170
+  s_7ace82ba6a19c6::t_9770170006565c 171-172
+packages/i18n/locales/en/portals.json
+  s_7ace82ba6a19c6::t_39960793829cda 120
+apps/api/internal/modules/profile/digest.go
+  s_7ace82ba6a19c6::t_7fcfb202985057 218-219,224-227,702,707-710,716,721-724,733,740-745,775,805,823,828-829,832-835,837-838,842-847,852,859,861-867,873-879,881,912,920-929,941
+  s_7ace82ba6a19c6::t_a48967b2b8c3ef 182,379,417,880,965-966,1001
+apps/api/internal/modules/profile/service.go
+  s_7ace82ba6a19c6::t_7929e91214c3f2 1419-1420,1422-1434,1463,1465-1478,1481-1486
+  s_7ace82ba6a19c6::t_066281343f505d 1445-1457
+  s_7ace82ba6a19c6::t_11f20f50c11a68 1458,1487
+apps/api/internal/modules/billing/privacy_pg_test.go
+  s_7ace82ba6a19c6::t_c3bc6513d63f41 341-343,352,506,508-510
+  s_7ace82ba6a19c6::t_2b7473e341694b 344-346,515-517
+apps/api/internal/modules/profile/digest_test.go
+  s_7ace82ba6a19c6::t_7929e91214c3f2 35-49,320-332
+  s_7ace82ba6a19c6::t_09d05e563381ce 333
+packages/i18n/locales/id/portals.json
+  s_7ace82ba6a19c6::t_39960793829cda 120
+apps/api/internal/modules/billing/privacy.go
+  s_7ace82ba6a19c6::t_c3bc6513d63f41 33-37,779-781,791-801,1407-1411,1418-1421,1499
+apps/api/internal/modules/profile/digest_pg_test.go
+  s_7ace82ba6a19c6::t_d13596c8cbbeb1 168-259
+packages/api-client/openapi.json
+  s_7ace82ba6a19c6::t_ae1e37a6194aac 17727,17736,17738,17742-17759,17772,17779-17788,17793-17827
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "77a023f67efe95b3d4cceeb8238ab54c9b69eabd",
+  "prompts": {},
+  "sessions": {
+    "s_7ace82ba6a19c6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c1b7-3e8f-7161-a801-51918fc4a620",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
