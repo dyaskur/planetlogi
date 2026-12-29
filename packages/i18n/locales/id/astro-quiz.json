@@ -57,5 +57,10 @@
   },
   "timerLimitReached": "Batas waktu 24 jam telah tercapai. Simpan atau kirim kertas sekarang.",
   "retrySupplyPod": "Coba Lagi Kapsul Hadiah",
-  "supplyPodPendingOn": "Kapsul Hadiah mingguan tertunda di kertas {{paper}}. Buka kembali kertas itu untuk mencoba lagi."
+  "supplyPodPendingOn": "Kapsul Hadiah mingguan tertunda di kertas {{paper}}. Buka kembali kertas itu untuk mencoba lagi.",
+  "retakePaper": "Kerjakan Lagi",
+  "retakeError": "Gagal memulai percobaan baru. Silakan coba lagi.",
+  "attemptBadge": "Percobaan {{number}}",
+  "bestAndLatestScore": "Terbaik: {{best}}/{{total}} • Terakhir: {{latest}}/{{total}}",
+  "bestScoreOnly": "Terbaik: {{best}}/{{total}}"
 }

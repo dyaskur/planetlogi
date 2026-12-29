@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
-import type { Locale } from "@planetlogi/i18n";
+import { formatShortDate, type Locale } from "@planetlogi/i18n";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
 import { bestScoreText } from "./bestScore";
@@ -248,7 +248,7 @@ export function StudentReportCardPrintPage({
                 <span className="block text-[11px] font-bold uppercase text-slate-600">
                   {t("reports:studentCard.dateLabel")}
                 </span>
-                <span className="font-bold text-slate-950">{card.localDate}</span>
+                <span className="font-bold text-slate-950">{formatShortDate(card.localDate, locale)}</span>
               </div>
               <div>
                 <span className="block text-[11px] font-bold uppercase text-slate-600">

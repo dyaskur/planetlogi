@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { normalizeLocale } from "./config";
-import { formatCurrency, formatDecimal, formatNumber, parseStudentDecimal } from "./format";
+import {
+  formatCurrency,
+  formatDecimal,
+  formatMonthYear,
+  formatNumber,
+  formatShortDate,
+  parseStudentDecimal,
+} from "./format";
 
 describe("@planetlogi/i18n", () => {
   it("normalizes locale strings with en fallback", () => {
@@ -22,6 +29,13 @@ describe("@planetlogi/i18n", () => {
   it("formats currency per locale", () => {
     expect(formatCurrency(15000, "id")).toContain("15.000");
     expect(formatCurrency(12.5, "en")).toBe("$12.50");
+  });
+
+  it("formats short dates and month-year labels per locale", () => {
+    expect(formatShortDate("2026-12-28", "en")).toBe("Dec 28, 2026");
+    expect(formatShortDate("2026-12-28", "id")).toBe("28 Des 2026");
+    expect(formatMonthYear("2026-12", "en")).toBe("December 2026");
+    expect(formatMonthYear("2026-12", "id")).toBe("Desember 2026");
   });
 
   it("accepts both dot and comma decimals from student keyboards", () => {

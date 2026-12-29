@@ -11,6 +11,7 @@
   "breakdownSunday": "Sunday Meteor",
   "breakdownTotal": "Today's Total SP",
   "changeQuestion": "Change Question",
+  "questionShort": "Q{{index}}",
   "changeRemaining": "{{remaining}}/{{limit}} left today",
   "changeEasier": "Make it easier",
   "changeHarder": "Make it harder",
@@ -53,5 +54,36 @@
     "retry": "Try again",
     "calendarLoading": "Loading your calendar…",
     "calendarError": "We couldn't load your calendar. Check your connection and try again."
+  },
+  "changeReward": "{{reward}} SP if correct",
+  "changeUnavailable": "No matching question is available. Your change was not used.",
+  "viewResults": "See Results",
+  "selectAtLeastOne": "Pick at least one",
+  "slotAriaLabel": "Question {{index}}, {{status}}, {{sp}} SP",
+  "slotStatus": {
+    "PENDING": "unanswered",
+    "CORRECT": "correct",
+    "WRONG": "incorrect",
+    "SKIPPED": "skipped"
+  },
+  "summary": {
+    "title": "Today's Orbit Complete!",
+    "score": "{{correct}} of {{total}} correct",
+    "spByStage": "SP by Stage",
+    "bonusCoins": "Bonus Coins",
+    "bonusCoinsValue": "+{{coins}} Astro Coins",
+    "bonusCoinsNone": "0 Astro Coins",
+    "streakLabel": "Current Streak",
+    "streakDays": "{{count}} days",
+    "streakDays_one": "{{count}} day",
+    "streakDays_other": "{{count}} days",
+    "wrongTitle": "Questions to Review",
+    "viewSolution": "See Solution",
+    "allCorrect": "Amazing! Every question was answered correctly.",
+    "suggestionTitle": "Recommended Next Step",
+    "suggestionPractice": "Practice {{skill}} to make it stronger.",
+    "practiceAction": "Practice 10 questions",
+    "nextOrbitLabel": "Next Orbit opens",
+    "nextOrbitTime": "Tomorrow at 6:00 AM local time"
   }
 }

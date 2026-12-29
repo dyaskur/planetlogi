@@ -50,13 +50,13 @@
     "sourceTraining": "Training: {{count}}",
     "sourceSpeedDrill": "Speed Drills: {{count}}",
     "dayNames": {
-      "mon": "M",
-      "tue": "T",
-      "wed": "W",
-      "thu": "T",
-      "fri": "F",
-      "sat": "S",
-      "sun": "S"
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
     },
     "practiceLink": "Practice in Galaxy Training",
     "loadError": "Couldn't load your weekly goal right now.",

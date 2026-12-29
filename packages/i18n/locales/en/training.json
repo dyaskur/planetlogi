@@ -24,6 +24,7 @@
     "academy": "Space Academy"
   },
   "title": "Galaxy Training",
+  "hotsWheelAria": "HOTS 4-Quadrant Wheel",
   "subtitle": "Choose from 6 elementary curricula, master HOTS heuristics, and track your skill stars.",
   "gradeSelector": "Grade {{grade}}",
   "modeHighScore": "High Score Mode",

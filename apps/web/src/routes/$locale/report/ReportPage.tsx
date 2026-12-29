@@ -374,7 +374,12 @@ export function ReportPage({ locale }: { locale: Locale }) {
                 <h2 className="text-base font-extrabold text-white">
                   {t(`training:reports.${key}`)} ({list.length})
                 </h2>
-                {stars !== null ? <StarRating stars={stars} /> : null}
+                {stars !== null ? (
+                  <StarRating
+                    stars={stars}
+                    label={t("common:a11y.stars", { stars })}
+                  />
+                ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
                 {list.map((sk) => (

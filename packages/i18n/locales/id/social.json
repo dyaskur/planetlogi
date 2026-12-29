@@ -66,6 +66,7 @@
   },
   "crew": {
     "title": "Kru Bintang (BFF)",
+    "defaultName": "Kru Bintang #{{code}}",
     "subtitle": "Bergabung dengan sahabat memakai Kode Kru 9 digit yang aman dan naikkan peringkat Kru mingguan!",
     "yourCode": "Kode Kru 9 Digit Milikmu",
     "copyCode": "Salin Kode",

@@ -1,11 +1,23 @@
-import type {
-  BrainGalaxyEnterResponse,
-  BrainGalaxyHeartbeat,
-  BrainGalaxyHub,
-  BrainGalaxyScoreResponse,
+import {
+  ApiError,
+  type BrainGalaxyEnterResponse,
+  type BrainGalaxyHeartbeat,
+  type BrainGalaxyHub,
+  type BrainGalaxyScoreResponse,
 } from "@planetlogi/api-client";
 import type { BrainGameMove } from "@planetlogi/brain-games";
 import { apiClient } from "../../../store/authStore";
+
+export async function fetchAstroCoinBalance(): Promise<number> {
+  try {
+    return (await apiClient.me()).user.astroCoins ?? 0;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      return (await apiClient.refresh()).user.astroCoins ?? 0;
+    }
+    throw err;
+  }
+}
 
 export function fetchBrainGalaxyHub(locale: string): Promise<BrainGalaxyHub> {
   return apiClient.getBrainGalaxyHub(locale);

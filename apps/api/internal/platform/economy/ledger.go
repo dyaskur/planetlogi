@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -254,22 +255,49 @@ func applyToWallet(w *Wallet, currency Currency, delta int64) (int64, error) {
 	}
 }
 
+type memoryEntry struct {
+	studentID  string
+	currency   Currency
+	delta      int64
+	sourceType string
+	createdAt  time.Time
+}
+
 // MemoryLedger provides a concurrency-safe ledger for unit & race tests.
 type MemoryLedger struct {
 	mu      sync.Mutex
 	wallets map[string]Wallet
 	seen    map[string]seenEntry
+	entries []memoryEntry
+	nowFn   func() time.Time
 }
 
 func NewMemoryLedger(initial ...Wallet) *MemoryLedger {
 	m := &MemoryLedger{
 		wallets: make(map[string]Wallet),
 		seen:    make(map[string]seenEntry),
+		nowFn:   time.Now,
 	}
 	for _, w := range initial {
 		m.wallets[w.StudentID] = w
 	}
 	return m
+}
+
+// SumSPBySource returns positive SP totals per source_type recorded in [since, until).
+func (m *MemoryLedger) SumSPBySource(studentID string, since, until time.Time) map[string]int64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make(map[string]int64)
+	for _, e := range m.entries {
+		if e.studentID != studentID || e.currency != CurrencySP || e.delta <= 0 {
+			continue
+		}
+		if !e.createdAt.Before(since) && e.createdAt.Before(until) {
+			out[e.sourceType] += e.delta
+		}
+	}
+	return out
 }
 
 func (m *MemoryLedger) Apply(ctx context.Context, req MutationRequest) (MutationResult, error) {
@@ -303,6 +331,11 @@ func (m *MemoryLedger) ApplyBatch(_ context.Context, reqs []MutationRequest) ([]
 
 	results := make([]MutationResult, len(reqs))
 	stagedSeen := make(map[string]seenEntry, len(reqs))
+	stagedEntries := make([]memoryEntry, 0, len(reqs))
+	now := time.Now()
+	if m.nowFn != nil {
+		now = m.nowFn()
+	}
 
 	for i, req := range reqs {
 		if req.StudentID != studentID {
@@ -337,6 +370,13 @@ func (m *MemoryLedger) ApplyBatch(_ context.Context, reqs []MutationRequest) ([]
 			delta:        req.Delta,
 			sourceType:   req.SourceType,
 		}
+		stagedEntries = append(stagedEntries, memoryEntry{
+			studentID:  req.StudentID,
+			currency:   req.Currency,
+			delta:      req.Delta,
+			sourceType: req.SourceType,
+			createdAt:  now,
+		})
 		results[i] = MutationResult{
 			BalanceAfter: bal,
 			Delta:        req.Delta,
@@ -349,6 +389,7 @@ func (m *MemoryLedger) ApplyBatch(_ context.Context, reqs []MutationRequest) ([]
 	for k, v := range stagedSeen {
 		m.seen[k] = v
 	}
+	m.entries = append(m.entries, stagedEntries...)
 	for i := range results {
 		results[i].Wallet = w
 	}

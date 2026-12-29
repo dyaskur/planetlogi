@@ -14,7 +14,7 @@
     "subjectEnglish": "Bahasa Inggris",
     "subjectActive": "Aktif",
     "subjectComingSoon": "Segera Hadir",
-    "streak": "Streak Orbit",
+    "streak": "Runtutan Orbit",
     "bonusGift": "Hadiah Bonus",
     "notifications": "Notifikasi",
     "noNotifications": "Belum ada notifikasi baru!",
@@ -32,7 +32,8 @@
     "logout": "Keluar",
     "signIn": "Masuk",
     "accountMenu": "Menu akun",
-    "primaryNav": "Navigasi utama"
+    "primaryNav": "Navigasi utama",
+    "profileSettings": "Profil & Pengaturan"
   },
   "apps": {
     "spaceAcademy": "Akademi Antariksa",
@@ -43,7 +44,10 @@
     "assignments": "Tugas",
     "brainGalaxy": "Galaksi Otak",
     "planetStories": "Cerita Planet",
-    "galaxyTraining": "Latihan Galaksi"
+    "galaxyTraining": "Latihan Galaksi",
+    "superNova": "Super Nova",
+    "starCrew": "Kru Bintang",
+    "showcase": "Etalase Galaksi"
   },
   "currencies": {
     "sp": "SP",

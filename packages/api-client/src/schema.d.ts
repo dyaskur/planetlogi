@@ -198,7 +198,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Preview a procedural mathengine template side-by-side in EN and ID */
+        /** Preview a generator or published curated question in EN and ID */
         get: operations["admin-cms-generator-preview"];
         put?: never;
         post?: never;
@@ -440,6 +440,23 @@ export interface paths {
         get: operations["astroquiz-print"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/astro-quiz/papers/{code}/retake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a new attempt for a previously submitted AstroQuiz paper */
+        post: operations["astroquiz-retake"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2053,7 +2070,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a 10-question Galaxy Training practice session for a skill */
+        /** Start a Galaxy Training practice session with up to 10 questions */
         post: operations["training-start-session"];
         delete?: never;
         options?: never;
@@ -3198,6 +3215,7 @@ export interface components {
             readonly $schema?: string;
             /** @enum {string} */
             mode: "easier" | "harder" | "topic";
+            previewToken: string;
             /** Format: int64 */
             slotIndex: number;
         };
@@ -4192,11 +4210,17 @@ export interface components {
              * @example https://example.com/schemas/PaperAttemptView.json
              */
             readonly $schema?: string;
+            /** Format: int64 */
+            attemptNumber: number;
+            /** Format: int64 */
+            bestScore: number;
             category: string;
             /** Format: int64 */
             elapsedSec: number;
             /** Format: int64 */
             grade: number;
+            /** Format: int64 */
+            latestScore: number;
             paperCode: string;
             questions: components["schemas"]["PaperQuestion"][] | null;
             /** Format: int64 */
@@ -4222,11 +4246,15 @@ export interface components {
         };
         PaperSummary: {
             /** Format: int64 */
+            attemptCount: number;
+            /** Format: int64 */
             bestScore: number;
             category: string;
             code: string;
             /** Format: int64 */
             grade: number;
+            /** Format: int64 */
+            latestScore: number;
             /** Format: int64 */
             questionCount: number;
             status: string;
@@ -4554,7 +4582,7 @@ export interface components {
             reason?: "WRONG_ANSWER" | "UNCLEAR" | "PICTURE" | "SOUND";
             /** @description Generator seed as a decimal string, because some seeds exceed exact JavaScript integers */
             seed: string;
-            /** @description Generator template code of the reported question */
+            /** @description Generator or published curated question code */
             templateCode: string;
         };
         RecommendedLesson: {
@@ -4821,6 +4849,12 @@ export interface components {
             index: number;
             nodeShape: string;
             question: components["schemas"]["RenderedQuestion"];
+            replacementOptions?: {
+                [key: string]: number;
+            };
+            replacementTokens?: {
+                [key: string]: string;
+            };
             /** Format: int64 */
             rewardSp: number;
             stageName: string;
@@ -5533,6 +5567,7 @@ export interface components {
             difficulty?: string;
             /** Format: int64 */
             grade?: number;
+            heuristicCode?: string;
             resumeEligible?: boolean;
             skillCode: string;
         };
@@ -6359,6 +6394,15 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7265,6 +7309,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrintablePaper"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "astroquiz-retake": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAttemptView"];
                 };
             };
             /** @description Error */

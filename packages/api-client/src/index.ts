@@ -113,6 +113,8 @@ export interface DailyOrbitSlot {
   stageName: string;
   nodeShape: "circle" | "hexagon" | "star";
   rewardSp: number;
+  replacementOptions?: Partial<Record<"easier" | "harder" | "topic", number>>;
+  replacementTokens?: Partial<Record<"easier" | "harder" | "topic", string>>;
   status: "PENDING" | "CORRECT" | "WRONG" | "SKIPPED";
   earnedSp: number;
   question: RenderedQuestion;
@@ -726,6 +728,8 @@ export interface AstroQuizPaperSummary {
   questionCount: number;
   status: "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
   bestScore: number;
+  latestScore?: number;
+  attemptCount?: number;
   weeklyDeadline: string;
 }
 
@@ -735,8 +739,11 @@ export interface AstroQuizAttemptView {
   grade: number;
   category: "ESSENTIAL" | "TOP_SCHOOL" | "HOTS";
   status: "IN_PROGRESS" | "SUBMITTED";
+  attemptNumber?: number;
   elapsedSec: number;
   score: number;
+  bestScore?: number;
+  latestScore?: number;
   totalQuestions: number;
   supplyPodAwarded: boolean;
   supplyPodClaimedThisWeek: boolean;
@@ -1941,10 +1948,10 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         { method: "POST", body: JSON.stringify({ slotIndex }) }
       );
     },
-    changeDailyOrbitQuestion(slotIndex: number, mode: "easier" | "harder" | "topic", locale: string, grade = 1) {
+    changeDailyOrbitQuestion(slotIndex: number, mode: "easier" | "harder" | "topic", previewToken: string, locale: string, grade = 1) {
       return request<{ slot: DailyOrbitSlot; session: DailyOrbitSession }>(
         `/api/v1/daily-orbit/change-question?locale=${locale}&grade=${grade}`,
-        { method: "POST", body: JSON.stringify({ slotIndex, mode }) }
+        { method: "POST", body: JSON.stringify({ slotIndex, mode, previewToken }) }
       );
     },
     setDailyOrbitTier(tier: DailyOrbitTier, locale: string, grade = 1) {
@@ -2009,10 +2016,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       locale: string,
       difficulty?: DifficultyFilter,
       curriculum?: string,
-      resumeEligible?: boolean
+      resumeEligible?: boolean,
+      heuristicCode?: string
     ) {
-      const body: { skillCode: string; difficulty?: string; curriculum?: string; resumeEligible?: boolean } = {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string; heuristicCode?: string; resumeEligible?: boolean } = {
         skillCode,
+        heuristicCode,
         resumeEligible,
       };
       if (difficulty && difficulty !== "all") {
@@ -2343,6 +2352,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<AstroQuizAttemptView>(
         `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/submit?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ elapsedSec, drafts }) }
+      );
+    },
+    retakeAstroQuizPaper(code: string, locale: string) {
+      return request<AstroQuizAttemptView>(
+        `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/retake?locale=${locale}`,
+        { method: "POST" }
       );
     },
     getPrintablePaper(code: string, locale: string, includeKey = false) {
