@@ -113,6 +113,8 @@ export interface DailyOrbitSlot {
   stageName: string;
   nodeShape: "circle" | "hexagon" | "star";
   rewardSp: number;
+  replacementOptions?: Partial<Record<"easier" | "harder" | "topic", number>>;
+  replacementTokens?: Partial<Record<"easier" | "harder" | "topic", string>>;
   status: "PENDING" | "CORRECT" | "WRONG" | "SKIPPED";
   earnedSp: number;
   question: RenderedQuestion;
@@ -1941,10 +1943,10 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         { method: "POST", body: JSON.stringify({ slotIndex }) }
       );
     },
-    changeDailyOrbitQuestion(slotIndex: number, mode: "easier" | "harder" | "topic", locale: string, grade = 1) {
+    changeDailyOrbitQuestion(slotIndex: number, mode: "easier" | "harder" | "topic", previewToken: string, locale: string, grade = 1) {
       return request<{ slot: DailyOrbitSlot; session: DailyOrbitSession }>(
         `/api/v1/daily-orbit/change-question?locale=${locale}&grade=${grade}`,
-        { method: "POST", body: JSON.stringify({ slotIndex, mode }) }
+        { method: "POST", body: JSON.stringify({ slotIndex, mode, previewToken }) }
       );
     },
     setDailyOrbitTier(tier: DailyOrbitTier, locale: string, grade = 1) {

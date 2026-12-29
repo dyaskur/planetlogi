@@ -2575,6 +2575,10 @@
             ],
             "type": "string"
           },
+          "previewToken": {
+            "minLength": 1,
+            "type": "string"
+          },
           "slotIndex": {
             "format": "int64",
             "maximum": 10,
@@ -2584,7 +2588,8 @@
         },
         "required": [
           "slotIndex",
-          "mode"
+          "mode",
+          "previewToken"
         ],
         "type": "object"
       },
@@ -7480,6 +7485,19 @@
           "question": {
             "$ref": "#/components/schemas/RenderedQuestion"
           },
+          "replacementOptions": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "replacementTokens": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "rewardSp": {
             "format": "int64",
             "type": "integer"
@@ -11233,6 +11251,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Preview a generator or published curated question in EN and ID",

@@ -3197,6 +3197,7 @@ export interface components {
             readonly $schema?: string;
             /** @enum {string} */
             mode: "easier" | "harder" | "topic";
+            previewToken: string;
             /** Format: int64 */
             slotIndex: number;
         };
@@ -4820,6 +4821,12 @@ export interface components {
             index: number;
             nodeShape: string;
             question: components["schemas"]["RenderedQuestion"];
+            replacementOptions?: {
+                [key: string]: number;
+            };
+            replacementTokens?: {
+                [key: string]: string;
+            };
             /** Format: int64 */
             rewardSp: number;
             stageName: string;
@@ -6359,6 +6366,15 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

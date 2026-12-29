@@ -2,6 +2,7 @@ package dailyorbit
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,6 +47,7 @@ var (
 	ErrQuestionReplaced       = errors.New("question was replaced; please refresh")
 	ErrNoReplacementAvailable = errors.New("no replacement question available for this grade")
 	ErrInvalidCurricula       = errors.New("at least one valid curriculum code is required")
+	ErrNoEligibleQuestions    = errors.New("no eligible question available for the selected curricula")
 )
 
 var validCurriculaSet = map[string]bool{
@@ -83,15 +85,17 @@ const (
 )
 
 type SlotView struct {
-	Index           int                         `json:"index"`
-	StageName       string                      `json:"stageName"`
-	NodeShape       string                      `json:"nodeShape"` // circle | hexagon | star
-	RewardSP        int                         `json:"rewardSp"`
-	Status          SlotStatus                  `json:"status"`
-	EarnedSP        int                         `json:"earnedSp"`
-	Question        mathengine.RenderedQuestion `json:"question"`
-	SubmittedAnswer map[string]string           `json:"submittedAnswer,omitempty"`
-	WorkedSolution  *mathengine.WorkedSolution  `json:"workedSolution,omitempty"`
+	Index              int                         `json:"index"`
+	StageName          string                      `json:"stageName"`
+	NodeShape          string                      `json:"nodeShape"` // circle | hexagon | star
+	RewardSP           int                         `json:"rewardSp"`
+	ReplacementOptions map[string]int              `json:"replacementOptions,omitempty"`
+	ReplacementTokens  map[string]string           `json:"replacementTokens,omitempty"`
+	Status             SlotStatus                  `json:"status"`
+	EarnedSP           int                         `json:"earnedSp"`
+	Question           mathengine.RenderedQuestion `json:"question"`
+	SubmittedAnswer    map[string]string           `json:"submittedAnswer,omitempty"`
+	WorkedSolution     *mathengine.WorkedSolution  `json:"workedSolution,omitempty"`
 }
 
 type SPBreakdown struct {
@@ -155,7 +159,8 @@ type internalSession struct {
 	completedCount       int
 	totalSPEarned        int
 	completionBonusAward bool
-	replaced             []string // template codes swapped out today
+	replaced             []string   // template codes swapped out today
+	recent               [][]string // loaded under the student lock for preview and selection
 }
 
 type SkillAttemptRecorder interface {
@@ -335,15 +340,22 @@ func derivePickSeed(studentID, localDate string, prefs *studentPrefs) int64 {
 // pickForPendingSlots chooses a template for every pending slot from the
 // student's current tier and curricula. Answered slots stay as they are and
 // count as used, so their skills do not come up again that day.
-func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSession, recent [][]string) {
+func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSession, recent [][]string) error {
 	fixed := make(map[int]string)
 	for i, sl := range sess.slots {
 		if sl.status != SlotPending {
 			fixed[i] = sl.templateCode
 		}
 	}
+	if len(fixed) == len(sess.slots) {
+		return nil
+	}
 	minLevel, maxLevel := tierLevels(prefs.tier)
-	picked := mathengine.PickTemplates(templatesForPrefs(prefs), mathengine.PickRules{
+	pool := slices.DeleteFunc(templatesForPrefs(prefs), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
+	if len(pool) == 0 {
+		return ErrNoEligibleQuestions
+	}
+	picked := mathengine.PickTemplates(pool, mathengine.PickRules{
 		Count:    len(sess.slots),
 		Seed:     derivePickSeed(studentID, sess.localDate, prefs),
 		MinLevel: minLevel,
@@ -358,11 +370,13 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 		if sl.status == SlotPending && picked[i].Code != sl.templateCode {
 			sl.curated = nil
 			sl.templateCode = picked[i].Code
+			_, _, sl.rewardSP = stageForIndex(sl.index)
 			sl.generatorVersion = mathengine.CurrentTemplateVersion(picked[i].Code)
 			changed[i] = true
 		}
 	}
 	avoidRepeatedQuestions(sess, changed)
+	return nil
 }
 
 // avoidRepeatedQuestions gives a changed slot new numbers while it shows the
@@ -403,13 +417,21 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 			return nil, err
 		}
 		if pgSess != nil {
+			pgSess.recent, err = s.recentTemplatesPG(ctx, studentID, localDate)
+			if err != nil {
+				return nil, err
+			}
 			return pgSess, nil
 		}
 		recent, err := s.recentTemplatesPG(ctx, studentID, localDate)
 		if err != nil {
 			return nil, err
 		}
-		sess := s.newSessionLocked(studentID, prefs, localDate, recent)
+		sess, err := s.newSessionLocked(studentID, prefs, localDate, recent)
+		if err != nil {
+			return nil, err
+		}
+		sess.recent = recent
 		skills := []string{}
 		for _, m := range mathengine.TemplatesForGrade(prefs.grade) {
 			for _, slot := range sess.slots {
@@ -439,9 +461,15 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 		return sess, nil
 	}
 	if sess, ok := s.sessions[key]; ok {
+		sess.recent = s.recentTemplatesMemory(studentID, localDate)
 		return sess, nil
 	}
-	sess := s.newSessionLocked(studentID, prefs, localDate, s.recentTemplatesMemory(studentID, localDate))
+	recent := s.recentTemplatesMemory(studentID, localDate)
+	sess, err := s.newSessionLocked(studentID, prefs, localDate, recent)
+	if err != nil {
+		return nil, err
+	}
+	sess.recent = recent
 	s.sessions[key] = sess
 	return sess, nil
 }
@@ -479,7 +507,7 @@ func slotTemplates(slots []*internalSlot) []string {
 	return codes
 }
 
-func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localDate string, recent [][]string) *internalSession {
+func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localDate string, recent [][]string) (*internalSession, error) {
 	sess := &internalSession{
 		localDate: localDate,
 		tier:      prefs.tier,
@@ -497,8 +525,10 @@ func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localD
 			status:    SlotPending,
 		}
 	}
-	pickForPendingSlots(studentID, prefs, sess, recent)
-	return sess
+	if err := pickForPendingSlots(studentID, prefs, sess, recent); err != nil {
+		return nil, err
+	}
+	return sess, nil
 }
 
 func (s *Service) GetToday(ctx context.Context, studentID string, grade int, tz, locale string) (SessionView, error) {
@@ -516,7 +546,7 @@ func (s *Service) GetToday(ctx context.Context, studentID string, grade int, tz,
 		if err != nil {
 			return err
 		}
-		view = s.renderViewLocked(sess, prefs, eval, locale)
+		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
 		return nil
 	})
 	return view, err
@@ -656,7 +686,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(sess, prefs, eval, locale)
+		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -739,7 +769,7 @@ func (s *Service) SkipSlot(ctx context.Context, studentID string, grade int, tz,
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(sess, prefs, eval, locale)
+		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -749,112 +779,126 @@ func (s *Service) SkipSlot(ctx context.Context, studentID string, grade int, tz,
 	return slotView, sessionView, nil
 }
 
-// pickReplacement chooses the question that replaces one slot, within the
-// active curricula. "easier" and "harder" move to the nearest level that has a
-// question, also outside the tier, because the student asked for it. At the
-// end of the scale they stay on the same level. "topic" keeps the level and
-// changes the topic. Questions of today's path, and those already swapped out,
-// come back only when nothing else is left.
-func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSession, pos int, mode string, recent [][]string) (mathengine.TemplateMeta, bool) {
-	pool := templatesForPrefs(prefs)
-	if len(pool) == 0 {
+// pickReplacement selects only unused templates that satisfy the requested relation.
+func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSession, pos int, mode string) (mathengine.TemplateMeta, bool) {
+	var current mathengine.TemplateMeta
+	used := map[string]bool{}
+	for _, slot := range sess.slots {
+		used[slot.templateCode] = true
+	}
+	for _, code := range sess.replaced {
+		used[code] = true
+	}
+	for _, t := range mathengine.Registry() {
+		if t.Code == sess.slots[pos].templateCode {
+			current = t
+			break
+		}
+	}
+	if current.Code == "" {
 		return mathengine.TemplateMeta{}, false
 	}
-	var current mathengine.TemplateMeta
-	fixed := make(map[int]string, len(sess.slots)-1)
-	usedCode, usedSkill, topicCount := map[string]bool{}, map[string]bool{}, map[string]int{}
-	for _, t := range mathengine.Registry() {
-		for i, sl := range sess.slots {
-			if sl.templateCode != t.Code {
+	minLevel, maxLevel := tierLevels(prefs.tier)
+	var candidates []mathengine.TemplateMeta
+	nearest := 100
+	for _, t := range templatesForPrefs(prefs) {
+		if len(prefs.activeCurricula) > 0 && t.CurriculumCode != "" && !slices.Contains(prefs.activeCurricula, t.CurriculumCode) && !slices.ContainsFunc(t.Curricula, func(c string) bool { return slices.Contains(prefs.activeCurricula, c) }) {
+			continue
+		}
+		if used[t.Code] {
+			continue
+		}
+		distance := t.Difficulty - current.Difficulty
+		switch mode {
+		case "easier":
+			if distance >= 0 || t.Difficulty < minLevel-1 || t.Difficulty > maxLevel {
 				continue
 			}
-			usedCode[t.Code], usedSkill[t.SkillCode] = true, true
-			if i == pos {
-				current = t
-			} else {
-				fixed[i] = t.Code
-				topicCount[t.TopicCode]++
+			distance = -distance
+		case "harder":
+			if distance <= 0 || t.Difficulty > maxLevel+1 || t.Difficulty < minLevel {
+				continue
 			}
+		case "topic":
+			if t.TopicCode == current.TopicCode || distance != 0 || t.Difficulty < minLevel || t.Difficulty > maxLevel {
+				continue
+			}
+		default:
+			return mathengine.TemplateMeta{}, false
 		}
-		if slices.Contains(sess.replaced, t.Code) {
-			usedCode[t.Code], usedSkill[t.SkillCode] = true, true
+		if distance < nearest {
+			candidates = nil
+			nearest = distance
+		}
+		if distance == nearest {
+			candidates = append(candidates, t)
 		}
 	}
-
-	minLevel, maxLevel := tierLevels(prefs.tier)
-	// steps is how far a template is from the request, negative when it does
-	// not answer it.
-	steps := func(t mathengine.TemplateMeta) int {
-		up := t.Difficulty - current.Difficulty
-		switch {
-		case mode == "easier":
-			return -up - 1
-		case mode == "harder":
-			return up - 1
-		case t.TopicCode == current.TopicCode:
-			return -1
-		case t.Difficulty < minLevel || t.Difficulty > maxLevel:
-			return 10 + max(up, -up)
+	if len(candidates) == 0 {
+		return mathengine.TemplateMeta{}, false
+	}
+	// Among equally close candidates, prefer a new skill and a less crowded topic,
+	// then the skill least recently seen. Never relax the requested relation.
+	skills := map[string]bool{}
+	topics := map[string]int{}
+	metas := map[string]mathengine.TemplateMeta{}
+	for _, m := range mathengine.Registry() {
+		metas[m.Code] = m
+	}
+	for i, sl := range sess.slots {
+		if i != pos {
+			m := metas[sl.templateCode]
+			skills[m.SkillCode] = true
+			topics[m.TopicCode]++
 		}
-		return max(up, -up)
 	}
-	sameLevel := func(t mathengine.TemplateMeta) int {
-		return -max(t.Difficulty-current.Difficulty, current.Difficulty-t.Difficulty)
-	}
-	newSkill := func(t mathengine.TemplateMeta) bool { return !usedSkill[t.SkillCode] }
-	newCode := func(t mathengine.TemplateMeta) bool { return !usedCode[t.Code] }
-	notCurrent := func(t mathengine.TemplateMeta) bool { return t.Code != current.Code }
-
-	candidates := pool
-	if current.Code != "" {
-		candidates = []mathengine.TemplateMeta{current} // same skill, new numbers
-		for _, list := range [][]mathengine.TemplateMeta{
-			nearestTemplates(pool, steps, newSkill),
-			nearestTemplates(pool, steps, newCode),
-			nearestTemplates(pool, steps, notCurrent),
-			nearestTemplates(pool, sameLevel, newSkill),
-			nearestTemplates(pool, sameLevel, newCode),
-			nearestTemplates(pool, sameLevel, notCurrent),
-		} {
-			if len(list) > 0 {
-				candidates = list
+	bestSkill, bestTopic, bestAge := 2, 100, -1
+	var preferred []mathengine.TemplateMeta
+	for _, c := range candidates {
+		repeated := 0
+		if skills[c.SkillCode] {
+			repeated = 1
+		}
+		topic := topics[c.TopicCode]
+		age := len(sess.recent) + 1
+		for day, codes := range sess.recent {
+			found := false
+			for _, code := range codes {
+				if metas[code].SkillCode == c.SkillCode {
+					found = true
+					break
+				}
+			}
+			if found {
+				age = day
 				break
 			}
 		}
+		if repeated < bestSkill || (repeated == bestSkill && topic < bestTopic) || (repeated == bestSkill && topic == bestTopic && age > bestAge) {
+			preferred = nil
+			bestSkill, bestTopic, bestAge = repeated, topic, age
+		}
+		if repeated == bestSkill && topic == bestTopic && age == bestAge {
+			preferred = append(preferred, c)
+		}
 	}
-	fewInTopic := slices.DeleteFunc(slices.Clone(candidates), func(t mathengine.TemplateMeta) bool { return topicCount[t.TopicCode] > 1 })
-	if len(fewInTopic) > 0 {
-		candidates = fewInTopic
-	}
-	picked := mathengine.PickTemplates(candidates, mathengine.PickRules{
-		Count:  len(sess.slots),
-		Seed:   derivePickSeed(studentID, sess.localDate, prefs) + int64(sess.changeQuestionUsed),
-		Recent: recent,
-		Fixed:  fixed,
-	})
-	return picked[pos], true
+	candidates = preferred
+	h := fnv.New64a()
+	_, _ = fmt.Fprintf(h, "%s|%s|%d|%d|%s", studentID, sess.localDate, pos, sess.changeQuestionUsed, mode)
+	return candidates[h.Sum64()%uint64(len(candidates))], true
 }
 
-// nearestTemplates returns the accepted templates with the fewest steps,
-// leaving out those with a negative number of steps.
-func nearestTemplates(pool []mathengine.TemplateMeta, steps func(mathengine.TemplateMeta) int, accept func(mathengine.TemplateMeta) bool) []mathengine.TemplateMeta {
-	var out []mathengine.TemplateMeta
-	fewest := 0
-	for _, t := range pool {
-		n := steps(t)
-		if n < 0 || !accept(t) || (len(out) > 0 && n > fewest) {
-			continue
-		}
-		if n < fewest {
-			out = nil
-		}
-		fewest = n
-		out = append(out, t)
-	}
-	return out
+func replacementReward(slot *internalSlot, difficulty int) int {
+	_, _, stageReward := stageForIndex(slot.index)
+	return min(stageReward, max(1, difficulty))
 }
 
-func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade int, tz, locale string, slotIndex int, mode string) (SlotView, SessionView, error) {
+func replacementToken(sess *internalSession, slot *internalSlot, mode string, candidate mathengine.TemplateMeta) string {
+	value := fmt.Sprintf("%s|%d|%s|%d|%d|%s|%s|%d", sess.localDate, slot.index, slot.templateCode, slot.seed, sess.changeQuestionUsed, mode, candidate.Code, replacementReward(slot, candidate.Difficulty))
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(value)))
+}
+
+func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade int, tz, locale string, slotIndex int, mode, previewToken string) (SlotView, SessionView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -885,19 +929,19 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 			return ErrAlreadyAnswered
 		}
 
-		recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
-		if err != nil {
-			return err
-		}
-		picked, ok := pickReplacement(studentID, prefs, sess, slotIndex-1, mode, recent)
+		picked, ok := pickReplacement(studentID, prefs, sess, slotIndex-1, mode)
 		if !ok {
 			return ErrNoReplacementAvailable
+		}
+		if previewToken == "" || previewToken != replacementToken(sess, slot, mode, picked) {
+			return ErrQuestionReplaced
 		}
 		slot.curated = nil
 		if picked.Code != slot.templateCode {
 			sess.replaced = append(sess.replaced, slot.templateCode)
 		}
 		slot.templateCode = picked.Code
+		slot.rewardSP = replacementReward(slot, picked.Difficulty)
 		slot.generatorVersion = mathengine.CurrentTemplateVersion(picked.Code)
 		slot.seed += seedStep
 		avoidRepeatedQuestions(sess, map[int]bool{slotIndex - 1: true})
@@ -906,7 +950,7 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(sess, prefs, eval, locale)
+		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -936,22 +980,26 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 		}
 		// Choosing the tier that is already active leaves today's path alone.
 		changed := sess.tier != tier || prefs.tier != tier
-		prefs.tier = tier
-		sess.tier = tier
 		if changed {
 			recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
 			if err != nil {
 				return err
 			}
-			pickForPendingSlots(studentID, prefs, sess, recent)
+			updated := *prefs
+			updated.tier = tier
+			if err := pickForPendingSlots(studentID, &updated, sess, recent); err != nil {
+				return err
+			}
 		}
+		prefs.tier = tier
+		sess.tier = tier
 		if err := s.savePrefsPG(ctx, studentID, prefs); err != nil {
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
-		view = s.renderViewLocked(sess, prefs, eval, locale)
+		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
 		return nil
 	})
 	return view, err
@@ -988,27 +1036,31 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 			return err
 		}
 		changed := !sameCurricula(prefs.activeCurricula, valid)
-		prefs.activeCurricula = valid
 		if changed {
 			recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
 			if err != nil {
 				return err
 			}
-			pickForPendingSlots(studentID, prefs, sess, recent)
+			updated := *prefs
+			updated.activeCurricula = valid
+			if err := pickForPendingSlots(studentID, &updated, sess, recent); err != nil {
+				return err
+			}
 		}
+		prefs.activeCurricula = valid
 		if err := s.savePrefsPG(ctx, studentID, prefs); err != nil {
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
-		view = s.renderViewLocked(sess, prefs, eval, locale)
+		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
 		return nil
 	})
 	return view, err
 }
 
-func (s *Service) renderViewLocked(sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, locale string) SessionView {
+func (s *Service) renderViewLocked(studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, locale string) SessionView {
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 		if prefs.totalSP >= TierUnlockSP[t] {
@@ -1032,6 +1084,16 @@ func (s *Service) renderViewLocked(sess *internalSession, prefs *studentPrefs, e
 			EarnedSP:        sl.earnedSP,
 			Question:        q,
 			SubmittedAnswer: sl.submitted,
+		}
+		if sl.status == SlotPending && sess.changeQuestionUsed < MaxChangeQuestionsPerDay {
+			sv.ReplacementOptions = map[string]int{}
+			sv.ReplacementTokens = map[string]string{}
+			for _, mode := range []string{"easier", "harder", "topic"} {
+				if candidate, ok := pickReplacement(studentID, prefs, sess, i, mode); ok {
+					sv.ReplacementOptions[mode] = replacementReward(sl, candidate.Difficulty)
+					sv.ReplacementTokens[mode] = replacementToken(sess, sl, mode, candidate)
+				}
+			}
 		}
 		// Never expose WorkedSolution while slot is still PENDING!
 		if sl.status != SlotPending {
@@ -1233,8 +1295,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		CommonIn
 		Body struct {
-			SlotIndex int    `json:"slotIndex" minimum:"1" maximum:"10"`
-			Mode      string `json:"mode" enum:"easier,harder,topic"`
+			SlotIndex    int    `json:"slotIndex" minimum:"1" maximum:"10"`
+			Mode         string `json:"mode" enum:"easier,harder,topic"`
+			PreviewToken string `json:"previewToken" minLength:"1"`
 		}
 	}) (*struct {
 		Body struct {
@@ -1246,9 +1309,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
-		slot, sess, err := h.svc.ChangeQuestion(ctx, id, grade, tz, locale, in.Body.SlotIndex, in.Body.Mode)
+		slot, sess, err := h.svc.ChangeQuestion(ctx, id, grade, tz, locale, in.Body.SlotIndex, in.Body.Mode, in.Body.PreviewToken)
 		if err != nil {
 			switch err {
+			case ErrQuestionReplaced:
+				return nil, huma.Error409Conflict(err.Error())
 			case ErrOutsideOperatingHours, ErrInvalidSlot, ErrChangeLimitReached, ErrAlreadyAnswered, ErrNoReplacementAvailable:
 				return nil, huma.Error400BadRequest(err.Error())
 			default:
@@ -1288,6 +1353,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, ErrTierLocked) {
 				return nil, huma.Error403Forbidden(err.Error())
 			}
+			if errors.Is(err, ErrNoEligibleQuestions) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
 			return nil, huma.Error503ServiceUnavailable("daily orbit unavailable")
 		}
 		return &struct{ Body SessionView }{Body: sess}, nil
@@ -1312,7 +1380,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		sess, err := h.svc.SetCurricula(ctx, id, grade, tz, locale, in.Body.Curricula)
 		if err != nil {
-			if errors.Is(err, ErrInvalidCurricula) {
+			if errors.Is(err, ErrInvalidCurricula) || errors.Is(err, ErrNoEligibleQuestions) {
 				return nil, huma.Error400BadRequest(err.Error())
 			}
 			return nil, huma.Error503ServiceUnavailable("daily orbit unavailable")
