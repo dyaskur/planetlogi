@@ -376,7 +376,7 @@ describe("BrainGalaxyPage round feedback and clock pause", () => {
     });
   });
 
-  it("shows correct +15 feedback in Rule Switcher and +20 / wrong values in Comet Blitz", async () => {
+  it("shows +20 and wrong evaluated values in Comet Blitz", async () => {
     vi.useFakeTimers();
     const seed = 42;
     const zones = makeZones();

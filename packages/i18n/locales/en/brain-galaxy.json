@@ -30,6 +30,8 @@
   "unlockButton": "Unlock ({{cost}} coin)",
   "coinBalanceLabel": "Your Astro Coins",
   "coinBalanceShort": "{{balance}} AC",
+  "balanceLoading": "Checking coin balance…",
+  "balanceLoadError": "Could not load coin balance.",
   "noCoinsHint": "Complete Daily Orbit to earn coins",
   "unlockConfirmTitle": "Unlock {{game}} all day?",
   "unlockConfirmBody": "Unlock {{game}} all day for {{cost}} Astro Coin? Your coins: {{balance}}.",

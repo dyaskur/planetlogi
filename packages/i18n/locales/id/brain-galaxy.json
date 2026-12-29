@@ -30,6 +30,8 @@
   "unlockButton": "Buka ({{cost}} koin)",
   "coinBalanceLabel": "Astro Coin-mu",
   "coinBalanceShort": "{{balance}} AC",
+  "balanceLoading": "Memeriksa saldo koin…",
+  "balanceLoadError": "Saldo koin belum dapat dimuat.",
   "noCoinsHint": "Selesaikan Daily Orbit untuk mendapat koin",
   "unlockConfirmTitle": "Buka {{game}} seharian?",
   "unlockConfirmBody": "Buka {{game}} seharian dengan {{cost}} Astro Coin? Koinmu: {{balance}}.",

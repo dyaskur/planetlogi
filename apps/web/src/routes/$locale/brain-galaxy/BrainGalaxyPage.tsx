@@ -134,6 +134,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     queryFn: fetchAstroCoinBalance,
   });
   const coinBalance = balanceQuery.data;
+  const feedbackShowingRef = useRef(false);
   const refetchHub = hubQuery.refetch;
   const lastHubDate = useRef<string | undefined>(undefined);
   const closedDuringGameRef = useRef(false);
@@ -602,13 +603,17 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     });
   }
 
+  feedbackShowingRef.current = roundFeedback.isShowing;
+
   // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing.
-  // Pauses the round clock during the brief right/wrong feedback window so it costs no points.
+  // Pauses only the HUD round clock during the brief right/wrong feedback window so
+  // fast answers never reset the 10s authoritative server heartbeat cadence.
   useEffect(() => {
-    if (!activeGame || timerLocked || roundFeedback.isShowing) return;
+    if (!activeGame || timerLocked) return;
     const session = gameSession.current;
     const sessionId = activeSession?.sessionId;
     const tick = window.setInterval(() => {
+      if (feedbackShowingRef.current) return;
       setRemainingSec((r) => {
         const cur = r ?? 1500;
         if (cur <= 1) {
@@ -631,7 +636,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       window.clearInterval(tick);
       window.clearInterval(beat);
     };
-  }, [activeGame, activeSession?.sessionId, timerLocked, roundFeedback.isShowing, sendHeartbeat]);
+  }, [activeGame, activeSession?.sessionId, timerLocked, sendHeartbeat]);
 
   async function handleBackToIsland() {
     if (!activeGame) return;
@@ -1350,6 +1355,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(hub?.zones ?? []).map((z) => {
           const needsUnlock = !z.unlockedToday;
+          const balanceUnknown = needsUnlock && coinBalance === undefined;
           const insufficientCoins =
             needsUnlock && coinBalance !== undefined && coinBalance < z.entryCostAc;
           return (
@@ -1400,6 +1406,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                     syncPending ||
                     syncBlocksToday ||
                     hub?.isOpen === false ||
+                    balanceUnknown ||
                     insufficientCoins
                   }
                 >
@@ -1407,7 +1414,20 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                     ? t("playButton")
                     : t("unlockButton", { cost: z.entryCostAc })}
                 </GalaxyButton>
-                {insufficientCoins ? (
+                {balanceUnknown && balanceQuery.isError ? (
+                  <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-rose-300">
+                    <span>{t("balanceLoadError")}</span>
+                    <button
+                      type="button"
+                      className="min-h-11 px-1 underline cursor-pointer"
+                      onClick={() => void balanceQuery.refetch()}
+                    >
+                      {t("retry")}
+                    </button>
+                  </div>
+                ) : balanceUnknown ? (
+                  <p role="status" className="text-xs font-semibold text-slate-300">{t("balanceLoading")}</p>
+                ) : insufficientCoins ? (
                   <p className="text-xs font-semibold text-amber-200">{t("noCoinsHint")}</p>
                 ) : null}
               </div>
@@ -1426,7 +1446,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             ? t("unlockConfirmBody", {
                 game: pendingUnlockZone.title,
                 cost: pendingUnlockZone.entryCostAc,
-                balance: coinBalance ?? 0,
+                balance: coinBalance !== undefined ? coinBalance : "—",
               })
             : ""
         }
@@ -1438,7 +1458,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         confirmDisabled={
           enterMut.isPending ||
           !pendingUnlockZone ||
-          (coinBalance !== undefined && coinBalance < pendingUnlockZone.entryCostAc)
+          coinBalance === undefined ||
+          coinBalance < pendingUnlockZone.entryCostAc
         }
         onCancel={() => setPendingUnlockZone(null)}
         onConfirm={() => {
