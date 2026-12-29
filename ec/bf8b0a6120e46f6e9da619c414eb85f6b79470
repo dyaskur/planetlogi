@@ -1,0 +1,74 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 13-17
+apps/api/internal/modules/customization/badges_pg_test.go
+  h_cd75ea2bdd5ed4 302-304,312-314
+apps/api/internal/modules/customization/service.go
+  h_cd75ea2bdd5ed4 215-234,433,446,452-456
+apps/api/internal/modules/customization/service_test.go
+  h_cd75ea2bdd5ed4 386-405
+apps/api/internal/modules/leaderboards/results.go
+  h_cd75ea2bdd5ed4 20-21,32,44
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  h_cd75ea2bdd5ed4 1-384
+apps/api/internal/modules/supernova/place_value_version_test.go
+  h_cd75ea2bdd5ed4 73
+apps/api/internal/modules/supernova/regression_test.go
+  h_cd75ea2bdd5ed4 36,40,44,47,51,67,84,121,165
+apps/api/internal/modules/supernova/service.go
+  h_cd75ea2bdd5ed4 42-48,53,69-100,106-109,112-159,170-181,230,233-234,245-308,330-383,408,410,425,440-443,445-452,497-638,677,697-701,709-736,739-740,744-745,748-779,783-785,787-795,804-809,819,823-825,833-836,842-844,849-851,862,869-875,881-885,889-897,906,909-910,932,939-941,943-946,958-963,976,979,996,1003-1006,1013,1016,1025,1030-1033,1043-1047,1050-1053,1065,1072,1076-1078,1085,1097-1099,1106,1127-1130,1134-1136,1143,1155,1188-1191,1258-1265,1276-1277,1347,1349-1352,1382-1384,1417,1419-1422,1427,1445,1447,1449,1452-1454,1489-1491
+apps/api/internal/modules/supernova/service_test.go
+  h_cd75ea2bdd5ed4 24,28-30,44-47,96-97,100,104,109,120,144,148,150,155
+apps/api/internal/modules/supernova/sight_puzzle.go
+  h_cd75ea2bdd5ed4 1-285
+apps/api/internal/modules/supernova/variety_test.go
+  h_cd75ea2bdd5ed4 15
+apps/api/internal/modules/supernova/warp_pause_test.go
+  h_cd75ea2bdd5ed4 4,54,72,79,84,90,95,114,126,130,146,150,154,160,192,197,201,205,214,219
+apps/api/internal/platform/timewindow/window.go
+  h_cd75ea2bdd5ed4 53-60
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.test.tsx
+  h_cd75ea2bdd5ed4 13-14,53,93,120-141
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.tsx
+  h_cd75ea2bdd5ed4 2,52-59,62-66,76-78,93,95,106,246
+apps/web/src/routes/$locale/showcase/GalaxyShowcaseIssue212.test.tsx
+  h_cd75ea2bdd5ed4 1-47
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.test.tsx
+  h_cd75ea2bdd5ed4 16,156,184,186,190,197,200,213,221
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.tsx
+  h_cd75ea2bdd5ed4 2,22-26,28-30,54-75,91,93
+apps/web/src/routes/$locale/super-nova/CosmicScene.tsx
+  h_cd75ea2bdd5ed4 1-284
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.test.tsx
+  h_cd75ea2bdd5ed4 67-74,85-86,101-102,455-522
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.tsx
+  h_cd75ea2bdd5ed4 1,11,28-29,60-61,116,138,140-144,153-154,158-163,181-187,220,277,279-284,304-309,387,398-402,516-541,592,598-602,641-666
+packages/api-client/openapi.json
+  h_cd75ea2bdd5ed4 2540-2542,2555,7154-7196,8581-8598,8628-8629
+packages/api-client/src/index.ts
+  h_cd75ea2bdd5ed4 879-889,900-901,1653,1656-1662,1666,1708,1710,1712,1716,2541
+packages/api-client/src/schema.d.ts
+  h_cd75ea2bdd5ed4 3206,4738-4751,5205-5206
+packages/i18n/locales/en/common.json
+  h_cd75ea2bdd5ed4 23
+packages/i18n/locales/en/stories.json
+  h_cd75ea2bdd5ed4 57-60,102,104,210-213,221-228
+packages/i18n/locales/id/common.json
+  h_cd75ea2bdd5ed4 23
+packages/i18n/locales/id/stories.json
+  h_cd75ea2bdd5ed4 57-60,102,104,164,179,181-182,191,194-196,207,209-213,221-228
+tests/e2e/buddy-showcase-212.spec.ts
+  h_cd75ea2bdd5ed4 1-32
+tests/e2e/stories-showcase.spec.ts
+  h_cd75ea2bdd5ed4 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ecbf8b0a6120e46f6e9da619c414eb85f6b79470",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
