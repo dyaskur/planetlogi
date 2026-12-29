@@ -1,18 +1,15 @@
-# PlanetLogi — Master Parallel Task Board
+# PlanetLogi — Master Parallel Task Board (Archived)
 
-> **INSTRUCTIONS FOR AGENTS (MANDATORY)**
-> 1. Read [`AGENTS.md`](./AGENTS.md) before claiming any task.
-> 2. Pick an unclaimed task (`[ ]`) whose `Depends On` tasks are ALL `[x]`.
-> 3. **Mark as In Progress (`[~]`) BEFORE starting work**: replace `[ ]` with `[~]` and append `*(Owner: <your-agent-id> | Started: YYYY-MM-DDTHH:MMZ)*`.
-> 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
-> 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
+> **FROZEN / READ-ONLY ARCHIVE — DO NOT EDIT**
+>
+> All active work is now tracked in **GitHub Issues and Pull Requests** (see [`AGENTS.md`](./AGENTS.md)).
+> - **Do NOT add** new `ISSUE-*` items, PR review entries, checkbox changes, or Handoff Log rows to this file.
+> - Put task status, blockers, handoff summaries, and verification results in the **GitHub Issue / PR description**.
+> - This file is retained solely as a historical record of the initial Phase 0–5 build.
 
-- [!] **ISSUE-65** `[BE/DB/FE/SHARED]` First-login profile check wizard (school, grade, locale, curricula) *(Owner: agent-issue-65 | Blocked: PG integration test and Playwright E2E coverage pending follow-up; unit/component/build checks pass)*
-  - **Spec**: GitHub Issue #65, `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
-  - **Scope**: `apps/api/db/migrations/202612290202_student_profile_onboarding.sql`, `apps/api/internal/modules/auth/`, `apps/api/internal/modules/profile/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/dashboard.json`, `apps/web/src/routes/$locale/dashboard/`, `TASKS.md`.
-  - **Acceptance Criteria**: Additive migration with `profile_checked_at` & `onboarding_completed_at`, expose on student profile/session, authenticated `POST /api/v1/profile/check` with school-managed read-only lock, dismissible Quick Profile Check wizard with optional 3-step orientation, EN/ID parity, responsive touch targets, unit & component tests.
-  - **Handoff**: Added `202612290202_student_profile_onboarding.sql` (nullable `profile_checked_at`, `onboarding_completed_at`), exposed `schoolName`/`schoolManaged`/`activeCurricula`/`profileCheckedAt`/`onboardingCompletedAt` on `auth.Principal` & `profile.ChildProfile`, added `POST /api/v1/profile/check` in `apps/api/internal/modules/profile/onboarding.go` (idempotent timestamps, syncs `daily_orbit_prefs`, enforces 403 school-managed lock on school/grade edits), regenerated OpenAPI & `@planetlogi/api-client`, added EN/ID `quickCheck` keys in `dashboard.json`, and wired dismissible `QuickProfileCheckModal` with optional 3-step orientation into `DashboardPreviewPage`. No new env vars.
-  - **Verified**: `go test -v ./internal/modules/profile/... ./internal/modules/auth/...`, `go vet ./...`, `go build ./...`, `pnpm api:gen`, `pnpm typecheck` (9/9), `pnpm i18n:check`, dashboard Vitest (4 files / 18 tests), ESLint on touched files.
+- [!] **ISSUE-129** `[ENGINE/CONTENT]` Grade 5 mean and missing data (#129) *(Owner: agent-issue-129 | Blocked: human bilingual/educator review pending; each new curated skill currently has 1 PENDING_HUMAN_QA item)*
+  - **Depends On**: P1-BE-03. **Scope**: Grade 5 mathengine templates/tests, curriculum and Academy manifests and generated Grade 5 content, TASKS.md. **Spec**: docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2, issue #129.
+  - **Acceptance Criteria**: Separate total, missing value and updated mean objectives with bilingual instruction, deterministic practice and verified Training/Academy mapping.
 - [!] **ISSUE-130** `[ENGINE/CONTENT]` Grade 6 pie charts and multi-source synthesis *(Owner: agent-issue-130 | Blocked: repository-wide Go lint has 26 pre-existing findings outside touched files; human bilingual/educator review pending for 3 new curated items)*
   - **Depends On**: ISSUE-123. **Spec**: issue #130, docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2.
   - **Scope**: mathengine, academy, Training catalog tests, curriculum and lesson content, curated pack and review sheets, audit, TASKS.md.
@@ -20,6 +17,9 @@
 - [x] **ISSUE-128** `[ENGINE/FE/CONTENT]` Grade 4 tables and line-graph bilingual lessons and practice (#128) *(Owner: agent-issue-128 | Done: 2026-12-29T09:01Z)*
   - **Depends On**: P1-BE-03. **Scope**: `DiagramRenderer.tsx`, `templates_g4.go`, `content/curricula/`, `content/academy/`, `content/questions/` (8 `PENDING_HUMAN_QA` items), worked examples, tests, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` §§6–7, `docs/04-curriculum-and-pedagogy.md` §2, issue #128.
   - **Handoff**: Added `data_table` and `line_graph` renderers (plotted values exposed in `aria-label` matching `bar_chart`, visual value labels hidden when `showValues` is `false`), 4 G4 templates/skills/lessons (`g4-dh-l5`..`l8`), regenerated worked examples, and 8 `PENDING_HUMAN_QA` curated items (`PL-CUR-G4-261..268`).
+- [x] **CI-VISUAL** `[INFRA]` Stabilize training and movie screenshots *(Owner: agent-ci-visual | Done: 2026-12-29T09:34Z)*
+  - **Depends On**: None. **Scope**: scripts/ci screenshot capture and tests. **Acceptance Criteria**: Repeat same-build captures without hover or playback drift and preserve diff thresholds.
+
 - [!] **ISSUE-212** `[BE/FE/SHARED]` Fix Astro Buddy and Galaxy Showcase (#212) *(Owner: agent-buddy-212 | Blocked: repository-wide golangci-lint reports 27 pre-existing findings outside changed lines)*
   - **Depends On**: P3-BE-03, P3-FE-03. **Spec**: docs/02-features-student-portal.md, docs/05-gamification-social-and-safety.md, docs/07-i18n-multilanguage-architecture.md.
   - **Scope**: customization API and generated contract, Astro Buddy and Showcase routes, stories locale files, tests, TASKS.md. Shared contract coordination: #212 adds a saved-Buddy flag; avoid shell shared with PR #236.
@@ -720,9 +720,13 @@
 
 
 ## Section 7 — Handoff & Activity Log
+- 2026-12-29T09:34Z · `agent-ci-visual` · `CI-VISUAL` [x] Cleared pointer hover and stepped movie frames in `scripts/ci/{capture-and-compare-shots,movie-shots}.mjs`. Same-build comparisons passed for 23/23 training feedback and movie shots and a 5/5 two-worker repeat. Passed `node --test scripts/ci/visual-size-diff.test.mjs`, `pnpm lint`, `pnpm typecheck` and `pnpm --dir apps/web build`. No threshold, environment, migration or API changes.
 - 2026-12-29T01:43Z · `agent-practice-95` · `ISSUE-95-CONFLICT` [x] Merged current main, connected curated sessions to resume and Mistake Bank, and preserved updated Daily Orbit selection and hints. Added migration `202612290201_curated_mistake_snapshot.sql` for bilingual retry snapshots. Verified PostgreSQL Training, Daily Orbit, Academy and seed tests, curated resume and retries, Go vet/build/lint, typecheck and 250 frontend tests.
 - 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
 - 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
+
+- **ISSUE-129 partial**: Grade 5 mean generators, teaching bodies, Academy mappings and bilingual examples implemented; curated entries remain pending human review. Targeted math and Training tests, i18n, web typecheck, and worked-example tests passed; full verification and responsive checks remain outstanding. No migrations, environment variables or API endpoints.
+
 
 | 2026-12-28T16:31Z | `agent-reminder-236` | `PR-236-REMINDER` | `[x]` | Profile reminder refetches on return despite the shared 30-second cache; focused remount regression, web typecheck and scoped ESLint pass. No API, migration or env changes. |
 

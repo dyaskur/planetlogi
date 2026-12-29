@@ -161,6 +161,48 @@
       "answer": "20",
       "recap": "Sekarang coba soal serupa untuk Mencari Nilai dari Rata-rata di Latihan Terbimbing."
     },
+    "g5-aa-l7": {
+      "lessonCode": "g5-aa-l7",
+      "grade": 5,
+      "skillCode": "data-mean-total",
+      "title": "Mencari Total dari Rata-rata",
+      "conceptTitle": "Mencari Total dari Rata-rata",
+      "source": "mathengine",
+      "seed": 876540,
+      "stem": "Rata-rata 6 nilai adalah 10 poin. Berapa jumlah seluruh nilai dalam poin?",
+      "conceptSummary": "Kalikan rata-rata dengan banyak nilai.",
+      "hints": [
+        "Kalikan rata-rata dengan banyak nilai."
+      ],
+      "steps": [
+        {
+          "text": "10 × 6 = 60"
+        }
+      ],
+      "answer": "60 poin",
+      "recap": "Sekarang coba soal serupa untuk Mencari Total dari Rata-rata di Latihan Terbimbing."
+    },
+    "g5-aa-l8": {
+      "lessonCode": "g5-aa-l8",
+      "grade": 5,
+      "skillCode": "data-mean-add-value",
+      "title": "Mengubah Rata-rata setelah Menambah Data",
+      "conceptTitle": "Mengubah Rata-rata setelah Menambah Data",
+      "source": "mathengine",
+      "seed": 876638,
+      "stem": "Rata-rata 6 nilai adalah 16 poin. Nilai baru sebesar 44 poin ditambahkan. Berapa rata-rata baru dalam poin?",
+      "conceptSummary": "Cari jumlah semula, tambahkan nilai baru, lalu bagi dengan banyak data yang baru.",
+      "hints": [
+        "Cari jumlah semula, tambahkan nilai baru, lalu bagi dengan banyak data yang baru."
+      ],
+      "steps": [
+        {
+          "text": "(6 × 16 + 44) ÷ 7 = 20"
+        }
+      ],
+      "answer": "20 poin",
+      "recap": "Sekarang coba soal serupa untuk Mengubah Rata-rata setelah Menambah Data di Latihan Terbimbing."
+    },
     "g5-fo-l1": {
       "lessonCode": "g5-fo-l1",
       "grade": 5,

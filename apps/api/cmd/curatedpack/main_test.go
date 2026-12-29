@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal+11 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
-		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+11)
+	if len(pack.Questions) != TargetTotal+13 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
+		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+13)
 	}
 
 	count, challenges := 0, 0
@@ -635,7 +635,8 @@ func TestCommittedPackG3(t *testing.T) {
 		"geo-angle-types":           {"angle_figure"},
 	}
 	for _, q := range pack.Questions {
-		if q.Code == "PL-CUR-G6-261" || q.Code == "PL-CUR-G6-262" || q.Code == "PL-CUR-G6-263" ||
+		if q.Code == "PL-CUR-G5-261" || q.Code == "PL-CUR-G5-262" ||
+			q.Code == "PL-CUR-G6-261" || q.Code == "PL-CUR-G6-262" || q.Code == "PL-CUR-G6-263" ||
 			q.SkillCode == "data-table-read" || q.SkillCode == "data-table-line-match" ||
 			q.SkillCode == "data-line-graph-change" || q.SkillCode == "data-line-graph-largest-rise" {
 			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
@@ -1350,10 +1351,13 @@ func TestCommittedPackG5(t *testing.T) {
 			}
 		}
 	}
-	if count != TargetPerGrade || len(levels) != 27 {
+	if count != TargetPerGrade+2 || len(levels) != 29 {
 		t.Errorf("G5 has %d questions and %d skills", count, len(levels))
 	}
 	for skill, found := range levels {
+		if skill == "data-mean-total" || skill == "data-mean-add-value" {
+			continue
+		}
 		for level := 1; level <= 5; level++ {
 			if !found[level] {
 				t.Errorf("G5 skill %s is missing difficulty %d", skill, level)

@@ -419,8 +419,8 @@ func TestTrainingCatalogMatchesManifestTracks(t *testing.T) {
 			}
 		}
 
-		if got := summaryCount["CAMBRIDGE_0096"]; got != 122 {
-			t.Errorf("locale %s: CAMBRIDGE_0096 count=%d, want 122", locale, got)
+		if got := summaryCount["CAMBRIDGE_0096"]; got != 124 {
+			t.Errorf("locale %s: CAMBRIDGE_0096 count=%d, want 124", locale, got)
 		}
 		if got := summaryCount["KURIKULUM_MERDEKA"]; got != 141 {
 			t.Errorf("locale %s: KURIKULUM_MERDEKA count=%d, want 141", locale, got)
