@@ -846,6 +846,9 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 	}
 
 	hit := false
+	hitIdx := -1
+	prevFound, prevScore, prevWrong := st.found, st.score, st.wrong
+	prevEnding, prevCompleted := st.ending, st.completed
 	for i := range st.targets {
 		if st.targets[i].Found {
 			continue
@@ -856,11 +859,19 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 			st.found++
 			st.score += SuperSightPointsEach
 			hit = true
+			hitIdx = i
 			break
 		}
 	}
 	if !hit {
 		st.wrong++
+	}
+	rollbackTap := func() {
+		if hitIdx >= 0 {
+			st.targets[hitIdx].Found = false
+		}
+		st.found, st.score, st.wrong = prevFound, prevScore, prevWrong
+		st.ending, st.completed = prevEnding, prevCompleted
 	}
 
 	if st.found >= SuperSightDiffCount || st.wrong >= SuperSightMaxWrong {
@@ -869,16 +880,19 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 		st.ending = true
 		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
 			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
+				rollbackTap()
 				return false, renderSight(st, locale), pErr
 			}
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
 		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			rollbackTap()
 			return false, renderSight(st, locale), err
 		}
 	} else {
 		if err := s.persistSightLocked(ctx, studentID, st, false); err != nil {
+			rollbackTap()
 			return false, renderSight(st, locale), err
 		}
 	}
@@ -979,6 +993,7 @@ func (s *Service) PauseSuperWarp(ctx context.Context, studentID, sessionID strin
 	if pause != ws.pauseCount+1 {
 		return WarpClock{}, ErrWarpPauseOrder
 	}
+	prevPauseCount, prevPausedAt := ws.pauseCount, ws.pausedAt
 	ws.pauseCount = pause
 	// If the resume before this pause never arrived, the clock still stands
 	// where that earlier pause stopped it.
@@ -986,6 +1001,7 @@ func (s *Service) PauseSuperWarp(ctx context.Context, studentID, sessionID strin
 		ws.pausedAt = now
 	}
 	if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+		ws.pauseCount, ws.pausedAt = prevPauseCount, prevPausedAt
 		return WarpClock{}, err
 	}
 	return ws.view(now), nil
@@ -1006,11 +1022,13 @@ func (s *Service) ResumeSuperWarp(ctx context.Context, studentID, sessionID stri
 	}
 	now := s.nowClock()
 	if !ws.pausedAt.IsZero() {
+		prevPausedAt, prevDeadline := ws.pausedAt, ws.deadline
 		if paused := now.Sub(ws.pausedAt); paused > 0 {
 			ws.deadline = ws.deadline.Add(paused)
 		}
 		ws.pausedAt = time.Time{}
 		if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+			ws.pausedAt, ws.deadline = prevPausedAt, prevDeadline
 			return WarpClock{}, err
 		}
 	}
@@ -1428,8 +1446,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, ErrWarpNotFound) {
 				return nil, errSessionNotFound(err.Error())
 			}
-			if err != nil {
+			if errors.Is(err, ErrWarpFinished) || errors.Is(err, ErrWarpExpired) || errors.Is(err, ErrWarpPauseLimit) || errors.Is(err, ErrWarpPauseOrder) {
 				return nil, huma.Error409Conflict(err.Error())
+			}
+			if err != nil {
+				return nil, huma.Error500InternalServerError(err.Error())
 			}
 			return &struct{ Body WarpClock }{Body: clock}, nil
 		})

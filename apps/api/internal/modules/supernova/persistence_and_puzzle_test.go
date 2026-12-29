@@ -180,6 +180,17 @@ func TestStaleSessionsArePrunedAfterOneDay(t *testing.T) {
 	if _, _, err := svcB.FinishSuperWarp(ctx, "pilot", warp.SessionID, "en", nil); !errors.Is(err, ErrWarpNotFound) {
 		t.Fatalf("expected stale warp session to return ErrWarpNotFound, got %v", err)
 	}
+	var doc supernovaSessionsDoc
+	if found, err := store.Load(ctx, "pilot", supernovaSessionsModule, &doc); err != nil {
+		t.Fatalf("load sessions doc: %v", err)
+	} else if found {
+		if _, ok := doc.Sight[sight.SessionID]; ok {
+			t.Fatalf("expected stale sight session %s to be deleted from store", sight.SessionID)
+		}
+		if _, ok := doc.Warp[warp.SessionID]; ok {
+			t.Fatalf("expected stale warp session %s to be deleted from store", warp.SessionID)
+		}
+	}
 }
 
 func TestSessionNotFoundReturnsHTTP404WithStructuredCode(t *testing.T) {
