@@ -13,10 +13,10 @@ function fixture(t) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, content);
   }
-  function link(target, path) {
+  function link(target, path, type = "dir") {
     const file = join(root, path);
     mkdirSync(dirname(file), { recursive: true });
-    symlinkSync(target, file, "dir");
+    symlinkSync(target, file, type);
   }
   put("apps/web/package.json", '{"name":"@planetlogi/web"}');
   put("apps/web/src/session.ts", "export const session = {};");
@@ -74,7 +74,7 @@ test("rejects private package imports and package dependencies on apps", (t) => 
   ]);
 });
 
-test("checks stylesheet imports including unquoted url() without treating Tailwind sources as imports", (t) => {
+test("checks stylesheet imports including compact and unquoted syntax without flagging strings", (t) => {
   const { root, put } = fixture(t);
   put("apps/web/theme.css", [
     '@source "../../packages/ui/src";',
@@ -83,30 +83,43 @@ test("checks stylesheet imports including unquoted url() without treating Tailwi
     '@import "@planetlogi/ui/src/private.css";',
     '@import url(../../packages/ui/src/private.css);',
     '@import url("../../packages/ui/src/private.css");',
+    '@import"../../packages/ui/src/private.css";',
+    '@import/*c*/url(../../packages/ui/src/private.css);',
+    '.demo::before { content: \'@import "../../packages/ui/src/private.css";\'; }',
   ].join("\n"));
   assert.deepEqual(checkBoundaries(root), [
     "apps/web/theme.css:4 @planetlogi/ui/src/private.css — private package path",
     "apps/web/theme.css:5 ../../packages/ui/src/private.css — use the public package export",
     "apps/web/theme.css:6 ../../packages/ui/src/private.css — use the public package export",
+    "apps/web/theme.css:7 ../../packages/ui/src/private.css — use the public package export",
+    "apps/web/theme.css:8 ../../packages/ui/src/private.css — use the public package export",
   ]);
 });
 
-test("resolves workspace symlinks so node_modules traversal cannot bypass exports", (t) => {
+test("resolves workspace directory and extensionless file symlinks", (t) => {
   const { root, put, link } = fixture(t);
-  link("../../../../packages/ui", "apps/web/node_modules/@planetlogi/ui");
+  link("../../../../packages/ui", "apps/web/node_modules/@planetlogi/ui", "dir");
+  link("../../../packages/ui/src/button.ts", "apps/web/src/shortcut.ts", "file");
+  link("../../../../packages/ui/src/button.ts", "apps/web/src/dir-link/index.ts", "file");
   put("apps/web/src/main.ts", [
     'import "@planetlogi/ui";',
     'import "@planetlogi/ui/button";',
     'import "../node_modules/@planetlogi/ui/src/button";',
     'import "../node_modules/@planetlogi/ui/src/nonexistent";',
+    'import "./shortcut";',
+    'import "./shortcut.ts";',
+    'import "./dir-link";',
   ].join("\n"));
   assert.deepEqual(checkBoundaries(root), [
     "apps/web/src/main.ts:3 ../node_modules/@planetlogi/ui/src/button — use the public package export",
     "apps/web/src/main.ts:4 ../node_modules/@planetlogi/ui/src/nonexistent — use the public package export",
+    "apps/web/src/main.ts:5 ./shortcut — use the public package export",
+    "apps/web/src/main.ts:6 ./shortcut.ts — use the public package export",
+    "apps/web/src/main.ts:7 ./dir-link — use the public package export",
   ]);
 });
 
-test("validates TypeScript path aliases even when they shadow public package names", (t) => {
+test("validates TypeScript path aliases including shadowing, hash prefixes and fallback priority", (t) => {
   const { root, put } = fixture(t);
   put("packages/games/package.json", '{"name":"@planetlogi/games"}');
   put("packages/games/tsconfig.json", JSON.stringify({
@@ -121,18 +134,47 @@ test("validates TypeScript path aliases even when they shadow public package nam
     'import "@planetlogi/ui";',
     'import "@planetlogi/ui/button";',
   ].join("\n"));
+
+  put("apps/web/package.json", JSON.stringify({
+    name: "@planetlogi/web",
+    imports: { "#secret/*": "../../packages/ui/src/*" },
+  }));
+  put("apps/web/tsconfig.json", JSON.stringify({
+    compilerOptions: {
+      baseUrl: "./src",
+      paths: {
+        "#admin/*": ["../../admin/src/*"],
+        "@alias/*": ["./*", "../../admin/src/*"],
+      },
+    },
+  }));
+  put("apps/web/src/local.ts", "export const local = {};");
+  put("apps/admin/src/only-admin.ts", "export const adminOnly = {};");
+  put("apps/web/src/aliases.ts", [
+    'import "#admin/only-admin";',
+    'import "#secret/button.ts";',
+    'import "@alias/local";',
+    'import "@alias/only-admin";',
+  ].join("\n"));
+
   assert.deepEqual(checkBoundaries(root), [
+    "apps/web/src/aliases.ts:1 #admin/only-admin — cannot import another app",
+    "apps/web/src/aliases.ts:2 #secret/button.ts — use the public package export",
+    "apps/web/src/aliases.ts:4 @alias/only-admin — cannot import another app",
     "packages/games/src/index.ts:1 @planetlogi/ui — cannot import another app",
     "packages/games/src/index.ts:2 @planetlogi/ui/button — use the public package export",
   ]);
 });
 
-test("checks literal Vite import.meta.glob and globEager patterns", (t) => {
+test("checks literal Vite import.meta.glob and globEager patterns, base option and symlink matches", (t) => {
   const { root, put, link } = fixture(t);
-  link("../../../../packages/ui", "apps/web/node_modules/@planetlogi/ui");
+  put("apps/admin/src/secret.ts", "export const secret = {};");
+  put("packages/ui/src/private.ts", "export const priv = {};");
+  link("../../../../packages/ui", "apps/web/node_modules/@planetlogi/ui", "dir");
+  link("../../../packages/ui/src", "apps/web/src/linked", "dir");
   put("apps/web/src/main.ts", [
     'const okLocal = import.meta.glob("./local/*.ts");',
-    'const okRoot = import.meta.glob(["/src/*.ts", "!../../../packages/ui/src/button.ts"]);',
+    'const okRoot = import.meta.glob(["/src/*.ts", "!./linked/**", "!../../../packages/ui/src/button.ts"]);',
     'const badDirect = import.meta.glob("../../../packages/ui/src/button.ts", { eager: true });',
     'const badArray = import.meta.glob(["./ok.ts", "../../../packages/ui/src/**/*.ts"]);',
     'const badApp = import.meta.glob("../../admin/**/*.ts");',
@@ -140,6 +182,9 @@ test("checks literal Vite import.meta.glob and globEager patterns", (t) => {
     'const badSymlink = import.meta.glob("../node_modules/@planetlogi/ui/src/button.ts");',
     'const badNodeModules = import.meta.glob("../node_modules/@planetlogi/*/src/*.ts");',
     'const badEager = import.meta["globEager"]("../../../packages/ui/src/*.ts");',
+    'const badBase = import.meta.glob("./*.ts", { base: "../../admin/src", eager: true });',
+    'const badQuestion = import.meta.glob("../../?dmin/src/*.ts");',
+    'const badLocalLink = import.meta.glob("./**/private.ts");',
   ].join("\n"));
   assert.deepEqual(checkBoundaries(root), [
     "apps/web/src/main.ts:3 ../../../packages/ui/src/button.ts — use the public package export",
@@ -149,10 +194,13 @@ test("checks literal Vite import.meta.glob and globEager patterns", (t) => {
     "apps/web/src/main.ts:7 ../node_modules/@planetlogi/ui/src/button.ts — use the public package export",
     "apps/web/src/main.ts:8 ../node_modules/@planetlogi/*/src/*.ts — glob cannot scan node_modules",
     "apps/web/src/main.ts:9 ../../../packages/ui/src/*.ts — use the public package export",
+    "apps/web/src/main.ts:10 ./*.ts — cannot import another app",
+    "apps/web/src/main.ts:11 ../../?dmin/src/*.ts — cannot import another app",
+    "apps/web/src/main.ts:12 ./**/private.ts — use the public package export",
   ]);
 });
 
-test("supports wildcard, string and conditions-only exports while rejecting exclusions and traversal", (t) => {
+test("matches Node exports semantics for wildcards, strings, arrays, null maps and traversal", (t) => {
   const { root, put } = fixture(t);
   put("packages/ui/package.json", JSON.stringify({
     name: "@planetlogi/ui",
@@ -160,11 +208,17 @@ test("supports wildcard, string and conditions-only exports while rejecting excl
       ".": "./index.ts",
       "./icons/*": "./src/icons/*.ts",
       "./icons/internal": null,
+      "./none": { import: null, default: null },
+      "./x*y": "./src/x*y.ts",
     },
   }));
   put("packages/str-pkg/package.json", JSON.stringify({
     name: "@planetlogi/str-pkg",
     exports: "./index.ts",
+  }));
+  put("packages/arr-pkg/package.json", JSON.stringify({
+    name: "@planetlogi/arr-pkg",
+    exports: ["./index.ts"],
   }));
   put("packages/cond-pkg/package.json", JSON.stringify({
     name: "@planetlogi/cond-pkg",
@@ -174,15 +228,23 @@ test("supports wildcard, string and conditions-only exports while rejecting excl
     'import "@planetlogi/ui/icons/star";',
     'import "@planetlogi/ui/icons/internal";',
     'import "@planetlogi/ui/icons/../src/button";',
+    'import "@planetlogi/ui/none";',
+    'import "@planetlogi/ui/xy";',
+    'import "@planetlogi/ui/xay";',
     'import "@planetlogi/str-pkg";',
     'import "@planetlogi/str-pkg/src/secret";',
+    'import "@planetlogi/arr-pkg";',
+    'import "@planetlogi/arr-pkg/src/secret";',
     'import "@planetlogi/cond-pkg";',
     'import "@planetlogi/cond-pkg/src/secret";',
   ].join("\n"));
   assert.deepEqual(checkBoundaries(root), [
     "apps/web/src/exports.ts:2 @planetlogi/ui/icons/internal — private package path",
     "apps/web/src/exports.ts:3 @planetlogi/ui/icons/../src/button — private package path",
-    "apps/web/src/exports.ts:5 @planetlogi/str-pkg/src/secret — private package path",
-    "apps/web/src/exports.ts:7 @planetlogi/cond-pkg/src/secret — private package path",
+    "apps/web/src/exports.ts:4 @planetlogi/ui/none — private package path",
+    "apps/web/src/exports.ts:5 @planetlogi/ui/xy — private package path",
+    "apps/web/src/exports.ts:8 @planetlogi/str-pkg/src/secret — private package path",
+    "apps/web/src/exports.ts:10 @planetlogi/arr-pkg/src/secret — private package path",
+    "apps/web/src/exports.ts:12 @planetlogi/cond-pkg/src/secret — private package path",
   ]);
 });
