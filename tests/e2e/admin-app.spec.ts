@@ -135,6 +135,7 @@ async function mockAdminApi(
           createdAt: "2026-12-01T00:00:00Z",
         };
       });
+      const longSchoolName = "SDNBintangGalaksiNusantaraPendidikanNasionalIndonesiaTerpadu".repeat(2);
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -154,12 +155,28 @@ async function mockAdminApi(
               staff: syntheticStaff,
               createdAt: "2026-12-01T00:00:00Z",
             },
+            {
+              id: "sch-long",
+              name: longSchoolName,
+              countryCode: "ID",
+              timezone: "Asia/Jakarta",
+              rolloverMonth: 7,
+              rolloverDay: 1,
+              licenseSeats: 200,
+              classroomCount: 0,
+              studentCount: 0,
+              staffCount: 0,
+              staff: [],
+              createdAt: "2026-12-02T00:00:00Z",
+            },
           ],
         }),
       });
     }
 
-    if (path === "/api/v1/admin/schools/sch-1/members" && req.method() === "POST") {
+    const memberMatch = path.match(/^\/api\/v1\/admin\/schools\/([^/]+)\/members$/);
+    if (memberMatch && req.method() === "POST") {
+      const schoolId = memberMatch[1]!;
       const body = req.postDataJSON() as { email?: string; displayName?: string };
       if (!body.displayName || body.displayName.trim().length < 2) {
         return route.fulfill({
@@ -174,8 +191,8 @@ async function mockAdminApi(
         status: 201,
         contentType: "application/json",
         body: JSON.stringify({
-          schoolId: "sch-1",
-          userId: "usr-new",
+          schoolId,
+          userId: `usr-new-${schoolId}`,
           email: body.email ?? "kepsek@galaksi.sch.id",
           displayName: body.displayName.trim(),
           role: "SCHOOL_ADMIN",
@@ -290,32 +307,55 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       }
     }
 
+    const longSchoolName = "SDNBintangGalaksiNusantaraPendidikanNasionalIndonesiaTerpadu".repeat(2);
+    const longDisplayName = "KepalaSekolahNusantara".repeat(4) + "BintangGalaksi"; // 100 chars max? Check: 22*4=88 + 12
+    const trimmedLongDisplayName = longDisplayName.slice(0, 100);
     const longEmail =
-      "kepala.sekolah.sdn.bintang.galaksi.nusantara.b2b.admin.0123456789@galaksi-pendidikan.sch.id";
-    const gated = api.gateNextSchoolsGet();
+      "kepala.sekolah.sdn.bintang.galaksi.nusantara.b2b.admin.012345678@unit-pendidikan-dasar-galaksi-nusantara-wilayah-barat-0123456.cabang-administrasi-sekolah-bintang-planetlogi-pusat-01234567.sistem-manajemen-portal-guru-dan-kepala-sekolah-terpadu-0123.id";
+
+    // Select the 120-character unbroken school name and verify zero horizontal overflow on mobile.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByRole("button", { name: new RegExp(longSchoolName) }).click();
+    await expect(page.getByRole("heading", { level: 3, name: new RegExp(longSchoolName) })).toBeVisible();
+    await assertNoHorizontalOverflow(page, "schools-long-name-mobile");
+
+    // Provision a staff member with API-valid long school name, display name, and 253-char email.
     await page.locator("input[type='email']").fill(longEmail);
-    await page.getByLabel("Nama Tampilan").fill("Pak Budi");
+    await page.getByLabel("Nama Tampilan").fill(trimmedLongDisplayName);
     await page.getByRole("button", { name: "Tambah Staf" }).click();
     await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
     await expect(page.getByRole("dialog")).toContainText(longEmail);
 
-    // Verify long recipient email wraps cleanly inside the modal at 375px mobile width.
-    await page.setViewportSize({ width: 375, height: 812 });
-    await assertNoHorizontalOverflow(page, "credential-modal-mobile");
-    const mobileContained = await page.evaluate((email) => {
-      const root = document.querySelector('[data-credential-print-root="true"]');
-      const card = root?.firstElementChild;
-      const emailDd = [...(root?.querySelectorAll("dd") ?? [])].find((el) =>
-        el.textContent?.includes(email)
-      );
-      if (!card || !emailDd) return false;
-      return emailDd.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1;
-    }, longEmail);
-    expect(mobileContained).toBe(true);
+    for (const vp of [
+      { name: "mobile-812", width: 375, height: 812 },
+      { name: "mobile-667", width: 375, height: 667 },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await assertNoHorizontalOverflow(page, `credential-modal-${vp.name}`);
+      const mobileContained = await page.evaluate((email) => {
+        const root = document.querySelector('[data-credential-print-root="true"]');
+        const card = root?.firstElementChild;
+        const emailDd = [...(root?.querySelectorAll("dd") ?? [])].find((el) =>
+          el.textContent?.includes(email)
+        );
+        if (!card || !emailDd) return false;
+        return emailDd.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1;
+      }, longEmail);
+      expect(mobileContained, `email clipped on ${vp.name}`).toBe(true);
+
+      const doneBtn = page.getByRole("button", { name: "Selesai" });
+      const box = await doneBtn.boundingBox();
+      expect(box, `Done button missing on ${vp.name}`).not.toBeNull();
+      expect(
+        box!.y + box!.height,
+        `Done button below viewport on ${vp.name} (${box!.y + box!.height} > ${vp.height})`
+      ).toBeLessThanOrEqual(vp.height + 1);
+    }
 
     // Verify print output isolates only the credential slip without unrelated staff rows.
     await page.emulateMedia({ media: "print" });
     const printText = await page.evaluate(() => document.body.innerText);
+    expect(printText.split(longSchoolName).length - 1).toBe(1);
     expect(printText.split(longEmail).length - 1).toBe(1);
     expect(printText.split("pl-E2ETempPassword99").length - 1).toBe(1);
     for (let i = 1; i <= 12; i++) {
@@ -348,6 +388,18 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       expect(pdfBytes.byteLength).toBeGreaterThan(0);
     }
     await page.emulateMedia({ media: "screen" });
+
+    // Confirm mobile touch users can directly tap Done on 375x667.
+    await page.getByRole("button", { name: "Selesai" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Re-open credential dialog against sch-1 and expire session on gated 401.
+    await page.getByRole("button", { name: /SDN Bintang Galaksi 01/ }).click();
+    const gated = api.gateNextSchoolsGet();
+    await page.locator("input[type='email']").fill("kepsek@galaksi.sch.id");
+    await page.getByLabel("Nama Tampilan").fill("Pak Budi");
+    await page.getByRole("button", { name: "Tambah Staf" }).click();
+    await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
 
     // Explicitly wait for the post-POST schools GET to arrive before expiring and releasing it.
     await gated.waitForArrival;

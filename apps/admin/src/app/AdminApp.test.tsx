@@ -455,4 +455,46 @@ describe("apps/admin router, login, role gate, and credential isolation", () => 
     });
     expect(container.textContent).not.toContain(enError);
   });
+
+  it("re-translates session-expired relogin error banner when switching locale", async () => {
+    vi.spyOn(apiClient, "me").mockResolvedValue({ user: adminPrincipal });
+    vi.spyOn(apiClient, "login").mockRejectedValueOnce(new ApiError(401, "invalid credentials"));
+
+    await renderAt("/en");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain("Admin Utama");
+    });
+
+    await act(async () => {
+      useAuthStore.getState().markSessionExpired();
+    });
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(adminAppEn.sessionExpiredTitle);
+    });
+
+    const idInput = container.querySelector<HTMLInputElement>("#admin-relogin-identifier")!;
+    const pwInput = container.querySelector<HTMLInputElement>("#admin-relogin-password")!;
+    await act(async () => {
+      setInputValue(idInput, "admin@planetlogi.local");
+      setInputValue(pwInput, "wrong");
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    });
+
+    const enError = adminI18n.getFixedT("en")("auth:errorInvalidCredentials");
+    const idError = adminI18n.getFixedT("id")("auth:errorInvalidCredentials");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(enError);
+    });
+
+    const toggleBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes(adminI18n.getFixedT("en")("common:language.id"))
+    )!;
+    await act(async () => toggleBtn.click());
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(idError);
+    });
+    expect(container.textContent).not.toContain(enError);
+  });
 });

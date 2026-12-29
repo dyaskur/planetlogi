@@ -12,6 +12,7 @@ import { cmsEn, cmsId } from "./cmsI18n";
 
 const mocks = vi.hoisted(() => ({
   getAdminCmsOverview: vi.fn(),
+  saveCmsQuestion: vi.fn(),
   previewCmsGenerator: vi.fn(),
   getAdminSupportTickets: vi.fn(),
   replyAdminSupportTicket: vi.fn(),
@@ -835,5 +836,35 @@ describe("AdminCmsPage question reports", () => {
     const badgeTexts = [...container.querySelectorAll("span")].map((s) => s.textContent?.trim());
     expect(badgeTexts).not.toContain("PUBLISHED");
     expect(badgeTexts).not.toContain("REVIEW");
+  });
+
+  it("re-translates draft save error banner when switching locale", async () => {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    mocks.saveCmsQuestion.mockRejectedValueOnce(new Error("boom"));
+
+    await i18n.changeLanguage("en");
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <AdminCmsPage locale="en" />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+
+    const enError = i18n.getFixedT("en")("teacher-admin:admin.saveError");
+    const idError = i18n.getFixedT("id")("teacher-admin:admin.saveError");
+    await click(i18n.getFixedT("en")("teacher-admin:admin.saveDraftBtn"));
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain(enError));
+    });
+
+    await act(async () => {
+      await i18n.changeLanguage("id");
+    });
+    expect(container.textContent).toContain(idError);
+    expect(container.textContent).not.toContain(enError);
   });
 });

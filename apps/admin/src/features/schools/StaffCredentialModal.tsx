@@ -102,10 +102,10 @@ export function StaffCredentialModal({
       aria-modal="true"
       aria-labelledby="staff-cred-title"
       data-credential-print-root="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 outline-none"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 outline-none"
     >
-      <GalaxyCard className="w-full max-w-md min-w-0 space-y-4 border border-amber-400/40 bg-[#131C3E]">
-        <div className="flex items-start gap-3">
+      <GalaxyCard className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-md min-w-0 flex-col gap-4 overflow-y-auto border border-amber-400/40 bg-[#131C3E]">
+        <div className="flex shrink-0 items-start gap-3">
           <KeyRound className="mt-0.5 h-6 w-6 shrink-0 text-amber-300" />
           <div className="min-w-0 space-y-1">
             <h3 id="staff-cred-title" className="text-lg font-extrabold text-white">
@@ -117,7 +117,7 @@ export function StaffCredentialModal({
           </div>
         </div>
 
-        <dl className="min-w-0 space-y-2 rounded-xl border border-white/10 bg-[#0B1229] p-4 text-sm">
+        <dl className="min-h-0 min-w-0 flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-[#0B1229] p-4 text-sm">
           <div className="flex min-w-0 justify-between gap-2">
             <dt className="shrink-0 text-slate-400">{t("admin.credentialLabelSchool")}</dt>
             <dd className="min-w-0 text-right font-semibold text-white [overflow-wrap:anywhere]">
@@ -157,7 +157,7 @@ export function StaffCredentialModal({
           </div>
         </dl>
 
-        <div className="flex flex-wrap gap-2 print:hidden">
+        <div className="flex shrink-0 flex-wrap gap-2 print:hidden">
           <button
             type="button"
             onClick={() => void handleCopyPassword()}

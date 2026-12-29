@@ -228,6 +228,11 @@ describe("StaffCredentialModal focus and clipboard isolation", () => {
 
     const card = container.querySelector('[data-credential-print-root="true"]')?.firstElementChild;
     expect(card?.className).toContain("min-w-0");
+    expect(card?.className).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(card?.className).toContain("overflow-y-auto");
+    expect(container.querySelector("dl")?.className).toContain("overflow-y-auto");
+    const actionBar = container.querySelector('[class*="print:hidden"]');
+    expect(actionBar?.className).toContain("shrink-0");
 
     const rows = [...container.querySelectorAll("dl > div")];
     expect(rows).toHaveLength(5);

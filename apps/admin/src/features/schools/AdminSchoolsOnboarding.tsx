@@ -293,7 +293,7 @@ export function AdminSchoolsOnboarding({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
           <Building2 className="h-5 w-5 text-indigo-300" />
@@ -320,7 +320,7 @@ export function AdminSchoolsOnboarding({
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Create School Form */}
-        <GalaxyCard className="space-y-4">
+        <GalaxyCard className="min-w-0 space-y-4">
           <h3 className="text-base font-extrabold text-white">
             {t("admin.createSchoolHeading")}
           </h3>
@@ -466,7 +466,7 @@ export function AdminSchoolsOnboarding({
         </GalaxyCard>
 
         {/* Schools List */}
-        <GalaxyCard className="space-y-3 overflow-x-auto">
+        <GalaxyCard className="min-w-0 space-y-3">
           {schools.length === 0 ? (
             <p className="text-sm text-slate-300">{t("admin.schoolsEmpty")}</p>
           ) : (
@@ -484,8 +484,10 @@ export function AdminSchoolsOnboarding({
                         : "border-white/10 bg-[#0F1733]/70 hover:border-white/25"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-white">{sc.name}</span>
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0 font-bold text-white [overflow-wrap:anywhere]">
+                        {sc.name}
+                      </span>
                       <span className="text-xs font-semibold text-indigo-200">
                         {sc.countryCode} · {sc.timezone}
                       </span>
@@ -519,11 +521,11 @@ export function AdminSchoolsOnboarding({
 
       {/* Selected School Staff Management */}
       {activeSchool ? (
-        <GalaxyCard className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-white">
-              <UserPlus className="h-4 w-4 text-emerald-300" />
-              <span>
+        <GalaxyCard className="min-w-0 space-y-4">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-start gap-2 text-base font-extrabold text-white">
+              <UserPlus className="mt-1 h-4 w-4 shrink-0 text-emerald-300" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">
                 {t("admin.addStaffHeading")} — {activeSchool.name}
               </span>
             </h3>

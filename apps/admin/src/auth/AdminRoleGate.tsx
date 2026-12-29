@@ -51,13 +51,15 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<
+    "auth:errorInvalidCredentials" | "auth:errorGeneric" | null
+  >(null);
   const [submitting, setSubmitting] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleSwitchAccount() {
     if (submitting || loggingOut) return;
-    setErrorMsg(null);
+    setErrorKey(null);
     setPassword("");
     setShowPassword(false);
     setLoggingOut(true);
@@ -74,7 +76,7 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
 
   async function handleRelogin(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg(null);
+    setErrorKey(null);
     setSubmitting(true);
     try {
       const res = await apiClient.login(identifier.trim(), password);
@@ -85,9 +87,9 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
     } catch (err) {
       setPassword("");
       if (err instanceof ApiError && err.status === 401) {
-        setErrorMsg(t("auth:errorInvalidCredentials"));
+        setErrorKey("auth:errorInvalidCredentials");
       } else {
-        setErrorMsg(t("auth:errorGeneric"));
+        setErrorKey("auth:errorGeneric");
       }
     } finally {
       setSubmitting(false);
@@ -157,7 +159,7 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
                   value={identifier}
                   onChange={(e) => {
                     setIdentifier(e.target.value);
-                    if (errorMsg) setErrorMsg(null);
+                    if (errorKey) setErrorKey(null);
                   }}
                   placeholder={t("admin-app:identifierPlaceholder")}
                   className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
@@ -180,7 +182,7 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
-                      if (errorMsg) setErrorMsg(null);
+                      if (errorKey) setErrorKey(null);
                     }}
                     placeholder={t("admin-app:passwordPlaceholder")}
                     className="min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 pr-14 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
@@ -200,12 +202,12 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
                 </div>
               </div>
 
-              {errorMsg ? (
+              {errorKey ? (
                 <p
                   role="alert"
                   className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-sm font-semibold text-rose-200"
                 >
-                  {errorMsg}
+                  {t(errorKey)}
                 </p>
               ) : null}
 

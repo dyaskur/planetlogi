@@ -83,13 +83,28 @@ function draftContentMatches(a: AdminCMSQuestion, b: AdminCMSQuestion | null): b
   );
 }
 
+type CmsBanner = {
+  kind: "ok" | "err";
+  ns: "teacher-admin" | "admin-cms";
+  key: string;
+};
+
 export function AdminCmsPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("teacher-admin");
   const { t: tc } = useTranslation(CMS_NAMESPACE);
-  function errorMessage(err: unknown, fallback: string): string {
-    if (!(err instanceof ApiError)) return fallback;
-    const key = cmsErrorKey(err.status, err.detail);
-    return key ? tc(key) : fallback;
+  function errorBanner(
+    err: unknown,
+    fallbackNs: "teacher-admin" | "admin-cms",
+    fallbackKey: string
+  ): CmsBanner {
+    if (err instanceof ApiError) {
+      const key = cmsErrorKey(err.status, err.detail);
+      if (key) return { kind: "err", ns: "admin-cms", key };
+    }
+    return { kind: "err", ns: fallbackNs, key: fallbackKey };
+  }
+  function renderBanner(msg: CmsBanner): string {
+    return msg.ns === "teacher-admin" ? t(msg.key) : tc(msg.key);
   }
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -127,7 +142,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit" | "schools">("editor");
   const [draft, setDraft] = useState<AdminCMSQuestion>(() => createInitialDraft());
   const [savedSnapshot, setSavedSnapshot] = useState<AdminCMSQuestion | null>(null);
-  const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [statusMsg, setStatusMsg] = useState<CmsBanner | null>(null);
 
   // Editorial review state
   const [checklist, setChecklist] = useState<EditorialReviewChecklistDTO>(emptyChecklist);
@@ -155,10 +170,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const [newFbCode, setNewFbCode] = useState("");
   const [newFbLocale, setNewFbLocale] = useState<"en" | "id">(locale);
   const [newFbMessage, setNewFbMessage] = useState("");
-  const [fbMsg, setFbMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-  const [fbReplyMsg, setFbReplyMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(
-    null
-  );
+  const [fbMsg, setFbMsg] = useState<CmsBanner | null>(null);
+  const [fbReplyMsg, setFbReplyMsg] = useState<CmsBanner | null>(null);
 
   const overviewQuery = useQuery({
     queryKey: ["admin-cms-overview", scope, locale],
@@ -265,12 +278,12 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
     onSuccess: (saved, vars) => {
       if (!saved || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(saved);
-      setStatusMsg({ kind: "ok", text: t("admin.saveSuccess") });
+      setStatusMsg({ kind: "ok", ns: "teacher-admin", key: "admin.saveSuccess" });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSessionCurrent(vars.gen, vars.startScope)) return;
-      setStatusMsg({ kind: "err", text: errorMessage(err, t("admin.saveError")) });
+      setStatusMsg(errorBanner(err, "teacher-admin", "admin.saveError"));
     },
   });
 
@@ -288,12 +301,12 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
     onSuccess: (updated, vars) => {
       if (!updated || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(updated);
-      setStatusMsg({ kind: "ok", text: tc("submitReviewSuccess") });
+      setStatusMsg({ kind: "ok", ns: "admin-cms", key: "submitReviewSuccess" });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSessionCurrent(vars.gen, vars.startScope)) return;
-      setStatusMsg({ kind: "err", text: errorMessage(err, tc("submitReviewError")) });
+      setStatusMsg(errorBanner(err, "admin-cms", "submitReviewError"));
     },
   });
 
@@ -328,10 +341,11 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       loadQuestionIntoEditor(updated);
       setStatusMsg({
         kind: "ok",
-        text:
+        ns: "admin-cms",
+        key:
           updated.review?.decision === "APPROVED"
-            ? tc("reviewApproveSuccess")
-            : tc("reviewChangesSuccess"),
+            ? "reviewApproveSuccess"
+            : "reviewChangesSuccess",
       });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
@@ -341,7 +355,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
         setChecklist(emptyChecklist);
         void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
       }
-      setStatusMsg({ kind: "err", text: errorMessage(err, tc("reviewError")) });
+      setStatusMsg(errorBanner(err, "admin-cms", "reviewError"));
     },
   });
 
@@ -359,12 +373,12 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
     onSuccess: (pub, vars) => {
       if (!pub || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(pub);
-      setStatusMsg({ kind: "ok", text: tc("publishReviewedSuccess") });
+      setStatusMsg({ kind: "ok", ns: "admin-cms", key: "publishReviewedSuccess" });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSessionCurrent(vars.gen, vars.startScope)) return;
-      setStatusMsg({ kind: "err", text: errorMessage(err, tc("publishReviewedError")) });
+      setStatusMsg(errorBanner(err, "admin-cms", "publishReviewedError"));
     },
   });
 
@@ -393,13 +407,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
       setNewFbCode("");
       setNewFbMessage("");
-      setFbMsg({ kind: "ok", text: tc("feedbackCreateSuccess") });
+      setFbMsg({ kind: "ok", ns: "admin-cms", key: "feedbackCreateSuccess" });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
       void qc.invalidateQueries({ queryKey: ["admin-support-tickets", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSessionCurrent(vars.gen, vars.startScope)) return;
-      setFbMsg({ kind: "err", text: errorMessage(err, tc("feedbackCreateError")) });
+      setFbMsg(errorBanner(err, "admin-cms", "feedbackCreateError"));
     },
   });
 
@@ -448,13 +462,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
           ? { ...prev, [vars.id]: "" }
           : prev
       );
-      setFbReplyMsg({ kind: "ok", text: tc("feedbackReplySent") });
+      setFbReplyMsg({ kind: "ok", ns: "admin-cms", key: "feedbackReplySent" });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
       void qc.invalidateQueries({ queryKey: ["admin-support-tickets", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSessionCurrent(vars.gen, vars.startScope)) return;
-      setFbReplyMsg({ kind: "err", text: errorMessage(err, tc("feedbackReplyError")) });
+      setFbReplyMsg(errorBanner(err, "admin-cms", "feedbackReplyError"));
     },
   });
 
@@ -722,7 +736,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   statusMsg.kind === "ok" ? "text-emerald-300" : "text-rose-300"
                 }`}
               >
-                {statusMsg.text}
+                {renderBanner(statusMsg)}
               </p>
             ) : null}
           </GalaxyCard>
@@ -1313,7 +1327,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   fbMsg.kind === "ok" ? "text-emerald-300" : "text-rose-300"
                 }`}
               >
-                {fbMsg.text}
+                {renderBanner(fbMsg)}
               </p>
             ) : null}
           </GalaxyCard>
@@ -1377,7 +1391,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 fbReplyMsg.kind === "ok" ? "text-emerald-300" : "text-rose-300"
               }`}
             >
-              {fbReplyMsg.text}
+              {renderBanner(fbReplyMsg)}
             </p>
           ) : null}
 
