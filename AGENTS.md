@@ -1,5 +1,7 @@
 # PlanetLogi — Multi-Agent Execution & Coordination Protocol
 
+Use the [architecture map](docs/architecture-map.md) to find portal routes, API handlers and focused checks. Update the map in the same PR as changes to these boundaries or commands.
+
 This file defines the mandatory workflow for all AI coding agents and human contributors working on **PlanetLogi** in parallel. Every agent MUST follow these rules strictly to avoid merge conflicts, duplicate work, broken dependencies, or inconsistent conventions.
 
 ---

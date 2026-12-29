@@ -1,0 +1,41 @@
+# PlanetLogi architecture map
+
+[Rollout #264](https://github.com/dyaskur/planetlogi/issues/264) tracks planned changes. The following describes the Phase 0 baseline at `9c6daa4` (2026-12-29). Keep it current when moving a route, dependency or command.
+
+## Find a workflow
+
+Start at [main.tsx](../apps/web/src/main.tsx) and [router.tsx](../apps/web/src/router.tsx). The route files below are relative to `apps/web/src/routes/$locale/`. Both `/en` and `/id` use the same router. Requests use [the shared client](../packages/api-client/src/index.ts) and `/api/v1`. [The Go server](../apps/api/cmd/server/main.go) wires handlers under `apps/api/internal/modules/`. Check authorization there even when a control is hidden in React.
+
+| Workflow | Web entry and client | Go implementation | Regression checks |
+|---|---|---|---|
+| School onboarding | `/admin` → `admin/AdminCmsPage.tsx` → `AdminSchoolsOnboarding.tsx`. List, create and manage staff via `getAdminSchools`, `createAdminSchool`, `addAdminSchoolMember` and `revokeAdminSchoolMember`. | [school/onboarding.go](../apps/api/internal/modules/school/onboarding.go) enforces `ADMIN` on `/admin/schools` and membership routes. | `AdminSchoolsOnboarding.test.tsx`, `school/onboarding_test.go` and `onboarding_pg_test.go` |
+| Report a question | [QuestionReportDialog](../apps/web/src/components/question-player/QuestionReportDialog.tsx) calls `reportQuestion`. Staff read the feedback queue via `admin/cmsApi.ts` and `AdminCmsPage`. | [admincms/question_report.go](../apps/api/internal/modules/admincms/question_report.go) accepts a signed-in user's `POST /help/question-reports`. [admincms/service.go](../apps/api/internal/modules/admincms/service.go) serves `/admin/cms/overview` and feedback triage. | `admincms/help_feedback_test.go`, `pg_handler_test.go`, `tests/e2e/admin-cms-durable.spec.ts` |
+| Register a family | `/register` → `(auth)/register/RegisterPage.tsx` → `registerParent` with consent and optional first child. If `sessionIssued` is false, prompt for login. Otherwise open `/parent` with a child or `/profile-settings` without one. | [auth/handler.go](../apps/api/internal/modules/auth/handler.go) handles `POST /auth/register` and session cookies. [auth/service.go](../apps/api/internal/modules/auth/service.go) handles registration rules. | `auth/service_test.go` covers consent, conflicts and limits. Include both registration destinations and the login fallback in the parent pilot. |
+
+## Navigation and identity
+
+- The shell waits for hydration except for pricing, help, leaderboard and What's New. Public landing pages and auth routes live outside the shell. Students start at `/dashboard`. `/brain-galaxy` explicitly requires `STUDENT`. Parent overview queries in `parent/ParentPortalPage.tsx` require `PARENT` and scope data to the selected linked child.
+- `/teacher` accepts `TEACHER`, `SCHOOL_ADMIN` and `ADMIN`. `/admin` accepts `ADMIN` and `CONTENT_EDITOR`. Check `TopNavShell`, `HelpPage`, `LoginPage` and `SessionExpiredModal` when changing the admin destination. Preserve authorized teacher access and old bookmarks.
+- [authStore.ts](../apps/web/src/store/authStore.ts) owns one principal, refresh callbacks and account-scoped query clearing. The API client coordinates refresh. All current portals share this session in one browser profile. Switching the child report does not sign in as that student.
+- **Verified deployment** — The [deploy workflow](../.github/workflows/deploy-web.yml) reads `SITE_ORIGIN` and `VITE_API_BASE_URL`, which resolve to `https://planetlogi.yaskur.net` and `https://api.yaskur.net` in production (verified from the public `/en/login` entry and manifest). The [manifest](https://planetlogi.yaskur.net/manifest.webmanifest) starts at `/` with root scope. The SPA redirects the root to localized login. [Vite](../apps/web/vite.config.ts) registers the auto-updating worker and proxies local `/api` to port 8080.
+- **Verify before deployment** — The browser receives production auth responses from `api.yaskur.net`. Locally, the Vite proxy responds on the web host. Go sets HttpOnly `pl_access` at `/` and `pl_refresh` at `/api/v1/auth`. With empty `COOKIE_DOMAIN`, both are host-only. Live cookie attributes and proxy rewrites were not checked with credentials. Inspect domain, paths, Secure, SameSite and logout expirations using approved test accounts before cutover. Never record cookie values. See [origin checks](../apps/api/internal/server/server.go) and [configuration](../apps/api/internal/config/config.go).
+- **Planned** — `packages/auth` (#266) and `apps/admin` (#268) do not exist yet. Admin needs its own browser-facing API proxy and isolated session (#269). Family and teacher builds come later (#272–275). Keep one Go API.
+
+## Reproduce the baseline
+
+From the repository root with Node 24.1.0 and pnpm 9.15.4, run the following. [The measurement script](../apps/web/scripts/measure-portal.mjs) runs a production Vite build in a temporary directory and reads the actual chunk graph and Workbox manifest. Marketing HTML prerendering runs separately in the normal build.
+
+```sh
+pnpm install --frozen-lockfile
+SITE_ORIGIN=https://planetlogi.yaskur.net VITE_API_BASE_URL=https://api.yaskur.net VITE_APP_NAME=PlanetLogi pnpm measure:portal
+```
+
+| Phase 0 metric | Raw bytes | Gzip bytes |
+|---|---:|---:|
+| SPA entry `assets/index-B5LKkUx1.js` | 1,443,277 | 381,720 |
+| All emitted JS including lazy chunks and worker code | 1,880,968 | 502,870 |
+| 20 unique precache URLs across file types | 1,982,180 | — |
+
+The live entry filename matched the local build. Gzip uses level 9 per file. Workbox reports 22 entries because each of the two icons appears twice. Count each URL once. These overlapping measurements are not additive. The entry included `AdminCmsPage.tsx`, `AdminSchoolsOnboarding.tsx`, `cmsApi.ts` and `cmsI18n.ts`. For #270, rerun with the same inputs, compare byte counts and check both the module list and boundary tests. Moving CMS code into a lazy web chunk alone would still ship it in the PWA.
+
+See [web development checks](../apps/web/AGENTS.md). For focused API tests run `go test ./internal/modules/{school,admincms,auth}` in `apps/api` with the test database configured for integration coverage.
