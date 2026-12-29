@@ -5913,9 +5913,109 @@
               "id": "Saya bisa bekerja mundur untuk mencari jumlah awal."
             }
           ]
+        },
+        {
+          "code": "g4-dh-l5",
+          "ageBand": "9-11",
+          "templateCode": "g4_table_read",
+          "skillCode": "data-table-read",
+          "translations": {
+            "en": "Reading a Data Table Cell",
+            "id": "Membaca Sel Tabel Data"
+          },
+          "storyVideo": {
+            "en": "Checking the Station Crystal Log",
+            "id": "Memeriksa Catatan Kristal Stasiun"
+          },
+          "conceptVideo": {
+            "en": "Matching Row and Column to Find One Value",
+            "id": "Mencocokkan Baris dan Kolom untuk Menemukan Nilai"
+          },
+          "selfCheck": [
+            {
+              "key": "g4_table_read",
+              "en": "I can find the exact value where a row and column meet in a table.",
+              "id": "Saya bisa menemukan nilai tepat di pertemuan baris dan kolom tabel."
+            }
+          ]
+        },
+        {
+          "code": "g4-dh-l6",
+          "ageBand": "9-11",
+          "templateCode": "g4_table_line_match",
+          "skillCode": "data-table-line-match",
+          "translations": {
+            "en": "Matching a Table to a Line Graph",
+            "id": "Mencocokkan Tabel ke Grafik Garis"
+          },
+          "storyVideo": {
+            "en": "Tracking the Rover Signal Plot",
+            "id": "Melacak Grafik Sinyal Rover"
+          },
+          "conceptVideo": {
+            "en": "Reading Each Plotted Point Against the Scale",
+            "id": "Membaca Setiap Titik Berdasarkan Skala Sumbu"
+          },
+          "selfCheck": [
+            {
+              "key": "g4_table_line_match",
+              "en": "I can match every point on a line graph to its value in a table.",
+              "id": "Saya bisa mencocokkan setiap titik grafik garis dengan nilainya di tabel."
+            }
+          ]
+        },
+        {
+          "code": "g4-dh-l7",
+          "ageBand": "9-11",
+          "templateCode": "g4_line_graph_change",
+          "skillCode": "data-line-graph-change",
+          "translations": {
+            "en": "Calculating Adjacent Changes",
+            "id": "Menghitung Perubahan Berurutan"
+          },
+          "storyVideo": {
+            "en": "Measuring Orbital Sensor Jumps",
+            "id": "Mengukur Lonjakan Sensor Orbit"
+          },
+          "conceptVideo": {
+            "en": "Subtracting Neighbouring Points on a Line Graph",
+            "id": "Mengurangkan Nilai Dua Titik Berurutan pada Grafik Garis"
+          },
+          "selfCheck": [
+            {
+              "key": "g4_line_graph_change",
+              "en": "I can calculate how much a line graph increases or decreases between two adjacent points.",
+              "id": "Saya bisa menghitung besar kenaikan atau penurunan di antara dua titik berurutan."
+            }
+          ]
+        },
+        {
+          "code": "g4-dh-l8",
+          "ageBand": "9-11",
+          "templateCode": "g4_line_graph_largest_rise",
+          "skillCode": "data-line-graph-largest-rise",
+          "translations": {
+            "en": "Identifying the Largest Rise",
+            "id": "Menentukan Kenaikan Terbesar"
+          },
+          "storyVideo": {
+            "en": "Spotting the Biggest Energy Surge",
+            "id": "Menemukan Lonjakan Energi Terbesar"
+          },
+          "conceptVideo": {
+            "en": "Comparing Consecutive Increases to Find the Steepest Rise",
+            "id": "Membandingkan Kenaikan Berurutan untuk Menemukan Lonjakan Terbesar"
+          },
+          "selfCheck": [
+            {
+              "key": "g4_line_graph_largest_rise",
+              "en": "I can compare all upward intervals and identify the largest rise.",
+              "id": "Saya bisa membandingkan semua kenaikan berurutan dan menentukan kenaikan terbesar."
+            }
+          ]
         }
       ],
-      "totalScrolls": 4
+      "totalScrolls": 8
     },
     {
       "code": "g5-rates-heuristics",
