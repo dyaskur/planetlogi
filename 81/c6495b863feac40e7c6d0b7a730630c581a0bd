@@ -1,0 +1,14 @@
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx
+  h_cd75ea2bdd5ed4 608-610
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81c6495b863feac40e7c6d0b7a730630c581a0bd",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
