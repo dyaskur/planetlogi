@@ -189,18 +189,18 @@
       "title": "Mengubah Rata-rata setelah Menambah Data",
       "conceptTitle": "Mengubah Rata-rata setelah Menambah Data",
       "source": "mathengine",
-      "seed": 876541,
-      "stem": "Rata-rata 3 nilai adalah 13 poin. Nilai baru sebesar 17 poin ditambahkan. Berapa rata-rata baru dalam poin?",
+      "seed": 876638,
+      "stem": "Rata-rata 6 nilai adalah 16 poin. Nilai baru sebesar 44 poin ditambahkan. Berapa rata-rata baru dalam poin?",
       "conceptSummary": "Cari jumlah semula, tambahkan nilai baru, lalu bagi dengan banyak data yang baru.",
       "hints": [
         "Cari jumlah semula, tambahkan nilai baru, lalu bagi dengan banyak data yang baru."
       ],
       "steps": [
         {
-          "text": "(3 × 13 + 17) ÷ 4 = 14"
+          "text": "(6 × 16 + 44) ÷ 7 = 20"
         }
       ],
-      "answer": "14 poin",
+      "answer": "20 poin",
       "recap": "Sekarang coba soal serupa untuk Mengubah Rata-rata setelah Menambah Data di Latihan Terbimbing."
     },
     "g5-fo-l1": {

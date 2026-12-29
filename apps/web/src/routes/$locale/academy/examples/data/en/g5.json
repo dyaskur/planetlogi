@@ -189,18 +189,18 @@
       "title": "Update a Mean after Adding a Value",
       "conceptTitle": "Update a Mean after Adding a Value",
       "source": "mathengine",
-      "seed": 876541,
-      "stem": "The mean of 3 scores is 13 points. A new score of 17 points is added. What is the new mean in points?",
+      "seed": 876638,
+      "stem": "The mean of 6 scores is 16 points. A new score of 44 points is added. What is the new mean in points?",
       "conceptSummary": "Find the original total, add the new score, then divide by the new count.",
       "hints": [
         "Find the original total, add the new score, then divide by the new count."
       ],
       "steps": [
         {
-          "text": "(3 × 13 + 17) ÷ 4 = 14"
+          "text": "(6 × 16 + 44) ÷ 7 = 20"
         }
       ],
-      "answer": "14 points",
+      "answer": "20 points",
       "recap": "Now try similar problems for Update a Mean after Adding a Value in Guided Practice."
     },
     "g5-fo-l1": {

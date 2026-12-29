@@ -15,10 +15,10 @@
     },
     "bySource": {
       "STORY_CURATED": 1355,
-      "TEMPLATE_CURATED": 213
+      "TEMPLATE_CURATED": 215
     },
-    "uniqueSkills": 190,
-    "totalSkills": 190,
+    "uniqueSkills": 192,
+    "totalSkills": 192,
     "emptySkills": 0,
     "byQaStatus": {
       "APPROVED": 1560,

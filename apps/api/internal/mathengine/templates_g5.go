@@ -24,8 +24,14 @@ func grade5ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g5-average-hots", CurriculumCode: "SINGAPORE_MOE",
 			Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE", Difficulty: 3, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
-				count, mean := 3+rng.Intn(4), 5+rng.Intn(12)
-				added := mean + count + 1
+				count, mean := 3+rng.Intn(4), 6+rng.Intn(14)
+				deltas := []int{-3, -2, -1, 1, 2, 3, 4}
+				delta := deltas[rng.Intn(len(deltas))]
+				added := mean + delta*(count+1)
+				if added < 0 {
+					delta = -delta
+					added = mean + delta*(count+1)
+				}
 				stem := LocaleText{EN: fmt.Sprintf("The mean of %d scores is %d points. A new score of %d points is added. What is the new mean in points?", count, mean, added), ID: fmt.Sprintf("Rata-rata %d nilai adalah %d poin. Nilai baru sebesar %d poin ditambahkan. Berapa rata-rata baru dalam poin?", count, mean, added)}.For(locale)
 				answer := (count*mean + added) / (count + 1)
 				return buildSingleNumeric("g5_mean_add_value", seed, 5, "data-mean-add-value", LocaleText{EN: "Update a Mean after Adding a Value", ID: "Mengubah Rata-rata setelah Menambah Data"}, "SINGAPORE_MOE", 3, "", LocaleText{}, locale, stem, fmt.Sprint(answer), LocaleText{EN: "points", ID: "poin"}.For(locale), []string{LocaleText{EN: "Find the original total, add the new score, then divide by the new count.", ID: "Cari jumlah semula, tambahkan nilai baru, lalu bagi dengan banyak data yang baru."}.For(locale)}, nil, []SolutionStep{{Text: fmt.Sprintf("(%d × %d + %d) ÷ %d = %d", count, mean, added, count+1, answer)}})
