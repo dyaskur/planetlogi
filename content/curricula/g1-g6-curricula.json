@@ -2245,6 +2245,74 @@
       }
     },
     {
+      "code": "data-table-read",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g4_table_read",
+      "translations": {
+        "en": "Read a Data Table Cell",
+        "id": "Membaca Sel Tabel Data"
+      }
+    },
+    {
+      "code": "data-table-line-match",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g4_table_line_match",
+      "translations": {
+        "en": "Match a Table to a Line Graph",
+        "id": "Mencocokkan Tabel ke Grafik Garis"
+      }
+    },
+    {
+      "code": "data-line-graph-change",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g4_line_graph_change",
+      "translations": {
+        "en": "Calculate Adjacent Changes",
+        "id": "Menghitung Perubahan Berurutan"
+      }
+    },
+    {
+      "code": "data-line-graph-largest-rise",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g4_line_graph_largest_rise",
+      "translations": {
+        "en": "Identify the Largest Rise",
+        "id": "Menentukan Kenaikan Terbesar"
+      }
+    },
+    {
       "code": "hots-guess-check-g4",
       "grade": 4,
       "topicCode": "g4-data-hots",

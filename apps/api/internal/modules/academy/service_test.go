@@ -844,8 +844,8 @@ func TestAllLessonsProduceFourDistinctDoAndLearnQuestions(t *testing.T) {
 			}
 		}
 	}
-	if totalLessons != 189 {
-		t.Fatalf("expected 189 Space Academy lessons, got %d", totalLessons)
+	if totalLessons != 193 {
+		t.Fatalf("expected 193 Space Academy lessons, got %d", totalLessons)
 	}
 }
 
