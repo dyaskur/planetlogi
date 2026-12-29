@@ -15,7 +15,7 @@ const ruleZone = (locale: "en" | "id", bestScore = 0, unlockedToday = true) => (
 function labels(locale: "en" | "id") {
   const id = locale === "id";
   return {
-    play: id ? "Mainkan Mini-Game" : "Launch Mini-Game",
+    play: id ? "Main" : "Play",
     yes: id ? "YA (Cocok)" : "YES (Match)",
     no: id ? "TIDAK (Lewati)" : "NO (Skip)",
     back: id ? "Kembali ke Pulau Galaksi" : "Back to Galaxy Island",

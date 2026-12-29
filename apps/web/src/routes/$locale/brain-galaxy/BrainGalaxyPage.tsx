@@ -132,6 +132,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const balanceQuery = useQuery({
     queryKey: ["brain-galaxy-balance"],
     queryFn: fetchAstroCoinBalance,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const coinBalance = balanceQuery.data;
   const feedbackShowingRef = useRef(false);
