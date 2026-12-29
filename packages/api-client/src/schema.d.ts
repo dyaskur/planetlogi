@@ -3446,7 +3446,7 @@ export interface components {
              * @example https://example.com/schemas/Daily-orbit-placement-submitRequest.json
              */
             readonly $schema?: string;
-            answers: components["schemas"]["PlacementAnswer"][] | null;
+            answers: components["schemas"]["PlacementAnswer"][];
         };
         "Daily-orbit-set-curriculaRequest": {
             /**

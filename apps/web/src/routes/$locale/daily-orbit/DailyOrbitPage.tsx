@@ -858,6 +858,7 @@ function Placement({ locale, grade, onExit, onComplete }: {
   onComplete: (session: DailyOrbitSession, correct: number) => void;
 }) {
   const { t } = useTranslation("daily-orbit");
+  const queryClient = useQueryClient();
   const [answers, setAnswers] = useState<DailyOrbitPlacementAnswer[]>([]);
   const userId = useAuthStore((s) => s.user?.id);
   const preview = useQuery({
@@ -871,6 +872,13 @@ function Placement({ locale, grade, onExit, onComplete }: {
     mutationFn: (batch: DailyOrbitPlacementAnswer[]) =>
       apiClient.submitDailyOrbitPlacement(batch, locale, grade),
     onSuccess: (result) => onComplete(result.session, result.correct),
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        setAnswers([]);
+        void queryClient.invalidateQueries({ queryKey: ["daily-orbit-today"] });
+        onExit();
+      }
+    },
   });
   const questions = preview.data?.questions ?? [];
   const question = questions[answers.length];

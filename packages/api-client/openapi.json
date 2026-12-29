@@ -2838,10 +2838,7 @@
             },
             "maxItems": 5,
             "minItems": 5,
-            "type": [
-              "array",
-              "null"
-            ]
+            "type": "array"
           }
         },
         "required": [

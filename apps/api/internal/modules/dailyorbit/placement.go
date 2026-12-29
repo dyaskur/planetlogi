@@ -163,9 +163,12 @@ func (h *Handler) registerPlacement(api huma.API) {
 	huma.Register(api, op, func(ctx context.Context, in *struct {
 		CommonIn
 		Body struct {
-			Answers []PlacementAnswer `json:"answers" minItems:"5" maxItems:"5"`
+			Answers []PlacementAnswer `json:"answers" nullable:"false" minItems:"5" maxItems:"5"`
 		}
 	}) (*placementOutput, error) {
+		if in.Body.Answers == nil {
+			return nil, huma.Error400BadRequest("answers required")
+		}
 		return handle(ctx, in.CommonIn, in.Body.Answers)
 	})
 }
