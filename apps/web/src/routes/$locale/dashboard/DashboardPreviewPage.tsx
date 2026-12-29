@@ -16,6 +16,12 @@ import {
   isOnboardingDismissed,
   markOnboardingDismissed,
 } from "./OnboardingTourModal";
+import {
+  QuickProfileCheckModal,
+  isQuickCheckDismissed,
+  markQuickCheckDismissed,
+} from "./QuickProfileCheckModal";
+import type { ProfileCheckResponse } from "@planetlogi/api-client";
 import { WeeklyGoalCard } from "./WeeklyGoalCard";
 import { ACADEMY_ALL_CURRICULA } from "../academy/curriculumPreference";
 import { AcademyProgressPanel } from "../academy/AcademyProgressPanel";
@@ -25,20 +31,31 @@ type PillarKey = (typeof PILLARS)[number];
 
 // Fallback when localStorage throws (e.g., restricted/private mode) so returning to the dashboard does not re-open the tour in the same session.
 const sessionDismissedAccounts = new Set<string>();
+const sessionDismissedQuickCheckAccounts = new Set<string>();
 
 export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["dashboard", "common", "training"]);
   const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
   const account = useAccountScope();
   const [pillar, setPillar] = useState<PillarKey>("challenges");
   const [manualTourOpen, setManualTourOpen] = useState(false);
   const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
+  const [dismissedQuickChecks, setDismissedQuickChecks] = useState<Record<string, boolean>>({});
+  const quickCheckDismissed =
+    sessionDismissedQuickCheckAccounts.has(account) ||
+    Boolean(dismissedQuickChecks[account]) ||
+    isQuickCheckDismissed(account);
+  const quickCheckOpen =
+    user?.role === "STUDENT" && !user.profileCheckedAt && !quickCheckDismissed;
   const tourDismissed =
     sessionDismissedAccounts.has(account) ||
     Boolean(dismissedAccounts[account]) ||
     isOnboardingDismissed(account);
   const shouldAutoOpenTour =
+    !quickCheckOpen &&
     user?.role === "STUDENT" &&
+    Boolean(user.profileCheckedAt) &&
     (user.totalSp ?? 0) === 0 &&
     (user.currentStreak ?? 0) === 0 &&
     !tourDismissed;
@@ -50,6 +67,33 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
     setDismissedAccounts((prev) => ({ ...prev, [account]: true }));
     markOnboardingDismissed(account);
   }, [account]);
+
+  const handleDismissQuickCheck = useCallback(() => {
+    sessionDismissedQuickCheckAccounts.add(account);
+    setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
+    markQuickCheckDismissed(account);
+  }, [account]);
+
+  const handleConfirmQuickCheck = useCallback(
+    (res: ProfileCheckResponse) => {
+      sessionDismissedQuickCheckAccounts.add(account);
+      setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
+      markQuickCheckDismissed(account);
+      if (user) {
+        setUser({
+          ...user,
+          grade: res.grade,
+          schoolName: res.schoolName,
+          schoolManaged: res.schoolManaged,
+          preferredLocale: res.preferredLocale,
+          activeCurricula: res.activeCurricula,
+          profileCheckedAt: res.profileCheckedAt ?? new Date().toISOString(),
+          onboardingCompletedAt: res.onboardingCompletedAt ?? user.onboardingCompletedAt,
+        });
+      }
+    },
+    [account, setUser, user]
+  );
   const tabRefs = useRef<Record<PillarKey, HTMLButtonElement | null>>({
     challenges: null,
     training: null,
@@ -359,6 +403,16 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
 
         <WeeklyGoalCard locale={locale} />
       </aside>
+      {user && quickCheckOpen ? (
+        <QuickProfileCheckModal
+          key={user.id}
+          open={quickCheckOpen}
+          locale={locale}
+          user={user}
+          onDismiss={handleDismissQuickCheck}
+          onConfirmed={handleConfirmQuickCheck}
+        />
+      ) : null}
       <OnboardingTourModal open={tourOpen} onClose={handleCloseTour} />
     </div>
   );

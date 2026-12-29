@@ -1464,6 +1464,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm or update student first-login profile check (locale, curricula, and grade/school if not school-managed) */
+        post: operations["profile-check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/children": {
         parameters: {
             query?: never;
@@ -3014,12 +3031,19 @@ export interface components {
         ChildProfile: {
             avatarItemId: string;
             birthday: string;
+            classroomId?: string;
             firstName: string;
             gender: string;
             /** Format: int64 */
             grade: number;
             loginId?: string;
             nextPromotionDate: string;
+            /** Format: date-time */
+            onboardingCompletedAt?: string;
+            /** Format: date-time */
+            profileCheckedAt?: string;
+            schoolId?: string;
+            schoolManaged: boolean;
             schoolName: string;
             studentId: string;
         };
@@ -4406,6 +4430,7 @@ export interface components {
             starsEarned: number;
         };
         Principal: {
+            activeCurricula?: string[] | null;
             /** Format: int64 */
             astroCoins: number;
             avatarItemId?: string;
@@ -4415,11 +4440,17 @@ export interface components {
             /** Format: int64 */
             grade?: number;
             id: string;
+            /** Format: date-time */
+            onboardingCompletedAt?: string;
             otpEnabled?: boolean;
             /** Format: int64 */
             pilotLevel?: number;
             preferredLocale: string;
+            /** Format: date-time */
+            profileCheckedAt?: string;
             role: string;
+            schoolManaged?: boolean;
+            schoolName?: string;
             timezone: string;
             /** Format: int64 */
             totalSp: number;
@@ -4527,6 +4558,40 @@ export interface components {
             child: components["schemas"]["ChildProfile"];
             parent: components["schemas"]["ParentProfile"];
             settings: components["schemas"]["FamilySettings"];
+        };
+        ProfileCheckInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ProfileCheckInput.json
+             */
+            readonly $schema?: string;
+            activeCurricula?: string[] | null;
+            completeOnboarding?: boolean;
+            /** Format: int64 */
+            grade?: number;
+            /** @enum {string} */
+            preferredLocale?: "en" | "id";
+            schoolName?: string;
+        };
+        ProfileCheckResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ProfileCheckResponse.json
+             */
+            readonly $schema?: string;
+            activeCurricula: string[] | null;
+            /** Format: int64 */
+            grade: number;
+            /** Format: date-time */
+            onboardingCompletedAt?: string;
+            preferredLocale: string;
+            /** Format: date-time */
+            profileCheckedAt?: string;
+            schoolManaged: boolean;
+            schoolName: string;
+            studentId: string;
         };
         QuestionReportInput: {
             /**
@@ -9816,6 +9881,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileBundle"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-check": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCheckInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileCheckResponse"];
                 };
             };
             /** @description Error */

@@ -7,6 +7,13 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **ISSUE-65** `[BE/DB/FE/SHARED]` First-login profile check wizard (school, grade, locale, curricula) *(Owner: agent-issue-65 | Done: 2026-12-29T09:46Z)*
+  - **Spec**: GitHub Issue #65, `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
+  - **Scope**: `apps/api/db/migrations/202612290201_student_profile_onboarding.sql`, `apps/api/internal/modules/auth/`, `apps/api/internal/modules/profile/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/dashboard.json`, `apps/web/src/routes/$locale/dashboard/`, `TASKS.md`.
+  - **Acceptance Criteria**: Additive migration with `profile_checked_at` & `onboarding_completed_at`, expose on student profile/session, authenticated `POST /api/v1/profile/check` with school-managed read-only lock, dismissible Quick Profile Check wizard with optional 3-step orientation, EN/ID parity, responsive touch targets, unit & component tests.
+  - **Handoff**: Added `202612290201_student_profile_onboarding.sql` (nullable `profile_checked_at`, `onboarding_completed_at`), exposed `schoolName`/`schoolManaged`/`activeCurricula`/`profileCheckedAt`/`onboardingCompletedAt` on `auth.Principal` & `profile.ChildProfile`, added `POST /api/v1/profile/check` in `apps/api/internal/modules/profile/onboarding.go` (idempotent timestamps, syncs `daily_orbit_prefs`, enforces 403 school-managed lock on school/grade edits), regenerated OpenAPI & `@planetlogi/api-client`, added EN/ID `quickCheck` keys in `dashboard.json`, and wired dismissible `QuickProfileCheckModal` with optional 3-step orientation into `DashboardPreviewPage`. No new env vars.
+  - **Verified**: `go test -v ./internal/modules/profile/... ./internal/modules/auth/...`, `go vet ./...`, `go build ./...`, `pnpm api:gen`, `pnpm typecheck` (9/9), `pnpm i18n:check`, dashboard Vitest (4 files / 18 tests), ESLint on touched files.
+
 - [!] **ISSUE-209** `[BE/FE]` Repair leaderboard availability and empty states *(Owner: agent-issue-209 | Blocked: repository-wide golangci-lint reports 27 existing findings outside this change; implementation and targeted checks complete)*
   - **Depends On**: P3-BE-05, P3-FE-05. **Scope**: `apps/api/internal/modules/leaderboards/`, `apps/web/src/routes/$locale/leaderboard/`, `packages/i18n/locales/{en,id}/social.json`, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` (leaderboards).
 

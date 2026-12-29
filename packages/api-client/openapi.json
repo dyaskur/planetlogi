@@ -1987,6 +1987,9 @@
           "birthday": {
             "type": "string"
           },
+          "classroomId": {
+            "type": "string"
+          },
           "firstName": {
             "type": "string"
           },
@@ -2003,6 +2006,20 @@
           "nextPromotionDate": {
             "type": "string"
           },
+          "onboardingCompletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "profileCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "schoolManaged": {
+            "type": "boolean"
+          },
           "schoolName": {
             "type": "string"
           },
@@ -2015,6 +2032,7 @@
           "firstName",
           "grade",
           "schoolName",
+          "schoolManaged",
           "nextPromotionDate",
           "birthday",
           "gender",
@@ -6224,6 +6242,15 @@
       "Principal": {
         "additionalProperties": false,
         "properties": {
+          "activeCurricula": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "astroCoins": {
             "format": "int64",
             "type": "integer"
@@ -6245,6 +6272,10 @@
           "id": {
             "type": "string"
           },
+          "onboardingCompletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "otpEnabled": {
             "type": "boolean"
           },
@@ -6255,7 +6286,17 @@
           "preferredLocale": {
             "type": "string"
           },
+          "profileCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "role": {
+            "type": "string"
+          },
+          "schoolManaged": {
+            "type": "boolean"
+          },
+          "schoolName": {
             "type": "string"
           },
           "timezone": {
@@ -6580,6 +6621,106 @@
           "parent",
           "child",
           "settings"
+        ],
+        "type": "object"
+      },
+      "ProfileCheckInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ProfileCheckInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "activeCurricula": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "completeOnboarding": {
+            "type": "boolean"
+          },
+          "grade": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "preferredLocale": {
+            "enum": [
+              "en",
+              "id"
+            ],
+            "type": "string"
+          },
+          "schoolName": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProfileCheckResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ProfileCheckResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "activeCurricula": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "onboardingCompletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "preferredLocale": {
+            "type": "string"
+          },
+          "profileCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "schoolManaged": {
+            "type": "boolean"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "schoolName",
+          "schoolManaged",
+          "grade",
+          "preferredLocale",
+          "activeCurricula"
         ],
         "type": "object"
       },
@@ -16976,6 +17117,80 @@
           }
         ],
         "summary": "Get Parent \u0026 Child profile cards and family settings",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/v1/profile/check": {
+      "post": {
+        "operationId": "profile-check",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileCheckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileCheckResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Confirm or update student first-login profile check (locale, curricula, and grade/school if not school-managed)",
         "tags": [
           "Profile"
         ]

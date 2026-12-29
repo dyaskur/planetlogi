@@ -83,5 +83,48 @@
       "funTitle": "Space Academy, AstroQuiz & Cosmic Fun",
       "funDesc": "Learn with interactive Space Academy walkthroughs, print A4 AstroQuiz papers, read Planet Stories, and play Brain Galaxy (25 min/day cap)."
     }
+  },
+  "quickCheck": {
+    "badge": "Quick Profile Check",
+    "title": "Welcome aboard, {{name}}!",
+    "subtitle": "Take a moment to confirm your learning profile before launching your first mission.",
+    "dismiss": "Do this later",
+    "schoolLabel": "School",
+    "schoolPlaceholder": "Enter your school name",
+    "schoolEmpty": "Independent Explorer",
+    "schoolLockedHint": "Managed by your school roster. Contact your teacher to change school or grade.",
+    "gradeLabel": "Grade",
+    "gradeOption": "Grade {{grade}}",
+    "localeLabel": "Preferred Language",
+    "localeEn": "English",
+    "localeId": "Bahasa Indonesia",
+    "curriculaLabel": "Active Curricula",
+    "curriculaHint": "Pick at least one math track for your Daily Orbit and practice.",
+    "curricula": {
+      "KURIKULUM_MERDEKA": "Kurikulum Merdeka",
+      "SINGAPORE_MOE": "Singapore MOE",
+      "CAMBRIDGE_0096": "Cambridge 0096",
+      "CHALLENGING_MATHS": "Challenging Maths",
+      "HOTS_WHEEL": "HOTS Wheel",
+      "EXPLORER_SERIES": "Explorer Series"
+    },
+    "validationCurricula": "Select at least one curriculum track.",
+    "saveError": "Couldn't save your profile check right now. You can try again or continue to your dashboard.",
+    "confirmAndLaunch": "Save & Go to Dashboard",
+    "confirmAndTour": "Save & Take 3-Step Tour",
+    "saving": "Saving...",
+    "tourBadge": "Quick Tour • {{current}} / {{total}}",
+    "tourBack": "Back",
+    "tourNext": "Next",
+    "tourDone": "Start Exploring",
+    "tourSkip": "Skip Tour",
+    "tourSteps": {
+      "orbitTitle": "Daily Orbit Mission",
+      "orbitDesc": "Complete 10 tiered math questions every day between 06:00 and 22:00 to build your streak and earn Star Points.",
+      "toolsTitle": "4 Built-In Math Tools",
+      "toolsDesc": "Inside the Question Player you have a Star Sketchpad, Equation Pad, Bar Model Builder, and Column Grid whenever you need help.",
+      "rewardsTitle": "Astro Coins, Stories & Brain Galaxy",
+      "rewardsDesc": "Spend Astro Coins to unlock illustrated Planet Stories and enjoy Brain Galaxy puzzles with a healthy 25 min/day cap."
+    }
   }
 }
