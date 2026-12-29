@@ -1,0 +1,22 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 10
+apps/api/internal/mathengine/templates_g6_issue130.go
+  h_cd75ea2bdd5ed4 70,90
+apps/web/src/routes/$locale/academy/examples/data/en/g6.json
+  h_cd75ea2bdd5ed4 321,364-365,367,393,396
+apps/web/src/routes/$locale/academy/examples/data/id/g6.json
+  h_cd75ea2bdd5ed4 321,364-365,367,393,396
+content/questions/g1-g6-curated-pack.json
+  h_cd75ea2bdd5ed4 17,20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e98f2b897d508b5d7db78d5f007291d54132f8d6",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
