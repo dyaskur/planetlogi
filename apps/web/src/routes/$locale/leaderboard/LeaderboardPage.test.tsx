@@ -186,3 +186,13 @@ for (const locale of ["en", "id"] as const) {
     expect(container.textContent).not.toContain(copy.hallOfFame);
   });
 }
+
+it("uses neutral guidance for an unknown board", async () => {
+  const challenge = { ...CHALLENGE, code: "FUTURE_BOARD" };
+  vi.spyOn(apiClient, "getLeaderboardChallenges").mockResolvedValue({ challenges: [challenge] });
+  vi.spyOn(apiClient, "getLeaderboardBoard").mockResolvedValue({ ...OPEN_BOARD, challenge, entries: [], totalPilots: 0 });
+  const container = await renderPage();
+  await vi.waitFor(() => expect(container.textContent).toContain(resources.en.social.leaderboard.emptyUnknownBody));
+  expect(container.textContent).not.toContain("leaderboard.emptyBoards.FUTURE_BOARD");
+  expect(container.querySelector('a[href="/en/daily-orbit"]')).toBeNull();
+});

@@ -220,7 +220,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center">
               <p className="text-xl font-extrabold text-white">{t("leaderboard.emptyTitle")}</p>
               <p className="text-sm text-slate-300">
-                {t(`leaderboard.emptyBoards.${board.challenge.code}`)}
+                {t(`leaderboard.emptyBoards.${board.challenge.code}`, { defaultValue: t("leaderboard.emptyUnknownBody") })}
               </p>
               {board.challenge.code === "SUPER_NOVA" ? (
                 <Link to="/$locale/super-nova" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
@@ -230,7 +230,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                 <Link to="/$locale/star-crew" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
                   {t("leaderboard.emptyCrewCta")}
                 </Link>
-              ) : board.challenge.code !== "CHAMPION_CLASS" ? (
+              ) : ["HERO_OF_DAY", "TOP_BRAIN", "ORBIT_STREAK"].includes(board.challenge.code) ? (
                 <Link to="/$locale/daily-orbit" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
                   {t("leaderboard.emptyCta")}
                 </Link>

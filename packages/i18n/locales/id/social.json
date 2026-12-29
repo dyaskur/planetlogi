@@ -122,7 +122,8 @@
       "STAR_CREW": "Bergabunglah dengan kru dan raih Star Points bersama minggu ini.",
       "SUPER_NOVA": "Selesaikan sesi tantangan Super Nova berskor minggu ini.",
       "ORBIT_STREAK": "Bangun streak belajar dengan menyelesaikan Orbit Harian."
-    }
+    },
+    "emptyUnknownBody": "Belum ada skor di papan ini."
   },
   "events": {
     "title": "Acara Kosmik",

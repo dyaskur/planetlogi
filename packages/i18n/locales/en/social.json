@@ -122,7 +122,8 @@
       "STAR_CREW": "Join a crew and earn Star Points together this week.",
       "SUPER_NOVA": "Complete a scored Super Nova challenge run this week.",
       "ORBIT_STREAK": "Build a learning streak by completing Daily Orbit."
-    }
+    },
+    "emptyUnknownBody": "No scores on this board yet."
   },
   "events": {
     "title": "Cosmic Events",
