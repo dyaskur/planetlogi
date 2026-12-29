@@ -820,6 +820,12 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
         </div>
       </GalaxyCard>
 
+      {actionError ? (
+        <div role="alert" className="rounded-xl border border-rose-400/50 bg-rose-500/20 px-4 py-3 text-sm font-bold text-rose-100">
+          {actionError}
+        </div>
+      ) : null}
+
       {papersQuery.isError ? (
         <GalaxyCard className="space-y-3 text-center">
           <p role="alert" className="text-sm font-bold text-red-300">
