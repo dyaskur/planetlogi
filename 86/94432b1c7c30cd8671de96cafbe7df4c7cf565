@@ -1,0 +1,38 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 106-110,268,271,695-697
+apps/api/internal/modules/dailyorbit/place_value_version_test.go
+  h_cd75ea2bdd5ed4 87,93-95,166-169,173-175
+apps/api/internal/modules/dailyorbit/service.go
+  h_cd75ea2bdd5ed4 5,50,88-98,162-163,343,350-352,354-358,373,379,420-423,430-434,464,467-472,510,528-531,549,689,772,782-783,785-791,793-814,817-820,822-831,833-834,837-846,848-853,855-873,877-879,881-882,885-888,891-901,932,936-938,944,953,988-992,994-995,1002,1044-1048,1050,1057,1063,1088-1097,1298-1300,1312,1315-1316,1356-1358,1383
+apps/api/internal/modules/dailyorbit/service_test.go
+  h_cd75ea2bdd5ed4 42-45
+apps/api/internal/modules/dailyorbit/variety_test.go
+  h_cd75ea2bdd5ed4 15,249-251,253-255,257-262,264-266,268-279,281-286,315-318,332,371-814
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  h_cd75ea2bdd5ed4 33,60-61,67,106-107,113-121,390,405,409,411,413,415,418
+docs/02-features-student-portal.md
+  h_cd75ea2bdd5ed4 105
+packages/api-client/openapi.json
+  h_cd75ea2bdd5ed4 2578-2581,2591-2592,7488-7500,11254-11263
+packages/api-client/src/index.ts
+  h_cd75ea2bdd5ed4 116-117,1946,1949
+packages/api-client/src/schema.d.ts
+  h_cd75ea2bdd5ed4 3200,4824-4829,6376-6384
+packages/i18n/locales/en/daily-orbit.json
+  h_cd75ea2bdd5ed4 56-58
+packages/i18n/locales/id/daily-orbit.json
+  h_cd75ea2bdd5ed4 56-58
+tests/e2e/auth-session-expiry.spec.ts
+  h_cd75ea2bdd5ed4 556-583
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8694432b1c7c30cd8671de96cafbe7df4c7cf565",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
