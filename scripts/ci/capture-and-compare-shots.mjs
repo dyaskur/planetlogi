@@ -551,8 +551,11 @@ async function captureShot(browser, serverUrl, shot, screenshotPath) {
       });
     }
     if (shot.steps) await shot.steps(page, shot, viewport, buildApiFixtureResponse);
+    // A click can leave a replacement button under the pointer after scrolling.
+    if (shot.steps) await page.mouse.move(-1, -1);
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
 
     await page.screenshot({

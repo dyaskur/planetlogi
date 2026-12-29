@@ -74,8 +74,37 @@ export function academyFixture(pathname, shotInfo, makeQuestion) {
 /** Runs in the page before it loads. The movie follows the frame time, so faster frames play it faster. */
 function speedUpMovie() {
   const nextFrame = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (callback) => nextFrame((time) => callback(time * 6));
+  // Give every callback in a refresh the same time, even on a busy CI worker.
+  let previous;
+  let elapsed = 0;
+  let remaining = Infinity;
+  // Hold the first turn during drags, closing and reopening.
+  window.requestAnimationFrame = (callback) => nextFrame((time) => {
+    if (time !== previous) {
+      previous = time;
+      if (remaining === Infinity && document.querySelector("dialog:modal")?.textContent.includes("Giliranmu!")) {
+        remaining = 0;
+      }
+      if (remaining > 0) {
+        elapsed += 100;
+        remaining -= 1;
+      }
+    }
+    callback(elapsed);
+  });
+
+  // Finish the spoken line and interaction effects, then hold the timestamp
+  // while still letting browser layout and Playwright callbacks run.
+  window.advanceMovie = (frames) => new Promise((resolve) => {
+    remaining = frames;
+    const check = () => remaining ? window.requestAnimationFrame(check) : resolve();
+    window.requestAnimationFrame(check);
+  });
   delete window.speechSynthesis;
+}
+
+function advanceMovie(page, frames) {
+  return page.evaluate((count) => window.advanceMovie(count), frames);
 }
 
 function check(ok, message) {
@@ -90,6 +119,8 @@ const waitOpen = (page, open, step) =>
 const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
 
 async function playToFirstChallenge(page, shotInfo, viewport) {
+  // Recorded speech otherwise holds cues for real-time audio playback.
+  await page.route("**/audio/movies/**", (route) => route.abort());
   await page.locator("main button", { hasText: /Buka|Mulai/ }).first().click({ timeout: 15_000 });
   const start = page.getByRole("button", { name: /Film interaktif/ });
   await start.waitFor({ state: "visible", timeout: 15_000 });
@@ -107,6 +138,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   await press(start);
   await waitOpen(page, true, "Play");
   await page.getByText("Giliranmu!").first().waitFor({ state: "visible", timeout: 60_000 });
+  await advanceMovie(page, 60);
   await checkControls(page, shotInfo);
   const touch = await page.context().newCDPSession(page);
   if (viewport.touch) await LESSONS[shotInfo.lesson].drag(page, touch);
@@ -150,6 +182,7 @@ async function playToFirstChallenge(page, shotInfo, viewport) {
   await waitOpen(page, true, "Continue");
   await page.getByText("Giliranmu!").first().waitFor({ state: "visible", timeout: 4_000 });
   await LESSONS[shotInfo.lesson].then?.(page, shotInfo, press);
+  await advanceMovie(page, 10);
 }
 
 /** Everything the learner needs is inside the screen, on top, and big enough for a finger. */
@@ -242,28 +275,31 @@ async function chooseStart(page, shotInfo, press) {
   for (let tries = 0; !(await shown()).endsWith(" 7"); tries += 1) {
     check(tries < 20, `the first ride stopped at ${await shown()}`);
     await press(button("Naik"));
-    await page.waitForTimeout(150);
+    await advanceMovie(page, 9);
   }
   await live("Buka!");
   await checkControls(page, shotInfo);
   await press(button("Buka!"));
+  await advanceMovie(page, 180);
   await live("Naik");
   for (let up = 0; up < 5; up += 1) await press(button("Naik"));
   await floor(12);
   await press(button("Buka!"));
+  await advanceMovie(page, 180);
 
   const [five, thirteen] = ["Mulai dari lantai 5", "Mulai dari lantai 13"];
   await appears(five, "the second battery");
   check((await button("Naik").count()) === 0, "the lift can move before a start is chosen");
-  await page.waitForTimeout(400);
+  await advanceMovie(page, 24);
   await checkControls(page, shotInfo);
   await press(button(thirteen));
+  await advanceMovie(page, 15);
   await live("Naik");
   await floor(13);
   await checkControls(page, shotInfo);
   await press(button("Ganti lantai mulai"));
   await appears(five, "Ganti");
-  await page.waitForTimeout(400);
+  await advanceMovie(page, 24);
   await checkControls(page, shotInfo);
 }
 
