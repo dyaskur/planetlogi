@@ -2134,6 +2134,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "isSchoolManaged": {
+            "type": "boolean"
+          },
           "loginId": {
             "type": "string"
           },
@@ -2157,6 +2160,9 @@
           "schoolName": {
             "type": "string"
           },
+          "selfReportedSchoolName": {
+            "type": "string"
+          },
           "studentId": {
             "type": "string"
           }
@@ -2167,6 +2173,7 @@
           "grade",
           "schoolName",
           "schoolManaged",
+          "isSchoolManaged",
           "nextPromotionDate",
           "birthday",
           "gender",
@@ -5871,6 +5878,27 @@
         ],
         "type": "object"
       },
+      "Parent-digest-unsubscribe-postRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Parent-digest-unsubscribe-postRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
       "ParentChildOverview": {
         "additionalProperties": false,
         "properties": {
@@ -6794,6 +6822,27 @@
         },
         "required": [
           "ok"
+        ],
+        "type": "object"
+      },
+      "Profile-update-child-school-gradeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Profile-update-child-school-gradeResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "child": {
+            "$ref": "#/components/schemas/ChildProfile"
+          }
+        },
+        "required": [
+          "child"
         ],
         "type": "object"
       },
@@ -10257,6 +10306,59 @@
         ],
         "type": "object"
       },
+      "UnsubscribeResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UnsubscribeResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "alreadyUnsubscribed": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "alreadyUnsubscribed"
+        ],
+        "type": "object"
+      },
+      "UpdateChildSchoolGradeInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdateChildSchoolGradeInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "otpCode": {
+            "type": "string"
+          },
+          "schoolName": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateSettingsInput": {
         "additionalProperties": false,
         "properties": {
@@ -10308,6 +10410,42 @@
               "array",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdateWeeklyDigestPreferencesInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdateWeeklyDigestPreferencesInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "dayOfWeek": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "hourLocal": {
+            "format": "int64",
+            "maximum": 23,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "locale": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -10520,6 +10658,49 @@
           "date",
           "status",
           "orbitCompleted"
+        ],
+        "type": "object"
+      },
+      "WeeklyDigestPreferences": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WeeklyDigestPreferences.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "dayOfWeek": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "hourLocal": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "channel",
+          "locale",
+          "dayOfWeek",
+          "hourLocal",
+          "timezone"
         ],
         "type": "object"
       },
@@ -17237,6 +17418,86 @@
         ]
       }
     },
+    "/api/v1/parent/digest/unsubscribe": {
+      "get": {
+        "operationId": "parent-digest-unsubscribe-get",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "1-click unauthenticated unsubscribe link handler for weekly parent progress digest",
+        "tags": [
+          "Parent"
+        ]
+      },
+      "post": {
+        "operationId": "parent-digest-unsubscribe-post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Parent-digest-unsubscribe-postRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "1-click unauthenticated unsubscribe from weekly parent progress digest",
+        "tags": [
+          "Parent"
+        ]
+      }
+    },
     "/api/v1/parent/overview": {
       "get": {
         "operationId": "parent-overview",
@@ -18063,6 +18324,226 @@
         "summary": "Reset a linked child's password from an authenticated parent account",
         "tags": [
           "Profile"
+        ]
+      }
+    },
+    "/api/v1/profile/children/{childId}/school-grade": {
+      "patch": {
+        "operationId": "profile-update-child-school-grade",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Linked child's student ID",
+            "in": "path",
+            "name": "childId",
+            "required": true,
+            "schema": {
+              "description": "Linked child's student ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChildSchoolGradeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile-update-child-school-gradeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update a linked parent-managed child's self-reported school name and grade (OTP-gated; blocked for school-managed rosters)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/v1/profile/digest-preferences": {
+      "get": {
+        "operationId": "profile-get-digest-preferences",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyDigestPreferences"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get authenticated parent's weekly progress digest preferences",
+        "tags": [
+          "Parent"
+        ]
+      },
+      "patch": {
+        "operationId": "profile-update-digest-preferences",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWeeklyDigestPreferencesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyDigestPreferences"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update authenticated parent's weekly progress digest preferences",
+        "tags": [
+          "Parent"
         ]
       }
     },

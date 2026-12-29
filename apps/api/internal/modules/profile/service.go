@@ -46,20 +46,22 @@ type ParentProfile struct {
 }
 
 type ChildProfile struct {
-	StudentID             string     `json:"studentId"`
-	LoginID               string     `json:"loginId,omitempty"`
-	FirstName             string     `json:"firstName"`
-	Grade                 int        `json:"grade"`
-	SchoolID              string     `json:"schoolId,omitempty"`
-	ClassroomID           string     `json:"classroomId,omitempty"`
-	SchoolName            string     `json:"schoolName"`
-	SchoolManaged         bool       `json:"schoolManaged"`
-	NextPromotionDate     string     `json:"nextPromotionDate"`
-	Birthday              string     `json:"birthday"`
-	Gender                string     `json:"gender"`
-	AvatarItemID          string     `json:"avatarItemId"`
-	ProfileCheckedAt      *time.Time `json:"profileCheckedAt,omitempty"`
-	OnboardingCompletedAt *time.Time `json:"onboardingCompletedAt,omitempty"`
+	StudentID              string     `json:"studentId"`
+	LoginID                string     `json:"loginId,omitempty"`
+	FirstName              string     `json:"firstName"`
+	Grade                  int        `json:"grade"`
+	SchoolID               string     `json:"schoolId,omitempty"`
+	ClassroomID            string     `json:"classroomId,omitempty"`
+	SchoolName             string     `json:"schoolName"`
+	SelfReportedSchoolName string     `json:"selfReportedSchoolName,omitempty"`
+	SchoolManaged          bool       `json:"schoolManaged"`
+	IsSchoolManaged        bool       `json:"isSchoolManaged"`
+	NextPromotionDate      string     `json:"nextPromotionDate"`
+	Birthday               string     `json:"birthday"`
+	Gender                 string     `json:"gender"`
+	AvatarItemID           string     `json:"avatarItemId"`
+	ProfileCheckedAt       *time.Time `json:"profileCheckedAt,omitempty"`
+	OnboardingCompletedAt  *time.Time `json:"onboardingCompletedAt,omitempty"`
 }
 
 type CreateChildInput struct {
@@ -110,29 +112,36 @@ type ParentChildOverview struct {
 }
 
 type Service struct {
-	mu               sync.Mutex
-	profiles         map[string]*ProfileBundle
-	memChildren      map[string][]ChildProfile
-	memChildLoginIDs map[string]string
-	memChildHashes   map[string]string
-	memChildSeq      int
-	pool             *pgxpool.Pool
-	reportsH         *reports.Handler
-	streakSvc        *streak.Service
-	authSvc          *auth.Service
-	billingFlag      bool
+	mu                  sync.Mutex
+	profiles            map[string]*ProfileBundle
+	memChildren         map[string][]ChildProfile
+	memChildLoginIDs    map[string]string
+	memChildHashes      map[string]string
+	memChildSeq         int
+	memDigestPrefs      map[string]WeeklyDigestPreferences
+	memDigestDeliveries map[string]memDigestDelivery
+	digestSender        DigestSender
+	appEnv              string
+	webOrigin           string
+	pool                *pgxpool.Pool
+	reportsH            *reports.Handler
+	streakSvc           *streak.Service
+	authSvc             *auth.Service
+	billingFlag         bool
 }
 
 func NewService(reportsH *reports.Handler, streakSvc *streak.Service, authSvc *auth.Service, billingEnabled bool) *Service {
 	return &Service{
-		profiles:         make(map[string]*ProfileBundle),
-		memChildren:      make(map[string][]ChildProfile),
-		memChildLoginIDs: make(map[string]string),
-		memChildHashes:   make(map[string]string),
-		reportsH:         reportsH,
-		streakSvc:        streakSvc,
-		authSvc:          authSvc,
-		billingFlag:      billingEnabled,
+		profiles:            make(map[string]*ProfileBundle),
+		memChildren:         make(map[string][]ChildProfile),
+		memChildLoginIDs:    make(map[string]string),
+		memChildHashes:      make(map[string]string),
+		memDigestPrefs:      make(map[string]WeeklyDigestPreferences),
+		memDigestDeliveries: make(map[string]memDigestDelivery),
+		reportsH:            reportsH,
+		streakSvc:           streakSvc,
+		authSvc:             authSvc,
+		billingFlag:         billingEnabled,
 	}
 }
 
@@ -238,7 +247,8 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	var b ProfileBundle
 	var dob, promo *time.Time
 	var gender *string
-	var school, schoolID, classroomID, winStart, winEnd string
+	var school, selfReportedSchool, schoolID, classroomID, winStart, winEnd string
+	var schoolManaged bool
 	var dailyRaw, duelRaw []byte
 	var capSec int
 	var parentID, email, phone string
@@ -248,8 +258,10 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 		       sp.next_promotion_date, sp.preferred_locale,
 		       sp.active_daily_curricula_by_subject, sp.active_duel_curricula_by_subject,
 		       sp.brain_galaxy_daily_cap_sec, sp.brain_galaxy_window_start::text,
-		       sp.brain_galaxy_window_end::text, COALESCE(sc.name, ''),
+		       sp.brain_galaxy_window_end::text, COALESCE(NULLIF(sc.name, ''), sp.self_reported_school_name, ''),
+		       COALESCE(sp.self_reported_school_name, ''),
 		       COALESCE(sp.school_id::text, ''), COALESCE(sp.classroom_id::text, ''),
+		       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
 		       sp.profile_checked_at, sp.onboarding_completed_at,
 		       sp.parent_account_id::text, ua.display_name, COALESCE(ua.email, ''),
 		       COALESCE(ua.phone, ''), ua.otp_enabled
@@ -260,7 +272,8 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	`, childID).Scan(
 		&b.Child.LoginID, &b.Child.FirstName, &b.Child.Grade, &dob, &gender, &b.Child.AvatarItemID,
 		&promo, &b.Settings.Language, &dailyRaw, &duelRaw, &capSec, &winStart, &winEnd,
-		&school, &schoolID, &classroomID, &b.Child.ProfileCheckedAt, &b.Child.OnboardingCompletedAt,
+		&school, &selfReportedSchool, &schoolID, &classroomID, &schoolManaged,
+		&b.Child.ProfileCheckedAt, &b.Child.OnboardingCompletedAt,
 		&parentID, &b.Parent.Name, &email, &phone, &otp,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -271,9 +284,11 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	}
 	b.Child.StudentID = childID
 	b.Child.SchoolName = school
+	b.Child.SelfReportedSchoolName = selfReportedSchool
 	b.Child.SchoolID = schoolID
 	b.Child.ClassroomID = classroomID
-	b.Child.SchoolManaged = schoolID != "" || classroomID != ""
+	b.Child.SchoolManaged = schoolManaged
+	b.Child.IsSchoolManaged = schoolManaged
 	if dob != nil {
 		b.Child.Birthday = dob.Format("2006-01-02")
 	}
@@ -1289,5 +1304,150 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, huma.Error500InternalServerError("internal error")
 		}
 		return &struct{ Body ParentChildOverview }{Body: ov}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "profile-update-child-school-grade",
+		Method:      http.MethodPatch,
+		Path:        "/api/v1/profile/children/{childId}/school-grade",
+		Summary:     "Update a linked parent-managed child's self-reported school name and grade (OTP-gated; blocked for school-managed rosters)",
+		Tags:        []string{"Profile"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ChildID string `path:"childId" doc:"Linked child's student ID"`
+		Body    UpdateChildSchoolGradeInput
+	}) (*struct {
+		Body struct {
+			Child ChildProfile `json:"child"`
+		}
+	}, error) {
+		actor, _, err := h.resolvePrincipal(ctx, in.AuthIn)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if actor.Role != auth.RoleParent {
+			return nil, huma.Error403Forbidden("parent account required")
+		}
+		child, err := h.svc.UpdateChildSchoolGrade(ctx, actor, in.ChildID, in.Body)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrOTPRequired), errors.Is(err, ErrParentOnly), errors.Is(err, ErrSchoolManaged):
+				return nil, huma.Error403Forbidden(err.Error())
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrNoLinkedChild), errors.Is(err, ErrProfileNotFound):
+				return nil, huma.Error404NotFound(err.Error())
+			default:
+				slog.ErrorContext(ctx, "update child school/grade failed", "err", err)
+				return nil, huma.Error500InternalServerError("internal error")
+			}
+		}
+		out := &struct {
+			Body struct {
+				Child ChildProfile `json:"child"`
+			}
+		}{}
+		out.Body.Child = child
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "profile-get-digest-preferences",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/profile/digest-preferences",
+		Summary:     "Get authenticated parent's weekly progress digest preferences",
+		Tags:        []string{"Parent"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *AuthIn) (*struct{ Body WeeklyDigestPreferences }, error) {
+		actor, _, err := h.resolvePrincipal(ctx, *in)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if actor.Role != auth.RoleParent {
+			return nil, huma.Error403Forbidden("parent account required")
+		}
+		prefs, err := h.svc.GetDigestPreferences(ctx, actor)
+		if err != nil {
+			return nil, lookupError(ctx, err)
+		}
+		return &struct{ Body WeeklyDigestPreferences }{Body: prefs}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "profile-update-digest-preferences",
+		Method:      http.MethodPatch,
+		Path:        "/api/v1/profile/digest-preferences",
+		Summary:     "Update authenticated parent's weekly progress digest preferences",
+		Tags:        []string{"Parent"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body UpdateWeeklyDigestPreferencesInput
+	}) (*struct{ Body WeeklyDigestPreferences }, error) {
+		actor, _, err := h.resolvePrincipal(ctx, in.AuthIn)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if actor.Role != auth.RoleParent {
+			return nil, huma.Error403Forbidden("parent account required")
+		}
+		prefs, err := h.svc.UpdateDigestPreferences(ctx, actor, in.Body)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrParentOnly):
+				return nil, huma.Error403Forbidden(err.Error())
+			case errors.Is(err, ErrInvalidInput):
+				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrProfileNotFound):
+				return nil, huma.Error404NotFound(err.Error())
+			default:
+				slog.ErrorContext(ctx, "update digest preferences failed", "err", err)
+				return nil, huma.Error500InternalServerError("internal error")
+			}
+		}
+		return &struct{ Body WeeklyDigestPreferences }{Body: prefs}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "parent-digest-unsubscribe-post",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/parent/digest/unsubscribe",
+		Summary:     "1-click unauthenticated unsubscribe from weekly parent progress digest",
+		Tags:        []string{"Parent"},
+	}, func(ctx context.Context, in *struct {
+		Body struct {
+			Token string `json:"token"`
+		}
+	}) (*struct{ Body UnsubscribeResult }, error) {
+		res, err := h.svc.UnsubscribeByToken(ctx, in.Body.Token)
+		if err != nil {
+			if errors.Is(err, ErrUnsubscribeTokenInvalid) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			slog.ErrorContext(ctx, "digest unsubscribe failed", "err", err)
+			return nil, huma.Error500InternalServerError("internal error")
+		}
+		return &struct{ Body UnsubscribeResult }{Body: res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "parent-digest-unsubscribe-get",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/parent/digest/unsubscribe",
+		Summary:     "1-click unauthenticated unsubscribe link handler for weekly parent progress digest",
+		Tags:        []string{"Parent"},
+	}, func(ctx context.Context, in *struct {
+		Token string `query:"token"`
+	}) (*struct{ Body UnsubscribeResult }, error) {
+		res, err := h.svc.UnsubscribeByToken(ctx, in.Token)
+		if err != nil {
+			if errors.Is(err, ErrUnsubscribeTokenInvalid) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			slog.ErrorContext(ctx, "digest unsubscribe failed", "err", err)
+			return nil, huma.Error500InternalServerError("internal error")
+		}
+		return &struct{ Body UnsubscribeResult }{Body: res}, nil
 	})
 }

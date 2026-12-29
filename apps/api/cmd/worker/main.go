@@ -15,6 +15,7 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/billing"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/profile"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 )
@@ -25,6 +26,7 @@ const (
 	TaskAnnualGradeRollover  = "school:annual_rollover"
 	TaskPrivacyJobReconcile  = "privacy:reconcile_jobs"
 	TaskSkillAveragesRefresh = "training:refresh_skill_averages"
+	TaskWeeklyParentDigest   = "parent:weekly_digest"
 )
 
 func main() {
@@ -40,6 +42,9 @@ func main() {
 
 	streakSvc := streak.NewServiceWithPG(pool)
 	trainingSvc := training.NewServiceWithPG(pool, nil)
+	profileSvc := profile.NewServiceWithPG(pool, nil, streakSvc, nil, cfg.BillingEnabled)
+	profileSvc.SetDigestConfig(cfg.AppEnv, cfg.WebOrigin)
+	profileSvc.SetDigestSender(profile.NewLogOnlyDigestSender(cfg.AppEnv, logger))
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:     cfg.RedisAddr,
 		Password: cfg.RedisPassword,
@@ -103,6 +108,22 @@ func main() {
 		logger.Info("completed training skill averages refresh job", "publishedSkills", published)
 		return nil
 	})
+	mux.HandleFunc(TaskWeeklyParentDigest, func(ctx context.Context, _ *asynq.Task) error {
+		report, err := profileSvc.RunWeeklyDigests(ctx, time.Now())
+		if err != nil {
+			logger.Error("weekly parent digest job failed", "error", err)
+			return err
+		}
+		logger.Info("completed weekly parent digest job",
+			"processed", report.Processed,
+			"sent", report.Sent,
+			"skippedDevNoop", report.SkippedDevNoop,
+			"skippedAlreadySent", report.SkippedAlreadySent,
+			"skippedNotDue", report.SkippedNotDue,
+			"failed", report.Failed,
+		)
+		return nil
+	})
 
 	scheduler := asynq.NewScheduler(redisOpt, nil)
 	if _, err := scheduler.Register("@hourly", asynq.NewTask(TaskMidnightStreakCheck, nil), asynq.Queue("default")); err != nil {
@@ -115,6 +136,10 @@ func main() {
 	}
 	if _, err := scheduler.Register("@daily", asynq.NewTask(TaskSkillAveragesRefresh, nil), asynq.Queue("low")); err != nil {
 		logger.Error("failed to register training skill averages scheduler", "error", err)
+		os.Exit(1)
+	}
+	if _, err := scheduler.Register("@hourly", asynq.NewTask(TaskWeeklyParentDigest, nil), asynq.Queue("low")); err != nil {
+		logger.Error("failed to register weekly parent digest scheduler", "error", err)
 		os.Exit(1)
 	}
 

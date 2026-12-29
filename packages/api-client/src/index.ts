@@ -862,7 +862,9 @@ export interface ProfileBundle {
     schoolId?: string;
     classroomId?: string;
     schoolName: string;
+    selfReportedSchoolName?: string;
     schoolManaged?: boolean;
+    isSchoolManaged?: boolean;
     nextPromotionDate: string;
     birthday: string;
     gender: string;
@@ -894,6 +896,29 @@ export interface ParentChildOverview {
   incompleteCount: number;
   focusSkills: SkillView[];
   strengthSkills: SkillView[];
+}
+
+export interface WeeklyDigestPreferences {
+  enabled: boolean;
+  channel: "email" | "whatsapp";
+  locale: "en" | "id";
+  dayOfWeek: number;
+  hourLocal: number;
+  timezone: string;
+}
+
+export interface UpdateWeeklyDigestPreferencesPayload {
+  enabled?: boolean;
+  channel?: "email" | "whatsapp";
+  locale?: "en" | "id";
+  dayOfWeek?: number;
+  hourLocal?: number;
+}
+
+export interface UpdateChildSchoolGradePayload {
+  schoolName?: string;
+  grade?: number;
+  otpCode?: string;
 }
 
 // Phase 3 DTOs
@@ -2554,6 +2579,33 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getParentOverview(locale: string, childId?: string) {
       return request<ParentChildOverview>(
         `/api/v1/parent/overview?locale=${locale}${childId ? `&childId=${encodeURIComponent(childId)}` : ""}`
+      );
+    },
+    getDigestPreferences() {
+      return request<WeeklyDigestPreferences>("/api/v1/profile/digest-preferences");
+    },
+    updateDigestPreferences(payload: UpdateWeeklyDigestPreferencesPayload) {
+      return request<WeeklyDigestPreferences>("/api/v1/profile/digest-preferences", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+    },
+    unsubscribeWeeklyDigest(token: string) {
+      return request<{ ok: boolean; alreadyUnsubscribed: boolean }>(
+        "/api/v1/parent/digest/unsubscribe",
+        {
+          method: "POST",
+          body: JSON.stringify({ token }),
+        }
+      );
+    },
+    updateChildSchoolGrade(childId: string, payload: UpdateChildSchoolGradePayload) {
+      return request<{ child: ProfileBundle["child"] }>(
+        `/api/v1/profile/children/${encodeURIComponent(childId)}/school-grade`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
       );
     },
 
