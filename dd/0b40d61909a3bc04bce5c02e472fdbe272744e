@@ -1,0 +1,18 @@
+apps/api/internal/modules/academy/service_test.go
+  h_cd75ea2bdd5ed4 802-807
+apps/web/src/routes/$locale/achievement/AchievementBadgesPage.tsx
+  h_cd75ea2bdd5ed4 274-278,280,282,287
+tests/e2e/badge-month.spec.ts
+  h_cd75ea2bdd5ed4 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dd0b40d61909a3bc04bce5c02e472fdbe272744e",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
