@@ -270,9 +270,10 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
 
   const cards = calendarQuery.data?.cards ?? [];
   const recoverCard = cards.find((c) => c.date === recoverDate && c.state === "RECOVERABLE");
-  const activeMonth = month || cards[0]?.date.slice(0, 7) || new Date().toISOString().slice(0, 7);
+  const currentUtcMonth = new Date().toISOString().slice(0, 7);
+  const activeMonth = month || cards[0]?.date.slice(0, 7) || currentUtcMonth;
   const monthOptions = (() => {
-    const match = /^(\d{4})-(\d{2})$/.exec(activeMonth);
+    const match = /^(\d{4})-(\d{2})$/.exec(currentUtcMonth);
     const now = new Date();
     const baseYear = match ? Number(match[1]) : now.getUTCFullYear();
     const baseMonthIndex = match ? Number(match[2]) - 1 : now.getUTCMonth();
@@ -280,6 +281,9 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
     for (let i = 0; i < 12; i++) {
       const d = new Date(Date.UTC(baseYear, baseMonthIndex - i, 1));
       options.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+    }
+    if (!options.includes(activeMonth)) {
+      options.push(activeMonth);
     }
     return options;
   })();
