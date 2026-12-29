@@ -1,0 +1,20 @@
+apps/api/internal/modules/dailyorbit/placement.go
+  h_cd75ea2bdd5ed4 166,169-171
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  h_cd75ea2bdd5ed4 861,875-881
+packages/api-client/openapi.json
+  h_cd75ea2bdd5ed4 2841
+packages/api-client/src/schema.d.ts
+  h_cd75ea2bdd5ed4 3449
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1d5f773347998f5997410178ceffb66ded32085",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
