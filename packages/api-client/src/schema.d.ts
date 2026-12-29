@@ -327,6 +327,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all schools with classroom, student, and staff counts (ADMIN only) */
+        get: operations["admin-list-schools"];
+        put?: never;
+        /** Create a new school for B2B onboarding (ADMIN only) */
+        post: operations["admin-create-school"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/schools/{schoolId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or attach a SCHOOL_ADMIN or TEACHER account to a school (ADMIN only) */
+        post: operations["admin-add-school-member"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/schools/{schoolId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a staff membership from a school (ADMIN only) */
+        delete: operations["admin-revoke-school-member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assignments": {
         parameters: {
             query?: never;
@@ -2581,6 +2633,50 @@ export interface components {
             readonly $schema?: string;
             tickets: components["schemas"]["SupportTicket"][] | null;
         };
+        "Admin-list-schoolsResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Admin-list-schoolsResponse.json
+             */
+            readonly $schema?: string;
+            schools: components["schemas"]["AdminSchoolSummary"][] | null;
+        };
+        AdminSchoolMember: {
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            email: string;
+            role: string;
+            userId: string;
+        };
+        AdminSchoolSummary: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AdminSchoolSummary.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            classroomCount: number;
+            countryCode: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            /** Format: int64 */
+            licenseSeats: number;
+            name: string;
+            /** Format: int64 */
+            rolloverDay: number;
+            /** Format: int64 */
+            rolloverMonth: number;
+            staff: components["schemas"]["AdminSchoolMember"][] | null;
+            /** Format: int64 */
+            staffCount: number;
+            /** Format: int64 */
+            studentCount: number;
+            timezone: string;
+        };
         AssignmentDetail: {
             /**
              * Format: uri
@@ -3173,6 +3269,23 @@ export interface components {
             loginId: string;
             /** @description Child account password (6-72 bytes; validated server-side without echoing) */
             password: string;
+        };
+        CreateSchoolInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CreateSchoolInput.json
+             */
+            readonly $schema?: string;
+            countryCode?: string;
+            /** Format: int64 */
+            licenseSeats?: number;
+            name: string;
+            /** Format: int64 */
+            rolloverDay?: number;
+            /** Format: int64 */
+            rolloverMonth?: number;
+            timezone?: string;
         };
         CreatorSubmission: {
             /**
@@ -4814,6 +4927,23 @@ export interface components {
             /** Format: double */
             y: number;
         };
+        SchoolMemberResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SchoolMemberResult.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdNew: boolean;
+            displayName: string;
+            email: string;
+            role: string;
+            schoolId: string;
+            tempPassword?: string;
+            userId: string;
+        };
         ScoreHistoryEntry: {
             id: string;
             isPractice: boolean;
@@ -5746,6 +5876,17 @@ export interface components {
             otpCode?: string;
             otpEnabled?: boolean;
             starDuelCurricula?: string[] | null;
+        };
+        UpsertSchoolMemberInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpsertSchoolMemberInput.json
+             */
+            readonly $schema?: string;
+            displayName?: string;
+            email: string;
+            role: string;
         };
         ValidationCheck: {
             code: string;
@@ -7127,6 +7268,149 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-list-schools": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admin-list-schoolsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-create-school": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSchoolInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSchoolSummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-add-school-member": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                schoolId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertSchoolMemberInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolMemberResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-revoke-school-member": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                schoolId: string;
+                userId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

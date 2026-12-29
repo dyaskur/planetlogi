@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
+  Building2,
   CheckCircle2,
   ClipboardCheck,
   FileEdit,
@@ -23,6 +24,7 @@ import {
   type EditorialReviewChecklistDTO,
 } from "./cmsApi";
 import { CMS_NAMESPACE, cmsErrorKey, ensureAdminCmsI18n } from "./cmsI18n";
+import { AdminSchoolsOnboarding } from "./AdminSchoolsOnboarding";
 
 ensureAdminCmsI18n();
 
@@ -75,7 +77,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
-  const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit">("editor");
+  const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit" | "schools">("editor");
   const [draft, setDraft] = useState<AdminCMSQuestion>(initialDraft);
   const [savedSnapshot, setSavedSnapshot] = useState<AdminCMSQuestion | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -367,6 +369,9 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
             { id: "tts", label: tc("ttsTab"), icon: Volume2 },
             { id: "feedback", label: t("admin.feedbackTab"), icon: MessageSquare },
             { id: "audit", label: t("admin.auditTab"), icon: History },
+            ...(isAdmin
+              ? [{ id: "schools" as const, label: t("admin.schoolsTab"), icon: Building2 }]
+              : []),
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -1391,6 +1396,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
           )}
         </GalaxyCard>
       ) : null}
+
+      {tab === "schools" && isAdmin ? <AdminSchoolsOnboarding /> : null}
     </div>
   );
 }

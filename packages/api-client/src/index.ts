@@ -1257,6 +1257,55 @@ export interface StudentRosterItem {
   accountProvisioned?: boolean;
 }
 
+export interface AdminSchoolMember {
+  userId: string;
+  email: string;
+  displayName: string;
+  role: "SCHOOL_ADMIN" | "TEACHER";
+  createdAt: string;
+}
+
+export interface AdminSchoolSummary {
+  id: string;
+  name: string;
+  countryCode: string;
+  timezone: string;
+  rolloverMonth: number;
+  rolloverDay: number;
+  licenseSeats: number;
+  classroomCount: number;
+  studentCount: number;
+  staffCount: number;
+  staff: AdminSchoolMember[];
+  createdAt: string;
+}
+
+export interface CreateAdminSchoolPayload {
+  name: string;
+  countryCode?: string;
+  timezone?: string;
+  rolloverMonth?: number;
+  rolloverDay?: number;
+  licenseSeats?: number;
+}
+
+export interface AddAdminSchoolMemberPayload {
+  email: string;
+  displayName?: string;
+  role: "SCHOOL_ADMIN" | "TEACHER";
+}
+
+export interface AdminSchoolMemberResult {
+  schoolId: string;
+  userId: string;
+  email: string;
+  displayName: string;
+  role: "SCHOOL_ADMIN" | "TEACHER";
+  createdNew: boolean;
+  tempPassword?: string;
+  createdAt: string;
+}
+
 export interface StudentCredentialResult {
   studentId: string;
   username: string;
@@ -1868,6 +1917,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       },
       allowRefresh
     );
+    if (res.status === 204 || res.status === 205) {
+      return undefined as T;
+    }
     return (await res.json()) as T;
   }
 
@@ -2762,6 +2814,29 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<components["schemas"]["RolloverResult"]>(
         "/api/v1/teacher/rollover",
         { method: "POST", body: JSON.stringify({ academicYear, schoolId }) }
+      );
+    },
+
+    // Admin: B2B School Onboarding
+    getAdminSchools() {
+      return request<{ schools: AdminSchoolSummary[] }>("/api/v1/admin/schools");
+    },
+    createAdminSchool(payload: CreateAdminSchoolPayload) {
+      return request<AdminSchoolSummary>("/api/v1/admin/schools", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    addAdminSchoolMember(schoolId: string, payload: AddAdminSchoolMemberPayload) {
+      return request<AdminSchoolMemberResult>(
+        `/api/v1/admin/schools/${encodeURIComponent(schoolId)}/members`,
+        { method: "POST", body: JSON.stringify(payload) }
+      );
+    },
+    revokeAdminSchoolMember(schoolId: string, userId: string) {
+      return request<void>(
+        `/api/v1/admin/schools/${encodeURIComponent(schoolId)}/members/${encodeURIComponent(userId)}`,
+        { method: "DELETE" }
       );
     },
 

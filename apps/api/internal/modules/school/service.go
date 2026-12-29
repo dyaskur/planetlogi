@@ -49,6 +49,9 @@ var (
 	ErrForbiddenSchool      = errors.New("not authorized for this school")
 	ErrClassNotFound        = errors.New("class not found")
 	ErrSchoolNotFound       = errors.New("school not found")
+	ErrSchoolConflict       = errors.New("school conflict")
+	ErrMemberConflict       = errors.New("school member conflict")
+	ErrMemberNotFound       = errors.New("school member not found")
 	ErrStudentNotFound      = errors.New("student not found")
 	ErrInvalidInput         = errors.New("invalid input")
 	ErrInvalidSkillForGrade = errors.New("invalid skill for classroom grade")
@@ -137,9 +140,12 @@ type RolloverResult struct {
 type schoolMeta struct {
 	id            string
 	name          string
+	countryCode   string
 	rolloverMonth int
 	rolloverDay   int
 	timezone      string
+	licenseSeats  int
+	createdAt     time.Time
 }
 
 type rolloverKey struct {
@@ -171,27 +177,30 @@ type Service struct {
 	stateStore    *state.PGStore
 	nowFn         func() time.Time
 	bcryptCost    int
-	schools       map[string]*schoolMeta
-	memberships   map[membershipKey]string // role: "SCHOOL_ADMIN" | "TEACHER"
-	classes       map[string]*Classroom
-	assignments   map[string][]BulkAssignmentRecord
-	rollovers     map[rolloverKey]RolloverResult
-	progress      map[string]map[string]int // studentID -> skillCode -> proficiencyPct (in-memory mode)
-	seq           int
+	schools             map[string]*schoolMeta
+	memberships         map[membershipKey]string // role: "SCHOOL_ADMIN" | "TEACHER"
+	onboardingUsers     map[string]*onboardingUser
+	onboardingAuditLogs []OnboardingAuditLog
+	classes             map[string]*Classroom
+	assignments         map[string][]BulkAssignmentRecord
+	rollovers           map[rolloverKey]RolloverResult
+	progress            map[string]map[string]int // studentID -> skillCode -> proficiencyPct (in-memory mode)
+	seq                 int
 }
 
 func NewServiceWithPG(pool *pgxpool.Pool) *Service {
 	return &Service{
-		pool:        pool,
-		stateStore:  state.NewPGStore(pool),
-		nowFn:       time.Now,
-		bcryptCost:  bcrypt.DefaultCost,
-		schools:     make(map[string]*schoolMeta),
-		memberships: make(map[membershipKey]string),
-		classes:     make(map[string]*Classroom),
-		assignments: make(map[string][]BulkAssignmentRecord),
-		rollovers:   make(map[rolloverKey]RolloverResult),
-		progress:    make(map[string]map[string]int),
+		pool:            pool,
+		stateStore:      state.NewPGStore(pool),
+		nowFn:           time.Now,
+		bcryptCost:      bcrypt.DefaultCost,
+		schools:         make(map[string]*schoolMeta),
+		memberships:     make(map[membershipKey]string),
+		onboardingUsers: make(map[string]*onboardingUser),
+		classes:         make(map[string]*Classroom),
+		assignments:     make(map[string][]BulkAssignmentRecord),
+		rollovers:       make(map[rolloverKey]RolloverResult),
+		progress:        make(map[string]map[string]int),
 	}
 }
 
@@ -201,14 +210,15 @@ func NewService() *Service {
 	s := &Service{
 		// Default in-memory clock sits on the July 1, 2027 rollover boundary so
 		// existing non-DB access tests exercising 2027 rollover behave deterministically.
-		nowFn:       func() time.Time { return time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC) },
-		bcryptCost:  bcrypt.DefaultCost,
-		schools:     make(map[string]*schoolMeta),
-		memberships: make(map[membershipKey]string),
-		classes:     make(map[string]*Classroom),
-		assignments: make(map[string][]BulkAssignmentRecord),
-		rollovers:   make(map[rolloverKey]RolloverResult),
-		progress:    make(map[string]map[string]int),
+		nowFn:           func() time.Time { return time.Date(2027, 7, 1, 9, 0, 0, 0, time.UTC) },
+		bcryptCost:      bcrypt.DefaultCost,
+		schools:         make(map[string]*schoolMeta),
+		memberships:     make(map[membershipKey]string),
+		onboardingUsers: make(map[string]*onboardingUser),
+		classes:         make(map[string]*Classroom),
+		assignments:     make(map[string][]BulkAssignmentRecord),
+		rollovers:       make(map[rolloverKey]RolloverResult),
+		progress:        make(map[string]map[string]int),
 	}
 	s.schools[demoSchoolIDMem] = &schoolMeta{
 		id:            demoSchoolIDMem,
@@ -1088,9 +1098,9 @@ func mapServiceError(err error, fallback string) error {
 	switch {
 	case errors.Is(err, ErrForbiddenClass), errors.Is(err, ErrForbiddenSchool):
 		return huma.Error403Forbidden(err.Error())
-	case errors.Is(err, ErrClassNotFound), errors.Is(err, ErrSchoolNotFound), errors.Is(err, ErrStudentNotFound):
+	case errors.Is(err, ErrClassNotFound), errors.Is(err, ErrSchoolNotFound), errors.Is(err, ErrStudentNotFound), errors.Is(err, ErrMemberNotFound):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, ErrRolloverNotDue):
+	case errors.Is(err, ErrRolloverNotDue), errors.Is(err, ErrSchoolConflict), errors.Is(err, ErrMemberConflict):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, ErrInvalidInput), errors.Is(err, ErrInvalidSkillForGrade), errors.Is(err, ErrInvalidCSV), errors.Is(err, ErrRolloverYearInvalid):
 		return huma.Error400BadRequest(err.Error())
@@ -1303,6 +1313,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		return &struct{ Body RolloverResult }{Body: res}, nil
 	})
+
+	h.registerAdminOnboardingRoutes(api)
 }
 
 // Helper kept local to avoid importing extra packages in pgstore.
