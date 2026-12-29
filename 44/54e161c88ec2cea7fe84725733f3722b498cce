@@ -1,0 +1,44 @@
+apps/api/internal/modules/leaderboards/results.go
+  h_cd75ea2bdd5ed4 20-21,32,44
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  h_cd75ea2bdd5ed4 1-373
+apps/api/internal/modules/supernova/place_value_version_test.go
+  h_cd75ea2bdd5ed4 73
+apps/api/internal/modules/supernova/regression_test.go
+  h_cd75ea2bdd5ed4 36,40,44,47,51,67,84,121,165
+apps/api/internal/modules/supernova/service.go
+  h_cd75ea2bdd5ed4 42-48,53,69-100,106-130,133-159,170-181,230,233-234,245-308,330-383,408,410,425,440-443,445-452,497-632,638,671,681,691-695,701-728,731,734-735,739-740,743-774,778-780,782-790,799-801,811,815,823-824,830,856-857,861-863,872,875-876,898,905-907,909-912,924-926,939,942,965,972,975,988,998-999,1002-1005,1017,1024,1028,1035,1047,1054,1075-1076,1080,1087,1099,1132-1135,1202-1209,1220-1221,1291,1293-1296,1326-1328,1361,1363-1366,1371,1389,1391,1430-1432
+apps/api/internal/modules/supernova/service_test.go
+  h_cd75ea2bdd5ed4 24,28-30,44-47,96-97,100,104,109,120,144,148,150,155
+apps/api/internal/modules/supernova/sight_puzzle.go
+  h_cd75ea2bdd5ed4 1-285
+apps/api/internal/modules/supernova/variety_test.go
+  h_cd75ea2bdd5ed4 15
+apps/api/internal/modules/supernova/warp_pause_test.go
+  h_cd75ea2bdd5ed4 4,54,72,79,84,90,95,114,126,130,146,150,154,160,192,197,201,205,214,219
+apps/api/internal/platform/timewindow/window.go
+  h_cd75ea2bdd5ed4 53-60
+apps/web/src/routes/$locale/super-nova/CosmicScene.tsx
+  h_cd75ea2bdd5ed4 1-280
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.test.tsx
+  h_cd75ea2bdd5ed4 67-74,85-86,101-102,455-522
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.tsx
+  h_cd75ea2bdd5ed4 1,11,28-29,60-61,116,138,140-143,152-153,157-162,180-185,218,275,277-281,301-305,383,394-398,512-537,588,594-598,637-662
+packages/api-client/src/index.ts
+  h_cd75ea2bdd5ed4 874-884,895-896,1648,1651-1657,1661,1703,1705,1707,1711
+packages/i18n/locales/en/stories.json
+  h_cd75ea2bdd5ed4 57-60
+packages/i18n/locales/id/stories.json
+  h_cd75ea2bdd5ed4 57-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4454e161c88ec2cea7fe84725733f3722b498cce",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
