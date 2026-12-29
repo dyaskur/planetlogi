@@ -1,0 +1,14 @@
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPage.tsx
+  h_cd75ea2bdd5ed4 422-425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9505a884b77e354beb0874142382cc2bd67f8475",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
