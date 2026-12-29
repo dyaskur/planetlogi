@@ -4707,6 +4707,20 @@ export interface components {
             /** Format: int64 */
             totalToday: number;
         };
+        SceneObject: {
+            accent?: string;
+            color: string;
+            id: string;
+            kind: string;
+            /** Format: double */
+            rotation: number;
+            /** Format: double */
+            scale: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
         ScoreHistoryEntry: {
             id: string;
             isPractice: boolean;
@@ -5160,6 +5174,8 @@ export interface components {
             /** Format: int64 */
             maxWrong: number;
             puzzleId: string;
+            sceneA: components["schemas"]["SceneObject"][] | null;
+            sceneB: components["schemas"]["SceneObject"][] | null;
             /** Format: int64 */
             score: number;
             sessionId: string;
