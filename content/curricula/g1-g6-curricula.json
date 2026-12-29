@@ -3215,6 +3215,57 @@
       }
     },
     {
+      "code": "data-pie-remainder",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g6_pie_remainder",
+      "translations": {
+        "en": "Find a Missing Pie Chart Category",
+        "id": "Mencari Kategori Diagram Lingkaran yang Hilang"
+      }
+    },
+    {
+      "code": "data-pie-compare-totals",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "templateCode": "g6_pie_compare_totals",
+      "translations": {
+        "en": "Compare Equal Percentages of Different Totals",
+        "id": "Membandingkan Persen Sama dari Total Berbeda"
+      }
+    },
+    {
+      "code": "data-pie-table-synthesis",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "templateCode": "g6_pie_table_synthesis",
+      "translations": {
+        "en": "Combine a Pie Chart and a Table",
+        "id": "Menggabungkan Diagram Lingkaran dan Tabel"
+      }
+    },
+    {
       "code": "hots-draw-models-g6",
       "grade": 6,
       "topicCode": "g6-pie-hots",

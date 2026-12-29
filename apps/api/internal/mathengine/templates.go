@@ -68,6 +68,7 @@ func Registry() []TemplateMeta {
 		raw = append(raw, grade4ExpandedTemplates()...)
 		raw = append(raw, grade5ExpandedTemplates()...)
 		raw = append(raw, grade6ExpandedTemplates()...)
+		raw = append(raw, grade6PieSynthesisTemplates()...)
 		registryAll = make([]TemplateMeta, len(raw))
 		for i, t := range raw {
 			registryAll[i] = enrichTemplateMeta(t)
