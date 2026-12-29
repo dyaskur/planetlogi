@@ -54,7 +54,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [actionError, setActionError] = useState<"session" | "submit" | "generic" | "noReplacement" | null>(null);
 
-  const initializedForRef = useRef<string | null>(null);
+  const [initializedFor, setInitializedFor] = useState<string | null>(null);
   const breakdownMenuRef = useRef<HTMLDivElement | null>(null);
   const curriculaMenuRef = useRef<HTMLDivElement | null>(null);
   const changeMenuRef = useRef<HTMLDivElement | null>(null);
@@ -116,11 +116,9 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const session = sessionQuery.data;
 
   // Start at the first PENDING slot once when data arrives; if all 10 are done, show summary.
-  useEffect(() => {
-    if (!session) return;
-    const initKey = `${user?.id ?? "guest"}:${session.localDate}`;
-    if (initializedForRef.current === initKey) return;
-    initializedForRef.current = initKey;
+  const initKey = session ? `${user?.id ?? "guest"}:${session.localDate}` : null;
+  if (session && initKey !== null && initializedFor !== initKey) {
+    setInitializedFor(initKey);
     const firstPending = findFirstPendingSlot(session.slots);
     if (firstPending !== null) {
       setActiveSlotIdx(firstPending);
@@ -128,7 +126,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
     } else {
       setShowSummary(true);
     }
-  }, [session, user?.id]);
+  }
 
   const stageBreakdown = useMemo(() => {
     if (!session) return [];
