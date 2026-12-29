@@ -1,0 +1,44 @@
+packages/api-client/src/schema.d.ts
+  s_21f3a213666038::t_1648f18bec2a7e 3200,4824-4829
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  s_21f3a213666038::t_1648f18bec2a7e 33,60-61,67,106-107,113-121,390,405,409,411,413,415,418
+apps/api/internal/modules/dailyorbit/service_test.go
+  s_21f3a213666038::t_1648f18bec2a7e 42-45
+apps/api/internal/modules/dailyorbit/variety_test.go
+  s_21f3a213666038::t_1648f18bec2a7e 15,249-251,253-255,257-262,264-266,268-279,281-286,315-318,332,366-809
+apps/api/internal/modules/dailyorbit/place_value_version_test.go
+  s_21f3a213666038::t_1648f18bec2a7e 87,93-95,166-169,173-175
+docs/02-features-student-portal.md
+  s_21f3a213666038::t_1648f18bec2a7e 105
+packages/i18n/locales/en/daily-orbit.json
+  s_21f3a213666038::t_1648f18bec2a7e 56-58
+tests/e2e/auth-session-expiry.spec.ts
+  s_21f3a213666038::t_1648f18bec2a7e 556-583
+apps/api/internal/modules/dailyorbit/service.go
+  s_21f3a213666038::t_1648f18bec2a7e 5,49,87-97,153-154,334,341-343,345-349,363,369,410-413,420-424,431,434-439,477,495-498,516,656,739,749-750,752-758,760-781,784-791,793-794,796-801,804-805,807-820,822-840,844-846,848-849,852-855,858-868,899,903-905,910,919,954-958,960-961,968,1010-1014,1016,1023,1029,1054-1063,1264-1266,1278,1281-1282,1322-1324,1349
+packages/api-client/src/index.ts
+  s_21f3a213666038::t_1648f18bec2a7e 116-117,1946,1949
+packages/i18n/locales/id/daily-orbit.json
+  s_21f3a213666038::t_1648f18bec2a7e 56-58
+packages/api-client/openapi.json
+  s_21f3a213666038::t_1648f18bec2a7e 2578-2581,2591-2592,7488-7500
+TASKS.md
+  s_21f3a213666038::t_1648f18bec2a7e 100-104,262,265,702-704
+  s_21f3a213666038::t_dc812d4638b5b5 701
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b37b034587a7074c502da5f77cd8374f30c32d8",
+  "prompts": {},
+  "sessions": {
+    "s_21f3a213666038": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4077b5f6ffeSVh0xu3s4T9JY0",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
