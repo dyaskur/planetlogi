@@ -1,0 +1,59 @@
+apps/api/internal/mathengine/templates_g4.go
+  s_d5efb8968cb723::t_8d6265bfe47ff1 717-1103
+apps/api/internal/mathengine/templates_g4_issue128_test.go
+  s_c69d618ce7bf7d::t_55b211c7f49d53 1-149
+apps/api/internal/modules/academy/catalog_gen.go
+  s_d5efb8968cb723::t_ad3ee7129b8beb 2780-2835,3130-3131,3143-3144
+apps/api/internal/modules/academy/curriculum_browse_test.go
+  s_d5efb8968cb723::t_e52564260d0c87 147,152-153,398,409-410
+apps/api/internal/modules/academy/issue128_test.go
+  s_c69d618ce7bf7d::t_80a16d2bd28011 1-95
+apps/api/internal/modules/academy/service_test.go
+  s_c69d618ce7bf7d::t_71e6ed234deb36 838-839
+apps/api/internal/modules/training/issue128_test.go
+  s_c69d618ce7bf7d::t_ad6914cd508099 1-125
+apps/api/internal/modules/training/service_test.go
+  s_c69d618ce7bf7d::t_b2c04d6d251be1 407-408,410-411
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  s_d5efb8968cb723::t_8adf8b2ae301d9 971-1068
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  s_d5efb8968cb723::t_ef7ec022c29cbb 1359-1654
+apps/web/src/routes/$locale/academy/examples/data/en/g4.json
+  s_d5efb8968cb723::t_1caaec9c589c82 257-501
+apps/web/src/routes/$locale/academy/examples/data/id/g4.json
+  s_d5efb8968cb723::t_aa6630abe6efb8 257-501
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  s_d5efb8968cb723::t_1ac3cb75bce401 3,8,13,1629-1688
+content/academy/g1-g6-lessons.json
+  s_d5efb8968cb723::t_4ba3945fcc7e70 5916-6015,6018
+content/curricula/g1-g6-curricula.json
+  s_d5efb8968cb723::t_dffd7e8fc944a1 2247-2314
+packages/i18n/locales/en/player.json
+  s_d5efb8968cb723::t_5314d0cf37fc50 104-109
+packages/i18n/locales/id/player.json
+  s_d5efb8968cb723::t_bad16bd5df31a5 104-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21e70275a906e4bd12779be37a3b05fb0b55521d",
+  "prompts": {},
+  "sessions": {
+    "s_c69d618ce7bf7d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c084-0c41-7761-8803-f45084c90cf4",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_d5efb8968cb723": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c082-a976-76a2-befc-06f46656b11a",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
