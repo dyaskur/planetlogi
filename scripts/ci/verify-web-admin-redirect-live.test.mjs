@@ -71,6 +71,20 @@ test("verifyLiveAdminRedirects rejects leaked query strings, missing fragment, a
       }),
     /Expected HTTP 302/
   );
+
+  await assert.rejects(
+    () =>
+      verifyLiveAdminRedirects({
+        webBaseUrl: "https://pr-282.planetlogi.pages.dev",
+        expectedAdminOrigin: "https://admin.planetlogi.yaskur.net",
+        retryDelayMs: 0,
+        fetchImpl: async () =>
+          makeRedirectResponse("https://admin.planetlogi.yaskur.net/en#", 302, {
+            "Referrer-Policy": "no-referrer-when-downgrade",
+          }),
+      }),
+    /Expected exact Referrer-Policy "no-referrer"/
+  );
 });
 
 test("verifyLiveAdminRedirects retries transient 502 responses before succeeding", async () => {

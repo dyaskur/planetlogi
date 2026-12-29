@@ -112,6 +112,7 @@ describe("TopNavShell guest vs authenticated header", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VITE_ADMIN_URL", "");
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -132,6 +133,7 @@ describe("TopNavShell guest vs authenticated header", () => {
     });
     container.remove();
     queryClient.clear();
+    vi.unstubAllEnvs();
   });
 
   async function renderShell(locale: Locale) {

@@ -61,19 +61,29 @@ export async function verifyLiveAdminRedirects({
         `Unexpected Location for ${path}: expected "${expectedLocation}", got "${actualLocation}"`
       );
     }
-    const cacheControl = (res.headers.get("cache-control") ?? "").toLowerCase();
-    if (!cacheControl.includes("no-store")) {
-      throw new Error(`Expected Cache-Control containing no-store for ${path}, got "${cacheControl}"`);
-    }
-    const referrerPolicy = (res.headers.get("referrer-policy") ?? "").toLowerCase();
-    if (!referrerPolicy.includes("no-referrer")) {
+    const cacheTokens = (res.headers.get("cache-control") ?? "")
+      .toLowerCase()
+      .split(",")
+      .map((part) => part.trim().split("=", 1)[0]);
+    if (!cacheTokens.includes("no-store")) {
       throw new Error(
-        `Expected Referrer-Policy containing no-referrer for ${path}, got "${referrerPolicy}"`
+        `Expected Cache-Control containing no-store directive for ${path}, got "${res.headers.get("cache-control") ?? ""}"`
       );
     }
-    const robots = (res.headers.get("x-robots-tag") ?? "").toLowerCase();
-    if (!robots.includes("noindex")) {
-      throw new Error(`Expected X-Robots-Tag containing noindex for ${path}, got "${robots}"`);
+    const referrerPolicy = (res.headers.get("referrer-policy") ?? "").trim().toLowerCase();
+    if (referrerPolicy !== "no-referrer") {
+      throw new Error(
+        `Expected exact Referrer-Policy "no-referrer" for ${path}, got "${res.headers.get("referrer-policy") ?? ""}"`
+      );
+    }
+    const robotsTokens = (res.headers.get("x-robots-tag") ?? "")
+      .toLowerCase()
+      .split(",")
+      .map((part) => part.trim());
+    if (!robotsTokens.includes("noindex")) {
+      throw new Error(
+        `Expected X-Robots-Tag containing noindex directive for ${path}, got "${res.headers.get("x-robots-tag") ?? ""}"`
+      );
     }
   }
 

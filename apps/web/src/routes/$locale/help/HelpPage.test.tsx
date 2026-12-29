@@ -99,6 +99,7 @@ describe("HelpPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VITE_ADMIN_URL", "");
     mocks.listeners.clear();
     mocks.state.user = null;
     mocks.state.hydrated = true;
@@ -118,6 +119,7 @@ describe("HelpPage", () => {
     });
     container.remove();
     queryClient.clear();
+    vi.unstubAllEnvs();
   });
 
   async function renderHelp(locale: Locale = "en") {

@@ -8,7 +8,7 @@ export function getWebBaseUrl(): string {
 }
 
 export function getAdminBaseUrl(): string {
-  const external = process.env.E2E_ADMIN_BASE_URL ?? process.env.VITE_ADMIN_URL;
+  const external = process.env.E2E_ADMIN_BASE_URL;
   if (external) {
     return external.replace(/\/+$/, "");
   }

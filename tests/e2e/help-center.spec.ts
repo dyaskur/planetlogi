@@ -164,7 +164,7 @@ test.describe("Help Center (#102)", () => {
         await expect(
           page
             .getByTestId("help-feedback-success")
-            .locator(`a[href="/${locale}/admin"], a[href^="http://127.0.0.1:5174"]`)
+            .locator(`a[href="/${locale}/admin"], a[href^="${getAdminBaseUrl()}"]`)
         ).toHaveCount(0);
         expect(helpPostCount).toBe(1);
         expect(cmsPostCount).toBe(0);
