@@ -1,0 +1,18 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 10
+apps/api/internal/modules/profile/onboarding.go
+  h_cd75ea2bdd5ed4 20-22,151-157,164,174-176,255-261,325
+apps/api/internal/modules/profile/onboarding_test.go
+  h_cd75ea2bdd5ed4 49-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a355235d0a5caa9f40a8a7999a04e31c288605ba",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
