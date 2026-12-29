@@ -4894,15 +4894,15 @@
                   "id": "Garis bilangan"
                 },
                 "text": {
-                  "en": "Two shares of 8 make 16.",
-                  "id": "Dua bagian sebesar 8 berjumlah 16."
+                  "en": "Two shares of 8 make 16; add the third share of 8 to reach 24.",
+                  "id": "Dua bagian sebesar 8 berjumlah 16; tambah bagian ketiga sebesar 8 menjadi 24."
                 },
                 "diagram": {
                   "type": "number_line",
                   "params": {
-                    "start": 8,
+                    "start": 16,
                     "jump": 8,
-                    "end": 16
+                    "end": 24
                   }
                 }
               }
