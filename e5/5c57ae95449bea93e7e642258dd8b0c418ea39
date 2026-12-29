@@ -1,0 +1,32 @@
+apps/api/internal/modules/dailyorbit/pgstore.go
+  h_cd75ea2bdd5ed4 17,349-386
+apps/api/internal/modules/dailyorbit/service.go
+  h_cd75ea2bdd5ed4 516,656,739,919,968,1023,1029-1053,1109
+apps/api/internal/modules/dailyorbit/sp_breakdown_test.go
+  h_cd75ea2bdd5ed4 1-80
+apps/api/internal/platform/economy/ledger.go
+  h_cd75ea2bdd5ed4 8,258-265,271-272,279,287-302,334-338,373-379,392
+apps/web/src/components/question-player/QuestionPlayer.tsx
+  h_cd75ea2bdd5ed4 42,82,555
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.test.tsx
+  h_cd75ea2bdd5ed4 1-360
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  h_cd75ea2bdd5ed4 1,4-12,14-19,24-38,50,57-96,104-151,259,261,270,272,318-321,323-330,335,356,359-364,396,405,408-413,419-452,462,473-478,484-487,491-506,516-534,547-567,570-762
+packages/i18n/locales/en/daily-orbit.json
+  h_cd75ea2bdd5ed4 58-85
+packages/i18n/locales/id/daily-orbit.json
+  h_cd75ea2bdd5ed4 58-85
+packages/ui/src/components/CurrencyPill.tsx
+  h_cd75ea2bdd5ed4 2,8,11-31,34,36,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e55c57ae95449bea93e7e642258dd8b0c418ea39",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
