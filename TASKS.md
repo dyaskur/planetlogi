@@ -7,6 +7,9 @@
 > - Put task status, blockers, handoff summaries, and verification results in the **GitHub Issue / PR description**.
 > - This file is retained solely as a historical record of the initial Phase 0–5 build.
 
+- [!] **ISSUE-129** `[ENGINE/CONTENT]` Grade 5 mean and missing data (#129) *(Owner: agent-issue-129 | Blocked: human bilingual/educator review pending; each new curated skill currently has 1 PENDING_HUMAN_QA item)*
+  - **Depends On**: P1-BE-03. **Scope**: Grade 5 mathengine templates/tests, curriculum and Academy manifests and generated Grade 5 content, TASKS.md. **Spec**: docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2, issue #129.
+  - **Acceptance Criteria**: Separate total, missing value and updated mean objectives with bilingual instruction, deterministic practice and verified Training/Academy mapping.
 - [!] **ISSUE-130** `[ENGINE/CONTENT]` Grade 6 pie charts and multi-source synthesis *(Owner: agent-issue-130 | Blocked: repository-wide Go lint has 26 pre-existing findings outside touched files; human bilingual/educator review pending for 3 new curated items)*
   - **Depends On**: ISSUE-123. **Spec**: issue #130, docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2.
   - **Scope**: mathengine, academy, Training catalog tests, curriculum and lesson content, curated pack and review sheets, audit, TASKS.md.
@@ -721,6 +724,9 @@
 - 2026-12-29T01:43Z · `agent-practice-95` · `ISSUE-95-CONFLICT` [x] Merged current main, connected curated sessions to resume and Mistake Bank, and preserved updated Daily Orbit selection and hints. Added migration `202612290201_curated_mistake_snapshot.sql` for bilingual retry snapshots. Verified PostgreSQL Training, Daily Orbit, Academy and seed tests, curated resume and retries, Go vet/build/lint, typecheck and 250 frontend tests.
 - 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
 - 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
+
+- **ISSUE-129 partial**: Grade 5 mean generators, teaching bodies, Academy mappings and bilingual examples implemented; curated entries remain pending human review. Targeted math and Training tests, i18n, web typecheck, and worked-example tests passed; full verification and responsive checks remain outstanding. No migrations, environment variables or API endpoints.
+
 
 | 2026-12-28T16:31Z | `agent-reminder-236` | `PR-236-REMINDER` | `[x]` | Profile reminder refetches on return despite the shared 30-second cache; focused remount regression, web typecheck and scoped ESLint pass. No API, migration or env changes. |
 
