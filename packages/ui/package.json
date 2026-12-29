@@ -3,11 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./src/tokens.css"
+  ],
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./GalaxyButton": "./src/components/GalaxyButton.tsx",
+    "./GalaxyCard": "./src/components/GalaxyCard.tsx",
+    "./CurrencyPill": "./src/components/CurrencyPill.tsx",
+    "./DifficultyMeter": "./src/components/DifficultyMeter.tsx",
+    "./ProficiencyPill": "./src/components/ProficiencyPill.tsx",
+    "./StarRating": "./src/components/StarRating.tsx",
+    "./planets": "./src/planets.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -16,8 +26,7 @@
     "build": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.0.0"
   },
   "devDependencies": {
     "@planetlogi/config": "workspace:*",

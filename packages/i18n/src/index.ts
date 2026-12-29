@@ -1,74 +1,58 @@
-import enCommon from "../locales/en/common.json";
-import enAuth from "../locales/en/auth.json";
-import enDashboard from "../locales/en/dashboard.json";
-import enDailyOrbit from "../locales/en/daily-orbit.json";
-import enTraining from "../locales/en/training.json";
-import enPlayer from "../locales/en/player.json";
-import enAcademy from "../locales/en/academy.json";
-import enAstroQuiz from "../locales/en/astro-quiz.json";
-import enPortals from "../locales/en/portals.json";
-import enStories from "../locales/en/stories.json";
-import enSocial from "../locales/en/social.json";
-import enBrainGalaxy from "../locales/en/brain-galaxy.json";
-import enTeacherAdmin from "../locales/en/teacher-admin.json";
-import enMarketing from "../locales/en/marketing.json";
-import enReports from "../locales/en/reports.json";
-import enWhatsNew from "../locales/en/whats-new.json";
-import idCommon from "../locales/id/common.json";
-import idAuth from "../locales/id/auth.json";
-import idDashboard from "../locales/id/dashboard.json";
-import idDailyOrbit from "../locales/id/daily-orbit.json";
-import idTraining from "../locales/id/training.json";
-import idPlayer from "../locales/id/player.json";
-import idAcademy from "../locales/id/academy.json";
-import idAstroQuiz from "../locales/id/astro-quiz.json";
-import idPortals from "../locales/id/portals.json";
-import idStories from "../locales/id/stories.json";
-import idSocial from "../locales/id/social.json";
-import idBrainGalaxy from "../locales/id/brain-galaxy.json";
-import idTeacherAdmin from "../locales/id/teacher-admin.json";
-import idMarketing from "../locales/id/marketing.json";
-import idReports from "../locales/id/reports.json";
-import idWhatsNew from "../locales/id/whats-new.json";
+import * as common from "./namespaces/common";
+import * as auth from "./namespaces/auth";
+import * as dashboard from "./namespaces/dashboard";
+import * as dailyOrbit from "./namespaces/daily-orbit";
+import * as training from "./namespaces/training";
+import * as player from "./namespaces/player";
+import * as academy from "./namespaces/academy";
+import * as astroQuiz from "./namespaces/astro-quiz";
+import * as portals from "./namespaces/portals";
+import * as stories from "./namespaces/stories";
+import * as social from "./namespaces/social";
+import * as brainGalaxy from "./namespaces/brain-galaxy";
+import * as teacherAdmin from "./namespaces/teacher-admin";
+import * as marketing from "./namespaces/marketing";
+import * as reports from "./namespaces/reports";
+import * as whatsNew from "./namespaces/whats-new";
 
 export * from "./config";
 export * from "./format";
 
 export const resources = {
   en: {
-    common: enCommon,
-    auth: enAuth,
-    dashboard: enDashboard,
-    "daily-orbit": enDailyOrbit,
-    training: enTraining,
-    player: enPlayer,
-    academy: enAcademy,
-    "astro-quiz": enAstroQuiz,
-    portals: enPortals,
-    stories: enStories,
-    social: enSocial,
-    "brain-galaxy": enBrainGalaxy,
-    "teacher-admin": enTeacherAdmin,
-    marketing: enMarketing,
-    reports: enReports,
-    "whats-new": enWhatsNew,
+    common: common.en,
+    auth: auth.en,
+    dashboard: dashboard.en,
+    "daily-orbit": dailyOrbit.en,
+    training: training.en,
+    player: player.en,
+    academy: academy.en,
+    "astro-quiz": astroQuiz.en,
+    portals: portals.en,
+    stories: stories.en,
+    social: social.en,
+    "brain-galaxy": brainGalaxy.en,
+    "teacher-admin": teacherAdmin.en,
+    marketing: marketing.en,
+    reports: reports.en,
+    "whats-new": whatsNew.en,
   },
   id: {
-    common: idCommon,
-    auth: idAuth,
-    dashboard: idDashboard,
-    "daily-orbit": idDailyOrbit,
-    training: idTraining,
-    player: idPlayer,
-    academy: idAcademy,
-    "astro-quiz": idAstroQuiz,
-    portals: idPortals,
-    stories: idStories,
-    social: idSocial,
-    "brain-galaxy": idBrainGalaxy,
-    "teacher-admin": idTeacherAdmin,
-    marketing: idMarketing,
-    reports: idReports,
-    "whats-new": idWhatsNew,
+    common: common.id,
+    auth: auth.id,
+    dashboard: dashboard.id,
+    "daily-orbit": dailyOrbit.id,
+    training: training.id,
+    player: player.id,
+    academy: academy.id,
+    "astro-quiz": astroQuiz.id,
+    portals: portals.id,
+    stories: stories.id,
+    social: social.id,
+    "brain-galaxy": brainGalaxy.id,
+    "teacher-admin": teacherAdmin.id,
+    marketing: marketing.id,
+    reports: reports.id,
+    "whats-new": whatsNew.id,
   },
 } as const;
