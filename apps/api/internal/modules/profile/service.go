@@ -46,15 +46,20 @@ type ParentProfile struct {
 }
 
 type ChildProfile struct {
-	StudentID         string `json:"studentId"`
-	LoginID           string `json:"loginId,omitempty"`
-	FirstName         string `json:"firstName"`
-	Grade             int    `json:"grade"`
-	SchoolName        string `json:"schoolName"`
-	NextPromotionDate string `json:"nextPromotionDate"`
-	Birthday          string `json:"birthday"`
-	Gender            string `json:"gender"`
-	AvatarItemID      string `json:"avatarItemId"`
+	StudentID             string     `json:"studentId"`
+	LoginID               string     `json:"loginId,omitempty"`
+	FirstName             string     `json:"firstName"`
+	Grade                 int        `json:"grade"`
+	SchoolID              string     `json:"schoolId,omitempty"`
+	ClassroomID           string     `json:"classroomId,omitempty"`
+	SchoolName            string     `json:"schoolName"`
+	SchoolManaged         bool       `json:"schoolManaged"`
+	NextPromotionDate     string     `json:"nextPromotionDate"`
+	Birthday              string     `json:"birthday"`
+	Gender                string     `json:"gender"`
+	AvatarItemID          string     `json:"avatarItemId"`
+	ProfileCheckedAt      *time.Time `json:"profileCheckedAt,omitempty"`
+	OnboardingCompletedAt *time.Time `json:"onboardingCompletedAt,omitempty"`
 }
 
 type CreateChildInput struct {
@@ -233,7 +238,7 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	var b ProfileBundle
 	var dob, promo *time.Time
 	var gender *string
-	var school, winStart, winEnd string
+	var school, schoolID, classroomID, winStart, winEnd string
 	var dailyRaw, duelRaw []byte
 	var capSec int
 	var parentID, email, phone string
@@ -244,6 +249,8 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 		       sp.active_daily_curricula_by_subject, sp.active_duel_curricula_by_subject,
 		       sp.brain_galaxy_daily_cap_sec, sp.brain_galaxy_window_start::text,
 		       sp.brain_galaxy_window_end::text, COALESCE(sc.name, ''),
+		       COALESCE(sp.school_id::text, ''), COALESCE(sp.classroom_id::text, ''),
+		       sp.profile_checked_at, sp.onboarding_completed_at,
 		       sp.parent_account_id::text, ua.display_name, COALESCE(ua.email, ''),
 		       COALESCE(ua.phone, ''), ua.otp_enabled
 		FROM student_profiles sp
@@ -253,7 +260,8 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	`, childID).Scan(
 		&b.Child.LoginID, &b.Child.FirstName, &b.Child.Grade, &dob, &gender, &b.Child.AvatarItemID,
 		&promo, &b.Settings.Language, &dailyRaw, &duelRaw, &capSec, &winStart, &winEnd,
-		&school, &parentID, &b.Parent.Name, &email, &phone, &otp,
+		&school, &schoolID, &classroomID, &b.Child.ProfileCheckedAt, &b.Child.OnboardingCompletedAt,
+		&parentID, &b.Parent.Name, &email, &phone, &otp,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ProfileBundle{}, ErrProfileNotFound
@@ -263,6 +271,9 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	}
 	b.Child.StudentID = childID
 	b.Child.SchoolName = school
+	b.Child.SchoolID = schoolID
+	b.Child.ClassroomID = classroomID
+	b.Child.SchoolManaged = schoolID != "" || classroomID != ""
 	if dob != nil {
 		b.Child.Birthday = dob.Format("2006-01-02")
 	}
@@ -1072,6 +1083,8 @@ func lookupError(ctx context.Context, err error) error {
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
+	h.registerProfileCheckRoute(api)
+
 	huma.Register(api, huma.Operation{
 		OperationID: "profile-get",
 		Method:      http.MethodGet,

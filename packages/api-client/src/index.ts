@@ -21,6 +21,11 @@ export interface Principal {
   astroCoins?: number;
   pilotLevel?: number;
   currentStreak?: number;
+  schoolName?: string;
+  schoolManaged?: boolean;
+  activeCurricula?: string[];
+  profileCheckedAt?: string | null;
+  onboardingCompletedAt?: string | null;
 }
 
 export interface LiveFeedItem {
@@ -828,6 +833,25 @@ export interface ResetChildPasswordPayload {
   otpCode?: string;
 }
 
+export interface ProfileCheckInput {
+  schoolName?: string;
+  grade?: number;
+  preferredLocale?: "en" | "id";
+  activeCurricula?: string[];
+  completeOnboarding?: boolean;
+}
+
+export interface ProfileCheckResponse {
+  studentId: string;
+  schoolName: string;
+  schoolManaged: boolean;
+  grade: number;
+  preferredLocale: "en" | "id";
+  activeCurricula: string[];
+  profileCheckedAt?: string | null;
+  onboardingCompletedAt?: string | null;
+}
+
 export interface ProfileBundle {
   parent: { name: string; maskedEmail: string; maskedPhone: string };
   child: {
@@ -835,11 +859,16 @@ export interface ProfileBundle {
     loginId?: string;
     firstName: string;
     grade: number;
+    schoolId?: string;
+    classroomId?: string;
     schoolName: string;
+    schoolManaged?: boolean;
     nextPromotionDate: string;
     birthday: string;
     gender: string;
     avatarItemId: string;
+    profileCheckedAt?: string | null;
+    onboardingCompletedAt?: string | null;
   };
   settings: {
     otpEnabled: boolean;
@@ -2424,6 +2453,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<ProfileBundle>(
         `/api/v1/profile/bundle${childId ? `?childId=${encodeURIComponent(childId)}` : ""}`
       );
+    },
+    confirmProfileCheck(payload: ProfileCheckInput) {
+      return request<ProfileCheckResponse>("/api/v1/profile/check", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
     },
     getProfileChildren() {
       return request<{ children: ProfileBundle["child"][] }>("/api/v1/profile/children");

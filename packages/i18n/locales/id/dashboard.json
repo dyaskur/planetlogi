@@ -83,5 +83,48 @@
       "funTitle": "Akademi Antariksa, AstroQuiz & Dunia Kosmik",
       "funDesc": "Belajar lewat panduan interaktif Akademi Antariksa, cetak lembar AstroQuiz A4, baca Cerita Planet, dan main Galaksi Otak (batas sehat 25 mnt/hari)."
     }
+  },
+  "quickCheck": {
+    "badge": "Cek Profil Cepat",
+    "title": "Selamat bergabung, {{name}}!",
+    "subtitle": "Luangkan sebentar untuk memastikan profil belajarmu sebelum memulai misi pertama.",
+    "dismiss": "Nanti saja",
+    "schoolLabel": "Sekolah",
+    "schoolPlaceholder": "Masukkan nama sekolahmu",
+    "schoolEmpty": "Penjelajah Mandiri",
+    "schoolLockedHint": "Diatur oleh daftar sekolahmu. Hubungi gurumu untuk mengubah sekolah atau kelas.",
+    "gradeLabel": "Kelas",
+    "gradeOption": "Kelas {{grade}}",
+    "localeLabel": "Bahasa Pilihan",
+    "localeEn": "English",
+    "localeId": "Bahasa Indonesia",
+    "curriculaLabel": "Kurikulum Aktif",
+    "curriculaHint": "Pilih minimal satu jalur matematika untuk Orbit Harian dan latihanmu.",
+    "curricula": {
+      "KURIKULUM_MERDEKA": "Kurikulum Merdeka",
+      "SINGAPORE_MOE": "Singapore MOE",
+      "CAMBRIDGE_0096": "Cambridge 0096",
+      "CHALLENGING_MATHS": "Matematika Tantangan",
+      "HOTS_WHEEL": "Roda HOTS",
+      "EXPLORER_SERIES": "Seri Eksplorasi"
+    },
+    "validationCurricula": "Pilih minimal satu jalur kurikulum.",
+    "saveError": "Gagal menyimpan cek profil saat ini. Coba lagi atau lanjutkan ke dasbormu.",
+    "confirmAndLaunch": "Simpan & Buka Dasbor",
+    "confirmAndTour": "Simpan & Lihat Tur 3 Langkah",
+    "saving": "Menyimpan...",
+    "tourBadge": "Tur Singkat • {{current}} / {{total}}",
+    "tourBack": "Kembali",
+    "tourNext": "Lanjut",
+    "tourDone": "Mulai Belajar",
+    "tourSkip": "Lewati Tur",
+    "tourSteps": {
+      "orbitTitle": "Misi Orbit Harian",
+      "orbitDesc": "Selesaikan 10 soal matematika berjenjang setiap hari pukul 06.00–22.00 untuk menjaga streak dan meraih Poin Bintang.",
+      "toolsTitle": "4 Alat Matematika Bawaan",
+      "toolsDesc": "Di dalam Pemutar Soal tersedia Papan Sketsa, Papan Persamaan, Model Batang, dan Grid Bersusun kapan pun kamu butuh bantuan.",
+      "rewardsTitle": "Koin Astro, Cerita & Galaksi Otak",
+      "rewardsDesc": "Gunakan Koin Astro untuk membuka Cerita Planet bergambar dan main teka-teki Galaksi Otak dengan batas sehat 25 mnt/hari."
+    }
   }
 }
