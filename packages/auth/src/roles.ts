@@ -51,7 +51,7 @@ export function isUnauthenticatedError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.status === 403);
 }
 
-export function resolveApiUrl(apiBase: string, path: string): string {
+export function resolveApiUrlWithBase(apiBase: string, path: string): string {
   if (!path) return "";
   if (/^https?:\/\//i.test(path)) return path;
   const base = apiBase.replace(/\/+$/, "");

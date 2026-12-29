@@ -19,5 +19,5 @@ export {
   isParent,
   isStudent,
   isUnauthenticatedError,
-  resolveApiUrl,
+  resolveApiUrlWithBase,
 } from "./roles";

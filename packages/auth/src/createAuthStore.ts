@@ -3,7 +3,7 @@ import { createApiClient, type Principal } from "@planetlogi/api-client";
 import {
   accountScope,
   isUnauthenticatedError,
-  resolveApiUrl as resolveUrlWithBase,
+  resolveApiUrlWithBase,
 } from "./roles";
 
 export type ApiClient = ReturnType<typeof createApiClient>;
@@ -44,29 +44,14 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
   let loginGeneration = 0;
   let authEpoch = 0;
   let logoutInFlight = 0;
+  let logoutFailedEpoch: number | null = null;
+  let apiClient!: ApiClient;
 
   function notifyIfAccountChanged(previous: Principal | null, next: Principal | null) {
     if ((previous?.id ?? null) !== (next?.id ?? null)) {
       options.onAccountChanged?.({ previous, next });
     }
   }
-
-  const clientFactory = options.createClient ?? createApiClient;
-  const apiClient = clientFactory(options.apiBaseUrl, {
-    captureSessionToken: () => authEpoch,
-    canRefresh: () => {
-      if (logoutInFlight > 0) return false;
-      const { user, hydrated, logoutError } = useAuthStore.getState();
-      if (logoutError) return false;
-      return user !== null || !hydrated;
-    },
-    onSessionRefreshed: (user, token) => {
-      useAuthStore.getState().syncRefreshedUser(user, token);
-    },
-    onSessionExpired: (token) => {
-      useAuthStore.getState().markSessionExpired(token);
-    },
-  });
 
   const useAuthStore = create<AuthState>((set, get) => ({
     user: null,
@@ -77,6 +62,7 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
     setUser: (user) => {
       sessionGeneration += 1;
       authEpoch += 1;
+      logoutFailedEpoch = null;
       if (user !== null) {
         loginGeneration += 1;
       }
@@ -122,6 +108,8 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
       set({ sessionExpired: false });
     },
     clearLogoutError: () => {
+      // Dismisses only the UI error flag; refresh remains blocked via
+      // logoutFailedEpoch until a logout retry succeeds or setUser() runs.
       set({ logoutError: false });
     },
     hydrate: async () => {
@@ -130,7 +118,7 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
       set({ hydrationError: false });
       try {
         const res = await apiClient.me();
-        if (gen === sessionGeneration) {
+        if (gen === sessionGeneration && startEpoch === authEpoch) {
           notifyIfAccountChanged(get().user, res.user);
           set({ user: res.user, hydrated: true, hydrationError: false, sessionExpired: false });
         }
@@ -152,7 +140,7 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
             });
           }
         } catch (refreshErr) {
-          if (gen !== sessionGeneration) return;
+          if (gen !== sessionGeneration || logoutInFlight > 0) return;
           if (isUnauthenticatedError(refreshErr)) {
             const currentUser = get().user;
             if (currentUser !== null) {
@@ -162,7 +150,6 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
               set({ hydrated: true, hydrationError: false, sessionExpired: true });
               if (!alreadyExpired) options.onSessionExpired?.(currentUser);
             } else {
-              notifyIfAccountChanged(null, null);
               set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });
             }
           } else if (get().user !== null) {
@@ -197,9 +184,11 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
         return false;
       }
       if (!succeeded) {
+        logoutFailedEpoch = authEpoch;
         set({ logoutError: true });
         return false;
       }
+      logoutFailedEpoch = null;
       const previousUser = get().user;
       options.onLogout?.(previousUser);
       set({
@@ -213,12 +202,30 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
     },
   }));
 
+  const clientFactory = options.createClient ?? createApiClient;
+  apiClient = clientFactory(options.apiBaseUrl, {
+    captureSessionToken: () => authEpoch,
+    canRefresh: () => {
+      if (logoutInFlight > 0) return false;
+      const { user, hydrated, logoutError } = useAuthStore.getState();
+      if (logoutError) return false;
+      if (logoutFailedEpoch === authEpoch && user !== null) return false;
+      return user !== null || !hydrated;
+    },
+    onSessionRefreshed: (user, token) => {
+      useAuthStore.getState().syncRefreshedUser(user, token);
+    },
+    onSessionExpired: (token) => {
+      useAuthStore.getState().markSessionExpired(token);
+    },
+  });
+
   return {
     useAuthStore,
     apiClient,
     useAccountScope: () => useAuthStore((s) => accountScope(s.user)),
     currentSessionGeneration: () => sessionGeneration,
-    resolveApiUrl: (path: string) => resolveUrlWithBase(options.apiBaseUrl, path),
+    resolveApiUrl: (path: string) => resolveApiUrlWithBase(options.apiBaseUrl, path),
   };
 }
 
