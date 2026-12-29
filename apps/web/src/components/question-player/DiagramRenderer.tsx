@@ -1356,5 +1356,301 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     );
   }
 
+  if (diagram.type === "data_table") {
+    const title = typeof diagram.params.title === "string" ? diagram.params.title.trim() : "";
+    const columns = Array.isArray(diagram.params.columns)
+      ? diagram.params.columns.map((c) => String(c))
+      : [];
+    const rows = Array.isArray(diagram.params.rows)
+      ? diagram.params.rows.map((r) => (Array.isArray(r) ? r.map((cell) => String(cell)) : []))
+      : [];
+    const rowHeader = diagram.params.rowHeader !== false;
+    const caption = typeof diagram.params.caption === "string" ? diagram.params.caption.trim() : "";
+    const colSummary = columns.join(", ");
+    const tableAriaLabel = title
+      ? t("diagram.dataTableTitled", {
+          title,
+          columns: colSummary,
+          defaultValue: `Data table ${title} with columns ${colSummary}`,
+        })
+      : t("diagram.dataTable", {
+          columns: colSummary,
+          defaultValue: `Data table with columns ${colSummary}`,
+        });
+
+    return (
+      <figure className="w-full max-w-lg rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {title ? (
+          <figcaption className="mb-2 text-center text-sm font-extrabold text-slate-800">
+            {title}
+          </figcaption>
+        ) : null}
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table
+            className="min-w-full border-collapse text-left text-sm"
+            aria-label={tableAriaLabel}
+            data-testid="diagram-data-table"
+          >
+            {columns.length > 0 ? (
+              <thead>
+                <tr className="bg-indigo-50 text-indigo-950">
+                  {columns.map((col, i) => (
+                    <th
+                      key={`${col}-${i}`}
+                      scope="col"
+                      className={`border-b border-slate-200 px-3 py-2 font-extrabold whitespace-nowrap ${
+                        i > 0 ? "text-right" : "text-left"
+                      }`}
+                    >
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            ) : null}
+            <tbody>
+              {rows.map((row, ri) => (
+                <tr
+                  key={ri}
+                  className={ri % 2 === 1 ? "bg-slate-50/80" : "bg-white"}
+                >
+                  {row.map((cell, ci) =>
+                    rowHeader && ci === 0 ? (
+                      <th
+                        key={ci}
+                        scope="row"
+                        className="border-b border-slate-100 px-3 py-2 font-bold text-slate-800 whitespace-nowrap"
+                      >
+                        {cell}
+                      </th>
+                    ) : (
+                      <td
+                        key={ci}
+                        className={`border-b border-slate-100 px-3 py-2 font-semibold tabular-nums text-slate-900 whitespace-nowrap ${
+                          ci > 0 ? "text-right" : "text-left"
+                        }`}
+                      >
+                        {cell}
+                      </td>
+                    )
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {caption ? (
+          <p className="mt-1.5 text-center text-xs font-medium text-slate-600">{caption}</p>
+        ) : null}
+      </figure>
+    );
+  }
+
+  if (diagram.type === "line_graph") {
+    const title = typeof diagram.params.title === "string" ? diagram.params.title.trim() : "";
+    const xLabel = typeof diagram.params.xLabel === "string" ? diagram.params.xLabel.trim() : "";
+    const yLabel = typeof diagram.params.yLabel === "string" ? diagram.params.yLabel.trim() : "";
+    const legend = typeof diagram.params.legend === "string" ? diagram.params.legend.trim() : "";
+    const showValues = diagram.params.showValues === true;
+    const rawPoints = Array.isArray(diagram.params.points)
+      ? (diagram.params.points as Array<{ label?: unknown; value?: unknown }>)
+      : [];
+    const points = rawPoints
+      .map((p) => ({
+        label: String(p.label ?? ""),
+        value: Number(p.value ?? 0),
+      }))
+      .filter((p) => p.label.length > 0 && Number.isFinite(p.value));
+
+    if (points.length === 0) return null;
+
+    const maxVal = Math.max(1, ...points.map((p) => p.value));
+    const yMin = Number.isFinite(Number(diagram.params.yMin)) ? Number(diagram.params.yMin) : 0;
+    const rawStep = Number(diagram.params.tickStep);
+    const tickStep =
+      Number.isFinite(rawStep) && rawStep > 0
+        ? rawStep
+        : Math.max(1, Math.ceil((maxVal - yMin) / 4));
+    const rawCount = Number(diagram.params.tickCount);
+    const tickCount =
+      Number.isFinite(rawCount) && rawCount > 0
+        ? Math.floor(rawCount)
+        : Math.max(1, Math.ceil((maxVal - yMin) / tickStep));
+    const yMax = yMin + tickStep * tickCount;
+
+    const left = 46;
+    const right = 332;
+    const top = 22;
+    const bottom = 172;
+    const plotW = right - left;
+    const plotH = bottom - top;
+    const scaleY = (v: number) => bottom - ((v - yMin) / Math.max(1, yMax - yMin)) * plotH;
+    const scaleX = (i: number) =>
+      points.length === 1 ? (left + right) / 2 : left + (i / (points.length - 1)) * plotW;
+
+    const ticks = Array.from({ length: tickCount + 1 }, (_, i) => yMin + i * tickStep);
+    const polylinePoints = points.map((p, i) => `${scaleX(i)},${scaleY(p.value)}`).join(" ");
+    const pointNames = points.map((p) => p.label).join(", ");
+    // Do NOT include plotted y-values in aria-label so screen-reader text never leaks answers.
+    const ariaLabel = title
+      ? t("diagram.lineGraphTitled", {
+          title,
+          step: tickStep,
+          points: pointNames,
+          defaultValue: `Line graph ${title} with axis in steps of ${tickStep}. Points: ${pointNames}`,
+        })
+      : t("diagram.lineGraph", {
+          step: tickStep,
+          points: pointNames,
+          defaultValue: `Line graph with axis in steps of ${tickStep}. Points: ${pointNames}`,
+        });
+
+    return (
+      <figure className="w-full max-w-lg rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {title ? (
+          <figcaption className="mb-1.5 text-center text-sm font-extrabold text-slate-800">
+            {title}
+          </figcaption>
+        ) : null}
+        <svg
+          viewBox="0 0 360 214"
+          className="h-auto w-full rounded-lg bg-white"
+          role="img"
+          aria-label={ariaLabel}
+          data-testid="diagram-line-graph"
+        >
+          {yLabel ? (
+            <text
+              x={left}
+              y={13}
+              textAnchor="start"
+              fontSize="11"
+              fontWeight="700"
+              fill="#475569"
+            >
+              {yLabel}
+            </text>
+          ) : null}
+          {ticks.map((tick) => {
+            const y = scaleY(tick);
+            return (
+              <g key={`tick-${tick}`}>
+                <line
+                  x1={left}
+                  x2={right}
+                  y1={y}
+                  y2={y}
+                  stroke={tick === yMin ? "#334155" : "#E2E8F0"}
+                  strokeWidth={tick === yMin ? 2 : 1}
+                />
+                <text
+                  x={left - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  fontSize="12"
+                  fontWeight="600"
+                  fill="#334155"
+                >
+                  {tick}
+                </text>
+              </g>
+            );
+          })}
+          {points.map((p, i) => {
+            const x = scaleX(i);
+            return (
+              <g key={`x-${p.label}-${i}`}>
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={top}
+                  y2={bottom}
+                  stroke="#F1F5F9"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={x}
+                  y={bottom + 18}
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontWeight="700"
+                  fill="#0F172A"
+                >
+                  {p.label}
+                </text>
+              </g>
+            );
+          })}
+          <path
+            d={`M ${left} ${top} V ${bottom} H ${right}`}
+            fill="none"
+            stroke="#334155"
+            strokeWidth="2"
+          />
+          {xLabel ? (
+            <text
+              x={(left + right) / 2}
+              y={206}
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="700"
+              fill="#475569"
+            >
+              {xLabel}
+            </text>
+          ) : null}
+          <polyline
+            fill="none"
+            stroke="#4F46E5"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            points={polylinePoints}
+          />
+          {points.map((p, i) => {
+            const cx = scaleX(i);
+            const cy = scaleY(p.value);
+            return (
+              <g key={`pt-${p.label}-${i}`}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r="5.5"
+                  fill="#4F46E5"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+                {showValues ? (
+                  <text
+                    x={cx}
+                    y={cy - 10}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="800"
+                    fill="#312E81"
+                  >
+                    {p.value}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
+        {legend ? (
+          <div className="mt-2 flex items-center justify-center gap-2 text-xs font-semibold text-slate-700">
+            <span className="inline-block h-0.5 w-5 rounded bg-indigo-600" aria-hidden="true" />
+            <span>
+              {t("diagram.lineGraphLegend", {
+                label: legend,
+                defaultValue: `Series: ${legend}`,
+              })}
+            </span>
+          </div>
+        ) : null}
+      </figure>
+    );
+  }
+
   return null;
 }

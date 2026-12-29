@@ -144,13 +144,13 @@ func TestCurriculumBrowseMatchesManifestAndTopicOrderAllGrades(t *testing.T) {
 		}
 	}
 
-	// Verify empty topic groups are explicitly dropped (Cambridge G4 omits 1 of 6 topics).
+	// Cambridge G4 now includes g4-data-hots (tables & line graphs) -> all 6 topics populated.
 	camG4, err := svc.ListTopicsForCurriculum(ctx, "browse-stu", 4, "CAMBRIDGE_0096", "en")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(camG4) != 5 {
-		t.Fatalf("expected CAMBRIDGE_0096 Grade 4 to drop 1 empty topic (5 groups), got %d", len(camG4))
+	if len(camG4) != 6 {
+		t.Fatalf("expected CAMBRIDGE_0096 Grade 4 to have 6 populated topics, got %d", len(camG4))
 	}
 	// Verify HOTS_WHEEL Grade 4 keeps only its single populated topic group.
 	hotsG4, err := svc.ListTopicsForCurriculum(ctx, "browse-stu", 4, "HOTS_WHEEL", "en")
@@ -395,7 +395,7 @@ func TestHTTPAcademyTopicsCurriculumQueryParam(t *testing.T) {
 	_, api := humatest.New(t)
 	NewHandler(svc, nil).RegisterRoutes(nil, api)
 
-	// Filtered valid track (Cambridge G4 drops 1 empty topic -> 5 groups, Indonesian titles).
+	// Filtered valid track (Cambridge G4 now includes g4-data-hots with tables & line-graph skills -> 6 groups, Indonesian titles).
 	rec := api.Get("/api/v1/academy/topics?grade=4&curriculum=CAMBRIDGE_0096&locale=id")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -406,8 +406,8 @@ func TestHTTPAcademyTopicsCurriculumQueryParam(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if len(resp.Topics) != 5 {
-		t.Fatalf("expected 5 topics for CAMBRIDGE_0096 G4, got %d", len(resp.Topics))
+	if len(resp.Topics) != 6 {
+		t.Fatalf("expected 6 topics for CAMBRIDGE_0096 G4, got %d", len(resp.Topics))
 	}
 	for _, tp := range resp.Topics {
 		if tp.TotalScrolls != len(tp.Lessons) || len(tp.Lessons) == 0 {

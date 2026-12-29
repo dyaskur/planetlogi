@@ -254,6 +254,251 @@
       "answer": "8",
       "recap": "Sekarang coba soal serupa untuk Bekerja Mundur di Latihan Terbimbing."
     },
+    "g4-dh-l5": {
+      "lessonCode": "g4-dh-l5",
+      "grade": 4,
+      "skillCode": "data-table-read",
+      "title": "Membaca Sel Tabel Data",
+      "conceptTitle": "Mencocokkan Baris dan Kolom untuk Menemukan Nilai",
+      "source": "mathengine",
+      "seed": 851957,
+      "stem": "Baca tabel: berapa buku Antariksa yang dipinjam oleh Kelas 4?",
+      "conceptSummary": "Cari baris berlabel Kelas 4, lalu geser ke kolom Antariksa.",
+      "hints": [
+        "Cari baris berlabel Kelas 4, lalu geser ke kolom Antariksa."
+      ],
+      "diagram": {
+        "type": "data_table",
+        "params": {
+          "columns": [
+            "Kelas",
+            "Antariksa",
+            "Alam",
+            "Matematika"
+          ],
+          "rows": [
+            [
+              "Kelas 1",
+              38,
+              26,
+              18
+            ],
+            [
+              "Kelas 2",
+              39,
+              21,
+              33
+            ],
+            [
+              "Kelas 3",
+              24,
+              34,
+              20
+            ],
+            [
+              "Kelas 4",
+              30,
+              36,
+              9
+            ]
+          ],
+          "title": "Buku Bintang Dipinjam"
+        }
+      },
+      "steps": [
+        {
+          "text": "Kelas 4 × Antariksa = 30 buku"
+        }
+      ],
+      "answer": "30 buku",
+      "recap": "Sekarang coba soal serupa untuk Membaca Sel Tabel Data di Latihan Terbimbing."
+    },
+    "g4-dh-l6": {
+      "lessonCode": "g4-dh-l6",
+      "grade": 4,
+      "skillCode": "data-table-line-match",
+      "title": "Mencocokkan Tabel ke Grafik Garis",
+      "conceptTitle": "Membaca Setiap Titik Berdasarkan Skala Sumbu",
+      "source": "mathengine",
+      "seed": 851958,
+      "stem": "Baris tabel manakah yang sesuai dengan grafik garis berikut?",
+      "conceptSummary": "Tarik garis lurus dari setiap titik ke sumbu tegak (skala 4).",
+      "hints": [
+        "Tarik garis lurus dari setiap titik ke sumbu tegak (skala 4)."
+      ],
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Daya Suar",
+          "points": [
+            {
+              "label": "P1",
+              "value": 16
+            },
+            {
+              "label": "P2",
+              "value": 8
+            },
+            {
+              "label": "P3",
+              "value": 16
+            },
+            {
+              "label": "P4",
+              "value": 16
+            }
+          ],
+          "tickCount": 5,
+          "tickStep": 4,
+          "title": "Daya Suar",
+          "xLabel": "Titik",
+          "yLabel": "Satuan"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "P1: 20, P2: 8, P3: 16, P4: 16"
+        },
+        {
+          "key": "B",
+          "label": "P1: 16, P2: 8, P3: 16, P4: 16"
+        },
+        {
+          "key": "C",
+          "label": "P1: 16, P2: 16, P3: 8, P4: 16"
+        },
+        {
+          "key": "D",
+          "label": "P1: 16, P2: 8, P3: 20, P4: 16"
+        }
+      ],
+      "steps": [
+        {
+          "text": "P1: 16, P2: 8, P3: 16, P4: 16"
+        }
+      ],
+      "answer": "B. P1: 16, P2: 8, P3: 16, P4: 16",
+      "recap": "Sekarang coba soal serupa untuk Mencocokkan Tabel ke Grafik Garis di Latihan Terbimbing."
+    },
+    "g4-dh-l7": {
+      "lessonCode": "g4-dh-l7",
+      "grade": 4,
+      "skillCode": "data-line-graph-change",
+      "title": "Menghitung Perubahan Berurutan",
+      "conceptTitle": "Mengurangkan Nilai Dua Titik Berurutan pada Grafik Garis",
+      "source": "mathengine",
+      "seed": 851959,
+      "stem": "Berapa satuan kenaikan nilai dari P1 ke P2?",
+      "conceptSummary": "Baca nilai P1 dan P2 pada sumbu tegak, lalu kurangkan nilai besar dengan nilai kecil.",
+      "hints": [
+        "Baca nilai P1 dan P2 pada sumbu tegak, lalu kurangkan nilai besar dengan nilai kecil."
+      ],
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Output Sensor",
+          "points": [
+            {
+              "label": "P1",
+              "value": 10
+            },
+            {
+              "label": "P2",
+              "value": 20
+            },
+            {
+              "label": "P3",
+              "value": 15
+            },
+            {
+              "label": "P4",
+              "value": 40
+            }
+          ],
+          "tickCount": 9,
+          "tickStep": 5,
+          "title": "Pembacaan Sensor Orbit",
+          "xLabel": "Titik",
+          "yLabel": "Satuan"
+        }
+      },
+      "steps": [
+        {
+          "text": "20 − 10 = 10"
+        }
+      ],
+      "answer": "10 satuan",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Perubahan Berurutan di Latihan Terbimbing."
+    },
+    "g4-dh-l8": {
+      "lessonCode": "g4-dh-l8",
+      "grade": 4,
+      "skillCode": "data-line-graph-largest-rise",
+      "title": "Menentukan Kenaikan Terbesar",
+      "conceptTitle": "Membandingkan Kenaikan Berurutan untuk Menemukan Lonjakan Terbesar",
+      "source": "mathengine",
+      "seed": 852445,
+      "stem": "Di antara dua titik berurutan manakah kenaikan terbesar terjadi pada grafik garis?",
+      "conceptSummary": "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi.",
+      "hints": [
+        "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi."
+      ],
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Energi",
+          "points": [
+            {
+              "label": "T1",
+              "value": 25
+            },
+            {
+              "label": "T2",
+              "value": 45
+            },
+            {
+              "label": "T3",
+              "value": 35
+            },
+            {
+              "label": "T4",
+              "value": 50
+            }
+          ],
+          "tickCount": 11,
+          "tickStep": 5,
+          "title": "Level Kapsul Energi",
+          "xLabel": "Titik",
+          "yLabel": "Satuan"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Titik 1 ke Titik 2"
+        },
+        {
+          "key": "B",
+          "label": "Titik 3 ke Titik 4"
+        },
+        {
+          "key": "C",
+          "label": "Tidak ada kenaikan"
+        },
+        {
+          "key": "D",
+          "label": "Titik 2 ke Titik 3"
+        }
+      ],
+      "steps": [
+        {
+          "text": "P1→P2: +20, P2→P3: -10, P3→P4: +15 → Titik 1 ke Titik 2 (+20)"
+        }
+      ],
+      "answer": "A. Titik 1 ke Titik 2",
+      "recap": "Sekarang coba soal serupa untuk Menentukan Kenaikan Terbesar di Latihan Terbimbing."
+    },
     "g4-fm-l1": {
       "lessonCode": "g4-fm-l1",
       "grade": 4,

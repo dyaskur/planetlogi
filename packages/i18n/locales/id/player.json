@@ -101,6 +101,11 @@
     "compositeCircle": "Bangun gabungan lingkaran dengan sisi {{side}}",
     "cubeNet": "Diagram jaring-jaring 2D terbuka",
     "quadAngle": "Diagram sudut segi empat: {{angles}}",
-    "coordGrid": "Bidang koordinat menampilkan titik {{points}}"
+    "coordGrid": "Bidang koordinat menampilkan titik {{points}}",
+    "dataTable": "Tabel data dengan kolom {{columns}}",
+    "dataTableTitled": "Tabel data {{title}} dengan kolom {{columns}}",
+    "lineGraph": "Grafik garis dengan skala sumbu {{step}} per garis. Titik: {{points}}",
+    "lineGraphTitled": "Grafik garis {{title}} dengan skala sumbu {{step}} per garis. Titik: {{points}}",
+    "lineGraphLegend": "Seri: {{label}}"
   }
 }

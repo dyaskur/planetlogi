@@ -254,6 +254,251 @@
       "answer": "8",
       "recap": "Now try similar problems for Working Backwards in Guided Practice."
     },
+    "g4-dh-l5": {
+      "lessonCode": "g4-dh-l5",
+      "grade": 4,
+      "skillCode": "data-table-read",
+      "title": "Reading a Data Table Cell",
+      "conceptTitle": "Matching Row and Column to Find One Value",
+      "source": "mathengine",
+      "seed": 851957,
+      "stem": "Read the table: how many Space books were borrowed by Grade 4?",
+      "conceptSummary": "Find the row labeled Grade 4, then move across to the Space column.",
+      "hints": [
+        "Find the row labeled Grade 4, then move across to the Space column."
+      ],
+      "diagram": {
+        "type": "data_table",
+        "params": {
+          "columns": [
+            "Grade",
+            "Space",
+            "Nature",
+            "Math"
+          ],
+          "rows": [
+            [
+              "Grade 1",
+              38,
+              26,
+              18
+            ],
+            [
+              "Grade 2",
+              39,
+              21,
+              33
+            ],
+            [
+              "Grade 3",
+              24,
+              34,
+              20
+            ],
+            [
+              "Grade 4",
+              30,
+              36,
+              9
+            ]
+          ],
+          "title": "Library Star Books Borrowed"
+        }
+      },
+      "steps": [
+        {
+          "text": "Grade 4 × Space = 30 books"
+        }
+      ],
+      "answer": "30 books",
+      "recap": "Now try similar problems for Reading a Data Table Cell in Guided Practice."
+    },
+    "g4-dh-l6": {
+      "lessonCode": "g4-dh-l6",
+      "grade": 4,
+      "skillCode": "data-table-line-match",
+      "title": "Matching a Table to a Line Graph",
+      "conceptTitle": "Reading Each Plotted Point Against the Scale",
+      "source": "mathengine",
+      "seed": 851958,
+      "stem": "Which table row matches the plotted line graph?",
+      "conceptSummary": "Read each dot straight across to the vertical axis (steps of 4).",
+      "hints": [
+        "Read each dot straight across to the vertical axis (steps of 4)."
+      ],
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Beacon Charge Level",
+          "points": [
+            {
+              "label": "P1",
+              "value": 16
+            },
+            {
+              "label": "P2",
+              "value": 8
+            },
+            {
+              "label": "P3",
+              "value": 16
+            },
+            {
+              "label": "P4",
+              "value": 16
+            }
+          ],
+          "tickCount": 5,
+          "tickStep": 4,
+          "title": "Beacon Charge Level",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "P1: 20, P2: 8, P3: 16, P4: 16"
+        },
+        {
+          "key": "B",
+          "label": "P1: 16, P2: 8, P3: 16, P4: 16"
+        },
+        {
+          "key": "C",
+          "label": "P1: 16, P2: 16, P3: 8, P4: 16"
+        },
+        {
+          "key": "D",
+          "label": "P1: 16, P2: 8, P3: 20, P4: 16"
+        }
+      ],
+      "steps": [
+        {
+          "text": "P1: 16, P2: 8, P3: 16, P4: 16"
+        }
+      ],
+      "answer": "B. P1: 16, P2: 8, P3: 16, P4: 16",
+      "recap": "Now try similar problems for Matching a Table to a Line Graph in Guided Practice."
+    },
+    "g4-dh-l7": {
+      "lessonCode": "g4-dh-l7",
+      "grade": 4,
+      "skillCode": "data-line-graph-change",
+      "title": "Calculating Adjacent Changes",
+      "conceptTitle": "Subtracting Neighbouring Points on a Line Graph",
+      "source": "mathengine",
+      "seed": 851959,
+      "stem": "By how many units did the reading increase from P1 to P2?",
+      "conceptSummary": "Read both P1 and P2 from the vertical axis, then subtract the smaller value from the larger.",
+      "hints": [
+        "Read both P1 and P2 from the vertical axis, then subtract the smaller value from the larger."
+      ],
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Sensor Output",
+          "points": [
+            {
+              "label": "P1",
+              "value": 10
+            },
+            {
+              "label": "P2",
+              "value": 20
+            },
+            {
+              "label": "P3",
+              "value": 15
+            },
+            {
+              "label": "P4",
+              "value": 40
+            }
+          ],
+          "tickCount": 9,
+          "tickStep": 5,
+          "title": "Orbital Sensor Readings",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "steps": [
+        {
+          "text": "20 − 10 = 10"
+        }
+      ],
+      "answer": "10 units",
+      "recap": "Now try similar problems for Calculating Adjacent Changes in Guided Practice."
+    },
+    "g4-dh-l8": {
+      "lessonCode": "g4-dh-l8",
+      "grade": 4,
+      "skillCode": "data-line-graph-largest-rise",
+      "title": "Identifying the Largest Rise",
+      "conceptTitle": "Comparing Consecutive Increases to Find the Steepest Rise",
+      "source": "mathengine",
+      "seed": 852445,
+      "stem": "Between which two consecutive points is the largest rise on the line graph?",
+      "conceptSummary": "Find the upward jump between each pair of consecutive points and pick the steepest rise.",
+      "hints": [
+        "Find the upward jump between each pair of consecutive points and pick the steepest rise."
+      ],
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Energy",
+          "points": [
+            {
+              "label": "P1",
+              "value": 25
+            },
+            {
+              "label": "P2",
+              "value": 45
+            },
+            {
+              "label": "P3",
+              "value": 35
+            },
+            {
+              "label": "P4",
+              "value": 50
+            }
+          ],
+          "tickCount": 11,
+          "tickStep": 5,
+          "title": "Energy Capsule Level",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "options": [
+        {
+          "key": "A",
+          "label": "Point 1 to Point 2"
+        },
+        {
+          "key": "B",
+          "label": "Point 3 to Point 4"
+        },
+        {
+          "key": "C",
+          "label": "No rise occurred"
+        },
+        {
+          "key": "D",
+          "label": "Point 2 to Point 3"
+        }
+      ],
+      "steps": [
+        {
+          "text": "P1→P2: +20, P2→P3: -10, P3→P4: +15 → Point 1 to Point 2 (+20)"
+        }
+      ],
+      "answer": "A. Point 1 to Point 2",
+      "recap": "Now try similar problems for Identifying the Largest Rise in Guided Practice."
+    },
     "g4-fm-l1": {
       "lessonCode": "g4-fm-l1",
       "grade": 4,
