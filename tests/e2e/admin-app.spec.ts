@@ -125,6 +125,16 @@ async function mockAdminApi(
           body: JSON.stringify({ error: "unauthenticated" }),
         });
       }
+      const syntheticStaff = Array.from({ length: 12 }, (_, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        return {
+          userId: `usr-staff-${num}`,
+          email: `staff${num}@galaksi.sch.id`,
+          displayName: `Staf ${num}`,
+          role: idx === 0 ? "SCHOOL_ADMIN" : "TEACHER",
+          createdAt: "2026-12-01T00:00:00Z",
+        };
+      });
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -140,8 +150,8 @@ async function mockAdminApi(
               licenseSeats: 150,
               classroomCount: 3,
               studentCount: 72,
-              staffCount: 1,
-              staff: [],
+              staffCount: syntheticStaff.length,
+              staff: syntheticStaff,
               createdAt: "2026-12-01T00:00:00Z",
             },
           ],
@@ -285,6 +295,30 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await page.getByLabel("Nama Tampilan").fill("Pak Budi");
     await page.getByRole("button", { name: "Tambah Staf" }).click();
     await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
+
+    // Verify print output isolates only the credential slip without unrelated staff rows.
+    await page.emulateMedia({ media: "print" });
+    const printText = await page.evaluate(() => document.body.innerText);
+    expect(printText.split("kepsek@galaksi.sch.id").length - 1).toBe(1);
+    expect(printText.split("pl-E2ETempPassword99").length - 1).toBe(1);
+    for (let i = 1; i <= 12; i++) {
+      const num = String(i).padStart(2, "0");
+      expect(printText).not.toContain(`staff${num}@galaksi.sch.id`);
+    }
+    const printRootPosition = await page
+      .locator('[data-credential-print-root="true"]')
+      .evaluate((el) => getComputedStyle(el).position);
+    expect(printRootPosition).toBe("static");
+    const actionBarDisplay = await page
+      .locator('[data-credential-print-root="true"] .print\\:hidden')
+      .evaluate((el) => getComputedStyle(el).display);
+    expect(actionBarDisplay).toBe("none");
+    for (const label of ["Cetak Slip", "Salin Sandi", "Selesai"]) {
+      expect(printText).not.toContain(label);
+    }
+    const pdfBytes = await page.pdf();
+    expect(pdfBytes.byteLength).toBeGreaterThan(0);
+    await page.emulateMedia({ media: "screen" });
 
     // Explicitly wait for the post-POST schools GET to arrive before expiring and releasing it.
     await gated.waitForArrival;

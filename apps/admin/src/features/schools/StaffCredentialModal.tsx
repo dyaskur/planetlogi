@@ -18,27 +18,37 @@ export function StaffCredentialModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation("teacher-admin");
-  const [copiedFor, setCopiedFor] = useState<CredentialModalData | null>(null);
+  const credKey = credModal
+    ? `${credModal.member.schoolId}:${credModal.member.userId}:${credModal.member.email}:${credModal.member.createdAt}`
+    : null;
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const credDialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
-  const activeCredRef = useRef<CredentialModalData | null>(credModal);
+  const activeKeyRef = useRef<string | null>(credKey);
+
+  if (copiedKey !== null && copiedKey !== credKey) {
+    setCopiedKey(null);
+  }
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
-    activeCredRef.current = credModal;
-  }, [credModal]);
+    activeKeyRef.current = credKey;
+  }, [credKey]);
 
-  const copied = credModal !== null && copiedFor === credModal;
+  const copied = credKey !== null && copiedKey === credKey;
 
   useEffect(() => {
     if (!credModal) return;
+    document.body.classList.add("admin-credential-modal-open");
     const prevFocus = document.activeElement as HTMLElement | null;
     credDialogRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (e.repeat) return;
+        e.preventDefault();
         onCloseRef.current();
         return;
       }
@@ -61,22 +71,23 @@ export function StaffCredentialModal({
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      document.body.classList.remove("admin-credential-modal-open");
       prevFocus?.focus?.();
     };
   }, [credModal]);
 
   async function handleCopyPassword() {
-    const target = credModal;
-    const pw = target?.member.tempPassword;
-    if (!target || !pw) return;
+    const targetKey = credKey;
+    const pw = credModal?.member.tempPassword;
+    if (!targetKey || !pw) return;
     try {
       await navigator.clipboard.writeText(pw);
-      if (activeCredRef.current === target) {
-        setCopiedFor(target);
+      if (activeKeyRef.current === targetKey) {
+        setCopiedKey(targetKey);
       }
     } catch {
-      if (activeCredRef.current === target) {
-        setCopiedFor(null);
+      if (activeKeyRef.current === targetKey) {
+        setCopiedKey(null);
       }
     }
   }
@@ -90,6 +101,7 @@ export function StaffCredentialModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="staff-cred-title"
+      data-credential-print-root="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 outline-none"
     >
       <GalaxyCard className="w-full max-w-md space-y-4 border border-amber-400/40 bg-[#131C3E]">

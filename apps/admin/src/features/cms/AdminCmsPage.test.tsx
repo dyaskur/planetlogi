@@ -641,4 +641,127 @@ describe("AdminCmsPage question reports", () => {
     await click(i18n.t("teacher-admin:admin.closeModalBtn"));
     expect(container.querySelector("[role='dialog']")).toBeNull();
   });
+
+  it("ignores repeated Escape keydowns when advancing queued one-time credentials", async () => {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    const pendingA = deferred<Record<string, unknown>>();
+    const pendingB = deferred<Record<string, unknown>>();
+    mocks.getAdminSchools.mockResolvedValue({
+      schools: [
+        {
+          id: "sch-esc",
+          name: "SDN Escape",
+          countryCode: "ID",
+          timezone: "Asia/Jakarta",
+          rolloverMonth: 7,
+          rolloverDay: 1,
+          licenseSeats: 50,
+          classroomCount: 0,
+          studentCount: 0,
+          staffCount: 0,
+          staff: [],
+          createdAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+    });
+    mocks.addAdminSchoolMember
+      .mockReturnValueOnce(pendingA.promise)
+      .mockReturnValueOnce(pendingB.promise);
+
+    await i18n.changeLanguage("en");
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <AdminCmsPage locale="en" />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+
+    const clickTab = async (label: string) => {
+      const btn = [...container.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes(label)
+      )!;
+      await act(async () => btn.click());
+    };
+    const fillAndSubmitStaff = async (email: string, name: string) => {
+      await act(async () => {
+        await vi.waitFor(() => expect(container.textContent).toContain("SDN Escape"));
+      });
+      const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+      const nameInput = [...container.querySelectorAll<HTMLInputElement>("input[type='text']")].find(
+        (el) => el.closest("label")?.textContent?.includes(i18n.t("teacher-admin:admin.staffDisplayNameLabel"))
+      )!;
+      await act(async () => {
+        setInputValue(emailInput, email);
+        setInputValue(nameInput, name);
+      });
+      const submitBtn = [...container.querySelectorAll<HTMLButtonElement>("button[type='submit']")].find((b) =>
+        b.textContent?.includes(i18n.t("teacher-admin:admin.addStaffBtn"))
+      )!;
+      await act(async () => submitBtn.click());
+    };
+
+    await clickTab(i18n.t("teacher-admin:admin.schoolsTab"));
+    await fillAndSubmitStaff("a@escape.sch.id", "Staff A");
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.addAdminSchoolMember).toHaveBeenCalledTimes(1));
+    });
+
+    await clickTab(i18n.t("teacher-admin:admin.editorTab"));
+    await clickTab(i18n.t("teacher-admin:admin.schoolsTab"));
+    await fillAndSubmitStaff("b@escape.sch.id", "Staff B");
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.addAdminSchoolMember).toHaveBeenCalledTimes(2));
+    });
+
+    await act(async () => {
+      pendingA.resolve({
+        schoolId: "sch-esc",
+        userId: "usr-a",
+        email: "a@escape.sch.id",
+        displayName: "Staff A",
+        role: "SCHOOL_ADMIN",
+        createdNew: true,
+        tempPassword: "pl-FirstCred11",
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+      pendingB.resolve({
+        schoolId: "sch-esc",
+        userId: "usr-b",
+        email: "b@escape.sch.id",
+        displayName: "Staff B",
+        role: "TEACHER",
+        createdNew: true,
+        tempPassword: "pl-SecondCred22",
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+    });
+
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.querySelector("[role='dialog']")?.textContent).toContain("pl-FirstCred11")
+      );
+    });
+
+    // Fresh Escape advances to the second queued credential.
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: false, cancelable: true }));
+    });
+    expect(container.querySelector("[role='dialog']")?.textContent).toContain("pl-SecondCred22");
+
+    // Repeated Escape must NOT dismiss the second credential.
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: true, cancelable: true }));
+    });
+    expect(container.querySelector("[role='dialog']")?.textContent).toContain("pl-SecondCred22");
+
+    // A distinct Escape keypress closes the modal.
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: false, cancelable: true }));
+    });
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+  });
 });

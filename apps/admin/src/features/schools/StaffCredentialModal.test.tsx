@@ -129,4 +129,91 @@ describe("StaffCredentialModal focus and clipboard isolation", () => {
     expect(container.textContent).toContain("Copy Password");
     expect(container.textContent).not.toContain("Copied");
   });
+
+  it("ignores repeated Escape keydowns and toggles print isolation body class", async () => {
+    const onClose = vi.fn();
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={credA} onClose={onClose} />
+        </I18nextProvider>
+      );
+    });
+
+    expect(document.body.classList.contains("admin-credential-modal-open")).toBe(true);
+    expect(container.querySelector('[data-credential-print-root="true"]')).not.toBeNull();
+
+    const repeatEvt = new KeyboardEvent("keydown", { key: "Escape", repeat: true, cancelable: true });
+    await act(async () => {
+      window.dispatchEvent(repeatEvt);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    const freshEvt = new KeyboardEvent("keydown", { key: "Escape", repeat: false, cancelable: true });
+    await act(async () => {
+      window.dispatchEvent(freshEvt);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(freshEvt.defaultPrevented).toBe(true);
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={null} onClose={onClose} />
+        </I18nextProvider>
+      );
+    });
+    expect(document.body.classList.contains("admin-credential-modal-open")).toBe(false);
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={credA} onClose={onClose} />
+        </I18nextProvider>
+      );
+    });
+    expect(document.body.classList.contains("admin-credential-modal-open")).toBe(true);
+    await act(async () => root.unmount());
+    expect(document.body.classList.contains("admin-credential-modal-open")).toBe(false);
+    root = createRoot(container);
+  });
+
+  it("clears copied state when dismissed so reopening does not retain copied status", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={credA} onClose={() => {}} />
+        </I18nextProvider>
+      );
+    });
+
+    const copyBtn = [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("Copy Password")
+    )!;
+    await act(async () => copyBtn.click());
+    expect(container.textContent).toContain("Copied");
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={null} onClose={() => {}} />
+        </I18nextProvider>
+      );
+    });
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={credA} onClose={() => {}} />
+        </I18nextProvider>
+      );
+    });
+    expect(container.textContent).toContain("Copy Password");
+    expect(container.textContent).not.toContain("Copied");
+  });
 });
