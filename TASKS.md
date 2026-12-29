@@ -57,6 +57,10 @@
   - **Scope**: Training backend, generated API contract, TASKS.md.
   - **Acceptance Criteria**: Authenticated student-scoped latest unfinished regular session restores questions and progress in memory and PostgreSQL; focused tests and API generation pass.
 
+- [x] **ISSUE-214-MOBILE** `[FE/SHARED]` Compact Training mobile curriculum row, collapsible weekly goal, and storage helpers *(Owner: agent-training-214-mobile | Done: 2026-12-29T09:35Z)*
+  - **Depends On**: ISSUE-214-API. **Scope**: `apps/web/src/routes/$locale/training/{TrainingPage.tsx,practiceContext.ts,practiceContext.test.ts}`, `packages/i18n/locales/{en,id}/training.json`, `TASKS.md`.
+  - **Acceptance Criteria**: Single-row compact curriculum chips on phone, collapsible mobile weekly goal toggle (`aria-expanded`), SSR-safe `loadSavedCurriculum`/`saveCurriculumPreference` helpers with unit tests, and EN/ID parity.
+
 - [!] **ISSUE-214** `[BE/FE/SHARED]` Remember Training curriculum and shorten mobile path to practice *(Owner: agent-training-214-continuation | Blocked: signup curriculum is not exposed by profile; connect it when signup/profile support is available)*
   - **Depends On**: P1-FE-03, P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md, docs/07-i18n-multilanguage-architecture.md.
   - **Scope**: Training backend, API contract, additive migrations if needed, Training routes and locales, relevant tests, TASKS.md.
