@@ -20,6 +20,8 @@ import { GalaxyButton } from "@planetlogi/ui/GalaxyButton";
 import { GalaxyCard } from "@planetlogi/ui/GalaxyCard";
 import {
   canManageSchools,
+  currentSessionGeneration,
+  isSessionCurrent,
   resolveApiUrl,
   useAccountScope,
   useAuthStore,
@@ -152,8 +154,22 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   });
 
   const ttsSynthMut = useMutation({
-    mutationFn: () => cmsApi.synthesizeTts(ttsSampleText, ttsSampleLocale),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-tts-metrics", scope] }),
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: {
+      gen: number;
+      startScope: string;
+      text: string;
+      locale: "en" | "id";
+    }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return null;
+      const result = await cmsApi.synthesizeTts(vars.text, vars.locale);
+      return isSessionCurrent(vars.gen, vars.startScope) ? result : null;
+    },
+    onSuccess: (result, vars) => {
+      if (!result || !isSessionCurrent(vars.gen, vars.startScope)) return;
+      void qc.invalidateQueries({ queryKey: ["admin-tts-metrics", vars.startScope] });
+    },
   });
 
   const overview = overviewQuery.data;
@@ -199,41 +215,79 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   }
 
   const saveMut = useMutation({
-    mutationFn: () => cmsApi.saveQuestion(draft),
-    onMutate: () => setStatusMsg(null),
-    onSuccess: (saved) => {
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: { gen: number; startScope: string; draft: AdminCMSQuestion }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return null;
+      const saved = await cmsApi.saveQuestion(vars.draft);
+      return isSessionCurrent(vars.gen, vars.startScope) ? saved : null;
+    },
+    onMutate: (vars) => {
+      if (isSessionCurrent(vars.gen, vars.startScope)) setStatusMsg(null);
+    },
+    onSuccess: (saved, vars) => {
+      if (!saved || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(saved);
       setStatusMsg({ kind: "ok", text: t("admin.saveSuccess") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
-    onError: (err) => setStatusMsg({ kind: "err", text: errorMessage(err, t("admin.saveError")) }),
+    onError: (err, vars) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      setStatusMsg({ kind: "err", text: errorMessage(err, t("admin.saveError")) });
+    },
   });
 
   const submitReviewMut = useMutation({
-    mutationFn: () => cmsApi.submitForReview(draft.id!),
-    onMutate: () => setStatusMsg(null),
-    onSuccess: (updated) => {
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: { gen: number; startScope: string; id: string }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return null;
+      const updated = await cmsApi.submitForReview(vars.id);
+      return isSessionCurrent(vars.gen, vars.startScope) ? updated : null;
+    },
+    onMutate: (vars) => {
+      if (isSessionCurrent(vars.gen, vars.startScope)) setStatusMsg(null);
+    },
+    onSuccess: (updated, vars) => {
+      if (!updated || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(updated);
       setStatusMsg({ kind: "ok", text: tc("submitReviewSuccess") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
-    onError: (err) =>
-      setStatusMsg({ kind: "err", text: errorMessage(err, tc("submitReviewError")) }),
+    onError: (err, vars) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      setStatusMsg({ kind: "err", text: errorMessage(err, tc("submitReviewError")) });
+    },
   });
 
   const reviewMut = useMutation({
-    mutationFn: (decision: "APPROVED" | "CHANGES_REQUESTED") =>
-      cmsApi.reviewQuestion(draft.id!, {
-        expectedContentHash: draft.contentHash!,
-        decision,
-        checklist,
-        notes: reviewNotes,
-        ...(isSameAuthor && isAdmin && decision === "APPROVED"
-          ? { selfApprovalReason: overrideReason.trim() }
-          : {}),
-      }),
-    onMutate: () => setStatusMsg(null),
-    onSuccess: (updated) => {
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: {
+      gen: number;
+      startScope: string;
+      id: string;
+      expectedContentHash: string;
+      decision: "APPROVED" | "CHANGES_REQUESTED";
+      checklist: EditorialReviewChecklistDTO;
+      notes: string;
+      selfApprovalReason?: string;
+    }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return null;
+      const updated = await cmsApi.reviewQuestion(vars.id, {
+        expectedContentHash: vars.expectedContentHash,
+        decision: vars.decision,
+        checklist: vars.checklist,
+        notes: vars.notes,
+        ...(vars.selfApprovalReason ? { selfApprovalReason: vars.selfApprovalReason } : {}),
+      });
+      return isSessionCurrent(vars.gen, vars.startScope) ? updated : null;
+    },
+    onMutate: (vars) => {
+      if (isSessionCurrent(vars.gen, vars.startScope)) setStatusMsg(null);
+    },
+    onSuccess: (updated, vars) => {
+      if (!updated || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(updated);
       setStatusMsg({
         kind: "ok",
@@ -242,75 +296,129 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
             ? tc("reviewApproveSuccess")
             : tc("reviewChangesSuccess"),
       });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
-    onError: (err) => {
+    onError: (err, vars) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
       if (err instanceof ApiError && err.status === 409) {
         setChecklist(emptyChecklist);
-        void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
+        void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
       }
       setStatusMsg({ kind: "err", text: errorMessage(err, tc("reviewError")) });
     },
   });
 
   const publishMut = useMutation({
-    mutationFn: () => cmsApi.publishQuestion(draft.id!),
-    onMutate: () => setStatusMsg(null),
-    onSuccess: (pub) => {
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: { gen: number; startScope: string; id: string }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return null;
+      const pub = await cmsApi.publishQuestion(vars.id);
+      return isSessionCurrent(vars.gen, vars.startScope) ? pub : null;
+    },
+    onMutate: (vars) => {
+      if (isSessionCurrent(vars.gen, vars.startScope)) setStatusMsg(null);
+    },
+    onSuccess: (pub, vars) => {
+      if (!pub || !isSessionCurrent(vars.gen, vars.startScope)) return;
       loadQuestionIntoEditor(pub);
       setStatusMsg({ kind: "ok", text: tc("publishReviewedSuccess") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
     },
-    onError: (err) =>
-      setStatusMsg({ kind: "err", text: errorMessage(err, tc("publishReviewedError")) }),
+    onError: (err, vars) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      setStatusMsg({ kind: "err", text: errorMessage(err, tc("publishReviewedError")) });
+    },
   });
 
   const createFbMut = useMutation({
-    mutationFn: () =>
-      cmsApi.createFeedback({
-        questionCode: newFbCode,
-        locale: newFbLocale,
-        message: newFbMessage,
-      }),
-    onMutate: () => setFbMsg(null),
-    onSuccess: () => {
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: {
+      gen: number;
+      startScope: string;
+      questionCode: string;
+      locale: "en" | "id";
+      message: string;
+    }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return { stale: true as const };
+      await cmsApi.createFeedback({
+        questionCode: vars.questionCode,
+        locale: vars.locale,
+        message: vars.message,
+      });
+      return { stale: !isSessionCurrent(vars.gen, vars.startScope) };
+    },
+    onMutate: (vars) => {
+      if (isSessionCurrent(vars.gen, vars.startScope)) setFbMsg(null);
+    },
+    onSuccess: (result, vars) => {
+      if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
       setNewFbCode("");
       setNewFbMessage("");
       setFbMsg({ kind: "ok", text: tc("feedbackCreateSuccess") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
-      void qc.invalidateQueries({ queryKey: ["admin-support-tickets", scope] });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
+      void qc.invalidateQueries({ queryKey: ["admin-support-tickets", vars.startScope] });
     },
-    onError: (err) => setFbMsg({ kind: "err", text: errorMessage(err, tc("feedbackCreateError")) }),
+    onError: (err, vars) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      setFbMsg({ kind: "err", text: errorMessage(err, tc("feedbackCreateError")) });
+    },
   });
 
   const triageMut = useMutation({
-    mutationFn: (vars: { id: string; status: "OPEN" | "IN_REVIEW" | "RESOLVED" }) =>
-      cmsApi.triageFeedback(vars.id, vars.status, fbNotes[vars.id]),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
-      void qc.invalidateQueries({ queryKey: ["admin-support-tickets", scope] });
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: {
+      gen: number;
+      startScope: string;
+      id: string;
+      status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+      note?: string;
+    }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return { stale: true as const };
+      await cmsApi.triageFeedback(vars.id, vars.status, vars.note);
+      return { stale: !isSessionCurrent(vars.gen, vars.startScope) };
+    },
+    onSuccess: (result, vars) => {
+      if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
+      void qc.invalidateQueries({ queryKey: ["admin-support-tickets", vars.startScope] });
     },
   });
 
   const supportReplyMut = useMutation({
-    mutationFn: (vars: {
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (vars: {
+      gen: number;
+      startScope: string;
       id: string;
       visibility: "PUBLIC_REPLY" | "INTERNAL_NOTE";
       body: string;
-    }) => cmsApi.replySupportTicket(vars.id, { visibility: vars.visibility, body: vars.body }),
-    onMutate: () => setFbReplyMsg(null),
-    onSuccess: (_, vars) => {
+    }) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return { stale: true as const };
+      await cmsApi.replySupportTicket(vars.id, { visibility: vars.visibility, body: vars.body });
+      return { stale: !isSessionCurrent(vars.gen, vars.startScope) };
+    },
+    onMutate: (vars) => {
+      if (isSessionCurrent(vars.gen, vars.startScope)) setFbReplyMsg(null);
+    },
+    onSuccess: (result, vars) => {
+      if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
       setFbReplies((prev) =>
         (prev[vars.id] ?? "").trim() === vars.body
           ? { ...prev, [vars.id]: "" }
           : prev
       );
       setFbReplyMsg({ kind: "ok", text: tc("feedbackReplySent") });
-      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", scope] });
-      void qc.invalidateQueries({ queryKey: ["admin-support-tickets", scope] });
+      void qc.invalidateQueries({ queryKey: ["admin-cms-overview", vars.startScope] });
+      void qc.invalidateQueries({ queryKey: ["admin-support-tickets", vars.startScope] });
     },
-    onError: (err) =>
-      setFbReplyMsg({ kind: "err", text: errorMessage(err, tc("feedbackReplyError")) }),
+    onError: (err, vars) => {
+      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      setFbReplyMsg({ kind: "err", text: errorMessage(err, tc("feedbackReplyError")) });
+    },
   });
 
   const supportTickets: SupportTicketDTO[] =
@@ -532,21 +640,37 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               </GalaxyButton>
               <GalaxyButton
                 variant="secondary"
-                onClick={() => saveMut.mutate()}
+                onClick={() =>
+                  saveMut.mutate({ gen: currentSessionGeneration(), startScope: scope, draft })
+                }
                 disabled={saveMut.isPending}
               >
                 {t("admin.saveDraftBtn")}
               </GalaxyButton>
               <GalaxyButton
                 variant="secondary"
-                onClick={() => submitReviewMut.mutate()}
+                onClick={() => {
+                  if (!draft.id) return;
+                  submitReviewMut.mutate({
+                    gen: currentSessionGeneration(),
+                    startScope: scope,
+                    id: draft.id,
+                  });
+                }}
                 disabled={!canSubmitForReview || submitReviewMut.isPending}
               >
                 <ClipboardCheck className="mr-1.5 h-4 w-4" />
                 {tc("submitReviewBtn")}
               </GalaxyButton>
               <GalaxyButton
-                onClick={() => publishMut.mutate()}
+                onClick={() => {
+                  if (!draft.id) return;
+                  publishMut.mutate({
+                    gen: currentSessionGeneration(),
+                    startScope: scope,
+                    id: draft.id,
+                  });
+                }}
                 disabled={!canPublish || publishMut.isPending}
               >
                 <CheckCircle2 className="mr-1.5 h-4 w-4" />
@@ -753,7 +877,21 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
 
                   <div className="flex flex-wrap gap-2">
                     <GalaxyButton
-                      onClick={() => reviewMut.mutate("APPROVED")}
+                      onClick={() => {
+                        if (!draft.id || !draft.contentHash) return;
+                        reviewMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
+                          id: draft.id,
+                          expectedContentHash: draft.contentHash,
+                          decision: "APPROVED",
+                          checklist,
+                          notes: reviewNotes,
+                          ...(isSameAuthor && isAdmin
+                            ? { selfApprovalReason: overrideReason.trim() }
+                            : {}),
+                        });
+                      }}
                       disabled={
                         !isSavedAndClean ||
                         !allChecklistChecked ||
@@ -766,7 +904,18 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                     </GalaxyButton>
                     <GalaxyButton
                       variant="secondary"
-                      onClick={() => reviewMut.mutate("CHANGES_REQUESTED")}
+                      onClick={() => {
+                        if (!draft.id || !draft.contentHash) return;
+                        reviewMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
+                          id: draft.id,
+                          expectedContentHash: draft.contentHash,
+                          decision: "CHANGES_REQUESTED",
+                          checklist,
+                          notes: reviewNotes,
+                        });
+                      }}
                       disabled={!isSavedAndClean || reviewNotes.trim() === "" || reviewMut.isPending}
                     >
                       {tc("requestChangesBtn")}
@@ -997,7 +1146,14 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 </select>
               </label>
               <GalaxyButton
-                onClick={() => ttsSynthMut.mutate()}
+                onClick={() =>
+                  ttsSynthMut.mutate({
+                    gen: currentSessionGeneration(),
+                    startScope: scope,
+                    text: ttsSampleText,
+                    locale: ttsSampleLocale,
+                  })
+                }
                 disabled={ttsSynthMut.isPending || ttsSampleText.trim() === ""}
               >
                 {tc("ttsPreviewRunBtn")}
@@ -1081,7 +1237,15 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               <div className="flex items-end">
                 <GalaxyButton
                   variant="secondary"
-                  onClick={() => createFbMut.mutate()}
+                  onClick={() =>
+                    createFbMut.mutate({
+                      gen: currentSessionGeneration(),
+                      startScope: scope,
+                      questionCode: newFbCode,
+                      locale: newFbLocale,
+                      message: newFbMessage,
+                    })
+                  }
                   disabled={
                     createFbMut.isPending || newFbCode.trim() === "" || newFbMessage.trim() === ""
                   }
@@ -1285,7 +1449,15 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   {fb.status !== "IN_REVIEW" ? (
                     <GalaxyButton
                       variant="secondary"
-                      onClick={() => triageMut.mutate({ id: fb.id, status: "IN_REVIEW" })}
+                      onClick={() =>
+                        triageMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
+                          id: fb.id,
+                          status: "IN_REVIEW",
+                          note: fbNotes[fb.id],
+                        })
+                      }
                       disabled={triageMut.isPending}
                     >
                       {tc("feedbackInReviewBtn")}
@@ -1293,7 +1465,15 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   ) : null}
                   {fb.status !== "RESOLVED" ? (
                     <GalaxyButton
-                      onClick={() => triageMut.mutate({ id: fb.id, status: "RESOLVED" })}
+                      onClick={() =>
+                        triageMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
+                          id: fb.id,
+                          status: "RESOLVED",
+                          note: fbNotes[fb.id],
+                        })
+                      }
                       disabled={triageMut.isPending}
                     >
                       {t("admin.resolveBtn")}
@@ -1301,7 +1481,15 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   ) : (
                     <GalaxyButton
                       variant="secondary"
-                      onClick={() => triageMut.mutate({ id: fb.id, status: "OPEN" })}
+                      onClick={() =>
+                        triageMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
+                          id: fb.id,
+                          status: "OPEN",
+                          note: fbNotes[fb.id],
+                        })
+                      }
                       disabled={triageMut.isPending}
                     >
                       {tc("feedbackReopenBtn")}
@@ -1330,6 +1518,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                       variant="secondary"
                       onClick={() =>
                         supportReplyMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
                           id: fb.id,
                           visibility: "INTERNAL_NOTE",
                           body: (fbReplies[fb.id] ?? "").trim(),
@@ -1345,6 +1535,8 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                       variant="primary"
                       onClick={() =>
                         supportReplyMut.mutate({
+                          gen: currentSessionGeneration(),
+                          startScope: scope,
                           id: fb.id,
                           visibility: "PUBLIC_REPLY",
                           body: (fbReplies[fb.id] ?? "").trim(),

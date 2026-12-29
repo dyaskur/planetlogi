@@ -16,7 +16,9 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
 
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
+  const hydrationError = useAuthStore((s) => s.hydrationError);
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const hydrate = useAuthStore((s) => s.hydrate);
   const setUser = useAuthStore((s) => s.setUser);
 
   const [identifier, setIdentifier] = useState("");
@@ -25,7 +27,7 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (hydrated && user && !sessionExpired) {
+  if (hydrated && user && !sessionExpired && !submitting) {
     return <Navigate to="/$locale" params={{ locale }} replace />;
   }
 
@@ -83,6 +85,20 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-6 sm:px-6">
+        {!hydrated && hydrationError ? (
+          <GalaxyCard className="w-full max-w-md space-y-4 p-6">
+            <p role="alert" className="text-sm font-semibold text-rose-200">
+              {t("admin-app:hydrationError")}
+            </p>
+            <GalaxyButton type="button" onClick={() => void hydrate()} className="min-h-11">
+              {t("admin-app:retryHydration")}
+            </GalaxyButton>
+          </GalaxyCard>
+        ) : !hydrated ? (
+          <p role="status" className="text-sm font-semibold text-slate-200">
+            {t("admin-app:loadingSession")}
+          </p>
+        ) : (
         <GalaxyCard className="w-full max-w-md space-y-5 p-6 sm:p-8">
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold text-white">{t("admin-app:loginTitle")}</h1>
@@ -163,6 +179,7 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
             {t("admin-app:staffAccessNotice")}
           </p>
         </GalaxyCard>
+        )}
       </main>
     </div>
   );

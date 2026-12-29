@@ -45,26 +45,44 @@ describe("apps/admin authStore cache and session isolation", () => {
     });
   });
 
-  it("clears ALL cached admin queries (even observed ones) on expiry, account switch, and logout", async () => {
+  it("clears ALL cached admin queries and mutations (even observed ones) on expiry, account switch, and logout", async () => {
+    expect(queryClient.getDefaultOptions().mutations).toMatchObject({
+      networkMode: "always",
+      gcTime: 0,
+      retry: false,
+    });
+
+    const seedMutation = (secret: string) =>
+      queryClient.getMutationCache().build(queryClient, {
+        mutationFn: async () => ({ tempPassword: secret }),
+      });
+
     useAuthStore.getState().setUser(adminUser);
     const unsub1 = observeQuery(["admin-schools", "adm-1"]);
     const unsub2 = observeQuery(["assignment-detail", "a-1"]);
     queryClient.setQueryData(["admin-schools", "adm-1"], { schools: [{ id: "s1" }] });
     queryClient.setQueryData(["assignment-detail", "a-1"], { draft: "should-not-remain" });
+    seedMutation("pw-expire");
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(1);
 
     useAuthStore.getState().markSessionExpired();
     expect(queryClient.getQueryData(["admin-schools", "adm-1"])).toBeUndefined();
     expect(queryClient.getQueryData(["assignment-detail", "a-1"])).toBeUndefined();
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
 
     queryClient.setQueryData(["admin-cms-overview", "adm-1", "en"], { questions: [1] });
+    seedMutation("pw-switch");
     useAuthStore.getState().setUser(editorUser);
     expect(queryClient.getQueryData(["admin-cms-overview", "adm-1", "en"])).toBeUndefined();
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
 
     queryClient.setQueryData(["admin-support-tickets", "edt-1", "id"], { tickets: [1] });
+    seedMutation("pw-logout");
     vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true });
     const ok = await useAuthStore.getState().logout();
     expect(ok).toBe(true);
     expect(queryClient.getQueryData(["admin-support-tickets", "edt-1", "id"])).toBeUndefined();
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
 
     unsub1();
     unsub2();

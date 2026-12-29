@@ -25,6 +25,8 @@ const authState = vi.hoisted(() => ({
 vi.mock("../../auth/authStore", () => ({
   apiClient: mocks,
   canManageSchools: (u: { role?: string } | null | undefined) => u?.role === "ADMIN",
+  currentSessionGeneration: () => 1,
+  isSessionCurrent: () => true,
   useAccountScope: () => authState.user.id,
   resolveApiUrl: (path: string) => path,
   useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: authState.user }),

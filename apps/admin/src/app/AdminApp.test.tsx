@@ -322,4 +322,44 @@ describe("apps/admin router, login, role gate, and credential isolation", () => 
     });
     expect(container.textContent).not.toContain("LEAKED ADMIN DATA");
   });
+
+  it("gates direct /en/login submission until session hydration completes", async () => {
+    const pendingMe = deferred<{ user: Principal }>();
+    vi.spyOn(apiClient, "me").mockReturnValueOnce(pendingMe.promise);
+
+    const { history } = await renderAt("/en/login");
+    expect(container.textContent).toContain(adminAppEn.loadingSession);
+    expect(container.querySelector("#admin-identifier")).toBeNull();
+
+    await act(async () => {
+      pendingMe.resolve({ user: adminPrincipal });
+    });
+    await vi.waitFor(() => {
+      expect(history.location.pathname).toBe("/en");
+      expect(container.textContent).toContain("Admin Utama");
+    });
+  });
+
+  it("shows transient hydration error and retry on direct /id/login before rendering form", async () => {
+    const meSpy = vi
+      .spyOn(apiClient, "me")
+      .mockRejectedValueOnce(new Error("temporary outage"))
+      .mockRejectedValueOnce(new ApiError(401, "unauthenticated"));
+
+    await renderAt("/id/login");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(adminAppId.hydrationError);
+      expect(container.querySelector("#admin-identifier")).toBeNull();
+    });
+
+    const retryBtn = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === adminAppId.retryHydration
+    )!;
+    await act(async () => retryBtn.click());
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(adminAppId.loginTitle);
+      expect(container.querySelector("#admin-identifier")).not.toBeNull();
+    });
+    expect(meSpy).toHaveBeenCalledTimes(2);
+  });
 });

@@ -51,7 +51,14 @@ func Load() Config {
 	appEnv := getEnv("APP_ENV", "development")
 	isProd := strings.EqualFold(appEnv, "production")
 	webOrigin := getEnv("WEB_ORIGIN", "http://localhost:5173")
-	originsRaw := getEnv("ALLOWED_ORIGINS", webOrigin)
+	defaultOrigins := webOrigin
+	if !isProd {
+		adminOrigin := getEnv("ADMIN_ORIGIN", "http://127.0.0.1:5174")
+		if adminOrigin != "" && !strings.EqualFold(adminOrigin, webOrigin) {
+			defaultOrigins = webOrigin + "," + adminOrigin
+		}
+	}
+	originsRaw := getEnv("ALLOWED_ORIGINS", defaultOrigins)
 	origins := make([]string, 0)
 	for _, o := range strings.Split(originsRaw, ",") {
 		trimmed := strings.TrimSpace(o)

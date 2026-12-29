@@ -28,6 +28,8 @@ async function mockAdminApi(
 ) {
   let currentUser = initialUser;
   let force401 = false;
+  let gateSchoolsGet = false;
+  let releaseGatedSchoolsGet: (() => void) | null = null;
 
   await page.route("**/api/v1/**", async (route) => {
     const req = route.request();
@@ -107,6 +109,19 @@ async function mockAdminApi(
     }
 
     if (path === "/api/v1/admin/schools" && req.method() === "GET") {
+      if (gateSchoolsGet) {
+        gateSchoolsGet = false;
+        await new Promise<void>((resolve) => {
+          releaseGatedSchoolsGet = resolve;
+        });
+      }
+      if (!currentUser || force401) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthenticated" }),
+        });
+      }
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -132,14 +147,24 @@ async function mockAdminApi(
     }
 
     if (path === "/api/v1/admin/schools/sch-1/members" && req.method() === "POST") {
+      const body = req.postDataJSON() as { email?: string; displayName?: string };
+      if (!body.displayName || body.displayName.trim().length < 2) {
+        return route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({
+            detail: "displayName must be between 2 and 100 characters for a new account",
+          }),
+        });
+      }
       return route.fulfill({
         status: 201,
         contentType: "application/json",
         body: JSON.stringify({
           schoolId: "sch-1",
           userId: "usr-new",
-          email: "kepsek@galaksi.sch.id",
-          displayName: "Pak Budi",
+          email: body.email ?? "kepsek@galaksi.sch.id",
+          displayName: body.displayName.trim(),
           role: "SCHOOL_ADMIN",
           createdNew: true,
           tempPassword: "pl-E2ETempPassword99",
@@ -158,6 +183,13 @@ async function mockAdminApi(
   return {
     expireSession: () => {
       force401 = true;
+    },
+    gateNextSchoolsGet: () => {
+      gateSchoolsGet = true;
+    },
+    releaseSchoolsGet: () => {
+      releaseGatedSchoolsGet?.();
+      releaseGatedSchoolsGet = null;
     },
   };
 }
@@ -230,14 +262,17 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       await assertNoHorizontalOverflow(page, `schools-id-${vp.name}`);
     }
 
+    api.gateNextSchoolsGet();
     await page.locator("input[type='email']").fill("kepsek@galaksi.sch.id");
+    await page.getByLabel("Nama Tampilan").fill("Pak Budi");
     await page.getByRole("button", { name: "Tambah Staf" }).click();
     await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
 
-    // Expire session and trigger a protected API request; dialog + temp password must disappear.
+    // Keep the credential dialog open, expire session, and release the pending schools GET with 401.
     api.expireSession();
-    await page.getByRole("button", { name: "Done" }).or(page.getByRole("button", { name: "Selesai" })).click();
-    await page.getByRole("button", { name: "Editor Soal Bilingual" }).click();
+    api.releaseSchoolsGet();
+    await expect(page.getByRole("heading", { name: "Sesi Admin Berakhir" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText("pl-E2ETempPassword99")).toHaveCount(0);
     await page.reload();
     await expect(page).toHaveURL(/\/id\/login$/);

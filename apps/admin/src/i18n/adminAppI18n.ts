@@ -39,6 +39,22 @@ export const adminAppEn = {
   notFoundTitle: "Admin Page Not Found",
   notFoundBody: "The requested admin route does not exist.",
   backToAdmin: "Return to Admin Home",
+  schoolErrors: {
+    invalidName: "School name must be between 2 and 120 characters.",
+    invalidCountry: "Country code must be a 2-letter ISO code.",
+    invalidTimezone: "Please enter a valid IANA timezone (for example Asia/Jakarta).",
+    invalidRolloverMonth: "Rollover month must be between 1 and 12.",
+    invalidRolloverDay: "Rollover day must be between 1 and 28.",
+    invalidLicenseSeats: "License seats must be within the allowed range.",
+    invalidEmail: "Please enter a valid staff email address.",
+    invalidRole: "Staff role must be School Admin or Teacher.",
+    displayNameRequired: "Display name must be between 2 and 100 characters for a new account.",
+    displayNameMax: "Display name must be at most 100 characters.",
+    schoolNotFound: "The selected school could not be found.",
+    alreadyMember: "This user is already assigned to the selected school.",
+    incompatibleRole: "This email already belongs to an account with a different role.",
+    permissionDenied: "Only administrators can manage schools and staff memberships.",
+  },
 };
 
 export const adminAppId: typeof adminAppEn = {
@@ -80,4 +96,20 @@ export const adminAppId: typeof adminAppEn = {
   notFoundTitle: "Halaman Admin Tidak Ditemukan",
   notFoundBody: "Rute admin yang diminta tidak tersedia.",
   backToAdmin: "Kembali ke Beranda Admin",
+  schoolErrors: {
+    invalidName: "Nama sekolah harus terdiri dari 2 hingga 120 karakter.",
+    invalidCountry: "Kode negara harus berupa 2 huruf kode ISO.",
+    invalidTimezone: "Masukkan zona waktu IANA yang valid (misalnya Asia/Jakarta).",
+    invalidRolloverMonth: "Bulan kenaikan kelas harus antara 1 dan 12.",
+    invalidRolloverDay: "Tanggal kenaikan kelas harus antara 1 dan 28.",
+    invalidLicenseSeats: "Jumlah lisensi harus berada dalam rentang yang diizinkan.",
+    invalidEmail: "Masukkan alamat email staf yang valid.",
+    invalidRole: "Peran staf harus Admin Sekolah atau Guru.",
+    displayNameRequired: "Nama tampilan harus terdiri dari 2 hingga 100 karakter untuk akun baru.",
+    displayNameMax: "Nama tampilan maksimal 100 karakter.",
+    schoolNotFound: "Sekolah yang dipilih tidak ditemukan.",
+    alreadyMember: "Pengguna ini sudah terdaftar pada sekolah yang dipilih.",
+    incompatibleRole: "Email ini sudah digunakan oleh akun dengan peran berbeda.",
+    permissionDenied: "Hanya administrator yang dapat mengelola sekolah dan keanggotaan staf.",
+  },
 };

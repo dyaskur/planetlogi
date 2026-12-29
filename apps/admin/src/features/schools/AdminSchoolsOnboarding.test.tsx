@@ -2,11 +2,12 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { ApiError, type AdminSchoolSummary } from "@planetlogi/api-client";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n/init";
+import { adminAppEn, adminAppId } from "../../i18n/adminAppI18n";
 import { AdminSchoolsOnboarding } from "./AdminSchoolsOnboarding";
 
 const mocks = vi.hoisted(() => ({
@@ -17,12 +18,18 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const authState = vi.hoisted(() => ({
+  gen: 1,
   scope: "admin-1",
   sessionExpired: false,
 }));
 
 vi.mock("../../auth/authStore", () => ({
   apiClient: mocks,
+  currentSessionGeneration: () => authState.gen,
+  isSessionCurrent: (expectedGen: number, expectedScope: string) =>
+    expectedGen === authState.gen &&
+    !authState.sessionExpired &&
+    authState.scope === expectedScope,
   useAccountScope: () => authState.scope,
   useAuthStore: (selector: (s: { sessionExpired: boolean }) => unknown) =>
     selector({ sessionExpired: authState.sessionExpired }),
@@ -61,8 +68,10 @@ describe("AdminSchoolsOnboarding", () => {
     mocks.createAdminSchool.mockReset();
     mocks.addAdminSchoolMember.mockReset();
     mocks.revokeAdminSchoolMember.mockReset();
+    authState.gen = 1;
     authState.scope = "admin-1";
     authState.sessionExpired = false;
+    onlineManager.setOnline(true);
     mocks.getAdminSchools.mockResolvedValue({ schools: [initialSchool] });
     await i18n.changeLanguage("en");
     container = document.createElement("div");
@@ -243,5 +252,167 @@ describe("AdminSchoolsOnboarding", () => {
     expect(container.textContent).toContain("Onboarding Sekolah B2B");
     expect(container.textContent).toContain("SDN Bintang Galaksi 01");
     expect(container.textContent).toContain("Cabut Akses");
+  });
+
+  it("never stores tempPassword in MutationCache during display or after unmount", async () => {
+    mocks.addAdminSchoolMember.mockResolvedValue({
+      schoolId: "sch-1",
+      userId: "usr-new",
+      email: "principal@galaksi.sch.id",
+      displayName: "Pak Budi",
+      role: "SCHOOL_ADMIN",
+      createdNew: true,
+      tempPassword: "pl-NeverInCache77",
+      createdAt: "2026-12-29T00:00:00Z",
+    });
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { networkMode: "always", gcTime: 0, retry: false },
+      },
+    });
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={qc}>
+            <AdminSchoolsOnboarding />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+    await flush();
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']");
+    await act(async () => setInputValue(emailInput!, "principal@galaksi.sch.id"));
+    await submitFormContaining("Add Staff Member");
+
+    expect(container.textContent).toContain("pl-NeverInCache77");
+    expect(JSON.stringify(qc.getMutationCache().getAll().map((m) => m.state))).not.toContain(
+      "pl-NeverInCache77"
+    );
+
+    await act(async () => root.unmount());
+    expect(JSON.stringify(qc.getMutationCache().getAll().map((m) => m.state))).not.toContain(
+      "pl-NeverInCache77"
+    );
+    root = createRoot(container);
+  });
+
+  it("ignores late createAdminSchool responses after session expiry so cleared queries stay empty", async () => {
+    let resolveCreate!: (value: AdminSchoolSummary) => void;
+    mocks.createAdminSchool.mockReturnValueOnce(
+      new Promise<AdminSchoolSummary>((resolve) => {
+        resolveCreate = resolve;
+      })
+    );
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { networkMode: "always", gcTime: 0, retry: false },
+      },
+    });
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={qc}>
+            <AdminSchoolsOnboarding />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+    await flush();
+
+    const nameInput = container.querySelector<HTMLInputElement>("input[placeholder*='SDN']")!;
+    await act(async () => setInputValue(nameInput, "SDN Terlambat"));
+    await submitFormContaining("Create School");
+
+    authState.sessionExpired = true;
+    authState.gen += 1;
+    await act(async () => root.unmount());
+    qc.removeQueries();
+    await act(async () => {
+      resolveCreate({
+        ...initialSchool,
+        id: "sch-late",
+        name: "SDN Terlambat",
+      });
+    });
+    await flush();
+
+    expect(qc.getQueryData(["admin-schools", "admin-1"])).toBeUndefined();
+    root = createRoot(container);
+  });
+
+  it("prevents an offline-paused mutation from running after an account switch", async () => {
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { networkMode: "online", gcTime: Infinity, retry: false },
+      },
+    });
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <QueryClientProvider client={qc}>
+              <AdminSchoolsOnboarding />
+            </QueryClientProvider>
+          </I18nextProvider>
+        );
+      });
+      await flush();
+
+      onlineManager.setOnline(false);
+      const nameInput = container.querySelector<HTMLInputElement>("input[placeholder*='SDN']")!;
+      await act(async () => setInputValue(nameInput, "SDN Offline"));
+      await submitFormContaining("Create School");
+      expect(mocks.createAdminSchool).not.toHaveBeenCalled();
+
+      authState.scope = "admin-2";
+      authState.gen += 1;
+      await act(async () => {
+        onlineManager.setOnline(true);
+      });
+      await flush();
+
+      expect(mocks.createAdminSchool).not.toHaveBeenCalled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  it("localizes backend validation errors for school creation and staff onboarding in EN and ID", async () => {
+    mocks.createAdminSchool.mockRejectedValue(
+      new ApiError(400, "invalid input", 'timezone "Mars/Olympus" is not a valid IANA timezone')
+    );
+    await i18n.changeLanguage("en");
+    await render();
+    let nameInput = container.querySelector<HTMLInputElement>("input[placeholder*='SDN']")!;
+    await act(async () => setInputValue(nameInput, "SDN Mars"));
+    await submitFormContaining("Create School");
+    expect(container.textContent).toContain(adminAppEn.schoolErrors.invalidTimezone);
+    expect(container.textContent).not.toContain("Mars/Olympus");
+
+    await i18n.changeLanguage("id");
+    await render();
+    nameInput = container.querySelector<HTMLInputElement>("input[placeholder*='SDN']")!;
+    await act(async () => setInputValue(nameInput, "SDN Mars ID"));
+    await submitFormContaining("Buat Sekolah");
+    expect(container.textContent).toContain(adminAppId.schoolErrors.invalidTimezone);
+    expect(container.textContent).not.toContain("Mars/Olympus");
+    expect(container.textContent).not.toContain("IANA timezone");
+
+    mocks.addAdminSchoolMember.mockRejectedValue(
+      new ApiError(
+        400,
+        "invalid input",
+        "displayName must be between 2 and 100 characters for a new account"
+      )
+    );
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+    await act(async () => setInputValue(emailInput, "newstaff@galaksi.sch.id"));
+    await submitFormContaining("Tambah Staf");
+    expect(container.textContent).toContain(adminAppId.schoolErrors.displayNameRequired);
+    expect(container.textContent).not.toContain("for a new account");
   });
 });

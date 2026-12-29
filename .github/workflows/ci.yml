@@ -217,3 +217,14 @@ jobs:
           test ! -e apps/admin/dist/manifest.webmanifest
       - name: Confirm admin Playwright suite discovers intended specs
         run: pnpm test:e2e:admin --list
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run admin responsive and security E2E tests
+        run: pnpm test:e2e:admin --project=chromium-desktop
