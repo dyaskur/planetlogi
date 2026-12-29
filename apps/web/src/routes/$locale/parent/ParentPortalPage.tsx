@@ -8,6 +8,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "../report/downloadCsv";
+import { ParentDigestSettingsSection } from "./ParentDigestSettingsSection";
 import { ParentSkillInsightsSection } from "./ParentSkillInsightsSection";
 
 export function ParentPortalPage({ locale }: { locale: Locale }) {
@@ -310,9 +311,13 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
         </>
       ) : null}
 
+      {canAccess && ov ? (
+        <ParentDigestSettingsSection key={`digest-${ov.child.studentId}`} child={ov.child} />
+      ) : null}
+
       {canAccess && sectionChildId ? (
         <ParentSkillInsightsSection
-          key={sectionChildId}
+          key={`insights-${sectionChildId}`}
           insights={insights}
           isPending={!childReady || insightsQuery.isPending || insightsQuery.isFetching}
           isError={childReady && insightsQuery.isError}

@@ -104,7 +104,38 @@
     "loadError": "Couldn't load the parent overview. Please try again.",
     "noChildrenTitle": "Add Your First Child Pilot",
     "noChildrenBody": "Your parent account is ready! Create a Grade 1–6 child profile in Profile Settings to unlock streaks, skill insights, and custom assignments.",
-    "noChildrenCta": "Add a Child Profile"
+    "noChildrenCta": "Add a Child Profile",
+    "digest": {
+      "title": "Weekly Progress Digest",
+      "subtitle": "Receive a weekly bilingual summary of Daily Orbit habits, strengths, and focus areas.",
+      "optInLabel": "Enable weekly progress digest",
+      "channelLabel": "Delivery channel",
+      "channelEmail": "Email",
+      "channelWhatsapp": "WhatsApp (coming soon)",
+      "localeLabel": "Digest language",
+      "localeEn": "English",
+      "localeId": "Bahasa Indonesia",
+      "scheduleHint": "Scheduled in your local timezone ({{timezone}}).",
+      "save": "Save Digest Preferences",
+      "saving": "Saving...",
+      "saved": "Weekly digest preferences saved!",
+      "saveError": "Could not save digest preferences. Please try again."
+    },
+    "schoolGrade": {
+      "title": "School & Grade",
+      "subtitle": "Keep your child's school name and grade up to date for age-appropriate practice.",
+      "schoolLabel": "School name",
+      "schoolPlaceholder": "e.g. SDN Bintang Galaksi 01",
+      "gradeLabel": "Grade",
+      "gradeOption": "Grade {{grade}}",
+      "lockedNotice": "Managed by your child's school roster. Please contact your school administrator to update school or grade.",
+      "otpHint": "Enter your 6-digit Parent OTP to save school or grade changes.",
+      "otpPlaceholder": "6-digit OTP code",
+      "save": "Update School & Grade",
+      "saving": "Updating...",
+      "saved": "School and grade updated!",
+      "saveError": "Could not update school and grade. Check your OTP (if enabled) and try again."
+    }
   },
   "help": {
     "title": "PlanetLogi Help Center",

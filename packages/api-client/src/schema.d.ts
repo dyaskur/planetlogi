@@ -1364,6 +1364,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/digest/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 1-click unauthenticated unsubscribe link handler for weekly parent progress digest */
+        get: operations["parent-digest-unsubscribe-get"];
+        put?: never;
+        /** 1-click unauthenticated unsubscribe from weekly parent progress digest */
+        post: operations["parent-digest-unsubscribe-post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/overview": {
         parameters: {
             query?: never;
@@ -1497,6 +1515,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/children/{childId}/school-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a linked parent-managed child's self-reported school name and grade (OTP-gated; blocked for school-managed rosters) */
+        patch: operations["profile-update-child-school-grade"];
+        trace?: never;
+    };
+    "/api/v1/profile/digest-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get authenticated parent's weekly progress digest preferences */
+        get: operations["profile-get-digest-preferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update authenticated parent's weekly progress digest preferences */
+        patch: operations["profile-update-digest-preferences"];
         trace?: never;
     };
     "/api/v1/profile/settings": {
@@ -3018,9 +3071,11 @@ export interface components {
             gender: string;
             /** Format: int64 */
             grade: number;
+            isSchoolManaged: boolean;
             loginId?: string;
             nextPromotionDate: string;
             schoolName: string;
+            selfReportedSchoolName?: string;
             studentId: string;
         };
         ClassReportCard: {
@@ -4233,6 +4288,15 @@ export interface components {
             title: string;
             weeklyDeadline: string;
         };
+        "Parent-digest-unsubscribe-postRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Parent-digest-unsubscribe-postRequest.json
+             */
+            readonly $schema?: string;
+            token: string;
+        };
         ParentChildOverview: {
             /**
              * Format: uri
@@ -4516,6 +4580,15 @@ export interface components {
              */
             readonly $schema?: string;
             ok: boolean;
+        };
+        "Profile-update-child-school-gradeResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Profile-update-child-school-gradeResponse.json
+             */
+            readonly $schema?: string;
+            child: components["schemas"]["ChildProfile"];
         };
         ProfileBundle: {
             /**
@@ -5619,6 +5692,28 @@ export interface components {
             topicCode: string;
             topicName: string;
         };
+        UnsubscribeResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UnsubscribeResult.json
+             */
+            readonly $schema?: string;
+            alreadyUnsubscribed: boolean;
+            ok: boolean;
+        };
+        UpdateChildSchoolGradeInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdateChildSchoolGradeInput.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            grade?: number;
+            otpCode?: string;
+            schoolName?: string;
+        };
         UpdateSettingsInput: {
             /**
              * Format: uri
@@ -5636,6 +5731,21 @@ export interface components {
             otpCode?: string;
             otpEnabled?: boolean;
             starDuelCurricula?: string[] | null;
+        };
+        UpdateWeeklyDigestPreferencesInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdateWeeklyDigestPreferencesInput.json
+             */
+            readonly $schema?: string;
+            channel?: string;
+            /** Format: int64 */
+            dayOfWeek?: number;
+            enabled?: boolean;
+            /** Format: int64 */
+            hourLocal?: number;
+            locale?: string;
         };
         ValidationCheck: {
             code: string;
@@ -5690,6 +5800,22 @@ export interface components {
             date: string;
             orbitCompleted: boolean;
             status: string;
+        };
+        WeeklyDigestPreferences: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WeeklyDigestPreferences.json
+             */
+            readonly $schema?: string;
+            channel: string;
+            /** Format: int64 */
+            dayOfWeek: number;
+            enabled: boolean;
+            /** Format: int64 */
+            hourLocal: number;
+            locale: string;
+            timezone: string;
         };
         WeeklyGoalDayEntry: {
             active: boolean;
@@ -9582,6 +9708,70 @@ export interface operations {
             };
         };
     };
+    "parent-digest-unsubscribe-get": {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "parent-digest-unsubscribe-post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Parent-digest-unsubscribe-postRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "parent-overview": {
         parameters: {
             query?: {
@@ -9932,6 +10122,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile-reset-child-passwordResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-update-child-school-grade": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                /** @description Linked child's student ID */
+                childId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChildSchoolGradeInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile-update-child-school-gradeResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-get-digest-preferences": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyDigestPreferences"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-update-digest-preferences": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWeeklyDigestPreferencesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyDigestPreferences"];
                 };
             };
             /** @description Error */

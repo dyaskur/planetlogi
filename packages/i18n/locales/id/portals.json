@@ -104,7 +104,38 @@
     "loadError": "Gagal memuat ringkasan orang tua. Silakan coba lagi.",
     "noChildrenTitle": "Tambahkan Pilot Anak Pertama Anda",
     "noChildrenBody": "Akun orang tua Anda sudah siap! Buat profil anak SD Kelas 1–6 di Pengaturan Profil untuk membuka streak, analisis keterampilan, dan tugas khusus.",
-    "noChildrenCta": "Tambah Profil Anak"
+    "noChildrenCta": "Tambah Profil Anak",
+    "digest": {
+      "title": "Ringkasan Belajar Mingguan",
+      "subtitle": "Terima ringkasan dwibahasa mingguan tentang kebiasaan Orbit Harian, keunggulan, dan area fokus.",
+      "optInLabel": "Aktifkan ringkasan belajar mingguan",
+      "channelLabel": "Saluran pengiriman",
+      "channelEmail": "Email",
+      "channelWhatsapp": "WhatsApp (segera hadir)",
+      "localeLabel": "Bahasa ringkasan",
+      "localeEn": "Bahasa Inggris",
+      "localeId": "Bahasa Indonesia",
+      "scheduleHint": "Dijadwalkan sesuai zona waktu lokal Anda ({{timezone}}).",
+      "save": "Simpan Preferensi Ringkasan",
+      "saving": "Menyimpan...",
+      "saved": "Preferensi ringkasan mingguan tersimpan!",
+      "saveError": "Gagal menyimpan preferensi ringkasan. Silakan coba lagi."
+    },
+    "schoolGrade": {
+      "title": "Sekolah & Kelas",
+      "subtitle": "Perbarui nama sekolah dan kelas anak agar latihan sesuai jenjang belajar.",
+      "schoolLabel": "Nama sekolah",
+      "schoolPlaceholder": "mis. SDN Bintang Galaksi 01",
+      "gradeLabel": "Kelas",
+      "gradeOption": "Kelas {{grade}}",
+      "lockedNotice": "Dikelola oleh data sekolah anak Anda. Silakan hubungi admin sekolah untuk mengubah sekolah atau kelas.",
+      "otpHint": "Masukkan kode OTP Orang Tua 6 digit untuk menyimpan perubahan sekolah atau kelas.",
+      "otpPlaceholder": "Kode OTP 6 digit",
+      "save": "Simpan Sekolah & Kelas",
+      "saving": "Menyimpan...",
+      "saved": "Sekolah dan kelas berhasil diperbarui!",
+      "saveError": "Gagal memperbarui sekolah dan kelas. Periksa kode OTP (jika aktif) lalu coba lagi."
+    }
   },
   "help": {
     "title": "Pusat Bantuan PlanetLogi",
