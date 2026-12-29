@@ -513,7 +513,7 @@ func (s *Service) GetToday(ctx context.Context, studentID string, grade int, tz,
 		if err != nil {
 			return err
 		}
-		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		view = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
 		return nil
 	})
 	return view, err
@@ -653,7 +653,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		sessionView = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -736,7 +736,7 @@ func (s *Service) SkipSlot(ctx context.Context, studentID string, grade int, tz,
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		sessionView = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -916,7 +916,7 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		sessionView = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -965,7 +965,7 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
-		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		view = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
 		return nil
 	})
 	return view, err
@@ -1020,13 +1020,37 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
-		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		view = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
 		return nil
 	})
 	return view, err
 }
 
-func (s *Service) renderViewLocked(studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, locale string) SessionView {
+func (s *Service) todaySPBreakdownLocked(ctx context.Context, studentID, tz, localDate string, dailyOrbitSP int) SPBreakdown {
+	var starDuels, sundayMeteor int
+	loc := timewindow.LoadLocationSafe(tz)
+	if s.pool != nil && isUUID(studentID) {
+		sd, sm, err := s.loadTodaySPBreakdownPG(ctx, studentID, loc.String(), localDate)
+		if err == nil {
+			starDuels = sd
+			sundayMeteor = sm
+		}
+	} else if mem, ok := s.ledger.(*economy.MemoryLedger); ok && mem != nil {
+		if day, err := time.ParseInLocation("2006-01-02", localDate, loc); err == nil {
+			sums := mem.SumSPBySource(studentID, day, day.AddDate(0, 0, 1))
+			starDuels = int(sums["STAR_DUEL_WIN"] + sums["STAR_DUEL_DRAW"] + sums["STAR_DUEL_LOSS"] + sums["STAR_DUELS"])
+			sundayMeteor = int(sums["SUNDAY_METEOR"])
+		}
+	}
+	return SPBreakdown{
+		DailyOrbit:   dailyOrbitSP,
+		StarDuels:    starDuels,
+		SundayMeteor: sundayMeteor,
+		TotalToday:   dailyOrbitSP + starDuels + sundayMeteor,
+	}
+}
+
+func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, tz, locale string) SessionView {
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 		if prefs.totalSP >= TierUnlockSP[t] {
@@ -1082,12 +1106,7 @@ func (s *Service) renderViewLocked(studentID string, sess *internalSession, pref
 		CompletedCount:       sess.completedCount,
 		TotalSPEarned:        sess.totalSPEarned,
 		CompletionBonusAward: sess.completionBonusAward,
-		TodaySPBreakdown: SPBreakdown{
-			DailyOrbit:   sess.totalSPEarned,
-			StarDuels:    0,
-			SundayMeteor: 0,
-			TotalToday:   sess.totalSPEarned,
-		},
+		TodaySPBreakdown:     s.todaySPBreakdownLocked(ctx, studentID, tz, sess.localDate, sess.totalSPEarned),
 		Slots: slots,
 	}
 }
