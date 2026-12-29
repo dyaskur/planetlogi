@@ -2,8 +2,8 @@
   "baseline": {
     "label": "PR #107 reference snapshot",
     "expectedDistinct": 172,
-    "actualDistinct": 172,
-    "distinctDelta": 0,
+    "actualDistinct": 189,
+    "distinctDelta": 17,
     "expectedIndonesian": [
       20,
       24,
@@ -13,36 +13,36 @@
       18
     ],
     "actualIndonesian": [
-      20,
-      24,
-      20,
+      28,
+      27,
+      23,
       21,
       17,
-      18
+      21
     ],
     "indonesianDeltas": [
+      8,
+      3,
+      3,
       0,
       0,
-      0,
-      0,
-      0,
-      0
+      3
     ],
-    "matchesReference107": true,
+    "matchesReference107": false,
     "nonFrozenPolicyNotes": "Comparison against PR #107 reports differences only; legitimate curriculum growth must not be frozen or blocked."
   },
   "summary": {
-    "distinctSkills": 172,
-    "totalMemberships": 465,
-    "uniqueTemplates": 185,
-    "primaryTemplates": 172,
+    "distinctSkills": 189,
+    "totalMemberships": 513,
+    "uniqueTemplates": 202,
+    "primaryTemplates": 189,
     "variantTemplates": 13,
     "orphanTemplates": 0,
     "academyTopics": 36,
-    "academyLessons": 172,
+    "academyLessons": 189,
     "errorCount": 0,
     "warningCount": 0,
-    "infoCount": 1,
+    "infoCount": 2,
     "humanApprovalStatus": "PENDING_HUMAN_REVIEW — automated structural audit only; zero human QA approvals claimed."
   },
   "tracks": [
@@ -56,81 +56,81 @@
   "gradeMatrix": [
     {
       "grade": 1,
-      "distinctSkills": 25,
-      "totalMemberships": 68,
+      "distinctSkills": 33,
+      "totalMemberships": 92,
       "trackCounts": {
-        "CAMBRIDGE_0096": 17,
+        "CAMBRIDGE_0096": 25,
         "CHALLENGING_MATHS": 3,
         "EXPLORER_SERIES": 3,
         "HOTS_WHEEL": 3,
-        "KURIKULUM_MERDEKA": 20,
-        "SINGAPORE_MOE": 22
+        "KURIKULUM_MERDEKA": 28,
+        "SINGAPORE_MOE": 30
       },
-      "primaryTemplates": 25,
+      "primaryTemplates": 33,
       "variantTemplates": 5,
-      "academyLessons": 25,
+      "academyLessons": 33,
       "withMovieEn": 3,
       "withMovieId": 3,
       "withMediaClipEn": 0,
       "withMediaClipId": 0,
       "withWalkthroughEn": 0,
       "withWalkthroughId": 0,
-      "placeholderOnlyEn": 22,
-      "placeholderOnlyId": 22,
+      "placeholderOnlyEn": 30,
+      "placeholderOnlyId": 30,
       "missingMetadataEn": 0,
       "missingMetadataId": 0,
       "missingLessonSkills": 0
     },
     {
       "grade": 2,
-      "distinctSkills": 30,
-      "totalMemberships": 82,
+      "distinctSkills": 33,
+      "totalMemberships": 88,
       "trackCounts": {
         "CAMBRIDGE_0096": 18,
         "CHALLENGING_MATHS": 3,
         "EXPLORER_SERIES": 5,
         "HOTS_WHEEL": 3,
-        "KURIKULUM_MERDEKA": 24,
-        "SINGAPORE_MOE": 29
+        "KURIKULUM_MERDEKA": 27,
+        "SINGAPORE_MOE": 32
       },
-      "primaryTemplates": 30,
+      "primaryTemplates": 33,
       "variantTemplates": 0,
-      "academyLessons": 30,
+      "academyLessons": 33,
       "withMovieEn": 2,
       "withMovieId": 2,
       "withMediaClipEn": 0,
       "withMediaClipId": 0,
       "withWalkthroughEn": 1,
       "withWalkthroughId": 1,
-      "placeholderOnlyEn": 27,
-      "placeholderOnlyId": 27,
+      "placeholderOnlyEn": 30,
+      "placeholderOnlyId": 30,
       "missingMetadataEn": 0,
       "missingMetadataId": 0,
       "missingLessonSkills": 0
     },
     {
       "grade": 3,
-      "distinctSkills": 28,
-      "totalMemberships": 76,
+      "distinctSkills": 31,
+      "totalMemberships": 85,
       "trackCounts": {
-        "CAMBRIDGE_0096": 17,
+        "CAMBRIDGE_0096": 20,
         "CHALLENGING_MATHS": 6,
         "EXPLORER_SERIES": 5,
         "HOTS_WHEEL": 3,
-        "KURIKULUM_MERDEKA": 20,
-        "SINGAPORE_MOE": 25
+        "KURIKULUM_MERDEKA": 23,
+        "SINGAPORE_MOE": 28
       },
-      "primaryTemplates": 28,
+      "primaryTemplates": 31,
       "variantTemplates": 2,
-      "academyLessons": 28,
+      "academyLessons": 31,
       "withMovieEn": 2,
       "withMovieId": 2,
       "withMediaClipEn": 0,
       "withMediaClipId": 0,
       "withWalkthroughEn": 1,
       "withWalkthroughId": 1,
-      "placeholderOnlyEn": 25,
-      "placeholderOnlyId": 25,
+      "placeholderOnlyEn": 28,
+      "placeholderOnlyId": 28,
       "missingMetadataEn": 0,
       "missingMetadataId": 0,
       "missingLessonSkills": 0
@@ -191,27 +191,27 @@
     },
     {
       "grade": 6,
-      "distinctSkills": 33,
-      "totalMemberships": 89,
+      "distinctSkills": 36,
+      "totalMemberships": 98,
       "trackCounts": {
-        "CAMBRIDGE_0096": 17,
+        "CAMBRIDGE_0096": 20,
         "CHALLENGING_MATHS": 13,
         "EXPLORER_SERIES": 6,
         "HOTS_WHEEL": 7,
-        "KURIKULUM_MERDEKA": 18,
-        "SINGAPORE_MOE": 28
+        "KURIKULUM_MERDEKA": 21,
+        "SINGAPORE_MOE": 31
       },
-      "primaryTemplates": 33,
+      "primaryTemplates": 36,
       "variantTemplates": 2,
-      "academyLessons": 33,
+      "academyLessons": 36,
       "withMovieEn": 0,
       "withMovieId": 0,
       "withMediaClipEn": 0,
       "withMediaClipId": 0,
       "withWalkthroughEn": 2,
       "withWalkthroughId": 2,
-      "placeholderOnlyEn": 31,
-      "placeholderOnlyId": 31,
+      "placeholderOnlyEn": 34,
+      "placeholderOnlyId": 34,
       "missingMetadataEn": 0,
       "missingMetadataId": 0,
       "missingLessonSkills": 0
@@ -220,20 +220,20 @@
   "trackParity": [
     {
       "track": "KURIKULUM_MERDEKA",
-      "manifestCount": 120,
-      "trainingCount": 120,
+      "manifestCount": 137,
+      "trainingCount": 137,
       "delta": 0
     },
     {
       "track": "SINGAPORE_MOE",
-      "manifestCount": 154,
-      "trainingCount": 154,
+      "manifestCount": 171,
+      "trainingCount": 171,
       "delta": 0
     },
     {
       "track": "CAMBRIDGE_0096",
-      "manifestCount": 104,
-      "trainingCount": 104,
+      "manifestCount": 118,
+      "trainingCount": 118,
       "delta": 0
     },
     {
@@ -259,12 +259,12 @@
     "checked": true,
     "manifestTopics": 36,
     "serviceTopics": 36,
-    "manifestLessons": 172,
-    "serviceLessons": 172,
+    "manifestLessons": 189,
+    "serviceLessons": 189,
     "driftCount": 0
   },
   "teaching": {
-    "totalLessons": 172,
+    "totalLessons": 189,
     "storyClipEn": 0,
     "storyClipId": 0,
     "conceptClipEn": 0,
@@ -277,14 +277,14 @@
     "recordedAudioId": 1,
     "walkthroughsEn": 12,
     "walkthroughsId": 12,
-    "stage1PlaceholderEn": 165,
-    "stage1PlaceholderId": 165,
-    "placeholderOnlyEn": 157,
-    "placeholderOnlyId": 157,
+    "stage1PlaceholderEn": 182,
+    "stage1PlaceholderId": 182,
+    "placeholderOnlyEn": 174,
+    "placeholderOnlyId": 174,
     "missingMetadataEn": 0,
     "missingMetadataId": 0,
     "missingLessonSkills": 0,
-    "lessonsNoPlayableAsset": 157
+    "lessonsNoPlayableAsset": 174
   },
   "hots": {
     "quadrantsCount": 4,
@@ -433,10 +433,18 @@
   "findings": [
     {
       "severity": "INFO",
+      "code": "BASELINE_DIFF",
+      "scope": "baseline",
+      "track": "KURIKULUM_MERDEKA",
+      "subject": "baseline",
+      "message": "catalog differs from PR #107 reference snapshot: distinct 189 (delta +17), ID counts [28 27 23 21 17 21] (delta [8 3 3 0 0 3])"
+    },
+    {
+      "severity": "INFO",
       "code": "PLACEHOLDER_ONLY_LESSONS",
       "scope": "teaching",
       "subject": "academy",
-      "message": "157/172 Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=0/ID=0, concept EN=0/ID=0)"
+      "message": "174/189 Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=0/ID=0, concept EN=0/ID=0)"
     }
   ],
   "skills": [
@@ -549,6 +557,41 @@
       "nameId": "Penjumlahan sampai 20"
     },
     {
+      "code": "num-fact-family-10",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_fact_family_10",
+      "lessonCode": "g1-sp-l5",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Addition \u0026 Subtraction Fact Families",
+      "nameId": "Keluarga Fakta Penjumlahan \u0026 Pengurangan"
+    },
+    {
       "code": "num-make-10-strategy",
       "grade": 1,
       "topicCode": "g1-add-sub",
@@ -581,6 +624,41 @@
       },
       "nameEn": "Making 10 to Add",
       "nameId": "Strategi Membuat 10"
+    },
+    {
+      "code": "num-sub-within-10",
+      "grade": 1,
+      "topicCode": "g1-add-sub",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_sub_within_10_take_away",
+      "lessonCode": "g1-sp-l4",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Subtraction within 10",
+      "nameId": "Pengurangan sampai 10"
     },
     {
       "code": "num-sub-within-100",
@@ -795,6 +873,76 @@
       "nameId": "Menghitung Total Koin"
     },
     {
+      "code": "data-pictograph-compare",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_pictograph_compare",
+      "lessonCode": "g1-tg-l4",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Compare Picture Graph Rows",
+      "nameId": "Membandingkan Baris Grafik Gambar"
+    },
+    {
+      "code": "data-pictograph-most-least",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_pictograph_most_least",
+      "lessonCode": "g1-tg-l5",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Most \u0026 Least on Picture Graphs",
+      "nameId": "Terbanyak \u0026 Terkecil pada Grafik Gambar"
+    },
+    {
       "code": "data-pictograph-read",
       "grade": 1,
       "topicCode": "g1-mul-div-graphs",
@@ -828,6 +976,76 @@
       },
       "nameEn": "Read Picture Graphs",
       "nameId": "Membaca Grafik Gambar"
+    },
+    {
+      "code": "data-pictograph-story",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_pictograph_story",
+      "lessonCode": "g1-tg-l6",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Picture Graph Story Problems",
+      "nameId": "Soal Cerita Grafik Gambar"
+    },
+    {
+      "code": "data-pictograph-tally",
+      "grade": 1,
+      "topicCode": "g1-mul-div-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_pictograph_tally",
+      "lessonCode": "g1-tg-l7",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Tally Marks \u0026 Picture Graph Rows",
+      "nameId": "Tally dan Baris Grafik Gambar"
     },
     {
       "code": "hots-act-it-out-g1",
@@ -969,6 +1187,76 @@
       },
       "nameEn": "Count Objects up to 10",
       "nameId": "Menghitung Benda sampai 10"
+    },
+    {
+      "code": "num-missing-part-10",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_missing_part_10",
+      "lessonCode": "g1-n10-l7",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Missing Part within 10",
+      "nameId": "Bagian yang Hilang sampai 10"
+    },
+    {
+      "code": "num-number-bonds-10",
+      "grade": 1,
+      "topicCode": "g1-numbers-10",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g1_number_bonds_compose_10",
+      "lessonCode": "g1-n10-l6",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Number Bonds to 10",
+      "nameId": "Pasangan Bilangan 10"
     },
     {
       "code": "num-one-more-less",
@@ -2305,6 +2593,108 @@
       "nameId": "Grafik Gambar Berskala"
     },
     {
+      "code": "data-pictograph-scaled-compare",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g2_scaled_pictograph_compare",
+      "lessonCode": "g2-mg-l6",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Compare Scaled Picture Graph Rows",
+      "nameId": "Membandingkan Baris Grafik Gambar Berskala"
+    },
+    {
+      "code": "data-pictograph-scaled-key",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g2_scaled_pictograph_key",
+      "lessonCode": "g2-mg-l5",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Decode a Symbol Key",
+      "nameId": "Membaca Kunci Simbol"
+    },
+    {
+      "code": "data-pictograph-scaled-missing",
+      "grade": 2,
+      "topicCode": "g2-shapes-graphs",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g2_scaled_pictograph_missing",
+      "lessonCode": "g2-mg-l7",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Missing Symbol Count on Picture Graphs",
+      "nameId": "Jumlah Simbol yang Hilang pada Grafik Gambar"
+    },
+    {
       "code": "geo-3d-shapes-faces",
       "grade": 2,
       "topicCode": "g2-shapes-graphs",
@@ -2376,6 +2766,76 @@
       "nameId": "Menghitung Kombinasi (Membuat Daftar)"
     },
     {
+      "code": "data-bar-chart-compare",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g3_bar_chart_compare",
+      "lessonCode": "g3-ag-l5",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Compare Two Bars on a Bar Graph",
+      "nameId": "Membandingkan Dua Batang Diagram Batang"
+    },
+    {
+      "code": "data-bar-chart-horizontal",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g3_bar_chart_horizontal",
+      "lessonCode": "g3-ag-l4",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Read Horizontal Bar Graphs",
+      "nameId": "Membaca Diagram Batang Horizontal"
+    },
+    {
       "code": "data-bar-chart-read",
       "grade": 3,
       "topicCode": "g3-angles-graphs",
@@ -2409,6 +2869,41 @@
       },
       "nameEn": "Read Bar Graphs",
       "nameId": "Membaca Diagram Batang"
+    },
+    {
+      "code": "data-bar-chart-story",
+      "grade": 3,
+      "topicCode": "g3-angles-graphs",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g3_bar_chart_story",
+      "lessonCode": "g3-ag-l6",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Bar Graph Two-Step Stories",
+      "nameId": "Soal Cerita Dua Langkah Diagram Batang"
     },
     {
       "code": "geo-angle-types",
@@ -6133,6 +6628,111 @@
       },
       "nameEn": "Read Pie Charts",
       "nameId": "Membaca Diagram Lingkaran"
+    },
+    {
+      "code": "data-pie-compare-totals",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g6_pie_compare_totals",
+      "lessonCode": "g6-dp-l10",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Compare Equal Percentages of Different Totals",
+      "nameId": "Membandingkan Persen Sama dari Total Berbeda"
+    },
+    {
+      "code": "data-pie-remainder",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g6_pie_remainder",
+      "lessonCode": "g6-dp-l9",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Find a Missing Pie Chart Category",
+      "nameId": "Mencari Kategori Diagram Lingkaran yang Hilang"
+    },
+    {
+      "code": "data-pie-table-synthesis",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "primaryTemplate": "g6_pie_table_synthesis",
+      "lessonCode": "g6-dp-l11",
+      "teaching": {
+        "modeEn": "placeholder_only",
+        "modeId": "placeholder_only",
+        "storyModeEn": "placeholder",
+        "storyModeId": "placeholder",
+        "conceptModeEn": "placeholder",
+        "conceptModeId": "placeholder",
+        "hasStoryClipEn": false,
+        "hasStoryClipId": false,
+        "hasConceptClipEn": false,
+        "hasConceptClipId": false,
+        "hasStoryMovie": false,
+        "hasWalkthrough": false,
+        "hasRecordedAudioEn": false,
+        "hasRecordedAudioId": false,
+        "hasPlayableAssetEn": false,
+        "hasPlayableAssetId": false,
+        "hasMetadataTitlesEn": true,
+        "hasMetadataTitlesId": true
+      },
+      "nameEn": "Combine a Pie Chart and a Table",
+      "nameId": "Menggabungkan Diagram Lingkaran dan Tabel"
     },
     {
       "code": "data-probability-g6",

@@ -10,6 +10,10 @@
 - [!] **ISSUE-129** `[ENGINE/CONTENT]` Grade 5 mean and missing data (#129) *(Owner: agent-issue-129 | Blocked: human bilingual/educator review pending; each new curated skill currently has 1 PENDING_HUMAN_QA item)*
   - **Depends On**: P1-BE-03. **Scope**: Grade 5 mathengine templates/tests, curriculum and Academy manifests and generated Grade 5 content, TASKS.md. **Spec**: docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2, issue #129.
   - **Acceptance Criteria**: Separate total, missing value and updated mean objectives with bilingual instruction, deterministic practice and verified Training/Academy mapping.
+- [!] **ISSUE-130** `[ENGINE/CONTENT]` Grade 6 pie charts and multi-source synthesis *(Owner: agent-issue-130 | Blocked: repository-wide Go lint has 26 pre-existing findings outside touched files; human bilingual/educator review pending for 3 new curated items)*
+  - **Depends On**: ISSUE-123. **Spec**: issue #130, docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2.
+  - **Scope**: mathengine, academy, Training catalog tests, curriculum and lesson content, curated pack and review sheets, audit, TASKS.md.
+  - **Acceptance Criteria**: Four bilingual objectives, deterministic assessed practice, lessons and catalog; verify specified checks and preserve existing progress.
 - [x] **ISSUE-128** `[ENGINE/FE/CONTENT]` Grade 4 tables and line-graph bilingual lessons and practice (#128) *(Owner: agent-issue-128 | Done: 2026-12-29T09:01Z)*
   - **Depends On**: P1-BE-03. **Scope**: `DiagramRenderer.tsx`, `templates_g4.go`, `content/curricula/`, `content/academy/`, `content/questions/` (8 `PENDING_HUMAN_QA` items), worked examples, tests, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` §§6–7, `docs/04-curriculum-and-pedagogy.md` §2, issue #128.
   - **Handoff**: Added `data_table` and `line_graph` renderers (plotted values exposed in `aria-label` matching `bar_chart`, visual value labels hidden when `showValues` is `false`), 4 G4 templates/skills/lessons (`g4-dh-l5`..`l8`), regenerated worked examples, and 8 `PENDING_HUMAN_QA` curated items (`PL-CUR-G4-261..268`).
@@ -59,6 +63,10 @@
   - **Depends On**: P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md.
   - **Scope**: Training backend, generated API contract, TASKS.md.
   - **Acceptance Criteria**: Authenticated student-scoped latest unfinished regular session restores questions and progress in memory and PostgreSQL; focused tests and API generation pass.
+
+- [x] **ISSUE-214-MOBILE** `[FE/SHARED]` Compact Training mobile curriculum row, collapsible weekly goal, and storage helpers *(Owner: agent-training-214-mobile | Done: 2026-12-29T09:35Z)*
+  - **Depends On**: ISSUE-214-API. **Scope**: `apps/web/src/routes/$locale/training/{TrainingPage.tsx,practiceContext.ts,practiceContext.test.ts}`, `packages/i18n/locales/{en,id}/training.json`, `TASKS.md`.
+  - **Acceptance Criteria**: Single-row compact curriculum chips on phone, collapsible mobile weekly goal toggle (`aria-expanded`), SSR-safe `loadSavedCurriculum`/`saveCurriculumPreference` helpers with unit tests, and EN/ID parity.
 
 - [!] **ISSUE-214** `[BE/FE/SHARED]` Remember Training curriculum and shorten mobile path to practice *(Owner: agent-training-214-continuation | Blocked: signup curriculum is not exposed by profile; connect it when signup/profile support is available)*
   - **Depends On**: P1-FE-03, P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md, docs/07-i18n-multilanguage-architecture.md.
@@ -1065,6 +1073,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-29T07:48Z | `agent-issue-130` | `ISSUE-130` | `[!]` | Added three Grade 6 pie synthesis skills, bilingual generators, Academy lessons and worked examples; retained `data-pie-chart`, generated catalogs and audit, and added pending-review curated questions. Strict audit, full Go tests, vet/build, i18n, web typecheck/lint/build and web unit tests pass. Global Go lint reports 26 existing findings outside changed files; Academy worked-example E2E has an existing `supplemental` vs `mathengine` assertion mismatch. No migrations or env vars. |
 | 2026-12-28T06:02Z | `agent-infra-ci` | `CI-RUNTIME` | `[!]` | Implemented two screenshot workers in `scripts/ci/capture-and-compare-shots.mjs` and grouped six database-free packages in `.github/workflows/ci.yml`. Local full capture ran in 6m35s with two workers and 11m47s with one. Both produced 38 ordered base, head, and diff sets with zero capture errors. The 18 non-movie entries matched, and animated frames varied in both runs. Go vet, build and the full race suite passed on seeded PostgreSQL 16, including the six-package group with networking disabled. Actionlint, 22 visual tooling tests, web build, typecheck, lint and i18n parity passed. Repository-wide `golangci-lint run` remains blocked by 23 baseline findings in unchanged Go files. No env, migration, or API changes. |
 | 2026-12-27T13:55Z | `agent-fe-news` | `WHATS-NEW-5` | `[x]` | Refined EN/ID What's New titles, summaries, and UI labels for warmer, clearer editorial tone, removed "Pembaruan · 12 pembaruan"/"Update · 12 updates" repetition (`perubahan`/`changes`), aligned plural filter labels, and updated E2E assertions. No API, DB, or env changes. |
 | 2026-12-27T13:42Z | `agent-fe-news` | `WHATS-NEW-4` | `[x]` | Renamed `weekly` kind to event-based `update` (single publish date, no weekly cadence), renamed entry/anchor/assets to `update-2026-12-27`, and updated EN/ID labels, cadence note, docs, validation script, and E2E assertions. Passed `pnpm i18n:check`, `typecheck`, `lint`, `WhatsNewPage.test.tsx`, and `pnpm --filter @planetlogi/web build`. |

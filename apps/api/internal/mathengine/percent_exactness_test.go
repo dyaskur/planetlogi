@@ -56,6 +56,9 @@ func percentageTemplateExactnessCases() []percentageTemplateExactnessCase {
 		{"g6_percent_discount_orig", testG6PercentDiscountOrigExactness},
 		{"g6_percent_change", testG6PercentChangeExactness},
 		{"g6_pie_chart_read", testG6PieChartReadExactness},
+		{"g6_pie_remainder", TestIssue130PieSynthesis},
+		{"g6_pie_compare_totals", TestIssue130PieSynthesis},
+		{"g6_pie_table_synthesis", TestIssue130PieSynthesis},
 		{"g5_frac_to_percent", testG5FracToPercentExactness},
 	}
 }

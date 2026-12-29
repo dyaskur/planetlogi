@@ -1,16 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CurriculumSummary, SkillView } from "@planetlogi/api-client";
 import {
+  CURRICULUM_STORAGE_PREFIX,
   buildAcademySearch,
   buildTrainingSearch,
   collectHotsWheelSkillCodes,
   isSkillOnHotsWheel,
+  loadSavedCurriculum,
   needsHotsWheelLookup,
   parseAcademySearch,
   parseTrainingSearch,
   parseValidGrade,
   pickSupportedCurriculum,
   resolveTrainingContext,
+  saveCurriculumPreference,
 } from "./practiceContext";
 
 const CURRICULA: CurriculumSummary[] = [
@@ -121,7 +124,9 @@ describe("practiceContext helpers", () => {
     expect(resolveTrainingContext({ ...base, search: { curriculum: "HOTS_WHEEL" } }).curriculum).toBe("HOTS_WHEEL");
     expect(resolveTrainingContext({ ...base, search: {} }).curriculum).toBe("CAMBRIDGE_0096");
     expect(resolveTrainingContext({ ...base, savedCurriculum: "removed", search: {} }).curriculum).toBe("SINGAPORE_MOE");
+    expect(resolveTrainingContext({ ...base, savedCurriculum: "removed", profileCurriculum: "also-removed", search: {} }).curriculum).toBe("KURIKULUM_MERDEKA");
     expect(resolveTrainingContext({ ...base, savedCurriculum: null, profileCurriculum: null, search: {} }).curriculum).toBe("KURIKULUM_MERDEKA");
+    expect(resolveTrainingContext({ ...base, locale: "id", savedCurriculum: null, profileCurriculum: null, curricula: CURRICULA.slice(1), search: {} }).curriculum).toBe("SINGAPORE_MOE");
     expect(resolveTrainingContext({ ...base, locale: "en", savedCurriculum: null, profileCurriculum: null, curricula: CURRICULA.slice(1), search: {} }).curriculum).toBe("SINGAPORE_MOE");
   });
 
@@ -406,6 +411,68 @@ describe("practiceContext helpers", () => {
       grade: 2,
       skill: "s1",
       mode: "mastery-check",
+    });
+  });
+
+  describe("per-account curriculum storage helpers", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it("stores and loads curriculum scoped by userId and ignores guests", () => {
+      const store = new Map<string, string>();
+      vi.stubGlobal("window", {
+        localStorage: {
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, value: string) => {
+            store.set(key, value);
+          },
+        },
+      });
+
+      saveCurriculumPreference(null, "CAMBRIDGE_0096");
+      saveCurriculumPreference(undefined, "CAMBRIDGE_0096");
+      expect(loadSavedCurriculum(null)).toBeNull();
+      expect(store.size).toBe(0);
+
+      saveCurriculumPreference("student-a", "CAMBRIDGE_0096");
+      saveCurriculumPreference("student-b", "SINGAPORE_MOE");
+      expect(store.get(`${CURRICULUM_STORAGE_PREFIX}student-a`)).toBe("CAMBRIDGE_0096");
+      expect(loadSavedCurriculum("student-a")).toBe("CAMBRIDGE_0096");
+      expect(loadSavedCurriculum("student-b")).toBe("SINGAPORE_MOE");
+      expect(loadSavedCurriculum("student-c")).toBeNull();
+    });
+
+    it("returns null for blank stored values and swallows storage errors", () => {
+      vi.stubGlobal("window", {
+        localStorage: {
+          getItem: () => "   ",
+          setItem: () => {
+            throw new Error("storage blocked");
+          },
+        },
+      });
+      expect(loadSavedCurriculum("student-a")).toBeNull();
+
+      vi.stubGlobal("window", {
+        localStorage: {
+          getItem: () => {
+            throw new Error("storage blocked");
+          },
+          setItem: () => {
+            throw new Error("storage blocked");
+          },
+        },
+      });
+      expect(loadSavedCurriculum("student-a")).toBeNull();
+      expect(() => saveCurriculumPreference("student-a", "HOTS_WHEEL")).not.toThrow();
+    });
+
+    it("safely returns null and no-ops when window is unavailable", () => {
+      vi.stubGlobal("window", undefined);
+      expect(loadSavedCurriculum("student-a")).toBeNull();
+      expect(() => saveCurriculumPreference("student-a", "HOTS_WHEEL")).not.toThrow();
     });
   });
 });

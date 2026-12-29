@@ -106,6 +106,8 @@
   "weeklyGoal": {
     "title": "Weekly Practice Goal",
     "editBtn": "Edit Goal",
+    "showBtn": "Show",
+    "hideBtn": "Hide",
     "progressQuestions": "{{current}} / {{target}} questions this week",
     "progressDays": "{{current}} / {{target}} active days this week",
     "completedBadge": "Goal Reached!",

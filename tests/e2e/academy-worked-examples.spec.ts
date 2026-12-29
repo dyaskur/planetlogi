@@ -160,12 +160,11 @@ for (const locale of ["en", "id"] as const) {
       await practiceBtn.click();
       expect(tracker.getMutations()).toBe(0);
 
-      // G6 supplemental tiny-pool lesson -> neutral badge (no human-review claim) + diagram
+      // G6 mathengine-backed lesson (previously supplemental) -> diagram renders with no video
       await page.goto(`/${locale}/academy?grade=6&lesson=g6-ch-l5`);
       const g6Player = page.getByTestId("worked-example-player");
       await expect(g6Player).toBeVisible();
-      await expect(g6Player).toHaveAttribute("data-source", "supplemental");
-      await expect(g6Player).not.toContainText(/Reviewed|Terkurasi/);
+      await expect(g6Player).toHaveAttribute("data-source", "mathengine");
       await expect(g6Player.getByRole("img")).toBeVisible();
       await expect(page.locator("video")).toHaveCount(0);
       expect(

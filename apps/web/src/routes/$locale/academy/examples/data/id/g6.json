@@ -310,6 +310,92 @@
       "answer": "210 siswa",
       "recap": "Sekarang coba soal serupa untuk Membaca Diagram Lingkaran Persen di Latihan Terbimbing."
     },
+    "g6-dp-l10": {
+      "lessonCode": "g6-dp-l10",
+      "grade": 6,
+      "skillCode": "data-pie-compare-totals",
+      "title": "Membandingkan Persen Sama dari Total Berbeda",
+      "conceptTitle": "Membandingkan Persen Sama dari Total Berbeda",
+      "source": "mathengine",
+      "seed": 792771,
+      "stem": "Kedua sekolah memiliki diagram lingkaran pilihan siswa yang sama. Sekolah X menyurvei 560 siswa dan sekolah Y menyurvei 600 siswa. Berapa lebih banyak siswa yang memilih A di sekolah Y daripada di sekolah X?",
+      "conceptSummary": "Hitung 25% dari total tiap sekolah sebelum membandingkan.",
+      "hints": [
+        "Hitung 25% dari total tiap sekolah sebelum membandingkan."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "25% dari 560 = 140 dan 25% dari 600 = 150. Selisihnya 10 siswa."
+        }
+      ],
+      "answer": "10 siswa",
+      "recap": "Sekarang coba soal serupa untuk Membandingkan Persen Sama dari Total Berbeda di Latihan Terbimbing."
+    },
+    "g6-dp-l11": {
+      "lessonCode": "g6-dp-l11",
+      "grade": 6,
+      "skillCode": "data-pie-table-synthesis",
+      "title": "Menggabungkan Diagram Lingkaran dan Tabel",
+      "conceptTitle": "Menggabungkan Diagram Lingkaran dan Tabel",
+      "source": "mathengine",
+      "seed": 792772,
+      "stem": "Diagram lingkaran menunjukkan pilihan 280 siswa di sekolah X. Pada catatan survei sekolah Y, 19 siswa memilih kategori C. Berapa jumlah siswa yang memilih C di kedua sekolah?",
+      "conceptSummary": "Cari jumlah pemilih C di sekolah X dari diagram, lalu tambahkan jumlah dari sekolah Y.",
+      "hints": [
+        "Cari jumlah pemilih C di sekolah X dari diagram, lalu tambahkan jumlah dari sekolah Y."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "50% dari 280 = 140. Tambahkan jumlah dari sekolah Y: 140 + 19 = 159 siswa."
+        }
+      ],
+      "answer": "159 siswa",
+      "recap": "Sekarang coba soal serupa untuk Menggabungkan Diagram Lingkaran dan Tabel di Latihan Terbimbing."
+    },
     "g6-dp-l2": {
       "lessonCode": "g6-dp-l2",
       "grade": 6,
@@ -459,6 +545,50 @@
       ],
       "answer": "10 tahun",
       "recap": "Sekarang coba soal serupa untuk Masalah Selisih Umur Tetap di Latihan Terbimbing."
+    },
+    "g6-dp-l9": {
+      "lessonCode": "g6-dp-l9",
+      "grade": 6,
+      "skillCode": "data-pie-remainder",
+      "title": "Mencari Kategori Diagram Lingkaran yang Hilang",
+      "conceptTitle": "Mencari Kategori Diagram Lingkaran yang Hilang",
+      "source": "mathengine",
+      "seed": 797651,
+      "stem": "Survei terhadap 200 siswa ditampilkan. Berapa siswa memilih kategori A?",
+      "conceptSummary": "Kurangi persentase yang diketahui dari 100%, lalu hitung bagian tersebut dari total.",
+      "hints": [
+        "Kurangi persentase yang diketahui dari 100%, lalu hitung bagian tersebut dari total."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 30,
+              "valueLabel": "?"
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 30
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 40
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "100% − 30% − 40% = 30%; 30% dari 200 = 60 siswa."
+        }
+      ],
+      "answer": "60 siswa",
+      "recap": "Sekarang coba soal serupa untuk Mencari Kategori Diagram Lingkaran yang Hilang di Latihan Terbimbing."
     },
     "g6-fpr-l1": {
       "lessonCode": "g6-fpr-l1",

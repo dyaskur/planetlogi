@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "total": 192,
+  "total": 195,
   "byGrade": {
     "1": 33,
     "2": 33,
     "3": 31,
     "4": 33,
     "5": 29,
-    "6": 33
+    "6": 36
   },
   "bySource": {
-    "mathengine": 188,
+    "mathengine": 191,
     "supplemental": 4
   },
   "pendingSupplementalCount": 4,
@@ -2572,6 +2572,36 @@
       "hasHintsId": true
     },
     {
+      "lessonCode": "g6-dp-l10",
+      "topicCode": "g6-data-pie",
+      "grade": 6,
+      "skillCode": "data-pie-compare-totals",
+      "templateCode": "g6_pie_compare_totals",
+      "source": "mathengine",
+      "seed": 792771,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 1,
+      "stepCountId": 1,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g6-dp-l11",
+      "topicCode": "g6-data-pie",
+      "grade": 6,
+      "skillCode": "data-pie-table-synthesis",
+      "templateCode": "g6_pie_table_synthesis",
+      "source": "mathengine",
+      "seed": 792772,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
+      "stepCountEn": 1,
+      "stepCountId": 1,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
       "lessonCode": "g6-dp-l2",
       "topicCode": "g6-data-pie",
       "grade": 6,
@@ -2671,6 +2701,21 @@
       "seed": 797650,
       "hasDiagramEn": false,
       "hasDiagramId": false,
+      "stepCountEn": 1,
+      "stepCountId": 1,
+      "hasHintsEn": true,
+      "hasHintsId": true
+    },
+    {
+      "lessonCode": "g6-dp-l9",
+      "topicCode": "g6-data-pie",
+      "grade": 6,
+      "skillCode": "data-pie-remainder",
+      "templateCode": "g6_pie_remainder",
+      "source": "mathengine",
+      "seed": 797651,
+      "hasDiagramEn": true,
+      "hasDiagramId": true,
       "stepCountEn": 1,
       "stepCountId": 1,
       "hasHintsEn": true,

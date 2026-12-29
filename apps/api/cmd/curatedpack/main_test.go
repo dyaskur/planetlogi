@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal+10 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
-		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+10)
+	if len(pack.Questions) != TargetTotal+13 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
+		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+13)
 	}
 
 	count, challenges := 0, 0
@@ -636,6 +636,7 @@ func TestCommittedPackG3(t *testing.T) {
 	}
 	for _, q := range pack.Questions {
 		if q.Code == "PL-CUR-G5-261" || q.Code == "PL-CUR-G5-262" ||
+			q.Code == "PL-CUR-G6-261" || q.Code == "PL-CUR-G6-262" || q.Code == "PL-CUR-G6-263" ||
 			q.SkillCode == "data-table-read" || q.SkillCode == "data-table-line-match" ||
 			q.SkillCode == "data-line-graph-change" || q.SkillCode == "data-line-graph-largest-rise" {
 			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
@@ -1529,8 +1530,8 @@ func TestCommittedPackG6(t *testing.T) {
 		patsEN[digitsRe.ReplaceAllString(q.Stem.EN, "N")] = true
 		patsID[digitsRe.ReplaceAllString(q.Stem.ID, "N")] = true
 
-		switch q.SkillCode {
-		case "data-table-read", "data-table-line-match", "data-line-graph-change", "data-line-graph-largest-rise":
+		switch q.Code {
+		case "PL-CUR-G6-261", "PL-CUR-G6-262", "PL-CUR-G6-263":
 			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
 				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
 			}
@@ -1763,11 +1764,11 @@ func TestCommittedPackG6(t *testing.T) {
 		}
 	}
 
-	if count != TargetPerGrade {
-		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade, count)
+	if count != TargetPerGrade+3 {
+		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade+3, count)
 	}
-	if len(g6Skills) != 33 {
-		t.Errorf("expected 33 Grade 6 skills in curriculum, got %d", len(g6Skills))
+	if len(g6Skills) != 36 {
+		t.Errorf("expected 36 Grade 6 skills in curriculum, got %d", len(g6Skills))
 	}
 	if len(seenSkills) != len(g6Skills) {
 		t.Errorf("expected %d Grade 6 skills covered, got %d", len(g6Skills), len(seenSkills))

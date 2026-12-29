@@ -4,28 +4,28 @@
   "scope": "Grades 1-6 Elementary Mathematics Curated Static Bank (Bilingual EN & ID)",
   "bilingualQaSignedOff": false,
   "summary": {
-    "totalQuestions": 1570,
+    "totalQuestions": 1573,
     "byGrade": {
       "1": 260,
       "2": 260,
       "3": 260,
       "4": 268,
       "5": 262,
-      "6": 260
+      "6": 263
     },
     "bySource": {
-      "STORY_CURATED": 1355,
+      "STORY_CURATED": 1358,
       "TEMPLATE_CURATED": 215
     },
-    "uniqueSkills": 192,
-    "totalSkills": 192,
+    "uniqueSkills": 195,
+    "totalSkills": 195,
     "emptySkills": 0,
     "byQaStatus": {
       "APPROVED": 1560,
-      "PENDING_HUMAN_QA": 10
+      "PENDING_HUMAN_QA": 13
     },
     "byDifficulty": {
-      "1": 284,
+      "1": 287,
       "2": 426,
       "3": 384,
       "4": 306,
@@ -35,9 +35,9 @@
       "fraction": 101,
       "mcq": 153,
       "multi_numeric": 36,
-      "single_numeric": 1280
+      "single_numeric": 1283
     },
-    "skillsCovered": 192
+    "skillsCovered": 195
   },
   "questions": [
     {
@@ -74131,6 +74131,193 @@
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
       "qaNotes": "Soal tantangan: selisih tetap."
+    },
+    {
+      "code": "PL-CUR-G6-261",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "topicName": {
+        "en": "Pie Charts, Average, Probability & HOTS",
+        "id": "Diagram Lingkaran, Rata-rata, Peluang & HOTS"
+      },
+      "skillCode": "data-pie-remainder",
+      "skillName": {
+        "en": "Find a Missing Pie Chart Category",
+        "id": "Mencari Kategori Diagram Lingkaran yang Hilang"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "A survey of 80 students has 25% in A, 50% in C and the remainder in B. How many students are in B?",
+        "id": "Dalam survei 80 siswa, 25% berada di A, 50% di C, dan sisanya di B. Berapa siswa di B?"
+      },
+      "answer": "20",
+      "hint": {
+        "en": "Subtract known shares from 100%, then find the missing share of 80.",
+        "id": "Kurangi bagian yang diketahui dari 100%, lalu hitung bagian yang hilang dari 80."
+      },
+      "solutionText": {
+        "en": "100% − 25% − 50% = 25%; 25% × 80 = 20 students.",
+        "id": "100% − 25% − 50% = 25%; 25% × 80 = 20 siswa."
+      },
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25,
+              "valueLabel": "?"
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Pending independent human review."
+    },
+    {
+      "code": "PL-CUR-G6-262",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "topicName": {
+        "en": "Pie Charts, Average, Probability & HOTS",
+        "id": "Diagram Lingkaran, Rata-rata, Peluang & HOTS"
+      },
+      "skillCode": "data-pie-compare-totals",
+      "skillName": {
+        "en": "Compare Equal Percentages of Different Totals",
+        "id": "Membandingkan Persen Sama dari Total Berbeda"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "A quarter of 80 students in school X and a quarter of 120 students in school Y chose A. How many more students chose A in Y?",
+        "id": "Seperempat dari 80 siswa sekolah X dan seperempat dari 120 siswa sekolah Y memilih A. Berapa lebih banyak siswa memilih A di Y?"
+      },
+      "answer": "10",
+      "hint": {
+        "en": "Find a quarter of each total and subtract.",
+        "id": "Hitung seperempat dari masing-masing total lalu kurangkan."
+      },
+      "solutionText": {
+        "en": "80 ÷ 4 = 20; 120 ÷ 4 = 30; 30 − 20 = 10 students.",
+        "id": "80 ÷ 4 = 20; 120 ÷ 4 = 30; 30 − 20 = 10 siswa."
+      },
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Pending independent human review."
+    },
+    {
+      "code": "PL-CUR-G6-263",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "topicName": {
+        "en": "Pie Charts, Average, Probability & HOTS",
+        "id": "Diagram Lingkaran, Rata-rata, Peluang & HOTS"
+      },
+      "skillCode": "data-pie-table-synthesis",
+      "skillName": {
+        "en": "Combine a Pie Chart and a Table",
+        "id": "Menggabungkan Diagram Lingkaran dan Tabel"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 1,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "A chart shows 25% of 80 students at school X chose A. A table shows 15 students at school Y chose A. How many chose A across both schools?",
+        "id": "Diagram menunjukkan 25% dari 80 siswa sekolah X memilih A. Tabel menunjukkan 15 siswa sekolah Y memilih A. Berapa siswa memilih A di kedua sekolah?"
+      },
+      "answer": "35",
+      "hint": {
+        "en": "Find 25% of 80 and add the table count.",
+        "id": "Hitung 25% dari 80 dan tambahkan jumlah pada tabel."
+      },
+      "solutionText": {
+        "en": "25% × 80 = 20; 20 + 15 = 35 students.",
+        "id": "25% × 80 = 20; 20 + 15 = 35 siswa."
+      },
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "source": "STORY_CURATED",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": "Pending independent human review."
     },
     {
       "code": "PL-CUR-G5-261",
