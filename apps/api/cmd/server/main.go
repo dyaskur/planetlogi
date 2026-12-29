@@ -85,6 +85,7 @@ func main() {
 	academySvc.MistakeWriter = pool
 	reportsH.SetAcademyService(academySvc)
 	quizSvc := astroquiz.NewServiceWithStore(stateStore, ledger)
+	quizSvc.SetAttemptRecorder(trainingSvc)
 	assignSvc := assignments.NewServiceWithDeps(pool, stateStore, ledger)
 	profileSvc := profile.NewServiceWithPG(pool, reportsH, streakSvc, authSvc, cfg.BillingEnabled)
 	supernovaSvc := supernova.NewServiceWithPG(pool, ledger)

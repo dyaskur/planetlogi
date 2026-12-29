@@ -5513,6 +5513,14 @@
             "readOnly": true,
             "type": "string"
           },
+          "attemptNumber": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bestScore": {
+            "format": "int64",
+            "type": "integer"
+          },
           "category": {
             "type": "string"
           },
@@ -5521,6 +5529,10 @@
             "type": "integer"
           },
           "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "latestScore": {
             "format": "int64",
             "type": "integer"
           },
@@ -5569,8 +5581,11 @@
           "grade",
           "category",
           "status",
+          "attemptNumber",
           "elapsedSec",
           "score",
+          "bestScore",
+          "latestScore",
           "totalQuestions",
           "supplyPodAwarded",
           "supplyPodClaimedThisWeek",
@@ -5611,6 +5626,10 @@
       "PaperSummary": {
         "additionalProperties": false,
         "properties": {
+          "attemptCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "bestScore": {
             "format": "int64",
             "type": "integer"
@@ -5622,6 +5641,10 @@
             "type": "string"
           },
           "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "latestScore": {
             "format": "int64",
             "type": "integer"
           },
@@ -5647,6 +5670,8 @@
           "questionCount",
           "status",
           "bestScore",
+          "latestScore",
+          "attemptCount",
           "weeklyDeadline"
         ],
         "type": "object"
@@ -12678,6 +12703,78 @@
           }
         ],
         "summary": "Get ink-friendly A4 printable payload for an AstroQuiz paper",
+        "tags": [
+          "AstroQuiz"
+        ]
+      }
+    },
+    "/api/v1/astro-quiz/papers/{code}/retake": {
+      "post": {
+        "operationId": "astroquiz-retake",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAttemptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a new attempt for a previously submitted AstroQuiz paper",
         "tags": [
           "AstroQuiz"
         ]

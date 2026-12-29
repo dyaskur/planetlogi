@@ -57,5 +57,10 @@
   },
   "timerLimitReached": "The 24-hour timer limit has been reached. Save or submit the paper now.",
   "retrySupplyPod": "Retry Supply Pod",
-  "supplyPodPendingOn": "Weekly Supply Pod is pending on paper {{paper}}. Reopen that paper to retry."
+  "supplyPodPendingOn": "Weekly Supply Pod is pending on paper {{paper}}. Reopen that paper to retry.",
+  "retakePaper": "Retake",
+  "retakeError": "Couldn't start a new attempt. Please try again.",
+  "attemptBadge": "Attempt {{number}}",
+  "bestAndLatestScore": "Best: {{best}}/{{total}} • Latest: {{latest}}/{{total}}",
+  "bestScoreOnly": "Best: {{best}}/{{total}}"
 }

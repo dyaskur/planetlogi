@@ -728,6 +728,8 @@ export interface AstroQuizPaperSummary {
   questionCount: number;
   status: "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
   bestScore: number;
+  latestScore?: number;
+  attemptCount?: number;
   weeklyDeadline: string;
 }
 
@@ -737,8 +739,11 @@ export interface AstroQuizAttemptView {
   grade: number;
   category: "ESSENTIAL" | "TOP_SCHOOL" | "HOTS";
   status: "IN_PROGRESS" | "SUBMITTED";
+  attemptNumber?: number;
   elapsedSec: number;
   score: number;
+  bestScore?: number;
+  latestScore?: number;
   totalQuestions: number;
   supplyPodAwarded: boolean;
   supplyPodClaimedThisWeek: boolean;
@@ -2345,6 +2350,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<AstroQuizAttemptView>(
         `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/submit?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ elapsedSec, drafts }) }
+      );
+    },
+    retakeAstroQuizPaper(code: string, locale: string) {
+      return request<AstroQuizAttemptView>(
+        `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/retake?locale=${locale}`,
+        { method: "POST" }
       );
     },
     getPrintablePaper(code: string, locale: string, includeKey = false) {

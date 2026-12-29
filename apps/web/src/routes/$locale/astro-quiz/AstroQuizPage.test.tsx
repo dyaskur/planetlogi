@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
     openAstroQuizPaper: vi.fn(),
     saveAstroQuizPaper: vi.fn(),
     submitAstroQuizPaper: vi.fn(),
+    retakeAstroQuizPaper: vi.fn(),
   },
   authState: {
     user: { id: "stu-1", role: "STUDENT", displayName: "Raka", grade: 3 },
@@ -187,6 +188,7 @@ describe("AstroQuizPage", () => {
     mocks.apiClient.openAstroQuizPaper.mockReset();
     mocks.apiClient.saveAstroQuizPaper.mockReset();
     mocks.apiClient.submitAstroQuizPaper.mockReset();
+    mocks.apiClient.retakeAstroQuizPaper.mockReset();
     mocks.apiClient.getAstroQuizPapers.mockResolvedValue({
       papers: [PAPER],
       supplyPodClaimedThisWeek: false,
@@ -194,6 +196,12 @@ describe("AstroQuizPage", () => {
     mocks.apiClient.openAstroQuizPaper.mockResolvedValue(makeAttempt());
     mocks.apiClient.saveAstroQuizPaper.mockResolvedValue(makeAttempt());
     mocks.apiClient.submitAstroQuizPaper.mockResolvedValue(makeAttemptSubmitted());
+    mocks.apiClient.retakeAstroQuizPaper.mockResolvedValue({
+      ...makeAttempt(),
+      attemptNumber: 2,
+      bestScore: 1,
+      latestScore: 1,
+    });
     mocks.authState.user = { ...mocks.authState.user, id: "stu-1" };
     mocks.blocker.current = null;
   });
@@ -694,5 +702,27 @@ describe("AstroQuizPage", () => {
     await click("Back to Papers");
     expect(findButton("Start / Resume")).toBeTruthy();
     expect(mocks.apiClient.saveAstroQuizPaper).not.toHaveBeenCalled();
+  });
+
+  it("shows best and latest score and starts a retake from submitted view and card", async () => {
+    mocks.apiClient.getAstroQuizPapers.mockResolvedValue({
+      papers: [
+        {
+          ...PAPER,
+          status: "SUBMITTED",
+          bestScore: 3,
+          latestScore: 1,
+          attemptCount: 2,
+        },
+      ],
+      supplyPodClaimedThisWeek: false,
+    });
+    await mountPage("id");
+    expect(container.textContent).toContain("Terbaik: 3/3 • Terakhir: 1/3");
+    expect(findButton("Kerjakan Lagi")).toBeTruthy();
+
+    await click("Kerjakan Lagi");
+    expect(mocks.apiClient.retakeAstroQuizPaper).toHaveBeenCalledWith("G3-ESS-01", "id");
+    expect(container.textContent).toContain("Question one stem");
   });
 });
