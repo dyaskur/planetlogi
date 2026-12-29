@@ -446,6 +446,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/astro-quiz/papers/{code}/retake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a new attempt for a previously submitted AstroQuiz paper */
+        post: operations["astroquiz-retake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/astro-quiz/papers/{code}/save": {
         parameters: {
             query?: never;
@@ -4192,11 +4209,17 @@ export interface components {
              * @example https://example.com/schemas/PaperAttemptView.json
              */
             readonly $schema?: string;
+            /** Format: int64 */
+            attemptNumber: number;
+            /** Format: int64 */
+            bestScore: number;
             category: string;
             /** Format: int64 */
             elapsedSec: number;
             /** Format: int64 */
             grade: number;
+            /** Format: int64 */
+            latestScore: number;
             paperCode: string;
             questions: components["schemas"]["PaperQuestion"][] | null;
             /** Format: int64 */
@@ -4222,11 +4245,15 @@ export interface components {
         };
         PaperSummary: {
             /** Format: int64 */
+            attemptCount: number;
+            /** Format: int64 */
             bestScore: number;
             category: string;
             code: string;
             /** Format: int64 */
             grade: number;
+            /** Format: int64 */
+            latestScore: number;
             /** Format: int64 */
             questionCount: number;
             status: string;
@@ -7271,6 +7298,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrintablePaper"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "astroquiz-retake": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAttemptView"];
                 };
             };
             /** @description Error */
