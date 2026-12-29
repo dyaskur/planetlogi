@@ -1917,6 +1917,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       },
       allowRefresh
     );
+    if (res.status === 204 || res.status === 205) {
+      return undefined as T;
+    }
     return (await res.json()) as T;
   }
 
