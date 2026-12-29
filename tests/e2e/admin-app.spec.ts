@@ -1,0 +1,245 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const VIEWPORTS = [
+  { name: "mobile", width: 375, height: 812 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1440, height: 900 },
+] as const;
+
+async function assertNoHorizontalOverflow(page: Page, contextLabel: string) {
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `${contextLabel}: horizontal overflow (${overflow.scrollWidth} > ${overflow.clientWidth})`
+  ).toBeLessThanOrEqual(overflow.clientWidth);
+}
+
+async function mockAdminApi(
+  page: Page,
+  initialUser: {
+    id: string;
+    role: "ADMIN" | "CONTENT_EDITOR" | "STUDENT";
+    displayName: string;
+    preferredLocale: "en" | "id";
+  } | null
+) {
+  let currentUser = initialUser;
+  let force401 = false;
+
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname;
+
+    if (path === "/api/v1/auth/me") {
+      if (!currentUser || force401) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthenticated" }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: { ...currentUser, grade: 0, timezone: "Asia/Jakarta" },
+        }),
+      });
+    }
+
+    if (path === "/api/v1/auth/refresh") {
+      if (!currentUser || force401) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthenticated" }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: { ...currentUser, grade: 0, timezone: "Asia/Jakarta" },
+        }),
+      });
+    }
+
+    if (path === "/api/v1/auth/login") {
+      const body = req.postDataJSON() as { identifier?: string };
+      currentUser =
+        body.identifier === "editor"
+          ? { id: "edt-1", role: "CONTENT_EDITOR", displayName: "Editor Bilingual", preferredLocale: "id" }
+          : body.identifier === "student"
+            ? { id: "stu-1", role: "STUDENT", displayName: "Raka", preferredLocale: "en" }
+            : { id: "adm-1", role: "ADMIN", displayName: "Admin Utama", preferredLocale: "en" };
+      force401 = false;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: { ...currentUser, grade: 0, timezone: "Asia/Jakarta" },
+        }),
+      });
+    }
+
+    if (path === "/api/v1/auth/logout") {
+      currentUser = null;
+      return route.fulfill({ status: 204, body: "" });
+    }
+
+    if (path === "/api/v1/admin/cms/overview") {
+      if (force401) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthenticated" }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ questions: [], templates: [], feedback: [], auditLogs: [] }),
+      });
+    }
+
+    if (path === "/api/v1/admin/schools" && req.method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          schools: [
+            {
+              id: "sch-1",
+              name: "SDN Bintang Galaksi 01",
+              countryCode: "ID",
+              timezone: "Asia/Jakarta",
+              rolloverMonth: 7,
+              rolloverDay: 1,
+              licenseSeats: 150,
+              classroomCount: 3,
+              studentCount: 72,
+              staffCount: 1,
+              staff: [],
+              createdAt: "2026-12-01T00:00:00Z",
+            },
+          ],
+        }),
+      });
+    }
+
+    if (path === "/api/v1/admin/schools/sch-1/members" && req.method() === "POST") {
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          schoolId: "sch-1",
+          userId: "usr-new",
+          email: "kepsek@galaksi.sch.id",
+          displayName: "Pak Budi",
+          role: "SCHOOL_ADMIN",
+          createdNew: true,
+          tempPassword: "pl-E2ETempPassword99",
+          createdAt: "2026-12-29T00:00:00Z",
+        }),
+      });
+    }
+
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({}),
+    });
+  });
+
+  return {
+    expireSession: () => {
+      force401 = true;
+    },
+  };
+}
+
+test.describe("apps/admin bilingual responsive & security flows", () => {
+  test("login screen renders cleanly in EN and ID across mobile, tablet, and desktop", async ({ page }) => {
+    await mockAdminApi(page, null);
+
+    for (const locale of ["en", "id"] as const) {
+      await page.goto(`/${locale}`);
+      await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        locale === "en" ? "Staff Sign In" : "Masuk Staf Admin"
+      );
+
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await assertNoHorizontalOverflow(page, `login-${locale}-${vp.name}`);
+      }
+    }
+  });
+
+  test("non-staff account sees localized Access Denied and can sign out", async ({ page }) => {
+    await mockAdminApi(page, {
+      id: "stu-1",
+      role: "STUDENT",
+      displayName: "Raka",
+      preferredLocale: "id",
+    });
+
+    await page.goto("/id");
+    await expect(page.getByRole("heading", { name: "Akses Ditolak" })).toBeVisible();
+    await assertNoHorizontalOverflow(page, "denied-id");
+
+    await page.getByRole("button", { name: "Keluar & Ganti Akun" }).click();
+    await expect(page).toHaveURL(/\/id\/login$/);
+  });
+
+  test("CONTENT_EDITOR sees CMS without schools tab; ADMIN sees schools and clears temp password on expiry", async ({ page }) => {
+    const api = await mockAdminApi(page, {
+      id: "edt-1",
+      role: "CONTENT_EDITOR",
+      displayName: "Editor Bilingual",
+      preferredLocale: "en",
+    });
+
+    await page.goto("/en");
+    await expect(page.getByText("Editor Bilingual")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Schools Onboarding" })).toHaveCount(0);
+
+    // Switch to ADMIN via sign out -> login
+    await page.getByRole("button", { name: "Sign Out" }).click();
+    await expect(page).toHaveURL(/\/en\/login$/);
+    await page.fill("#admin-identifier", "admin");
+    await page.fill("#admin-password", "pw");
+    await page.getByRole("button", { name: "Sign In to Admin" }).click();
+
+    await expect(page.getByRole("button", { name: "Schools Onboarding" })).toBeVisible();
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await assertNoHorizontalOverflow(page, `cms-en-${vp.name}`);
+    }
+
+    // Open schools tab in Indonesian and verify responsiveness + credential dialog expiry clear
+    await page.goto("/id");
+    await page.getByRole("button", { name: "Onboarding Sekolah" }).click();
+    await expect(page.getByText("SDN Bintang Galaksi 01").first()).toBeVisible();
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await assertNoHorizontalOverflow(page, `schools-id-${vp.name}`);
+    }
+
+    await page.locator("input[type='email']").fill("kepsek@galaksi.sch.id");
+    await page.getByRole("button", { name: "Tambah Staf" }).click();
+    await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
+
+    // Expire session and trigger a protected API request; dialog + temp password must disappear.
+    api.expireSession();
+    await page.getByRole("button", { name: "Done" }).or(page.getByRole("button", { name: "Selesai" })).click();
+    await page.getByRole("button", { name: "Editor Soal Bilingual" }).click();
+    await expect(page.getByText("pl-E2ETempPassword99")).toHaveCount(0);
+    await page.reload();
+    await expect(page).toHaveURL(/\/id\/login$/);
+  });
+});

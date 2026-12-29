@@ -6,6 +6,7 @@ const baseURL = externalBaseUrl ?? `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: ".",
+  testIgnore: /admin-app\.spec\.ts/,
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
   use: {

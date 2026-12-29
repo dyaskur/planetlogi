@@ -1,0 +1,247 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError, type AdminSchoolSummary } from "@planetlogi/api-client";
+import { I18nextProvider } from "react-i18next";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n/init";
+import { AdminSchoolsOnboarding } from "./AdminSchoolsOnboarding";
+
+const mocks = vi.hoisted(() => ({
+  getAdminSchools: vi.fn(),
+  createAdminSchool: vi.fn(),
+  addAdminSchoolMember: vi.fn(),
+  revokeAdminSchoolMember: vi.fn(),
+}));
+
+const authState = vi.hoisted(() => ({
+  scope: "admin-1",
+  sessionExpired: false,
+}));
+
+vi.mock("../../auth/authStore", () => ({
+  apiClient: mocks,
+  useAccountScope: () => authState.scope,
+  useAuthStore: (selector: (s: { sessionExpired: boolean }) => unknown) =>
+    selector({ sessionExpired: authState.sessionExpired }),
+}));
+
+const initialSchool: AdminSchoolSummary = {
+  id: "sch-1",
+  name: "SDN Bintang Galaksi 01",
+  countryCode: "ID",
+  timezone: "Asia/Jakarta",
+  rolloverMonth: 7,
+  rolloverDay: 1,
+  licenseSeats: 150,
+  classroomCount: 3,
+  studentCount: 72,
+  staffCount: 1,
+  staff: [
+    {
+      userId: "usr-1",
+      email: "teacher@galaksi.sch.id",
+      displayName: "Ibu Sari",
+      role: "TEACHER",
+      createdAt: "2026-12-01T00:00:00Z",
+    },
+  ],
+  createdAt: "2026-12-01T00:00:00Z",
+};
+
+describe("AdminSchoolsOnboarding", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    mocks.getAdminSchools.mockReset();
+    mocks.createAdminSchool.mockReset();
+    mocks.addAdminSchoolMember.mockReset();
+    mocks.revokeAdminSchoolMember.mockReset();
+    authState.scope = "admin-1";
+    authState.sessionExpired = false;
+    mocks.getAdminSchools.mockResolvedValue({ schools: [initialSchool] });
+    await i18n.changeLanguage("en");
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  async function flush() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  async function render() {
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider
+            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+          >
+            <AdminSchoolsOnboarding />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+    await flush();
+  }
+
+  function setInputValue(el: HTMLInputElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  async function submitFormContaining(text: string) {
+    const btn = [...container.querySelectorAll<HTMLButtonElement>("button[type='submit']")].find((b) =>
+      b.textContent?.includes(text)
+    );
+    expect(btn, `submit button ${text}`).toBeTruthy();
+    await act(async () => {
+      btn!.click();
+    });
+    await flush();
+  }
+
+  it("renders schools with counts and staff list", async () => {
+    await render();
+    expect(container.textContent).toContain("SDN Bintang Galaksi 01");
+    expect(container.textContent).toContain("Classrooms: 3");
+    expect(container.textContent).toContain("Students: 72");
+    expect(container.textContent).toContain("Ibu Sari");
+    expect(container.textContent).toContain("teacher@galaksi.sch.id");
+  });
+
+  it("shows conflict message when creating a duplicate school name", async () => {
+    mocks.createAdminSchool.mockRejectedValue(
+      new ApiError(409, "school conflict", "duplicate school name")
+    );
+    await render();
+
+    const nameInput = container.querySelector<HTMLInputElement>(
+      "input[placeholder*='SDN']"
+    );
+    expect(nameInput).toBeTruthy();
+    await act(async () => setInputValue(nameInput!, "SDN Bintang Galaksi 01"));
+    await submitFormContaining("Create School");
+
+    expect(container.textContent).toContain("A school with that name already exists.");
+  });
+
+  it("opens one-time credential dialog when a new staff account is created", async () => {
+    mocks.addAdminSchoolMember.mockResolvedValue({
+      schoolId: "sch-1",
+      userId: "usr-new",
+      email: "principal@galaksi.sch.id",
+      displayName: "Pak Budi",
+      role: "SCHOOL_ADMIN",
+      createdNew: true,
+      tempPassword: "pl-TestTempPassword99",
+      createdAt: "2026-12-29T00:00:00Z",
+    });
+    await render();
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']");
+    expect(emailInput).toBeTruthy();
+    await act(async () => setInputValue(emailInput!, "principal@galaksi.sch.id"));
+    await submitFormContaining("Add Staff Member");
+
+    const dialog = container.querySelector("[role='dialog']");
+    expect(dialog).toBeTruthy();
+    expect(dialog!.textContent).toContain("One-Time Staff Credentials");
+    expect(dialog!.textContent).toContain("pl-TestTempPassword99");
+
+    // Closing the dialog clears the temporary password from the DOM
+    const doneBtn = [...dialog!.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Done")
+    );
+    await act(async () => doneBtn!.click());
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+    expect(container.textContent).not.toContain("pl-TestTempPassword99");
+  });
+
+  it("revokes an existing staff member", async () => {
+    mocks.revokeAdminSchoolMember.mockResolvedValue(undefined);
+    await render();
+
+    const revokeBtn = [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("Revoke")
+    );
+    expect(revokeBtn).toBeTruthy();
+    await act(async () => revokeBtn!.click());
+    await flush();
+
+    expect(mocks.revokeAdminSchoolMember).toHaveBeenCalledWith("sch-1", "usr-1");
+    expect(container.textContent).toContain("Staff membership revoked.");
+  });
+
+  it("clears the one-time credential dialog on session expiry and account switch", async () => {
+    mocks.addAdminSchoolMember.mockResolvedValue({
+      schoolId: "sch-1",
+      userId: "usr-new",
+      email: "principal@galaksi.sch.id",
+      displayName: "Pak Budi",
+      role: "SCHOOL_ADMIN",
+      createdNew: true,
+      tempPassword: "pl-ExpirePassword42",
+      createdAt: "2026-12-29T00:00:00Z",
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWithClient = async () => {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <QueryClientProvider client={qc}>
+              <AdminSchoolsOnboarding />
+            </QueryClientProvider>
+          </I18nextProvider>
+        );
+      });
+      await flush();
+    };
+    await renderWithClient();
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']");
+    await act(async () => setInputValue(emailInput!, "principal@galaksi.sch.id"));
+    await submitFormContaining("Add Staff Member");
+    expect(container.textContent).toContain("pl-ExpirePassword42");
+
+    authState.sessionExpired = true;
+    await renderWithClient();
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+    expect(container.textContent).not.toContain("pl-ExpirePassword42");
+
+    // Re-open and confirm an account switch clears the credential dialog too.
+    authState.sessionExpired = false;
+    await renderWithClient();
+    const emailInput2 = container.querySelector<HTMLInputElement>("input[type='email']");
+    await act(async () => setInputValue(emailInput2!, "principal@galaksi.sch.id"));
+    await submitFormContaining("Add Staff Member");
+    expect(container.textContent).toContain("pl-ExpirePassword42");
+
+    authState.scope = "admin-2";
+    await renderWithClient();
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+    expect(container.textContent).not.toContain("pl-ExpirePassword42");
+  });
+
+  it("renders Indonesian copy without missing keys", async () => {
+    await i18n.changeLanguage("id");
+    await render();
+    expect(container.textContent).toContain("Onboarding Sekolah B2B");
+    expect(container.textContent).toContain("SDN Bintang Galaksi 01");
+    expect(container.textContent).toContain("Cabut Akses");
+  });
+});

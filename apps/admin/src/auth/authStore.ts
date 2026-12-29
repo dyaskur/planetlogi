@@ -1,0 +1,46 @@
+import {
+  accountScope,
+  canAccessAdminCms,
+  canManageSchools,
+  createAuthStore,
+  isUnauthenticatedError,
+  type AuthState,
+} from "@planetlogi/auth";
+import { queryClient } from "./queryClient";
+
+// Default to same-origin relative URLs in the browser so Vite's dev proxy and the
+// production Pages Function proxy keep admin HttpOnly cookies first-party and isolated.
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+  (typeof window !== "undefined" ? "" : "http://localhost:8080");
+
+// Unlike apps/web (which preserves actively observed assignment drafts on expiry),
+// apps/admin holds sensitive CMS, support, and school credential data, so every
+// identity transition cancels in-flight requests and removes all cached queries.
+export function clearAdminQueries(): void {
+  void queryClient.cancelQueries();
+  queryClient.removeQueries();
+}
+
+const auth = createAuthStore({
+  apiBaseUrl: API_BASE,
+  onAccountChanged: clearAdminQueries,
+  onSessionExpired: clearAdminQueries,
+  onLogout: clearAdminQueries,
+});
+
+export const {
+  apiClient,
+  useAuthStore,
+  useAccountScope,
+  currentSessionGeneration,
+  resolveApiUrl,
+} = auth;
+
+export {
+  accountScope,
+  canAccessAdminCms,
+  canManageSchools,
+  isUnauthenticatedError,
+  type AuthState,
+};
