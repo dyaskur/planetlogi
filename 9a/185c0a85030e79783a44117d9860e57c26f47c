@@ -1,0 +1,33 @@
+packages/api-client/openapi.json
+  s_d174430a0344ef::t_04cae171bcda1c 16159
+TASKS.md
+  s_d174430a0344ef::t_9612b99d02ff77 664
+packages/api-client/src/schema.d.ts
+  s_d174430a0344ef::t_04cae171bcda1c 1306
+apps/api/internal/modules/leaderboards/service.go
+  s_d174430a0344ef::t_bd57a005400e98 942
+apps/api/internal/modules/leaderboards/service_test.go
+  s_d174430a0344ef::t_e013dc44e45c7b 626-647
+docs/02-features-student-portal.md
+  s_d174430a0344ef::t_1ad32f816d8f96 262,265
+packages/i18n/locales/en/social.json
+  s_d174430a0344ef::t_5a25a70533bad8 77
+packages/i18n/locales/id/social.json
+  s_d174430a0344ef::t_656923b680b20c 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a185c0a85030e79783a44117d9860e57c26f47c",
+  "prompts": {},
+  "sessions": {
+    "s_d174430a0344ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf50-c7b6-7d22-8fd0-3d42a7908224",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
