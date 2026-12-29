@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { getWebBaseUrl } from "./e2eOrigins";
 
 const LIVE_API = process.env.E2E_LIVE_API === "1";
 const TTS_CONFIGURED = process.env.E2E_TTS_CONFIGURED === "1";
@@ -794,7 +795,7 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
   });
 
   test("a question reported in Training reaches the Admin CMS with its exact question", async ({ page }) => {
-    const webBaseUrl = (process.env.E2E_WEB_BASE_URL ?? "http://localhost:5173").replace(/\/+$/, "");
+    const webBaseUrl = getWebBaseUrl();
     const note = `Live report ${Date.now()}`;
 
     await page.context().clearCookies();

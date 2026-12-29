@@ -1,12 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { getAdminBaseUrl, getWebBaseUrl } from "./e2eOrigins";
 
 const host = process.env.E2E_ADMIN_HOST ?? "127.0.0.1";
 const port = process.env.E2E_ADMIN_PORT ?? "5174";
 const externalBaseUrl = process.env.E2E_ADMIN_BASE_URL;
-const baseURL = externalBaseUrl ?? `http://${host}:${port}`;
-const webPort = process.env.E2E_WEB_PORT ?? "5173";
-const externalWebBaseUrl = process.env.E2E_WEB_BASE_URL;
-const webBaseURL = externalWebBaseUrl ?? `http://localhost:${webPort}`;
+const baseURL = getAdminBaseUrl();
+const webPort = process.env.E2E_WEB_PORT ?? process.env.E2E_PORT ?? "5173";
+const externalWebBaseUrl = process.env.E2E_WEB_BASE_URL ?? process.env.E2E_BASE_URL;
+const webBaseURL = getWebBaseUrl();
 const liveApi = process.env.E2E_LIVE_API === "1";
 
 const webServers = externalBaseUrl

@@ -1,10 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
-const EXPECTED_ADMIN_ORIGIN = (
-  process.env.E2E_ADMIN_BASE_URL ??
-  process.env.VITE_ADMIN_URL ??
-  "http://127.0.0.1:5174"
-).replace(/\/+$/, "");
+const EXPECTED_ADMIN_ORIGIN = getAdminBaseUrl();
 
 test.describe("Admin portal cross-host redirects and callers", () => {
   for (const locale of ["en", "id"] as const) {

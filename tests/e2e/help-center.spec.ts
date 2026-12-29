@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
 const VIEWPORTS = [
   { name: "mobile-375", width: 375, height: 812 },
@@ -283,7 +284,7 @@ test.describe("Help Center (#102)", () => {
     await expect(page.getByTestId("help-feedback-success")).toBeVisible();
     await expect(page.getByTestId("help-feedback-success")).toContainText("fb-99");
     await expect(
-      page.getByTestId("help-feedback-success").locator('a[href="http://127.0.0.1:5174/en"]')
+      page.getByTestId("help-feedback-success").locator(`a[href="${getAdminBaseUrl()}/en"]`)
     ).toBeVisible();
     expect(postCount).toBe(2);
   });

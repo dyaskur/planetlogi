@@ -67,6 +67,7 @@ test("selects both web and admin for shared frontend packages and root workspace
     "scripts/ci/check-boundaries.mjs",
     "scripts/ci/validate-admin-deploy.mjs",
     "scripts/ci/validate-admin-deploy.test.mjs",
+    "tests/e2e/e2eOrigins.ts",
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",

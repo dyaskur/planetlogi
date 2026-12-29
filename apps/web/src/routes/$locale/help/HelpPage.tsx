@@ -235,6 +235,8 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
     });
   }
 
+  const adminPortalUrl = isStaff ? buildAdminPortalUrl(locale) : null;
+
   if (createdTicket) {
     const statusLabel = t(`help.feedback.statusLabels.${createdTicket.status}`, {
       defaultValue: createdTicket.status,
@@ -266,22 +268,19 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
         </div>
         <div className="flex flex-wrap gap-3">
           {isStaff ? (
-            (() => {
-              const adminPortalUrl = buildAdminPortalUrl(locale);
-              return adminPortalUrl ? (
-                <a href={adminPortalUrl} className={galaxyButtonClass("primary")}>
-                  {t("help.feedback.openAdminCms")}
-                </a>
-              ) : (
-                <Link
-                  to="/$locale/admin"
-                  params={{ locale }}
-                  className={galaxyButtonClass("primary")}
-                >
-                  {t("help.feedback.openAdminCms")}
-                </Link>
-              );
-            })()
+            adminPortalUrl ? (
+              <a href={adminPortalUrl} className={galaxyButtonClass("primary")}>
+                {t("help.feedback.openAdminCms")}
+              </a>
+            ) : (
+              <Link
+                to="/$locale/admin"
+                params={{ locale }}
+                className={galaxyButtonClass("primary")}
+              >
+                {t("help.feedback.openAdminCms")}
+              </Link>
+            )
           ) : null}
           <GalaxyButton
             variant="secondary"

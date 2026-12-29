@@ -83,6 +83,7 @@ export function classifyChangedPaths(files) {
     if (
       file.startsWith("packages/") ||
       file.startsWith("scripts/ci/") ||
+      file === "tests/e2e/e2eOrigins.ts" ||
       file === "package.json" ||
       file === "pnpm-lock.yaml" ||
       file === "pnpm-workspace.yaml" ||

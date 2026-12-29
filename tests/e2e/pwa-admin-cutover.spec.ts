@@ -12,7 +12,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 
 const REPO_ROOT = resolve(__dirname, "../..");
 const WEB_DIR = join(REPO_ROOT, "apps/web");
@@ -173,10 +173,14 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
 
     let mode: "legacy" | "cutover" = "legacy";
     const legacySw = `
-      const CACHE = "pl-legacy-v1";
       self.addEventListener("install", (event) => {
+        const v2Cache = "workbox-precache-v2-" + self.registration.scope;
+        const v1Cache = "workbox-precache-v1-" + self.registration.scope;
         event.waitUntil(
-          caches.open(CACHE).then((c) => c.addAll(["/index.html", "/legacy-cms-stub.js"])).then(() => self.skipWaiting())
+          Promise.all([
+            caches.open(v2Cache).then((c) => c.addAll(["/index.html", "/assets/AdminCmsPage-legacy.js"])),
+            caches.open(v1Cache).then((c) => c.addAll(["/index.html", "/assets/AdminCmsPage-legacy.js"])),
+          ]).then(() => self.skipWaiting())
         );
       });
       self.addEventListener("activate", (event) => {
@@ -199,7 +203,7 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
           res.end(legacySw);
           return;
         }
-        if (reqPath === "/legacy-cms-stub.js") {
+        if (reqPath === "/assets/AdminCmsPage-legacy.js") {
           res.statusCode = 200;
           res.setHeader("Content-Type", "application/javascript; charset=utf-8");
           res.end("window.__LEGACY_CMS__ = true;");
@@ -242,7 +246,8 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
         }
         return urls;
       });
-      expect(legacyCacheKeys.some((entry) => entry.includes("legacy-cms-stub.js"))).toBe(true);
+      expect(legacyCacheKeys.some((entry) => entry.includes("AdminCmsPage-legacy.js"))).toBe(true);
+      expect(legacyCacheKeys.some((entry) => entry.startsWith("workbox-precache-v1-"))).toBe(true);
 
       // Flip server to real Phase 5 production dist and trigger SW update takeover.
       mode = "cutover";
@@ -254,24 +259,38 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
         });
         await reg.update();
         await controllerChanged;
+        if (reg.active && reg.active.state !== "activated") {
+          await new Promise<void>((res) => {
+            reg.active!.addEventListener("statechange", () => {
+              if (reg.active?.state === "activated") res();
+            });
+          });
+        }
       });
 
-      const workboxInfo = await page.evaluate(async () => {
-        const names = await caches.keys();
-        const workboxUrls: string[] = [];
-        for (const name of names.filter((n) => n.startsWith("workbox-precache"))) {
-          const cache = await caches.open(name);
-          const reqs = await cache.keys();
-          workboxUrls.push(...reqs.map((r) => new URL(r.url).pathname));
-        }
-        return { names, workboxUrls };
-      });
-      expect(workboxInfo.names.some((n) => n.startsWith("workbox-precache"))).toBe(true);
-      expect(
-        workboxInfo.workboxUrls.filter((u) =>
-          /AdminCmsPage|AdminSchoolsOnboarding|legacy-cms-stub/i.test(u)
+      // Wait for Workbox outdated-cache cleanup & stale entry pruning across ALL caches.
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(async () => {
+              const names = await caches.keys();
+              const allUrls: string[] = [];
+              for (const name of names) {
+                const cache = await caches.open(name);
+                const reqs = await cache.keys();
+                allUrls.push(...reqs.map((r) => new URL(r.url).pathname));
+              }
+              return {
+                hasV1: names.some((n) => n.startsWith("workbox-precache-v1-")),
+                hasV2: names.some((n) => n.startsWith("workbox-precache-v2-")),
+                stale: allUrls.filter((u) =>
+                  /AdminCmsPage|AdminSchoolsOnboarding|legacy/i.test(u)
+                ),
+              };
+            }),
+          { timeout: 10_000 }
         )
-      ).toEqual([]);
+        .toEqual({ hasV1: false, hasV2: true, stale: [] });
 
       // Enable real browser offline mode and confirm updated SW serves transition card cleanly.
       await context.setOffline(true);
@@ -430,6 +449,197 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
       }
     } finally {
       await closeServer(server);
+    }
+  });
+
+  test("login replaces history so Back skips /en/login across cross-portal handoff", async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "History replacement SW test runs on Chromium");
+
+    const webServer = createServer((req, res) => {
+      const reqPath = (req.url ?? "/").split("?")[0] ?? "/";
+      serveStaticDist(configuredDist, reqPath, res);
+    });
+    const webOrigin = await listen(webServer, "localhost");
+
+    try {
+      for (const revealed of [false, true]) {
+        const context = await browser.newContext();
+        const page = await context.newPage();
+        try {
+          await page.route("**/api/v1/auth/me", (route) =>
+            route.fulfill({ status: 401, json: { detail: "unauthenticated" } })
+          );
+          await page.route("**/api/v1/auth/live-feed", (route) =>
+            route.fulfill({ json: { items: [] } })
+          );
+          await page.route("**/api/v1/auth/login", (route) =>
+            route.fulfill({
+              json: {
+                user: {
+                  id: "adm-bf",
+                  role: "ADMIN",
+                  displayName: "Admin BF",
+                  preferredLocale: "en",
+                  timezone: "Asia/Jakarta",
+                },
+              },
+            })
+          );
+          await page.route(`${ADMIN_ORIGIN}/**`, (route) =>
+            route.fulfill({
+              status: 200,
+              contentType: "text/html; charset=utf-8",
+              body: "<!doctype html><html><body><h1>Admin Portal Stub</h1></body></html>",
+            })
+          );
+
+          await page.goto(`${webOrigin}/en/landing`);
+          await page.goto(`${webOrigin}/en/login`);
+          await page.evaluate(() => navigator.serviceWorker.ready);
+          await page.locator("#loginId").fill("admin@planetlogi.local");
+          await page.locator("#password").fill("BfCacheStaffSecret!42");
+          if (revealed) {
+            await page.getByRole("button", { name: "Show" }).click();
+            await expect(page.locator("#password")).toHaveAttribute("type", "text");
+          }
+          await page.locator('button[type="submit"]').click();
+          await expect(page).toHaveURL(`${ADMIN_ORIGIN}/en`);
+
+          await page.goBack();
+          await expect(page).toHaveURL(`${webOrigin}/en/landing`);
+          await page.goto(`${webOrigin}/en/login`);
+          await expect(page.locator("#password")).toHaveValue("");
+          await expect(page.locator("#password")).toHaveAttribute("type", "password");
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      await closeServer(webServer);
+    }
+  });
+
+  test("Chrome bfcache restores /en/login with password wiped and hidden", async ({
+    browserName: _browserName,
+  }, testInfo) => {
+    void _browserName;
+    test.skip(
+      testInfo.project.name !== "chromium-desktop",
+      "Direct Chrome bfcache test runs once on chromium-desktop"
+    );
+
+    let bfcacheBrowser;
+    try {
+      bfcacheBrowser = await chromium.launch({
+        channel: "chrome",
+        headless: true,
+        ignoreDefaultArgs: ["--disable-back-forward-cache", "--disable-features=BackForwardCache"],
+        args: ["--enable-features=BackForwardCache"],
+      });
+    } catch (err) {
+      test.skip(true, `Google Chrome channel unavailable for bfcache test: ${String(err)}`);
+      return;
+    }
+
+    const webServer = createServer((req, res) => {
+      const reqPath = (req.url ?? "/").split("?")[0] ?? "/";
+      if (reqPath.startsWith("/api/v1/auth/live-feed")) {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(JSON.stringify({ items: [] }));
+        return;
+      }
+      if (reqPath.startsWith("/api/")) {
+        res.statusCode = 401;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(JSON.stringify({ detail: "unauthenticated" }));
+        return;
+      }
+      const cleanRel = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
+      const candidate = resolve(configuredDist, cleanRel);
+      const isFile =
+        isContainedInDir(configuredDist, candidate) &&
+        existsSync(candidate) &&
+        statSync(candidate).isFile();
+      const targetFile = isFile ? candidate : join(configuredDist, "index.html");
+      const ext = extname(targetFile);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", MIME_TYPES[ext] ?? "application/octet-stream");
+      // Use no-cache (not no-store) so Chrome allows bfcache eligibility on cross-origin navigation.
+      if (cleanRel === "sw.js" || cleanRel === "index.html" || !isFile) {
+        res.setHeader("Cache-Control", "no-cache");
+      }
+      res.end(readFileSync(targetFile));
+    });
+    const otherServer = createServer((_req, res) => {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end("<!doctype html><html><body><h1>External Origin</h1></body></html>");
+    });
+
+    const webOrigin = await listen(webServer, "localhost");
+    const otherOrigin = await listen(otherServer, "127.0.0.1");
+
+    try {
+      for (const revealed of [false, true]) {
+        const context = await bfcacheBrowser.newContext();
+        const page = await context.newPage();
+        try {
+          await page.addInitScript(() => {
+            const w = window as Window & { __bfcacheEvents?: boolean[] };
+            w.__bfcacheEvents = [];
+            window.addEventListener("pageshow", (event) => {
+              w.__bfcacheEvents!.push(event.persisted);
+            });
+          });
+          await page.goto(`${webOrigin}/en/login`, { waitUntil: "networkidle" });
+          await page.evaluate(async () => {
+            await navigator.serviceWorker.ready;
+            if (!navigator.serviceWorker.controller) {
+              await new Promise<void>((res) => {
+                navigator.serviceWorker.addEventListener("controllerchange", () => res(), {
+                  once: true,
+                });
+              });
+            }
+          });
+          // Reload under the active SW controller so no install/claim work blocks bfcache.
+          await page.reload({ waitUntil: "networkidle" });
+          await page.locator("#loginId").fill("admin@planetlogi.local");
+          await page.locator("#password").fill("BfCacheDirectSecret!99");
+          if (revealed) {
+            await page.getByRole("button", { name: "Show" }).click();
+            await expect(page.locator("#password")).toHaveAttribute("type", "text");
+          }
+          await page.evaluate((target) => {
+            window.location.assign(target);
+          }, otherOrigin);
+          await expect(page.getByRole("heading", { name: "External Origin" })).toBeVisible();
+
+          // Use commit because bfcache restoration emits pageshow (not load).
+          await page.goBack({ waitUntil: "commit" });
+          await expect(page).toHaveURL(`${webOrigin}/en/login`);
+          await expect
+            .poll(() =>
+              page.evaluate(
+                () => (window as Window & { __bfcacheEvents?: boolean[] }).__bfcacheEvents ?? []
+              )
+            )
+            .toContain(true);
+          await expect(page.locator("#password")).toHaveValue("");
+          await expect(page.locator("#password")).toHaveAttribute("type", "password");
+          await page.getByRole("button", { name: "Show" }).click();
+          await expect(page.locator("#password")).toHaveValue("");
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      await bfcacheBrowser.close();
+      await Promise.all([closeServer(webServer), closeServer(otherServer)]);
     }
   });
 

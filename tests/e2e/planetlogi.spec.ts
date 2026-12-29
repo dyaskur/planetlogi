@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
 const LOCALES = ["en", "id"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -258,7 +259,8 @@ for (const locale of LOCALES) {
 
       await page.unrouteAll({ behavior: "wait" });
       await mockApi(page, locale, "ADMIN");
-      await page.route(`http://127.0.0.1:5174/${locale}`, (route) =>
+      const adminBaseUrl = getAdminBaseUrl();
+      await page.route(`${adminBaseUrl}/${locale}`, (route) =>
         route.fulfill({
           status: 200,
           contentType: "text/html; charset=utf-8",
@@ -266,7 +268,7 @@ for (const locale of LOCALES) {
         })
       );
       await page.goto(`/${locale}/admin`);
-      await expect(page).toHaveURL(`http://127.0.0.1:5174/${locale}`);
+      await expect(page).toHaveURL(`${adminBaseUrl}/${locale}`);
     });
   });
 }

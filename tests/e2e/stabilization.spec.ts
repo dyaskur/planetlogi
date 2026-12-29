@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
 const LIVE_API = process.env.E2E_LIVE_API === "1";
 
@@ -163,7 +164,7 @@ test.describe("Live Full-Stack 4-Portal E2E", () => {
   });
 
   test("Admin CMS real login, overview, and bilingual publish", async ({ page }) => {
-    const adminBaseUrl = (process.env.E2E_ADMIN_BASE_URL ?? "http://127.0.0.1:5174").replace(/\/+$/, "");
+    const adminBaseUrl = getAdminBaseUrl();
     const pageErrors: string[] = [];
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
