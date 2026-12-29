@@ -1,0 +1,16 @@
+packages/i18n/locales/en/portals.json
+  h_cd75ea2bdd5ed4 66
+packages/i18n/locales/id/portals.json
+  h_cd75ea2bdd5ed4 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf94ae9243bc945badc520525489af4d18e00c13",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
