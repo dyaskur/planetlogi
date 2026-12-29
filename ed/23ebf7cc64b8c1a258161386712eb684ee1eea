@@ -1,0 +1,18 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 10-12
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  h_cd75ea2bdd5ed4 1007,1045
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  h_cd75ea2bdd5ed4 1493-1496,1501-1502,1506-1507
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed23ebf7cc64b8c1a258161386712eb684ee1eea",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
