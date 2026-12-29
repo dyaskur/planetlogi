@@ -1,0 +1,18 @@
+apps/api/internal/modules/academy/catalog_gen.go
+  h_cd75ea2bdd5ed4 2245
+apps/api/internal/modules/academy/teaching_bodies.json
+  h_cd75ea2bdd5ed4 1030-1031,1033,1035-1036,1039-1040,1163-1164,1166,1168-1169,1172-1173,1289-1290,1296-1297,1299,1301-1302,1305-1306
+content/academy/g1-g6-lessons.json
+  h_cd75ea2bdd5ed4 4801-4802,4804,4806-4807,4810-4811,4860-4861,4959-4960,4962,4964-4965,4968-4969,5110-5111,5117-5118,5120,5122-5123,5126-5127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f6004ff26b37e918e5149708d9a0253de5c25d9",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
