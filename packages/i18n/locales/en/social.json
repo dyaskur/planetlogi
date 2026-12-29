@@ -89,9 +89,9 @@
   },
   "leaderboard": {
     "title": "Galaxy Leaderboards",
-    "subtitle": "Track rankings across 6 Open Challenges and 4 Seasonal Events with safe masked pilot names.",
+    "subtitle": "Track rankings with safely masked pilot names.",
     "openSection": "6 Open Challenges",
-    "seasonalSection": "4 Seasonal Challenges",
+    "seasonalSection": "Seasonal Challenges",
     "scopes": {
       "CLASS": "Class",
       "SCHOOL": "School",
@@ -130,7 +130,17 @@
     },
     "loading": "Loading leaderboards…",
     "loadError": "We couldn't load the leaderboards. Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "emptyCrewCta": "Visit Star Crew",
+    "emptyBoards": {
+      "HERO_OF_DAY": "Earn Star Points today, such as by completing Daily Orbit.",
+      "TOP_BRAIN": "Earn Star Points this week, such as by completing Daily Orbit.",
+      "CHAMPION_CLASS": "Join a class and earn Star Points together this month.",
+      "STAR_CREW": "Join a crew and earn Star Points together this week.",
+      "SUPER_NOVA": "Complete a scored Super Nova challenge run this week.",
+      "ORBIT_STREAK": "Build a learning streak by completing Daily Orbit."
+    },
+    "emptyUnknownBody": "No scores on this board yet."
   },
   "events": {
     "title": "Cosmic Events",

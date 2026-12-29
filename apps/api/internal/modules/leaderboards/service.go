@@ -216,10 +216,6 @@ func (s *Service) ListChallenges(locale string) []ChallengeMeta {
 		{Code: "STAR_CREW", Category: "OPEN", Title: mathengine.LocaleText{EN: "Star Crew", ID: "Kru Bintang"}.For(locale), Description: mathengine.LocaleText{EN: "Best-friend crew weekly points race", ID: "Balapan poin mingguan kru sahabat"}.For(locale), MetricLabel: "Crew SP", Icon: "🤝", Active: true},
 		{Code: "SUPER_NOVA", Category: "OPEN", Title: mathengine.LocaleText{EN: "Super Nova", ID: "Super Nova"}.For(locale), Description: mathengine.LocaleText{EN: "Weekly Super Sight & Super Warp diamond S score", ID: "Skor berlian S mingguan Super Sight & Super Warp"}.For(locale), MetricLabel: "S", Icon: "💎", Active: true},
 		{Code: "ORBIT_STREAK", Category: "OPEN", Title: mathengine.LocaleText{EN: "Orbit Streak", ID: "Streak Orbit"}.For(locale), Description: mathengine.LocaleText{EN: "Longest unbroken daily learning streaks", ID: "Rekor hari belajar beruntun terpanjang"}.For(locale), MetricLabel: "Days", Icon: "🔥", Active: true},
-		{Code: "ZODIAC_WARP", Category: "SEASONAL", Title: mathengine.LocaleText{EN: "Zodiac Warp", ID: "Warp Zodiak"}.For(locale), Description: mathengine.LocaleText{EN: "Lunar New Year cosmic constellation marathon", ID: "Maraton rasi bintang Tahun Baru Imlek"}.For(locale), MetricLabel: "Stars", Icon: "🐉", Active: true},
-		{Code: "COMET_VS_METEOR", Category: "SEASONAL", Title: mathengine.LocaleText{EN: "Comet vs Meteor", ID: "Komet vs Meteor"}.For(locale), Description: mathengine.LocaleText{EN: "Two-team galaxy faction showdown!", ID: "Pertarungan dua tim faksi galaksi!"}.For(locale), MetricLabel: "Faction SP", Icon: "☄️", Active: true},
-		{Code: "STAR_ACADEMY_CUP", Category: "SEASONAL", Title: mathengine.LocaleText{EN: "Star Academy Cup", ID: "Piala Akademi Bintang"}.For(locale), Description: mathengine.LocaleText{EN: "Inter-school seasonal mastery tournament", ID: "Turnamen penguasaan antarsekolah musiman"}.For(locale), MetricLabel: "Cup SP", Icon: "🏆", Active: true},
-		{Code: "GALACTIC_CITY_RACE", Category: "SEASONAL", Title: mathengine.LocaleText{EN: "Galactic City Race", ID: "Balapan Kota Galaksi"}.For(locale), Description: mathengine.LocaleText{EN: "Regional city vs city math relay", ID: "Estafet matematika antar kota regional"}.For(locale), MetricLabel: "City SP", Icon: "🌆", Active: true},
 	}
 }
 
@@ -909,7 +905,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		OperationID: "leaderboards-challenges",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/leaderboards/challenges",
-		Summary:     "List 6 Open Challenges and 4 Seasonal Challenges",
+		Summary:     "List available leaderboard challenges",
 		Tags:        []string{"Leaderboards"},
 	}, func(_ context.Context, in *struct {
 		Locale string `query:"locale" default:"en"`
