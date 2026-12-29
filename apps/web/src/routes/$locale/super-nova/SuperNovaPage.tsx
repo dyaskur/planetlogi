@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Eye, Gem, History, Lock, Pause, Play, RotateCcw, Zap } from "lucide-react";
@@ -8,6 +8,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AnswerFields, answerParts } from "../../../components/question-player/AnswerFields";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
+import { CosmicScene } from "./CosmicScene";
 import {
   WARP_PAUSE_TIMEOUT_MS,
   createFrozenWarpSubmission,
@@ -24,139 +25,8 @@ import {
 // the question that follows it as well.
 const WARP_TAP_GUARD_MS = 350;
 
-// Normalized (0..1) coordinates of the five difference targets, matching the
-// server-side Super Sight puzzle layout.
-const INTERACTIVE_TARGETS = [
-  { id: 1, nx: 0.18, ny: 0.25, cx: 72, cy: 65 },
-  { id: 2, nx: 0.5, ny: 0.22, cx: 200, cy: 57 },
-  { id: 3, nx: 0.82, ny: 0.28, cx: 328, cy: 73 },
-  { id: 4, nx: 0.3, ny: 0.72, cx: 120, cy: 187 },
-  { id: 5, nx: 0.74, ny: 0.75, cx: 296, cy: 195 },
-];
-
-function CosmicSceneSVG({
-  variant,
-  foundIds,
-  onTapNormalized,
-  targetLabel,
-}: {
-  variant: "A" | "B";
-  foundIds?: number[];
-  onTapNormalized?: (x: number, y: number) => void;
-  targetLabel?: (id: number) => string;
-}) {
-  function handleClick(e: MouseEvent<SVGSVGElement>) {
-    if (!onTapNormalized) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    onTapNormalized(Math.max(0, Math.min(1, nx)), Math.max(0, Math.min(1, ny)));
-  }
-
-  const found = new Set(foundIds ?? []);
-
-  // Keyboard-operable hotspots over the five difference targets so the Super
-  // Sight canvas is fully usable without a pointer (CR-15). The dashed
-  // outline is rendered only while a hotspot has keyboard focus, so it never
-  // leaks the remaining target locations to sighted players.
-  const keyboardTargets = INTERACTIVE_TARGETS.filter((tgt) => onTapNormalized && !found.has(tgt.id));
-
-  return (
-    <svg
-      viewBox="0 0 400 260"
-      onClick={handleClick}
-      className={`w-full rounded-2xl border border-indigo-400/30 bg-[#0B1026] select-none ${
-        onTapNormalized ? "cursor-crosshair" : ""
-      }`}
-    >
-      {/* Background stars */}
-      <circle cx="40" cy="30" r="2" fill="#E2E8F0" />
-      <circle cx="140" cy="40" r="1.8" fill="#E2E8F0" />
-      <circle cx="280" cy="35" r="2.2" fill="#E2E8F0" />
-      <circle cx="360" cy="50" r="2" fill="#E2E8F0" />
-
-      {/* Target 1 (0.18, 0.25 -> 72, 65): Ringed Planet color/moon diff */}
-      <g>
-        <circle cx="72" cy="65" r="22" fill={variant === "A" ? "#6366F1" : "#22D3EE"} />
-        <ellipse cx="72" cy="65" rx="34" ry="8" fill="none" stroke="#FBBF24" strokeWidth="3" />
-        {found.has(1) ? <circle cx="72" cy="65" r="28" fill="none" stroke="#10B981" strokeWidth="4" /> : null}
-      </g>
-
-      {/* Target 2 (0.50, 0.22 -> 200, 57): Star count / golden comet */}
-      <g>
-        <polygon
-          points="200,36 206,52 222,52 209,62 214,77 200,67 186,77 191,62 178,52 194,52"
-          fill={variant === "A" ? "#FBBF24" : "#EC4899"}
-        />
-        {found.has(2) ? <circle cx="200" cy="57" r="26" fill="none" stroke="#10B981" strokeWidth="4" /> : null}
-      </g>
-
-      {/* Target 3 (0.82, 0.28 -> 328, 73): Rocket window */}
-      <g>
-        <rect x="312" y="50" width="32" height="46" rx="14" fill="#E2E8F0" />
-        <circle cx="328" cy="70" r="9" fill={variant === "A" ? "#3B82F6" : "#F97316"} />
-        <polygon points="312,86 300,102 312,96" fill="#EF4444" />
-        <polygon points="344,86 356,102 344,96" fill="#EF4444" />
-        {found.has(3) ? <circle cx="328" cy="73" r="28" fill="none" stroke="#10B981" strokeWidth="4" /> : null}
-      </g>
-
-      {/* Moon terrain */}
-      <path d="M0 210 Q100 170 200 205 T400 195 L400 260 L0 260 Z" fill="#1E2A55" />
-
-      {/* Target 4 (0.30, 0.72 -> 120, 187): Observatory Dome Antenna */}
-      <g>
-        <path d="M95 205 A25 25 0 0 1 145 205 Z" fill="#A855F7" />
-        {variant === "B" ? (
-          <line x1="120" y1="180" x2="120" y2="155" stroke="#22D3EE" strokeWidth="4" strokeLinecap="round" />
-        ) : null}
-        {found.has(4) ? <circle cx="120" cy="187" r="28" fill="none" stroke="#10B981" strokeWidth="4" /> : null}
-      </g>
-
-      {/* Target 5 (0.74, 0.75 -> 296, 195): Rover Flag */}
-      <g>
-        <rect x="275" y="185" width="42" height="22" rx="6" fill="#10B981" />
-        <circle cx="285" cy="210" r="7" fill="#94A3B8" />
-        <circle cx="307" cy="210" r="7" fill="#94A3B8" />
-        {variant === "A" ? (
-          <polygon points="296,185 296,162 314,170 296,178" fill="#FBBF24" />
-        ) : (
-          <circle cx="296" cy="172" r="9" fill="#F43F5E" />
-        )}
-        {found.has(5) ? <circle cx="296" cy="195" r="28" fill="none" stroke="#10B981" strokeWidth="4" /> : null}
-      </g>
-
-      {/* Focus-only outline for the keyboard hotspots */}
-      <style>{`
-        .sight-hotspot:focus-visible {
-          stroke: #22d3ee;
-        }
-      `}</style>
-      {/* Keyboard hotspots: focusable overlays over the remaining targets */}
-      {keyboardTargets.map((tgt) => (
-        <rect
-          key={tgt.id}
-          className="sight-hotspot"
-          x={tgt.cx - 32}
-          y={tgt.cy - 22}
-          width={64}
-          height={44}
-          rx={10}
-          fill="transparent"
-          strokeDasharray="5 5"
-          strokeWidth="2"
-          role="button"
-          tabIndex={0}
-          aria-label={targetLabel ? targetLabel(tgt.id) : `Target ${tgt.id}`}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onTapNormalized?.(tgt.nx, tgt.ny);
-            }
-          }}
-        />
-      ))}
-    </svg>
-  );
+function isSessionNotFoundError(err: unknown): boolean {
+  return err instanceof ApiError && (err.code === "SESSION_NOT_FOUND" || err.status === 404);
 }
 
 export function SuperNovaPage({ locale }: { locale: Locale }) {
@@ -187,6 +57,8 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const [hubPage, setHubPage] = useState(1);
   const [startError, setStartError] = useState<string | null>(null);
   const [sightTapError, setSightTapError] = useState<string | null>(null);
+  const [sightSessionLost, setSightSessionLost] = useState(false);
+  const [warpSessionLost, setWarpSessionLost] = useState(false);
 
   function superNovaErrorMessage(err: unknown): string {
     if (err instanceof ApiError) {
@@ -241,6 +113,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setSightTimeLeft(s.timeLimitSec);
       setSightFeedback(null);
       setSightTapError(null);
+      setSightSessionLost(false);
       setStartError(null);
     },
     onError: (err) => {
@@ -262,8 +135,12 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
         void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
       }
     },
-    onError: (_err, vars) => {
+    onError: (err, vars) => {
       if (activeSightSessionIdRef.current !== vars.sessionId) return;
+      if (isSessionNotFoundError(err)) {
+        setSightSessionLost(true);
+        return;
+      }
       setSightTapError(t("superNova.tapError"));
     },
   });
@@ -272,7 +149,15 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     activeSightSessionIdRef.current = null;
     setSightPractice(false);
     setSightFeedback(null);
+    setSightSessionLost(false);
+    setSightTapError(null);
     setSightSess(null);
+  }
+
+  function restartSightSession() {
+    const practice = sightPractice;
+    leaveSightSession();
+    startSightMut.mutate(practice);
   }
 
   const finishWarpMut = useMutation({
@@ -291,8 +176,13 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     },
     onError: (err, submission) => {
       if (activeWarpSessionIdRef.current !== submission.sessionId) return;
-      // Preserve frozenWarp intact so Retry resubmits the exact same snapshot.
       setIsRetryingWarp(false);
+      if (isSessionNotFoundError(err)) {
+        setWarpSessionLost(true);
+        setWarpFinishError(null);
+        return;
+      }
+      // Preserve frozenWarp intact so Retry resubmits the exact same snapshot.
       setWarpFinishError(isAmbiguousWarpFinishError(err) ? "ambiguous" : "server");
     },
   });
@@ -325,6 +215,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setWarpPauseError(null);
       setFrozenWarp(null);
       setWarpFinishError(null);
+      setWarpSessionLost(false);
       setIsRetryingWarp(false);
       setWarpResult(null);
       setWarpExpired(false);
@@ -381,8 +272,13 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setWarpPausesLeft(clock.pausesLeft);
       setWarpClock(Math.min(warpGlobalSecRef.current, clock.remainingSec));
     },
-    onError: (_err, { sessionId }) => {
+    onError: (err, { sessionId }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
+      if (isSessionNotFoundError(err)) {
+        setWarpSessionLost(true);
+        setIsPaused(false);
+        return;
+      }
       playOn(warpGlobalSecRef.current - secondsSinceAsked(), "pause");
     },
   });
@@ -402,6 +298,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     },
     onError: (err, { sessionId }) => {
       if (activeWarpSessionIdRef.current !== sessionId || frozenWarpRef.current !== null) return;
+      if (isSessionNotFoundError(err)) {
+        setWarpSessionLost(true);
+        setIsPaused(false);
+        return;
+      }
       if (isRefusedWarpRequest(err)) {
         setWarpPauseError("resume");
         return;
@@ -479,6 +380,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     setWarpSess(null);
     setFrozenWarp(null);
     setWarpFinishError(null);
+    setWarpSessionLost(false);
     setIsRetryingWarp(false);
     setWarpResult(null);
     setWarpExpired(false);
@@ -487,6 +389,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     setWarpPauseError(null);
     finishWarpMut.reset();
     void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
+  }
+
+  function restartWarpSession() {
+    exitWarpSession();
+    startWarpMut.mutate();
   }
 
   // Ref mirrors so the timer interval can call the latest finish and pause
@@ -602,6 +509,32 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
   // Active Super Sight Screen
   if (sightSess) {
+    if (sightSessionLost) {
+      return (
+        <div className="mx-auto max-w-2xl space-y-4">
+          <h1 className="text-2xl font-extrabold text-white">{sightSess.title}</h1>
+          <GalaxyCard className="space-y-4 border-amber-400/40 bg-amber-500/10 py-8 text-center">
+            <AlertTriangle className="mx-auto h-9 w-9 text-amber-300" aria-hidden="true" />
+            <div role="alert" className="space-y-2">
+              <h2 className="text-xl font-extrabold text-amber-100">
+                {t("superNova.sessionNotFoundTitle")}
+              </h2>
+              <p className="text-sm text-amber-50/90">{t("superNova.sessionNotFoundBody")}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <GalaxyButton onClick={restartSightSession} disabled={startSightMut.isPending}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t("superNova.startAgain")}
+              </GalaxyButton>
+              <GalaxyButton variant="secondary" onClick={leaveSightSession}>
+                {t("superNova.backToHub")}
+              </GalaxyButton>
+            </div>
+          </GalaxyCard>
+        </div>
+      );
+    }
+
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -652,15 +585,17 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
             <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
               {t("superNova.sightSceneA")}
             </p>
-            <CosmicSceneSVG variant="A" />
+            <CosmicScene objects={sightSess.sceneA ?? []} sceneTestId="super-sight-scene-a" />
           </GalaxyCard>
           <GalaxyCard className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
               {t("superNova.sightSceneB")}
             </p>
-            <CosmicSceneSVG
-              variant="B"
-              foundIds={sightSess.foundPoints.map((p) => p.id)}
+            <CosmicScene
+              objects={sightSess.sceneB ?? []}
+              hotspotObjects={sightSess.sceneA ?? []}
+              foundPoints={sightSess.foundPoints}
+              sceneTestId="super-sight-scene-b"
               targetLabel={(id) => t("superNova.sightTarget", { n: id })}
               onTapNormalized={(x, y) => {
                 if (!sightSess.completed && !tapSightMut.isPending) {
@@ -699,6 +634,32 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
   // Active Super Warp Screen
   if (warpSess) {
+    if (warpSessionLost) {
+      return (
+        <div className="mx-auto max-w-2xl space-y-4">
+          <h1 className="text-2xl font-extrabold text-white">{t("superNova.warpTitle")}</h1>
+          <GalaxyCard className="space-y-4 border-amber-400/40 bg-amber-500/10 py-8 text-center">
+            <AlertTriangle className="mx-auto h-9 w-9 text-amber-300" aria-hidden="true" />
+            <div role="alert" className="space-y-2">
+              <h2 className="text-xl font-extrabold text-amber-100">
+                {t("superNova.sessionNotFoundTitle")}
+              </h2>
+              <p className="text-sm text-amber-50/90">{t("superNova.sessionNotFoundBody")}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <GalaxyButton onClick={restartWarpSession} disabled={startWarpMut.isPending}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t("superNova.startAgain")}
+              </GalaxyButton>
+              <GalaxyButton variant="secondary" onClick={exitWarpSession}>
+                {t("superNova.backToHub")}
+              </GalaxyButton>
+            </div>
+          </GalaxyCard>
+        </div>
+      );
+    }
+
     const activeQ = warpSess.questions[warpIdx];
     return (
       <div className="mx-auto max-w-2xl space-y-4">

@@ -54,7 +54,10 @@
     "closedError": "Mode Tantangan sedang tutup (Sen–Sab 06:00–22:00 waktu lokal). Coba Mode Latihan dulu!",
     "alreadyDoneError": "Tantangan ini sudah selesai hari ini.",
     "startError": "Tantangan belum bisa dimulai. Periksa koneksimu lalu coba lagi.",
-    "tapError": "Ketukanmu belum tercatat. Silakan coba lagi."
+    "tapError": "Ketukanmu belum tercatat. Silakan coba lagi.",
+    "sessionNotFoundTitle": "Permainan ini sudah berakhir",
+    "sessionNotFoundBody": "Sesi permainan ini tidak ditemukan lagi, jadi tidak bisa dilanjutkan. Mulai permainan baru untuk terus bermain!",
+    "startAgain": "Mulai Lagi"
   },
   "stories": {
     "title": "Cerita Planet",

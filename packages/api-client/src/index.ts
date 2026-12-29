@@ -871,6 +871,17 @@ export interface DiffTarget {
   found: boolean;
 }
 
+export interface SceneObject {
+  id: string;
+  kind: string;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  color: string;
+  accent?: string;
+}
+
 export interface SuperSightSession {
   sessionId: string;
   puzzleId: string;
@@ -881,6 +892,8 @@ export interface SuperSightSession {
   score: number;
   completed: boolean;
   foundPoints: DiffTarget[];
+  sceneA: SceneObject[];
+  sceneB: SceneObject[];
   timeLimitSec: number;
 }
 
@@ -1632,12 +1645,20 @@ export interface ErasureReceipt {
 export class ApiError extends Error {
   status: number;
   detail?: string;
+  code?: string;
   readonly sessionExpired: boolean;
 
-  constructor(status: number, message: string, detail?: string, sessionExpired = false) {
+  constructor(
+    status: number,
+    message: string,
+    detail?: string,
+    sessionExpired = false,
+    code?: string
+  ) {
     super(message);
     this.status = status;
     this.detail = detail;
+    this.code = code;
     this.sessionExpired = sessionExpired;
   }
 }
@@ -1679,13 +1700,15 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
 
   async function parseApiError(res: Response, sessionExpired = false): Promise<ApiError> {
     let detail: string | undefined;
+    let code: string | undefined;
     try {
-      const body = (await res.json()) as { detail?: string; title?: string };
+      const body = (await res.json()) as { detail?: string; title?: string; code?: string };
       detail = body.detail ?? body.title;
+      code = body.code;
     } catch {
       // ignore non-json errors
     }
-    return new ApiError(res.status, detail ?? `HTTP ${res.status}`, detail, sessionExpired);
+    return new ApiError(res.status, detail ?? `HTTP ${res.status}`, detail, sessionExpired, code);
   }
 
   function performRefresh(expectedToken?: number): Promise<RefreshOutcome> {
