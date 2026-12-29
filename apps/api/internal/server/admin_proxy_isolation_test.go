@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -197,6 +198,14 @@ func TestAdminProxyTwoHostIsolation(t *testing.T) {
 		return resp
 	}
 
+	summarizeCookies := func(cookies []*http.Cookie) []string {
+		out := make([]string, 0, len(cookies))
+		for _, c := range cookies {
+			out = append(out, fmt.Sprintf("%s(path=%s,maxAge=%d)", c.Name, c.Path, c.MaxAge))
+		}
+		return out
+	}
+
 	assertProdCookies := func(t *testing.T, resp *http.Response) {
 		t.Helper()
 		var accessFound, refreshFound bool
@@ -215,7 +224,7 @@ func TestAdminProxyTwoHostIsolation(t *testing.T) {
 			}
 		}
 		if !accessFound || !refreshFound {
-			t.Fatalf("expected separate host-only pl_access (/) and pl_refresh (/api/v1/auth) cookies, got %v", resp.Cookies())
+			t.Fatalf("expected separate host-only pl_access (/) and pl_refresh (/api/v1/auth) cookies, got %v", summarizeCookies(resp.Cookies()))
 		}
 	}
 
@@ -347,7 +356,7 @@ func TestAdminProxyTwoHostIsolation(t *testing.T) {
 			}
 		}
 		if !accessExpired || !refreshExpired {
-			t.Fatalf("%s expected both expired pl_access (/) and pl_refresh (/api/v1/auth) cookies, got %v", label, resp.Cookies())
+			t.Fatalf("%s expected both expired pl_access (/) and pl_refresh (/api/v1/auth) cookies, got %v", label, summarizeCookies(resp.Cookies()))
 		}
 	}
 

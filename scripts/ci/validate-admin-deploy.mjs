@@ -4,13 +4,30 @@ import { pathToFileURL } from "node:url";
 
 const PROJECT_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+function hasWhitespaceOrControlChar(value) {
+  if (/\s/.test(value)) return true;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function validateHttpsOrigin(raw, label) {
   if (typeof raw !== "string") {
     throw new Error(`${label} must be a non-empty https:// origin`);
   }
   const trimmed = raw.trim();
-  if (!trimmed || /\s/.test(trimmed)) {
-    throw new Error(`${label} must not be empty or contain whitespace`);
+  if (!trimmed || hasWhitespaceOrControlChar(trimmed)) {
+    throw new Error(`${label} must not be empty or contain whitespace or control characters`);
+  }
+  if (!/^https:\/\//i.test(trimmed)) {
+    throw new Error(`${label} must be an https:// origin`);
+  }
+  const afterScheme = trimmed.slice("https://".length);
+  const authority = afterScheme.endsWith("/") ? afterScheme.slice(0, -1) : afterScheme;
+  if (!authority || /[/?#@\\%]/.test(authority) || authority.endsWith(":")) {
+    throw new Error(`${label} must be an exact https:// origin without path, credentials, or trailing delimiters`);
   }
   let parsed;
   try {
@@ -20,6 +37,9 @@ export function validateHttpsOrigin(raw, label) {
   }
   if (parsed.protocol !== "https:" || !parsed.hostname) {
     throw new Error(`${label} must be an https:// origin`);
+  }
+  if (parsed.hostname.startsWith(".") || parsed.hostname.endsWith(".")) {
+    throw new Error(`${label} hostname must not start or end with a dot`);
   }
   if (parsed.username !== "" || parsed.password !== "") {
     throw new Error(`${label} must not contain credentials`);

@@ -106,7 +106,7 @@ async function closeServer(server: Server | undefined): Promise<void> {
 }
 
 test.describe("Two-host session isolation (web localhost vs admin 127.0.0.1 via real Pages Function proxy)", () => {
-  const adminDistDir = resolve(process.cwd(), "apps/admin/dist");
+  const adminDistDir = resolve(__dirname, "../../apps/admin/dist");
   let apiServer: Server;
   let webServer: Server;
   let adminServer: Server;

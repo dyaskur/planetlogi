@@ -55,13 +55,31 @@ function isLoopbackHost(hostname: string): boolean {
   return lower === "127.0.0.1" || lower === "localhost" || lower === "[::1]";
 }
 
+function hasWhitespaceOrControlChar(value: string): boolean {
+  if (/\s/.test(value)) return true;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function parseUpstreamOrigin(
   raw: string | undefined,
   allowLoopbackHttp = false
 ): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
-  if (!trimmed || /\s/.test(trimmed)) return null;
+  if (!trimmed || hasWhitespaceOrControlChar(trimmed)) return null;
+
+  const schemeMatch = allowLoopbackHttp
+    ? /^(https?):\/\//i.exec(trimmed)
+    : /^(https):\/\//i.exec(trimmed);
+  if (!schemeMatch) return null;
+
+  const afterScheme = trimmed.slice(schemeMatch[0].length);
+  const authority = afterScheme.endsWith("/") ? afterScheme.slice(0, -1) : afterScheme;
+  if (!authority || /[/?#@\\%]/.test(authority) || authority.endsWith(":")) return null;
 
   let parsed: URL;
   try {
@@ -70,6 +88,9 @@ export function parseUpstreamOrigin(
     return null;
   }
 
+  if (parsed.hostname === "" || parsed.hostname.startsWith(".") || parsed.hostname.endsWith(".")) {
+    return null;
+  }
   if (parsed.username !== "" || parsed.password !== "") return null;
   if (parsed.search !== "" || parsed.hash !== "") return null;
   if (parsed.pathname !== "" && parsed.pathname !== "/") return null;
@@ -227,10 +248,11 @@ async function readBoundedBody(
     return { ok: true, body: undefined };
   }
 
-  const reader = request.body.getReader();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   try {
+    reader = request.body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -243,7 +265,9 @@ async function readBoundedBody(
       chunks.push(value);
     }
   } catch {
-    await reader.cancel().catch(() => undefined);
+    if (reader) {
+      await reader.cancel().catch(() => undefined);
+    }
     return { ok: false, status: 400, detail: "failed to read request body" };
   }
 
@@ -295,6 +319,10 @@ export async function handleAdminApiProxy(
   }
 
   if (method === "OPTIONS") {
+    const bounded = await readBoundedBody(request, MAX_PROXY_REQUEST_BYTES);
+    if (!bounded.ok) {
+      return jsonError(bounded.status, bounded.detail);
+    }
     return new Response(null, { status: 204, headers: baseResponseHeaders() });
   }
 
@@ -310,6 +338,9 @@ export async function handleAdminApiProxy(
     if (value !== null) {
       upstreamHeaders.set(name, value);
     }
+  }
+  if (!SAFE_METHODS.has(method) && origin === null) {
+    upstreamHeaders.set("Origin", requestUrl.origin);
   }
   upstreamHeaders.set("X-Forwarded-Host", requestUrl.host);
   upstreamHeaders.set("X-Forwarded-Proto", requestUrl.protocol.replace(":", ""));

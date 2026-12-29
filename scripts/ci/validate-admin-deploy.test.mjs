@@ -17,6 +17,49 @@ test("validates exact HTTPS origins and rejects insecure or malformed values", (
   assert.throws(() => validateHttpsOrigin("https://api.yaskur.net/v1", "ADMIN_API_UPSTREAM_ORIGIN"));
   assert.throws(() => validateHttpsOrigin("https://api.yaskur.net?a=1", "ADMIN_API_UPSTREAM_ORIGIN"));
   assert.throws(() => validateHttpsOrigin("https://user:pass@api.yaskur.net", "ADMIN_API_UPSTREAM_ORIGIN"));
+  for (const bad of [
+    "https:prod.example.test",
+    "https://prod.example.test/dir/..",
+    "https://api.example.test.",
+    "https://api.example.test.:443",
+    "https://api.example.test//",
+    "https://api.example.test:",
+    "https://api%2eexample.test",
+  ]) {
+    assert.throws(() => validateHttpsOrigin(bad, "ADMIN_API_UPSTREAM_ORIGIN"), bad);
+    assert.throws(
+      () =>
+        validateAdminDeployConfig({
+          mode: "production",
+          project: "planetlogi-admin",
+          siteOrigin: "https://admin.planetlogi.yaskur.net",
+          apiUpstreamOrigin: bad,
+        }),
+      `production ${bad}`
+    );
+    assert.throws(
+      () =>
+        validateAdminDeployConfig({
+          mode: "preview",
+          project: "planetlogi-admin",
+          siteOrigin: "https://pr-1.planetlogi-admin.pages.dev",
+          apiUpstreamOrigin: "https://api.example.test",
+          previewApiUpstreamOrigin: bad,
+        }),
+      `preview ${bad}`
+    );
+    assert.throws(
+      () =>
+        validateAdminDeployConfig({
+          mode: "preview",
+          project: "planetlogi-admin",
+          siteOrigin: "https://pr-1.planetlogi-admin.pages.dev",
+          apiUpstreamOrigin: bad,
+          previewApiUpstreamOrigin: "https://api-staging.example.test",
+        }),
+      `preview prod ${bad}`
+    );
+  }
 });
 
 test("enforces explicit production config and preview upstream isolation", () => {

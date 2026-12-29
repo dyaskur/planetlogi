@@ -19,6 +19,7 @@ test("selects only admin track for admin-only changes", () => {
     ".github/workflows/deploy-admin.yml",
     "scripts/ci/validate-admin-deploy.mjs",
     "scripts/ci/validate-admin-deploy.test.mjs",
+    "tests/e2e/admin-global-setup.ts",
     "tests/e2e/admin-session-isolation.spec.ts",
   ]) {
     assert.deepEqual(

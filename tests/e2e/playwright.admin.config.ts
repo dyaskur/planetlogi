@@ -8,6 +8,7 @@ const baseURL = externalBaseUrl ?? `http://${host}:${port}`;
 export default defineConfig({
   testDir: ".",
   testMatch: /admin-(app|session-isolation)\.spec\.ts/,
+  globalSetup: "./admin-global-setup.ts",
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
   use: {

@@ -23,6 +23,13 @@ describe("admin Pages Function /api/* proxy", () => {
     expect(parseUpstreamOrigin("https://api.yaskur.net?foo=1")).toBeNull();
     expect(parseUpstreamOrigin("https://api.yaskur.net#frag")).toBeNull();
     expect(parseUpstreamOrigin("https://user:pass@api.yaskur.net")).toBeNull();
+    expect(parseUpstreamOrigin("https:prod.example.test")).toBeNull();
+    expect(parseUpstreamOrigin("https://prod.example.test/dir/..")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test.")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test.:443")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test//")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test:")).toBeNull();
+    expect(parseUpstreamOrigin("https://api%2eexample.test")).toBeNull();
     expect(parseUpstreamOrigin("http://api.yaskur.net")).toBeNull();
     expect(parseUpstreamOrigin("http://127.0.0.1:8080", false)).toBeNull();
     expect(parseUpstreamOrigin("http://127.0.0.1:8080", true)).toBe("http://127.0.0.1:8080");
@@ -53,6 +60,40 @@ describe("admin Pages Function /api/* proxy", () => {
       ok: false,
       status: 503,
       detail: "production API upstream origin must be configured for preview isolation verification",
+    });
+
+    for (const badProd of [
+      "https:prod.example.test",
+      "https://prod.example.test/dir/..",
+      "https://api.example.test.",
+      "https://api.example.test.:443",
+      "https://api.example.test//",
+      "https://api.example.test:",
+      "https://api%2eexample.test",
+    ]) {
+      expect(
+        resolveUpstreamOrigin(previewUrl, {
+          ADMIN_API_UPSTREAM_ORIGIN: badProd,
+          ADMIN_PREVIEW_API_UPSTREAM_ORIGIN: "https://api-staging.yaskur.net",
+          CF_PAGES_BRANCH: "pr-279",
+        }),
+        `bad prod origin ${badProd}`
+      ).toEqual({
+        ok: false,
+        status: 503,
+        detail: "production API upstream origin must be configured for preview isolation verification",
+      });
+    }
+
+    const trailingDotPreview = resolveUpstreamOrigin(previewUrl, {
+      ADMIN_API_UPSTREAM_ORIGIN: "https://api.example.test",
+      ADMIN_PREVIEW_API_UPSTREAM_ORIGIN: "https://api.example.test.",
+      CF_PAGES_BRANCH: "pr-279",
+    });
+    expect(trailingDotPreview).toEqual({
+      ok: false,
+      status: 503,
+      detail: "preview API upstream origin is not configured",
     });
 
     const missingPreview = resolveUpstreamOrigin(previewUrl, {
@@ -111,6 +152,32 @@ describe("admin Pages Function /api/* proxy", () => {
     );
     expect(sameOriginOptions.status).toBe(204);
     expect(sameOriginOptions.headers.get("access-control-allow-origin")).toBeNull();
+
+    const malformedOptionsLength = await handleAdminApiProxy(
+      new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/schools", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://admin.planetlogi.yaskur.net",
+          "Content-Length": "abc",
+        },
+      }),
+      PROD_ENV,
+      fetchMock
+    );
+    expect(malformedOptionsLength.status).toBe(400);
+
+    const oversizedOptionsLength = await handleAdminApiProxy(
+      new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/schools", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://admin.planetlogi.yaskur.net",
+          "Content-Length": String(MAX_PROXY_REQUEST_BYTES + 1),
+        },
+      }),
+      PROD_ENV,
+      fetchMock
+    );
+    expect(oversizedOptionsLength.status).toBe(413);
   });
 
   it("requires same-origin Origin or Sec-Fetch-Site on all mutation methods", async () => {
@@ -159,6 +226,8 @@ describe("admin Pages Function /api/* proxy", () => {
     );
     expect(sameOriginFetchSiteOnly.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    const forwardedHeaders = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(forwardedHeaders.get("origin")).toBe("https://admin.planetlogi.yaskur.net");
   });
 
   it("enforces bounded request body reads and handles stream failures", async () => {
@@ -212,6 +281,15 @@ describe("admin Pages Function /api/* proxy", () => {
       fetchMock
     );
     expect(brokenBody.status).toBe(400);
+
+    const lockedRequest = new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/cms/questions", {
+      method: "POST",
+      headers: { Origin: "https://admin.planetlogi.yaskur.net" },
+      body: "{}",
+    });
+    lockedRequest.body?.getReader();
+    const lockedBody = await handleAdminApiProxy(lockedRequest, PROD_ENV, fetchMock);
+    expect(lockedBody.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -77,7 +77,7 @@ COOKIE_DOMAIN=
 COOKIE_SECURE=true
 COOKIE_SAME_SITE=lax
 ```
-Note: `ValidatePreviewOriginSuffix` restricts `PREVIEW_ALLOWED_ORIGIN_SUFFIX` to a project-specific subdomain under `pages.dev` (matching `^https://pr-[0-9]+\.planetlogi-admin\.pages\.dev$`).
+Note: `ValidatePreviewOriginSuffix` rejects bare shared suffixes like `pages.dev` and requires a project-specific DNS suffix (for Cloudflare Pages admin previews, `planetlogi-admin.pages.dev` matches `^https://pr-[0-9]+\.planetlogi-admin\.pages\.dev$`).
 
 ---
 
