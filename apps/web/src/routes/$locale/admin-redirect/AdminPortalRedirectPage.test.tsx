@@ -111,20 +111,19 @@ describe("AdminPortalRedirectPage", () => {
       expect(container.textContent).toContain(resources[locale].common.adminRedirect.offlineNotice);
       expect(container.querySelector(`a[href="${target}"]`)).not.toBeNull();
     });
-  }
+    it(`shows an alert and does not redirect when the admin URL is unavailable (${locale})`, async () => {
+      const redirectTo = vi.fn();
+      await renderRedirect(locale, {
+        adminUrlOverride: null,
+        isOfflineOverride: false,
+        redirectTo,
+      });
 
-  it("shows an alert and does not redirect when the admin URL is unavailable", async () => {
-    const redirectTo = vi.fn();
-    await renderRedirect("en", {
-      adminUrlOverride: null,
-      isOfflineOverride: false,
-      redirectTo,
+      expect(redirectTo).not.toHaveBeenCalled();
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        resources[locale].common.adminRedirect.unavailable
+      );
+      expect(container.querySelectorAll("a[href^='http']")).toHaveLength(0);
     });
-
-    expect(redirectTo).not.toHaveBeenCalled();
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      resources.en.common.adminRedirect.unavailable
-    );
-    expect(container.querySelectorAll("a[href^='http']")).toHaveLength(0);
-  });
+  }
 });

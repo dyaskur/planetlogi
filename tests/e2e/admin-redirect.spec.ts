@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-const EXPECTED_ADMIN_ORIGIN = "http://127.0.0.1:5174";
+const EXPECTED_ADMIN_ORIGIN = (
+  process.env.E2E_ADMIN_BASE_URL ??
+  process.env.VITE_ADMIN_URL ??
+  "http://127.0.0.1:5174"
+).replace(/\/+$/, "");
 
 test.describe("Admin portal cross-host redirects and callers", () => {
   for (const locale of ["en", "id"] as const) {
@@ -27,11 +31,16 @@ test.describe("Admin portal cross-host redirects and callers", () => {
         route.fulfill({ status: 401, json: { detail: "unauthenticated" } })
       );
 
-      for (const path of [`/${locale}/admin`, `/${locale}/admin/schools`]) {
+      for (const path of [
+        `/${locale}/admin`,
+        `/${locale}/admin?review=r2&token=secret#secret-frag`,
+        `/${locale}/admin/schools?next=/evil#secret-frag`,
+      ]) {
         await page.goto(path);
         await expect(page).toHaveURL(targetUrl);
-        expect(page.url()).not.toContain("?");
-        expect(page.url()).not.toContain("#");
+        const parsed = new URL(page.url());
+        expect(parsed.search).toBe("");
+        expect(parsed.hash).toBe("");
       }
 
       // Authenticated staff redirect still sends only locale-only destination.
@@ -91,7 +100,8 @@ test.describe("Admin portal cross-host redirects and callers", () => {
           })
         );
         for (const box of boxes) {
-          expect(box.height, `${locale} @ ${viewport.width}px touch target`).toBeGreaterThanOrEqual(44);
+          expect(box.width, `${locale} @ ${viewport.width}px touch target width`).toBeGreaterThanOrEqual(44);
+          expect(box.height, `${locale} @ ${viewport.width}px touch target height`).toBeGreaterThanOrEqual(44);
         }
       }
     });

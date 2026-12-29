@@ -3,30 +3,40 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { createServer } from "vite";
-import { validateHttpsOrigin } from "../../../scripts/ci/validate-admin-deploy.mjs";
+import {
+  validateHttpsOrigin,
+  validateWebAdminRedirectConfig,
+} from "../../../scripts/ci/validate-admin-deploy.mjs";
+import {
+  ADMIN_REDIRECT_ROUTES,
+  buildAdminRedirectWorkerSource,
+} from "./admin-redirect-worker.mjs";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 const distDir = resolve(webDir, "dist");
 const baseHtml = readFileSync(resolve(distDir, "index.html"), "utf8");
-const siteOrigin = (process.env.SITE_ORIGIN || "https://planetlogi.com").replace(/\/+$/, "");
+const rawSiteOrigin = process.env.SITE_ORIGIN || "https://planetlogi.com";
+const siteOrigin = validateHttpsOrigin(rawSiteOrigin, "SITE_ORIGIN");
 const rawAdminUrl = process.env.VITE_ADMIN_URL ?? "";
 const redirectsPath = resolve(distDir, "_redirects");
+const workerPath = resolve(distDir, "_worker.js");
+const routesPath = resolve(distDir, "_routes.json");
+
+// Static _redirects forwards incoming query strings on Cloudflare Pages and allows
+// RFC 9110 §10.2.2 fragment inheritance; always remove it and use _worker.js instead.
+rmSync(redirectsPath, { force: true });
 
 if (rawAdminUrl !== "") {
-  const adminOrigin = validateHttpsOrigin(rawAdminUrl, "VITE_ADMIN_URL");
-  if (adminOrigin.toLowerCase() === siteOrigin.toLowerCase()) {
-    throw new Error("prerender-marketing: VITE_ADMIN_URL must differ from SITE_ORIGIN");
-  }
-  const redirects = [
-    `/en/admin ${adminOrigin}/en 302`,
-    `/en/admin/* ${adminOrigin}/en 302`,
-    `/id/admin ${adminOrigin}/id 302`,
-    `/id/admin/* ${adminOrigin}/id 302`,
-    "",
-  ].join("\n");
-  writeFileSync(redirectsPath, redirects, "utf8");
+  const { adminUrl } = validateWebAdminRedirectConfig({
+    mode: "production",
+    siteOrigin: rawSiteOrigin,
+    adminUrl: rawAdminUrl,
+  });
+  writeFileSync(workerPath, buildAdminRedirectWorkerSource(adminUrl), "utf8");
+  writeFileSync(routesPath, `${JSON.stringify(ADMIN_REDIRECT_ROUTES, null, 2)}\n`, "utf8");
 } else {
-  rmSync(redirectsPath, { force: true });
+  rmSync(workerPath, { force: true });
+  rmSync(routesPath, { force: true });
 }
 
 function escapeHtml(text) {

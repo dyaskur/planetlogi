@@ -1,6 +1,51 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const LIVE_API = process.env.E2E_LIVE_API === "1";
+const TTS_CONFIGURED = process.env.E2E_TTS_CONFIGURED === "1";
+const TTS_SAMPLE_HASH = "a".repeat(64);
+const TTS_SAMPLE_MP3 = readFileSync(resolve(__dirname, "fixtures/tts-sample.mp3"));
+
+async function expectPlayableAudio(audioLocator: ReturnType<import("@playwright/test").Page["locator"]>) {
+  await expect(audioLocator).toBeVisible();
+  const result = await audioLocator.evaluate(async (node) => {
+    const audio = node as HTMLAudioElement;
+    audio.muted = true;
+    audio.preload = "auto";
+    if (audio.readyState < 2) {
+      await new Promise<void>((resolveReady, rejectReady) => {
+        const timer = window.setTimeout(
+          () => rejectReady(new Error(`Timed out waiting for audio load (readyState=${audio.readyState})`)),
+          10_000
+        );
+        const onReady = () => {
+          window.clearTimeout(timer);
+          resolveReady();
+        };
+        const onErr = () => {
+          window.clearTimeout(timer);
+          rejectReady(new Error(`Audio error code=${audio.error?.code ?? "unknown"}`));
+        };
+        audio.addEventListener("loadeddata", onReady, { once: true });
+        audio.addEventListener("canplay", onReady, { once: true });
+        audio.addEventListener("error", onErr, { once: true });
+        audio.load();
+      });
+    }
+    await audio.play();
+    return {
+      src: audio.currentSrc || audio.getAttribute("src") || "",
+      readyState: audio.readyState,
+      duration: audio.duration,
+      errorCode: audio.error?.code ?? null,
+    };
+  });
+  expect(result.errorCode).toBeNull();
+  expect(result.readyState).toBeGreaterThanOrEqual(2);
+  expect(Number.isFinite(result.duration) && result.duration > 0).toBe(true);
+  expect(result.src).toMatch(/\/api\/v1\/tts\/audio\/[0-9a-f]{64}\.mp3$/);
+}
 
 interface MockCheck {
   code: string;
@@ -151,6 +196,22 @@ for (const locale of ["en", "id"] as const) {
         },
       })
     );
+    await page.route("**/api/v1/admin/help/tickets*", (route) =>
+      route.fulfill({
+        json: {
+          tickets: [
+            {
+              id: "fb-1",
+              questionCode: "q1",
+              locale: "en",
+              status: "OPEN",
+              message: "Example",
+              messages: [],
+            },
+          ],
+        },
+      })
+    );
     await page.route("**/api/v1/admin/cms/feedback/fb-1", (route) =>
       route.fulfill({ status: 500, json: { detail: "error" } })
     );
@@ -214,6 +275,13 @@ for (const locale of ["en", "id"] as const) {
     );
     await page.route("**/api/v1/admin/cms/overview", (route) =>
       route.fulfill({ json: { questions, templates: [], feedback, auditLogs } })
+    );
+    await page.route("**/api/v1/admin/help/tickets*", (route) =>
+      route.fulfill({
+        json: {
+          tickets: feedback.map((item) => ({ ...item, messages: [] })),
+        },
+      })
     );
     await page.route("**/api/v1/admin/cms/questions", (route) => {
       const body = route.request().postDataJSON() as Record<string, unknown>;
@@ -546,6 +614,111 @@ for (const locale of ["en", "id"] as const) {
     ).toBeVisible();
   });
 
+  test(`TTS status tab synthesizes and plays audio when neural provider is configured (${locale})`, async ({
+    page,
+  }) => {
+    const audioPath = `/api/v1/tts/audio/${TTS_SAMPLE_HASH}.mp3`;
+    await page.route("**/api/v1/auth/me", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: "admin-1",
+            role: "ADMIN",
+            displayName: "Admin",
+            preferredLocale: locale,
+            timezone: "Asia/Jakarta",
+          },
+        },
+      })
+    );
+    await page.route("**/api/v1/admin/cms/overview", (route) =>
+      route.fulfill({ json: { questions: [], templates: [], feedback: [], auditLogs: [] } })
+    );
+    await page.route("**/api/v1/tts/metrics", (route) =>
+      route.fulfill({
+        json: {
+          totalRequests: 2,
+          cacheHits: 1,
+          hitRatePct: 50,
+          cachedObjects: 1,
+          maxCachedObjects: 1024,
+          cacheScope: "POSTGRES_AUDIO_CACHE",
+          durableStorage: true,
+          status: "READY",
+          providerConfigured: true,
+          cdnUploadConfigured: true,
+          audioAvailable: true,
+          fallbackMode: "NEURAL_CDN",
+          notice: "External TTS audio backend is attached.",
+        },
+      })
+    );
+    await page.route("**/api/v1/tts/synthesize", (route) =>
+      route.fulfill({
+        json: {
+          hash: TTS_SAMPLE_HASH,
+          locale,
+          voiceId: `planetlogi-child-${locale}-v1`,
+          verbalized:
+            locale === "id"
+              ? "3 per 4 ditambah 1 per 4 sama dengan 1"
+              : "three quarters plus one quarter equals 1",
+          audioUrl: audioPath,
+          audioAvailable: true,
+          status: "READY",
+          providerConfigured: true,
+          cdnUploadConfigured: true,
+          storageScope: "POSTGRES_AUDIO_CACHE",
+          cacheHit: false,
+          cacheControl: "public, max-age=31536000, immutable",
+          fallbackMode: "NEURAL_CDN",
+        },
+      })
+    );
+    await page.route(`**${audioPath}`, async (route) => {
+      const rangeHeader = route.request().headers()["range"];
+      const total = TTS_SAMPLE_MP3.byteLength;
+      if (rangeHeader) {
+        const match = /^bytes=(\d+)-(\d*)$/i.exec(rangeHeader.trim());
+        const start = match ? Number(match[1]) : 0;
+        const end = match && match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+        const slice = TTS_SAMPLE_MP3.subarray(start, end + 1);
+        await route.fulfill({
+          status: 206,
+          headers: {
+            "Content-Type": "audio/mpeg",
+            "Accept-Ranges": "bytes",
+            "Content-Range": `bytes ${start}-${end}/${total}`,
+            "Content-Length": String(slice.byteLength),
+          },
+          body: slice,
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "Content-Type": "audio/mpeg",
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(total),
+        },
+        body: TTS_SAMPLE_MP3,
+      });
+    });
+
+    await page.goto(`/${locale}`);
+    await page
+      .getByRole("button", { name: id ? "Status & Pratinjau TTS" : "TTS Status & Preview" })
+      .click();
+    await page
+      .getByRole("button", {
+        name: id ? "Jalankan Pratinjau Verbalisasi" : "Run Verbalization Preview",
+      })
+      .click();
+    await expect(page.getByText(audioPath)).toBeVisible();
+    await expectPlayableAudio(page.locator("audio"));
+  });
+
   test(`admin CMS has zero horizontal overflow on 375px mobile (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.route("**/api/v1/auth/me", (route) =>
@@ -610,7 +783,14 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
     await expect(page.getByText(uniqueCode)).toBeVisible();
 
     await page.getByRole("button", { name: /TTS Status & Preview|Status & Pratinjau TTS/i }).click();
-    await expect(page.getByText(/Not configured|Belum dikonfigurasi/i).first()).toBeVisible();
+    if (TTS_CONFIGURED) {
+      await page
+        .getByRole("button", { name: /Run Verbalization Preview|Jalankan Pratinjau Verbalisasi/i })
+        .click();
+      await expectPlayableAudio(page.locator("audio"));
+    } else {
+      await expect(page.getByText(/Not configured|Belum dikonfigurasi/i).first()).toBeVisible();
+    }
   });
 
   test("a question reported in Training reaches the Admin CMS with its exact question", async ({ page }) => {
@@ -625,7 +805,10 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
     await expect(page).toHaveURL(/\/(en|id)\/dashboard$/);
     await page.goto(`${webBaseUrl}/en/training`);
     const started = page.waitForResponse(
-      (r) => r.url().endsWith("/api/v1/training/sessions") && r.request().method() === "POST" && r.ok()
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/training/sessions" &&
+        r.request().method() === "POST" &&
+        r.ok()
     );
     await page.getByRole("button", { name: /^Practice( →)?$/ }).first().click();
     const session = (await (await started).json()) as { questions: Array<{ templateCode: string }> };

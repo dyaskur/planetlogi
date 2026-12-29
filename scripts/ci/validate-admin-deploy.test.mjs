@@ -7,6 +7,7 @@ import {
   validateAdminDeployConfig,
   validateAdminDistAndFunctions,
   validateHttpsOrigin,
+  validateWebAdminRedirectConfig,
 } from "./validate-admin-deploy.mjs";
 
 test("validates exact HTTPS origins and rejects insecure or malformed values", () => {
@@ -169,4 +170,90 @@ test("validates admin dist headers, routes, icons, function presence, and absenc
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("validates and canonicalizes web/admin redirect origins to prevent equivalent self-origin loops", () => {
+  assert.deepEqual(
+    validateWebAdminRedirectConfig({
+      mode: "production",
+      siteOrigin: "https://web.example:443/",
+      adminUrl: "https://ADMIN.EXAMPLE:443/",
+    }),
+    {
+      mode: "production",
+      siteOrigin: "https://web.example",
+      adminUrl: "https://admin.example",
+    }
+  );
+
+  // Equivalent noncanonical origins must be rejected as self-origin loops.
+  assert.throws(
+    () =>
+      validateWebAdminRedirectConfig({
+        mode: "production",
+        siteOrigin: "https://web.example:443",
+        adminUrl: "https://web.example",
+      }),
+    /differ from SITE_ORIGIN/
+  );
+  assert.throws(
+    () =>
+      validateWebAdminRedirectConfig({
+        mode: "preview",
+        siteOrigin: "https://WEB.EXAMPLE/",
+        adminUrl: "https://web.example:443/",
+      }),
+    /differ from SITE_ORIGIN/
+  );
+
+  // Malformed SITE_ORIGIN must fail in both modes.
+  for (const bad of [
+    "",
+    "http://web.example",
+    "https://web.example.",
+    "https://web.example/en",
+    " https://web.example",
+  ]) {
+    assert.throws(
+      () =>
+        validateWebAdminRedirectConfig({
+          mode: "production",
+          siteOrigin: bad,
+          adminUrl: "https://admin.example",
+        }),
+      `prod ${bad}`
+    );
+    assert.throws(
+      () =>
+        validateWebAdminRedirectConfig({
+          mode: "preview",
+          siteOrigin: bad,
+          adminUrl: "",
+        }),
+      `preview ${bad}`
+    );
+  }
+
+  // Missing adminUrl fails closed in production and returns empty string in preview.
+  assert.throws(
+    () =>
+      validateWebAdminRedirectConfig({
+        mode: "production",
+        siteOrigin: "https://web.example",
+        adminUrl: "",
+      }),
+    /Missing required VITE_ADMIN_URL/
+  );
+  assert.deepEqual(
+    validateWebAdminRedirectConfig({
+      mode: "preview",
+      siteOrigin: "https://pr-1.planetlogi.pages.dev",
+      adminUrl: "",
+    }),
+    {
+      mode: "preview",
+      siteOrigin: "https://pr-1.planetlogi.pages.dev",
+      adminUrl: "",
+    }
+  );
 });

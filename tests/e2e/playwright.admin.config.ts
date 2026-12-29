@@ -4,6 +4,35 @@ const host = process.env.E2E_ADMIN_HOST ?? "127.0.0.1";
 const port = process.env.E2E_ADMIN_PORT ?? "5174";
 const externalBaseUrl = process.env.E2E_ADMIN_BASE_URL;
 const baseURL = externalBaseUrl ?? `http://${host}:${port}`;
+const webPort = process.env.E2E_WEB_PORT ?? "5173";
+const externalWebBaseUrl = process.env.E2E_WEB_BASE_URL;
+const webBaseURL = externalWebBaseUrl ?? `http://localhost:${webPort}`;
+const liveApi = process.env.E2E_LIVE_API === "1";
+
+const webServers = externalBaseUrl
+  ? undefined
+  : [
+      {
+        command: `pnpm --filter @planetlogi/admin exec vite --host ${host} --port ${port} --strictPort`,
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
+      ...(liveApi && !externalWebBaseUrl
+        ? [
+            {
+              command: `pnpm --filter @planetlogi/web exec vite --port ${webPort} --strictPort`,
+              url: webBaseURL,
+              reuseExistingServer: !process.env.CI,
+              timeout: 120_000,
+              env: {
+                ...process.env,
+                VITE_ADMIN_URL: baseURL,
+              },
+            },
+          ]
+        : []),
+    ];
 
 export default defineConfig({
   testDir: ".",
@@ -15,16 +44,7 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  ...(externalBaseUrl
-    ? {}
-    : {
-        webServer: {
-          command: `pnpm --filter @planetlogi/admin exec vite --host ${host} --port ${port} --strictPort`,
-          url: baseURL,
-          reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
-        },
-      }),
+  ...(webServers ? { webServer: webServers } : {}),
   projects: [
     {
       name: "chromium-desktop",

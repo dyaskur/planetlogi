@@ -14,7 +14,8 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 | Focus on school onboarding | `pnpm test:admin AdminSchoolsOnboarding` |
 | Check JS/TS imports and test fixtures | `pnpm check:boundaries` |
 | Check translations | `pnpm i18n:check` |
-| Build and verify the web PWA | `pnpm --filter @planetlogi/web build && pnpm pwa:verify` |
-| Exercise admin workflows | `pnpm test:e2e:admin` (set `E2E_LIVE_API=1` with a seeded test API for live `admin-cms-durable.spec.ts` cases) |
+| Build and verify the web PWA | `pnpm --filter @planetlogi/web build && pnpm pwa:verify` (set `VITE_ADMIN_URL` to emit and test `dist/_worker.js` + `dist/_routes.json`; `dist/_redirects` is removed) |
+| Enforce zero retired CMS modules | `pnpm measure:portal` (fails non-zero if any retired CMS module leaks into the Vite graph) |
+| Exercise admin workflows | `pnpm test:e2e:admin` (set `E2E_LIVE_API=1` with a seeded test API to auto-start both web & admin servers for live `admin-cms-durable.spec.ts` cases; add `E2E_TTS_CONFIGURED=1` when neural TTS is configured) |
 
 The import checker reads literal imports, re-exports, dynamic imports, type imports, CommonJS calls, Vite import.meta.glob patterns and CSS @import statements. Keep aliases in TypeScript paths so CI can resolve them. Computed import paths require review. Before review run the full root checks, including consumers of any shared code you changed.

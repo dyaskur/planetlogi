@@ -34,6 +34,11 @@ try {
     precache: { files: urls.size, bytes },
     cms,
   }, null, 2));
+  if (cms.length > 0) {
+    throw new Error(
+      `Retired CMS modules leaked into web bundle: ${cms.map((m) => `${m.module} (${m.chunk})`).join(", ")}`
+    );
+  }
 } finally {
   rmSync(outDir, { recursive: true, force: true });
 }

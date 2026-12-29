@@ -2,6 +2,8 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { ADMIN_REDIRECT_ROUTES } from "../../apps/web/scripts/admin-redirect-worker.mjs";
+import { validateHttpsOrigin } from "./validate-admin-deploy.mjs";
 
 export function stripHtmlComments(html) {
   return String(html).replace(/<!--[\s\S]*?-->/g, "");
@@ -90,7 +92,7 @@ function describeJsonValue(value) {
   return typeof value;
 }
 
-export function main() {
+export async function main() {
   const scriptDir = dirname(fileURLToPath(import.meta.url));
   const repoRoot = resolve(scriptDir, "..", "..");
   const distDir = resolve(process.argv[2] || join(repoRoot, "apps", "web", "dist"));
@@ -209,25 +211,112 @@ export function main() {
       !/AdminCmsPage|AdminSchoolsOnboarding/.test(swJs),
       "retired admin CMS modules must not appear in sw.js precache"
     );
+    record(
+      "sw.js excludes _worker.js and _routes.json",
+      !/_worker\.js|_routes\.json/.test(swJs),
+      "Cloudflare Pages worker artifacts must not appear in sw.js precache"
+    );
   }
 
-  // 3b. Legacy /admin redirect rules when VITE_ADMIN_URL is configured.
+  // 3b. Ensure legacy static _redirects is never emitted; verify _worker.js + _routes.json when VITE_ADMIN_URL is set.
+  record(
+    "dist/_redirects is absent (edge redirects use _worker.js)",
+    !existsSync(filePath("_redirects")),
+    "static _redirects forwards query strings on Cloudflare Pages and must not be emitted"
+  );
+
   const rawAdminUrl = process.env.VITE_ADMIN_URL ?? "";
   if (rawAdminUrl !== "") {
-    const normalizedAdmin = rawAdminUrl.replace(/\/+$/, "");
-    const redirects = readRequired("_redirects");
-    if (redirects) {
-      for (const expectedLine of [
-        `/en/admin ${normalizedAdmin}/en 302`,
-        `/en/admin/* ${normalizedAdmin}/en 302`,
-        `/id/admin ${normalizedAdmin}/id 302`,
-        `/id/admin/* ${normalizedAdmin}/id 302`,
-      ]) {
+    let normalizedAdmin = "";
+    try {
+      normalizedAdmin = validateHttpsOrigin(rawAdminUrl, "VITE_ADMIN_URL");
+      record("VITE_ADMIN_URL is a valid HTTPS origin", true);
+    } catch (err) {
+      record("VITE_ADMIN_URL is a valid HTTPS origin", false, err instanceof Error ? err.message : String(err));
+    }
+
+    const routesRaw = readRequired("_routes.json");
+    if (routesRaw) {
+      try {
+        const parsedRoutes = JSON.parse(routesRaw);
+        const matchesExpected =
+          parsedRoutes?.version === ADMIN_REDIRECT_ROUTES.version &&
+          Array.isArray(parsedRoutes?.include) &&
+          parsedRoutes.include.length === ADMIN_REDIRECT_ROUTES.include.length &&
+          parsedRoutes.include.every((item, idx) => item === ADMIN_REDIRECT_ROUTES.include[idx]) &&
+          Array.isArray(parsedRoutes?.exclude) &&
+          parsedRoutes.exclude.length === 0;
         record(
-          `_redirects maps ${expectedLine.split(" ")[0]}`,
-          redirects.split(/\r?\n/).some((line) => line.trim() === expectedLine),
-          `expected line "${expectedLine}"`
+          "_routes.json scopes _worker.js to exact and nested EN/ID /admin routes",
+          matchesExpected,
+          `got ${routesRaw.trim()}`
         );
+      } catch (err) {
+        record("_routes.json parses as JSON", false, String(err));
+      }
+    }
+
+    const workerSource = readRequired("_worker.js");
+    if (workerSource && normalizedAdmin) {
+      try {
+        const workerHref = `${pathToFileURL(filePath("_worker.js")).href}?v=${Date.now()}`;
+        const workerMod = await import(workerHref);
+        const worker = workerMod?.default;
+        const assetUrls = [];
+        const env = {
+          ASSETS: {
+            async fetch(req) {
+              assetUrls.push(req.url);
+              return new Response("asset-ok", { status: 200 });
+            },
+          },
+        };
+        for (const [path, locale] of [
+          ["/en/admin?review=round1&token=secret", "en"],
+          ["/en/admin/schools?review=round1&token=secret", "en"],
+          ["/id/admin?review=round1&token=secret", "id"],
+          ["/id/admin/schools?review=round1&token=secret", "id"],
+        ]) {
+          const res = await worker.fetch(new Request(`https://planetlogi.example${path}`), env);
+          record(
+            `_worker.js redirects ${path.split("?")[0]} without query/fragment`,
+            res.status === 302 && res.headers.get("location") === `${normalizedAdmin}/${locale}#`,
+            `status=${res.status} location=${res.headers.get("location")}`
+          );
+        }
+        const headRes = await worker.fetch(
+          new Request("https://planetlogi.example/en/admin?x=1", { method: "HEAD" }),
+          env
+        );
+        record(
+          "_worker.js supports HEAD redirect",
+          headRes.status === 302 && headRes.headers.get("location") === `${normalizedAdmin}/en#`,
+          `status=${headRes.status} location=${headRes.headers.get("location")}`
+        );
+        const postRes = await worker.fetch(
+          new Request("https://planetlogi.example/en/admin?x=1", { method: "POST" }),
+          env
+        );
+        record(
+          "_worker.js rejects POST with 405",
+          postRes.status === 405,
+          `status=${postRes.status}`
+        );
+        const nonAdminRes = await worker.fetch(
+          new Request("https://planetlogi.example/en/administrator"),
+          env
+        );
+        const selfOriginRes = await worker.fetch(
+          new Request(`${normalizedAdmin}/en/admin`),
+          env
+        );
+        record(
+          "_worker.js passes non-admin and self-origin requests to ASSETS",
+          nonAdminRes.status === 200 && selfOriginRes.status === 200 && assetUrls.length === 2,
+          `statuses=${nonAdminRes.status},${selfOriginRes.status} assetCalls=${assetUrls.length}`
+        );
+      } catch (err) {
+        record("_worker.js executes cleanly", false, err instanceof Error ? err.message : String(err));
       }
     }
   }
@@ -286,5 +375,5 @@ function scriptEntryIsThisFile() {
 }
 
 if (isDirectRun) {
-  main();
+  await main();
 }

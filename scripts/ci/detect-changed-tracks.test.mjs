@@ -17,8 +17,6 @@ test("selects only admin track for admin-only changes", () => {
   });
   for (const path of [
     ".github/workflows/deploy-admin.yml",
-    "scripts/ci/validate-admin-deploy.mjs",
-    "scripts/ci/validate-admin-deploy.test.mjs",
     "tests/e2e/admin-global-setup.ts",
     "tests/e2e/admin-cms-durable.spec.ts",
     "tests/e2e/admin-session-isolation.spec.ts",
@@ -44,12 +42,20 @@ test("selects only web track for web-only, brain-games, and pwa script changes",
     web: true,
     admin: false,
   });
-  assert.deepEqual(classifyChangedPaths(["scripts/ci/verify-pwa-dist.mjs"]), {
-    go: false,
-    contract: false,
-    web: true,
-    admin: false,
-  });
+  for (const path of [
+    ".github/workflows/deploy-web.yml",
+    "scripts/ci/verify-pwa-dist.mjs",
+    "scripts/ci/verify-web-admin-redirect-live.mjs",
+    "scripts/ci/verify-web-admin-redirect-live.test.mjs",
+    "tests/e2e/admin-redirect.spec.ts",
+    "tests/e2e/pwa-admin-cutover.spec.ts",
+  ]) {
+    assert.deepEqual(
+      classifyChangedPaths([path]),
+      { go: false, contract: false, web: true, admin: false },
+      path
+    );
+  }
 });
 
 test("selects both web and admin for shared frontend packages and root workspace config", () => {
@@ -59,6 +65,8 @@ test("selects both web and admin for shared frontend packages and root workspace
     "packages/ui/src/components/GalaxyButton.tsx",
     "packages/config/tsconfig/react.json",
     "scripts/ci/check-boundaries.mjs",
+    "scripts/ci/validate-admin-deploy.mjs",
+    "scripts/ci/validate-admin-deploy.test.mjs",
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",

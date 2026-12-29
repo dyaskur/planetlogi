@@ -153,6 +153,26 @@ export function validateAdminDeployConfig({
   };
 }
 
+export function validateWebAdminRedirectConfig({ mode, siteOrigin, adminUrl }) {
+  if (mode !== "production" && mode !== "preview") {
+    throw new Error(`Invalid deploy mode: ${String(mode)}`);
+  }
+  const normalizedSiteOrigin = validateHttpsOrigin(siteOrigin, "SITE_ORIGIN");
+  if (adminUrl === undefined || adminUrl === "") {
+    if (mode === "production") {
+      throw new Error(
+        "Missing required VITE_ADMIN_URL (or ADMIN_SITE_ORIGIN) for production web deploy."
+      );
+    }
+    return { mode, siteOrigin: normalizedSiteOrigin, adminUrl: "" };
+  }
+  const normalizedAdminUrl = validateHttpsOrigin(adminUrl, "VITE_ADMIN_URL");
+  if (normalizedAdminUrl.toLowerCase() === normalizedSiteOrigin.toLowerCase()) {
+    throw new Error("VITE_ADMIN_URL must differ from SITE_ORIGIN to prevent redirect loops.");
+  }
+  return { mode, siteOrigin: normalizedSiteOrigin, adminUrl: normalizedAdminUrl };
+}
+
 export function validateAdminDistAndFunctions(rootDir = process.cwd()) {
   const distDir = resolve(rootDir, "apps/admin/dist");
   const requiredFiles = [
