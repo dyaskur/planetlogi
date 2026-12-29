@@ -635,8 +635,8 @@ func TestCommittedPackG3(t *testing.T) {
 		"geo-angle-types":           {"angle_figure"},
 	}
 	for _, q := range pack.Questions {
-		if q.QaStatus == QAApproved && (q.QaReviewer == "" || q.QaReviewedAt == "") {
-			t.Errorf("%s missing approval metadata", q.Code)
+		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+			t.Errorf("%s missing approval status or metadata", q.Code)
 		}
 		if q.Grade != 3 {
 			continue

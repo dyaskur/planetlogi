@@ -318,6 +318,7 @@ type lessonProgress struct {
 	setID              string
 	setVersion         int
 	setQuestions       []practiceQuestion
+	setUnsaved         bool
 	seenFingerprints   []string
 }
 
@@ -1522,6 +1523,17 @@ func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale s
 	}
 	s.mu.Lock()
 	p := s.getProgLocked(studentID, l)
+	if p.setUnsaved {
+		detail := s.buildLessonDetailLocked(l, p, locale)
+		s.mu.Unlock()
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			return LessonDetail{}, err
+		}
+		s.mu.Lock()
+		p.setUnsaved = false
+		s.mu.Unlock()
+		return detail, nil
+	}
 	if s.bank == nil || len(p.setQuestions) > 0 || p.hasMeaningfulProgress() {
 		defer s.mu.Unlock()
 		return s.buildLessonDetailLocked(l, p, locale), nil
@@ -1538,6 +1550,7 @@ func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale s
 		set := activeSetLocked(l, p)
 		mixCurated(items, &set.questions, nil)
 		storeActiveSetLocked(p, set)
+		p.setUnsaved = true
 	}
 	detail := s.buildLessonDetailLocked(l, p, locale)
 	s.mu.Unlock()
@@ -1545,6 +1558,9 @@ func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale s
 		if err := s.persistStudent(ctx, studentID); err != nil {
 			return LessonDetail{}, err
 		}
+		s.mu.Lock()
+		p.setUnsaved = false
+		s.mu.Unlock()
 	}
 	return detail, nil
 }

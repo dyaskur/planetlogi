@@ -39,11 +39,16 @@ func (s *Service) validateQuestionReport(ctx context.Context, in QuestionReportI
 		return FeedbackCreateInput{}, ErrQuestionReportEmpty
 	}
 	seed, err := strconv.ParseInt(in.Seed, 10, 64)
-	if err == nil && mathengine.CurrentTemplateVersion(in.TemplateCode) == 0 {
-		_, _, err = s.previewQuestion(ctx, in.TemplateCode, seed)
-	}
 	if err != nil {
 		return FeedbackCreateInput{}, ErrQuestionReportUnknown
+	}
+	if mathengine.CurrentTemplateVersion(in.TemplateCode) == 0 {
+		if _, _, err = s.previewQuestion(ctx, in.TemplateCode, seed); err != nil {
+			if errors.Is(err, errUnknownTemplate) {
+				return FeedbackCreateInput{}, ErrQuestionReportUnknown
+			}
+			return FeedbackCreateInput{}, err
+		}
 	}
 	return FeedbackCreateInput{
 		QuestionCode: QuestionReportCode,
@@ -87,7 +92,10 @@ func (h *Handler) registerQuestionReportRoute(api huma.API) {
 		}
 		input, err := h.svc.validateQuestionReport(ctx, in.Body)
 		if err != nil {
-			return nil, huma.Error400BadRequest(err.Error())
+			if errors.Is(err, ErrQuestionReportEmpty) || errors.Is(err, ErrQuestionReportUnknown) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("question lookup unavailable")
 		}
 		receipt, err := h.createLearnerTicket(ctx, actor, input, ErrQuestionReportEmpty)
 		if err != nil {

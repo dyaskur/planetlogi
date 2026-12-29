@@ -239,11 +239,11 @@ function QuestionPlayerInner({
   const segments = question.stem.split(/_{2,}|□/u);
   const inline = question.inputType === "multi_numeric" && segments.length === parts.length + 1;
 
-  function answerInput(part: (typeof parts)[number]) {
+  function answerInput(part: (typeof parts)[number], index: number) {
     return (
       <input
         id={`ans-${part.key}`}
-        aria-label={part.label || part.key}
+        aria-label={part.label || t("answerInputLabel", { index: index + 1 })}
         type="text"
         inputMode={question.inputType === "fraction" ? "text" : "decimal"}
         disabled={effectiveLocked}
@@ -366,12 +366,33 @@ function QuestionPlayerInner({
         <form onSubmit={handleFormSubmit} className="space-y-4">
           {/* Question Stem */}
           <p className="text-lg sm:text-xl font-semibold leading-relaxed text-[#111827]">
-            {inline ? segments.map((text, index) => (
-              <span key={index}>
-                {text}
-                {parts[index] && answerInput(parts[index])}
-              </span>
-            )) : question.stem}
+            {inline ? segments.map((text, index) => {
+              const part = parts[index];
+              return (
+                <span key={index}>
+                  {text}
+                  {part ? (
+                    <span className="inline-flex items-baseline gap-1 align-baseline">
+                      {part.label ? (
+                        <label
+                          htmlFor={`ans-${part.key}`}
+                          className="text-xs font-bold uppercase text-slate-600"
+                        >
+                          {part.label}
+                        </label>
+                      ) : null}
+                      {part.prefix ? (
+                        <span className="text-base font-bold text-slate-700">{part.prefix}</span>
+                      ) : null}
+                      {answerInput(part, index)}
+                      {part.suffix ? (
+                        <span className="text-base font-semibold text-slate-700">{part.suffix}</span>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </span>
+              );
+            }) : question.stem}
           </p>
 
           {/* Optional Visual Diagram */}
@@ -452,7 +473,7 @@ function QuestionPlayerInner({
             </div>
           ) : (
             <div className="flex flex-wrap items-end gap-4">
-              {parts.map((part) => (
+              {parts.map((part, index) => (
                 <div key={part.key} className="space-y-1">
                   {part.label ? (
                     <label
@@ -466,7 +487,7 @@ function QuestionPlayerInner({
                     {part.prefix ? (
                       <span className="text-base font-bold text-slate-700">{part.prefix}</span>
                     ) : null}
-                    {answerInput(part)}
+                    {answerInput(part, index)}
                     {part.suffix ? (
                       <span className="text-base font-semibold text-slate-700">{part.suffix}</span>
                     ) : null}

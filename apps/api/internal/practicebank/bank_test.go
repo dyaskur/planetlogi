@@ -26,8 +26,22 @@ func TestOrderedBlanks(t *testing.T) {
 			t.Fatal("incorrect multi-part grading")
 		}
 	}
-	i.Rule.Parts[1].Key = "less"
-	if i.valid() {
-		t.Fatal("accepted duplicate keys")
+	for _, tc := range []struct {
+		name    string
+		parts   []mathengine.InputPart
+		answers map[string]string
+	}{
+		{"duplicate keys", []mathengine.InputPart{{Key: "less"}, {Key: "less"}}, i.Rule.Answers},
+		{"part/answer count mismatch", i.Rule.Parts, map[string]string{"less": "3.5", "more": "5.5", "other": "7"}},
+		{"missing answer key", []mathengine.InputPart{{Key: "less"}, {Key: "unknown"}}, i.Rule.Answers},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bad := i
+			bad.Rule.Parts = tc.parts
+			bad.Rule.Answers = tc.answers
+			if bad.valid() {
+				t.Fatal("accepted invalid parts")
+			}
+		})
 	}
 }

@@ -915,6 +915,8 @@ func (s *Service) PreviewGenerator(templateCode string, seed int64) (mathengine.
 	return s.previewQuestion(context.Background(), templateCode, seed)
 }
 
+var errUnknownTemplate = errors.New("unknown template code")
+
 func (s *Service) previewQuestion(ctx context.Context, templateCode string, seed int64) (mathengine.RenderedQuestion, mathengine.RenderedQuestion, error) {
 	version := mathengine.CurrentTemplateVersion(templateCode)
 	var item *practicebank.Item
@@ -928,7 +930,7 @@ func (s *Service) previewQuestion(ctx context.Context, templateCode string, seed
 	enProb, okEN := item.Problem(templateCode, version, seed, "en")
 	idProb, okID := item.Problem(templateCode, version, seed, "id")
 	if !okEN || !okID {
-		return mathengine.RenderedQuestion{}, mathengine.RenderedQuestion{}, fmt.Errorf("unknown template code: %s", templateCode)
+		return mathengine.RenderedQuestion{}, mathengine.RenderedQuestion{}, fmt.Errorf("%w: %s", errUnknownTemplate, templateCode)
 	}
 	return enProb.Question, idProb.Question, nil
 }
@@ -1428,7 +1430,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/generator/preview",
 		Summary:     "Preview a generator or published curated question in EN and ID",
 		Tags:        []string{"AdminCMS"},
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusServiceUnavailable},
 	}, func(ctx context.Context, in *struct {
 		AuthIn
 		TemplateCode string `query:"templateCode" default:"g1_add_within_20"`
@@ -1444,7 +1446,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		enQ, idQ, err := h.svc.previewQuestion(ctx, in.TemplateCode, in.Seed)
 		if err != nil {
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, errUnknownTemplate) {
+				return nil, huma.Error404NotFound(err.Error())
+			}
+			return nil, huma.Error503ServiceUnavailable("question lookup unavailable")
 		}
 		out := &struct {
 			Body struct {

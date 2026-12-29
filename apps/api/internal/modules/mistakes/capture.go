@@ -53,5 +53,5 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb)
 ON CONFLICT (student_id,source,instance) DO NOTHING`, student, source, fmt.Sprintf("%s:q%d", session, index), code, version, seed, item.Grade, m.TopicCode, item.Skill, raw)
 		return err
 	}
-	return fmt.Errorf("curated question has unknown template %q", code)
+	return Capture(ctx, db, student, source, session, index, code, version, seed)
 }
