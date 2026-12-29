@@ -812,7 +812,9 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
-		_ = s.persistSightLocked(ctx, studentID, st, true)
+		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			return false, renderSight(st, locale), err
+		}
 		return false, renderSight(st, locale), ErrSessionEnded
 	}
 
@@ -821,13 +823,17 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 	if now := s.nowClock(); now.After(st.deadline) {
 		st.ending = true
 		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
-			_ = s.persistSightLocked(ctx, studentID, st, false)
+			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
+				return false, renderSight(st, locale), pErr
+			}
 			// The score was not recorded; the session stays frozen on its
 			// reached score and the next tap retries the record only.
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
-		_ = s.persistSightLocked(ctx, studentID, st, true)
+		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			return false, renderSight(st, locale), err
+		}
 		return false, renderSight(st, locale), ErrSessionEnded
 	}
 
@@ -854,13 +860,19 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 		// cannot be extended by further taps, then try to record.
 		st.ending = true
 		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
-			_ = s.persistSightLocked(ctx, studentID, st, false)
+			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
+				return false, renderSight(st, locale), pErr
+			}
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
-		_ = s.persistSightLocked(ctx, studentID, st, true)
+		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			return false, renderSight(st, locale), err
+		}
 	} else {
-		_ = s.persistSightLocked(ctx, studentID, st, false)
+		if err := s.persistSightLocked(ctx, studentID, st, false); err != nil {
+			return false, renderSight(st, locale), err
+		}
 	}
 
 	return hit, renderSight(st, locale), nil
@@ -962,7 +974,9 @@ func (s *Service) PauseSuperWarp(ctx context.Context, studentID, sessionID strin
 	if ws.pausedAt.IsZero() {
 		ws.pausedAt = now
 	}
-	_ = s.persistWarpLocked(ctx, studentID, ws, false)
+	if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+		return WarpClock{}, err
+	}
 	return ws.view(now), nil
 }
 
@@ -985,7 +999,9 @@ func (s *Service) ResumeSuperWarp(ctx context.Context, studentID, sessionID stri
 			ws.deadline = ws.deadline.Add(paused)
 		}
 		ws.pausedAt = time.Time{}
-		_ = s.persistWarpLocked(ctx, studentID, ws, false)
+		if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+			return WarpClock{}, err
+		}
 	}
 	return ws.view(now), nil
 }
@@ -1025,7 +1041,9 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 			return 0, HubSummary{}, err
 		}
 		ws.finished = true
-		_ = s.persistWarpLocked(ctx, studentID, ws, true)
+		if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+			return 0, HubSummary{}, err
+		}
 		hist := s.history[studentID]
 		if hist == nil {
 			hist = []ScoreHistoryEntry{}
@@ -1044,7 +1062,9 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 		ws.onTime = false
 		ws.score = 0
 		ws.finished = true
-		_ = s.persistWarpLocked(ctx, studentID, ws, true)
+		if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+			return 0, HubSummary{}, err
+		}
 		hist := s.history[studentID]
 		if hist == nil {
 			hist = []ScoreHistoryEntry{}
@@ -1073,11 +1093,15 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	ws.onTime = true
 	ws.score = score
 	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id, ws.timezone, week); err != nil {
-		_ = s.persistWarpLocked(ctx, studentID, ws, false)
+		if pErr := s.persistWarpLocked(ctx, studentID, ws, false); pErr != nil {
+			return 0, HubSummary{}, pErr
+		}
 		return 0, HubSummary{}, err
 	}
 	ws.finished = true
-	_ = s.persistWarpLocked(ctx, studentID, ws, true)
+	if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+		return 0, HubSummary{}, err
+	}
 	hist := s.history[studentID]
 	if hist == nil {
 		hist = []ScoreHistoryEntry{}
