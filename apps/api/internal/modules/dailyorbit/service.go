@@ -338,6 +338,9 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 			fixed[i] = sl.templateCode
 		}
 	}
+	if len(fixed) == len(sess.slots) {
+		return nil
+	}
 	minLevel, maxLevel := tierLevels(prefs.tier)
 	pool := slices.DeleteFunc(templatesForPrefs(prefs), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
 	if len(pool) == 0 {

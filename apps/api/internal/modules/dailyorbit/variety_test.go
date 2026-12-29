@@ -622,6 +622,50 @@ func TestSetCurriculaAndSetTierRejectEmptyEligiblePool(t *testing.T) {
 	}
 }
 
+func TestSettingsAllowExhaustedPoolWhenAllSlotsComplete(t *testing.T) {
+	ctx := context.Background()
+	id := "complete-empty-pool"
+	start := []string{"SINGAPORE_MOE", "HOTS_WHEEL"}
+	svc, _ := varietyService(id, studentPrefs{grade: 2, tier: TierElementary, totalSP: 100, activeCurricula: start})
+	before, err := svc.GetToday(ctx, id, 2, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess := svc.sessions[id+":"+before.LocalDate]
+	for _, tmpl := range templatesForPrefs(&studentPrefs{grade: 2, tier: TierElementary, activeCurricula: start}) {
+		sess.replaced = append(sess.replaced, tmpl.Code)
+	}
+	for _, sl := range sess.slots {
+		sl.status = SlotCorrect
+	}
+	questions := slotTemplates(sess.slots)
+	view, err := svc.SetCurricula(ctx, id, 2, "Asia/Jakarta", "en", []string{"HOTS_WHEEL"})
+	if err != nil {
+		t.Fatalf("SetCurricula: %v", err)
+	}
+	if !sameCurricula(svc.prefs[id].activeCurricula, []string{"HOTS_WHEEL"}) {
+		t.Fatalf("active curricula = %v", svc.prefs[id].activeCurricula)
+	}
+	if !slices.Equal(slotTemplates(sess.slots), questions) {
+		t.Fatal("questions changed on curricula update after completion")
+	}
+	view, err = svc.SetTier(ctx, id, 2, "Asia/Jakarta", "en", TierAdvanced)
+	if err != nil {
+		t.Fatalf("SetTier: %v", err)
+	}
+	if svc.prefs[id].tier != TierAdvanced || sess.tier != TierAdvanced {
+		t.Fatalf("tier = %s/%s", svc.prefs[id].tier, sess.tier)
+	}
+	if !slices.Equal(slotTemplates(sess.slots), questions) {
+		t.Fatal("questions changed on tier update after completion")
+	}
+	for i, sl := range view.Slots {
+		if sl.Question.TemplateCode != questions[i] {
+			t.Fatalf("slot %d rendered %s, want %s", i+1, sl.Question.TemplateCode, questions[i])
+		}
+	}
+}
+
 func TestOtherSwapInvalidatesPreview(t *testing.T) {
 	ctx := context.Background()
 	id := "stale-other-slot"
