@@ -5904,27 +5904,6 @@
         ],
         "type": "object"
       },
-      "Parent-digest-unsubscribe-postRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "https://example.com/schemas/Parent-digest-unsubscribe-postRequest.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "token": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "token"
-        ],
-        "type": "object"
-      },
       "ParentChildOverview": {
         "additionalProperties": false,
         "properties": {
@@ -17745,6 +17724,7 @@
             "explode": false,
             "in": "query",
             "name": "token",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -17753,13 +17733,30 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/html": {
                 "schema": {
-                  "$ref": "#/components/schemas/UnsubscribeResult"
+                  "type": "string"
                 }
               }
             },
-            "description": "OK"
+            "description": "Unsubscribe confirmation",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -17772,18 +17769,62 @@
             "description": "Error"
           }
         },
-        "summary": "1-click unauthenticated unsubscribe link handler for weekly parent progress digest",
+        "summary": "Confirm unsubscribe from the weekly parent progress digest",
         "tags": [
           "Parent"
         ]
       },
       "post": {
         "operationId": "parent-digest-unsubscribe-post",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Parent-digest-unsubscribe-postRequest"
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "List-Unsubscribe": {
+                    "enum": [
+                      "One-Click"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "List-Unsubscribe": {
+                    "enum": [
+                      "One-Click"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
               }
             }
           },

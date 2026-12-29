@@ -30,6 +30,11 @@ func DefaultRetentionPolicy() map[string]RetentionRule {
 			RetentionDays: 0,
 			Basis:         "Parent erasure request",
 		},
+		"weekly_digest_deliveries": {
+			Store:  "weekly_digest_deliveries",
+			Action: "IMMEDIATE_DELETE",
+			Basis:  "Parent erasure request",
+		},
 		"student_profiles": {
 			Store:         "student_profiles",
 			Action:        "IMMEDIATE_DELETE",
@@ -771,7 +776,9 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		account, err := queryRowAsMap(ctx, tx, `
 			SELECT id::text, role, email, phone, display_name, otp_enabled,
-			       preferred_locale, timezone, created_at, updated_at
+			       preferred_locale, timezone, created_at, updated_at,
+			       weekly_digest_enabled, weekly_digest_channel, weekly_digest_locale,
+			       weekly_digest_day_of_week, weekly_digest_hour_local
 			FROM user_accounts
 			WHERE id = $1::uuid
 		`, accountID)
@@ -781,6 +788,17 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 		if account == nil {
 			return ErrAccountNotFound
 		}
+		// Exclude token hashes, provider errors and legacy per-child summaries.
+		deliveries, err := queryRowsAsMaps(ctx, tx, `
+			SELECT week_key, channel, locale, status, provider_name, sent_at, created_at, updated_at,
+			       CASE WHEN jsonb_typeof(summary_json) = 'object' THEN summary_json END AS summary_json
+			FROM weekly_digest_deliveries WHERE parent_id = $1::uuid ORDER BY week_key
+		`, accountID)
+		if err != nil {
+			return err
+		}
+		account["weekly_digest_deliveries"] = deliveries
+		bundle.StoreCounts["weekly_digest_deliveries"] = int64(len(deliveries))
 		bundle.Account = account
 		bundle.StoreCounts["user_accounts"] = 1
 
@@ -1386,13 +1404,21 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 			return err
 		}
 
-		// 9. Parent account
+		// 9. Record the delivery count before deleting the parent cascades to its deliveries.
+		digestCount, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM weekly_digest_deliveries WHERE parent_id = $1::uuid`, accountID)
+		if err != nil {
+			return err
+		}
 		uaTag, err := tx.Exec(ctx, `DELETE FROM user_accounts WHERE id = $1::uuid`, accountID)
 		if err != nil {
 			return err
 		}
 
 		// 10. Post-deletion verification inside the same transaction
+		remDigests, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM weekly_digest_deliveries WHERE parent_id = $1::uuid`, accountID)
+		if err != nil {
+			return err
+		}
 		remUA, err := countQuery(ctx, tx, `SELECT COUNT(*) FROM user_accounts WHERE id = $1::uuid`, accountID)
 		if err != nil {
 			return err
@@ -1470,6 +1496,7 @@ func (s *Service) executePrivacyErasureJob(ctx context.Context, jobID, accountID
 		}
 
 		proofs = []StoreProof{
+			{Store: "weekly_digest_deliveries", Action: "IMMEDIATE_DELETE", DeletedCount: digestCount, RemainingPIICount: remDigests, Verified: remDigests == 0},
 			{Store: "user_accounts", Action: "IMMEDIATE_DELETE", DeletedCount: uaTag.RowsAffected(), RemainingPIICount: remUA, Verified: remUA == 0},
 			{Store: "student_profiles", Action: "IMMEDIATE_DELETE", DeletedCount: spTag.RowsAffected(), RemainingPIICount: remSP, Verified: remSP == 0},
 			{Store: "learning_records", Action: "IMMEDIATE_DELETE", DeletedCount: learningDeleted, RemainingPIICount: remLearning, Verified: remLearning == 0},

@@ -32,20 +32,21 @@ func (s *spyDigestSender) Send(_ context.Context, req DigestDeliveryRequest) Dig
 }
 
 func TestWeekKeyForTimeTimezoneBoundaries(t *testing.T) {
-	// Sunday 2026-12-27 18:00 UTC is Monday 2026-12-28 01:00 in Asia/Jakarta (+07:00).
-	instant := time.Date(2026, 12, 27, 18, 0, 0, 0, time.UTC)
-
-	utcKey, utcStart, _ := WeekKeyForTime(instant, "UTC")
-	jktKey, jktStart, _ := WeekKeyForTime(instant, "Asia/Jakarta")
-
-	if utcKey == jktKey {
-		t.Fatalf("expected different ISO week keys across midnight boundary: utc=%s jkt=%s", utcKey, jktKey)
-	}
-	if utcStart.Format("2006-01-02") != "2026-12-21" {
-		t.Fatalf("unexpected UTC week start: %s", utcStart.Format("2006-01-02"))
-	}
-	if jktStart.Format("2006-01-02") != "2026-12-28" {
-		t.Fatalf("unexpected Jakarta week start: %s", jktStart.Format("2006-01-02"))
+	for _, tc := range []struct{ now, zone, key, start, end string }{
+		{"2026-12-27T09:00:00+07:00", "Asia/Jakarta", "2026-W51", "2026-12-14", "2026-12-21"},
+		{"2026-12-27T18:00:00Z", "UTC", "2026-W51", "2026-12-14", "2026-12-21"},
+		{"2026-12-27T18:00:00Z", "Asia/Jakarta", "2026-W52", "2026-12-21", "2026-12-28"},
+		{"2027-01-04T09:00:00Z", "UTC", "2026-W53", "2026-12-28", "2027-01-04"},
+		{"2026-03-09T09:00:00Z", "America/New_York", "2026-W10", "2026-03-02", "2026-03-09"},
+	} {
+		now, err := time.Parse(time.RFC3339, tc.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		key, start, end := WeekKeyForTime(now, tc.zone)
+		if key != tc.key || start.Format(time.DateTime) != tc.start+" 00:00:00" || end.Format(time.DateTime) != tc.end+" 00:00:00" {
+			t.Errorf("%s in %s: got %s [%s, %s)", tc.now, tc.zone, key, start, end)
+		}
 	}
 }
 
@@ -314,6 +315,20 @@ func TestHTTPDigestAndSchoolGradeEndpoints(t *testing.T) {
 	}
 	if resp := api.Patch("/api/v1/profile/digest-preferences", parent, map[string]any{"enabled": true, "locale": "id", "channel": "email"}); resp.Code != http.StatusOK {
 		t.Fatalf("update digest prefs: expected 200, got %d %s", resp.Code, resp.Body.String())
+	}
+
+	const token = "test-confirmation-token"
+	svc.memDigestDeliveries["test"] = memDigestDelivery{parentID: "demo-parent", tokenHash: HashUnsubscribeToken(token)}
+	const link = "/api/v1/parent/digest/unsubscribe?token=" + token
+	page := api.Get(link)
+	if page.Code != http.StatusOK || !strings.HasPrefix(page.Header().Get("Content-Type"), "text/html") || !strings.Contains(page.Body.String(), `<form method="POST">`) || !svc.memDigestPrefs["demo-parent"].Enabled {
+		t.Fatalf("GET must only confirm: %d %s", page.Code, page.Body)
+	}
+	if resp := api.Post(link, "Content-Type: application/x-www-form-urlencoded", strings.NewReader("List-Unsubscribe=One-Click")); resp.Code != http.StatusOK || svc.memDigestPrefs["demo-parent"].Enabled {
+		t.Fatalf("one-click POST failed: %d %s", resp.Code, resp.Body)
+	}
+	if resp := api.Post("/api/v1/parent/digest/unsubscribe", map[string]any{"token": token}); resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), `"alreadyUnsubscribed":true`) {
+		t.Fatalf("JSON retry: %d %s", resp.Code, resp.Body)
 	}
 
 	// Unsubscribe endpoint is unauthenticated; bad token -> 400.

@@ -26,7 +26,6 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
   });
 
   const [enabledDraft, setEnabledDraft] = useState<boolean | null>(null);
-  const [channelDraft, setChannelDraft] = useState<"email" | "whatsapp" | null>(null);
   const [localeDraft, setLocaleDraft] = useState<"en" | "id" | null>(null);
   const [digestStatus, setDigestStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
 
@@ -36,7 +35,6 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
   const [schoolStatus, setSchoolStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
 
   const digestEnabled = enabledDraft ?? digestQuery.data?.enabled ?? false;
-  const digestChannel = channelDraft ?? digestQuery.data?.channel ?? "email";
   const digestLocale = localeDraft ?? digestQuery.data?.locale ?? "en";
   const digestTimezone = digestQuery.data?.timezone ?? "Asia/Jakarta";
 
@@ -49,13 +47,12 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
     mutationFn: () =>
       apiClient.updateDigestPreferences({
         enabled: digestEnabled,
-        channel: digestChannel,
+        channel: "email",
         locale: digestLocale,
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(["parent-digest-prefs", account], updated);
       setEnabledDraft(null);
-      setChannelDraft(null);
       setLocaleDraft(null);
       setDigestStatus({ kind: "ok", msg: t("portals:parentPortal.digest.saved") });
     },
@@ -136,14 +133,11 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
               </label>
               <select
                 id="digest-channel"
-                value={digestChannel}
-                onChange={(e) =>
-                  setChannelDraft(e.target.value === "whatsapp" ? "whatsapp" : "email")
-                }
+                defaultValue="email"
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white"
               >
                 <option value="email">{t("portals:parentPortal.digest.channelEmail")}</option>
-                <option value="whatsapp">
+                <option value="whatsapp" disabled>
                   {t("portals:parentPortal.digest.channelWhatsapp")}
                 </option>
               </select>
@@ -170,6 +164,10 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
 
           <p className="text-xs text-slate-400">
             {t("portals:parentPortal.digest.scheduleHint", { timezone: digestTimezone })}
+          </p>
+
+          <p className="text-xs text-slate-300">
+            {t("portals:parentPortal.digest.providerNotice")}
           </p>
 
           {digestStatus ? (

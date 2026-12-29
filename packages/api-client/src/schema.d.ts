@@ -1458,7 +1458,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 1-click unauthenticated unsubscribe link handler for weekly parent progress digest */
+        /** Confirm unsubscribe from the weekly parent progress digest */
         get: operations["parent-digest-unsubscribe-get"];
         put?: never;
         /** 1-click unauthenticated unsubscribe from weekly parent progress digest */
@@ -4479,15 +4479,6 @@ export interface components {
             status: string;
             title: string;
             weeklyDeadline: string;
-        };
-        "Parent-digest-unsubscribe-postRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/Parent-digest-unsubscribe-postRequest.json
-             */
-            readonly $schema?: string;
-            token: string;
         };
         ParentChildOverview: {
             /**
@@ -10344,8 +10335,8 @@ export interface operations {
     };
     "parent-digest-unsubscribe-get": {
         parameters: {
-            query?: {
-                token?: string;
+            query: {
+                token: string;
             };
             header?: never;
             path?: never;
@@ -10353,13 +10344,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Unsubscribe confirmation */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    "Content-Type"?: string;
+                    "Referrer-Policy"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UnsubscribeResult"];
+                    "text/html": string;
                 };
             };
             /** @description Error */
@@ -10375,14 +10369,26 @@ export interface operations {
     };
     "parent-digest-unsubscribe-post": {
         parameters: {
-            query?: never;
+            query?: {
+                token?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Parent-digest-unsubscribe-postRequest"];
+                "application/json": {
+                    token: string;
+                };
+                "application/x-www-form-urlencoded": {
+                    /** @enum {string} */
+                    "List-Unsubscribe"?: "One-Click";
+                };
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    "List-Unsubscribe"?: "One-Click";
+                };
             };
         };
         responses: {

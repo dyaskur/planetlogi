@@ -117,6 +117,7 @@
       "optInLabel": "Enable weekly progress digest",
       "channelLabel": "Delivery channel",
       "channelEmail": "Email",
+      "providerNotice": "You can save your preferences now. Automatic delivery will start once PlanetLogi configures its email provider credentials.",
       "channelWhatsapp": "WhatsApp (coming soon)",
       "localeLabel": "Digest language",
       "localeEn": "English",
