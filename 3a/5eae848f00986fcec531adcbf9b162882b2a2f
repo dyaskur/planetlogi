@@ -1,0 +1,35 @@
+apps/api/internal/modules/dailyorbit/service.go
+  s_21f3a213666038::t_483681a234abd3 417-420,432-435
+  s_21f3a213666038::t_836d940d4f6b1d 951-955,957-958
+  s_21f3a213666038::t_78aaa95275b215 474,492-495
+  s_21f3a213666038::t_ac027228cd12e4 1007-1011,1013
+  s_21f3a213666038::t_b543b8f5f84153 1319-1321
+  s_21f3a213666038::t_7f7ed3e62eacaf 1346
+  s_21f3a213666038::t_067b9ad1bd20fb 49
+  s_21f3a213666038::t_fe89daa2677181 334,344,366
+apps/api/internal/modules/dailyorbit/variety_test.go
+  s_21f3a213666038::t_6dca2e76d7bc20 584-607,614-624
+  s_21f3a213666038::t_29813d2ffd7b73 608-613
+  s_21f3a213666038::t_0826d0d42a66c0 315-318
+apps/api/internal/modules/dailyorbit/place_value_version_test.go
+  s_21f3a213666038::t_64a74b71d5fdb5 87,93-95
+  s_21f3a213666038::t_a5e1ff4e3a5c58 166-169,173-175
+tests/e2e/auth-session-expiry.spec.ts
+  s_21f3a213666038::t_22b46adc7b4bb7 562-566,571
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a5eae848f00986fcec531adcbf9b162882b2a2f",
+  "prompts": {},
+  "sessions": {
+    "s_21f3a213666038": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4077b5f6ffeSVh0xu3s4T9JY0",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
