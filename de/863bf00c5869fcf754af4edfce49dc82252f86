@@ -1,0 +1,14 @@
+tests/e2e/academy-worked-examples.spec.ts
+  h_cd75ea2bdd5ed4 163,167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de863bf00c5869fcf754af4edfce49dc82252f86",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
