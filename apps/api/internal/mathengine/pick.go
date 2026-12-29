@@ -40,7 +40,7 @@ type PickRules struct {
 // questions per level follows from the pool and the rules. The seed moves it by
 // about one question, so sets of one grade stay comparable in difficulty.
 func PickTemplates(pool []TemplateMeta, rules PickRules) []TemplateMeta {
-	if len(pool) == 0 || rules.Count <= 0 {
+	if rules.Count <= 0 {
 		return nil
 	}
 	pool, inRange := poolForRange(pool, rules)
