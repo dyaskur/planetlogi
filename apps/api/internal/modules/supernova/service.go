@@ -505,7 +505,7 @@ func pruneStaleSessions(doc *supernovaSessionsDoc, now time.Time) {
 		}
 	}
 	for id, ws := range doc.Warp {
-		if ws == nil || ws.Finished || now.After(ws.Deadline.Add(staleSessionRetention)) {
+		if ws == nil || ws.Finished || (ws.PausedAt.IsZero() && now.After(ws.Deadline.Add(staleSessionRetention))) {
 			delete(doc.Warp, id)
 		}
 	}
@@ -567,75 +567,81 @@ func (s *Service) persistWarpLocked(ctx context.Context, studentID string, ws *w
 	})
 }
 
-func (s *Service) loadSightLocked(ctx context.Context, studentID, sessionID string) (*sightState, bool) {
+func (s *Service) loadSightLocked(ctx context.Context, studentID, sessionID string) (*sightState, bool, error) {
 	now := s.nowClock()
 	if st, ok := s.sightSess[sessionID]; ok {
 		if st.studentID != studentID || now.After(st.deadline.Add(staleSessionRetention)) {
 			if st.studentID == studentID && now.After(st.deadline.Add(staleSessionRetention)) {
 				delete(s.sightSess, sessionID)
 			}
-			return nil, false
+			return nil, false, nil
 		}
-		return st, true
+		return st, true, nil
 	}
 	if s.store == nil {
-		return nil, false
+		return nil, false, nil
 	}
 	var doc supernovaSessionsDoc
 	found, err := s.store.Load(ctx, studentID, supernovaSessionsModule, &doc)
-	if err != nil || !found || doc.Sight == nil {
-		return nil, false
+	if err != nil {
+		return nil, false, err
+	}
+	if !found || doc.Sight == nil {
+		return nil, false, nil
 	}
 	ps, ok := doc.Sight[sessionID]
 	if !ok || ps == nil || ps.StudentID != studentID {
-		return nil, false
+		return nil, false, nil
 	}
 	if now.After(ps.Deadline.Add(staleSessionRetention)) {
 		// Best-effort cleanup of expired stale session.
 		_ = s.persistSightLocked(ctx, studentID, &sightState{id: sessionID}, true)
-		return nil, false
+		return nil, false, nil
 	}
 	st := sightFromPersisted(ps)
 	s.sightSess[sessionID] = st
-	return st, true
+	return st, true, nil
 }
 
-func (s *Service) loadWarpLocked(ctx context.Context, studentID, sessionID string) (*warpState, bool) {
+func (s *Service) loadWarpLocked(ctx context.Context, studentID, sessionID string) (*warpState, bool, error) {
 	now := s.nowClock()
 	if ws, ok := s.warpSess[sessionID]; ok {
-		if ws.studentID != studentID || now.After(ws.deadline.Add(staleSessionRetention)) {
-			if ws.studentID == studentID && now.After(ws.deadline.Add(staleSessionRetention)) {
+		if ws.studentID != studentID || (ws.pausedAt.IsZero() && now.After(ws.deadline.Add(staleSessionRetention))) {
+			if ws.studentID == studentID && ws.pausedAt.IsZero() && now.After(ws.deadline.Add(staleSessionRetention)) {
 				delete(s.warpSess, sessionID)
 			}
-			return nil, false
+			return nil, false, nil
 		}
-		return ws, true
+		return ws, true, nil
 	}
 	if s.store == nil {
-		return nil, false
+		return nil, false, nil
 	}
 	var doc supernovaSessionsDoc
 	found, err := s.store.Load(ctx, studentID, supernovaSessionsModule, &doc)
-	if err != nil || !found || doc.Warp == nil {
-		return nil, false
+	if err != nil {
+		return nil, false, err
+	}
+	if !found || doc.Warp == nil {
+		return nil, false, nil
 	}
 	pw, ok := doc.Warp[sessionID]
 	if !ok || pw == nil || pw.StudentID != studentID {
-		return nil, false
+		return nil, false, nil
 	}
-	if now.After(pw.Deadline.Add(staleSessionRetention)) {
+	if pw.PausedAt.IsZero() && now.After(pw.Deadline.Add(staleSessionRetention)) {
 		_ = s.persistWarpLocked(ctx, studentID, &warpState{id: sessionID}, true)
-		return nil, false
+		return nil, false, nil
 	}
 	ws := warpFromPersisted(pw)
 	s.warpSess[sessionID] = ws
-	return ws, true
+	return ws, true, nil
 }
 
 func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) HubSummary {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.ensureProgressLocked(ctx, studentID, tz)
+	s.ensureProgressLocked(ctx, studentID)
 	now := s.nowClock()
 	eval := timewindow.Evaluate(now, tz, timewindow.SuperNovaWindow)
 	isOpen := !s.enforceOpen || eval.IsOpen
@@ -678,7 +684,7 @@ func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) Hu
 
 // ensureProgressLocked lazily loads the student's durable score document on
 // first access after a restart (PG mode).
-func (s *Service) ensureProgressLocked(ctx context.Context, studentID, tz string) {
+func (s *Service) ensureProgressLocked(ctx context.Context, studentID string) {
 	if s.store == nil || s.progressLoaded[studentID] {
 		return
 	}
@@ -698,7 +704,6 @@ func (s *Service) ensureProgressLocked(ctx context.Context, studentID, tz string
 	for id := range doc.Recorded {
 		s.recordedSessions[studentID+":"+id] = true
 	}
-	_ = tz
 }
 
 func (s *Service) nextChallengeSightAttemptLocked(ctx context.Context, studentID, week string) int {
@@ -737,7 +742,7 @@ func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale str
 		return SuperSightSession{}, ErrSuperNovaClosed
 	}
 	week := s.weekKey(tz)
-	s.ensureProgressLocked(ctx, studentID, tz)
+	s.ensureProgressLocked(ctx, studentID)
 	s.seq++
 	id := newSessionID("sight")
 
@@ -796,7 +801,10 @@ func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale str
 func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string, x, y float64, locale string) (bool, SuperSightSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st, ok := s.loadSightLocked(ctx, studentID, sessionID)
+	st, ok, err := s.loadSightLocked(ctx, studentID, sessionID)
+	if err != nil {
+		return false, SuperSightSession{}, err
+	}
 	if !ok {
 		return false, SuperSightSession{}, ErrSightNotFound
 	}
@@ -934,7 +942,10 @@ func (s *Service) StartSuperWarp(ctx context.Context, studentID, tz, locale stri
 
 // runningWarpLocked finds a sprint of this student that still takes answers.
 func (s *Service) runningWarpLocked(ctx context.Context, studentID, sessionID string) (*warpState, error) {
-	ws, ok := s.loadWarpLocked(ctx, studentID, sessionID)
+	ws, ok, err := s.loadWarpLocked(ctx, studentID, sessionID)
+	if err != nil {
+		return nil, err
+	}
 	if !ok {
 		return nil, ErrWarpNotFound
 	}
@@ -1011,7 +1022,10 @@ func (s *Service) ResumeSuperWarp(ctx context.Context, studentID, sessionID stri
 func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID string, locale string, answers map[int]map[string]string) (int, HubSummary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ws, ok := s.loadWarpLocked(ctx, studentID, sessionID)
+	ws, ok, err := s.loadWarpLocked(ctx, studentID, sessionID)
+	if err != nil {
+		return 0, HubSummary{}, err
+	}
 	if !ok {
 		return 0, HubSummary{}, ErrWarpNotFound
 	}

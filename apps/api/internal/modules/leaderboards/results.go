@@ -18,7 +18,7 @@ func (s *Service) results(ctx context.Context, student string, grade int, challe
  ELSE p.id::text END AS team,
  date_trunc(CASE $3::text WHEN 'HERO_OF_DAY' THEN 'day' WHEN 'TOP_BRAIN' THEN 'week'
  WHEN 'STAR_CREW' THEN 'week' WHEN 'CHAMPION_CLASS' THEN 'month' ELSE 'quarter' END,$5::timestamptz,me.timezone) AS since,
- to_char($5::timestamptz AT TIME ZONE coalesce(nullif(me.timezone,''),'Asia/Jakarta'), 'IYYY-"W"IW') AS week_key
+ to_char($5::timestamptz AT TIME ZONE coalesce(nullif(p.timezone,''),'Asia/Jakarta'), 'IYYY-"W"IW') AS week_key
  FROM student_profiles me JOIN student_profiles p ON p.grade=me.grade
  LEFT JOIN classrooms c ON c.id=p.classroom_id
  LEFT JOIN shared_state m ON $3::text='STAR_CREW' AND m.scope='crew' AND m.key='member:'||p.id::text
