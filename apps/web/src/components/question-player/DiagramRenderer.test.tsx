@@ -968,4 +968,97 @@ describe("DiagramRenderer", () => {
     expectClassifyLabelClear(svg);
     act(() => root.unmount());
   });
+
+  it("renders data_table with accessible headers, bilingual aria-label, and responsive overflow wrapper", async () => {
+    for (const locale of ["en", "id"] as const) {
+      const i18n = await makePlayerI18n(locale);
+      const root = createRoot(container);
+      const title = locale === "en" ? "Meteor Sightings" : "Pengamatan Meteor";
+      const columns = locale === "en" ? ["Day", "Clear", "Cloudy"] : ["Hari", "Cerah", "Berawan"];
+      const rows = [
+        [locale === "en" ? "Mon" : "Sen", 8, 4],
+        [locale === "en" ? "Tue" : "Sel", 12, 6],
+      ];
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <DiagramRenderer
+              diagram={{
+                type: "data_table",
+                params: { title, columns, rows },
+              }}
+            />
+          </I18nextProvider>
+        );
+      });
+      const table = container.querySelector('[data-testid="diagram-data-table"]');
+      expect(table).not.toBeNull();
+      expect(table?.parentElement?.className).toContain("overflow-x-auto");
+      const aria = table?.getAttribute("aria-label") ?? "";
+      expect(aria).toContain(title);
+      expect(aria).toContain(columns[0]!);
+      expect(table?.querySelectorAll("thead th")).toHaveLength(3);
+      expect(table?.querySelectorAll("tbody tr")).toHaveLength(2);
+      expect(table?.querySelectorAll('tbody th[scope="row"]')).toHaveLength(2);
+      act(() => root.unmount());
+    }
+  });
+
+  it("renders line_graph with axis scale, legend, plotted values in aria-label, and hidden visual point text by default", async () => {
+    const points = [
+      { label: "P1", value: 8 },
+      { label: "P2", value: 12 },
+      { label: "P3", value: 10 },
+      { label: "P4", value: 16 },
+    ];
+    for (const locale of ["en", "id"] as const) {
+      const i18n = await makePlayerI18n(locale);
+      const root = createRoot(container);
+      const title = locale === "en" ? "Solar Output" : "Output Surya";
+      const legend = locale === "en" ? "Rover Battery" : "Baterai Rover";
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <DiagramRenderer
+              diagram={{
+                type: "line_graph",
+                params: {
+                  title,
+                  xLabel: locale === "en" ? "Point" : "Titik",
+                  yLabel: "kWh",
+                  points,
+                  tickStep: 2,
+                  tickCount: 9,
+                  legend,
+                },
+              }}
+            />
+          </I18nextProvider>
+        );
+      });
+      const svg = container.querySelector('[data-testid="diagram-line-graph"]');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute("role")).toBe("img");
+      expect(svg?.getAttribute("viewBox")).toBe("0 0 360 214");
+      const aria = svg?.getAttribute("aria-label") ?? "";
+      expect(aria).toContain(title);
+      expect(aria).toContain("P1: 8, P2: 12, P3: 10, P4: 16");
+      expect(aria).toContain("2");
+      const polyline = svg?.querySelector("polyline");
+      expect(polyline).not.toBeNull();
+      const circles = Array.from(svg?.querySelectorAll("circle") ?? []);
+      expect(circles).toHaveLength(4);
+      // Higher value has smaller SVG y coordinate (P4=16 is highest, P1=8 is lowest).
+      const ys = circles.map((c) => Number(c.getAttribute("cy")));
+      expect(ys[3]!).toBeLessThan(ys[1]!);
+      expect(ys[1]!).toBeLessThan(ys[2]!);
+      expect(ys[2]!).toBeLessThan(ys[0]!);
+      // Legend renders in both locales.
+      expect(container.textContent).toContain(legend);
+      // No point-value labels printed directly on circles when showValues is false/omitted:
+      // only 10 tick labels (0..18 step 2) + 4 x-axis labels + 2 axis titles = 16 text elements.
+      expect(svg?.querySelectorAll("text")).toHaveLength(16);
+      act(() => root.unmount());
+    }
+  });
 });

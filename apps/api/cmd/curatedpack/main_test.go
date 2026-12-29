@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal+2 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
-		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+2)
+	if len(pack.Questions) != TargetTotal+10 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
+		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+10)
 	}
 
 	count, challenges := 0, 0
@@ -635,12 +635,13 @@ func TestCommittedPackG3(t *testing.T) {
 		"geo-angle-types":           {"angle_figure"},
 	}
 	for _, q := range pack.Questions {
-		switch q.Code {
-		case "PL-CUR-G5-261", "PL-CUR-G5-262":
+		if q.Code == "PL-CUR-G5-261" || q.Code == "PL-CUR-G5-262" ||
+			q.SkillCode == "data-table-read" || q.SkillCode == "data-table-line-match" ||
+			q.SkillCode == "data-line-graph-change" || q.SkillCode == "data-line-graph-largest-rise" {
 			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
 				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
 			}
-		default:
+		} else {
 			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
 				t.Errorf("%s missing approval status or metadata", q.Code)
 			}
@@ -927,6 +928,8 @@ func TestCommittedPackG4(t *testing.T) {
 		"clock":          true,
 		"number_line":    true,
 		"composite_rect": true,
+		"data_table":     true,
+		"line_graph":     true,
 	}
 	stripClockID := regexp.MustCompile(`(?i)\b(?:pukul|sampai|jam)\s+\d{1,2}\.\d{2}\b`)
 	stripClock24ID := regexp.MustCompile(`\b(?:[01]\d|2[0-3])\.\d{2}\b`)
@@ -963,8 +966,15 @@ func TestCommittedPackG4(t *testing.T) {
 			continue
 		}
 		count++
-		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
-			t.Errorf("%s missing approval metadata", q.Code)
+		switch q.SkillCode {
+		case "data-table-read", "data-table-line-match", "data-line-graph-change", "data-line-graph-largest-rise":
+			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
+			}
+		default:
+			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+				t.Errorf("%s missing approval metadata", q.Code)
+			}
 		}
 
 		nEN := normalizeStem(q.Stem.EN)
@@ -1121,8 +1131,8 @@ func TestCommittedPackG4(t *testing.T) {
 		}
 	}
 
-	if count != TargetPerGrade {
-		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade, count)
+	if count != TargetPerGrade+8 {
+		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade+8, count)
 	}
 	if totalMCQ < 20 {
 		t.Errorf("expected at least 20 G4 MCQs, got %d", totalMCQ)
@@ -1519,8 +1529,15 @@ func TestCommittedPackG6(t *testing.T) {
 		patsEN[digitsRe.ReplaceAllString(q.Stem.EN, "N")] = true
 		patsID[digitsRe.ReplaceAllString(q.Stem.ID, "N")] = true
 
-		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
-			t.Errorf("%s missing approval metadata", q.Code)
+		switch q.SkillCode {
+		case "data-table-read", "data-table-line-match", "data-line-graph-change", "data-line-graph-largest-rise":
+			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
+			}
+		default:
+			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+				t.Errorf("%s missing approval metadata", q.Code)
+			}
 		}
 		if strings.HasPrefix(q.QaNotes, "Soal tantangan:") {
 			challengeCount++

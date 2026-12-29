@@ -419,11 +419,11 @@ func TestTrainingCatalogMatchesManifestTracks(t *testing.T) {
 			}
 		}
 
-		if got := summaryCount["CAMBRIDGE_0096"]; got != 117 {
-			t.Errorf("locale %s: CAMBRIDGE_0096 count=%d, want 117", locale, got)
+		if got := summaryCount["CAMBRIDGE_0096"]; got != 121 {
+			t.Errorf("locale %s: CAMBRIDGE_0096 count=%d, want 121", locale, got)
 		}
-		if got := summaryCount["KURIKULUM_MERDEKA"]; got != 134 {
-			t.Errorf("locale %s: KURIKULUM_MERDEKA count=%d, want 134", locale, got)
+		if got := summaryCount["KURIKULUM_MERDEKA"]; got != 138 {
+			t.Errorf("locale %s: KURIKULUM_MERDEKA count=%d, want 138", locale, got)
 		}
 	}
 }

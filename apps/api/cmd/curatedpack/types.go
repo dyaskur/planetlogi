@@ -145,6 +145,9 @@ func formatAnswer(correctAnswers map[string]string) string {
 		if val, ok := correctAnswers["answer"]; ok {
 			return strings.TrimSpace(val)
 		}
+		if val, ok := correctAnswers["choice"]; ok {
+			return strings.TrimSpace(val)
+		}
 	}
 	if num, okN := correctAnswers["numerator"]; okN {
 		if den, okD := correctAnswers["denominator"]; okD && len(correctAnswers) == 2 {
