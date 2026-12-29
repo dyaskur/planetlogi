@@ -1076,6 +1076,24 @@ export interface paths {
         patch: operations["daily-orbit-set-curricula"];
         trace?: never;
     };
+    "/api/v1/daily-orbit/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview the optional first Daily Orbit placement */
+        get: operations["daily-orbit-placement"];
+        put?: never;
+        /** Grade five placement answers and set the starting tier */
+        post: operations["daily-orbit-placement-submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/daily-orbit/skip": {
         parameters: {
             query?: never;
@@ -3421,6 +3439,15 @@ export interface components {
             session: components["schemas"]["SessionView"];
             slot: components["schemas"]["SlotView"];
         };
+        "Daily-orbit-placement-submitRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Daily-orbit-placement-submitRequest.json
+             */
+            readonly $schema?: string;
+            answers: components["schemas"]["PlacementAnswer"][];
+        };
         "Daily-orbit-set-curriculaRequest": {
             /**
              * Format: uri
@@ -4551,6 +4578,24 @@ export interface components {
             devCode?: string;
             sent: boolean;
         };
+        PlacementAnswer: {
+            answers: {
+                [key: string]: string;
+            };
+            questionId: string;
+        };
+        PlacementView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PlacementView.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            correct: number;
+            questions?: components["schemas"]["RenderedQuestion"][] | null;
+            session?: components["schemas"]["SessionView"];
+        };
         PlanTier: {
             billingCycle: string;
             code: string;
@@ -5067,6 +5112,7 @@ export interface components {
             correctCount: number;
             isOpen: boolean;
             localDate: string;
+            placementAvailable?: boolean;
             slots: components["schemas"]["SlotView"][] | null;
             tier: string;
             todaySpBreakdown: components["schemas"]["SPBreakdown"];
@@ -9064,6 +9110,154 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "daily-orbit-placement": {
+        parameters: {
+            query?: {
+                locale?: string;
+                grade?: number;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "daily-orbit-placement-submit": {
+        parameters: {
+            query?: {
+                locale?: string;
+                grade?: number;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Daily-orbit-placement-submitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

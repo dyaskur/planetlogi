@@ -106,6 +106,7 @@ type SPBreakdown struct {
 }
 
 type SessionView struct {
+	PlacementAvailable   bool        `json:"placementAvailable,omitempty"`
 	LocalDate            string      `json:"localDate"`
 	IsOpen               bool        `json:"isOpen"`
 	WindowNotice         string      `json:"windowNotice,omitempty"`
@@ -144,6 +145,8 @@ type internalSlot struct {
 }
 
 type studentPrefs struct {
+	placement       Tier
+	skills          map[string]skillEvidence
 	grade           int
 	tier            Tier
 	activeCurricula []string
@@ -362,6 +365,7 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 		MaxLevel: maxLevel,
 		Recent:   recent,
 		Fixed:    fixed,
+		Priority: skillPriority(prefs.skills),
 	})
 	changed := map[int]bool{}
 	for i, sl := range sess.slots {
@@ -425,6 +429,9 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 		}
 		recent, err := s.recentTemplatesPG(ctx, studentID, localDate)
 		if err != nil {
+			return nil, err
+		}
+		if err := s.loadSkills(ctx, studentID, localDate, prefs); err != nil {
 			return nil, err
 		}
 		sess, err := s.newSessionLocked(studentID, prefs, localDate, recent)
@@ -987,7 +994,7 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 			return err
 		}
 		reqSP, ok := TierUnlockSP[tier]
-		if !ok || prefs.totalSP < reqSP {
+		if !ok || prefs.unlockedSP() < reqSP {
 			return ErrTierLocked
 		}
 		sess, err := s.getOrCreateSessionLocked(ctx, studentID, prefs, eval.LocalDate)
@@ -1003,6 +1010,9 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 			}
 			updated := *prefs
 			updated.tier = tier
+			if err := s.loadSkills(ctx, studentID, sess.localDate, &updated); err != nil {
+				return err
+			}
 			if err := pickForPendingSlots(studentID, &updated, sess, recent); err != nil {
 				return err
 			}
@@ -1063,6 +1073,9 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 			}
 			updated := *prefs
 			updated.activeCurricula = valid
+			if err := s.loadSkills(ctx, studentID, sess.localDate, &updated); err != nil {
+				return err
+			}
 			if err := pickForPendingSlots(studentID, &updated, sess, recent); err != nil {
 				return err
 			}
@@ -1112,7 +1125,7 @@ func (s *Service) todaySPBreakdownLocked(ctx context.Context, studentID, tz, loc
 func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, tz, locale string) (SessionView, error) {
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
-		if prefs.totalSP >= TierUnlockSP[t] {
+		if prefs.unlockedSP() >= TierUnlockSP[t] {
 			unlocked = append(unlocked, t)
 		}
 	}
@@ -1121,6 +1134,7 @@ func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *
 	for i, sl := range sess.slots {
 		prob, _ := sl.curated.Problem(sl.templateCode, sl.generatorVersion, sl.seed, locale)
 		q := prob.Question
+		q.StagedHints = orbitHints(q, locale)
 		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
 			q.VideoTutorialID = lc
 		}
@@ -1161,6 +1175,7 @@ func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *
 		IsOpen:               !s.enforceOpen || eval.IsOpen,
 		WindowNotice:         eval.Reason,
 		Tier:                 sess.tier,
+		PlacementAvailable:   canPlace(prefs, sess),
 		UnlockedTiers:        unlocked,
 		ActiveCurricula:      prefs.activeCurricula,
 		ChangeQuestionUsed:   sess.changeQuestionUsed,
@@ -1206,7 +1221,7 @@ func (h *Handler) resolveUser(ctx context.Context, in CommonIn) (string, int, st
 	if h.authSvc != nil {
 		if tok != "" {
 			p, err := h.authSvc.ResolvePrincipal(ctx, tok)
-			if err != nil {
+			if err != nil || p.Role != auth.RoleStudent {
 				return "", 0, "", "", auth.ErrInvalidCredentials
 			}
 			g := p.Grade
@@ -1221,6 +1236,7 @@ func (h *Handler) resolveUser(ctx context.Context, in CommonIn) (string, int, st
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
+	h.registerPlacement(api)
 	huma.Register(api, huma.Operation{
 		OperationID: "daily-orbit-today",
 		Method:      http.MethodGet,

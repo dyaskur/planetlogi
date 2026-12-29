@@ -1,4 +1,9 @@
 {
+  "placementIntro": "Pilihan • Coba 5 soal untuk menentukan tingkat awalmu. Poinmu tidak akan berubah.",
+  "placementStart": "Cari tingkatku",
+  "placementProgress": "Cek tingkat · {{current}} dari {{total}}",
+  "placementExit": "Kembali ke Orbit Harian",
+  "placementResult": "Kamu menjawab {{correct}} dari 5 soal dengan benar. Tingkat awalmu sudah ditentukan!",
   "title": "Orbit Harian",
   "subtitle": "Selesaikan 10 soal berjenjang pukul 06.00–22.00 untuk meraih hingga 17 SP + 5 Koin Astro.",
   "closedTitle": "Planet sedang mengisi ulang energi!",

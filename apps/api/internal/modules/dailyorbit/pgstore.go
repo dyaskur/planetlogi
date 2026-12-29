@@ -126,14 +126,14 @@ func (s *Service) loadPrefsPG(ctx context.Context, studentID string) (*studentPr
 		return nil, nil
 	}
 	var grade int
-	var tier string
+	var tier, placement string
 	var curriculaRaw []byte
 	var totalSP int64
 	err := s.dbPG().QueryRow(ctx, `
-		SELECT grade, tier, active_curricula, total_sp
+		SELECT grade, tier, active_curricula, total_sp, COALESCE(placement_tier, '')
 		FROM daily_orbit_prefs
 		WHERE student_id = $1::uuid
-	`, studentID).Scan(&grade, &tier, &curriculaRaw, &totalSP)
+	`, studentID).Scan(&grade, &tier, &curriculaRaw, &totalSP, &placement)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// No prefs row yet: seed the selection from the parent-managed curriculum in
 		// student_profiles so a parent's settings change takes effect before the
@@ -154,6 +154,7 @@ func (s *Service) loadPrefsPG(ctx context.Context, studentID string) (*studentPr
 	return &studentPrefs{
 		grade:           grade,
 		tier:            Tier(tier),
+		placement:       Tier(placement),
 		activeCurricula: curricula,
 		totalSP:         totalSP,
 	}, nil
@@ -208,15 +209,16 @@ func (s *Service) savePrefsPG(ctx context.Context, studentID string, p *studentP
 		return err
 	}
 	_, err = s.dbPG().Exec(ctx, `
-		INSERT INTO daily_orbit_prefs (student_id, grade, tier, active_curricula, total_sp, updated_at)
-		VALUES ($1::uuid, $2, $3, $4::jsonb, $5, NOW())
+		INSERT INTO daily_orbit_prefs (student_id, grade, tier, active_curricula, total_sp, placement_tier, updated_at)
+		VALUES ($1::uuid, $2, $3, $4::jsonb, $5, NULLIF($6, ''), NOW())
 		ON CONFLICT (student_id) DO UPDATE SET
 			grade = EXCLUDED.grade,
 			tier = EXCLUDED.tier,
 			active_curricula = EXCLUDED.active_curricula,
 			total_sp = EXCLUDED.total_sp,
+ placement_tier = EXCLUDED.placement_tier,
 			updated_at = NOW()
-	`, studentID, p.grade, string(p.tier), curriculaRaw, p.totalSP)
+	`, studentID, p.grade, string(p.tier), curriculaRaw, p.totalSP, string(p.placement))
 	return err
 }
 
