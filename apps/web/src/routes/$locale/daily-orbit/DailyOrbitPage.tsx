@@ -634,8 +634,10 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
                     {t("daily-orbit:summary.practiceAction")} →
                   </a>
                 </>
-              ) : (
+              ) : session.correctCount === session.slots.length ? (
                 <p className="text-sm text-emerald-200">{t("daily-orbit:summary.allCorrect")}</p>
+              ) : (
+                <p className="text-sm text-slate-300">{t("daily-orbit:summary.score", { correct: session.correctCount, total: session.slots.length })}</p>
               )}
             </div>
           </div>
