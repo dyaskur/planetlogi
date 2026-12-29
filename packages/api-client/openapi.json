@@ -6659,7 +6659,7 @@
             "type": "string"
           },
           "templateCode": {
-            "description": "Generator template code of the reported question",
+            "description": "Generator or published curated question code",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
@@ -9584,6 +9584,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "heuristicCode": {
+            "type": "string"
+          },
           "resumeEligible": {
             "type": "boolean"
           },
@@ -11273,9 +11276,19 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Preview a procedural mathengine template side-by-side in EN and ID",
+        "summary": "Preview a generator or published curated question in EN and ID",
         "tags": [
           "AdminCMS"
         ]
@@ -19814,7 +19827,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Start a 10-question Galaxy Training practice session for a skill",
+        "summary": "Start a Galaxy Training practice session with up to 10 questions",
         "tags": [
           "Training"
         ]

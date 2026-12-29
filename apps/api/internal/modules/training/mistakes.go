@@ -2,7 +2,9 @@ package training
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 	"log/slog"
 	"time"
 
@@ -70,7 +72,7 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 		offset = 0
 	}
 	query := `SELECT id::text,source,topic,status,wrong_count,last_attempt_at,
- revision,streak,template_code,generator_version,seed` + pageFilter +
+ revision,streak,template_code,generator_version,seed,curated_snapshot` + pageFilter +
 		` ORDER BY id LIMIT $` + string(rune('0'+nextArg)) + ` OFFSET $` + string(rune('0'+nextArg+1))
 	pageArgs = append(pageArgs, q.Limit, offset)
 	rows, err := s.pool.Query(ctx, query, pageArgs...)
@@ -83,10 +85,15 @@ func (s *Service) listMistakes(ctx context.Context, student, locale string, q *m
 		var code string
 		var version int
 		var seed int64
-		if err := rows.Scan(&m.ID, &m.Source, &m.Topic, &m.Status, &m.WrongCount, &m.LastAttemptAt, &m.Revision, &m.Streak, &code, &version, &seed); err != nil {
+		var snapshot []byte
+		if err := rows.Scan(&m.ID, &m.Source, &m.Topic, &m.Status, &m.WrongCount, &m.LastAttemptAt, &m.Revision, &m.Streak, &code, &version, &seed, &snapshot); err != nil {
 			return out, err
 		}
-		prob, ok := mathengine.GenerateByCodeVersion(code, version, seed, locale)
+		item, err := decodeCuratedSnapshot(snapshot)
+		if err != nil {
+			return out, err
+		}
+		prob, ok := item.Problem(code, version, seed, locale)
 		if !ok {
 			slog.WarnContext(ctx, "skipping unrenderable mistake template", "id", m.ID, "template_code", code, "version", version)
 			continue
@@ -113,7 +120,8 @@ func (s *Service) retryMistake(ctx context.Context, student, locale, id string, 
 	var seed int64
 	var currentRev int
 	var status string
-	err := s.pool.QueryRow(ctx, `SELECT template_code,generator_version,seed,revision,status FROM practice_mistakes WHERE student_id=$1 AND id=$2`, student, id).Scan(&code, &version, &seed, &currentRev, &status)
+	var snapshot []byte
+	err := s.pool.QueryRow(ctx, `SELECT template_code,generator_version,seed,revision,status,curated_snapshot FROM practice_mistakes WHERE student_id=$1 AND id=$2`, student, id).Scan(&code, &version, &seed, &currentRev, &status, &snapshot)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, huma.Error404NotFound("mistake not found")
 	}
@@ -123,7 +131,11 @@ func (s *Service) retryMistake(ctx context.Context, student, locale, id string, 
 	if status != "open" || currentRev != revision {
 		return out, huma.Error409Conflict("mistake already updated")
 	}
-	prob, ok := mathengine.GenerateByCodeVersion(code, version, seed, locale)
+	item, err := decodeCuratedSnapshot(snapshot)
+	if err != nil {
+		return out, err
+	}
+	prob, ok := item.Problem(code, version, seed, locale)
 	if !ok {
 		return out, huma.Error503ServiceUnavailable("question unavailable")
 	}
@@ -193,4 +205,15 @@ func (h *Handler) registerMistakes(api huma.API) {
 		}
 		return &struct{ Body MistakeRetry }{out}, nil
 	})
+}
+
+func decodeCuratedSnapshot(raw []byte) (*practicebank.Item, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var item practicebank.Item
+	if err := json.Unmarshal(raw, &item); err != nil {
+		return nil, err
+	}
+	return &item, nil
 }

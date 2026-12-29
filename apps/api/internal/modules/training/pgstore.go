@@ -11,16 +11,18 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 )
 
 type pgPracticePayload struct {
-	ResumeEligible   bool                      `json:"resumeEligible,omitempty"`
-	Seeds            []int64                   `json:"seeds"`
-	Answered         map[int]bool              `json:"answered"`
-	Bookmarked       map[int]bool              `json:"bookmarked,omitempty"`
-	Submitted        map[int]map[string]string `json:"submitted,omitempty"`
-	GeneratorVersion int                       `json:"generatorVersion,omitempty"`
-	TemplateCode     string                    `json:"templateCode,omitempty"`
+	Curated          map[int]*practicebank.Item `json:"curated,omitempty"`
+	Seeds            []int64                    `json:"seeds"`
+	Answered         map[int]bool               `json:"answered"`
+	Bookmarked       map[int]bool               `json:"bookmarked,omitempty"`
+	Submitted        map[int]map[string]string  `json:"submitted,omitempty"`
+	GeneratorVersion int                        `json:"generatorVersion,omitempty"`
+	TemplateCode     string                     `json:"templateCode,omitempty"`
+	ResumeEligible   bool                       `json:"resumeEligible,omitempty"`
 }
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
@@ -268,6 +270,7 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 		templateCode:     tmplCode,
 		generatorVersion: payload.GeneratorVersion,
 		seeds:            payload.Seeds,
+		curated:          payload.Curated,
 		answered:         payload.Answered,
 		bookmarked:       payload.Bookmarked,
 		submitted:        payload.Submitted,
@@ -282,6 +285,7 @@ func (s *Service) saveSessionPG(ctx context.Context, sess *activePractice, grade
 	raw, err := json.Marshal(pgPracticePayload{
 		ResumeEligible:   sess.resumeEligible,
 		Seeds:            sess.seeds,
+		Curated:          sess.curated,
 		Answered:         sess.answered,
 		Bookmarked:       sess.bookmarked,
 		Submitted:        sess.submitted,
