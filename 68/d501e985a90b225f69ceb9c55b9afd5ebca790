@@ -1,0 +1,16 @@
+apps/api/internal/mathengine/templates_g6_issue130.go
+  h_cd75ea2bdd5ed4 17-28,39,41-45,50-68,70-72,74-88,90-92,94-107
+apps/api/internal/mathengine/templates_g6_issue130_test.go
+  h_cd75ea2bdd5ed4 13,15,29-31,34-36,42-45,47,59-68,70-71,73-78,80-85,98-100,108,111,118-131,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "68d501e985a90b225f69ceb9c55b9afd5ebca790",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
