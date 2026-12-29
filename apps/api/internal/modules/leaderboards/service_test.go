@@ -623,3 +623,25 @@ func TestPersistedRankingSourcesAndPrivacyPG(t *testing.T) {
 		t.Fatal("expected leaderboard read failure")
 	}
 }
+
+func TestListedChallengesHaveBilingualEmptyGuidance(t *testing.T) {
+	for _, locale := range []string{"en", "id"} {
+		raw, err := os.ReadFile("../../../../../packages/i18n/locales/" + locale + "/social.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var texts struct {
+			Leaderboard struct {
+				EmptyBoards map[string]string `json:"emptyBoards"`
+			} `json:"leaderboard"`
+		}
+		if err := json.Unmarshal(raw, &texts); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range NewService(nil).ListChallenges(locale) {
+			if strings.TrimSpace(texts.Leaderboard.EmptyBoards[c.Code]) == "" {
+				t.Errorf("%s missing empty guidance for %s", locale, c.Code)
+			}
+		}
+	}
+}

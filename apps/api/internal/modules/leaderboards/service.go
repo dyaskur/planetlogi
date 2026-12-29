@@ -939,7 +939,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		OperationID: "leaderboards-challenges",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/leaderboards/challenges",
-		Summary:     "List 6 Open Challenges and 4 Seasonal Challenges",
+		Summary:     "List available leaderboard challenges",
 		Tags:        []string{"Leaderboards"},
 	}, func(_ context.Context, in *struct {
 		Locale string `query:"locale" default:"en"`

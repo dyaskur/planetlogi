@@ -1303,7 +1303,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List 6 Open Challenges and 4 Seasonal Challenges */
+        /** List available leaderboard challenges */
         get: operations["leaderboards-challenges"];
         put?: never;
         post?: never;

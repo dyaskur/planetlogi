@@ -16156,7 +16156,7 @@
             "description": "Error"
           }
         },
-        "summary": "List 6 Open Challenges and 4 Seasonal Challenges",
+        "summary": "List available leaderboard challenges",
         "tags": [
           "Leaderboards"
         ]

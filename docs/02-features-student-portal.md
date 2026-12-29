@@ -259,11 +259,10 @@ Structured exam and revision paper hub across **Grades 1–6**:
   4. **Star Crew** (Weekly Mon–Sun)
   5. **Super Nova** (Weekly Mon–Sat, ranked by diamond `S` score)
   6. **Orbit Streak** (Daily `06:00–22:00`)
-- **4 Seasonal / Closed Event Challenges**:
-  - *Zodiac Warp*, *Comet vs Meteor*, *Star Academy Cup*, *Galactic City Race* (activated on schedule via Admin CMS).
+- Seasonal challenges are hidden until scheduled events and score sources are available.
 - **Drill-Down Controls**:
   - Scopes: **My Class**, **My School**, **National** (e.g., *Indonesia Schools* / *Global*).
-  - Views: **Show Top 50**, **See Who is Nearby** (`±5` positions around student), **Grade Filter** (`Grade 1–6`), and **Hall of Fame** archive.
+  - Views: **Show Top 50** and **See Who is Nearby** (`±5` positions around student). Rankings use the student’s grade, displayed beside the board title. The Hall of Fame is hidden while empty.
   - **Privacy**: Peer names are always masked (e.g., `Amr S.` or `Pilot A***`).
 
 ---
