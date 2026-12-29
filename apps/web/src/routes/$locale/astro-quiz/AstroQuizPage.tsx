@@ -419,6 +419,10 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
         ["astro-quiz-attempt", account, paperCode, locale],
         nextAttempt
       );
+      void queryClient.invalidateQueries({
+        queryKey: ["astro-quiz-attempt", account, paperCode],
+        predicate: (q) => q.queryKey[3] !== locale,
+      });
       void queryClient.invalidateQueries({ queryKey: ["astro-quiz-papers", account] });
       paperVisitRef.current += 1;
       setSubmitConfirmOpen(false);
