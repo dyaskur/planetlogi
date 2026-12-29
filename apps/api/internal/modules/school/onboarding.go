@@ -745,6 +745,11 @@ func (s *Service) RevokeSchoolMemberContext(ctx context.Context, actorID, role, 
 		return ErrMemberNotFound
 	}
 	delete(s.memberships, mk)
+	for _, cls := range s.classes {
+		if s.canonicalSchoolIDLocked(cls.SchoolID) == canonicalID && cls.TeacherID == userID {
+			cls.TeacherID = ""
+		}
+	}
 	s.onboardingAuditLogs = append(s.onboardingAuditLogs, OnboardingAuditLog{
 		ActorID:    normalizeActorUUID(actorID),
 		ActorRole:  role,
@@ -787,6 +792,14 @@ func (s *Service) revokeSchoolMemberPG(ctx context.Context, actorID, role, schoo
 			return ErrMemberNotFound
 		}
 		if err != nil {
+			return err
+		}
+
+		if _, err := tx.Exec(ctx, `
+			UPDATE classrooms
+			SET teacher_id = NULL
+			WHERE school_id = $1::uuid AND teacher_id = $2::uuid
+		`, schoolID, userID); err != nil {
 			return err
 		}
 

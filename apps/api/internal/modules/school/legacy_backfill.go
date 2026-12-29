@@ -315,13 +315,23 @@ func (s *Service) MigrateLegacySchoolState(ctx context.Context) error {
 			canonicalSchoolName := canonicalLegacySchoolKey(schoolName)
 			schoolID, ok := schoolIDByName[canonicalSchoolName]
 			if !ok {
-				schoolID = legacyStableUUID("school", canonicalSchoolName)
-				if _, err := tx.Exec(ctx, `
-					INSERT INTO schools (id, name, country_code, academic_rollover_month, academic_rollover_day, timezone)
-					VALUES ($1::uuid, $2, 'ID', 7, 1, $3)
-					ON CONFLICT (id) DO NOTHING
-				`, schoolID, schoolName, DefaultTimezone); err != nil {
-					return fmt.Errorf("backfill legacy school %q: %w", schoolName, err)
+				var existingID string
+				lookupErr := tx.QueryRow(ctx, `
+					SELECT id::text FROM schools WHERE LOWER(name) = LOWER($1) LIMIT 1
+				`, schoolName).Scan(&existingID)
+				if lookupErr == nil && existingID != "" {
+					schoolID = existingID
+				} else if errors.Is(lookupErr, pgx.ErrNoRows) {
+					schoolID = legacyStableUUID("school", canonicalSchoolName)
+					if _, err := tx.Exec(ctx, `
+						INSERT INTO schools (id, name, country_code, academic_rollover_month, academic_rollover_day, timezone)
+						VALUES ($1::uuid, $2, 'ID', 7, 1, $3)
+						ON CONFLICT (id) DO NOTHING
+					`, schoolID, schoolName, DefaultTimezone); err != nil {
+						return fmt.Errorf("backfill legacy school %q: %w", schoolName, err)
+					}
+				} else {
+					return fmt.Errorf("lookup legacy school %q: %w", schoolName, lookupErr)
 				}
 				schoolIDByName[canonicalSchoolName] = schoolID
 				schoolNameByID[schoolID] = schoolName

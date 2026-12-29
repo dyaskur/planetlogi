@@ -76,6 +76,22 @@ export function AdminSchoolsOnboarding() {
       if (e.key === "Escape") {
         setCredModal(null);
         setCopied(false);
+        return;
+      }
+      if (e.key === "Tab" && credDialogRef.current) {
+        const focusables = credDialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === credDialogRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -438,9 +454,10 @@ export function AdminSchoolsOnboarding() {
               <input
                 type="email"
                 required
+                disabled={addMemberMut.isPending}
                 value={staffEmail}
                 onChange={(e) => setStaffEmail(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-[#0F1733] px-3 text-white"
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-[#0F1733] px-3 text-white disabled:opacity-60"
               />
             </label>
 
@@ -450,9 +467,10 @@ export function AdminSchoolsOnboarding() {
               </span>
               <input
                 type="text"
+                disabled={addMemberMut.isPending}
                 value={staffDisplayName}
                 onChange={(e) => setStaffDisplayName(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-[#0F1733] px-3 text-white"
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-[#0F1733] px-3 text-white disabled:opacity-60"
               />
             </label>
 

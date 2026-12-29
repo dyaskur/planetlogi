@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -39,7 +40,7 @@ type onboardingReport struct {
 func parseArgs(args []string) (cliConfig, error) {
 	var c cliConfig
 	fs := flag.NewFlagSet("onboard-school", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
+	fs.SetOutput(os.Stderr)
 	fs.StringVar(&c.name, "name", "", "School name (required)")
 	fs.StringVar(&c.countryCode, "country", "ID", "2-letter ISO country code")
 	fs.StringVar(&c.timezone, "timezone", school.DefaultTimezone, "IANA timezone (e.g. Asia/Jakarta)")
@@ -138,6 +139,9 @@ func writeReport(w io.Writer, report onboardingReport, asJSON bool) error {
 func main() {
 	cliCfg, err := parseArgs(os.Args[1:])
 	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			os.Exit(0)
+		}
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(2)
 	}
@@ -154,6 +158,11 @@ func main() {
 	svc := school.NewServiceWithPG(pool)
 	report, err := runOnboarding(ctx, svc, cliCfg)
 	if err != nil {
+		if report.School.ID != "" {
+			if werr := writeReport(os.Stdout, report, cliCfg.asJSON); werr != nil {
+				fmt.Fprintf(os.Stderr, "error: write partial report: %v\n", werr)
+			}
+		}
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
