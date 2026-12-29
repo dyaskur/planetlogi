@@ -6,33 +6,33 @@
 
 | Metric | Value |
 |---|---:|
-| Distinct canonical skills | 172 |
-| Total track memberships (skills can span multiple tracks) | 465 |
-| Unique registered templates | 185 |
-| Primary template mappings (unique) | 172 |
+| Distinct canonical skills | 189 |
+| Total track memberships (skills can span multiple tracks) | 513 |
+| Unique registered templates | 202 |
+| Primary template mappings (unique) | 189 |
 | Optional variant templates | 13 |
 | Orphan templates | 0 |
-| Academy topics / lessons | 36 / 172 |
-| Findings (ERROR / WARNING / INFO) | 0 / 0 / 1 |
+| Academy topics / lessons | 36 / 189 |
+| Findings (ERROR / WARNING / INFO) | 0 / 0 / 2 |
 
 ## 2. Reference Baseline Comparison (Non-Frozen)
 
 - **Reference:** PR #107 reference snapshot
-- **Distinct skills:** expected `172`, actual `172` (delta `+0`)
-- **Indonesian (`KURIKULUM_MERDEKA`) by grade G1–G6:** expected `20/24/20/21/17/18`, actual `20/24/20/21/17/18` (delta `+0/+0/+0/+0/+0/+0`)
-- **Matches PR #107 snapshot:** `true`
+- **Distinct skills:** expected `172`, actual `189` (delta `+17`)
+- **Indonesian (`KURIKULUM_MERDEKA`) by grade G1–G6:** expected `20/24/20/21/17/18`, actual `28/27/23/21/17/21` (delta `+8/+3/+3/+0/+0/+3`)
+- **Matches PR #107 snapshot:** `false`
 - **Policy:** Comparison against PR #107 reports differences only; legitimate curriculum growth must not be frozen or blocked.
 
 ## 3. Coverage Matrix by Grade × Track
 
 | Grade | Distinct Skills | Memberships | ID (`KM`) | SG (`MOE`) | Cambridge | Challenging | HOTS | Explorer | Primary Tmpl | Variant Tmpl | Lessons |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| G1 | 25 | 68 | 20 | 22 | 17 | 3 | 3 | 3 | 25 | 5 | 25 |
-| G2 | 30 | 82 | 24 | 29 | 18 | 3 | 3 | 5 | 30 | 0 | 30 |
-| G3 | 28 | 76 | 20 | 25 | 17 | 6 | 3 | 5 | 28 | 2 | 28 |
+| G1 | 33 | 92 | 28 | 30 | 25 | 3 | 3 | 3 | 33 | 5 | 33 |
+| G2 | 33 | 88 | 27 | 32 | 18 | 3 | 3 | 5 | 33 | 0 | 33 |
+| G3 | 31 | 85 | 23 | 28 | 20 | 6 | 3 | 5 | 31 | 2 | 31 |
 | G4 | 29 | 76 | 21 | 25 | 17 | 6 | 3 | 4 | 29 | 1 | 29 |
 | G5 | 27 | 74 | 17 | 25 | 18 | 5 | 4 | 5 | 27 | 3 | 27 |
-| G6 | 33 | 89 | 18 | 28 | 17 | 13 | 7 | 6 | 33 | 2 | 33 |
+| G6 | 36 | 98 | 21 | 31 | 20 | 13 | 7 | 6 | 36 | 2 | 36 |
 
 ## 4. Manifest vs Live Service Parity
 
@@ -40,16 +40,16 @@
 
 | Track | Manifest Count | `training.Service` Count | Delta |
 |---|---:|---:|---:|
-| `KURIKULUM_MERDEKA` | 120 | 120 | +0 |
-| `SINGAPORE_MOE` | 154 | 154 | +0 |
-| `CAMBRIDGE_0096` | 104 | 104 | +0 |
+| `KURIKULUM_MERDEKA` | 137 | 137 | +0 |
+| `SINGAPORE_MOE` | 171 | 171 | +0 |
+| `CAMBRIDGE_0096` | 118 | 118 | +0 |
 | `CHALLENGING_MATHS` | 36 | 36 | +0 |
 | `HOTS_WHEEL` | 23 | 23 | +0 |
 | `EXPLORER_SERIES` | 28 | 28 | +0 |
 
 ### 4.2 `academy.Service` Catalog Parity
 
-- Manifest vs live `academy.Service`: topics `36` vs `36`, lessons `172` vs `172`, drift findings `0`.
+- Manifest vs live `academy.Service`: topics `36` vs `36`, lessons `189` vs `189`, drift findings `0`.
 
 ## 5. Bilingual Teaching Availability (#115)
 
@@ -63,8 +63,8 @@ Real video/clip entries (`academy/media.json`, plural keys `storyVideoUrls`/`con
 | Interactive story movies (`lessonMovies.ts`) | 7 | 7 |
 | Recorded movie narration MP3 sets | 1 | 1 |
 | Authored walkthroughs (`conceptWalkthroughs.ts`) | 12 | 12 |
-| Stage 1 (Story Launch) still renders placeholder | 165 | 165 |
-| Placeholder-only lessons (no movie/clip/walkthrough) | 157 | 157 |
+| Stage 1 (Story Launch) still renders placeholder | 182 | 182 |
+| Placeholder-only lessons (no movie/clip/walkthrough) | 174 | 174 |
 | Missing video-title / selfCheck metadata (or missing lesson) | 0 | 0 |
 
 ### Per-Grade Teaching Asset Mode Breakdown (EN / ID)
@@ -73,12 +73,12 @@ Per-grade columns classify each skill into one mutually exclusive highest-priori
 
 | Grade | Movie | Media Clip (Full/Partial) | Walkthrough Only | Placeholder Only | Missing Metadata/Lesson |
 |---|---:|---:|---:|---:|---:|
-| G1 | 3 / 3 | 0 / 0 | 0 / 0 | 22 / 22 | 0 / 0 |
-| G2 | 2 / 2 | 0 / 0 | 1 / 1 | 27 / 27 | 0 / 0 |
-| G3 | 2 / 2 | 0 / 0 | 1 / 1 | 25 / 25 | 0 / 0 |
+| G1 | 3 / 3 | 0 / 0 | 0 / 0 | 30 / 30 | 0 / 0 |
+| G2 | 2 / 2 | 0 / 0 | 1 / 1 | 30 / 30 | 0 / 0 |
+| G3 | 2 / 2 | 0 / 0 | 1 / 1 | 28 / 28 | 0 / 0 |
 | G4 | 0 / 0 | 0 / 0 | 2 / 2 | 27 / 27 | 0 / 0 |
 | G5 | 0 / 0 | 0 / 0 | 2 / 2 | 25 / 25 | 0 / 0 |
-| G6 | 0 / 0 | 0 / 0 | 2 / 2 | 31 / 31 | 0 / 0 |
+| G6 | 0 / 0 | 0 / 0 | 2 / 2 | 34 / 34 | 0 / 0 |
 
 ## 6. Primary vs Optional Variant Templates
 
@@ -122,4 +122,5 @@ Per-grade columns classify each skill into one mutually exclusive highest-priori
 
 | Severity | Code | Scope | Grade | Subject | Message |
 |---|---|---|---:|---|---|
-| INFO | `PLACEHOLDER_ONLY_LESSONS` | teaching | — | `academy` | 157/172 Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=0/ID=0, concept EN=0/ID=0) |
+| INFO | `BASELINE_DIFF` | baseline | — | `baseline` | catalog differs from PR #107 reference snapshot: distinct 189 (delta +17), ID counts [28 27 23 21 17 21] (delta [8 3 3 0 0 3]) |
+| INFO | `PLACEHOLDER_ONLY_LESSONS` | teaching | — | `academy` | 174/189 Academy lessons have no playable movie, video clip, or walkthrough (SpaceAcademyPage renders static video placeholders; DoAndLearn[].WorkedSolution is post-solve only; playable fallback is open issue #115; real video clips: story EN=0/ID=0, concept EN=0/ID=0) |

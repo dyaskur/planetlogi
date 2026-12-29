@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff {
-		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal)
+	if len(pack.Questions) != TargetTotal+3 || pack.BilingualQaSignedOff {
+		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal+3)
 	}
 
 	count, challenges := 0, 0
@@ -1736,11 +1736,11 @@ func TestCommittedPackG6(t *testing.T) {
 		}
 	}
 
-	if count != TargetPerGrade {
-		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade, count)
+	if count != TargetPerGrade+3 {
+		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade+3, count)
 	}
-	if len(g6Skills) != 33 {
-		t.Errorf("expected 33 Grade 6 skills in curriculum, got %d", len(g6Skills))
+	if len(g6Skills) != 36 {
+		t.Errorf("expected 36 Grade 6 skills in curriculum, got %d", len(g6Skills))
 	}
 	if len(seenSkills) != len(g6Skills) {
 		t.Errorf("expected %d Grade 6 skills covered, got %d", len(g6Skills), len(seenSkills))

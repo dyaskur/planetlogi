@@ -5124,7 +5124,7 @@
       "code": "g6-data-pie",
       "grade": 6,
       "ageBand": "11-13",
-      "totalScrolls": 8,
+      "totalScrolls": 11,
       "translations": {
         "en": "Pie Charts & Composite Angles",
         "id": "Diagram Lingkaran & Sudut Gabungan"
@@ -5327,6 +5327,81 @@
               "key": "age_diff",
               "en": "I can use a constant age difference to match ratios across time.",
               "id": "Saya bisa memakai selisih umur tetap untuk menyamakan rasio di waktu berbeda."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l9",
+          "ageBand": "11-13",
+          "templateCode": "g6_pie_remainder",
+          "skillCode": "data-pie-remainder",
+          "translations": {
+            "en": "Find a Missing Pie Chart Category",
+            "id": "Mencari Kategori Diagram Lingkaran yang Hilang"
+          },
+          "storyVideo": {
+            "en": "A Solaris student survey",
+            "id": "Survei siswa Solaris"
+          },
+          "conceptVideo": {
+            "en": "Find a Missing Pie Chart Category",
+            "id": "Mencari Kategori Diagram Lingkaran yang Hilang"
+          },
+          "selfCheck": [
+            {
+              "key": "pie_objective_9",
+              "en": "I can find a missing percentage and its count.",
+              "id": "Saya bisa mencari persentase yang hilang dan jumlahnya."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l10",
+          "ageBand": "11-13",
+          "templateCode": "g6_pie_compare_totals",
+          "skillCode": "data-pie-compare-totals",
+          "translations": {
+            "en": "Compare Equal Percentages of Different Totals",
+            "id": "Membandingkan Persen Sama dari Total Berbeda"
+          },
+          "storyVideo": {
+            "en": "A Solaris student survey",
+            "id": "Survei siswa Solaris"
+          },
+          "conceptVideo": {
+            "en": "Compare Equal Percentages of Different Totals",
+            "id": "Membandingkan Persen Sama dari Total Berbeda"
+          },
+          "selfCheck": [
+            {
+              "key": "pie_objective_10",
+              "en": "I can compare equal percentages of different totals.",
+              "id": "Saya bisa membandingkan persentase yang sama dari total berbeda."
+            }
+          ]
+        },
+        {
+          "code": "g6-dp-l11",
+          "ageBand": "11-13",
+          "templateCode": "g6_pie_table_synthesis",
+          "skillCode": "data-pie-table-synthesis",
+          "translations": {
+            "en": "Combine a Pie Chart and a Table",
+            "id": "Menggabungkan Diagram Lingkaran dan Tabel"
+          },
+          "storyVideo": {
+            "en": "A Solaris student survey",
+            "id": "Survei siswa Solaris"
+          },
+          "conceptVideo": {
+            "en": "Combine a Pie Chart and a Table",
+            "id": "Menggabungkan Diagram Lingkaran dan Tabel"
+          },
+          "selfCheck": [
+            {
+              "key": "pie_objective_11",
+              "en": "I can combine counts from a chart and a table.",
+              "id": "Saya bisa menggabungkan jumlah dari diagram dan tabel."
             }
           ]
         }
