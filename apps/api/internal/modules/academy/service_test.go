@@ -799,7 +799,12 @@ func TestPR107ReviewedLessonsMatchGenerators(t *testing.T) {
 		n, _ := strconv.Atoi(m[1])
 		div, _ := strconv.Atoi(m[2])
 		ans := prob.Solution.CorrectAnswers["answer"]
-		if n%div != 0 && !strings.Contains(ans, ".") {
+		if n%div == 0 {
+			want := strconv.Itoa(n / div)
+			if ans != want {
+				t.Fatalf("expected %q for %d ÷ %d, got %q", want, n, div, ans)
+			}
+		} else if !strings.Contains(ans, ".") {
 			t.Fatalf("expected decimal result for %d ÷ %d, got %q", n, div, ans)
 		}
 	}

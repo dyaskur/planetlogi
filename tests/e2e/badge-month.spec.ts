@@ -16,6 +16,7 @@ for (const locale of ["en", "id"]) {
           date: `${month ?? "2027-02"}-01`, dayOfMonth: 1, tier: 0, state: "EXPIRED", recoverCostAc: 20,
         }] } });
       });
+      await page.clock.setFixedTime(new Date("2027-02-01T00:00:00Z"));
       await page.goto(`/${locale}/achievement`);
       const picker = page.getByRole("combobox");
       await expect(picker).toHaveValue("2027-02");
