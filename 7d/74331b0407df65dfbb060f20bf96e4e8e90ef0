@@ -1,0 +1,28 @@
+apps/web/src/components/shell/TopNavShell.tsx
+  s_21f3a213666038::t_6110250ef0730f 301-306
+  s_21f3a213666038::t_33cc3fb970ce40 165-168
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_21f3a213666038::t_6dfafc9e20b0b8 384
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.test.tsx
+  s_21f3a213666038::t_92823eefe30551 126-127
+packages/i18n/locales/en/portals.json
+  s_21f3a213666038::t_0139aabad5c803 66
+packages/i18n/locales/id/portals.json
+  s_21f3a213666038::t_a267d67a654774 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7d74331b0407df65dfbb060f20bf96e4e8e90ef0",
+  "prompts": {},
+  "sessions": {
+    "s_21f3a213666038": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4077b5f6ffeSVh0xu3s4T9JY0",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
