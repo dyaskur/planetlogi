@@ -1,0 +1,16 @@
+packages/api-client/openapi.json
+  h_cd75ea2bdd5ed4 7125-7167,8552-8569,8599-8600
+packages/api-client/src/schema.d.ts
+  h_cd75ea2bdd5ed4 4710-4723,5177-5178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "149f858810bd4ae87204b96e17854c317db3ee08",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
