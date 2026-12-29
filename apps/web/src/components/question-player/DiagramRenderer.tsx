@@ -1490,19 +1490,21 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
 
     const ticks = Array.from({ length: tickCount + 1 }, (_, i) => yMin + i * tickStep);
     const polylinePoints = points.map((p, i) => `${scaleX(i)},${scaleY(p.value)}`).join(" ");
-    const pointNames = points.map((p) => p.label).join(", ");
-    // Do NOT include plotted y-values in aria-label so screen-reader text never leaks answers.
+    // Include plotted input values in aria-label (matching bar_chart/pictograph) so
+    // screen-reader users receive the same graph data as sighted students. Visual SVG
+    // point-value labels remain hidden when showValues is false.
+    const pointSummary = points.map((p) => `${p.label}: ${p.value}`).join(", ");
     const ariaLabel = title
       ? t("diagram.lineGraphTitled", {
           title,
           step: tickStep,
-          points: pointNames,
-          defaultValue: `Line graph ${title} with axis in steps of ${tickStep}. Points: ${pointNames}`,
+          points: pointSummary,
+          defaultValue: `Line graph ${title} with axis in steps of ${tickStep}. Points: ${pointSummary}`,
         })
       : t("diagram.lineGraph", {
           step: tickStep,
-          points: pointNames,
-          defaultValue: `Line graph with axis in steps of ${tickStep}. Points: ${pointNames}`,
+          points: pointSummary,
+          defaultValue: `Line graph with axis in steps of ${tickStep}. Points: ${pointSummary}`,
         });
 
     return (

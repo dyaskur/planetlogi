@@ -7,6 +7,9 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [x] **ISSUE-128** `[ENGINE/FE/CONTENT]` Grade 4 tables and line-graph bilingual lessons and practice (#128) *(Owner: agent-issue-128 | Done: 2026-12-29T09:01Z)*
+  - **Depends On**: P1-BE-03. **Scope**: `DiagramRenderer.tsx`, `templates_g4.go`, `content/curricula/`, `content/academy/`, `content/questions/` (8 `PENDING_HUMAN_QA` items), worked examples, tests, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` §§6–7, `docs/04-curriculum-and-pedagogy.md` §2, issue #128.
+  - **Handoff**: Added `data_table` and `line_graph` renderers (plotted values exposed in `aria-label` matching `bar_chart`, visual value labels hidden when `showValues` is `false`), 4 G4 templates/skills/lessons (`g4-dh-l5`..`l8`), regenerated worked examples, and 8 `PENDING_HUMAN_QA` curated items (`PL-CUR-G4-261..268`).
 - [x] **ISSUE-95-MERGE** Reconcile #231 content and QA records in content/questions, tests and TASKS.md. *(Owner: agent-practice-95 | Done: 2026-12-28T11:53Z)*
 - [x] **ISSUE-95-CONFLICT** Reconcile practice changes with current main, resume and Mistake Bank. *(Owner: agent-practice-95 | Done: 2026-12-29T01:43Z)*
   - Scope: API practice modules, migrations, question player, Training routes, API client and tests. Spec docs/02, 04, 07.

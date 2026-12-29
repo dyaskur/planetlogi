@@ -1004,7 +1004,7 @@ describe("DiagramRenderer", () => {
     }
   });
 
-  it("renders line_graph with axis scale, legend, and no leaked y-values in aria-label or point text by default", async () => {
+  it("renders line_graph with axis scale, legend, plotted values in aria-label, and hidden visual point text by default", async () => {
     const points = [
       { label: "P1", value: 8 },
       { label: "P2", value: 12 },
@@ -1042,13 +1042,8 @@ describe("DiagramRenderer", () => {
       expect(svg?.getAttribute("viewBox")).toBe("0 0 360 214");
       const aria = svg?.getAttribute("aria-label") ?? "";
       expect(aria).toContain(title);
-      expect(aria).toContain("P1, P2, P3, P4");
+      expect(aria).toContain("P1: 8, P2: 12, P3: 10, P4: 16");
       expect(aria).toContain("2");
-      // Plotted y-values must NOT appear in aria-label when showValues is omitted.
-      expect(aria).not.toContain("8");
-      expect(aria).not.toContain("12");
-      expect(aria).not.toContain("10");
-      expect(aria).not.toContain("16");
       const polyline = svg?.querySelector("polyline");
       expect(polyline).not.toBeNull();
       const circles = Array.from(svg?.querySelectorAll("circle") ?? []);
