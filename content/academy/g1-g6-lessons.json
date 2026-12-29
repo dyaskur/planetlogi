@@ -5015,8 +5015,8 @@
           "selfCheck": [
             {
               "key": "data_mean_add_value",
-              "en": "I can update a Mean after Adding a Value.",
-              "id": "Saya bisa mengubah Rata-rata setelah Menambah Data."
+              "en": "I can update a mean after adding a value.",
+              "id": "Saya bisa mengubah rata-rata setelah menambah data."
             }
           ],
           "teachingBody": {

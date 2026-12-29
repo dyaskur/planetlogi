@@ -2256,7 +2256,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			storyVideo:   mathengine.LocaleText{EN: "Scores on Lumina", ID: "Nilai di Lumina"},
 			conceptVideo: mathengine.LocaleText{EN: "Update a Mean after Adding a Value", ID: "Mengubah Rata-rata setelah Menambah Data"},
 			selfCheck: []selfCheckDef{
-				{key: "data_mean_add_value", text: mathengine.LocaleText{EN: "I can update a Mean after Adding a Value.", ID: "Saya bisa mengubah Rata-rata setelah Menambah Data."}},
+				{key: "data_mean_add_value", text: mathengine.LocaleText{EN: "I can update a mean after adding a value.", ID: "Saya bisa mengubah rata-rata setelah menambah data."}},
 			},
 		},
 		{
