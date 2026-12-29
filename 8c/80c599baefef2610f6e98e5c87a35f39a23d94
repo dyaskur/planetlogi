@@ -1,0 +1,25 @@
+apps/web/src/routes/$locale/leaderboard/LeaderboardPage.test.tsx
+  s_d174430a0344ef::t_200a196eb49c76 189-198
+apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx
+  s_d174430a0344ef::t_1878e35ee4e64c 223,233
+packages/i18n/locales/en/social.json
+  s_d174430a0344ef::t_7395dcb7bd5481 125-126
+packages/i18n/locales/id/social.json
+  s_d174430a0344ef::t_7beb29be92195c 125-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c80c599baefef2610f6e98e5c87a35f39a23d94",
+  "prompts": {},
+  "sessions": {
+    "s_d174430a0344ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf50-c7b6-7d22-8fd0-3d42a7908224",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
