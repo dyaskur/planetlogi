@@ -1,0 +1,30 @@
+apps/api/cmd/curatedpack/main_test.go
+  h_cd75ea2bdd5ed4 638-639
+apps/api/internal/modules/academy/service.go
+  h_cd75ea2bdd5ed4 321,1526-1536,1553,1561-1563
+apps/api/internal/modules/admincms/question_report.go
+  h_cd75ea2bdd5ed4 45-52,95-98
+apps/api/internal/modules/admincms/service.go
+  h_cd75ea2bdd5ed4 918-919,933,1433,1449-1452
+apps/api/internal/modules/mistakes/capture.go
+  h_cd75ea2bdd5ed4 56
+apps/api/internal/practicebank/bank_test.go
+  h_cd75ea2bdd5ed4 29-45
+apps/web/src/components/question-player/QuestionPlayer.tsx
+  h_cd75ea2bdd5ed4 242,246,369-395,476,490
+packages/i18n/locales/en/player.json
+  h_cd75ea2bdd5ed4 14
+packages/i18n/locales/id/player.json
+  h_cd75ea2bdd5ed4 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a25ae8dafb2b288060603460c7dee153c2a3ac2b",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
