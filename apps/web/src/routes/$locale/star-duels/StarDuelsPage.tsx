@@ -1,31 +1,91 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BatteryCharging, History, Inbox, ShieldCheck, Swords, Users } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { ApiError, type DuelRecord } from "@planetlogi/api-client";
+import { ApiError, type DuelRecord, type OpponentProfile } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AnswerFields } from "../../../components/question-player/AnswerFields";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
-import { apiClient } from "../../../store/authStore";
+import { apiClient, useAccountScope } from "../../../store/authStore";
+import {
+  clearDuelAnswers,
+  isAnswered,
+  loadDuelAnswers,
+  saveDuelAnswers,
+  type DuelAnswers,
+} from "./duelAnswers";
+import { parseStarDuelsSearch, type DuelTab } from "./duelTabs";
+
+const OPPONENT_FILTERS = ["ALL", "CLASSMATE", "CREW"] as const;
+type OpponentFilter = (typeof OPPONENT_FILTERS)[number];
+
+/** What the student is asked to confirm, because it uses one energy cell. */
+type PendingStart =
+  | { kind: "start"; opponent: OpponentProfile | null }
+  | { kind: "accept"; duel: DuelRecord };
+
+function matchesFilter(opponent: OpponentProfile, filter: OpponentFilter): boolean {
+  return (
+    filter === "ALL" ||
+    opponent.relation === filter ||
+    (filter === "CREW" && opponent.crewmate === true)
+  );
+}
 
 export function StarDuelsPage({ locale }: { locale: Locale }) {
+  // Another child on the same device starts with an empty page.
+  const account = useAccountScope();
+  return <StarDuels key={account} account={account} locale={locale} />;
+}
+
+function StarDuels({ account, locale }: { account: string; locale: Locale }) {
   const { t } = useTranslation("social");
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { tab = "challenge" } = parseStarDuelsSearch(
+    useSearch({ strict: false }) as Record<string, unknown>
+  );
 
-  const [tab, setTab] = useState<"challenge" | "incoming" | "history" | "rules">("challenge");
+  const [filter, setFilter] = useState<OpponentFilter>("ALL");
+  const [pendingStart, setPendingStart] = useState<PendingStart | null>(null);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [activeDuel, setActiveDuel] = useState<DuelRecord | null>(null);
-  const [answers, setAnswers] = useState<Record<number, Record<string, string>>>({});
+  const [answers, setAnswers] = useState<DuelAnswers>({});
   const [completedDuel, setCompletedDuel] = useState<DuelRecord | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const lobbyQuery = useQuery({
-    queryKey: ["duels-lobby", locale],
+    queryKey: ["duels-lobby", account, locale],
     queryFn: () => apiClient.getDuelLobby(locale),
     retry: false,
   });
+
+  function selectTab(next: DuelTab) {
+    setErrMsg(null);
+    void navigate({
+      to: "/$locale/star-duels",
+      params: { locale },
+      search: next === "challenge" ? {} : { tab: next },
+      replace: true,
+    });
+  }
+
+  function openDuel(duel: DuelRecord) {
+    setErrMsg(null);
+    setCompletedDuel(null);
+    setAnswers(loadDuelAnswers(account, duel.id));
+    setActiveDuel(duel);
+  }
+
+  function updateAnswer(duel: DuelRecord, idx: number, key: string, value: string) {
+    const next = { ...answers, [idx]: { ...answers[idx], [key]: value } };
+    setAnswers(next);
+    saveDuelAnswers(account, duel.id, next);
+  }
 
   function showStartError(error: Error) {
     const status = error instanceof ApiError ? error.status : undefined;
@@ -48,10 +108,7 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
     mutationFn: (vars: { mode: "CLASSMATE" | "CREW" | "RANDOM"; opponentId?: string }) =>
       apiClient.startDuel(vars.mode, vars.opponentId, locale),
     onSuccess: (res) => {
-      setActiveDuel(res.duel);
-      setAnswers({});
-      setCompletedDuel(null);
-      setErrMsg(null);
+      openDuel(res.duel);
       void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
     onError: showStartError,
@@ -60,11 +117,9 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
   const acceptMut = useMutation({
     mutationFn: (id: string) => apiClient.acceptDuel(id, locale),
     onSuccess: (duel) => {
-      setActiveDuel(duel);
-      setAnswers({});
-      setCompletedDuel(null);
-      setErrMsg(null);
+      openDuel(duel);
       void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
+      void qc.invalidateQueries({ queryKey: ["shell-notifications"] });
     },
     onError: showStartError,
   });
@@ -86,13 +141,28 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
       setErrMsg(t("duels.submitError"));
       await qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
-    onSuccess: (done) => {
+    onSuccess: (done, duel) => {
+      clearDuelAnswers(account, duel.id);
       setErrMsg(null);
       setActiveDuel(null);
       setCompletedDuel(done);
       void qc.invalidateQueries({ queryKey: ["duels-lobby"] });
     },
   });
+
+  function confirmStart() {
+    if (!pendingStart) return;
+    setPendingStart(null);
+    setErrMsg(null);
+    if (pendingStart.kind === "accept") {
+      acceptMut.mutate(pendingStart.duel.id);
+    } else {
+      const { opponent } = pendingStart;
+      startMut.mutate(
+        opponent ? { mode: opponent.relation, opponentId: opponent.id } : { mode: "RANDOM" }
+      );
+    }
+  }
 
   // Result Summary Screen
   if (completedDuel) {
@@ -149,6 +219,8 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
 
   // Active 5-Question Duel Player
   if (activeDuel?.questions) {
+    const total = activeDuel.questions.length;
+    const answered = activeDuel.questions.filter((q, idx) => isAnswered(q, answers[idx])).length;
     return (
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,19 +239,17 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
           {activeDuel.questions.map((q, idx) => (
             <GalaxyCard key={q.id} className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
-                {t("duels.questionProgress", { current: idx + 1, total: activeDuel.questions!.length })}
+                {t("duels.questionProgress", { current: idx + 1, total: total })}
               </p>
               <QuestionStem question={q} className="text-base sm:text-lg font-bold text-white" />
               <AnswerFields
                 question={q}
                 idPrefix={`duel-ans-${idx}`}
                 values={answers[idx] ?? {}}
-                onChange={(key, value) =>
-                  setAnswers((a) => ({ ...a, [idx]: { ...a[idx], [key]: value } }))
-                }
+                onChange={(key, value) => updateAnswer(activeDuel, idx, key, value)}
                 labelFor={(part) =>
                   part.label
-                    ? `${part.label} — ${t("duels.questionProgress", { current: idx + 1, total: activeDuel.questions!.length })}`
+                    ? `${part.label} — ${t("duels.questionProgress", { current: idx + 1, total: total })}`
                     : t("duels.answerInput", { n: idx + 1 })
                 }
               />
@@ -188,9 +258,30 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
         </fieldset>
 
         {errMsg && <p role="alert" className="text-rose-200">{errMsg}</p>}
-        <GalaxyButton onClick={() => submitMut.mutate(activeDuel)} disabled={submitMut.isPending}>
-          {t("duels.submitDuel")}
-        </GalaxyButton>
+        <div className="flex flex-wrap items-center gap-3">
+          <GalaxyButton
+            onClick={() => (answered < total ? setConfirmSubmit(true) : submitMut.mutate(activeDuel))}
+            disabled={submitMut.isPending}
+          >
+            {t("duels.submitDuel")}
+          </GalaxyButton>
+          <p className="text-sm font-semibold text-slate-300 planetlogi-tabular">
+            {t("duels.answeredCount", { answered, total })}
+          </p>
+        </div>
+        <ConfirmDialog
+          open={confirmSubmit}
+          title={t("duels.confirmSubmitTitle")}
+          description={t("duels.confirmSubmitBody", { empty: total - answered, total })}
+          cancelLabel={t("duels.confirmSubmitBack")}
+          confirmLabel={t("duels.confirmSubmitSend")}
+          confirmVariant="primary"
+          onCancel={() => setConfirmSubmit(false)}
+          onConfirm={() => {
+            setConfirmSubmit(false);
+            submitMut.mutate(activeDuel);
+          }}
+        />
       </div>
     );
   }
@@ -207,6 +298,12 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
   }
   if (!lobby) return <p role="status">{t("duels.loading")}</p>;
   const { energyLeft, energyMax } = lobby;
+  const busy = startMut.isPending || acceptMut.isPending || submitMut.isPending;
+  const opponents = lobby.opponents ?? [];
+  const shownOpponents = opponents.filter((opp) => matchesFilter(opp, filter));
+  const pendingName = (
+    pendingStart?.kind === "accept" ? pendingStart.duel.opponent : pendingStart?.opponent
+  )?.maskedName;
 
   return (
     <div className="space-y-6">
@@ -256,15 +353,11 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
         {lobby.active?.map((duel) => (
           <GalaxyButton
             key={duel.id}
-            disabled={submitMut.isPending || startMut.isPending || acceptMut.isPending}
+            disabled={busy}
             onClick={() => {
               setErrMsg(null);
-              if (duel.rewardPending) {
-                submitMut.mutate(duel);
-              } else {
-                setAnswers({});
-                setActiveDuel(duel);
-              }
+              if (duel.rewardPending) submitMut.mutate(duel);
+              else openDuel(duel);
             }}
           >
             {t(duel.rewardPending ? "duels.finishPending" : "duels.resume", { name: duel.opponent.maskedName })}
@@ -287,7 +380,8 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              aria-pressed={tab === item.id}
+              onClick={() => selectTab(item.id)}
               className={`flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer ${
                 tab === item.id ? "bg-[#6366F1] text-white" : "bg-[#1E2A55] text-slate-200"
               }`}
@@ -301,21 +395,57 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
 
       {tab === "challenge" ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {(["CLASSMATE", "CREW", "RANDOM"] as const).map((mode) => (
-              <GalaxyButton
-                key={mode}
-                variant={mode === "RANDOM" ? "primary" : "secondary"}
-                disabled={energyLeft <= 0 || startMut.isPending || submitMut.isPending}
-                onClick={() => startMut.mutate({ mode })}
-              >
-                ⚔️ {t(`duels.modes.${mode}`)}
-              </GalaxyButton>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label={t("duels.filterLabel")} className="flex flex-wrap gap-2">
+              {OPPONENT_FILTERS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={filter === option}
+                  onClick={() => {
+                    setErrMsg(null);
+                    setFilter(option);
+                  }}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-semibold cursor-pointer ${
+                    filter === option
+                      ? "border-cyan-300 bg-cyan-500/20 text-cyan-100"
+                      : "border-indigo-400/25 text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  {t(`duels.filters.${option}`)}
+                </button>
+              ))}
+            </div>
+            <GalaxyButton
+              variant="gold"
+              disabled={energyLeft <= 0 || busy || opponents.length === 0}
+              onClick={() => setPendingStart({ kind: "start", opponent: null })}
+            >
+              {t("duels.randomDuel")}
+            </GalaxyButton>
           </div>
 
+          {energyLeft <= 0 ? (
+            <p className="text-sm font-semibold text-amber-200">{t("duels.noEnergy")}</p>
+          ) : null}
+
+          {shownOpponents.length === 0 ? (
+            <GalaxyCard className="space-y-3 py-8 text-center text-slate-300">
+              <p>{t(`duels.noOpponents.${opponents.length === 0 ? "ALL" : filter}`)}</p>
+              {filter === "CREW" ? (
+                <Link
+                  to="/$locale/star-crew"
+                  params={{ locale }}
+                  className="inline-flex min-h-11 items-center font-bold text-cyan-200 underline"
+                >
+                  {t("duels.manageCrew")}
+                </Link>
+              ) : null}
+            </GalaxyCard>
+          ) : null}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(lobby?.opponents ?? []).map((opp) => (
+            {shownOpponents.map((opp) => (
               <GalaxyCard key={opp.id} className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <AstroBuddyAvatar config={{ colorHex: opp.buddyColor, fullName: opp.buddyName }} size={56} />
@@ -326,8 +456,8 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
                   </div>
                 </div>
                 <GalaxyButton
-                  disabled={energyLeft <= 0 || startMut.isPending || submitMut.isPending}
-                  onClick={() => startMut.mutate({ mode: opp.relation, opponentId: opp.id })}
+                  disabled={energyLeft <= 0 || busy}
+                  onClick={() => setPendingStart({ kind: "start", opponent: opp })}
                 >
                   {t("duels.launchDuel")}
                 </GalaxyButton>
@@ -346,7 +476,10 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
                   <p className="font-bold text-white">{inc.opponent.maskedName}</p>
                   <p className="text-xs text-slate-300">{inc.opponent.buddyName}</p>
                 </div>
-                <GalaxyButton onClick={() => acceptMut.mutate(inc.id)} disabled={energyLeft <= 0 || acceptMut.isPending || submitMut.isPending}>
+                <GalaxyButton
+                  onClick={() => setPendingStart({ kind: "accept", duel: inc })}
+                  disabled={energyLeft <= 0 || busy}
+                >
                   {t("duels.acceptDuel")}
                 </GalaxyButton>
               </GalaxyCard>
@@ -391,6 +524,21 @@ export function StarDuelsPage({ locale }: { locale: Locale }) {
           ))}
         </GalaxyCard>
       ) : null}
+
+      <ConfirmDialog
+        open={pendingStart !== null}
+        title={
+          pendingName
+            ? t("duels.confirmStartTitle", { name: pendingName })
+            : t("duels.confirmRandomTitle")
+        }
+        description={t("duels.confirmStartBody", { left: energyLeft })}
+        cancelLabel={t("duels.confirmStartBack")}
+        confirmLabel={t("duels.confirmStartGo")}
+        confirmVariant="primary"
+        onCancel={() => setPendingStart(null)}
+        onConfirm={confirmStart}
+      />
     </div>
   );
 }

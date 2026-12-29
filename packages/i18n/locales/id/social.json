@@ -6,7 +6,7 @@
     "lobbyError": "Daftar duel belum bisa dimuat.",
     "retry": "Coba lagi",
     "classmateLimit": "Kamu sudah menantang teman ini hari ini. Pilih pilot lain.",
-    "noOpponent": "Belum ada pilot yang memenuhi syarat untuk mode ini. Coba mode lain.",
+    "noOpponent": "Pilot itu belum bisa ditantang sekarang. Pilih pilot lain.",
     "startError": "Duel belum bisa dimulai. Periksa duel aktifmu dan coba lagi.",
     "scoreUnavailable": "Skor tidak tersedia",
     "loading": "Memuat duel…",
@@ -21,10 +21,11 @@
       "history": "Riwayat",
       "rules": "Aturan"
     },
-    "modes": {
+    "filterLabel": "Pilih pilot yang ditampilkan",
+    "filters": {
+      "ALL": "Semua Pilot",
       "CLASSMATE": "Teman Sekelas",
-      "CREW": "Kru Bintangku",
-      "RANDOM": "Lawan Acak"
+      "CREW": "Kru Bintangku"
     },
     "launchDuel": "Mulai Duel",
     "acceptDuel": "Terima Duel",
@@ -45,7 +46,23 @@
       "DRAW": "Seri",
       "LOSS": "Kalah"
     },
-    "answerInput": "Jawaban soal {{n}}"
+    "answerInput": "Jawaban soal {{n}}",
+    "randomDuel": "Tantang Pilot Acak · 1 ⚡",
+    "noOpponents": {
+      "ALL": "Belum ada pilot lain yang setingkat denganmu. Coba lagi nanti, ya.",
+      "CLASSMATE": "Belum ada teman sekelasmu di sini. Coba tantang pilot acak.",
+      "CREW": "Belum ada teman kru yang setingkat denganmu. Ajak sahabatmu ke Kru Bintang."
+    },
+    "confirmStartTitle": "Mulai duel melawan {{name}}?",
+    "confirmRandomTitle": "Mulai duel melawan pilot acak?",
+    "confirmStartBody": "Duel memakai 1 sel energi. Energimu sekarang: {{left}}.",
+    "confirmStartBack": "Belum",
+    "confirmStartGo": "Mulai · 1 ⚡",
+    "answeredCount": "{{answered}} dari {{total}} terisi",
+    "confirmSubmitTitle": "Kirim sekarang?",
+    "confirmSubmitBody": "Soal yang masih kosong: {{empty}} dari {{total}}. Soal kosong tidak dapat poin.",
+    "confirmSubmitBack": "Lanjut mengisi",
+    "confirmSubmitSend": "Kirim"
   },
   "crew": {
     "title": "Kru Bintang (BFF)",
@@ -72,9 +89,9 @@
   },
   "leaderboard": {
     "title": "Papan Peringkat Galaksi",
-    "subtitle": "Pantau peringkat di 6 Tantangan Terbuka dan 4 Acara Musiman dengan nama pilot yang disamarkan aman.",
+    "subtitle": "Pantau peringkat dengan nama pilot yang disamarkan.",
     "openSection": "6 Tantangan Terbuka",
-    "seasonalSection": "4 Tantangan Musiman",
+    "seasonalSection": "Tantangan Musiman",
     "scopes": {
       "CLASS": "Kelas",
       "SCHOOL": "Sekolah",
@@ -113,7 +130,17 @@
     },
     "loading": "Memuat papan peringkat…",
     "loadError": "Papan peringkat belum bisa dimuat. Periksa koneksimu dan coba lagi.",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "emptyCrewCta": "Kunjungi Kru Bintang",
+    "emptyBoards": {
+      "HERO_OF_DAY": "Raih Star Points hari ini, misalnya dengan menyelesaikan Orbit Harian.",
+      "TOP_BRAIN": "Raih Star Points minggu ini, misalnya dengan menyelesaikan Orbit Harian.",
+      "CHAMPION_CLASS": "Bergabunglah dengan kelas dan raih Star Points bersama bulan ini.",
+      "STAR_CREW": "Bergabunglah dengan kru dan raih Star Points bersama minggu ini.",
+      "SUPER_NOVA": "Selesaikan sesi tantangan Super Nova berskor minggu ini.",
+      "ORBIT_STREAK": "Bangun streak belajar dengan menyelesaikan Orbit Harian."
+    },
+    "emptyUnknownBody": "Belum ada skor di papan ini."
   },
   "events": {
     "title": "Acara Kosmik",
@@ -151,7 +178,32 @@
     "bonusGiftClaimed": "Sudah diklaim hari ini! Datang lagi besok ya.",
     "bonusGiftSuccess": "Hore! +{{ac}} Astro Coins ditambahkan ke dompetmu!",
     "markAllRead": "Tandai semua dibaca",
-    "close": "Tutup"
+    "close": "Tutup",
+    "notificationsError": "Notifikasi belum bisa dimuat.",
+    "notificationsRetry": "Coba lagi",
+    "unread": "Baru",
+    "notifications": {
+      "DUEL_INCOMING": {
+        "title": "{{pilotName}} menantangmu!",
+        "body": "Duel Bintang 5 soal menunggumu."
+      },
+      "ASSIGNMENT_NEW": {
+        "title": "Ada tugas baru",
+        "body": "{{assignment}}"
+      },
+      "SUNDAY_METEOR": {
+        "title": "Tantangan Meteor Minggu sudah buka",
+        "body": "Jawab 10 soal bonus sebelum pukul 22.00."
+      },
+      "BONUS_GIFT": {
+        "title": "Hadiah harianmu siap",
+        "body": "Ambil +{{rewardAc}} Astro Coins hari ini."
+      },
+      "WEEKLY_GOAL_REACHED": {
+        "title": "Target minggu ini tercapai!",
+        "body": "Lihat hasil latihanmu di Beranda."
+      }
+    }
   },
   "superWarp": {
     "finalizingTitle": "Mengunci Jawaban Super Warp-mu...",

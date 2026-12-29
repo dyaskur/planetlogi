@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Printer } from "lucide-react";
 import type { InputPart, RenderedQuestion } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
+import { answerText } from "../../../components/question-player/answerText";
 import { DiagramRenderer } from "../../../components/question-player/DiagramRenderer";
 import { apiClient, useAccountScope } from "../../../store/authStore";
 
@@ -19,44 +20,6 @@ function formatLocalizedAnswer(value: string, locale: Locale): string {
   const match = /^(-?\d+)([.,])(\d+)$/.exec(trimmed);
   if (!match) return trimmed;
   return `${match[1]}${locale === "id" ? "," : "."}${match[3]}`;
-}
-
-function formatPartAnswer(part: InputPart, raw: string, locale: Locale): string {
-  return [part.prefix, formatLocalizedAnswer(raw, locale), part.suffix]
-    .filter((piece): piece is string => Boolean(piece && piece.trim().length > 0))
-    .join(" ");
-}
-
-function formatKeyAnswer(
-  question: RenderedQuestion | undefined,
-  answers: Record<string, string> | undefined,
-  locale: Locale,
-  fallbackLabel: string
-): string {
-  const record = answers ?? {};
-  if (isMcqQuestion(question)) {
-    const choice = (record.choice ?? "").trim();
-    const option = question?.options?.find((opt) => opt.key === choice);
-    if (option) return `${option.key}. ${option.label}`;
-    if (choice) return choice;
-  }
-
-  const parts: InputPart[] =
-    question?.parts && question.parts.length > 0 ? question.parts : [{ key: "answer" }];
-  const singlePart = parts.length === 1;
-  const matched = parts.flatMap((part) => {
-    const raw = record[part.key];
-    if (raw === undefined) return [];
-    const value = formatPartAnswer(part, raw, locale);
-    if (singlePart) return [value];
-    return [`${part.label?.trim() || fallbackLabel}: ${value}`];
-  });
-  if (matched.length > 0) return matched.join(" · ");
-
-  const remaining = Object.values(record)
-    .map((value) => formatLocalizedAnswer(value, locale))
-    .filter((value) => value.length > 0);
-  return remaining.length > 0 ? remaining.join(" · ") : "—";
 }
 
 export function AstroQuizPrintPage({
@@ -214,12 +177,15 @@ export function AstroQuizPrintPage({
                 {paper.questions.map((question, idx) => (
                   <li key={idx} className="break-inside-avoid break-words">
                     <strong>{idx + 1}.</strong>{" "}
-                    {formatKeyAnswer(
+                    {answerText(
                       keyQuery.data.questions?.[idx] ?? question,
                       keyQuery.data.answerKeys?.[idx],
-                      locale,
-                      t("astro-quiz:print.answer")
-                    )}
+                      {
+                        formatValue: (value) => formatLocalizedAnswer(value, locale),
+                        unlabeledPart: t("astro-quiz:print.answer"),
+                        separator: " · ",
+                      }
+                    ) || "—"}
                   </li>
                 ))}
               </ol>

@@ -22,6 +22,8 @@ type match struct {
 // grant crew access. Never select a login, profile name or raw buddy label:
 // astro_buddy_name embeds the student's first name, so BuddyName is rebuilt
 // from an allowlisted adjective plus masked initials before leaving the API.
+// Without a mode (the lobby), crewmates and classmates come first, so that the
+// limit never hides them behind other pilots of the grade.
 func (s *Service) matches(ctx context.Context, q interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }, student string, grade int, mode, id string, now time.Time) ([]match, error) {
@@ -60,7 +62,8 @@ func (s *Service) matches(ctx context.Context, q interface {
  ) latest ON true
  )
  SELECT id::text,grade,masked_display_name,buddy_color,buddy_name,classmates,crewmates,weekly_sp,score
- FROM scored ORDER BY has_result DESC,random() LIMIT 30`, student, grade, id, mode, now, duelsStateModule)
+ FROM scored
+ ORDER BY CASE WHEN $4::text<>'' OR crewmates THEN 0 WHEN classmates THEN 1 ELSE 2 END,has_result DESC,random() LIMIT 30`, student, grade, id, mode, now, duelsStateModule)
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +80,7 @@ func (s *Service) matches(ctx context.Context, q interface {
 		p.MaskedName = maskDisplayName(rawName)
 		p.BuddyColor = buddyColor
 		p.BuddyName = safeBuddyName(buddy, p.MaskedName)
+		p.Crewmate = crew
 		p.Relation = "RANDOM"
 		if classmates {
 			p.Relation = "CLASSMATE"

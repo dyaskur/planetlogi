@@ -41,6 +41,7 @@
   "sessionProgress": "Question {{current}} of {{total}} — Complete 10 questions to unlock rewards!",
   "backToSkills": "Back to Skill List",
   "modeSkills": "Skill Tracks",
+  "alreadyAnswered": "You already answered this question. This is your first answer, and it is the one that counts.",
   "modeSpeedDrill": "Speed Drill",
   "difficulty": {
     "label": "Difficulty",
@@ -152,7 +153,9 @@
     "tier9To10": "3 Stars (9–10 / 10)",
     "tier6To8": "2 Stars (6–8 / 10)",
     "tier4To5": "1 Star (4–5 / 10)",
-    "tier1To3": "Needs Practice (1–3 / 10)",
+    "tier1To3": "Needs Practice (0–3 / 10)",
+    "practiced": "Practiced, No 10-Question Session Yet",
+    "correctOfAttempts": "{{correct}} of {{attempts}} correct",
     "unplayed": "Not Practiced Yet",
     "practiceNow": "Practice Now",
     "topicMastered": "{{mastered}} / {{total}} skills mastered"

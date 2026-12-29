@@ -45,6 +45,7 @@ import { AstroBuddyPage } from "./routes/$locale/astro-buddy/AstroBuddyPage";
 import { GalaxyShowcasePage } from "./routes/$locale/showcase/GalaxyShowcasePage";
 import { AchievementBadgesPage } from "./routes/$locale/achievement/AchievementBadgesPage";
 import { StarDuelsPage } from "./routes/$locale/star-duels/StarDuelsPage";
+import { parseStarDuelsSearch } from "./routes/$locale/star-duels/duelTabs";
 import { StarCrewPage } from "./routes/$locale/star-crew/StarCrewPage";
 import { LeaderboardPage } from "./routes/$locale/leaderboard/LeaderboardPage";
 import { EventsPage } from "./routes/$locale/events/EventsPage";
@@ -426,6 +427,7 @@ const achievementRoute = createRoute({
 const starDuelsRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/star-duels",
+  validateSearch: parseStarDuelsSearch,
   component: function StarDuelsRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/star-duels" });
     return <StarDuelsPage locale={normalizeLocale(locale)} />;

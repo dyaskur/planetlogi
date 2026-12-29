@@ -4305,10 +4305,21 @@
             "readOnly": true,
             "type": "string"
           },
+          "practiced": {
+            "description": "Skills with answers but no finished 10-question session",
+            "items": {
+              "$ref": "#/components/schemas/SkillView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "studentId": {
             "type": "string"
           },
           "tier1To3": {
+            "description": "Best full session of 0 to 3 correct; the name predates counting 0",
             "items": {
               "$ref": "#/components/schemas/SkillView"
             },
@@ -4345,6 +4356,7 @@
             ]
           },
           "unplayed": {
+            "description": "Skills without a single answer",
             "items": {
               "$ref": "#/components/schemas/SkillView"
             },
@@ -4359,6 +4371,7 @@
           "tier6To8",
           "tier4To5",
           "tier1To3",
+          "practiced",
           "unplayed"
         ],
         "type": "object"
@@ -5222,33 +5235,40 @@
       "NotificationItem": {
         "additionalProperties": false,
         "properties": {
-          "body": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
+          "assignment": {
+            "description": "Title of the assignment (ASSIGNMENT_NEW)",
             "type": "string"
           },
           "id": {
             "type": "string"
           },
+          "pilotName": {
+            "description": "Masked name of the challenger (DUEL_INCOMING)",
+            "type": "string"
+          },
           "read": {
             "type": "boolean"
           },
-          "title": {
+          "rewardAc": {
+            "description": "Astro Coins in the gift (BONUS_GIFT)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "DUEL_INCOMING",
+              "ASSIGNMENT_NEW",
+              "SUNDAY_METEOR",
+              "BONUS_GIFT",
+              "WEEKLY_GOAL_REACHED"
+            ],
             "type": "string"
           }
         },
         "required": [
           "id",
-          "title",
-          "body",
-          "category",
-          "read",
-          "createdAt"
+          "type",
+          "read"
         ],
         "type": "object"
       },
@@ -5276,6 +5296,36 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "Notifications-mark-readRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Notifications-mark-readRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ids": {
+            "description": "IDs from the list",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ],
         "type": "object"
       },
@@ -5348,6 +5398,9 @@
           },
           "buddyName": {
             "type": "string"
+          },
+          "crewmate": {
+            "type": "boolean"
           },
           "grade": {
             "format": "int64",
@@ -7359,6 +7412,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasFullSession": {
+            "description": "True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result",
+            "type": "boolean"
+          },
           "heuristicCode": {
             "type": "string"
           },
@@ -7405,7 +7462,8 @@
           "proficiencyPct",
           "proficiencyTier",
           "bestSessionScore",
-          "bestStars"
+          "bestStars",
+          "hasFullSession"
         ],
         "type": "object"
       },
@@ -9548,16 +9606,28 @@
             "readOnly": true,
             "type": "string"
           },
+          "alreadyAnswered": {
+            "description": "The question was answered before; result is that first answer's, and nothing was changed",
+            "type": "boolean"
+          },
           "result": {
             "$ref": "#/components/schemas/GradeResult"
           },
           "session": {
             "$ref": "#/components/schemas/PracticeSession"
+          },
+          "submittedAnswer": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The first answer, when alreadyAnswered is true",
+            "type": "object"
           }
         },
         "required": [
           "result",
-          "session"
+          "session",
+          "alreadyAnswered"
         ],
         "type": "object"
       },
@@ -16160,7 +16230,7 @@
             "description": "Error"
           }
         },
-        "summary": "List 6 Open Challenges and 4 Seasonal Challenges",
+        "summary": "List available leaderboard challenges",
         "tags": [
           "Leaderboards"
         ]
@@ -16275,15 +16345,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "explode": false,
-            "in": "query",
-            "name": "locale",
-            "schema": {
-              "default": "en",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -16308,7 +16369,7 @@
             "description": "Error"
           }
         },
-        "summary": "List student notifications",
+        "summary": "List what is new or waiting for the student",
         "tags": [
           "Notifications"
         ]
@@ -16331,17 +16392,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "explode": false,
-            "in": "query",
-            "name": "locale",
-            "schema": {
-              "default": "en",
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notifications-mark-readRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -16364,7 +16426,7 @@
             "description": "Error"
           }
         },
-        "summary": "Mark all notifications as read",
+        "summary": "Mark the given notifications as read",
         "tags": [
           "Notifications"
         ]
@@ -17595,7 +17657,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3)",
+        "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3)",
         "tags": [
           "Reports"
         ]

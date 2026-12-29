@@ -1303,7 +1303,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List 6 Open Challenges and 4 Seasonal Challenges */
+        /** List available leaderboard challenges */
         get: operations["leaderboards-challenges"];
         put?: never;
         post?: never;
@@ -1337,7 +1337,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List student notifications */
+        /** List what is new or waiting for the student */
         get: operations["notifications-list"];
         put?: never;
         post?: never;
@@ -1356,7 +1356,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark all notifications as read */
+        /** Mark the given notifications as read */
         post: operations["notifications-mark-read"];
         delete?: never;
         options?: never;
@@ -1574,7 +1574,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3) */
+        /** Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3) */
         get: operations["reports-high-score"];
         put?: never;
         post?: never;
@@ -3798,11 +3798,15 @@ export interface components {
              * @example https://example.com/schemas/HighScoreBuckets.json
              */
             readonly $schema?: string;
+            /** @description Skills with answers but no finished 10-question session */
+            practiced: components["schemas"]["SkillView"][] | null;
             studentId?: string;
+            /** @description Best full session of 0 to 3 correct; the name predates counting 0 */
             tier1To3: components["schemas"]["SkillView"][] | null;
             tier4To5: components["schemas"]["SkillView"][] | null;
             tier6To8: components["schemas"]["SkillView"][] | null;
             tier9To10: components["schemas"]["SkillView"][] | null;
+            /** @description Skills without a single answer */
             unplayed: components["schemas"]["SkillView"][] | null;
         };
         HintRevealResult: {
@@ -4083,13 +4087,19 @@ export interface components {
             wrongCount: number;
         };
         NotificationItem: {
-            body: string;
-            category: string;
-            /** Format: date-time */
-            createdAt: string;
+            /** @description Title of the assignment (ASSIGNMENT_NEW) */
+            assignment?: string;
             id: string;
+            /** @description Masked name of the challenger (DUEL_INCOMING) */
+            pilotName?: string;
             read: boolean;
-            title: string;
+            /**
+             * Format: int64
+             * @description Astro Coins in the gift (BONUS_GIFT)
+             */
+            rewardAc?: number;
+            /** @enum {string} */
+            type: "DUEL_INCOMING" | "ASSIGNMENT_NEW" | "SUNDAY_METEOR" | "BONUS_GIFT" | "WEEKLY_GOAL_REACHED";
         };
         "Notifications-listResponse": {
             /**
@@ -4099,6 +4109,16 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["NotificationItem"][] | null;
+        };
+        "Notifications-mark-readRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Notifications-mark-readRequest.json
+             */
+            readonly $schema?: string;
+            /** @description IDs from the list */
+            ids: string[] | null;
         };
         "Notifications-mark-readResponse": {
             /**
@@ -4127,6 +4147,7 @@ export interface components {
         OpponentProfile: {
             buddyColor: string;
             buddyName: string;
+            crewmate?: boolean;
             /** Format: int64 */
             grade: number;
             id: string;
@@ -4780,6 +4801,8 @@ export interface components {
             difficulty: number;
             /** Format: int64 */
             grade: number;
+            /** @description True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result */
+            hasFullSession: boolean;
             heuristicCode?: string;
             name: string;
             /** Format: int64 */
@@ -5534,8 +5557,14 @@ export interface components {
              * @example https://example.com/schemas/Training-submit-answerResponse.json
              */
             readonly $schema?: string;
+            /** @description The question was answered before; result is that first answer's, and nothing was changed */
+            alreadyAnswered: boolean;
             result: components["schemas"]["GradeResult"];
             session: components["schemas"]["PracticeSession"];
+            /** @description The first answer, when alreadyAnswered is true */
+            submittedAnswer?: {
+                [key: string]: string;
+            };
         };
         "Training-weekly-goal-updateRequest": {
             /**
@@ -9479,9 +9508,7 @@ export interface operations {
     };
     "notifications-list": {
         parameters: {
-            query?: {
-                locale?: string;
-            };
+            query?: never;
             header?: {
                 Authorization?: string;
             };
@@ -9514,9 +9541,7 @@ export interface operations {
     };
     "notifications-mark-read": {
         parameters: {
-            query?: {
-                locale?: string;
-            };
+            query?: never;
             header?: {
                 Authorization?: string;
             };
@@ -9525,7 +9550,11 @@ export interface operations {
                 pl_access?: string;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notifications-mark-readRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
