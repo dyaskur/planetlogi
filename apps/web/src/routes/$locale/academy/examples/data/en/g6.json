@@ -310,6 +310,92 @@
       "answer": "210 students",
       "recap": "Now try similar problems for Interpreting Percentage Pie Charts in Guided Practice."
     },
+    "g6-dp-l10": {
+      "lessonCode": "g6-dp-l10",
+      "grade": 6,
+      "skillCode": "data-pie-compare-totals",
+      "title": "Compare Equal Percentages of Different Totals",
+      "conceptTitle": "Compare Equal Percentages of Different Totals",
+      "source": "mathengine",
+      "seed": 792771,
+      "stem": "Both schools have the same pie chart of student choices. School X surveyed 560 students and school Y surveyed 600. How many more students chose A at school Y than at school X?",
+      "conceptSummary": "Find 25% of each school's total before comparing.",
+      "hints": [
+        "Find 25% of each school's total before comparing."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "25% of 560 = 140 and 25% of 600 = 150. The difference is 10 students."
+        }
+      ],
+      "answer": "10 students",
+      "recap": "Now try similar problems for Compare Equal Percentages of Different Totals in Guided Practice."
+    },
+    "g6-dp-l11": {
+      "lessonCode": "g6-dp-l11",
+      "grade": 6,
+      "skillCode": "data-pie-table-synthesis",
+      "title": "Combine a Pie Chart and a Table",
+      "conceptTitle": "Combine a Pie Chart and a Table",
+      "source": "mathengine",
+      "seed": 792772,
+      "stem": "The pie chart shows choices from 280 students in school X. In school Y's survey record, 19 students chose category C. How many students chose C across both schools?",
+      "conceptSummary": "Find the number choosing C in school X from the chart, then add school Y's count.",
+      "hints": [
+        "Find the number choosing C in school X from the chart, then add school Y's count."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 25
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 25
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 50
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "50% of 280 = 140. Adding school Y's count gives 140 + 19 = 159 students."
+        }
+      ],
+      "answer": "159 students",
+      "recap": "Now try similar problems for Combine a Pie Chart and a Table in Guided Practice."
+    },
     "g6-dp-l2": {
       "lessonCode": "g6-dp-l2",
       "grade": 6,
@@ -459,6 +545,50 @@
       ],
       "answer": "10 years",
       "recap": "Now try similar problems for Constant Age Difference Problems in Guided Practice."
+    },
+    "g6-dp-l9": {
+      "lessonCode": "g6-dp-l9",
+      "grade": 6,
+      "skillCode": "data-pie-remainder",
+      "title": "Find a Missing Pie Chart Category",
+      "conceptTitle": "Find a Missing Pie Chart Category",
+      "source": "mathengine",
+      "seed": 797651,
+      "stem": "A survey of 200 students is shown. How many chose category A?",
+      "conceptSummary": "Subtract the known percentages from 100%, then find that share of the total.",
+      "hints": [
+        "Subtract the known percentages from 100%, then find that share of the total."
+      ],
+      "diagram": {
+        "type": "pie_chart",
+        "params": {
+          "slices": [
+            {
+              "color": "#6366F1",
+              "label": "A",
+              "pct": 30,
+              "valueLabel": "?"
+            },
+            {
+              "color": "#22D3EE",
+              "label": "B",
+              "pct": 30
+            },
+            {
+              "color": "#FBBF24",
+              "label": "C",
+              "pct": 40
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "text": "100% − 30% − 40% = 30%; 30% of 200 = 60 students."
+        }
+      ],
+      "answer": "60 students",
+      "recap": "Now try similar problems for Find a Missing Pie Chart Category in Guided Practice."
     },
     "g6-fpr-l1": {
       "lessonCode": "g6-fpr-l1",

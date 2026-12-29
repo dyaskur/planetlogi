@@ -556,8 +556,8 @@ func TestGrade6AcademyCoversAllGrade6Skills(t *testing.T) {
 			t.Errorf("Grade 6 skill %q has no Space Academy lesson", sk.Code)
 		}
 	}
-	if g6Count != 33 {
-		t.Fatalf("expected 33 Grade 6 skills, got %d", g6Count)
+	if g6Count != 36 {
+		t.Fatalf("expected 36 Grade 6 skills, got %d", g6Count)
 	}
 
 	_, lessons := buildCatalog()
@@ -844,8 +844,8 @@ func TestAllLessonsProduceFourDistinctDoAndLearnQuestions(t *testing.T) {
 			}
 		}
 	}
-	if totalLessons != 190 {
-		t.Fatalf("expected 190 Space Academy lessons, got %d", totalLessons)
+	if totalLessons != 193 {
+		t.Fatalf("expected 193 Space Academy lessons, got %d", totalLessons)
 	}
 }
 
