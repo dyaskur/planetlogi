@@ -53,5 +53,7 @@
     "retry": "Coba lagi",
     "calendarLoading": "Memuat kalendermu…",
     "calendarError": "Kalender belum bisa dimuat. Periksa koneksimu dan coba lagi."
-  }
+  },
+  "changeReward": "{{reward}} SP jika benar",
+  "changeUnavailable": "Tidak ada soal yang sesuai. Jatah ganti soalmu tidak terpakai."
 }

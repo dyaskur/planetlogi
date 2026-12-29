@@ -97,6 +97,11 @@
   - **Scope**: `apps/web/src/routes/$locale/leaderboard/`, `apps/web/src/routes/$locale/training/{SpeedDrillView.tsx,trainingFeatures.test.tsx}`, `TASKS.md`.
   - **Handoff**: `LeaderboardPage` replaces the whole page only while the challenge list itself is missing; a board that is loading or failed shows its state inside the board card. `SpeedDrillView` stops empty answers in the browser with `player:answerRequired` and focuses the first empty field. No new env vars, migrations, endpoints or i18n keys.
   - **Verified**: new component tests for both, run by CI on PR #190.
+- [!] **ISSUE-199** `[BE/FE/SHARED]` Daily Orbit replacement selection and fair rewards (#199) *(Owner: agent-orbit-199-review | Blocked: repository-wide Go lint reports 27 pre-existing findings outside task scope)*
+  - **Depends On**: `ISSUE-197`. **Spec**: `docs/02-features-student-portal.md` §3, issue #199.
+  - **Scope**: `apps/api/internal/modules/dailyorbit/`, `apps/web/src/routes/$locale/daily-orbit/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/daily-orbit.json`, `docs/02-features-student-portal.md`, `tests/e2e/`, `TASKS.md`. Shared contract and locale touches claimed here; PR #227 also changes Daily Orbit and will need coordination.
+  - **Acceptance Criteria**: Strict level/topic and curriculum selection, no daily duplicates, unavailable choices without consuming a swap, fair server-authoritative rewards previewed in both locales, and automated and responsive verification.
+
 - [x] **ISSUE-197** `[BE/ENGINE]` Vary the skills in Daily Orbit, Star Duels, Super Warp and Sunday Meteor (#197) *(Owner: agent-variety-197 | Done: 2026-12-28T12:35Z)*
   - **Spec**: `docs/02-features-student-portal.md` §3, `docs/04-curriculum-and-pedagogy.md` §4.3
   - **Scope**: `apps/api/internal/mathengine/pick*.go`, `apps/api/internal/modules/dailyorbit/`, question picking in `apps/api/internal/modules/{social,supernova,leaderboards}/service.go`, `docs/`, `TASKS.md`.
@@ -254,10 +259,10 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks | 52 | 48 | 0 | 4 | 0 | Includes blocked ISSUE-213, ISSUE-214 and ISSUE-99 tasks |
+| Top-level | Top-level follow-up tasks | 57 | 50 | 1 | 6 | 0 | Includes blocked follow-up tasks |
 | PR #238 follow-ups | Story reader review tasks | 8 | 8 | 0 | 0 | 0 | Completed |
 | Section 7 | Handoff & Activity Log | 65 | 58 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All task checkboxes in TASKS.md** | **186** | **167** | **0** | **19** | **0** | **167/186 done, 19 blocked gates pending** |
+| **Total** | **All task checkboxes in TASKS.md** | **191** | **169** | **1** | **21** | **0** | **169/191 done, 21 blocked gates pending** |
 
 ---
 
@@ -678,6 +683,9 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- 2026-12-28T22:09Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Seeded isolated PostgreSQL 16 and passed Daily Orbit race suite plus a new concurrent multi-instance preview regression; container removed. `golangci-lint run --new-from-rev=de1f160 ./...` passed (0 issues); full lint still reports 27 unrelated baseline findings, so the existing blocker remains.
+- 2026-12-28T22:05Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Added locked preview tokens, pending-button protection, repick reward resets, replaced-template exclusion, and skill/topic/recency preference; regenerated API contract. Go suite, Daily Orbit race regressions, vet/build, web tests/typecheck/lint, API-client tests/typecheck and i18n checks passed; PostgreSQL-specific tests skipped without TEST_DATABASE_URL. Go lint remains blocked (binary unavailable; prior unrelated findings). No migration or env vars.
+- 2026-12-28T21:58Z · `agent-orbit-199` · `ISSUE-199` `[!]` Implemented strict, curriculum-filtered, nonrepeating replacements and server-computed reward previews in Daily Orbit, bilingual UI, synced OpenAPI/client and regression coverage. No migration or env vars; PR #227 touches the same module and must preserve these rules. Go module tests, focused race tests, vet/build, scoped Go lint, TS typecheck/lint/build, i18n parity and EN/ID Chromium checks at 375/768/1440 passed. Full `golangci-lint run ./...` reports 27 pre-existing findings outside Daily Orbit, so task remains blocked pending cleanup.
 - **ISSUE-209**: Removed unsourced seasonal boards and the ineffective grade selector, localized grade and per-board empty guidance, and hid empty archive/sections. No API contract, migration, or env changes. Verified Go tests, PostgreSQL source/privacy fixtures, vet/build, web typecheck/lint/build, i18n parity, five frontend tests, and Chromium at 375/768/1440. Repository-wide golangci-lint reports 27 pre-existing findings; none on changed lines. Review follow-up aligns the leaderboard spec, API summary and generated client, with a bilingual guidance coverage test.
 - 2026-12-28T22:00Z · `agent-99` · `ISSUE-99-REVIEW` `[!]` Implemented scoped privacy export, UUID cursor pagination, stale queue recovery, and transactional capture with merged Academy and Assignment state. Go suites on PostgreSQL, rollback and pagination tests, vet/build, frontend typecheck/lint/i18n, and six responsive browser tests passed. Go lint reports 27 findings outside changed lines, so task sign-off remains blocked. New API query parameter `after`, no new migration or environment variables.
 - 2026-12-28T11:37Z · `agent-99` · `ISSUE-99-SYNC` `[x]` Regenerated packages/api-client OpenAPI and TypeScript schema for PR #229 with main at 8058fb4. Verified combined operation set, client typecheck and 27 tests, plus six Admin CMS tests. No new migrations or settings.
