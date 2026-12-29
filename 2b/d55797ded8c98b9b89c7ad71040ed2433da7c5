@@ -1,0 +1,164 @@
+apps/api/db/full_session_marker_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-111
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPrintPage.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 264-283
+apps/web/src/routes/$locale/training/PracticeReviewView.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 7,22,167,169-177
+apps/web/src/components/question-player/answerText.test.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 1-77
+packages/i18n/locales/en/training.json
+  s_4afa06c5a1e048::t_1511b304ea2261 44,156-158
+apps/api/internal/modules/training/second_answer_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-171
+scripts/ci/capture-and-compare-shots.mjs
+  s_4afa06c5a1e048::t_1511b304ea2261 5,8,11,123,125,127,460,478-479,482-483,487-488
+apps/api/internal/modules/training/service.go
+  s_4afa06c5a1e048::t_1511b304ea2261 73,108-111,133,136-139,347,947-949,996,1030,1046-1048,1085,1107-1112,1116,1121-1144,1153,1160,1168,1209-1212,1221,1234,1261,1663-1666,1683-1686,1691-1692
+apps/web/src/router.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 48,430
+apps/web/src/components/shell/TopNavShell.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 16,23,64,66-68,71-87,89-93,105,109-111,140,156-181
+packages/api-client/openapi.json
+  s_4afa06c5a1e048::t_1511b304ea2261 4308-4317,4322,4359,4374,5238-5239,5242,5245-5246,5252-5264,5270-5271,5302-5331,5402-5404,7415-7418,7465-7466,9609-9612,9618-9624,9629-9630,16233,16372,16397-16406,16429,17660
+apps/api/internal/modules/notifications/service.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-252
+apps/web/src/routes/$locale/training/practiceContext.test.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 128-147
+apps/web/src/routes/$locale/training/practiceContext.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 391-393,501,505
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 75-77,88,107-110,132-134,144-152,161,169,186,327,366-372,377,842-844
+apps/api/internal/modules/training/pgstore.go
+  s_4afa06c5a1e048::t_1511b304ea2261 101,113-114,121,182,184,210,213
+apps/web/src/routes/$locale/assignments/AssignmentsPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 122
+apps/api/internal/modules/social/incoming_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 4,6,9-10,13-98
+  s_4afa06c5a1e048::t_8380816d17f63f 99
+docs/04-curriculum-and-pedagogy.md
+  s_4afa06c5a1e048::t_1511b304ea2261 96-100
+apps/web/src/components/shell/NotificationList.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 1-101
+apps/api/internal/modules/billing/privacy.go
+  s_4afa06c5a1e048::t_1511b304ea2261 838
+apps/api/cmd/server/main.go
+  s_4afa06c5a1e048::t_1511b304ea2261 27,96,144
+docs/03-question-engine-and-math-tools.md
+  s_4afa06c5a1e048::t_1511b304ea2261 148
+apps/api/cmd/openapi/main.go
+  s_4afa06c5a1e048::t_1511b304ea2261 20,53,79
+apps/web/src/routes/$locale/star-duels/duelAnswers.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 1-73
+apps/web/src/routes/$locale/star-duels/StarDuelsPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 2,7,10,13-37,40-45,48-51,53-55,57,62,67-89,111,120,122,144-145,153-166,222-223,242,249,252,261-284,301-306,356,359-360,383-384,398-425,428-446,448,459-460,479-482,527-541
+apps/api/internal/modules/reports/reports_pg_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 8,13,361-378
+docs/02-features-student-portal.md
+  s_4afa06c5a1e048::t_1511b304ea2261 37-40,172-176,244,248-250,268,271,321,323-324
+apps/api/internal/modules/social/matching.go
+  s_4afa06c5a1e048::t_1511b304ea2261 25-26,65-66,83
+packages/i18n/locales/en/reports.json
+  s_4afa06c5a1e048::t_1511b304ea2261 66
+packages/i18n/locales/id/social.json
+  s_4afa06c5a1e048::t_1511b304ea2261 9,24-26,28,49-65,92,94,133-143,181-206
+scripts/ci/quick-game-shots.mjs
+  s_4afa06c5a1e048::t_1511b304ea2261 64-65,112,221
+packages/api-client/src/index.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 189-190,239,389,391-392,994-995,1085,2039-2045,2578-2579,2581-2585
+apps/api/internal/modules/leaderboards/service_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 30-31,565,584,608-612,626-646
+  s_4afa06c5a1e048::t_502a52be82cf8c 647
+apps/api/internal/mathengine/answer_parts_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-49
+apps/api/internal/modules/notifications/sources.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-61
+apps/web/src/components/question-player/QuestionPlayer.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 10-11,227-228
+apps/web/src/routes/$locale/events/EventsPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 68
+apps/web/src/routes/$locale/report/ReportPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 11,338-347,368-369,377,385-393
+apps/web/src/routes/$locale/report/reportsExport.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 452-506
+packages/i18n/locales/en/social.json
+  s_4afa06c5a1e048::t_1511b304ea2261 9,24-26,28,49-65,92,94,133-143,181-206
+apps/web/src/routes/$locale/leaderboard/LeaderboardPage.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 41,45,50,93-94,143,171-197
+  s_4afa06c5a1e048::t_b53097aaac2609 198
+apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 25,27,102,123,125,146,150,155,221-237,270,289,305,315
+apps/web/src/routes/$locale/star-duels/StarDuelsPage.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 1-347
+apps/web/src/components/question-player/quickGames.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 43,94,187,197-198
+packages/i18n/locales/id/reports.json
+  s_4afa06c5a1e048::t_1511b304ea2261 66
+apps/api/db/migrations/202612290101_training_full_session_marker.sql
+  s_4afa06c5a1e048::t_1511b304ea2261 1-28
+apps/web/src/routes/$locale/report/ReportPage.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 16,450-560
+apps/web/src/components/question-player/QuestionPlayer.submittedAnswer.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 202-227
+apps/web/src/components/shell/TopNavShell.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 43,53,63-64,72-75,114,173-282
+  s_4afa06c5a1e048::t_fbc268ea7beb76 283
+packages/i18n/locales/id/training.json
+  s_4afa06c5a1e048::t_1511b304ea2261 44,156-158
+apps/api/internal/modules/reports/report_card.go
+  s_4afa06c5a1e048::t_1511b304ea2261 494-526,534-535,538,691,704,886-888,910-913,926-927
+scripts/ci/bell-duel-shots.mjs
+  s_4afa06c5a1e048::t_1511b304ea2261 1-170
+packages/api-client/src/schema.d.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 1306,1340,1359,1577,3801-3802,3804,3809,4090-4091,4093-4094,4096-4102,4113-4122,4150,4804-4805,5560-5561,5564-5567,9511,9544,9553-9557
+apps/api/internal/modules/reports/issue203_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-155
+apps/web/src/routes/$locale/training/trainingFeatures.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 262-372
+apps/api/internal/modules/social/service.go
+  s_4afa06c5a1e048::t_1511b304ea2261 13,189-191,842-843,876-923
+  s_4afa06c5a1e048::t_a1019b486b6d63 924
+apps/api/internal/modules/notifications/service_test.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1-315
+apps/api/internal/modules/training/features.go
+  s_4afa06c5a1e048::t_1511b304ea2261 1252,1346,1776,1794
+apps/web/src/routes/$locale/training/trainingSubmittedAnswer.test.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 346-521
+apps/web/src/routes/$locale/star-duels/duelTabs.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 1-11
+apps/web/src/components/question-player/answerText.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 1-78
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPrintPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 7,180,183-188
+scripts/ci/training-answer-shots.mjs
+  s_4afa06c5a1e048::t_1511b304ea2261 1-154
+apps/web/src/components/question-player/QuestionPlayer.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 17,33-34,74,137-138,568-572,583,586,592-594
+apps/api/internal/modules/leaderboards/service.go
+  s_4afa06c5a1e048::t_1511b304ea2261 173,506-529,908
+apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx
+  s_4afa06c5a1e048::t_1511b304ea2261 10,423,430-435,538
+TASKS.md
+  s_4afa06c5a1e048::t_1511b304ea2261 16-18,57-62,78-82,87-92,686-687,740
+apps/api/internal/modules/reports/handler.go
+  s_4afa06c5a1e048::t_1511b304ea2261 37-39,208-213,229,240,242-243,282
+scripts/ci/report-shots.mjs
+  s_4afa06c5a1e048::t_1511b304ea2261 1-218
+apps/web/src/routes/$locale/report/bestScore.ts
+  s_4afa06c5a1e048::t_1511b304ea2261 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2bd55797ded8c98b9b89c7ad71040ed2433da7c5",
+  "prompts": {},
+  "sessions": {
+    "s_4afa06c5a1e048": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf0c-87d9-7082-9417-eefe9d80a3ce",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
