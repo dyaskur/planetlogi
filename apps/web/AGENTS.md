@@ -17,4 +17,4 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 | Build and verify the web PWA | `pnpm --filter @planetlogi/web build && pnpm pwa:verify` |
 | Exercise admin workflows | `pnpm test:e2e admin-cms-durable.spec.ts` with `E2E_LIVE_API=1` and a seeded test API for live cases |
 
-The import checker reads literal imports, re-exports, dynamic imports, type imports CommonJS calls and quoted CSS imports. Keep aliases in TypeScript paths so CI can resolve them. Computed import paths require review. Before review run the full root checks, including consumers of any shared code you changed.
+The import checker reads literal imports, re-exports, dynamic imports, type imports, CommonJS calls, Vite import.meta.glob patterns and CSS @import statements. Keep aliases in TypeScript paths so CI can resolve them. Computed import paths require review. Before review run the full root checks, including consumers of any shared code you changed.
