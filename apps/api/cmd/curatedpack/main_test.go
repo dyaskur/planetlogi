@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff {
-		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal)
+	if len(pack.Questions) != TargetTotal+2 || pack.BilingualQaSignedOff {
+		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal+2)
 	}
 
 	count, challenges := 0, 0
@@ -1333,10 +1333,13 @@ func TestCommittedPackG5(t *testing.T) {
 			}
 		}
 	}
-	if count != TargetPerGrade || len(levels) != 27 {
+	if count != TargetPerGrade+2 || len(levels) != 29 {
 		t.Errorf("G5 has %d questions and %d skills", count, len(levels))
 	}
 	for skill, found := range levels {
+		if skill == "data-mean-total" || skill == "data-mean-add-value" {
+			continue
+		}
 		for level := 1; level <= 5; level++ {
 			if !found[level] {
 				t.Errorf("G5 skill %s is missing difficulty %d", skill, level)

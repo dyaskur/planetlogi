@@ -161,6 +161,48 @@
       "answer": "20",
       "recap": "Now try similar problems for Find Missing Value from Average in Guided Practice."
     },
+    "g5-aa-l7": {
+      "lessonCode": "g5-aa-l7",
+      "grade": 5,
+      "skillCode": "data-mean-total",
+      "title": "Recover a Total from a Mean",
+      "conceptTitle": "Recover a Total from a Mean",
+      "source": "mathengine",
+      "seed": 876540,
+      "stem": "The mean of 6 scores is 10 points. What is the total score in points?",
+      "conceptSummary": "Multiply the mean by the number of scores.",
+      "hints": [
+        "Multiply the mean by the number of scores."
+      ],
+      "steps": [
+        {
+          "text": "10 × 6 = 60"
+        }
+      ],
+      "answer": "60 points",
+      "recap": "Now try similar problems for Recover a Total from a Mean in Guided Practice."
+    },
+    "g5-aa-l8": {
+      "lessonCode": "g5-aa-l8",
+      "grade": 5,
+      "skillCode": "data-mean-add-value",
+      "title": "Update a Mean after Adding a Value",
+      "conceptTitle": "Update a Mean after Adding a Value",
+      "source": "mathengine",
+      "seed": 876541,
+      "stem": "The mean of 3 scores is 13 points. A new score of 17 points is added. What is the new mean in points?",
+      "conceptSummary": "Find the original total, add the new score, then divide by the new count.",
+      "hints": [
+        "Find the original total, add the new score, then divide by the new count."
+      ],
+      "steps": [
+        {
+          "text": "(3 × 13 + 17) ÷ 4 = 14"
+        }
+      ],
+      "answer": "14 points",
+      "recap": "Now try similar problems for Update a Mean after Adding a Value in Guided Practice."
+    },
     "g5-fo-l1": {
       "lessonCode": "g5-fo-l1",
       "grade": 5,

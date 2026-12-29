@@ -2705,6 +2705,38 @@
       }
     },
     {
+      "code": "data-mean-total",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g5_mean_recover_total",
+      "translations": {
+        "en": "Recover a Total from a Mean",
+        "id": "Mencari Total dari Rata-rata"
+      }
+    },
+    {
+      "code": "data-mean-add-value",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g5_mean_add_value",
+      "translations": {
+        "en": "Update a Mean after Adding a Value",
+        "id": "Mengubah Rata-rata setelah Menambah Data"
+      }
+    },
+    {
       "code": "data-average-missing",
       "grade": 5,
       "topicCode": "g5-average-hots",

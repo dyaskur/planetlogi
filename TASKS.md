@@ -7,6 +7,10 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [!] **ISSUE-129** `[ENGINE/CONTENT]` Grade 5 mean and missing data (#129) *(Owner: agent-issue-129 | Blocked: full Go tests, lint and responsive verification remain incomplete under host resource pressure; new curated skills have one pending-review item each)*
+  - **Depends On**: P1-BE-03. **Scope**: Grade 5 mathengine templates/tests, curriculum and Academy manifests and generated Grade 5 content, TASKS.md. **Spec**: docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2, issue #129.
+  - **Acceptance Criteria**: Separate total, missing value and updated mean objectives with bilingual instruction, deterministic practice and verified Training/Academy mapping.
+
 - [!] **ISSUE-209** `[BE/FE]` Repair leaderboard availability and empty states *(Owner: agent-issue-209 | Blocked: repository-wide golangci-lint reports 27 existing findings outside this change; implementation and targeted checks complete)*
   - **Depends On**: P3-BE-05, P3-FE-05. **Scope**: `apps/api/internal/modules/leaderboards/`, `apps/web/src/routes/$locale/leaderboard/`, `packages/i18n/locales/{en,id}/social.json`, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` (leaderboards).
 
@@ -692,6 +696,9 @@
 
 
 ## Section 7 — Handoff & Activity Log
+
+- **ISSUE-129 partial**: Grade 5 mean generators, teaching bodies, Academy mappings and bilingual examples implemented; curated entries remain pending human review. Targeted math and Training tests, i18n, web typecheck, and worked-example tests passed; full verification and responsive checks remain outstanding. No migrations, environment variables or API endpoints.
+
 
 | 2026-12-28T16:31Z | `agent-reminder-236` | `PR-236-REMINDER` | `[x]` | Profile reminder refetches on return despite the shared 30-second cache; focused remount regression, web typecheck and scoped ESLint pass. No API, migration or env changes. |
 

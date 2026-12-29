@@ -4,26 +4,26 @@
   "scope": "Grades 1-6 Elementary Mathematics Curated Static Bank (Bilingual EN \u0026 ID)",
   "bilingualQaSignedOff": false,
   "summary": {
-    "totalQuestions": 1560,
+    "totalQuestions": 1562,
     "byGrade": {
       "1": 260,
       "2": 260,
       "3": 260,
       "4": 260,
-      "5": 260,
+      "5": 262,
       "6": 260
     },
     "bySource": {
       "STORY_CURATED": 1355,
-      "TEMPLATE_CURATED": 205
+      "TEMPLATE_CURATED": 207
     },
-    "uniqueSkills": 186,
-    "totalSkills": 186,
+    "uniqueSkills": 188,
+    "totalSkills": 188,
     "emptySkills": 0,
     "byQaStatus": {
       "APPROVED": 0,
       "NEEDS_EDIT": 0,
-      "PENDING_HUMAN_QA": 1560,
+      "PENDING_HUMAN_QA": 1562,
       "REJECTED": 0
     }
   },
@@ -73381,6 +73381,86 @@
       "qaReviewer": "",
       "qaReviewedAt": "",
       "qaNotes": "Soal tantangan: selisih tetap."
+    },
+    {
+      "code": "PL-CUR-G5-261",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "topicName": {
+        "en": "Average \u0026 HOTS",
+        "id": "Rata-rata \u0026 HOTS"
+      },
+      "skillCode": "data-mean-total",
+      "skillName": {
+        "en": "Recover a Total from a Mean",
+        "id": "Mencari Total dari Rata-rata"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "The mean of 4 scores is 10 points. What is the total score in points?",
+        "id": "Rata-rata 4 nilai adalah 10 poin. Berapa jumlah seluruh nilai dalam poin?"
+      },
+      "answer": "40",
+      "hint": {
+        "en": "Multiply the mean by the number of scores.",
+        "id": "Kalikan rata-rata dengan banyak nilai."
+      },
+      "solutionText": {
+        "en": "10 × 4 = 40",
+        "id": "10 × 4 = 40"
+      },
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g5_mean_recover_total",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G5-262",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "topicName": {
+        "en": "Average \u0026 HOTS",
+        "id": "Rata-rata \u0026 HOTS"
+      },
+      "skillCode": "data-mean-add-value",
+      "skillName": {
+        "en": "Update a Mean after Adding a Value",
+        "id": "Mengubah Rata-rata setelah Menambah Data"
+      },
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "The mean of 3 scores is 10 points. A new score of 14 points is added. What is the new mean in points?",
+        "id": "Rata-rata 3 nilai adalah 10 poin. Nilai baru sebesar 14 poin ditambahkan. Berapa rata-rata baru dalam poin?"
+      },
+      "answer": "11",
+      "hint": {
+        "en": "Find the original total, add the new score, then divide by the new count.",
+        "id": "Cari jumlah semula, tambahkan nilai baru, lalu bagi dengan banyak data yang baru."
+      },
+      "solutionText": {
+        "en": "(3 × 10 + 14) ÷ 4 = 11",
+        "id": "(3 × 10 + 14) ÷ 4 = 11"
+      },
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g5_mean_add_value",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
     }
   ]
 }
