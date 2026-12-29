@@ -665,6 +665,15 @@
 
 ---
 
+- [x] **PR-236-REMINDER** Fix stale reminder state after returning from Streak *(Owner: agent-reminder-236 | Done: 2026-12-28T16:31Z)*
+  - **Scope**: `apps/web/src/routes/$locale/profile-settings/`, `TASKS.md`.
+  - **Acceptance Criteria**: Revisit student profile after a reminder change and show the current server value; add a focused regression.
+
+- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-implementation-236 | Blocked: live student and parent navigation and complete route coverage remain unverified; authenticated live accounts/backend needed)*
+  - Implemented role-aware shell links, dismissal, student read-only settings and bilingual copy; added unit and browser tests. No API, migration or environment changes.
+  - Verified: web lint, build/typecheck, 588 unit tests (two workers), i18n parity, and mocked student launcher checks at 375/768/1440 in EN/ID. Live backend role navigation remains to verify.
+
+
 - [x] **PR-238-CANCEL** Preserve story ending when canceling next chapter *(Owner: agent-stories-207 | Done: 2026-12-28T16:34Z)*
 
 - [x] **PR-238-SAVE** Preserve completion when the final bookmark fails *(Owner: agent-stories-207 | Done: 2026-12-28T16:36Z)*
@@ -681,7 +690,14 @@
 
 - [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
 
+
 ## Section 7 — Handoff & Activity Log
+
+| 2026-12-28T16:31Z | `agent-reminder-236` | `PR-236-REMINDER` | `[x]` | Profile reminder refetches on return despite the shared 30-second cache; focused remount regression, web typecheck and scoped ESLint pass. No API, migration or env changes. |
+
+| 2026-12-28T16:22Z | `agent-implementation-236` | `ISSUE-208` | `[!]` | Student read-only profile now shows the parent-set Brain Galaxy window and live reminder status, with independent loading/error retry and EN/ID copy; no API, migration or env changes. Focused profile tests 9/9, web typecheck/lint/build, i18n checks and mocked Chromium shell tests 7/7 (375/768/1440, EN/ID) passed. Live authenticated role navigation remains unverified. |
+
+| 2026-12-28T14:50Z | `agent-review-236` | `ISSUE-208-REVIEW` | `[!]` | Fixed mobile backdrop dismissal and gift focus, parent-only subscription requests, student loading/copy, localized labels and profile plan copy; added role, loading and mobile interaction regressions. Focused Vitest, profile Go tests, i18n parity and web typecheck passed. Playwright server failed; live role navigation and full route coverage remain unverified. No contract, migration or env changes. |
 
 - 2026-12-28T22:09Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Seeded isolated PostgreSQL 16 and passed Daily Orbit race suite plus a new concurrent multi-instance preview regression; container removed. `golangci-lint run --new-from-rev=de1f160 ./...` passed (0 issues); full lint still reports 27 unrelated baseline findings, so the existing blocker remains.
 - 2026-12-28T22:05Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Added locked preview tokens, pending-button protection, repick reward resets, replaced-template exclusion, and skill/topic/recency preference; regenerated API contract. Go suite, Daily Orbit race regressions, vet/build, web tests/typecheck/lint, API-client tests/typecheck and i18n checks passed; PostgreSQL-specific tests skipped without TEST_DATABASE_URL. Go lint remains blocked (binary unavailable; prior unrelated findings). No migration or env vars.
