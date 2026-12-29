@@ -266,6 +266,10 @@ export function CosmicScene({
             role="button"
             tabIndex={0}
             aria-label={targetLabel ? targetLabel(idx + 1) : String(idx + 1)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onTapNormalized?.(obj.x, obj.y);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();

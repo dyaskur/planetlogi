@@ -139,6 +139,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       if (activeSightSessionIdRef.current !== vars.sessionId) return;
       if (isSessionNotFoundError(err)) {
         setSightSessionLost(true);
+        void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
         return;
       }
       setSightTapError(t("superNova.tapError"));
@@ -180,6 +181,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       if (isSessionNotFoundError(err)) {
         setWarpSessionLost(true);
         setWarpFinishError(null);
+        void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
         return;
       }
       // Preserve frozenWarp intact so Retry resubmits the exact same snapshot.
@@ -277,6 +279,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       if (isSessionNotFoundError(err)) {
         setWarpSessionLost(true);
         setIsPaused(false);
+        void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
         return;
       }
       playOn(warpGlobalSecRef.current - secondsSinceAsked(), "pause");
@@ -301,6 +304,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       if (isSessionNotFoundError(err)) {
         setWarpSessionLost(true);
         setIsPaused(false);
+        void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
         return;
       }
       if (isRefusedWarpRequest(err)) {
