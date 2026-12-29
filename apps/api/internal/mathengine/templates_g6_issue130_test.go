@@ -10,7 +10,9 @@ import (
 
 func TestIssue130PieSynthesis(t *testing.T) {
 	number := regexp.MustCompile(`\d+`)
+	targetRe := regexp.MustCompile(`(?:category |chose |memilih |pemilih |kategori )([ABC])\b`)
 	for _, code := range []string{"g6_pie_remainder", "g6_pie_compare_totals", "g6_pie_table_synthesis"} {
+		seenSplits := map[[3]int]bool{}
 		for _, locale := range []string{"en", "id"} {
 			for seed := int64(1); seed <= 40; seed++ {
 				p, ok := GenerateByCode(code, seed, locale)
@@ -24,15 +26,25 @@ func TestIssue130PieSynthesis(t *testing.T) {
 				if p.Question.Diagram == nil || p.Question.Diagram.Type != "pie_chart" {
 					t.Fatalf("%s missing chart", code)
 				}
+				if strings.Contains(p.Question.Stem, "|") {
+					t.Fatalf("%s stem must not contain raw pipe table syntax: %s", code, p.Question.Stem)
+				}
 				slices := p.Question.Diagram.Params["slices"].([]map[string]any)
 				sum := 0
-				for _, slice := range slices {
+				pctByLabel := map[string]int{}
+				var split [3]int
+				for i, slice := range slices {
 					pct := slice["pct"].(int)
 					if pct <= 0 {
 						t.Fatal("invalid sector")
 					}
 					sum += pct
+					pctByLabel[slice["label"].(string)] = pct
+					if i < 3 {
+						split[i] = pct
+					}
 				}
+				seenSplits[split] = true
 				if sum != 100 {
 					t.Fatalf("sum = %d", sum)
 				}
@@ -44,14 +56,33 @@ func TestIssue130PieSynthesis(t *testing.T) {
 				var expected int
 				switch code {
 				case "g6_pie_remainder":
-					expected = values[0] / 4
-					if slices[1]["valueLabel"] != "?" {
-						t.Fatal("missing mystery label")
+					mysteryIdx := -1
+					mysteryCount := 0
+					for i, slice := range slices {
+						if slice["valueLabel"] == "?" {
+							mysteryIdx = i
+							mysteryCount++
+						}
 					}
+					if mysteryCount != 1 {
+						t.Fatalf("expected exactly 1 mystery label, got %d", mysteryCount)
+					}
+					pct := slices[mysteryIdx]["pct"].(int)
+					expected = (values[0] * pct) / 100
 				case "g6_pie_compare_totals":
-					expected = values[1]/4 - values[0]/4
+					m := targetRe.FindStringSubmatch(p.Question.Stem)
+					if len(m) != 2 {
+						t.Fatalf("missing target label in stem: %s", p.Question.Stem)
+					}
+					pct := pctByLabel[m[1]]
+					expected = (values[1]*pct)/100 - (values[0]*pct)/100
 				case "g6_pie_table_synthesis":
-					expected = values[0]/4 + values[1]
+					m := targetRe.FindStringSubmatch(p.Question.Stem)
+					if len(m) != 2 {
+						t.Fatalf("missing target label in stem: %s", p.Question.Stem)
+					}
+					pct := pctByLabel[m[1]]
+					expected = (values[0]*pct)/100 + values[1]
 				}
 				if expected <= 0 || p.Solution.CorrectAnswers["answer"] != strconv.Itoa(expected) {
 					t.Fatalf("%s %s %d: expected %d got %v stem %s", code, locale, seed, expected, p.Solution.CorrectAnswers, p.Question.Stem)
@@ -64,6 +95,9 @@ func TestIssue130PieSynthesis(t *testing.T) {
 				}
 			}
 		}
+		if len(seenSplits) < 4 {
+			t.Fatalf("%s expected varied percentage splits, got %v", code, seenSplits)
+		}
 	}
 	if 80/4 != 20 || 120/4 != 30 || 120/4-80/4 != 10 {
 		t.Fatal("quarter comparison")
@@ -71,15 +105,30 @@ func TestIssue130PieSynthesis(t *testing.T) {
 }
 
 func TestIssue130QuarterOfEightyAndOneTwenty(t *testing.T) {
+	targetRe := regexp.MustCompile(`(?:chose |memilih )([ABC])\b`)
 	for _, locale := range []string{"en", "id"} {
 		found := false
-		for seed := int64(1); seed <= 1000; seed++ {
+		for seed := int64(1); seed <= 5000; seed++ {
 			p, ok := GenerateByCode("g6_pie_compare_totals", seed, locale)
 			if !ok {
 				t.Fatal("template missing")
 			}
 			nums := regexp.MustCompile(`\d+`).FindAllString(p.Question.Stem, -1)
 			if len(nums) >= 2 && nums[0] == "80" && nums[1] == "120" {
+				m := targetRe.FindStringSubmatch(p.Question.Stem)
+				if len(m) != 2 {
+					continue
+				}
+				slices := p.Question.Diagram.Params["slices"].([]map[string]any)
+				pct := 0
+				for _, s := range slices {
+					if s["label"].(string) == m[1] {
+						pct = s["pct"].(int)
+					}
+				}
+				if pct != 25 {
+					continue
+				}
 				found = true
 				if p.Solution.CorrectAnswers["answer"] != "10" || !Grade(p, map[string]string{"answer": "10"}).IsCorrect {
 					t.Fatalf("bad quarter comparison: %+v", p.Solution)
@@ -88,7 +137,7 @@ func TestIssue130QuarterOfEightyAndOneTwenty(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Fatalf("%s: no 80/120 example", locale)
+			t.Fatalf("%s: no 80/120 25%% example", locale)
 		}
 	}
 }
