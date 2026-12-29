@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@planetlogi/api-client": "workspace:*",
+    "@planetlogi/auth": "workspace:*",
     "@planetlogi/brain-games": "workspace:*",
     "@planetlogi/i18n": "workspace:*",
     "@planetlogi/ui": "workspace:*",
