@@ -1,11 +1,11 @@
-# PlanetLogi — Master Parallel Task Board
+# PlanetLogi — Master Parallel Task Board (Archived)
 
-> **INSTRUCTIONS FOR AGENTS (MANDATORY)**
-> 1. Read [`AGENTS.md`](./AGENTS.md) before claiming any task.
-> 2. Pick an unclaimed task (`[ ]`) whose `Depends On` tasks are ALL `[x]`.
-> 3. **Mark as In Progress (`[~]`) BEFORE starting work**: replace `[ ]` with `[~]` and append `*(Owner: <your-agent-id> | Started: YYYY-MM-DDTHH:MMZ)*`.
-> 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
-> 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
+> **FROZEN / READ-ONLY ARCHIVE — DO NOT EDIT**
+>
+> All active work is now tracked in **GitHub Issues and Pull Requests** (see [`AGENTS.md`](./AGENTS.md)).
+> - **Do NOT add** new `ISSUE-*` items, PR review entries, checkbox changes, or Handoff Log rows to this file.
+> - Put task status, blockers, handoff summaries, and verification results in the **GitHub Issue / PR description**.
+> - This file is retained solely as a historical record of the initial Phase 0–5 build.
 
 - [!] **ISSUE-130** `[ENGINE/CONTENT]` Grade 6 pie charts and multi-source synthesis *(Owner: agent-issue-130 | Blocked: repository-wide Go lint has 26 pre-existing findings outside touched files; human bilingual/educator review pending for 3 new curated items)*
   - **Depends On**: ISSUE-123. **Spec**: issue #130, docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2.
