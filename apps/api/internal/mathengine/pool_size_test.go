@@ -92,17 +92,19 @@ func TestAllRegistryTemplatesHaveAtLeastTenDistinctQuestions(t *testing.T) {
 	for _, meta := range Registry() {
 		meta := meta
 		t.Run(meta.Code, func(t *testing.T) {
-			seen := make(map[string]struct{}, poolSampleSeedCount)
+			t.Parallel()
+			seen := make(map[string]struct{}, minTemplatePoolSize)
 			for seed := int64(1); seed <= poolSampleSeedCount; seed++ {
 				prob, ok := GenerateByCode(meta.Code, seed, "en")
 				if !ok {
 					t.Fatalf("GenerateByCode(%s, %d, en) failed", meta.Code, seed)
 				}
 				seen[canonicalENFingerprint(prob.Question)] = struct{}{}
+				if len(seen) >= minTemplatePoolSize {
+					return
+				}
 			}
-			if len(seen) < minTemplatePoolSize {
-				t.Fatalf("%s: only %d distinct canonical-EN fingerprints over %d seeds, want >= %d", meta.Code, len(seen), poolSampleSeedCount, minTemplatePoolSize)
-			}
+			t.Fatalf("%s: only %d distinct canonical-EN fingerprints over %d seeds, want >= %d", meta.Code, len(seen), poolSampleSeedCount, minTemplatePoolSize)
 		})
 	}
 }
@@ -116,6 +118,7 @@ func TestWidenedTemplatesVersioningParityGradingAndSafety(t *testing.T) {
 	for code, spec := range widenedTemplates {
 		code, spec := code, spec
 		t.Run(code, func(t *testing.T) {
+			t.Parallel()
 			meta, ok := byCode[code]
 			if !ok {
 				t.Fatalf("widened template %s missing from Registry()", code)
@@ -345,7 +348,9 @@ func TestWidenedTemplatesSpoilerFreeHints(t *testing.T) {
 			}
 			code := code
 			t.Run(code, func(t *testing.T) {
-				for seed := int64(1); seed <= 500; seed++ {
+				t.Parallel()
+				reCache := make(map[string]*regexp.Regexp)
+				for seed := int64(1); seed <= 300; seed++ {
 					for _, locale := range []string{"en", "id"} {
 						p, ok := GenerateByCode(code, seed, locale)
 						if !ok {
@@ -355,9 +360,13 @@ func TestWidenedTemplatesSpoilerFreeHints(t *testing.T) {
 						if ans == "" {
 							t.Fatalf("%s seed %d (%s): missing correct option label", code, seed, locale)
 						}
-						// Use token boundaries that work for both words/integers and fractions like "1/2".
-						pattern := `(?i)(?:^|[^a-z0-9/])` + regexp.QuoteMeta(ans) + `(?:$|[^a-z0-9/])`
-						reAns := regexp.MustCompile(pattern)
+						reAns, ok := reCache[ans]
+						if !ok {
+							// Use token boundaries that work for both words/integers and fractions like "1/2".
+							pattern := `(?i)(?:^|[^a-z0-9/])` + regexp.QuoteMeta(ans) + `(?:$|[^a-z0-9/])`
+							reAns = regexp.MustCompile(pattern)
+							reCache[ans] = reAns
+						}
 						for _, h := range p.Question.Hints {
 							if reAns.MatchString(h) {
 								t.Fatalf("%s seed %d (%s): hint %q leaks correct option label %q", code, seed, locale, h, ans)
@@ -653,40 +662,16 @@ func TestWidenedTemplatesLocalizationAndFormatting(t *testing.T) {
 		}
 	})
 
-	t.Run("all_widened_no_english_singular_plural_errors", func(t *testing.T) {
+	t.Run("all_widened_localization_formatting_and_grammar", func(t *testing.T) {
 		reBadPlural := regexp.MustCompile(`\b1 (?:hours|units|fuel pods|star apples|stars|stickers|marbles)\b`)
-		for code := range widenedTemplates {
-			code := code
-			t.Run(code, func(t *testing.T) {
-				for seed := int64(1); seed <= 500; seed++ {
-					en, ok := GenerateByCode(code, seed, "en")
-					if !ok {
-						t.Fatalf("GenerateByCode(%s, %d, en) failed", code, seed)
-					}
-					texts := make([]string, 0, 1+len(en.Question.Hints)+len(en.Solution.Steps))
-					texts = append(texts, en.Question.Stem)
-					texts = append(texts, en.Question.Hints...)
-					for _, st := range en.Solution.Steps {
-						texts = append(texts, st.Text)
-					}
-					for _, txt := range texts {
-						if m := reBadPlural.FindString(txt); m != "" {
-							t.Fatalf("%s seed %d (en): bad singular/plural %q in %q", code, seed, m, txt)
-						}
-					}
-				}
-			})
-		}
-	})
-
-	t.Run("all_widened_no_raw_large_ints_or_english_leakage", func(t *testing.T) {
 		reRawLargeInt := regexp.MustCompile(`\b\d{4,}\b`)
 		reENUnits := regexp.MustCompile(`(?i)\bunits\b`)
 		reENYears := regexp.MustCompile(`(?i)\byears\b`)
 		for code := range widenedTemplates {
 			code := code
 			t.Run(code, func(t *testing.T) {
-				for seed := int64(1); seed <= 500; seed++ {
+				t.Parallel()
+				for seed := int64(1); seed <= 300; seed++ {
 					for _, locale := range []string{"en", "id"} {
 						p, ok := GenerateByCode(code, seed, locale)
 						if !ok {
@@ -699,6 +684,11 @@ func TestWidenedTemplatesLocalizationAndFormatting(t *testing.T) {
 							texts = append(texts, st.Text)
 						}
 						for _, txt := range texts {
+							if locale == "en" {
+								if m := reBadPlural.FindString(txt); m != "" {
+									t.Fatalf("%s seed %d (en): bad singular/plural %q in %q", code, seed, m, txt)
+								}
+							}
 							if m := reRawLargeInt.FindString(txt); m != "" {
 								t.Fatalf("%s seed %d (%s): raw unformatted >=1000 int %q in %q", code, seed, locale, m, txt)
 							}

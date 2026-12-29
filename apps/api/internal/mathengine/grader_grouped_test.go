@@ -50,45 +50,51 @@ func TestGroupedThousandsAcceptedForAllRegistryWholeNumbers(t *testing.T) {
 		"g6_composite_circle":     true,
 	}
 
-	seenAffected := make(map[string]bool)
-	checked := 0
+	registryCodes := make(map[string]bool)
 	for _, meta := range Registry() {
-		for _, locale := range []string{"en", "id"} {
-			for seed := int64(0); seed < 200; seed++ {
-				prob, ok := GenerateByCode(meta.Code, seed, locale)
-				if !ok {
-					t.Fatalf("GenerateByCode(%s, %d, %s) failed", meta.Code, seed, locale)
-				}
-				if prob.GradingStrategy != "exact_numeric" && prob.GradingStrategy != "exact_multi_numeric" {
-					continue
-				}
-				for key, expected := range prob.Solution.CorrectAnswers {
-					n, err := strconv.ParseInt(normalizeToken(expected), 10, 64)
-					if err != nil || n < 1000 {
+		meta := meta
+		registryCodes[meta.Code] = true
+		mustProduceLarge := affectedTemplates[meta.Code]
+		t.Run(meta.Code, func(t *testing.T) {
+			t.Parallel()
+			seenLarge := false
+			for _, locale := range []string{"en", "id"} {
+				for seed := int64(0); seed < 200; seed++ {
+					prob, ok := GenerateByCode(meta.Code, seed, locale)
+					if !ok {
+						t.Fatalf("GenerateByCode(%s, %d, %s) failed", meta.Code, seed, locale)
+					}
+					if prob.GradingStrategy != "exact_numeric" && prob.GradingStrategy != "exact_multi_numeric" {
+						if seed == 0 {
+							break
+						}
 						continue
 					}
-					for _, sep := range []string{".", ","} {
-						submitted := copyCorrectAnswers(prob.Solution.CorrectAnswers)
-						submitted[key] = formatGroupedInt(n, sep)
-						if !Grade(prob, submitted).IsCorrect {
-							t.Fatalf("%s (%s seed=%d): grouped %q rejected for %s=%q",
-								meta.Code, locale, seed, submitted[key], key, expected)
+					for key, expected := range prob.Solution.CorrectAnswers {
+						n, err := strconv.ParseInt(normalizeToken(expected), 10, 64)
+						if err != nil || n < 1000 {
+							continue
 						}
-					}
-					checked++
-					if affectedTemplates[meta.Code] {
-						seenAffected[meta.Code] = true
+						for _, sep := range []string{".", ","} {
+							submitted := copyCorrectAnswers(prob.Solution.CorrectAnswers)
+							submitted[key] = formatGroupedInt(n, sep)
+							if !Grade(prob, submitted).IsCorrect {
+								t.Fatalf("%s (%s seed=%d): grouped %q rejected for %s=%q",
+									meta.Code, locale, seed, submitted[key], key, expected)
+							}
+						}
+						seenLarge = true
 					}
 				}
 			}
-		}
-	}
-	if checked == 0 {
-		t.Fatal("expected to check at least one whole-number answer >= 1000")
+			if mustProduceLarge && !seenLarge {
+				t.Errorf("affected template %s did not produce a whole-number answer >= 1000 to test", meta.Code)
+			}
+		})
 	}
 	for code := range affectedTemplates {
-		if !seenAffected[code] {
-			t.Errorf("affected template %s did not produce a whole-number answer >= 1000 to test", code)
+		if !registryCodes[code] {
+			t.Errorf("affected template %s missing from Registry()", code)
 		}
 	}
 }

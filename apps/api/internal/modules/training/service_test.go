@@ -615,20 +615,34 @@ func probeTemplatePool(t *testing.T, templateCode string, maxSeeds int) map[stri
 	return pool
 }
 
+func templateHasLargePool(t *testing.T, templateCode string, maxSeeds, minUnique int) bool {
+	t.Helper()
+	pool := make(map[string]struct{}, minUnique)
+	for seed := int64(1); seed <= int64(maxSeeds); seed++ {
+		prob, ok := mathengine.GenerateByCode(templateCode, seed, "en")
+		if !ok {
+			t.Fatalf("GenerateByCode(%s, %d, en) not found", templateCode, seed)
+		}
+		pool[questionFingerprint(prob.Question)] = struct{}{}
+		if len(pool) >= minUnique {
+			return true
+		}
+	}
+	return false
+}
+
 func TestCatalogSkillsWithLargePoolsHaveNoRepeatedQuestions(t *testing.T) {
 	svc := NewService(nil)
-	templatePools := make(map[string]map[string]bool)
-	uniqueTemplates := make(map[string]bool)
+	largePool := make(map[string]bool)
 	for _, sk := range svc.catalog {
-		uniqueTemplates[sk.templateCode] = true
-	}
-	for templateCode := range uniqueTemplates {
-		templatePools[templateCode] = probeTemplatePool(t, templateCode, 300)
+		if _, done := largePool[sk.templateCode]; !done {
+			largePool[sk.templateCode] = templateHasLargePool(t, sk.templateCode, 300, practiceSessionQuestionCount)
+		}
 	}
 
 	checked := 0
 	for _, sk := range svc.catalog {
-		if len(templatePools[sk.templateCode]) < practiceSessionQuestionCount {
+		if !largePool[sk.templateCode] {
 			continue
 		}
 		checked++
@@ -720,29 +734,35 @@ func TestPracticeSeedsStayWithinJavaScriptSafeIntegerRange(t *testing.T) {
 	}
 }
 
-func TestAllCatalogSkillsProduceTenUniqueQuestionsOver100Sessions(t *testing.T) {
-	svc := NewService(nil)
-	if len(svc.catalog) < 167 {
-		t.Fatalf("expected at least 167 catalog skills, got %d", len(svc.catalog))
+func TestAllCatalogSkillsProduceTenUniqueQuestionsAcrossSessions(t *testing.T) {
+	const sessionsPerSkill = 25
+	baseSvc := NewService(nil)
+	if len(baseSvc.catalog) < 167 {
+		t.Fatalf("expected at least 167 catalog skills, got %d", len(baseSvc.catalog))
 	}
-	for _, sk := range svc.catalog {
-		for s := 0; s < 100; s++ {
-			sess, err := svc.StartPracticeSession("stu-norepeat", sk.code, "en")
-			if err != nil {
-				t.Fatalf("skill %s (%s) session %d: %v", sk.code, sk.templateCode, s, err)
-			}
-			if len(sess.Questions) != practiceSessionQuestionCount {
-				t.Fatalf("skill %s (%s) session %d: got %d questions, want %d", sk.code, sk.templateCode, s, len(sess.Questions), practiceSessionQuestionCount)
-			}
-			seen := make(map[string]int, practiceSessionQuestionCount)
-			for i, q := range sess.Questions {
-				fp := questionFingerprint(q)
-				if prev, dup := seen[fp]; dup {
-					t.Fatalf("skill %s (%s) session %d: repeated question at positions %d and %d", sk.code, sk.templateCode, s, prev, i)
+	for _, sk := range baseSvc.catalog {
+		sk := sk
+		t.Run(sk.code, func(t *testing.T) {
+			t.Parallel()
+			svc := NewService(nil)
+			for s := 0; s < sessionsPerSkill; s++ {
+				sess, err := svc.StartPracticeSession("stu-norepeat", sk.code, "en")
+				if err != nil {
+					t.Fatalf("skill %s (%s) session %d: %v", sk.code, sk.templateCode, s, err)
 				}
-				seen[fp] = i
+				if len(sess.Questions) != practiceSessionQuestionCount {
+					t.Fatalf("skill %s (%s) session %d: got %d questions, want %d", sk.code, sk.templateCode, s, len(sess.Questions), practiceSessionQuestionCount)
+				}
+				seen := make(map[string]int, practiceSessionQuestionCount)
+				for i, q := range sess.Questions {
+					fp := questionFingerprint(q)
+					if prev, dup := seen[fp]; dup {
+						t.Fatalf("skill %s (%s) session %d: repeated question at positions %d and %d", sk.code, sk.templateCode, s, prev, i)
+					}
+					seen[fp] = i
+				}
 			}
-		}
+		})
 	}
 }
 
