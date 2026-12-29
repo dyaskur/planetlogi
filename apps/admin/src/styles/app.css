@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@import "@planetlogi/ui/tokens.css";
+@source "../../../../packages/ui/src";
+
+body {
+  font-family: "Plus Jakarta Sans", "Nunito", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  html:has(body.admin-credential-modal-open),
+  body.admin-credential-modal-open,
+  body.admin-credential-modal-open :has([data-credential-print-root="true"]) {
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  body.admin-credential-modal-open
+    :not([data-credential-print-root="true"]):not([data-credential-print-root="true"] *):not(
+      :has([data-credential-print-root="true"])
+    ) {
+    display: none !important;
+  }
+
+  body.admin-credential-modal-open [data-credential-print-root="true"] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.admin-credential-modal-open [data-credential-print-root="true"] .print\:hidden {
+    display: none !important;
+  }
+
+  body.admin-credential-modal-open [data-credential-print-root="true"] * {
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+}

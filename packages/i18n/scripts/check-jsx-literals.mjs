@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const DEFAULT_ROOT = path.resolve(fileURLToPath(new URL("../../../apps/web/src", import.meta.url)));
+const ADMIN_ROOT = path.resolve(fileURLToPath(new URL("../../../apps/admin/src", import.meta.url)));
 
 export const USER_FACING_ATTRIBUTES = new Set([
   "placeholder",
@@ -286,15 +287,27 @@ export function scanDirectory(rootDir = DEFAULT_ROOT, options = {}) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const { files, violations } = scanDirectory();
-  if (violations.length > 0) {
-    console.error(`JSX literal check failed with ${violations.length} hardcoded user-facing literal(s):`);
-    for (const violation of violations) {
+  const targets = [{ label: "apps/web/src", root: DEFAULT_ROOT, baseline: LEGACY_BASELINE }];
+  if (fs.existsSync(ADMIN_ROOT)) {
+    targets.push({ label: "apps/admin/src", root: ADMIN_ROOT, baseline: {} });
+  }
+  let totalFiles = 0;
+  const allViolations = [];
+  for (const target of targets) {
+    const { files, violations } = scanDirectory(target.root, { baseline: target.baseline });
+    totalFiles += files;
+    for (const v of violations) {
+      allViolations.push({ ...v, file: `${target.label}/${v.file}` });
+    }
+  }
+  if (allViolations.length > 0) {
+    console.error(`JSX literal check failed with ${allViolations.length} hardcoded user-facing literal(s):`);
+    for (const violation of allViolations) {
       console.error(
         `  ${violation.file}:${violation.line} [${violation.kind}] ${JSON.stringify(violation.text)} — use t() or an explicit allowlist entry`
       );
     }
     process.exit(1);
   }
-  console.log(`JSX literal check passed across ${files} TSX files.`);
+  console.log(`JSX literal check passed across ${totalFiles} TSX files.`);
 }

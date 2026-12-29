@@ -1,5 +1,9 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scanDirectory, scanSource } from "./check-jsx-literals.mjs";
+
+const ADMIN_SRC_ROOT = path.resolve(fileURLToPath(new URL("../../../apps/admin/src", import.meta.url)));
 
 describe("check-jsx-literals", () => {
   it("fails on a newly introduced hardcoded JSX text literal", () => {
@@ -60,6 +64,12 @@ describe("check-jsx-literals", () => {
 
   it("passes on the current web application sources", () => {
     const result = scanDirectory();
+    expect(result.files).toBeGreaterThan(0);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("passes on the current admin application sources with zero legacy exemptions", () => {
+    const result = scanDirectory(ADMIN_SRC_ROOT, { baseline: {} });
     expect(result.files).toBeGreaterThan(0);
     expect(result.violations).toEqual([]);
   });

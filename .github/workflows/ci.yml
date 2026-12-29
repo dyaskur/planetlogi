@@ -14,11 +14,15 @@ jobs:
       go: ${{ steps.filter.outputs.go }}
       contract: ${{ steps.filter.outputs.contract }}
       web: ${{ steps.filter.outputs.web }}
+      admin: ${{ steps.filter.outputs.admin }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Classify changed paths
         id: filter
         env:
@@ -26,57 +30,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           HEAD_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          BASE=""
-          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
-            BASE="${PR_BASE_SHA}"
-          else
-            BASE="${PUSH_BEFORE_SHA}"
-          fi
-          ALL_RUN=false
-          if [[ -z "${BASE}" || "${BASE}" == "0000000000000000000000000000000000000000" ]] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
-            ALL_RUN=true
-          fi
-          if [[ "${ALL_RUN}" == "true" ]]; then
-            {
-              echo "go=true"
-              echo "contract=true"
-              echo "web=true"
-            } >> "$GITHUB_OUTPUT"
-            echo "Fallback: running all CI jobs."
-            exit 0
-          fi
-          DIFF_FILE="$(mktemp)"
-          trap 'rm -f "${DIFF_FILE}"' EXIT
-          git diff --no-renames --name-only -z "${BASE}" "${HEAD_SHA}" > "${DIFF_FILE}"
-          echo "Changed files:"
-          GO_CHANGED=false
-          CONTRACT_CHANGED=false
-          WEB_CHANGED=false
-          while IFS= read -r -d '' file; do
-            [[ -z "${file}" ]] && continue
-            printf '  %q\n' "${file}"
-            case "${file}" in
-              .github/workflows/ci.yml)
-                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
-              content/academy/*|apps/api/internal/modules/academy/media.json)
-                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
-              'apps/web/src/routes/$locale/academy/examples/data/'*)
-                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
-              apps/api/*|content/*|docker/*|Makefile)
-                GO_CHANGED=true; CONTRACT_CHANGED=true ;;
-              packages/api-client/*)
-                GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
-              apps/*|packages/*|scripts/ci/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|turbo.json|tsconfig.json)
-                WEB_CHANGED=true ;;
-            esac
-          done < "${DIFF_FILE}"
-          {
-            echo "go=${GO_CHANGED}"
-            echo "contract=${CONTRACT_CHANGED}"
-            echo "web=${WEB_CHANGED}"
-          } >> "$GITHUB_OUTPUT"
+        run: node scripts/ci/detect-changed-tracks.mjs
 
   go-api:
     name: Go API & Workers
@@ -213,16 +167,64 @@ jobs:
           pnpm --filter @planetlogi/api-client gen
           git diff --exit-code -- packages/api-client/src/schema.d.ts
       - name: Check workspace import boundaries and fixtures
-        run: pnpm check:boundaries
+        run: node --test scripts/ci/detect-changed-tracks.test.mjs && pnpm check:boundaries
       - name: Check i18n Key Parity (en & id)
         run: pnpm i18n:check
       - name: Lint
-        run: pnpm lint
+        run: pnpm exec turbo run lint --filter=@planetlogi/web...
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm exec turbo run typecheck --filter=@planetlogi/web...
       - name: Unit Tests
-        run: pnpm test
+        run: pnpm exec turbo run test --filter=@planetlogi/web...
       - name: Build Static Cloudflare Pages Bundle
-        run: pnpm build
+        run: pnpm exec turbo run build --filter=@planetlogi/web...
       - name: Verify PWA dist output (manifest, icons, sw.js, offline shell, SEO crawlability)
         run: node scripts/ci/verify-pwa-dist.mjs
+
+  admin-app:
+    name: Admin App & Shared Packages
+    needs: changes
+    if: needs.changes.outputs.admin != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify Generated API Types Sync
+        run: |
+          pnpm --filter @planetlogi/api-client gen
+          git diff --exit-code -- packages/api-client/src/schema.d.ts
+      - name: Check CI track detection and workspace import boundaries
+        run: node --test scripts/ci/detect-changed-tracks.test.mjs && pnpm check:boundaries
+      - name: Check i18n Key Parity (en & id)
+        run: pnpm i18n:check
+      - name: Lint
+        run: pnpm exec turbo run lint --filter=@planetlogi/admin...
+      - name: Typecheck
+        run: pnpm exec turbo run typecheck --filter=@planetlogi/admin...
+      - name: Unit Tests
+        run: pnpm exec turbo run test --filter=@planetlogi/admin...
+      - name: Build Admin SPA Bundle
+        run: pnpm exec turbo run build --filter=@planetlogi/admin...
+      - name: Confirm admin emits no PWA service worker or manifest
+        run: |
+          test ! -e apps/admin/dist/sw.js
+          test ! -e apps/admin/dist/manifest.webmanifest
+      - name: Confirm admin Playwright suite discovers intended specs
+        run: pnpm test:e2e:admin --list
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run admin responsive and security E2E tests
+        run: pnpm test:e2e:admin --project=chromium-desktop
