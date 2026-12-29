@@ -39,6 +39,7 @@ export interface QuestionPlayerProps {
   onSubmit: (answers: Record<string, string>) => Promise<void> | void;
   onSkip?: () => Promise<void> | void;
   onNext?: () => void;
+  nextLabel?: string;
   /** May return a promise; "Saved" is shown only after it resolves, unless it resolves to false. */
   onSaveDraft?: (answers: Record<string, string>) => void | Promise<unknown>;
   onDraftChange?: (answers: Record<string, string>) => void;
@@ -78,6 +79,7 @@ function QuestionPlayerInner({
   onSubmit,
   onSkip,
   onNext,
+  nextLabel,
   onSaveDraft,
   onDraftChange,
   initialHintStage = 0,
@@ -550,7 +552,7 @@ function QuestionPlayerInner({
 
             {locked && onNext ? (
               <GalaxyButton type="button" variant="gold" size="lg" onClick={onNext}>
-                {t("nextQuestion")} →
+                {nextLabel ?? t("nextQuestion")} →
               </GalaxyButton>
             ) : null}
           </div>

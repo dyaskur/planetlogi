@@ -55,5 +55,34 @@
     "calendarError": "Kalender belum bisa dimuat. Periksa koneksimu dan coba lagi."
   },
   "changeReward": "{{reward}} SP jika benar",
-  "changeUnavailable": "Tidak ada soal yang sesuai. Jatah ganti soalmu tidak terpakai."
+  "changeUnavailable": "Tidak ada soal yang sesuai. Jatah ganti soalmu tidak terpakai.",
+  "viewResults": "Lihat Hasil",
+  "selectAtLeastOne": "Pilih minimal satu",
+  "slotAriaLabel": "Soal {{index}}, {{status}}, {{sp}} SP",
+  "slotStatus": {
+    "PENDING": "belum dijawab",
+    "CORRECT": "benar",
+    "WRONG": "salah",
+    "SKIPPED": "dilewati"
+  },
+  "summary": {
+    "title": "Orbit Hari Ini Selesai!",
+    "score": "{{correct}} dari {{total}} benar",
+    "spByStage": "SP per Tahap",
+    "bonusCoins": "Koin Bonus",
+    "bonusCoinsValue": "+{{coins}} Koin Astro",
+    "bonusCoinsNone": "0 Koin Astro",
+    "streakLabel": "Runtutan Saat Ini",
+    "streakDays": "{{count}} hari",
+    "streakDays_one": "{{count}} hari",
+    "streakDays_other": "{{count}} hari",
+    "wrongTitle": "Soal untuk Ditinjau",
+    "viewSolution": "Lihat Pembahasan",
+    "allCorrect": "Hebat! Semua soal berhasil dijawab dengan benar.",
+    "suggestionTitle": "Saran Langkah Berikutnya",
+    "suggestionPractice": "Latih {{skill}} supaya makin mantap.",
+    "practiceAction": "Latih 10 soal",
+    "nextOrbitLabel": "Orbit Berikutnya buka",
+    "nextOrbitTime": "Besok pukul 06.00 waktu lokal"
+  }
 }
