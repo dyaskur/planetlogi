@@ -1,0 +1,66 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 13-16,67-70,1076
+apps/api/cmd/curatedpack/main_test.go
+  h_cd75ea2bdd5ed4 622-623,639,1533-1534,1767-1768,1770-1771
+apps/api/internal/mathengine/percent_exactness_test.go
+  h_cd75ea2bdd5ed4 59-61
+apps/api/internal/mathengine/templates.go
+  h_cd75ea2bdd5ed4 71
+apps/api/internal/mathengine/templates_g6_issue130.go
+  h_cd75ea2bdd5ed4 1-114
+apps/api/internal/mathengine/templates_g6_issue130_test.go
+  h_cd75ea2bdd5ed4 1-143
+apps/api/internal/modules/academy/catalog_gen.go
+  h_cd75ea2bdd5ed4 2514-2555,3214-3216
+apps/api/internal/modules/academy/issue130_test.go
+  h_cd75ea2bdd5ed4 1-56
+apps/api/internal/modules/academy/service_test.go
+  h_cd75ea2bdd5ed4 559-560,847-848
+apps/api/internal/modules/training/service_test.go
+  h_cd75ea2bdd5ed4 422-423,425-426
+apps/web/src/routes/$locale/academy/examples/data/en/g6.json
+  h_cd75ea2bdd5ed4 313-398,549-592
+apps/web/src/routes/$locale/academy/examples/data/id/g6.json
+  h_cd75ea2bdd5ed4 313-398,549-592
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  h_cd75ea2bdd5ed4 3,10,13,2574-2603,2709-2723
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  h_cd75ea2bdd5ed4 4,34,40,422,516,762,950,967,973,994-1020
+apps/web/src/routes/$locale/training/practiceContext.test.ts
+  h_cd75ea2bdd5ed4 1,4,9,16,127,129,416-477
+apps/web/src/routes/$locale/training/practiceContext.ts
+  h_cd75ea2bdd5ed4 18-41
+content/academy/g1-g6-lessons.json
+  h_cd75ea2bdd5ed4 5576,5781-5855
+content/curricula/audit/objective-matrix.md
+  h_cd75ea2bdd5ed4 80,181
+content/curricula/audit/sample-report.json
+  h_cd75ea2bdd5ed4 5-6,16-18,21,24-26,29,31,35-38,42,45,59-60,62,66-67,69,71,78-79,86-87,93-94,96,98,105-106,113-114,116,120-121,123,125,132-133,194-195,197,201-202,204,206,213-214,223-224,229-230,235-236,262-263,267,280-283,287,434-441,447,559-593,628-662,875-944,980-1049,1191-1260,2286-2495,2497-2499,2501-2503,2524-2525,2528,2530,2532-2533,2536-2537,2558-2559,2562,2564,2567,2570-2571,2592-2593,2596,2598,2603-2605,2626-2627,2630,2632,2635,2638-2639,2660-2661,2664,2666,2672-2673,2694-2695,2698,2700,2702,2704,2707-2708,2729-2730,2733,2735,2737-2738,2740-2744,2765-2766,2769-2771,2773,2775,2778-2779,2800-2801,2804-2806,2809-2810,2813-2814,2835-2836,2839-2841,2843-2845,2847-2849,2870-2871,2874,2883-2884,2905-2906,6632-6736
+content/curricula/audit/sample-report.md
+  h_cd75ea2bdd5ed4 9-12,15-16,21-23,30-32,35,43-45,52,66-67,76-78,81,125-126
+content/curricula/g1-g6-curricula.json
+  h_cd75ea2bdd5ed4 3249-3299
+content/questions/g1-g6-curated-pack.json
+  h_cd75ea2bdd5ed4 7,14,17,20-21,25,28,38,40,74135-74321
+content/questions/review/all-g1-g6-curated-review.csv
+  h_cd75ea2bdd5ed4 1570-1572
+content/questions/review/g6-curated-review.csv
+  h_cd75ea2bdd5ed4 262-264
+packages/i18n/locales/en/training.json
+  h_cd75ea2bdd5ed4 109-110
+packages/i18n/locales/id/training.json
+  h_cd75ea2bdd5ed4 109-110
+tests/e2e/academy-worked-examples.spec.ts
+  h_cd75ea2bdd5ed4 163,167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d72c840b4df62a5637cab63b8067bd3b8ddf987",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
