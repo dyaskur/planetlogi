@@ -1,6 +1,6 @@
 export interface StarRatingProps {
   stars: 0 | 1 | 2 | 3;
-  label?: string;
+  label: string;
 }
 
 export function StarRating({ stars, label }: StarRatingProps) {
@@ -8,7 +8,7 @@ export function StarRating({ stars, label }: StarRatingProps) {
     <span
       className="inline-flex items-center gap-0.5 text-base"
       role="img"
-      aria-label={label ?? `${stars} of 3 stars`}
+      aria-label={label}
     >
       {[1, 2, 3].map((idx) => (
         <span

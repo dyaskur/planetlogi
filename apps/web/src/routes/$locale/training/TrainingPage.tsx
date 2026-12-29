@@ -284,7 +284,10 @@ function ActivePracticeSession({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
+          <StarRating
+            stars={session.starsEarned as 0 | 1 | 2 | 3}
+            label={t("common:a11y.stars", { stars: session.starsEarned })}
+          />
           <GalaxyButton
             variant="secondary"
             className="min-h-11"
@@ -1227,7 +1230,7 @@ function TrainingPageContent({
             /* Interactive 4-Quadrant SVG Wheel + Strategy Grid */
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-center">
               <div className="lg:col-span-5 flex justify-center">
-                <svg viewBox="0 0 260 260" className="w-64 h-64" role="img" aria-label="HOTS 4-Quadrant Wheel">
+                <svg viewBox="0 0 260 260" className="w-64 h-64" role="img" aria-label={t("hotsWheelAria")}>
                   <path d="M130,130 L130,12 A118,118 0 0,1 248,130 Z" fill={QUADRANT_COLORS[0]} opacity="0.85" />
                   <path d="M130,130 L248,130 A118,118 0 0,1 130,248 Z" fill={QUADRANT_COLORS[1]} opacity="0.85" />
                   <path d="M130,130 L130,248 A118,118 0 0,1 12,130 Z" fill={QUADRANT_COLORS[2]} opacity="0.85" />
@@ -1467,6 +1470,9 @@ function TrainingPageContent({
                                   <h4 className="text-base font-bold text-white">{sk.name}</h4>
                                   <DifficultyMeter
                                     level={Math.min(5, Math.max(1, sk.difficulty)) as 1 | 2 | 3 | 4 | 5}
+                                    label={t("common:a11y.difficulty", {
+                                      level: Math.min(5, Math.max(1, sk.difficulty)),
+                                    })}
                                   />
                                 </div>
                                 {viewMode === "PROFICIENCY" ? (
@@ -1529,7 +1535,10 @@ function TrainingPageContent({
                                   </div>
                                 ) : (
                                   <div className="flex items-center gap-3 text-xs text-slate-300">
-                                    <StarRating stars={sk.bestStars as 0 | 1 | 2 | 3} />
+                                    <StarRating
+                                      stars={sk.bestStars as 0 | 1 | 2 | 3}
+                                      label={t("common:a11y.stars", { stars: sk.bestStars })}
+                                    />
                                     <span className="planetlogi-tabular">{sk.bestSessionScore} / 10</span>
                                   </div>
                                 )}

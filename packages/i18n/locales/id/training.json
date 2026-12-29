@@ -24,6 +24,7 @@
     "academy": "Space Academy"
   },
   "title": "Latihan Galaksi",
+  "hotsWheelAria": "Roda 4 Kuadran HOTS",
   "subtitle": "Pilih dari 6 jalur kurikulum SD, kuasai strategi HOTS, dan kumpulkan bintang kemahiranmu.",
   "gradeSelector": "Kelas {{grade}}",
   "modeHighScore": "Mode Skor Tertinggi",

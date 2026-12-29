@@ -91,7 +91,14 @@ export function StarCrewPage({ locale }: { locale: Locale }) {
         {/* Crew Identity & 9-Digit Code */}
         <GalaxyCard className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-extrabold text-white">{crew?.name ?? "Star Crew"}</h2>
+            <h2 className="text-xl font-extrabold text-white">
+              {(() => {
+                const rawName = crew?.name;
+                if (!rawName) return t("crew.title");
+                const match = /^Star Crew #(\d+)$/.exec(rawName);
+                return match ? t("crew.defaultName", { code: match[1] }) : rawName;
+              })()}
+            </h2>
             <span className="rounded-xl bg-amber-500/20 px-3 py-1.5 text-sm font-extrabold text-amber-200 planetlogi-tabular">
               {t("crew.weeklyTotal")}: {crew?.weeklyTotalSp ?? 0} SP
             </span>

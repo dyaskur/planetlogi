@@ -11,6 +11,7 @@
   "breakdownSunday": "Sunday Meteor",
   "breakdownTotal": "Today's Total SP",
   "changeQuestion": "Change Question",
+  "questionShort": "Q{{index}}",
   "changeRemaining": "{{remaining}}/{{limit}} left today",
   "changeEasier": "Make it easier",
   "changeHarder": "Make it harder",

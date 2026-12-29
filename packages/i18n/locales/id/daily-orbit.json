@@ -11,6 +11,7 @@
   "breakdownSunday": "Meteor Minggu",
   "breakdownTotal": "Total SP Hari Ini",
   "changeQuestion": "Ganti Soal",
+  "questionShort": "Soal {{index}}",
   "changeRemaining": "Sisa {{remaining}}/{{limit}} hari ini",
   "changeEasier": "Buat lebih mudah",
   "changeHarder": "Buat lebih sulit",
@@ -22,7 +23,7 @@
   "errorGenericAction": "Tindakan ini belum berhasil. Silakan coba lagi.",
   "signInAction": "Masuk Kembali",
   "tiers": {
-    "ELEMENTARY": "Dasar (Elementary)",
+    "ELEMENTARY": "Dasar",
     "INTERMEDIATE": "Menengah (15 SP)",
     "ADVANCED": "Lanjutan (50 SP)",
     "MASTER": "Master (100 SP)"
@@ -48,8 +49,8 @@
     "statusCompleted": "Selesai",
     "statusFrozen": "Dilindungi Krio",
     "statusMissed": "Terlewat",
-    "loading": "Memuat Streak Orbit-mu…",
-    "loadError": "Streak Orbit-mu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
+    "loading": "Memuat Runtutan Orbit-mu…",
+    "loadError": "Runtutan Orbit-mu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
     "retry": "Coba lagi",
     "calendarLoading": "Memuat kalendermu…",
     "calendarError": "Kalender belum bisa dimuat. Periksa koneksimu dan coba lagi."

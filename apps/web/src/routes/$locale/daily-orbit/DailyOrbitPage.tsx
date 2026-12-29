@@ -328,7 +328,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
                 }`}
               >
                 <span className="text-[11px] opacity-80">
-                  {shapeIcon} Q{slot.index}
+                  {shapeIcon} {t("questionShort", { index: slot.index })}
                 </span>
                 <span className="text-[10px] text-amber-300">{slot.rewardSp} SP</span>
               </button>
