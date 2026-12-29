@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -180,6 +179,7 @@ type memDigestDelivery struct {
 	channel   string
 	locale    string
 	status    string
+	provider  string
 	tokenHash string
 }
 
@@ -215,18 +215,16 @@ func resolveLocation(tz string) *time.Location {
 	return loc
 }
 
-// WeekKeyForTime returns the ISO week key (YYYY-Www) and Monday..Sunday boundaries
-// in the parent's local timezone.
+// WeekKeyForTime returns the previous complete ISO week, from Monday midnight
+// up to (but excluding) this Monday midnight in the parent's timezone.
 func WeekKeyForTime(now time.Time, timezone string) (weekKey string, weekStart time.Time, weekEnd time.Time) {
 	loc := resolveLocation(timezone)
 	local := now.In(loc)
-	isoYear, isoWeek := local.ISOWeek()
-	weekKey = fmt.Sprintf("%04d-W%02d", isoYear, isoWeek)
-
 	offsetFromMonday := (int(local.Weekday()) + 6) % 7
-	startDate := time.Date(local.Year(), local.Month(), local.Day()-offsetFromMonday, 0, 0, 0, 0, loc)
-	endDate := startDate.AddDate(0, 0, 7).Add(-time.Nanosecond)
-	return weekKey, startDate, endDate
+	weekEnd = time.Date(local.Year(), local.Month(), local.Day()-offsetFromMonday, 0, 0, 0, 0, loc)
+	weekStart = weekEnd.AddDate(0, 0, -7)
+	isoYear, isoWeek := weekStart.ISOWeek()
+	return fmt.Sprintf("%04d-W%02d", isoYear, isoWeek), weekStart, weekEnd
 }
 
 // ShouldSendDigest returns true when the parent opted in and the local wall-clock time
@@ -378,7 +376,7 @@ func BuildWeeklyDigest(parentID, locale, channel, weekKey, webOrigin, unsubToken
 			textB.WriteString(fmt.Sprintf("- Buat tugas latihan cepat: %s\n\n", fullLink))
 			htmlB.WriteString(fmt.Sprintf(`<p><a href="%s">Buat tugas latihan cepat</a></p></section>`, html.EscapeString(fullLink)))
 		}
-		textB.WriteString(fmt.Sprintf("Berhenti berlangganan ringkasan mingguan (1 klik): %s\n", unsubURL))
+		fmt.Fprintf(&textB, "Berhenti berlangganan ringkasan mingguan: %s\n", unsubURL)
 		htmlB.WriteString(fmt.Sprintf(`<hr><p><a href="%s">Berhenti berlangganan ringkasan mingguan</a></p>`, html.EscapeString(unsubURL)))
 	} else {
 		subject = fmt.Sprintf("Your PlanetLogi weekly progress summary (%s)", weekKey)
@@ -416,7 +414,7 @@ func BuildWeeklyDigest(parentID, locale, channel, weekKey, webOrigin, unsubToken
 			textB.WriteString(fmt.Sprintf("- Assign quick targeted practice: %s\n\n", fullLink))
 			htmlB.WriteString(fmt.Sprintf(`<p><a href="%s">Assign quick targeted practice</a></p></section>`, html.EscapeString(fullLink)))
 		}
-		textB.WriteString(fmt.Sprintf("Unsubscribe from weekly digests (1-click): %s\n", unsubURL))
+		fmt.Fprintf(&textB, "Unsubscribe from weekly digests: %s\n", unsubURL)
 		htmlB.WriteString(fmt.Sprintf(`<hr><p><a href="%s">Unsubscribe from weekly digests</a></p>`, html.EscapeString(unsubURL)))
 	}
 
@@ -701,25 +699,29 @@ func (s *Service) buildChildSummariesPG(ctx context.Context, parentID, locale st
 
 	for _, c := range children {
 		var orbitDays int
-		_ = s.pool.QueryRow(ctx, `
+		if err := s.pool.QueryRow(ctx, `
 			SELECT COUNT(DISTINCT local_date)
 			FROM daily_orbit_sessions
 			WHERE student_id = $1::uuid
 			  AND completed_at IS NOT NULL
-			  AND local_date BETWEEN $2::date AND $3::date
-		`, c.id, startDate, endDate).Scan(&orbitDays)
+			  AND local_date >= $2::date AND local_date < $3::date
+		`, c.id, startDate, endDate).Scan(&orbitDays); err != nil {
+			return nil, fmt.Errorf("digest orbit days: %w", err)
+		}
 		if orbitDays > 7 {
 			orbitDays = 7
 		}
 
 		var solved, correct int
-		_ = s.pool.QueryRow(ctx, `
+		if err := s.pool.QueryRow(ctx, `
 			SELECT COUNT(*), COUNT(*) FILTER (WHERE is_correct)
 			FROM question_attempts
 			WHERE student_id = $1::uuid
 			  AND created_at >= $2
-			  AND created_at <= $3
-		`, c.id, weekStart.UTC(), weekEnd.UTC()).Scan(&solved, &correct)
+			  AND created_at < $3
+		`, c.id, weekStart.UTC(), weekEnd.UTC()).Scan(&solved, &correct); err != nil {
+			return nil, fmt.Errorf("digest attempts: %w", err)
+		}
 
 		accuracy := 0
 		if solved > 0 {
@@ -728,22 +730,19 @@ func (s *Service) buildChildSummariesPG(ctx context.Context, parentID, locale st
 
 		skillRows, err := s.pool.Query(ctx, `
 			SELECT ts.skill_code,
-			       COALESCE(NULLIF(sk.translations->$2->>'name', ''), NULLIF(sk.translations->'en'->>'name', ''), ts.skill_code),
+			       COALESCE(NULLIF(sk.translations->$2::text->>'name', ''), NULLIF(sk.translations->'en'->>'name', ''), ts.skill_code),
 			       ts.proficiency_pct
 			FROM training_skill_stats ts
 			LEFT JOIN skills sk ON sk.canonical_code = ts.skill_code
 			WHERE ts.student_id = $1::uuid AND ts.recent_window_count > 0
 			ORDER BY ts.proficiency_pct DESC, ts.skill_code ASC
 		`, c.id, locale)
-		allSkills := make([]DigestSkillSummary, 0)
-		if err == nil {
-			for skillRows.Next() {
-				var sk DigestSkillSummary
-				if scanErr := skillRows.Scan(&sk.SkillCode, &sk.SkillName, &sk.ProficiencyPct); scanErr == nil {
-					allSkills = append(allSkills, sk)
-				}
-			}
-			skillRows.Close()
+		if err != nil {
+			return nil, fmt.Errorf("digest skills: %w", err)
+		}
+		allSkills, err := pgx.CollectRows(skillRows, pgx.RowToStructByPos[DigestSkillSummary])
+		if err != nil {
+			return nil, fmt.Errorf("read digest skills: %w", err)
 		}
 
 		strengths, focusAreas, weakest := ClassifyDigestSkills(allSkills)
@@ -773,6 +772,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 
 	s.mu.Lock()
 	sender := s.getDigestSenderLocked()
+	_, logOnly := sender.(*LogOnlyDigestSender)
 	webOrigin := s.webOrigin
 	s.mu.Unlock()
 
@@ -802,6 +802,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 		}
 		rows.Close()
 
+		var runErr error
 		for _, p := range parents {
 			pref := WeeklyDigestPreferences{
 				Enabled:   true,
@@ -819,46 +820,65 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 
 			rawToken, tokenHash, err := GenerateUnsubscribeToken()
 			if err != nil {
+				runErr = errors.Join(runErr, err)
 				report.Failed++
 				continue
 			}
 
-			// Claim idempotency slot atomically so concurrent workers or retries never duplicate sends.
-			var claimedStatus string
-			err = s.pool.QueryRow(ctx, `
+			// Lock the enabled parent during the claim. The new token hash fences stale workers.
+			claim, err := s.pool.Exec(ctx, `
 				INSERT INTO weekly_digest_deliveries (
 					parent_id, week_key, channel, locale, status, unsubscribe_token_hash
-				) VALUES ($1::uuid, $2, $3, $4, $5, $6)
+				)
+				SELECT id, $2, $3, $4, $5, $6
+				FROM user_accounts WHERE id = $1::uuid AND weekly_digest_enabled = TRUE
+				FOR UPDATE
 				ON CONFLICT (parent_id, week_key) DO UPDATE
-				SET status = $5,
+				SET status = $5, channel = EXCLUDED.channel, locale = EXCLUDED.locale,
+				    provider_name = NULL, summary_json = '{}'::jsonb,
 				    unsubscribe_token_hash = $6,
 				    error_message = NULL,
 				    updated_at = NOW()
-				WHERE weekly_digest_deliveries.status = 'FAILED'
-				RETURNING status
-			`, p.id, weekKey, p.channel, p.locale, DigestStatusPending, tokenHash).Scan(&claimedStatus)
-			if errors.Is(err, pgx.ErrNoRows) {
+				WHERE (weekly_digest_deliveries.status = 'FAILED'
+				       AND (NOT $7::boolean OR COALESCE(weekly_digest_deliveries.provider_name, '') NOT IN ('unconfigured', 'log_only')))
+				   OR (weekly_digest_deliveries.status = 'PENDING'
+				       AND weekly_digest_deliveries.updated_at < NOW() - INTERVAL '15 minutes')
+			`, p.id, weekKey, p.channel, p.locale, DigestStatusPending, tokenHash, logOnly)
+			if err == nil && claim.RowsAffected() == 0 {
 				report.SkippedAlreadySent++
 				continue
 			}
 			if err != nil {
+				runErr = errors.Join(runErr, err)
 				report.Failed++
 				continue
 			}
 
 			children, err := s.buildChildSummariesPG(ctx, p.id, p.locale, weekStart, weekEnd)
 			if err != nil {
-				_, _ = s.pool.Exec(ctx, `
+				tag, writeErr := s.pool.Exec(ctx, `
 					UPDATE weekly_digest_deliveries
-					SET status = $3, error_message = $4, updated_at = NOW()
-					WHERE parent_id = $1::uuid AND week_key = $2
-				`, p.id, weekKey, DigestStatusFailed, err.Error())
+					SET status = 'FAILED', error_message = 'Digest summary unavailable', updated_at = NOW()
+					WHERE parent_id = $1::uuid AND week_key = $2 AND unsubscribe_token_hash = $3 AND status = 'PENDING'
+				`, p.id, weekKey, tokenHash)
+				if writeErr == nil && tag.RowsAffected() == 0 {
+					writeErr = errors.New("digest claim lost")
+				}
+				runErr = errors.Join(runErr, err, writeErr)
 				report.Failed++
 				continue
 			}
 
 			payload := BuildWeeklyDigest(p.id, p.locale, p.channel, weekKey, webOrigin, rawToken, children, now)
-			summaryJSON, _ := json.Marshal(payload.Children)
+			totalQuestions, daysCompleted := 0, 0
+			for _, child := range children {
+				totalQuestions += child.QuestionsSolved
+				daysCompleted += child.DailyOrbitDays
+			}
+			summary := map[string]any{
+				"childCount": len(children), "totalQuestions": totalQuestions,
+				"daysCompleted": daysCompleted, "locale": p.locale, "weekKey": weekKey,
+			}
 			recipient := p.email
 			if p.channel == DigestChannelWhatsApp {
 				recipient = p.phone
@@ -889,7 +909,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 				sentAt = &t
 			}
 
-			_, _ = s.pool.Exec(ctx, `
+			tag, err := s.pool.Exec(ctx, `
 				UPDATE weekly_digest_deliveries
 				SET status = $3,
 				    provider_name = $4,
@@ -897,8 +917,16 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 				    error_message = $6,
 				    sent_at = $7,
 				    updated_at = NOW()
-				WHERE parent_id = $1::uuid AND week_key = $2
-			`, p.id, weekKey, finalStatus, res.Provider, summaryJSON, errMsg, sentAt)
+				WHERE parent_id = $1::uuid AND week_key = $2 AND unsubscribe_token_hash = $8 AND status = 'PENDING'
+			`, p.id, weekKey, finalStatus, res.Provider, summary, errMsg, sentAt, tokenHash)
+			if err == nil && tag.RowsAffected() == 0 {
+				err = errors.New("digest claim lost")
+			}
+			if err != nil {
+				report.Failed++
+				runErr = errors.Join(runErr, fmt.Errorf("record digest outcome: %w", err))
+				continue
+			}
 
 			report.Processed++
 			switch finalStatus {
@@ -910,7 +938,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 				report.Failed++
 			}
 		}
-		return report, nil
+		return report, runErr
 	}
 
 	// In-memory path (unit tests & demo mode)
@@ -934,7 +962,8 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 
 		s.mu.Lock()
 		existing, exists := s.memDigestDeliveries[key]
-		if exists && existing.status != DigestStatusFailed {
+		stubFailed := logOnly && (existing.provider == "unconfigured" || existing.provider == "log_only")
+		if !s.memDigestPrefs[parentID].Enabled || (exists && (existing.status != DigestStatusFailed || stubFailed)) {
 			s.mu.Unlock()
 			report.SkippedAlreadySent++
 			continue
@@ -969,6 +998,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 			channel:   pref.Channel,
 			locale:    pref.Locale,
 			status:    finalStatus,
+			provider:  res.Provider,
 			tokenHash: tokenHash,
 		}
 		s.mu.Unlock()

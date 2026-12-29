@@ -165,3 +165,95 @@ func TestDigestAndSelfServeSchoolGradePG(t *testing.T) {
 		}
 	}
 }
+
+// A single connection keeps the temporary fixtures isolated from other PG tests.
+func TestDigestPeriodAndClaimPG(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.MaxConns = 1
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(query string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`
+		CREATE TEMP TABLE weekly_digest_deliveries (LIKE weekly_digest_deliveries INCLUDING ALL);
+		CREATE TEMP TABLE user_accounts AS SELECT gen_random_uuid() id, 'PARENT' role, 'Asia/Jakarta' timezone,
+			'' email, '' phone, true weekly_digest_enabled, 'email' weekly_digest_channel,
+			'en' weekly_digest_locale, 0 weekly_digest_day_of_week, 9 weekly_digest_hour_local;
+		CREATE TEMP TABLE student_profiles AS SELECT gen_random_uuid() id, id parent_account_id,
+			'PrivateName' first_name, 3 grade, now() created_at FROM user_accounts;
+		CREATE TEMP TABLE question_attempts AS SELECT id student_id, true is_correct, ts created_at
+			FROM student_profiles CROSS JOIN unnest(ARRAY[
+				'2026-12-14 00:00+07'::timestamptz, '2026-12-20 23:59:59.999999+07',
+				'2026-12-21 00:00+07','2026-12-28 00:00+07']) ts;
+		CREATE TEMP TABLE daily_orbit_sessions AS SELECT student_id, created_at completed_at,
+			(created_at AT TIME ZONE 'Asia/Jakarta')::date local_date FROM question_attempts;
+		INSERT INTO weekly_digest_deliveries (parent_id,week_key,channel,locale,status,unsubscribe_token_hash)
+			SELECT id,'2026-W51','email','en','PENDING','old' FROM user_accounts;
+	`)
+	svc := NewServiceWithPG(pool, nil, nil, nil, false)
+	spy := &spyDigestSender{}
+	svc.SetDigestSender(spy)
+	sunday := time.Date(2026, 12, 27, 2, 0, 0, 0, time.UTC)
+	monday := sunday.AddDate(0, 0, 1)
+	run := func(now time.Time) DigestRunReport {
+		t.Helper()
+		rep, err := svc.RunWeeklyDigests(ctx, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rep
+	}
+	if run(sunday).SkippedAlreadySent != 1 || len(spy.reqs) != 0 {
+		t.Fatal("active claim reused")
+	}
+	exec("UPDATE weekly_digest_deliveries SET updated_at = now() - interval '16 minutes'")
+	if run(sunday).Sent != 1 || spy.reqs[0].WeekKey != "2026-W51" {
+		t.Fatal("stale claim not recovered")
+	}
+	checkSummary := func(key string, count int) {
+		t.Helper()
+		var matches bool
+		err := pool.QueryRow(ctx, `SELECT summary_json = jsonb_build_object('childCount',1,
+			'locale','en','weekKey',$1::text,'totalQuestions',$2::int,'daysCompleted',$2::int)
+			FROM weekly_digest_deliveries WHERE week_key=$1 AND status='SENT'`, key, count).Scan(&matches)
+		if err != nil || !matches {
+			t.Fatalf("unexpected aggregate for %s: %v", key, err)
+		}
+	}
+	checkSummary("2026-W51", 2)
+	exec("UPDATE user_accounts SET weekly_digest_day_of_week=1")
+	svc.SetDigestSender(NewLogOnlyDigestSender("production", nil))
+	if run(monday).Failed != 1 || run(monday.Add(time.Hour)).Processed != 0 {
+		t.Fatal("unexpected production stub retry")
+	}
+	svc.SetDigestSender(spy)
+	if run(monday).Sent != 1 || spy.reqs[1].WeekKey != "2026-W52" {
+		t.Fatal("configured provider could not retry")
+	}
+	checkSummary("2026-W52", 1)
+	exec("ALTER TABLE weekly_digest_deliveries ADD CHECK (week_key <> '2026-W53' OR status <> 'SENT')")
+	rep, err := svc.RunWeeklyDigests(ctx, monday.AddDate(0, 0, 7))
+	if err == nil || rep.Sent != 0 || rep.Failed != 1 {
+		t.Fatalf("status write failure: %+v %v", rep, err)
+	}
+	exec("ALTER TABLE question_attempts DROP COLUMN is_correct")
+	rep, err = svc.RunWeeklyDigests(ctx, monday.AddDate(0, 0, 14))
+	if err == nil || rep.Failed != 1 || len(spy.reqs) != 3 {
+		t.Fatalf("summary query failure: %+v %v", rep, err)
+	}
+}

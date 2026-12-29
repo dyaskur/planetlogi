@@ -338,12 +338,18 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 		t.Fatalf("RequestParentOTP for export: %v", err)
 	}
 
+	if _, err := pool.Exec(ctx, `INSERT INTO weekly_digest_deliveries
+		(parent_id, week_key, channel, locale, status, unsubscribe_token_hash, summary_json)
+		VALUES ($1, '2026-W51','email','id','SENT','must-never-export','[{"firstName":"synthetic-secret"}]'),
+		       ($2, '2026-W51','email','id','SENT','other-family','{}')`, parentA, parentB); err != nil {
+		t.Fatal(err)
+	}
 	// 2. Export completeness, no password_hash, no Family B leakage.
 	bundle, err := svc.ExportPrivacyDataCtx(ctx, *parentAPrincipal, PrivacyExportRequest{OTPCode: exportOTP})
 	if err != nil {
 		t.Fatalf("ExportPrivacyDataCtx: %v", err)
 	}
-	if bundle.AccountID != parentA || len(bundle.Children) != 2 || bundle.InvoiceCount != 1 || bundle.StoreCounts["phase2_state"] != 2 || bundle.StoreCounts["currency_transactions"] != 1 || bundle.StoreCounts["shared_state"] != 4 {
+	if bundle.StoreCounts["weekly_digest_deliveries"] != 1 || bundle.Account["weekly_digest_deliveries"] == nil || bundle.AccountID != parentA || len(bundle.Children) != 2 || bundle.InvoiceCount != 1 || bundle.StoreCounts["phase2_state"] != 2 || bundle.StoreCounts["currency_transactions"] != 1 || bundle.StoreCounts["shared_state"] != 4 {
 		t.Fatalf("unexpected export bundle counts: %+v", bundle.StoreCounts)
 	}
 	for learningKey, countKey := range map[string]string{
@@ -497,10 +503,17 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 	if len(completedJob.StoreProofs) < 9 {
 		t.Fatalf("expected proofs for all 9 stores, got %d: %+v", len(completedJob.StoreProofs), completedJob.StoreProofs)
 	}
+	var erasedDeliveries int64
 	for _, p := range completedJob.StoreProofs {
+		if p.Store == "weekly_digest_deliveries" {
+			erasedDeliveries = p.DeletedCount
+		}
 		if !p.Verified || p.RemainingPIICount != 0 {
 			t.Fatalf("store proof failed verification: %+v", p)
 		}
+	}
+	if erasedDeliveries != 1 {
+		t.Fatalf("erased deliveries = %d", erasedDeliveries)
 	}
 	if childrenErased, ok := completedJob.Summary["childrenErased"].(float64); !ok || int(childrenErased) != 2 {
 		t.Fatalf("expected childrenErased=2 in durable summary, got %+v", completedJob.Summary)

@@ -117,6 +117,7 @@
       "optInLabel": "Aktifkan ringkasan belajar mingguan",
       "channelLabel": "Saluran pengiriman",
       "channelEmail": "Email",
+      "providerNotice": "Anda dapat menyimpan preferensi sekarang. Pengiriman otomatis akan dimulai setelah PlanetLogi menyiapkan kredensial penyedia email.",
       "channelWhatsapp": "WhatsApp (segera hadir)",
       "localeLabel": "Bahasa ringkasan",
       "localeEn": "Bahasa Inggris",

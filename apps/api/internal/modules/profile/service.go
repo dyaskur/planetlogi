@@ -1416,11 +1416,22 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "1-click unauthenticated unsubscribe from weekly parent progress digest",
 		Tags:        []string{"Parent"},
 	}, func(ctx context.Context, in *struct {
-		Body struct {
-			Token string `json:"token"`
-		}
+		Token   string `query:"token"`
+		RawBody []byte `contentType:"application/x-www-form-urlencoded"`
 	}) (*struct{ Body UnsubscribeResult }, error) {
-		res, err := h.svc.UnsubscribeByToken(ctx, in.Body.Token)
+		// RFC 8058 and the confirmation form carry the token in the URL.
+		// Existing API clients send a JSON body instead.
+		token := in.Token
+		if token == "" {
+			var body struct {
+				Token string `json:"token"`
+			}
+			if err := json.Unmarshal(in.RawBody, &body); err != nil {
+				return nil, huma.Error400BadRequest(ErrUnsubscribeTokenInvalid.Error())
+			}
+			token = body.Token
+		}
+		res, err := h.svc.UnsubscribeByToken(ctx, token)
 		if err != nil {
 			if errors.Is(err, ErrUnsubscribeTokenInvalid) {
 				return nil, huma.Error400BadRequest(err.Error())
@@ -1431,23 +1442,46 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		return &struct{ Body UnsubscribeResult }{Body: res}, nil
 	})
 
+	// Document both encodings after registration so Huma leaves form bytes
+	// untouched instead of applying JSON validation to every content type.
+	post := api.OpenAPI().Paths["/api/v1/parent/digest/unsubscribe"].Post
+	form := &huma.MediaType{Schema: &huma.Schema{Type: "object", Properties: map[string]*huma.Schema{
+		"List-Unsubscribe": {Type: "string", Enum: []any{"One-Click"}},
+	}}}
+	post.RequestBody.Content = map[string]*huma.MediaType{
+		"application/json": {Schema: &huma.Schema{Type: "object", Properties: map[string]*huma.Schema{
+			"token": {Type: "string"},
+		}, Required: []string{"token"}}},
+		"application/x-www-form-urlencoded": form,
+		"multipart/form-data":               form,
+	}
+
 	huma.Register(api, huma.Operation{
 		OperationID: "parent-digest-unsubscribe-get",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/parent/digest/unsubscribe",
-		Summary:     "1-click unauthenticated unsubscribe link handler for weekly parent progress digest",
+		Summary:     "Confirm unsubscribe from the weekly parent progress digest",
 		Tags:        []string{"Parent"},
-	}, func(ctx context.Context, in *struct {
-		Token string `query:"token"`
-	}) (*struct{ Body UnsubscribeResult }, error) {
-		res, err := h.svc.UnsubscribeByToken(ctx, in.Token)
-		if err != nil {
-			if errors.Is(err, ErrUnsubscribeTokenInvalid) {
-				return nil, huma.Error400BadRequest(err.Error())
-			}
-			slog.ErrorContext(ctx, "digest unsubscribe failed", "err", err)
-			return nil, huma.Error500InternalServerError("internal error")
-		}
-		return &struct{ Body UnsubscribeResult }{Body: res}, nil
+		Responses:   map[string]*huma.Response{"200": {Description: "Unsubscribe confirmation", Content: map[string]*huma.MediaType{"text/html": {Schema: &huma.Schema{Type: "string"}}}}},
+	}, func(_ context.Context, _ *struct {
+		Token string `query:"token" required:"true"`
+	}) (*digestConfirmation, error) {
+		// A form without an action posts to the current URL, retaining the token
+		// without reflecting it in the page or opting out link scanners.
+		return &digestConfirmation{
+			ContentType:    "text/html; charset=utf-8",
+			CacheControl:   "no-store",
+			ReferrerPolicy: "no-referrer",
+			Body: []byte(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlanetLogi</title><h1>PlanetLogi</h1>
+<form method="POST"><button type="submit" name="List-Unsubscribe" value="One-Click">Unsubscribe from weekly digests<br><span lang="id">Berhenti berlangganan ringkasan mingguan</span></button></form></html>`),
+		}, nil
 	})
+}
+
+type digestConfirmation struct {
+	ContentType    string `header:"Content-Type"`
+	CacheControl   string `header:"Cache-Control"`
+	ReferrerPolicy string `header:"Referrer-Policy"`
+	Body           []byte
 }

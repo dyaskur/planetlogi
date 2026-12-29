@@ -47,11 +47,12 @@ async function renderSection(
     schoolName: string;
     selfReportedSchoolName: string;
     grade: number;
-  }> = {}
+  }> = {},
+  lng = "en"
 ) {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
-    lng: "en",
+    lng,
     fallbackLng: "en",
     resources,
     interpolation: { escapeValue: false },
@@ -132,6 +133,18 @@ describe("ParentDigestSettingsSection", () => {
         billingEnabled: false,
       },
     });
+  });
+
+  it.each([
+    ["en", "WhatsApp (coming soon)", "email provider credentials"],
+    ["id", "WhatsApp (segera hadir)", "kredensial penyedia email"],
+  ])("explains delivery availability in %s", async (locale, label, notice) => {
+    const container = await renderSection({}, locale);
+    const select = container.querySelector("#digest-channel") as HTMLSelectElement;
+    expect(select.value).toBe("email");
+    expect(select.options[1]?.disabled).toBe(true);
+    expect(select.options[1]?.text).toBe(label);
+    expect(container.textContent).toContain(notice);
   });
 
   it("saves weekly digest preferences with opt-in, channel, and locale", async () => {
