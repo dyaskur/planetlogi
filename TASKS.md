@@ -1,12 +1,36 @@
-# PlanetLogi — Master Parallel Task Board
+# PlanetLogi — Master Parallel Task Board (Archived)
 
-> **INSTRUCTIONS FOR AGENTS (MANDATORY)**
-> 1. Read [`AGENTS.md`](./AGENTS.md) before claiming any task.
-> 2. Pick an unclaimed task (`[ ]`) whose `Depends On` tasks are ALL `[x]`.
-> 3. **Mark as In Progress (`[~]`) BEFORE starting work**: replace `[ ]` with `[~]` and append `*(Owner: <your-agent-id> | Started: YYYY-MM-DDTHH:MMZ)*`.
-> 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
-> 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
+> **FROZEN / READ-ONLY ARCHIVE — DO NOT EDIT**
+>
+> All active work is now tracked in **GitHub Issues and Pull Requests** (see [`AGENTS.md`](./AGENTS.md)).
+> - **Do NOT add** new `ISSUE-*` items, PR review entries, checkbox changes, or Handoff Log rows to this file.
+> - Put task status, blockers, handoff summaries, and verification results in the **GitHub Issue / PR description**.
+> - This file is retained solely as a historical record of the initial Phase 0–5 build.
 
+- [!] **ISSUE-129** `[ENGINE/CONTENT]` Grade 5 mean and missing data (#129) *(Owner: agent-issue-129 | Blocked: human bilingual/educator review pending; each new curated skill currently has 1 PENDING_HUMAN_QA item)*
+  - **Depends On**: P1-BE-03. **Scope**: Grade 5 mathengine templates/tests, curriculum and Academy manifests and generated Grade 5 content, TASKS.md. **Spec**: docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2, issue #129.
+  - **Acceptance Criteria**: Separate total, missing value and updated mean objectives with bilingual instruction, deterministic practice and verified Training/Academy mapping.
+- [!] **ISSUE-130** `[ENGINE/CONTENT]` Grade 6 pie charts and multi-source synthesis *(Owner: agent-issue-130 | Blocked: repository-wide Go lint has 26 pre-existing findings outside touched files; human bilingual/educator review pending for 3 new curated items)*
+  - **Depends On**: ISSUE-123. **Spec**: issue #130, docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2.
+  - **Scope**: mathengine, academy, Training catalog tests, curriculum and lesson content, curated pack and review sheets, audit, TASKS.md.
+  - **Acceptance Criteria**: Four bilingual objectives, deterministic assessed practice, lessons and catalog; verify specified checks and preserve existing progress.
+- [x] **ISSUE-128** `[ENGINE/FE/CONTENT]` Grade 4 tables and line-graph bilingual lessons and practice (#128) *(Owner: agent-issue-128 | Done: 2026-12-29T09:01Z)*
+  - **Depends On**: P1-BE-03. **Scope**: `DiagramRenderer.tsx`, `templates_g4.go`, `content/curricula/`, `content/academy/`, `content/questions/` (8 `PENDING_HUMAN_QA` items), worked examples, tests, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` §§6–7, `docs/04-curriculum-and-pedagogy.md` §2, issue #128.
+  - **Handoff**: Added `data_table` and `line_graph` renderers (plotted values exposed in `aria-label` matching `bar_chart`, visual value labels hidden when `showValues` is `false`), 4 G4 templates/skills/lessons (`g4-dh-l5`..`l8`), regenerated worked examples, and 8 `PENDING_HUMAN_QA` curated items (`PL-CUR-G4-261..268`).
+- [x] **CI-VISUAL** `[INFRA]` Stabilize training and movie screenshots *(Owner: agent-ci-visual | Done: 2026-12-29T09:34Z)*
+  - **Depends On**: None. **Scope**: scripts/ci screenshot capture and tests. **Acceptance Criteria**: Repeat same-build captures without hover or playback drift and preserve diff thresholds.
+
+- [!] **ISSUE-212** `[BE/FE/SHARED]` Fix Astro Buddy and Galaxy Showcase (#212) *(Owner: agent-buddy-212 | Blocked: repository-wide golangci-lint reports 27 pre-existing findings outside changed lines)*
+  - **Depends On**: P3-BE-03, P3-FE-03. **Spec**: docs/02-features-student-portal.md, docs/05-gamification-social-and-safety.md, docs/07-i18n-multilanguage-architecture.md.
+  - **Scope**: customization API and generated contract, Astro Buddy and Showcase routes, stories locale files, tests, TASKS.md. Shared contract coordination: #212 adds a saved-Buddy flag; avoid shell shared with PR #236.
+  - **Acceptance Criteria**: Visible or hidden avatar choices, localized names and ordering, recoverable save errors and unsaved warning, distinct Showcase states, bilingual responsive verification.
+  - **Handoff**: PR #236 also edits common locale files; #212 changes only `nav.editAvatar` to name Astro Buddy. Indonesian wording awaits native-speaker review.
+- [x] **ISSUE-95-MERGE** Reconcile #231 content and QA records in content/questions, tests and TASKS.md. *(Owner: agent-practice-95 | Done: 2026-12-28T11:53Z)*
+- [x] **ISSUE-95-CONFLICT** Reconcile practice changes with current main, resume and Mistake Bank. *(Owner: agent-practice-95 | Done: 2026-12-29T01:43Z)*
+  - Scope: API practice modules, migrations, question player, Training routes, API client and tests. Spec docs/02, 04, 07.
+- [x] **ISSUE-95-QA** Apply owner approval to the 24 Grade 2 replacements from #225 in content/questions and review CSVs. *(Owner: agent-practice-95 | Done: 2026-12-28T10:06Z)*
+- [x] **ISSUE-95** Curated student practice, strategies and inline answers *(Owner: agent-practice-95 | Done: 2026-12-28T09:49Z)*
+  - Scope: content/questions, API seed, mathengine, practicebank, training, dailyorbit, academy, admincms report and preview, API client, web practice routes and question player, i18n, tests. Spec docs/02, 04, 07.
 - [!] **ISSUE-209** `[BE/FE]` Repair leaderboard availability and empty states *(Owner: agent-issue-209 | Blocked: repository-wide golangci-lint reports 27 existing findings outside this change; implementation and targeted checks complete)*
   - **Depends On**: P3-BE-05, P3-FE-05. **Scope**: `apps/api/internal/modules/leaderboards/`, `apps/web/src/routes/$locale/leaderboard/`, `packages/i18n/locales/{en,id}/social.json`, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` (leaderboards).
 
@@ -42,6 +66,10 @@
   - **Depends On**: P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md.
   - **Scope**: Training backend, generated API contract, TASKS.md.
   - **Acceptance Criteria**: Authenticated student-scoped latest unfinished regular session restores questions and progress in memory and PostgreSQL; focused tests and API generation pass.
+
+- [x] **ISSUE-214-MOBILE** `[FE/SHARED]` Compact Training mobile curriculum row, collapsible weekly goal, and storage helpers *(Owner: agent-training-214-mobile | Done: 2026-12-29T09:35Z)*
+  - **Depends On**: ISSUE-214-API. **Scope**: `apps/web/src/routes/$locale/training/{TrainingPage.tsx,practiceContext.ts,practiceContext.test.ts}`, `packages/i18n/locales/{en,id}/training.json`, `TASKS.md`.
+  - **Acceptance Criteria**: Single-row compact curriculum chips on phone, collapsible mobile weekly goal toggle (`aria-expanded`), SSR-safe `loadSavedCurriculum`/`saveCurriculumPreference` helpers with unit tests, and EN/ID parity.
 
 - [!] **ISSUE-214** `[BE/FE/SHARED]` Remember Training curriculum and shorten mobile path to practice *(Owner: agent-training-214-continuation | Blocked: signup curriculum is not exposed by profile; connect it when signup/profile support is available)*
   - **Depends On**: P1-FE-03, P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md, docs/07-i18n-multilanguage-architecture.md.
@@ -665,6 +693,15 @@
 
 ---
 
+- [x] **PR-236-REMINDER** Fix stale reminder state after returning from Streak *(Owner: agent-reminder-236 | Done: 2026-12-28T16:31Z)*
+  - **Scope**: `apps/web/src/routes/$locale/profile-settings/`, `TASKS.md`.
+  - **Acceptance Criteria**: Revisit student profile after a reminder change and show the current server value; add a focused regression.
+
+- [!] **ISSUE-208** Student shell menus and settings *(Owner: agent-implementation-236 | Blocked: live student and parent navigation and complete route coverage remain unverified; authenticated live accounts/backend needed)*
+  - Implemented role-aware shell links, dismissal, student read-only settings and bilingual copy; added unit and browser tests. No API, migration or environment changes.
+  - Verified: web lint, build/typecheck, 588 unit tests (two workers), i18n parity, and mocked student launcher checks at 375/768/1440 in EN/ID. Live backend role navigation remains to verify.
+
+
 - [x] **PR-238-CANCEL** Preserve story ending when canceling next chapter *(Owner: agent-stories-207 | Done: 2026-12-28T16:34Z)*
 
 - [x] **PR-238-SAVE** Preserve completion when the final bookmark fails *(Owner: agent-stories-207 | Done: 2026-12-28T16:36Z)*
@@ -681,7 +718,21 @@
 
 - [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
 
+
 ## Section 7 — Handoff & Activity Log
+- 2026-12-29T09:34Z · `agent-ci-visual` · `CI-VISUAL` [x] Cleared pointer hover and stepped movie frames in `scripts/ci/{capture-and-compare-shots,movie-shots}.mjs`. Same-build comparisons passed for 23/23 training feedback and movie shots and a 5/5 two-worker repeat. Passed `node --test scripts/ci/visual-size-diff.test.mjs`, `pnpm lint`, `pnpm typecheck` and `pnpm --dir apps/web build`. No threshold, environment, migration or API changes.
+- 2026-12-29T01:43Z · `agent-practice-95` · `ISSUE-95-CONFLICT` [x] Merged current main, connected curated sessions to resume and Mistake Bank, and preserved updated Daily Orbit selection and hints. Added migration `202612290201_curated_mistake_snapshot.sql` for bilingual retry snapshots. Verified PostgreSQL Training, Daily Orbit, Academy and seed tests, curated resume and retries, Go vet/build/lint, typecheck and 250 frontend tests.
+- 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
+- 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
+
+- **ISSUE-129 partial**: Grade 5 mean generators, teaching bodies, Academy mappings and bilingual examples implemented; curated entries remain pending human review. Targeted math and Training tests, i18n, web typecheck, and worked-example tests passed; full verification and responsive checks remain outstanding. No migrations, environment variables or API endpoints.
+
+
+| 2026-12-28T16:31Z | `agent-reminder-236` | `PR-236-REMINDER` | `[x]` | Profile reminder refetches on return despite the shared 30-second cache; focused remount regression, web typecheck and scoped ESLint pass. No API, migration or env changes. |
+
+| 2026-12-28T16:22Z | `agent-implementation-236` | `ISSUE-208` | `[!]` | Student read-only profile now shows the parent-set Brain Galaxy window and live reminder status, with independent loading/error retry and EN/ID copy; no API, migration or env changes. Focused profile tests 9/9, web typecheck/lint/build, i18n checks and mocked Chromium shell tests 7/7 (375/768/1440, EN/ID) passed. Live authenticated role navigation remains unverified. |
+
+| 2026-12-28T14:50Z | `agent-review-236` | `ISSUE-208-REVIEW` | `[!]` | Fixed mobile backdrop dismissal and gift focus, parent-only subscription requests, student loading/copy, localized labels and profile plan copy; added role, loading and mobile interaction regressions. Focused Vitest, profile Go tests, i18n parity and web typecheck passed. Playwright server failed; live role navigation and full route coverage remain unverified. No contract, migration or env changes. |
 
 - 2026-12-28T22:09Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Seeded isolated PostgreSQL 16 and passed Daily Orbit race suite plus a new concurrent multi-instance preview regression; container removed. `golangci-lint run --new-from-rev=de1f160 ./...` passed (0 issues); full lint still reports 27 unrelated baseline findings, so the existing blocker remains.
 - 2026-12-28T22:05Z · `agent-orbit-199-review` · `ISSUE-199` `[!]` Added locked preview tokens, pending-button protection, repick reward resets, replaced-template exclusion, and skill/topic/recency preference; regenerated API contract. Go suite, Daily Orbit race regressions, vet/build, web tests/typecheck/lint, API-client tests/typecheck and i18n checks passed; PostgreSQL-specific tests skipped without TEST_DATABASE_URL. Go lint remains blocked (binary unavailable; prior unrelated findings). No migration or env vars.
@@ -739,6 +790,9 @@
   - **Scope**: `.github/workflows/`, `scripts/ci/`
   - **Acceptance Criteria**: Preserve the full screenshot matrix, ordered reports and gallery output with two CI workers. Keep race coverage across all Go packages and serialize packages that may use the shared PostgreSQL service.
 
+- 2026-12-28T09:49Z · `agent-practice-95` · `ISSUE-95` [x] Kept owner approval on 1,536 unchanged items and left 24 new Grade 2 replacements from #225 pending in `content/questions`, corrected 16 strategy tags and stale seed metadata. Run the existing seed pipeline to publish. No migration or env changes.
+  - `apps/api/internal/practicebank` supplies published bilingual snapshots to Training, Daily Orbit and Academy. HOTS sends optional `heuristicCode` on session start. Static-only sets may be shorter than ten. Updated reporting, preview, generated client and inline QuestionPlayer fields.
+  - Passed Go vet/build/tests, changed-line golangci-lint, PostgreSQL seed/reseed and Daily Orbit tests, pnpm api:gen/i18n:check/typecheck/lint/build, 521 web tests and 6 Chromium EN/ID checks at 375/768/1440 px.
 - 2026-12-28T22:22Z · `agent-reports-203` · `ISSUE-203` `[x]` Reports tell practised skills from untouched ones and advise on the weak ones first (`reports/`, `training/`, `ReportPage.tsx`, `StudentReportCardPrintPage.tsx`). Verified by GitHub Actions on PR #240: Go vet and race tests with PostgreSQL, API contract, i18n parity, lint, typecheck, web tests, build, and `scripts/ci/report-shots.mjs`, which opens the report, the card and a skill in Chromium with sample data. Not tried: a real phone or tablet, and a real printout.
 - 2026-12-28T12:45Z · `agent-quiz-196` · `ISSUE-196` `[x]` AstroQuiz answers survive leaving a paper (`AstroQuizPage.tsx`, `QuestionPlayer.tsx`, api-client `keepalive`). Verified by GitHub Actions on PR #232 at `cf3379a`: i18n parity, lint, typecheck, web and api-client tests, build, and `scripts/ci/quiz-shots.mjs`, which plays a paper in Chromium with a stand-in API (reload, closed tab, header link, Back/Forward, lost connection, language switch). Not tried: a real phone or tablet.
 - 2026-12-28T06:28Z · `agent-academy-114` · `ISSUE-114` `[x]` Implemented #114 Space Academy resume + skill progress: `Service.ListHub` batches `resume`, `progress`, `skillProgress`, lesson next-step metadata, and per-student `lastActivityAt` (mutations only; GET never writes) with stable `updatedAt DESC, lessonId ASC` selection, legacy timestamp fallback, deleted-lesson/track-change recovery, and `completionPct: null` for unassessed skills. Synced OpenAPI/TS client, added EN/ID `academy.json` keys, `AcademyProgressPanel`/`SkillProgressList` on the Academy hub and lazily fetched Dashboard Academy card, and `question`/`step` deep links to the first unsolved step. Verified `gofmt -l`, `go vet ./...`, `go build ./...`, `CI=true go test -count=1 ./...`, `go test -race -count=1 ./internal/modules/academy/...`, `golangci-lint` (touched files clean; 3 pre-existing untouched findings), `pnpm api:gen`, `pnpm i18n:check`, `pnpm typecheck`, `pnpm lint`, web Vitest 59 files/495 tests, `pnpm build`, and Playwright Chromium desktop+tablet 26/26 (`academy-resume-progress` 12 + existing round-trip 14). No migrations or env vars.
@@ -1023,6 +1077,7 @@
 
 | UTC Timestamp | Agent ID | Task ID | Status | Summary / Handoff Notes |
 |---|---|---|---|---|
+| 2026-12-29T07:48Z | `agent-issue-130` | `ISSUE-130` | `[!]` | Added three Grade 6 pie synthesis skills, bilingual generators, Academy lessons and worked examples; retained `data-pie-chart`, generated catalogs and audit, and added pending-review curated questions. Strict audit, full Go tests, vet/build, i18n, web typecheck/lint/build and web unit tests pass. Global Go lint reports 26 existing findings outside changed files; Academy worked-example E2E has an existing `supplemental` vs `mathengine` assertion mismatch. No migrations or env vars. |
 | 2026-12-28T06:02Z | `agent-infra-ci` | `CI-RUNTIME` | `[!]` | Implemented two screenshot workers in `scripts/ci/capture-and-compare-shots.mjs` and grouped six database-free packages in `.github/workflows/ci.yml`. Local full capture ran in 6m35s with two workers and 11m47s with one. Both produced 38 ordered base, head, and diff sets with zero capture errors. The 18 non-movie entries matched, and animated frames varied in both runs. Go vet, build and the full race suite passed on seeded PostgreSQL 16, including the six-package group with networking disabled. Actionlint, 22 visual tooling tests, web build, typecheck, lint and i18n parity passed. Repository-wide `golangci-lint run` remains blocked by 23 baseline findings in unchanged Go files. No env, migration, or API changes. |
 | 2026-12-27T13:55Z | `agent-fe-news` | `WHATS-NEW-5` | `[x]` | Refined EN/ID What's New titles, summaries, and UI labels for warmer, clearer editorial tone, removed "Pembaruan · 12 pembaruan"/"Update · 12 updates" repetition (`perubahan`/`changes`), aligned plural filter labels, and updated E2E assertions. No API, DB, or env changes. |
 | 2026-12-27T13:42Z | `agent-fe-news` | `WHATS-NEW-4` | `[x]` | Renamed `weekly` kind to event-based `update` (single publish date, no weekly cadence), renamed entry/anchor/assets to `update-2026-12-27`, and updated EN/ID labels, cadence note, docs, validation script, and E2E assertions. Passed `pnpm i18n:check`, `typecheck`, `lint`, `WhatsNewPage.test.tsx`, and `pnpm --filter @planetlogi/web build`. |

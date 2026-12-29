@@ -37,6 +37,9 @@ const LAUNCHER_APPS = [
   { key: "brainGalaxy", path: "brain-galaxy", icon: "🧠" },
   { key: "planetStories", path: "stories", icon: "📖" },
   { key: "galaxyTraining", path: "training", icon: "🌌" },
+  { key: "superNova", path: "super-nova", icon: "🌟" },
+  { key: "starCrew", path: "star-crew", icon: "👥" },
+  { key: "showcase", path: "showcase", icon: "🏆" },
 ] as const;
 
 export function TopNavShell({ locale, children }: TopNavShellProps) {
@@ -50,6 +53,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
   >(null);
+  const menuTriggerRef = useRef<HTMLElement | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
   const mobileNotifRef = useRef<HTMLDivElement>(null);
@@ -158,6 +162,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           locale={locale}
           onOpen={(n) => {
             if (!n.read) markReadMut.mutate({ ids: [n.id], accountKey });
+            if (n.type === "BONUS_GIFT") {
+              const target = notifOriginRef.current === "mobile" ? moreButtonRef.current : bellButtonRef.current;
+              if (target) menuTriggerRef.current = target;
+            }
             closeNotif(false);
           }}
           onOpenGift={() => {
@@ -199,16 +207,19 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || openMenu === null) return;
+      if (e.key !== "Escape") return;
+      if (showBonusModal) { setShowBonusModal(false); menuTriggerRef.current?.focus(); return; }
+      if (openMenu === null) return;
       if (openMenu === "notif") {
         closeNotif(true);
         return;
       }
       setOpenMenu(null);
+      menuTriggerRef.current?.focus();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openMenu, closeNotif]);
+  }, [openMenu, closeNotif, showBonusModal]);
 
   useEffect(() => {
     if (openMenu === "notif" && notifOriginRef.current === "mobile") {
@@ -217,18 +228,24 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   }, [openMenu]);
 
   useEffect(() => {
-    if (openMenu !== "notif" || notifOriginRef.current !== "mobile") return;
+    if (!openMenu) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target;
-      if (!(target instanceof Node)) return;
-      if (mobileNotifRef.current?.contains(target) || moreButtonRef.current?.contains(target)) {
-        return;
-      }
-      closeNotif(false);
+      if (!(target instanceof Element) || target.closest("[data-menu-backdrop]")) return;
+      if (target.closest(`[data-menu="${openMenu}"]`)) return;
+      if (openMenu === "notif" && notifOriginRef.current === "mobile" && moreButtonRef.current?.contains(target)) return;
+      setOpenMenu(null);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [openMenu, closeNotif]);
+  }, [openMenu]);
+
+  useEffect(() => {
+    // Navigation must dismiss transient overlays, including browser history changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpenMenu(null);
+    setShowBonusModal(false);
+  }, [pathname]);
 
   const primaryLinks = [
     { label: t("nav.home"), slug: "dashboard" },
@@ -280,8 +297,14 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   return (
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       {/* Persistent Responsive Top Navigation Bar (docs/02 §2.1) */}
-      <header className="sticky top-0 z-40 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 xl:px-5">
+      {openMenu ? <div data-menu-backdrop aria-hidden="true" className="fixed inset-0 z-40 sm:hidden" onClick={() => setOpenMenu(null)} /> : null}
+      <header onClickCapture={(e) => {
+        const button = (e.target as Element).closest<HTMLButtonElement>("button");
+        if (!button) return;
+        if (button !== bellButtonRef.current && button.closest('[data-menu="notif"]')) return;
+        menuTriggerRef.current = button;
+      }} className="sticky top-0 z-50 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
+        <div className="relative z-50 mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 xl:px-5">
           {/* Left Cluster: Logo + Subject Switcher */}
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Link
@@ -295,7 +318,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
               <span className="truncate text-sm sm:text-lg">{t("brand")}</span>
             </Link>
 
-            <div className="relative hidden md:block">
+            <div data-menu="subject" className="relative hidden md:block">
               <button
                 type="button"
                 aria-haspopup="menu"
@@ -408,7 +431,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             ) : null}
 
             {/* Notifications */}
-            <div className="relative hidden sm:block">
+            <div data-menu="notif" className="relative hidden sm:block">
               <button
                 ref={bellButtonRef}
                 type="button"
@@ -440,7 +463,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             </div>
 
             {/* 9-Dot App Launcher */}
-            <div className="relative">
+            <div data-menu="launcher" className="relative">
               <button
                 type="button"
                 aria-label={t("nav.appLauncher")}
@@ -491,7 +514,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
 
             {/* Account Dropdown (authenticated) / Sign In Link (guest) */}
             {user ? (
-              <div className="relative">
+              <div data-menu="account" className="relative">
                 <button
                   type="button"
                   aria-label={t("nav.accountMenu")}
@@ -538,9 +561,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                     ) : null}
                     {[
                       { label: t("nav.editAvatar"), slug: "astro-buddy" },
-                      { label: t("nav.editProfile"), slug: "profile-settings" },
-                      { label: t("nav.settings"), slug: "profile-settings" },
-                      { label: t("nav.mySubscription"), slug: "profile-settings/subscription" },
+                      { label: t("nav.profileSettings"), slug: "profile-settings" },
+                      ...(isStudent ? [{ label: t("apps.showcase"), slug: "showcase" }] : user.role === "PARENT" ? [{ label: t("nav.mySubscription"), slug: "profile-settings/subscription" }] : []),
                       { label: t("nav.help"), slug: "help" },
                       { label: t("nav.whatsNew"), slug: "whats-new" },
                     ].map((item) => (
@@ -577,7 +599,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
             ) : null}
 
             {/* 3-Dot Overflow Menu on <1280px viewports */}
-            <div className="relative xl:hidden">
+            <div data-menu="overflow" className="relative xl:hidden">
               <button
                 ref={moreButtonRef}
                 type="button"
@@ -638,6 +660,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       <button
                         type="button"
                         onClick={() => {
+                          menuTriggerRef.current = moreButtonRef.current;
                           setOpenMenu(null);
                           setBonusToast(null);
                           setShowBonusModal(true);
@@ -687,6 +710,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
         {/* Mobile notifications popover (opened from Overflow menu) */}
         {openMenu === "notif" ? (
           <div
+            data-menu="notif"
             ref={mobileNotifRef}
             role="region"
             aria-label={t("nav.notifications")}
@@ -748,6 +772,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
         <div
           role="dialog"
           aria-modal="true"
+          onPointerDown={(e) => { if (e.target === e.currentTarget) setShowBonusModal(false); }}
           aria-labelledby="bonus-gift-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
         >

@@ -13,6 +13,7 @@ import { GalaxyShowcasePage } from "./GalaxyShowcasePage";
 
 const apiClientMock = vi.hoisted(() => ({
   getGalaxyShowcase: vi.fn(),
+  getCustomizationOptions: vi.fn(),
 }));
 
 vi.mock("../../../store/authStore", () => ({
@@ -152,6 +153,7 @@ async function clickButton(container: HTMLElement, label: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  apiClientMock.getCustomizationOptions.mockResolvedValue({ buddySaved: true });
   apiClientMock.getGalaxyShowcase.mockImplementation((grade: number) =>
     Promise.resolve({ entries: entriesByGrade[grade] ?? [] })
   );
@@ -179,22 +181,23 @@ describe("GalaxyShowcasePage", () => {
       await waitForAssertion(() => {
         expect(apiClientMock.getGalaxyShowcase).toHaveBeenCalledWith(1);
         expect(container.textContent).toContain(t("showcase.title"));
-        expect(container.textContent).toContain("Cosmic Raka");
+        expect(container.textContent).toContain((locale === "id" ? "Raka Kosmik" : "Cosmic Raka"));
         expect(container.textContent).toContain("Raka S.");
+        expect(container.querySelector('svg[role="img"]')?.getAttribute("aria-label")).toBe(locale === "id" ? "Raka Kosmik" : "Cosmic Raka");
         expect(container.textContent).toContain(t("showcase.rankLabel", { rank: 1 }));
         expect(container.textContent).toContain(t("showcase.spLabel", { sp: 68 }));
       });
-      expect(container.textContent).toContain("Turbo Maya");
+      expect(container.textContent).toContain((locale === "id" ? "Maya Turbo" : "Turbo Maya"));
       expect(container.textContent).not.toContain("Ethan L.");
       expect(container.textContent).not.toContain("Zero S.");
 
       await clickButton(container, t("showcase.gradeFilter", { grade: 2 }));
       await waitForAssertion(() => {
         expect(apiClientMock.getGalaxyShowcase).toHaveBeenCalledWith(2);
-        expect(container.textContent).toContain("Nova Siti");
+        expect(container.textContent).toContain((locale === "id" ? "Siti Nova" : "Nova Siti"));
         expect(container.textContent).toContain("Siti R.");
       });
-      expect(container.textContent).not.toContain("Cosmic Raka");
+      expect(container.textContent).not.toContain((locale === "id" ? "Raka Kosmik" : "Cosmic Raka"));
     }
   );
 
@@ -207,7 +210,7 @@ describe("GalaxyShowcasePage", () => {
 
       await waitForAssertion(() => {
         expect(apiClientMock.getGalaxyShowcase).toHaveBeenCalledWith(1);
-        expect(container.textContent).toContain("Cosmic Raka");
+        expect(container.textContent).toContain((locale === "id" ? "Raka Kosmik" : "Cosmic Raka"));
       });
 
       await clickButton(container, t("showcase.gradeFilter", { grade: 3 }));
@@ -215,7 +218,7 @@ describe("GalaxyShowcasePage", () => {
         expect(apiClientMock.getGalaxyShowcase).toHaveBeenCalledWith(3);
         expect(container.textContent).toContain(t("showcase.empty"));
       });
-      expect(container.textContent).not.toContain("Cosmic Raka");
+      expect(container.textContent).not.toContain((locale === "id" ? "Raka Kosmik" : "Cosmic Raka"));
     }
   );
 });

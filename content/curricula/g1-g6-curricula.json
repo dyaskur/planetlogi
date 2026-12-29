@@ -2245,6 +2245,74 @@
       }
     },
     {
+      "code": "data-table-read",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "templateCode": "g4_table_read",
+      "translations": {
+        "en": "Read a Data Table Cell",
+        "id": "Membaca Sel Tabel Data"
+      }
+    },
+    {
+      "code": "data-table-line-match",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g4_table_line_match",
+      "translations": {
+        "en": "Match a Table to a Line Graph",
+        "id": "Mencocokkan Tabel ke Grafik Garis"
+      }
+    },
+    {
+      "code": "data-line-graph-change",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g4_line_graph_change",
+      "translations": {
+        "en": "Calculate Adjacent Changes",
+        "id": "Menghitung Perubahan Berurutan"
+      }
+    },
+    {
+      "code": "data-line-graph-largest-rise",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g4_line_graph_largest_rise",
+      "translations": {
+        "en": "Identify the Largest Rise",
+        "id": "Menentukan Kenaikan Terbesar"
+      }
+    },
+    {
       "code": "hots-guess-check-g4",
       "grade": 4,
       "topicCode": "g4-data-hots",
@@ -2705,6 +2773,38 @@
       }
     },
     {
+      "code": "data-mean-total",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g5_mean_recover_total",
+      "translations": {
+        "en": "Recover a Total from a Mean",
+        "id": "Mencari Total dari Rata-rata"
+      }
+    },
+    {
+      "code": "data-mean-add-value",
+      "grade": 5,
+      "topicCode": "g5-average-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g5_mean_add_value",
+      "translations": {
+        "en": "Update a Mean after Adding a Value",
+        "id": "Mengubah Rata-rata setelah Menambah Data"
+      }
+    },
+    {
       "code": "data-average-missing",
       "grade": 5,
       "topicCode": "g5-average-hots",
@@ -3144,6 +3244,57 @@
       "translations": {
         "en": "Read Pie Charts",
         "id": "Membaca Diagram Lingkaran"
+      }
+    },
+    {
+      "code": "data-pie-remainder",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "templateCode": "g6_pie_remainder",
+      "translations": {
+        "en": "Find a Missing Pie Chart Category",
+        "id": "Mencari Kategori Diagram Lingkaran yang Hilang"
+      }
+    },
+    {
+      "code": "data-pie-compare-totals",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "templateCode": "g6_pie_compare_totals",
+      "translations": {
+        "en": "Compare Equal Percentages of Different Totals",
+        "id": "Membandingkan Persen Sama dari Total Berbeda"
+      }
+    },
+    {
+      "code": "data-pie-table-synthesis",
+      "grade": 6,
+      "topicCode": "g6-pie-hots",
+      "curricula": [
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096",
+        "KURIKULUM_MERDEKA"
+      ],
+      "category": "CORE",
+      "difficulty": 4,
+      "templateCode": "g6_pie_table_synthesis",
+      "translations": {
+        "en": "Combine a Pie Chart and a Table",
+        "id": "Menggabungkan Diagram Lingkaran dan Tabel"
       }
     },
     {

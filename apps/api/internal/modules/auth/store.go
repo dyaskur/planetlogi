@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -113,13 +114,37 @@ func (s *PGStore) FindByIdentifier(ctx context.Context, identifier string) (*Cre
 	return s.findUserAccountByEmail(ctx, idClean)
 }
 
+func extractMathCurricula(raw []byte) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var bySubject map[string][]string
+	if err := json.Unmarshal(raw, &bySubject); err != nil {
+		return nil
+	}
+	mathList := bySubject["math"]
+	if len(mathList) == 0 {
+		return nil
+	}
+	out := make([]string, len(mathList))
+	copy(out, mathList)
+	return out
+}
+
 func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*CredentialRecord, error) {
 	var rec CredentialRecord
+	var dailyRaw []byte
 	err := s.pool.QueryRow(ctx, `
 		SELECT sp.id::text, sp.password_hash, sp.first_name, sp.grade, sp.preferred_locale, sp.timezone,
 		       sp.avatar_item_id, COALESCE(w.total_sp, 0), COALESCE(w.astro_coins, 0), COALESCE(w.pilot_level, 1),
-		       COALESCE(st.current_streak, 0)
+		       COALESCE(st.current_streak, 0),
+		       COALESCE(NULLIF(sc.name, ''), sp.self_reported_school_name, ''),
+		       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
+		       sp.active_daily_curricula_by_subject,
+		       sp.profile_checked_at,
+		       sp.onboarding_completed_at
 		FROM student_profiles sp
+		LEFT JOIN schools sc ON sc.id = sp.school_id
 		LEFT JOIN student_wallets w ON w.student_id = sp.id
 		LEFT JOIN subjects sub ON sub.code = 'math'
 		LEFT JOIN student_streaks st ON st.student_id = sp.id AND st.subject_id = sub.id
@@ -137,6 +162,11 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		&rec.Principal.AstroCoins,
 		&rec.Principal.PilotLevel,
 		&rec.Principal.CurrentStreak,
+		&rec.Principal.SchoolName,
+		&rec.Principal.SchoolManaged,
+		&dailyRaw,
+		&rec.Principal.ProfileCheckedAt,
+		&rec.Principal.OnboardingCompletedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -144,6 +174,7 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		}
 		return nil, err
 	}
+	rec.Principal.ActiveCurricula = extractMathCurricula(dailyRaw)
 	rec.Principal.Role = RoleStudent
 	return &rec, nil
 }
@@ -208,11 +239,18 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 	}
 	if role == RoleStudent {
 		var p Principal
+		var dailyRaw []byte
 		err := s.pool.QueryRow(ctx, `
 			SELECT sp.id::text, sp.first_name, sp.grade, sp.preferred_locale, sp.timezone,
 			       sp.avatar_item_id, COALESCE(w.total_sp, 0), COALESCE(w.astro_coins, 0), COALESCE(w.pilot_level, 1),
-			       COALESCE(st.current_streak, 0)
+			       COALESCE(st.current_streak, 0),
+			       COALESCE(NULLIF(sc.name, ''), sp.self_reported_school_name, ''),
+			       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
+			       sp.active_daily_curricula_by_subject,
+			       sp.profile_checked_at,
+			       sp.onboarding_completed_at
 			FROM student_profiles sp
+			LEFT JOIN schools sc ON sc.id = sp.school_id
 			LEFT JOIN student_wallets w ON w.student_id = sp.id
 			LEFT JOIN subjects sub ON sub.code = 'math'
 			LEFT JOIN student_streaks st ON st.student_id = sp.id AND st.subject_id = sub.id
@@ -220,6 +258,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 		`, id).Scan(
 			&p.ID, &p.DisplayName, &p.Grade, &p.PreferredLocale, &p.Timezone,
 			&p.AvatarItemID, &p.TotalSP, &p.AstroCoins, &p.PilotLevel, &p.CurrentStreak,
+			&p.SchoolName, &p.SchoolManaged, &dailyRaw, &p.ProfileCheckedAt, &p.OnboardingCompletedAt,
 		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -227,6 +266,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 			}
 			return nil, err
 		}
+		p.ActiveCurricula = extractMathCurricula(dailyRaw)
 		p.Role = RoleStudent
 		return &p, nil
 	}

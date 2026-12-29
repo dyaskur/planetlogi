@@ -56,8 +56,14 @@
     "saveSettings": "Simpan Pengaturan",
     "savedToast": "Pengaturan keluarga tersimpan!",
     "subscriptionCard": "Langganan Saya",
-    "featureFirstNotice": "Seluruh fitur PlanetLogi terbuka 100% selama Open Beta (Feature-First).",
+    "featureFirstNotice": "Seluruh fitur PlanetLogi terbuka 100% selama Open Beta.",
     "openParentPortal": "Buka Portal Orang Tua",
+    "brainWindowLabel": "Jam Galaksi Otak yang diatur orang tua",
+    "reminderLabel": "Pengingat harian",
+    "reminderOff": "Nonaktif",
+    "reminderTimeUnavailable": "Waktu tidak tersedia",
+    "reminderLoadError": "Pengaturan pengingat tidak dapat dimuat.",
+    "readOnlyNotice": "Nilai di halaman ini hanya dapat dilihat. Hanya orang tua yang dapat mengubah preferensi bahasa yang tersimpan dan batas Galaksi Otak.",
     "parentPortalGuidance": "Minta orang tuamu masuk dengan akun mereka sendiri untuk membuka Portal Orang Tua.",
     "otpCodeLabel": "Kode OTP 6 digit",
     "otpCodePlaceholder": "000000",
@@ -184,8 +190,8 @@
         "keywords": "ganti soal tukar batas 3 per hari orbit harian"
       },
       "cryoShields": {
-        "q": "Bagaimana cara kerja Perisai Krio untuk menjaga Streak?",
-        "a": "Kamu dapat menyimpan hingga 3 Perisai Krio. Jika terlewat 1 hari kalender, 1 perisai akan aktif otomatis pada tengah malam agar Streak Orbit tetap aman.",
+        "q": "Bagaimana cara kerja Perisai Krio untuk menjaga Runtutan?",
+        "a": "Kamu dapat menyimpan hingga 3 Perisai Krio. Jika terlewat 1 hari kalender, 1 perisai akan aktif otomatis pada tengah malam agar Runtutan Orbit tetap aman.",
         "keywords": "perisai krio cryo shield streak beku tengah malam lindungi terlewat 3"
       },
       "starDuelsEnergy": {

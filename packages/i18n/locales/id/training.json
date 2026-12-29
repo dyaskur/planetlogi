@@ -19,11 +19,12 @@
     "next": "Berikutnya",
     "lesson": "Pelajaran Space Academy",
     "training": "Galaxy Training",
-    "daily-orbit": "Daily Orbit",
+    "daily-orbit": "Orbit Harian",
     "assignments": "Tugas",
     "academy": "Space Academy"
   },
   "title": "Latihan Galaksi",
+  "hotsWheelAria": "Roda 4 Kuadran HOTS",
   "subtitle": "Pilih dari 6 jalur kurikulum SD, kuasai strategi HOTS, dan kumpulkan bintang kemahiranmu.",
   "gradeSelector": "Kelas {{grade}}",
   "modeHighScore": "Mode Skor Tertinggi",
@@ -105,6 +106,8 @@
   "weeklyGoal": {
     "title": "Target Latihan Mingguan",
     "editBtn": "Ubah Target",
+    "showBtn": "Tampilkan",
+    "hideBtn": "Sembunyikan",
     "progressQuestions": "{{current}} / {{target}} soal minggu ini",
     "progressDays": "{{current}} / {{target}} hari aktif minggu ini",
     "completedBadge": "Target Tercapai!",

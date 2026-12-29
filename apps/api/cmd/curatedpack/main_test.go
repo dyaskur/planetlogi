@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff {
-		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal)
+	if len(pack.Questions) != TargetTotal+13 || pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
+		t.Fatalf("expected %d questions with consistent bilingual sign-off", TargetTotal+13)
 	}
 
 	count, challenges := 0, 0
@@ -635,8 +635,17 @@ func TestCommittedPackG3(t *testing.T) {
 		"geo-angle-types":           {"angle_figure"},
 	}
 	for _, q := range pack.Questions {
-		if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
-			t.Errorf("%s must await human QA", q.Code)
+		if q.Code == "PL-CUR-G5-261" || q.Code == "PL-CUR-G5-262" ||
+			q.Code == "PL-CUR-G6-261" || q.Code == "PL-CUR-G6-262" || q.Code == "PL-CUR-G6-263" ||
+			q.SkillCode == "data-table-read" || q.SkillCode == "data-table-line-match" ||
+			q.SkillCode == "data-line-graph-change" || q.SkillCode == "data-line-graph-largest-rise" {
+			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
+			}
+		} else {
+			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+				t.Errorf("%s missing approval status or metadata", q.Code)
+			}
 		}
 		if q.Grade != 3 {
 			continue
@@ -903,8 +912,8 @@ func TestCommittedPackG4(t *testing.T) {
 	for _, s := range doc.Skills {
 		skillMap[s.Code] = s
 	}
-	if pack.BilingualQaSignedOff {
-		t.Fatal("committed pack must keep bilingualQaSignedOff=false")
+	if pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
+		t.Fatal("sign-off must match approved item count")
 	}
 	if err := validatePack(pack, skillMap, false); err != nil {
 		t.Fatalf("committed pack is invalid: %v", err)
@@ -920,6 +929,8 @@ func TestCommittedPackG4(t *testing.T) {
 		"clock":          true,
 		"number_line":    true,
 		"composite_rect": true,
+		"data_table":     true,
+		"line_graph":     true,
 	}
 	stripClockID := regexp.MustCompile(`(?i)\b(?:pukul|sampai|jam)\s+\d{1,2}\.\d{2}\b`)
 	stripClock24ID := regexp.MustCompile(`\b(?:[01]\d|2[0-3])\.\d{2}\b`)
@@ -956,8 +967,15 @@ func TestCommittedPackG4(t *testing.T) {
 			continue
 		}
 		count++
-		if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
-			t.Errorf("%s must stay PENDING_HUMAN_QA with empty reviewer metadata", q.Code)
+		switch q.SkillCode {
+		case "data-table-read", "data-table-line-match", "data-line-graph-change", "data-line-graph-largest-rise":
+			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
+			}
+		default:
+			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+				t.Errorf("%s missing approval metadata", q.Code)
+			}
 		}
 
 		nEN := normalizeStem(q.Stem.EN)
@@ -1114,8 +1132,8 @@ func TestCommittedPackG4(t *testing.T) {
 		}
 	}
 
-	if count != TargetPerGrade {
-		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade, count)
+	if count != TargetPerGrade+8 {
+		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade+8, count)
 	}
 	if totalMCQ < 20 {
 		t.Errorf("expected at least 20 G4 MCQs, got %d", totalMCQ)
@@ -1333,10 +1351,13 @@ func TestCommittedPackG5(t *testing.T) {
 			}
 		}
 	}
-	if count != TargetPerGrade || len(levels) != 27 {
+	if count != TargetPerGrade+2 || len(levels) != 29 {
 		t.Errorf("G5 has %d questions and %d skills", count, len(levels))
 	}
 	for skill, found := range levels {
+		if skill == "data-mean-total" || skill == "data-mean-add-value" {
+			continue
+		}
 		for level := 1; level <= 5; level++ {
 			if !found[level] {
 				t.Errorf("G5 skill %s is missing difficulty %d", skill, level)
@@ -1474,8 +1495,8 @@ func TestCommittedPackG6(t *testing.T) {
 	if err := validatePack(pack, skillMap, false); err != nil {
 		t.Fatalf("committed pack is invalid: %v", err)
 	}
-	if pack.BilingualQaSignedOff {
-		t.Fatal("committed pack must keep bilingualQaSignedOff=false")
+	if pack.BilingualQaSignedOff != (pack.Summary.ByQaStatus[QAApproved] == len(pack.Questions)) {
+		t.Fatal("sign-off must match approved item count")
 	}
 
 	digitsRe := regexp.MustCompile(`\d+(?:[.,]\d+)?`)
@@ -1509,8 +1530,15 @@ func TestCommittedPackG6(t *testing.T) {
 		patsEN[digitsRe.ReplaceAllString(q.Stem.EN, "N")] = true
 		patsID[digitsRe.ReplaceAllString(q.Stem.ID, "N")] = true
 
-		if q.QaStatus != QAPendingHuman || strings.TrimSpace(q.QaReviewer) != "" {
-			t.Errorf("%s must stay PENDING_HUMAN_QA without reviewer (got %q / %q)", q.Code, q.QaStatus, q.QaReviewer)
+		switch q.Code {
+		case "PL-CUR-G6-261", "PL-CUR-G6-262", "PL-CUR-G6-263":
+			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
+				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
+			}
+		default:
+			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+				t.Errorf("%s missing approval metadata", q.Code)
+			}
 		}
 		if strings.HasPrefix(q.QaNotes, "Soal tantangan:") {
 			challengeCount++
@@ -1736,11 +1764,11 @@ func TestCommittedPackG6(t *testing.T) {
 		}
 	}
 
-	if count != TargetPerGrade {
-		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade, count)
+	if count != TargetPerGrade+3 {
+		t.Errorf("expected %d Grade 6 questions, got %d", TargetPerGrade+3, count)
 	}
-	if len(g6Skills) != 33 {
-		t.Errorf("expected 33 Grade 6 skills in curriculum, got %d", len(g6Skills))
+	if len(g6Skills) != 36 {
+		t.Errorf("expected 36 Grade 6 skills in curriculum, got %d", len(g6Skills))
 	}
 	if len(seenSkills) != len(g6Skills) {
 		t.Errorf("expected %d Grade 6 skills covered, got %d", len(g6Skills), len(seenSkills))

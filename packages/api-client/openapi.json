@@ -622,6 +622,140 @@
         ],
         "type": "object"
       },
+      "Admin-list-schoolsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Admin-list-schoolsResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "schools": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSchoolSummary"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "schools"
+        ],
+        "type": "object"
+      },
+      "AdminSchoolMember": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "email",
+          "displayName",
+          "role",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "AdminSchoolSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AdminSchoolSummary.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "classroomCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "licenseSeats": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rolloverDay": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rolloverMonth": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSchoolMember"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "staffCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "studentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "countryCode",
+          "timezone",
+          "rolloverMonth",
+          "rolloverDay",
+          "licenseSeats",
+          "classroomCount",
+          "studentCount",
+          "staffCount",
+          "staff",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "AssignmentDetail": {
         "additionalProperties": false,
         "properties": {
@@ -1987,6 +2121,9 @@
           "birthday": {
             "type": "string"
           },
+          "classroomId": {
+            "type": "string"
+          },
           "firstName": {
             "type": "string"
           },
@@ -2006,6 +2143,20 @@
           "nextPromotionDate": {
             "type": "string"
           },
+          "onboardingCompletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "profileCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "schoolManaged": {
+            "type": "boolean"
+          },
           "schoolName": {
             "type": "string"
           },
@@ -2021,6 +2172,7 @@
           "firstName",
           "grade",
           "schoolName",
+          "schoolManaged",
           "isSchoolManaged",
           "nextPromotionDate",
           "birthday",
@@ -2384,6 +2536,45 @@
         ],
         "type": "object"
       },
+      "CreateSchoolInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CreateSchoolInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "licenseSeats": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rolloverDay": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rolloverMonth": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "CreatorSubmission": {
         "additionalProperties": false,
         "properties": {
@@ -2544,6 +2735,9 @@
           "buddy": {
             "$ref": "#/components/schemas/AstroBuddyConfig"
           },
+          "buddySaved": {
+            "type": "boolean"
+          },
           "colors": {
             "items": {
               "type": "string"
@@ -2556,6 +2750,7 @@
         },
         "required": [
           "buddy",
+          "buddySaved",
           "avatarPacks",
           "colors",
           "adjectives"
@@ -5520,6 +5715,14 @@
             "readOnly": true,
             "type": "string"
           },
+          "attemptNumber": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bestScore": {
+            "format": "int64",
+            "type": "integer"
+          },
           "category": {
             "type": "string"
           },
@@ -5528,6 +5731,10 @@
             "type": "integer"
           },
           "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "latestScore": {
             "format": "int64",
             "type": "integer"
           },
@@ -5576,8 +5783,11 @@
           "grade",
           "category",
           "status",
+          "attemptNumber",
           "elapsedSec",
           "score",
+          "bestScore",
+          "latestScore",
           "totalQuestions",
           "supplyPodAwarded",
           "supplyPodClaimedThisWeek",
@@ -5618,6 +5828,10 @@
       "PaperSummary": {
         "additionalProperties": false,
         "properties": {
+          "attemptCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "bestScore": {
             "format": "int64",
             "type": "integer"
@@ -5629,6 +5843,10 @@
             "type": "string"
           },
           "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "latestScore": {
             "format": "int64",
             "type": "integer"
           },
@@ -5654,6 +5872,8 @@
           "questionCount",
           "status",
           "bestScore",
+          "latestScore",
+          "attemptCount",
           "weeklyDeadline"
         ],
         "type": "object"
@@ -6252,6 +6472,15 @@
       "Principal": {
         "additionalProperties": false,
         "properties": {
+          "activeCurricula": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "astroCoins": {
             "format": "int64",
             "type": "integer"
@@ -6273,6 +6502,10 @@
           "id": {
             "type": "string"
           },
+          "onboardingCompletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "otpEnabled": {
             "type": "boolean"
           },
@@ -6283,7 +6516,17 @@
           "preferredLocale": {
             "type": "string"
           },
+          "profileCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "role": {
+            "type": "string"
+          },
+          "schoolManaged": {
+            "type": "boolean"
+          },
+          "schoolName": {
             "type": "string"
           },
           "timezone": {
@@ -6632,6 +6875,106 @@
         ],
         "type": "object"
       },
+      "ProfileCheckInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ProfileCheckInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "activeCurricula": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "completeOnboarding": {
+            "type": "boolean"
+          },
+          "grade": {
+            "format": "int64",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "preferredLocale": {
+            "enum": [
+              "en",
+              "id"
+            ],
+            "type": "string"
+          },
+          "schoolName": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProfileCheckResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ProfileCheckResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "activeCurricula": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "onboardingCompletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "preferredLocale": {
+            "type": "string"
+          },
+          "profileCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "schoolManaged": {
+            "type": "boolean"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "schoolName",
+          "schoolManaged",
+          "grade",
+          "preferredLocale",
+          "activeCurricula"
+        ],
+        "type": "object"
+      },
       "QuestionReportInput": {
         "additionalProperties": false,
         "properties": {
@@ -6683,7 +7026,7 @@
             "type": "string"
           },
           "templateCode": {
-            "description": "Generator template code of the reported question",
+            "description": "Generator or published curated question code",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
@@ -7168,6 +7511,98 @@
           "starDuels",
           "sundayMeteor",
           "totalToday"
+        ],
+        "type": "object"
+      },
+      "SceneObject": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rotation": {
+            "format": "double",
+            "type": "number"
+          },
+          "scale": {
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "x",
+          "y",
+          "scale",
+          "rotation",
+          "color"
+        ],
+        "type": "object"
+      },
+      "SchoolMemberResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SchoolMemberResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdNew": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "tempPassword": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "userId",
+          "email",
+          "displayName",
+          "role",
+          "createdNew",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -8555,6 +8990,24 @@
           "puzzleId": {
             "type": "string"
           },
+          "sceneA": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sceneB": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "score": {
             "format": "int64",
             "type": "integer"
@@ -8584,6 +9037,8 @@
           "score",
           "completed",
           "foundPoints",
+          "sceneA",
+          "sceneB",
           "timeLimitSec"
         ],
         "type": "object"
@@ -9608,6 +10063,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "heuristicCode": {
+            "type": "string"
+          },
           "resumeEligible": {
             "type": "boolean"
           },
@@ -9990,6 +10448,34 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpsertSchoolMemberInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpsertSchoolMemberInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ],
         "type": "object"
       },
       "ValidationCheck": {
@@ -11429,9 +11915,19 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Preview a procedural mathengine template side-by-side in EN and ID",
+        "summary": "Preview a generator or published curated question in EN and ID",
         "tags": [
           "AdminCMS"
         ]
@@ -12308,6 +12804,229 @@
         ]
       }
     },
+    "/api/v1/admin/schools": {
+      "get": {
+        "operationId": "admin-list-schools",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin-list-schoolsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List all schools with classroom, student, and staff counts (ADMIN only)",
+        "tags": [
+          "Admin Schools"
+        ]
+      },
+      "post": {
+        "operationId": "admin-create-school",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSchoolInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSchoolSummary"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a new school for B2B onboarding (ADMIN only)",
+        "tags": [
+          "Admin Schools"
+        ]
+      }
+    },
+    "/api/v1/admin/schools/{schoolId}/members": {
+      "post": {
+        "operationId": "admin-add-school-member",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSchoolMemberInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolMemberResult"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create or attach a SCHOOL_ADMIN or TEACHER account to a school (ADMIN only)",
+        "tags": [
+          "Admin Schools"
+        ]
+      }
+    },
+    "/api/v1/admin/schools/{schoolId}/members/{userId}": {
+      "delete": {
+        "operationId": "admin-revoke-school-member",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Revoke a staff membership from a school (ADMIN only)",
+        "tags": [
+          "Admin Schools"
+        ]
+      }
+    },
     "/api/v1/assignments": {
       "get": {
         "operationId": "assignments-list",
@@ -12859,6 +13578,78 @@
           }
         ],
         "summary": "Get ink-friendly A4 printable payload for an AstroQuiz paper",
+        "tags": [
+          "AstroQuiz"
+        ]
+      }
+    },
+    "/api/v1/astro-quiz/papers/{code}/retake": {
+      "post": {
+        "operationId": "astroquiz-retake",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAttemptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a new attempt for a previously submitted AstroQuiz paper",
         "tags": [
           "AstroQuiz"
         ]
@@ -17242,6 +18033,80 @@
         ]
       }
     },
+    "/api/v1/profile/check": {
+      "post": {
+        "operationId": "profile-check",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileCheckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileCheckResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Confirm or update student first-login profile check (locale, curricula, and grade/school if not school-managed)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
     "/api/v1/profile/children": {
       "get": {
         "operationId": "profile-children",
@@ -20198,7 +21063,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Start a 10-question Galaxy Training practice session for a skill",
+        "summary": "Start a Galaxy Training practice session with up to 10 questions",
         "tags": [
           "Training"
         ]

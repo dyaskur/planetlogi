@@ -33,21 +33,22 @@ func TestSuperSightRetriesFrozenScoreAfterRewardFailure(t *testing.T) {
 	ledger := &retrySightLedger{MemoryLedger: economy.NewMemoryLedger(), unavailable: true}
 	svc := NewService(ledger)
 	svc.SetClockForTest(func() time.Time { return time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC) })
-	session, err := svc.StartSuperSight("pilot", "Asia/Jakarta", "en", false)
+	session, err := svc.StartSuperSight(ctx, "pilot", "Asia/Jakarta", "en", false)
 	if err != nil {
 		t.Fatal(err)
 	}
+	targets := append([]DiffTarget(nil), svc.sightSess[session.SessionID].targets...)
 	tap := func(student string, x, y float64) (bool, SuperSightSession, error) {
 		return svc.TapSuperSight(ctx, student, session.SessionID, x, y, "en")
 	}
-	if hit, _, err := tap("other-pilot", .18, .25); err == nil || hit {
+	if hit, _, err := tap("other-pilot", targets[0].X, targets[0].Y); err == nil || hit {
 		t.Fatalf("other student could tap: hit=%t err=%v", hit, err)
 	}
-	if hit, state, err := tap("pilot", .18, .25); err != nil || !hit || state.Score != 10 || state.WrongCount != 0 {
+	if hit, state, err := tap("pilot", targets[0].X, targets[0].Y); err != nil || !hit || state.Score != 10 || state.WrongCount != 0 {
 		t.Fatalf("first correct tap: hit=%t state=%+v err=%v", hit, state, err)
 	}
 	// Repeating an already found point must not award additional points.
-	if hit, state, err := tap("pilot", .18, .25); err != nil || hit || state.Score != 10 || state.FoundCount != 1 {
+	if hit, state, err := tap("pilot", targets[0].X, targets[0].Y); err != nil || hit || state.Score != 10 || state.FoundCount != 1 {
 		t.Fatalf("duplicate tap: hit=%t state=%+v err=%v", hit, state, err)
 	}
 	for wrong := 2; wrong < 5; wrong++ {
@@ -63,7 +64,7 @@ func TestSuperSightRetriesFrozenScoreAfterRewardFailure(t *testing.T) {
 	}
 	ledger.unavailable = false
 	for range 2 {
-		if hit, state, err := tap("pilot", .50, .22); !errors.Is(err, ErrSessionEnded) || hit || !state.Completed || state.Score != 10 {
+		if hit, state, err := tap("pilot", targets[1].X, targets[1].Y); !errors.Is(err, ErrSessionEnded) || hit || !state.Completed || state.Score != 10 {
 			t.Fatalf("tap after reaching limit: hit=%t state=%+v err=%v", hit, state, err)
 		}
 	}
@@ -80,7 +81,7 @@ func TestSuperNovaHistoryPaginatesNewestFirst(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return now })
 	var oldest, newest string
 	for i := 0; i <= HubHistoryPageSize; i++ {
-		session, err := svc.StartSuperSight("pilot", "Asia/Jakarta", "en", true)
+		session, err := svc.StartSuperSight(ctx, "pilot", "Asia/Jakarta", "en", true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -117,7 +118,7 @@ func TestSuperWarpScoresSubmittedAnswersOnce(t *testing.T) {
 	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
 	svc.SetClockForTest(func() time.Time { return now })
 	const tz = "Asia/Jakarta"
-	session, err := svc.StartSuperWarp("pilot", tz, "id", 3, false)
+	session, err := svc.StartSuperWarp(ctx, "pilot", tz, "id", 3, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +162,7 @@ func TestSuperWarpRetriesFrozenScoreAfterRewardFailure(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return now })
 	const tz = "Asia/Jakarta"
 
-	session, err := svc.StartSuperWarp("pilot", tz, "en", 3, false)
+	session, err := svc.StartSuperWarp(ctx, "pilot", tz, "en", 3, false)
 	if err != nil {
 		t.Fatal(err)
 	}

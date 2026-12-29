@@ -31,13 +31,25 @@ func recordSkillAttempts(t *testing.T, trn *training.Service, studentID, skillCo
 	}
 	for i := 0; i < totalCount; i++ {
 		q := sess.Questions[i]
-		prob, _ := mathengine.GenerateByCodeVersion(q.TemplateCode, mathengine.CurrentTemplateVersion(q.TemplateCode), q.Seed, "en")
-		ans := prob.Solution.CorrectAnswers
-		if i >= correctCount {
+		prob, ok := mathengine.GenerateByCodeVersion(q.TemplateCode, mathengine.CurrentTemplateVersion(q.TemplateCode), q.Seed, "en")
+		var ans map[string]string
+		if i < correctCount {
+			if !ok {
+				t.Fatalf("recordSkillAttempts(%s, q%d): cannot build correct answer for non-procedural question %q", skillCode, i+1, q.TemplateCode)
+			}
+			ans = prob.Solution.CorrectAnswers
+		} else if ok {
 			ans = make(map[string]string, len(prob.Solution.CorrectAnswers))
 			for key := range prob.Solution.CorrectAnswers {
 				ans[key] = "__wrong__"
 			}
+		} else if len(q.Parts) > 0 {
+			ans = make(map[string]string, len(q.Parts))
+			for _, part := range q.Parts {
+				ans[part.Key] = "__wrong__"
+			}
+		} else {
+			ans = map[string]string{"answer": "__wrong__"}
 		}
 		if _, _, err := trn.SubmitPracticeAnswer(context.Background(), studentID, sess.SessionID, i+1, "en", ans); err != nil {
 			t.Fatalf("SubmitPracticeAnswer(%s, q%d): %v", skillCode, i+1, err)

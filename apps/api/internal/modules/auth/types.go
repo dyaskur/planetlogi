@@ -15,18 +15,23 @@ const (
 
 // Principal is the authenticated identity stored inside JWT claims & request context.
 type Principal struct {
-	ID              string `json:"id"`
-	Role            Role   `json:"role"`
-	DisplayName     string `json:"displayName"`
-	Grade           int    `json:"grade,omitempty"`
-	PreferredLocale string `json:"preferredLocale"`
-	Timezone        string `json:"timezone"`
-	OTPEnabled      bool   `json:"otpEnabled,omitempty"`
-	AvatarItemID    string `json:"avatarItemId,omitempty"`
-	TotalSP         int64  `json:"totalSp"`
-	AstroCoins      int64  `json:"astroCoins"`
-	PilotLevel      int    `json:"pilotLevel,omitempty"`
-	CurrentStreak   int    `json:"currentStreak"`
+	ID                    string     `json:"id"`
+	Role                  Role       `json:"role"`
+	DisplayName           string     `json:"displayName"`
+	Grade                 int        `json:"grade,omitempty"`
+	PreferredLocale       string     `json:"preferredLocale"`
+	Timezone              string     `json:"timezone"`
+	OTPEnabled            bool       `json:"otpEnabled,omitempty"`
+	AvatarItemID          string     `json:"avatarItemId,omitempty"`
+	TotalSP               int64      `json:"totalSp"`
+	AstroCoins            int64      `json:"astroCoins"`
+	PilotLevel            int        `json:"pilotLevel,omitempty"`
+	CurrentStreak         int        `json:"currentStreak"`
+	SchoolName            string     `json:"schoolName,omitempty"`
+	SchoolManaged         bool       `json:"schoolManaged,omitempty"`
+	ActiveCurricula       []string   `json:"activeCurricula,omitempty"`
+	ProfileCheckedAt      *time.Time `json:"profileCheckedAt,omitempty"`
+	OnboardingCompletedAt *time.Time `json:"onboardingCompletedAt,omitempty"`
 }
 
 // CredentialRecord is returned by Store lookups during password verification.

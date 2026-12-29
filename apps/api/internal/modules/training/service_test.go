@@ -177,11 +177,26 @@ func TestTrainingPGConcurrentAnswers(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Resolve the same saved mix of curated and generated items on both workers.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := newSvc().loadSessionPG(ctx, tx, sess.SessionID)
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
 	for i := 0; i < 2; i++ {
-		q := sess.Questions[i]
-		prob, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+		prob, ok := saved.curated[i].Problem(saved.templateCode, saved.generatorVersion, saved.seeds[i], "en")
+		if !ok || prob.Question.ID != sess.Questions[i].ID {
+			t.Fatalf("saved question %d does not match session", i+1)
+		}
 		svc := newSvc()
 		wg.Add(1)
 		go func(idx int) {
@@ -404,11 +419,11 @@ func TestTrainingCatalogMatchesManifestTracks(t *testing.T) {
 			}
 		}
 
-		if got := summaryCount["CAMBRIDGE_0096"]; got != 115 {
-			t.Errorf("locale %s: CAMBRIDGE_0096 count=%d, want 115", locale, got)
+		if got := summaryCount["CAMBRIDGE_0096"]; got != 124 {
+			t.Errorf("locale %s: CAMBRIDGE_0096 count=%d, want 124", locale, got)
 		}
-		if got := summaryCount["KURIKULUM_MERDEKA"]; got != 134 {
-			t.Errorf("locale %s: KURIKULUM_MERDEKA count=%d, want 134", locale, got)
+		if got := summaryCount["KURIKULUM_MERDEKA"]; got != 141 {
+			t.Errorf("locale %s: KURIKULUM_MERDEKA count=%d, want 141", locale, got)
 		}
 	}
 }

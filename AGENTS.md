@@ -4,38 +4,32 @@ This file defines the mandatory workflow for all AI coding agents and human cont
 
 ---
 
-## 1. Mandatory Task Lifecycle & Status Marking Rules
+## 1. Mandatory Task Lifecycle & Coordination Rules
 
-All work is tracked centrally in [`TASKS.md`](./TASKS.md). Every task uses one of **four canonical status markers**:
+All active work is tracked in **GitHub Issues and Pull Requests** — not in `TASKS.md`.
 
-| Marker | Meaning | Format in `TASKS.md` |
-|---|---|---|
-| `[ ]` | **Unclaimed / Pending** — Ready if all `Depends On` tasks are `[x]` | `- [ ] **P1-FE-01** ...` |
-| `[~]` | **In Progress (Locked)** — Actively claimed and being executed by one agent | `- [~] **P1-FE-01** ... *(Owner: agent-fe-1 \| Started: 2026-11-26T08:00Z)*` |
-| `[x]` | **Completed & Verified** — Implemented, tested, linted, and acceptance criteria passed | `- [x] **P1-FE-01** ... *(Owner: agent-fe-1 \| Done: 2026-11-26T10:30Z)*` |
-| `[!]` | **Blocked** — Cannot proceed due to missing dependency, spec ambiguity, or external blocker | `- [!] **P1-FE-01** ... *(Owner: agent-fe-1 \| Blocked: reason)*` |
+> **DO NOT EDIT `TASKS.md`:** [`TASKS.md`](./TASKS.md) is a **frozen, read-only historical archive** from the initial Phase 0–5 build. Never add `ISSUE-*` entries, PR review rounds, status checkboxes, or handoff log rows to `TASKS.md`. Editing a shared log file causes unnecessary merge conflicts across parallel PRs.
 
 ### Step-by-Step Execution Protocol
-1. **Before Starting Any Work (Claim First!)**:
-   - Pull the latest workspace state and read `TASKS.md`.
-   - Select **at most 1–2 tightly related unclaimed tasks (`[ ]`)** whose `Depends On` tasks are ALL marked `[x]`.
-   - **Immediately edit `TASKS.md`** to mark your task `[~]`, recording your `Agent ID` (e.g., `agent-backend-1`, `agent-ui-2`, `agent-content-1`) and ISO-8601 UTC timestamp.
-   - Commit or save the claim in `TASKS.md` before modifying application files so no other parallel agent picks up the same task.
+1. **Before Starting Any Work**:
+   - Start from the latest `origin/main` on a dedicated feature/fix branch (see Section 5).
+   - Check the assigned GitHub Issue (and any linked open PRs) for scope, dependencies, and acceptance criteria.
+   - Track ownership and coordination on the **GitHub Issue / PR** (assignee, labels, or comments) rather than editing repository tracking files.
 2. **During Execution**:
    - Read the exact linked spec section in `docs/` before implementing.
    - Only modify files within your task's declared **Scope / Directory Ownership** (see Section 2).
-   - If you discover a required shared-file change (e.g., `apps/api/db/migrations/`, OpenAPI contract / `packages/api-client/`, or `packages/i18n/` base files), check if another agent currently holds a lock (`[~]`) on that shared area; coordinate via the Handoff Log or split into a tiny prerequisite task.
-   - If blocked for any reason, change `[~]` to `[!]` with a clear, actionable blocker note in `TASKS.md` and log it in the **Handoff & Activity Log**.
-3. **Upon Completion (Verify Before Marking Done!)**:
-   - Verify EVERY Acceptance Criterion listed for the task in `TASKS.md`.
+   - If you discover a required shared-file change (e.g., `apps/api/db/migrations/`, OpenAPI contract / `packages/api-client/`, or `packages/i18n/` base files), check open PRs touching that area and coordinate in the GitHub Issue/PR or split into a tiny prerequisite PR.
+   - If blocked for any reason, document the exact, actionable blocker in the **GitHub Issue or PR comment**.
+3. **Upon Completion (Verify Before Opening / Updating PR!)**:
+   - Verify EVERY Acceptance Criterion listed in the GitHub Issue and referenced `docs/*.md`.
    - Run automated checks relevant to your track (`typecheck`, `lint`, `unit/integration tests`, `build`).
    - Confirm both **English (`en`)** and **Indonesian (`id`)** translation keys exist for every user-facing string you introduced.
-   - Update `TASKS.md`: change `[~]` → `[x]`, record completion UTC timestamp, and add a 1–3 line summary in the **Handoff & Activity Log** noting:
+   - Put a concise **Handoff & Verification Summary** in the **PR description** (not in `TASKS.md`) noting:
      - What was built & key file paths
      - Any new env vars, migrations, or API endpoints downstream agents need to know
      - Verification commands run and their results.
 4. **Release Rule**:
-   - If an agent stops mid-task without finishing, it MUST either revert incomplete breaking changes and reset `[~]` → `[ ]`, OR document exact partial progress and set `[!]` so the next agent can resume cleanly.
+   - If an agent stops mid-task without finishing, it MUST either revert incomplete breaking changes, OR leave a draft PR / GitHub Issue comment documenting exact partial progress and blockers so the next agent can resume cleanly.
 
 ---
 
@@ -89,22 +83,37 @@ To allow 4–8 agents to work simultaneously without file conflicts, the monorep
 
 ## 4. Definition of Done (DoD) Checklist
 
-Before switching any task from `[~]` to `[x]` in `TASKS.md`, confirm:
-- [ ] All acceptance criteria in `TASKS.md` and referenced `docs/*.md` are met.
+Before marking a PR ready for review / merge, confirm:
+- [ ] All acceptance criteria in the GitHub Issue and referenced `docs/*.md` are met.
 - [ ] Code compiles cleanly (`pnpm typecheck` for web/packages; `go vet ./...` & `go build ./...` for Go API) with zero errors.
 - [ ] Linter and formatter pass (`pnpm lint` for TS/React; `golangci-lint run` for Go).
 - [ ] Unit/integration tests added and passing for core business logic and API endpoints.
 - [ ] Both `en` and `id` locale keys exist and render without missing-key warnings or layout overflow.
 - [ ] Responsive behavior verified on mobile, tablet, and desktop widths (for UI tasks).
 - [ ] No hardcoded secrets, PII leaks, or competitor brand strings.
-- [ ] `TASKS.md` updated to `[x]` with timestamp and Handoff Log entry.
+- [ ] `TASKS.md` was NOT modified; handoff notes and verification results are documented in the PR description.
 
 ---
 
 ## 5. Git Branch & Commit Convention (When Using Git)
 
-- **Branch naming**: `<track>/<task-id>-<short-slug>` (e.g., `be/p1-be-02-daily-orbit-api`, `fe/p1-fe-03-question-player`).
-- **Commit format**: `<type>(<scope>): [<TASK-ID>] <concise summary>`
-  - Example: `feat(daily-orbit): [P1-BE-02] implement 10-question tiered scoring and 3x change-question limit`
+- **Branch naming**: `<track>/<issue-or-task-id>-<short-slug>` (e.g., `be/issue-212-astro-buddy`, `fe/p1-fe-03-question-player`).
+- **Commit format**: `<type>(<scope>): [<ISSUE-OR-TASK-ID>] <concise summary>`
+  - Example: `feat(daily-orbit): [ISSUE-212] implement Astro Buddy save state`
 - **Small, Frequent Merges**: Merge completed atomic tasks into `main` promptly so downstream dependent tasks unblock quickly.
 - **Squash Merge Only**: ALWAYS use **squash merge** (`gh pr merge --squash` / GitHub `squash` method) when merging PRs into `main` to keep commit history clean and linear. Never use regular merge commits or messy multi-commit merges into `main`.
+
+---
+
+## 6. Canonical Bilingual Terminology Glossary (`en` / `id`)
+
+Use these exact terms across UI strings, reports, and new copy so every page stays consistent:
+
+| Concept | English (`en`) | Indonesian (`id`) |
+|---|---|---|
+| Daily Orbit | Daily Orbit | Orbit Harian |
+| Streak / Orbit Streak | Streak / Orbit Streak | Runtutan / Runtutan Orbit |
+| Star Crew | Star Crew | Kru Bintang |
+| Super Nova Games | Super Sight, Super Warp | Super Sight, Super Warp |
+| Division Remainder | `R` (e.g. `2 R 5`) | `sisa` (e.g. `2 sisa 5`) |
+| Weekday Labels | Mon Tue Wed Thu Fri Sat Sun | Sen Sel Rab Kam Jum Sab Min |
