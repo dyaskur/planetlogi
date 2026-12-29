@@ -11,6 +11,7 @@
   "saveAnswer": "Simpan Jawaban",
   "checkAnswer": "Periksa Jawaban",
   "answerRequired": "Isi jawabanmu dulu, ya!",
+  "answerInputLabel": "Jawaban {{index}}",
   "tryAgain": "Coba Lagi",
   "saveDraft": "Simpan",
   "saved": "Tersimpan",

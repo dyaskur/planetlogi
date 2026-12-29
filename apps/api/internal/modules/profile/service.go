@@ -283,7 +283,7 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	b.Settings.BrainGalaxyWindowStart = clockMinutes(winStart)
 	b.Settings.BrainGalaxyWindowEnd = clockMinutes(winEnd)
 	b.Settings.OTPEnabled = otp
-	b.Settings.SubscriptionPlanName = "PlanetLogi Galaxy All-Access (Feature-First)"
+	b.Settings.SubscriptionPlanName = "PlanetLogi Galaxy All-Access"
 	b.Settings.SubscriptionValidUntil = "Open Beta"
 	b.Settings.BillingEnabled = s.billingFlag
 	_ = parentID
@@ -317,7 +317,7 @@ func (s *Service) getOrCreateLocked(studentID string) *ProfileBundle {
 				BrainGalaxyDailyCapMin: 25,
 				BrainGalaxyWindowStart: "08:00",
 				BrainGalaxyWindowEnd:   "20:00",
-				SubscriptionPlanName:   "PlanetLogi Galaxy All-Access (Feature-First)",
+				SubscriptionPlanName:   "PlanetLogi Galaxy All-Access",
 				SubscriptionValidUntil: "Open Beta",
 				BillingEnabled:         s.billingFlag,
 			},
@@ -869,7 +869,7 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 			BrainGalaxyDailyCapMin: 25,
 			BrainGalaxyWindowStart: "08:00",
 			BrainGalaxyWindowEnd:   "20:00",
-			SubscriptionPlanName:   "PlanetLogi Galaxy All-Access (Feature-First)",
+			SubscriptionPlanName:   "PlanetLogi Galaxy All-Access",
 			SubscriptionValidUntil: "Open Beta",
 			BillingEnabled:         s.billingFlag,
 		},

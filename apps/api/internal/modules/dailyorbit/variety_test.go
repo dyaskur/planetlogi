@@ -347,9 +347,14 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 			if sl.Question.Stem != first.Slots[i].Question.Stem {
 				t.Fatalf("day %d slot %d changed on reload", day, i+1)
 			}
-			codes = append(codes, sl.Question.TemplateCode)
-			seen[sl.Question.TemplateCode] = true
-			if slices.Contains(recent[0], sl.Question.TemplateCode) {
+			current, err := service().loadSessionPG(ctx, studentID, now.Format("2006-01-02"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			code := current.slots[i].templateCode
+			codes = append(codes, code)
+			seen[code] = true
+			if slices.Contains(recent[0], code) {
 				t.Fatalf("day %d repeats %s from the day before", day, sl.Question.TemplateCode)
 			}
 		}

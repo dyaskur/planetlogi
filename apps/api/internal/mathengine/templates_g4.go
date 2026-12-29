@@ -239,7 +239,10 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					},
 					map[string]string{"whole": fmt.Sprintf("%d", whole), "numerator": fmt.Sprintf("%d", rem)},
 					[]string{LocaleText{EN: fmt.Sprintf("Divide %d by %d.", improper, den), ID: fmt.Sprintf("Bagi %d dengan %d.", improper, den)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d R %d → %d %d/%d", improper, den, whole, rem, whole, rem, den)}}),
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d ÷ %d = %d R %d → %d %d/%d", improper, den, whole, rem, whole, rem, den),
+						ID: fmt.Sprintf("%d ÷ %d = %d sisa %d → %d %d/%d", improper, den, whole, rem, whole, rem, den),
+					}.For(locale)}}),
 					StagedHintSpec{Kind: "frac_improper_to_mixed", N1: improper, D1: den})
 			},
 		},

@@ -85,7 +85,7 @@
     "confirmTitle": "Buka {{title}} dengan {{cost}} AC?",
     "balanceLoading": "Memeriksa Astro Coin…",
     "balanceError": "Saldo tidak dapat diperiksa.",
-    "notEnough": "Kamu perlu {{missing}} AC lagi. Dapatkan koin di Daily Orbit.",
+    "notEnough": "Kamu perlu {{missing}} AC lagi. Dapatkan koin di Orbit Harian.",
     "confirmBalance": "Koinmu: {{balance}} AC. Sisa: {{remaining}} AC.",
     "confirmUnlock": "Buka bab",
     "cancel": "Batal",

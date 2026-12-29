@@ -25,6 +25,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 )
 
 const (
@@ -121,7 +122,15 @@ type SessionView struct {
 	Slots                []SlotView  `json:"slots"`
 }
 
+func (s *internalSlot) questionCode() string {
+	if s.curated != nil {
+		return s.curated.Code
+	}
+	return s.templateCode
+}
+
 type internalSlot struct {
+	curated          *practicebank.Item
 	index            int
 	stageName        string
 	nodeShape        string
@@ -359,6 +368,7 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 		// A slot that keeps its template keeps its generator version too: the
 		// student may have the question on screen already.
 		if sl.status == SlotPending && picked[i].Code != sl.templateCode {
+			sl.curated = nil
 			sl.templateCode = picked[i].Code
 			_, _, sl.rewardSP = stageForIndex(sl.index)
 			sl.generatorVersion = mathengine.CurrentTemplateVersion(picked[i].Code)
@@ -422,6 +432,29 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 			return nil, err
 		}
 		sess.recent = recent
+		skills := []string{}
+		for _, m := range mathengine.TemplatesForGrade(prefs.grade) {
+			for _, slot := range sess.slots {
+				if m.Code == slot.templateCode {
+					skills = append(skills, m.SkillCode)
+					break
+				}
+			}
+		}
+		items, err := practicebank.Load(ctx, s.dbPG(), prefs.grade, skills)
+		if err != nil {
+			return nil, err
+		}
+		used := map[string]bool{}
+		for _, slot := range sess.slots {
+			if len(used) >= len(sess.slots)/2 {
+				break
+			}
+			slot.curated = practicebank.Pick(items, slot.templateCode, slot.seed, used)
+			if slot.curated != nil {
+				used[slot.curated.Code] = true
+			}
+		}
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return nil, err
 		}
@@ -513,7 +546,11 @@ func (s *Service) GetToday(ctx context.Context, studentID string, grade int, tz,
 		if err != nil {
 			return err
 		}
-		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		var renderErr error
+		view, renderErr = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
+		if renderErr != nil {
+			return renderErr
+		}
 		return nil
 	})
 	return view, err
@@ -547,17 +584,17 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 		if slot.status != SlotPending {
 			return ErrAlreadyAnswered
 		}
-		if templateCode == "" || seed == 0 || slot.templateCode != templateCode || slot.seed != seed {
+		if templateCode == "" || seed == 0 || slot.questionCode() != templateCode || slot.seed != seed {
 			return ErrQuestionReplaced
 		}
 
-		prob, _ := mathengine.GenerateByCodeVersion(slot.templateCode, slot.generatorVersion, slot.seed, locale)
+		prob, _ := slot.curated.Problem(slot.templateCode, slot.generatorVersion, slot.seed, locale)
 		if err := mathengine.ValidateSubmission(prob, submitted); err != nil {
 			return err
 		}
 		gradeRes := mathengine.Grade(prob, submitted)
 		if !gradeRes.IsCorrect && s.tx != nil {
-			if err := mistakes.Capture(ctx, s.tx, studentID, "daily-orbit", sess.localDate, slot.index, slot.templateCode, slot.generatorVersion, slot.seed); err != nil {
+			if err := mistakes.CaptureCurated(ctx, s.tx, studentID, "daily-orbit", sess.localDate, slot.index, slot.templateCode, slot.generatorVersion, slot.seed, slot.curated); err != nil {
 				return err
 			}
 		}
@@ -653,7 +690,11 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		var renderErr error
+		sessionView, renderErr = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
+		if renderErr != nil {
+			return renderErr
+		}
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -736,7 +777,11 @@ func (s *Service) SkipSlot(ctx context.Context, studentID string, grade int, tz,
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		var renderErr error
+		sessionView, renderErr = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
+		if renderErr != nil {
+			return renderErr
+		}
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -903,6 +948,7 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 		if previewToken == "" || previewToken != replacementToken(sess, slot, mode, picked) {
 			return ErrQuestionReplaced
 		}
+		slot.curated = nil
 		if picked.Code != slot.templateCode {
 			sess.replaced = append(sess.replaced, slot.templateCode)
 		}
@@ -916,7 +962,11 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
 
-		sessionView = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		var renderErr error
+		sessionView, renderErr = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
+		if renderErr != nil {
+			return renderErr
+		}
 		slotView = sessionView.Slots[slotIndex-1]
 		return nil
 	})
@@ -965,7 +1015,11 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
-		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		var renderErr error
+		view, renderErr = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
+		if renderErr != nil {
+			return renderErr
+		}
 		return nil
 	})
 	return view, err
@@ -1020,13 +1074,42 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
 		}
-		view = s.renderViewLocked(studentID, sess, prefs, eval, locale)
+		var renderErr error
+		view, renderErr = s.renderViewLocked(ctx, studentID, sess, prefs, eval, tz, locale)
+		if renderErr != nil {
+			return renderErr
+		}
 		return nil
 	})
 	return view, err
 }
 
-func (s *Service) renderViewLocked(studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, locale string) SessionView {
+func (s *Service) todaySPBreakdownLocked(ctx context.Context, studentID, tz, localDate string, dailyOrbitSP int) (SPBreakdown, error) {
+	var starDuels, sundayMeteor int
+	loc := timewindow.LoadLocationSafe(tz)
+	if s.pool != nil && isUUID(studentID) {
+		sd, sm, err := s.loadTodaySPBreakdownPG(ctx, studentID, loc.String(), localDate)
+		if err != nil {
+			return SPBreakdown{}, fmt.Errorf("load today SP breakdown: %w", err)
+		}
+		starDuels = sd
+		sundayMeteor = sm
+	} else if mem, ok := s.ledger.(*economy.MemoryLedger); ok && mem != nil {
+		if day, err := time.ParseInLocation("2006-01-02", localDate, loc); err == nil {
+			sums := mem.SumSPBySource(studentID, day, day.AddDate(0, 0, 1))
+			starDuels = int(sums["STAR_DUEL_WIN"] + sums["STAR_DUEL_DRAW"] + sums["STAR_DUEL_LOSS"] + sums["STAR_DUELS"])
+			sundayMeteor = int(sums["SUNDAY_METEOR"])
+		}
+	}
+	return SPBreakdown{
+		DailyOrbit:   dailyOrbitSP,
+		StarDuels:    starDuels,
+		SundayMeteor: sundayMeteor,
+		TotalToday:   dailyOrbitSP + starDuels + sundayMeteor,
+	}, nil
+}
+
+func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, tz, locale string) (SessionView, error) {
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 		if prefs.totalSP >= TierUnlockSP[t] {
@@ -1036,7 +1119,7 @@ func (s *Service) renderViewLocked(studentID string, sess *internalSession, pref
 
 	slots := make([]SlotView, len(sess.slots))
 	for i, sl := range sess.slots {
-		prob, _ := mathengine.GenerateByCodeVersion(sl.templateCode, sl.generatorVersion, sl.seed, locale)
+		prob, _ := sl.curated.Problem(sl.templateCode, sl.generatorVersion, sl.seed, locale)
 		q := prob.Question
 		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
 			q.VideoTutorialID = lc
@@ -1069,6 +1152,10 @@ func (s *Service) renderViewLocked(studentID string, sess *internalSession, pref
 		slots[i] = sv
 	}
 
+	breakdown, err := s.todaySPBreakdownLocked(ctx, studentID, tz, sess.localDate, sess.totalSPEarned)
+	if err != nil {
+		return SessionView{}, err
+	}
 	return SessionView{
 		LocalDate:            sess.localDate,
 		IsOpen:               !s.enforceOpen || eval.IsOpen,
@@ -1082,14 +1169,9 @@ func (s *Service) renderViewLocked(studentID string, sess *internalSession, pref
 		CompletedCount:       sess.completedCount,
 		TotalSPEarned:        sess.totalSPEarned,
 		CompletionBonusAward: sess.completionBonusAward,
-		TodaySPBreakdown: SPBreakdown{
-			DailyOrbit:   sess.totalSPEarned,
-			StarDuels:    0,
-			SundayMeteor: 0,
-			TotalToday:   sess.totalSPEarned,
-		},
-		Slots: slots,
-	}
+		TodaySPBreakdown:     breakdown,
+		Slots:                slots,
+	}, nil
 }
 
 type Handler struct {
