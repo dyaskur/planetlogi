@@ -1552,9 +1552,10 @@ func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale s
 		storeActiveSetLocked(p, set)
 		p.setUnsaved = true
 	}
+	needPersist := created || p.setUnsaved
 	detail := s.buildLessonDetailLocked(l, p, locale)
 	s.mu.Unlock()
-	if created {
+	if needPersist {
 		if err := s.persistStudent(ctx, studentID); err != nil {
 			return LessonDetail{}, err
 		}
