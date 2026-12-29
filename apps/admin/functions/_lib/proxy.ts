@@ -143,14 +143,17 @@ export function isPreviewDeployment(requestUrl: URL, env: AdminProxyEnv): boolea
     return true;
   }
 
-  const hostname = requestUrl.hostname.toLowerCase();
+  const hostname = requestUrl.hostname.toLowerCase().replace(/\.+$/, "");
   if (PREVIEW_HOST_PATTERN.test(hostname)) {
     return true;
   }
 
   const allowLoopback = env.ALLOW_LOOPBACK_UPSTREAM === "true";
-  const expectedOrigin = parseUpstreamOrigin(env.ADMIN_EXPECTED_ORIGIN, allowLoopback);
-  if (expectedOrigin) {
+  if (env.ADMIN_EXPECTED_ORIGIN !== undefined && env.ADMIN_EXPECTED_ORIGIN !== "") {
+    const expectedOrigin = parseUpstreamOrigin(env.ADMIN_EXPECTED_ORIGIN, allowLoopback);
+    if (!expectedOrigin) {
+      return hostname.endsWith(".pages.dev");
+    }
     const expectedHost = new URL(expectedOrigin).hostname.toLowerCase();
     if (!expectedHost.endsWith(".pages.dev") && hostname.endsWith(".pages.dev")) {
       return true;
@@ -165,6 +168,16 @@ export function resolveUpstreamOrigin(
   env: AdminProxyEnv
 ): { ok: true; upstreamOrigin: string; preview: boolean } | { ok: false; status: 503; detail: string } {
   const allowLoopback = env.ALLOW_LOOPBACK_UPSTREAM === "true";
+  if (env.ADMIN_EXPECTED_ORIGIN !== undefined && env.ADMIN_EXPECTED_ORIGIN !== "") {
+    const expectedOrigin = parseUpstreamOrigin(env.ADMIN_EXPECTED_ORIGIN, allowLoopback);
+    if (!expectedOrigin) {
+      return {
+        ok: false,
+        status: 503,
+        detail: "expected admin origin is malformed",
+      };
+    }
+  }
   const preview = isPreviewDeployment(requestUrl, env);
   const prodOrigin = parseUpstreamOrigin(env.ADMIN_API_UPSTREAM_ORIGIN, allowLoopback);
 

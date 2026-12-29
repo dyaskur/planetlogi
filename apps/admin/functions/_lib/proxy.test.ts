@@ -146,6 +146,67 @@ describe("admin Pages Function /api/* proxy", () => {
     });
   });
 
+  it("fails closed when configured ADMIN_EXPECTED_ORIGIN is malformed or host is default .pages.dev", async () => {
+    const defaultPagesUrl = new URL("https://planetlogi-admin.pages.dev/api/v1/auth/me");
+    const trailingDotPagesUrl = new URL("https://planetlogi-admin.pages.dev./api/v1/auth/me");
+    const prodHostUrl = new URL("https://admin.planetlogi.yaskur.net/api/v1/auth/me");
+
+    const validExpectedEnv: AdminProxyEnv = {
+      ADMIN_API_UPSTREAM_ORIGIN: "https://api.yaskur.net",
+      ADMIN_EXPECTED_ORIGIN: "https://admin.planetlogi.yaskur.net",
+      CF_PAGES_BRANCH: "main",
+    };
+    expect(isPreviewDeployment(defaultPagesUrl, validExpectedEnv)).toBe(true);
+    expect(isPreviewDeployment(trailingDotPagesUrl, validExpectedEnv)).toBe(true);
+    expect(resolveUpstreamOrigin(defaultPagesUrl, validExpectedEnv)).toEqual({
+      ok: false,
+      status: 503,
+      detail: "preview API upstream origin is not configured",
+    });
+    expect(resolveUpstreamOrigin(trailingDotPagesUrl, validExpectedEnv)).toEqual({
+      ok: false,
+      status: 503,
+      detail: "preview API upstream origin is not configured",
+    });
+
+    const fetchMock = vi.fn<typeof fetch>();
+    for (const badExpected of [
+      " https://admin.planetlogi.yaskur.net",
+      "   ",
+      "http://admin.planetlogi.yaskur.net",
+    ]) {
+      const env: AdminProxyEnv = {
+        ADMIN_API_UPSTREAM_ORIGIN: "https://api.yaskur.net",
+        ADMIN_EXPECTED_ORIGIN: badExpected,
+        CF_PAGES_BRANCH: "main",
+      };
+      expect(isPreviewDeployment(defaultPagesUrl, env), `isPreview ${JSON.stringify(badExpected)}`).toBe(true);
+      expect(
+        resolveUpstreamOrigin(defaultPagesUrl, env),
+        `pages.dev ${JSON.stringify(badExpected)}`
+      ).toEqual({
+        ok: false,
+        status: 503,
+        detail: "expected admin origin is malformed",
+      });
+      expect(
+        resolveUpstreamOrigin(prodHostUrl, env),
+        `prod host ${JSON.stringify(badExpected)}`
+      ).toEqual({
+        ok: false,
+        status: 503,
+        detail: "expected admin origin is malformed",
+      });
+      const res = await handleAdminApiProxy(
+        new Request(defaultPagesUrl.toString()),
+        env,
+        fetchMock
+      );
+      expect(res.status, `proxy status ${JSON.stringify(badExpected)}`).toBe(503);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("blocks cross-origin GET, POST, and OPTIONS without CORS headers", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     for (const method of ["GET", "POST", "OPTIONS"]) {
