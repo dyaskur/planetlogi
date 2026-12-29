@@ -307,7 +307,7 @@
       },
       "steps": [
         {
-          "text": "Kelas 4 × Antariksa = 30 buku"
+          "text": "Pada baris Kelas 4 dan kolom Antariksa, nilainya 30 buku."
         }
       ],
       "answer": "30 buku",
@@ -321,7 +321,7 @@
       "conceptTitle": "Membaca Setiap Titik Berdasarkan Skala Sumbu",
       "source": "mathengine",
       "seed": 851958,
-      "stem": "Baris tabel manakah yang sesuai dengan grafik garis berikut?",
+      "stem": "Baris tabel manakah yang sesuai dengan grafik garis untuk Daya Suar?",
       "conceptSummary": "Tarik garis lurus dari setiap titik ke sumbu tegak (skala 4).",
       "hints": [
         "Tarik garis lurus dari setiap titik ke sumbu tegak (skala 4)."
@@ -438,8 +438,8 @@
       "title": "Menentukan Kenaikan Terbesar",
       "conceptTitle": "Membandingkan Kenaikan Berurutan untuk Menemukan Lonjakan Terbesar",
       "source": "mathengine",
-      "seed": 852445,
-      "stem": "Di antara dua titik berurutan manakah kenaikan terbesar terjadi pada grafik garis?",
+      "seed": 851960,
+      "stem": "Pada grafik garis Buku Perpustakaan Dipinjam, di antara dua titik berurutan manakah kenaikan terbesar terjadi?",
       "conceptSummary": "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi.",
       "hints": [
         "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi."
@@ -447,28 +447,28 @@
       "diagram": {
         "type": "line_graph",
         "params": {
-          "legend": "Energi",
+          "legend": "Buku",
           "points": [
             {
               "label": "T1",
-              "value": 25
+              "value": 20
             },
             {
               "label": "T2",
-              "value": 45
+              "value": 30
             },
             {
               "label": "T3",
-              "value": 35
+              "value": 25
             },
             {
               "label": "T4",
-              "value": 50
+              "value": 45
             }
           ],
-          "tickCount": 11,
+          "tickCount": 10,
           "tickStep": 5,
-          "title": "Level Kapsul Energi",
+          "title": "Buku Perpustakaan Dipinjam",
           "xLabel": "Titik",
           "yLabel": "Satuan"
         }
@@ -476,27 +476,27 @@
       "options": [
         {
           "key": "A",
-          "label": "Titik 1 ke Titik 2"
+          "label": "Semua kenaikan sama besar"
         },
         {
           "key": "B",
-          "label": "Titik 3 ke Titik 4"
+          "label": "Titik 2 ke Titik 3"
         },
         {
           "key": "C",
-          "label": "Tidak ada kenaikan"
+          "label": "Titik 3 ke Titik 4"
         },
         {
           "key": "D",
-          "label": "Titik 2 ke Titik 3"
+          "label": "Titik 1 ke Titik 2"
         }
       ],
       "steps": [
         {
-          "text": "P1→P2: +20, P2→P3: -10, P3→P4: +15 → Titik 1 ke Titik 2 (+20)"
+          "text": "T1→T2: +10, T2→T3: -5, T3→T4: +20 → Titik 3 ke Titik 4 (+20)"
         }
       ],
-      "answer": "A. Titik 1 ke Titik 2",
+      "answer": "C. Titik 3 ke Titik 4",
       "recap": "Sekarang coba soal serupa untuk Menentukan Kenaikan Terbesar di Latihan Terbimbing."
     },
     "g4-fm-l1": {

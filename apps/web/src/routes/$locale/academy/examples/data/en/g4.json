@@ -307,7 +307,7 @@
       },
       "steps": [
         {
-          "text": "Grade 4 × Space = 30 books"
+          "text": "Row Grade 4, column Space: 30 books"
         }
       ],
       "answer": "30 books",
@@ -321,7 +321,7 @@
       "conceptTitle": "Reading Each Plotted Point Against the Scale",
       "source": "mathengine",
       "seed": 851958,
-      "stem": "Which table row matches the plotted line graph?",
+      "stem": "Which table row matches the plotted line graph for Beacon Charge Level?",
       "conceptSummary": "Read each dot straight across to the vertical axis (steps of 4).",
       "hints": [
         "Read each dot straight across to the vertical axis (steps of 4)."
@@ -438,8 +438,8 @@
       "title": "Identifying the Largest Rise",
       "conceptTitle": "Comparing Consecutive Increases to Find the Steepest Rise",
       "source": "mathengine",
-      "seed": 852445,
-      "stem": "Between which two consecutive points is the largest rise on the line graph?",
+      "seed": 851960,
+      "stem": "On the Library Books Borrowed line graph, between which two consecutive points is the largest rise?",
       "conceptSummary": "Find the upward jump between each pair of consecutive points and pick the steepest rise.",
       "hints": [
         "Find the upward jump between each pair of consecutive points and pick the steepest rise."
@@ -447,28 +447,28 @@
       "diagram": {
         "type": "line_graph",
         "params": {
-          "legend": "Energy",
+          "legend": "Books",
           "points": [
             {
               "label": "P1",
-              "value": 25
+              "value": 20
             },
             {
               "label": "P2",
-              "value": 45
+              "value": 30
             },
             {
               "label": "P3",
-              "value": 35
+              "value": 25
             },
             {
               "label": "P4",
-              "value": 50
+              "value": 45
             }
           ],
-          "tickCount": 11,
+          "tickCount": 10,
           "tickStep": 5,
-          "title": "Energy Capsule Level",
+          "title": "Library Books Borrowed",
           "xLabel": "Point",
           "yLabel": "Units"
         }
@@ -476,27 +476,27 @@
       "options": [
         {
           "key": "A",
-          "label": "Point 1 to Point 2"
+          "label": "All rises are equal"
         },
         {
           "key": "B",
-          "label": "Point 3 to Point 4"
+          "label": "Point 2 to Point 3"
         },
         {
           "key": "C",
-          "label": "No rise occurred"
+          "label": "Point 3 to Point 4"
         },
         {
           "key": "D",
-          "label": "Point 2 to Point 3"
+          "label": "Point 1 to Point 2"
         }
       ],
       "steps": [
         {
-          "text": "P1→P2: +20, P2→P3: -10, P3→P4: +15 → Point 1 to Point 2 (+20)"
+          "text": "P1→P2: +10, P2→P3: -5, P3→P4: +20 → Point 3 to Point 4 (+20)"
         }
       ],
-      "answer": "A. Point 1 to Point 2",
+      "answer": "C. Point 3 to Point 4",
       "recap": "Now try similar problems for Identifying the Largest Rise in Guided Practice."
     },
     "g4-fm-l1": {

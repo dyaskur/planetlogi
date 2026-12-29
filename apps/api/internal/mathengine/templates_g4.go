@@ -807,7 +807,10 @@ func grade4ExpandedTemplates() []TemplateMeta {
 						ID: fmt.Sprintf("Cari baris berlabel %s, lalu geser ke kolom %s.", rowName, colName),
 					}.For(locale)},
 					diag,
-					[]SolutionStep{{Text: fmt.Sprintf("%s × %s = %d %s", rowName, colName, ans, th.unit.For(locale))}})
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("Row %s, column %s: %d %s", rowName, colName, ans, th.unit.For(locale)),
+						ID: fmt.Sprintf("Pada baris %s dan kolom %s, nilainya %d %s.", rowName, colName, ans, th.unit.For(locale)),
+					}.For(locale)}})
 			},
 		},
 		{
@@ -854,7 +857,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 				seen := map[string]bool{formatSeries(vals): true}
 				fixUnique := func(s []int, idx int) []int {
 					out := append([]int(nil), s...)
-					for seen[formatSeries(out)] {
+					for attempts := 0; seen[formatSeries(out)] && attempts < 10; attempts++ {
 						out[idx] += step
 					}
 					seen[formatSeries(out)] = true
@@ -882,6 +885,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					{EN: "Rover Signal Readings", ID: "Sinyal Rover"},
 					{EN: "Comet Dust Collected", ID: "Debu Komet Terkumpul"},
 					{EN: "Beacon Charge Level", ID: "Daya Suar"},
+					{EN: "Solar Panel Output", ID: "Keluaran Panel Surya"},
 				}
 				title := titles[rng.Intn(len(titles))]
 				diag := &DiagramSpec{
@@ -897,8 +901,8 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					},
 				}
 				stem := LocaleText{
-					EN: "Which table row matches the plotted line graph?",
-					ID: "Baris tabel manakah yang sesuai dengan grafik garis berikut?",
+					EN: fmt.Sprintf("Which table row matches the plotted line graph for %s?", title.For(locale)),
+					ID: fmt.Sprintf("Baris tabel manakah yang sesuai dengan grafik garis untuk %s?", title.For(locale)),
 				}.For(locale)
 				return buildMCQWithDiagram("g4_table_line_match", seed, 4, "data-table-line-match",
 					LocaleText{EN: "Match a Table to a Line Graph", ID: "Mencocokkan Tabel ke Grafik Garis"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
@@ -1033,10 +1037,12 @@ func grade4ExpandedTemplates() []TemplateMeta {
 				}
 				tickCount := maxVal/step + 1
 				labels := []string{"1", "2", "3", "4"}
+				pointLabels := make([]string, len(vals))
 				points := make([]map[string]any, len(vals))
 				for i, v := range vals {
+					pointLabels[i] = LocaleText{EN: "P" + labels[i], ID: "T" + labels[i]}.For(locale)
 					points[i] = map[string]any{
-						"label": LocaleText{EN: "P" + labels[i], ID: "T" + labels[i]}.For(locale),
+						"label": pointLabels[i],
 						"value": v,
 					}
 				}
@@ -1053,7 +1059,7 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					{label: intervalLabel(0, 1), correct: bestIdx == 0},
 					{label: intervalLabel(1, 2), correct: bestIdx == 1},
 					{label: intervalLabel(2, 3), correct: bestIdx == 2},
-					{label: LocaleText{EN: "No rise occurred", ID: "Tidak ada kenaikan"}.For(locale), correct: false},
+					{label: LocaleText{EN: "All rises are equal", ID: "Semua kenaikan sama besar"}.For(locale), correct: false},
 				}
 				perm := rng.Perm(4)
 				keys := []string{"A", "B", "C", "D"}
@@ -1069,26 +1075,36 @@ func grade4ExpandedTemplates() []TemplateMeta {
 				for i := 0; i < len(vals)-1; i++ {
 					d := vals[i+1] - vals[i]
 					if d >= 0 {
-						changeNotes[i] = fmt.Sprintf("P%d→P%d: +%d", i+1, i+2, d)
+						changeNotes[i] = fmt.Sprintf("%s→%s: +%d", pointLabels[i], pointLabels[i+1], d)
 					} else {
-						changeNotes[i] = fmt.Sprintf("P%d→P%d: %d", i+1, i+2, d)
+						changeNotes[i] = fmt.Sprintf("%s→%s: %d", pointLabels[i], pointLabels[i+1], d)
 					}
 				}
+				riseTitles := []struct {
+					title  LocaleText
+					legend LocaleText
+				}{
+					{title: LocaleText{EN: "Energy Capsule Level", ID: "Level Kapsul Energi"}, legend: LocaleText{EN: "Energy", ID: "Energi"}},
+					{title: LocaleText{EN: "Water Tank Level", ID: "Ketinggian Tangki Air"}, legend: LocaleText{EN: "Water", ID: "Air"}},
+					{title: LocaleText{EN: "Library Books Borrowed", ID: "Buku Perpustakaan Dipinjam"}, legend: LocaleText{EN: "Books", ID: "Buku"}},
+					{title: LocaleText{EN: "Greenhouse Plant Growth", ID: "Pertumbuhan Tanaman"}, legend: LocaleText{EN: "Height", ID: "Tinggi"}},
+				}
+				riseTheme := riseTitles[rng.Intn(len(riseTitles))]
 				diag := &DiagramSpec{
 					Type: "line_graph",
 					Params: map[string]any{
-						"title":     LocaleText{EN: "Energy Capsule Level", ID: "Level Kapsul Energi"}.For(locale),
+						"title":     riseTheme.title.For(locale),
 						"xLabel":    LocaleText{EN: "Point", ID: "Titik"}.For(locale),
 						"yLabel":    LocaleText{EN: "Units", ID: "Satuan"}.For(locale),
 						"points":    points,
 						"tickStep":  step,
 						"tickCount": tickCount,
-						"legend":    LocaleText{EN: "Energy", ID: "Energi"}.For(locale),
+						"legend":    riseTheme.legend.For(locale),
 					},
 				}
 				stem := LocaleText{
-					EN: "Between which two consecutive points is the largest rise on the line graph?",
-					ID: "Di antara dua titik berurutan manakah kenaikan terbesar terjadi pada grafik garis?",
+					EN: fmt.Sprintf("On the %s line graph, between which two consecutive points is the largest rise?", riseTheme.title.For(locale)),
+					ID: fmt.Sprintf("Pada grafik garis %s, di antara dua titik berurutan manakah kenaikan terbesar terjadi?", riseTheme.title.For(locale)),
 				}.For(locale)
 				return buildMCQWithDiagram("g4_line_graph_largest_rise", seed, 4, "data-line-graph-largest-rise",
 					LocaleText{EN: "Identify the Largest Rise", ID: "Menentukan Kenaikan Terbesar"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},

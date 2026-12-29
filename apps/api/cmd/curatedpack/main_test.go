@@ -619,8 +619,8 @@ func TestCommittedPackG3(t *testing.T) {
 	if err := validatePack(pack, skills, false); err != nil {
 		t.Fatal(err)
 	}
-	if len(pack.Questions) != TargetTotal || pack.BilingualQaSignedOff {
-		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal)
+	if len(pack.Questions) != TargetTotal+8 || pack.BilingualQaSignedOff {
+		t.Fatalf("expected %d questions awaiting bilingual sign-off", TargetTotal+8)
 	}
 
 	count, challenges := 0, 0
@@ -920,6 +920,8 @@ func TestCommittedPackG4(t *testing.T) {
 		"clock":          true,
 		"number_line":    true,
 		"composite_rect": true,
+		"data_table":     true,
+		"line_graph":     true,
 	}
 	stripClockID := regexp.MustCompile(`(?i)\b(?:pukul|sampai|jam)\s+\d{1,2}\.\d{2}\b`)
 	stripClock24ID := regexp.MustCompile(`\b(?:[01]\d|2[0-3])\.\d{2}\b`)
@@ -1114,8 +1116,8 @@ func TestCommittedPackG4(t *testing.T) {
 		}
 	}
 
-	if count != TargetPerGrade {
-		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade, count)
+	if count != TargetPerGrade+8 {
+		t.Errorf("expected %d Grade 4 questions, got %d", TargetPerGrade+8, count)
 	}
 	if totalMCQ < 20 {
 		t.Errorf("expected at least 20 G4 MCQs, got %d", totalMCQ)

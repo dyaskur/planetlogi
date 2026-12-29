@@ -2,6 +2,8 @@ package mathengine
 
 import (
 	"fmt"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -77,9 +79,12 @@ func TestIssue128Grade4TablesAndLineGraphs(t *testing.T) {
 						}
 					}
 
-					// Determinism check
+					// Independent mathematical verification from diagram params (not just self-grading).
+					verifyIssue128Answer(t, tc.code, locale, seed, prob)
+
+					// Determinism check (compare full CorrectAnswers map, including MCQ "choice").
 					again, ok := GenerateByCode(tc.code, seed, locale)
-					if !ok || again.Question.Stem != prob.Question.Stem || again.Solution.CorrectAnswers["answer"] != prob.Solution.CorrectAnswers["answer"] {
+					if !ok || again.Question.Stem != prob.Question.Stem || !reflect.DeepEqual(again.Solution.CorrectAnswers, prob.Solution.CorrectAnswers) {
 						t.Fatalf("seed %d %s: non-deterministic generation", seed, locale)
 					}
 				}
@@ -145,5 +150,137 @@ func TestIssue128LargestRiseUniqueAndIncludes8_12_10_16(t *testing.T) {
 	}
 	if !foundCanonical {
 		t.Fatalf("did not encounter canonical 8, 12, 10, 16 dataset in first 200 seeds")
+	}
+}
+
+var issue128PointPairRe = regexp.MustCompile(`\b(P[1-4])\b.*?\b(P[1-4])\b`)
+
+func verifyIssue128Answer(t *testing.T, code, locale string, seed int64, prob GeneratedProblem) {
+	t.Helper()
+	switch code {
+	case "g4_table_read":
+		if strings.Contains(prob.Solution.Steps[0].Text, "×") {
+			t.Fatalf("seed %d %s: table lookup solution must not use multiplication symbol: %q", seed, locale, prob.Solution.Steps[0].Text)
+		}
+		cols, ok := prob.Question.Diagram.Params["columns"].([]string)
+		if !ok || len(cols) < 2 {
+			t.Fatalf("seed %d %s: invalid table columns %+v", seed, locale, prob.Question.Diagram.Params["columns"])
+		}
+		rows, ok := prob.Question.Diagram.Params["rows"].([][]any)
+		if !ok || len(rows) == 0 {
+			t.Fatalf("seed %d %s: invalid table rows %+v", seed, locale, prob.Question.Diagram.Params["rows"])
+		}
+		rowIdx, colIdx := -1, -1
+		for r, row := range rows {
+			if name, ok := row[0].(string); ok && strings.Contains(prob.Question.Stem, name) {
+				rowIdx = r
+				break
+			}
+		}
+		for c := 1; c < len(cols); c++ {
+			if strings.Contains(prob.Question.Stem, cols[c]) {
+				colIdx = c
+				break
+			}
+		}
+		if rowIdx < 0 || colIdx < 0 {
+			t.Fatalf("seed %d %s: could not locate row/col from stem %q", seed, locale, prob.Question.Stem)
+		}
+		want := fmt.Sprintf("%v", rows[rowIdx][colIdx])
+		if got := prob.Solution.CorrectAnswers["answer"]; got != want {
+			t.Fatalf("seed %d %s: g4_table_read answer %q != table cell %q", seed, locale, got, want)
+		}
+
+	case "g4_table_line_match":
+		pts, ok := prob.Question.Diagram.Params["points"].([]map[string]any)
+		if !ok || len(pts) != 4 {
+			t.Fatalf("seed %d %s: invalid line_graph points %+v", seed, locale, prob.Question.Diagram.Params["points"])
+		}
+		parts := make([]string, len(pts))
+		for i, p := range pts {
+			parts[i] = fmt.Sprintf("%v: %v", p["label"], p["value"])
+		}
+		wantLabel := strings.Join(parts, ", ")
+		ansKey := prob.Solution.CorrectAnswers["choice"]
+		gotLabel := ""
+		for _, opt := range prob.Question.Options {
+			if opt.Key == ansKey {
+				gotLabel = opt.Label
+				break
+			}
+		}
+		if gotLabel != wantLabel {
+			t.Fatalf("seed %d %s: g4_table_line_match selected %q != graph series %q", seed, locale, gotLabel, wantLabel)
+		}
+
+	case "g4_line_graph_change":
+		pts, ok := prob.Question.Diagram.Params["points"].([]map[string]any)
+		if !ok || len(pts) != 4 {
+			t.Fatalf("seed %d %s: invalid line_graph points %+v", seed, locale, prob.Question.Diagram.Params["points"])
+		}
+		byLabel := map[string]int{}
+		for _, p := range pts {
+			byLabel[fmt.Sprintf("%v", p["label"])] = p["value"].(int)
+		}
+		m := issue128PointPairRe.FindStringSubmatch(prob.Question.Stem)
+		if len(m) != 3 {
+			t.Fatalf("seed %d %s: could not parse point pair from stem %q", seed, locale, prob.Question.Stem)
+		}
+		v1, ok1 := byLabel[m[1]]
+		v2, ok2 := byLabel[m[2]]
+		if !ok1 || !ok2 {
+			t.Fatalf("seed %d %s: stem labels %v not in graph", seed, locale, m[1:])
+		}
+		diff := v2 - v1
+		if diff < 0 {
+			diff = -diff
+		}
+		want := fmt.Sprintf("%d", diff)
+		if got := prob.Solution.CorrectAnswers["answer"]; got != want {
+			t.Fatalf("seed %d %s: g4_line_graph_change answer %q != |%d-%d|=%q", seed, locale, got, v2, v1, want)
+		}
+
+	case "g4_line_graph_largest_rise":
+		pts, ok := prob.Question.Diagram.Params["points"].([]map[string]any)
+		if !ok || len(pts) != 4 {
+			t.Fatalf("seed %d %s: invalid line_graph points %+v", seed, locale, prob.Question.Diagram.Params["points"])
+		}
+		stepText := prob.Solution.Steps[0].Text
+		if locale == "id" {
+			if strings.Contains(stepText, "P1") || strings.Contains(stepText, "P2") || strings.Contains(stepText, "P3") || strings.Contains(stepText, "P4") {
+				t.Fatalf("seed %d id: solution step uses English P labels instead of T labels: %q", seed, stepText)
+			}
+			for _, lbl := range []string{"T1", "T2", "T3", "T4"} {
+				if !strings.Contains(stepText, lbl) {
+					t.Fatalf("seed %d id: solution step missing localized label %s: %q", seed, lbl, stepText)
+				}
+			}
+		}
+		vals := make([]int, 4)
+		for i, p := range pts {
+			vals[i] = p["value"].(int)
+		}
+		bestIdx, bestRise := 0, vals[1]-vals[0]
+		for i := 1; i < 3; i++ {
+			if r := vals[i+1] - vals[i]; r > bestRise {
+				bestRise = r
+				bestIdx = i
+			}
+		}
+		wantLabel := fmt.Sprintf("Point %d to Point %d", bestIdx+1, bestIdx+2)
+		if locale == "id" {
+			wantLabel = fmt.Sprintf("Titik %d ke Titik %d", bestIdx+1, bestIdx+2)
+		}
+		ansKey := prob.Solution.CorrectAnswers["choice"]
+		gotLabel := ""
+		for _, opt := range prob.Question.Options {
+			if opt.Key == ansKey {
+				gotLabel = opt.Label
+				break
+			}
+		}
+		if gotLabel != wantLabel {
+			t.Fatalf("seed %d %s: g4_line_graph_largest_rise selected %q != %q", seed, locale, gotLabel, wantLabel)
+		}
 	}
 }

@@ -4,26 +4,26 @@
   "scope": "Grades 1-6 Elementary Mathematics Curated Static Bank (Bilingual EN \u0026 ID)",
   "bilingualQaSignedOff": false,
   "summary": {
-    "totalQuestions": 1560,
+    "totalQuestions": 1568,
     "byGrade": {
       "1": 260,
       "2": 260,
       "3": 260,
-      "4": 260,
+      "4": 268,
       "5": 260,
       "6": 260
     },
     "bySource": {
       "STORY_CURATED": 1355,
-      "TEMPLATE_CURATED": 205
+      "TEMPLATE_CURATED": 213
     },
-    "uniqueSkills": 186,
-    "totalSkills": 186,
+    "uniqueSkills": 190,
+    "totalSkills": 190,
     "emptySkills": 0,
     "byQaStatus": {
       "APPROVED": 0,
       "NEEDS_EDIT": 0,
-      "PENDING_HUMAN_QA": 1560,
+      "PENDING_HUMAN_QA": 1568,
       "REJECTED": 0
     }
   },
@@ -49305,6 +49305,728 @@
       "qaReviewer": "",
       "qaReviewedAt": "",
       "qaNotes": "Soal tantangan: kerja mundur."
+    },
+    {
+      "code": "PL-CUR-G4-261",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-table-read",
+      "skillName": {
+        "en": "Read a Data Table Cell",
+        "id": "Membaca Sel Tabel Data"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "Read the table: how many Space books were borrowed by Grade 3?",
+        "id": "Baca tabel: berapa buku Antariksa yang dipinjam oleh Kelas 3?"
+      },
+      "answer": "24",
+      "hint": {
+        "en": "Find the row labeled Grade 3, then move across to the Space column.",
+        "id": "Cari baris berlabel Kelas 3, lalu geser ke kolom Antariksa."
+      },
+      "solutionText": {
+        "en": "Row Grade 3, column Space: 24 books",
+        "id": "Pada baris Kelas 3 dan kolom Antariksa, nilainya 24 buku."
+      },
+      "diagram": {
+        "type": "data_table",
+        "params": {
+          "columns": [
+            "Grade",
+            "Space",
+            "Nature",
+            "Math"
+          ],
+          "rows": [
+            [
+              "Grade 1",
+              15,
+              27,
+              9
+            ],
+            [
+              "Grade 2",
+              46,
+              33,
+              28
+            ],
+            [
+              "Grade 3",
+              24,
+              22,
+              39
+            ],
+            [
+              "Grade 4",
+              10,
+              17,
+              16
+            ]
+          ],
+          "title": "Library Star Books Borrowed"
+        }
+      },
+      "diagramNote": "data_table (columns=[Grade Space Nature Math], rows=[[Grade 1 15 27 9] [Grade 2 46 33 28] [Grade 3 24 22 39] [Grade 4 10 17 16]], title=Library Star Books Borrowed)",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_table_read",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-262",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-table-read",
+      "skillName": {
+        "en": "Read a Data Table Cell",
+        "id": "Membaca Sel Tabel Data"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "From the table, what was the output of the North sector during Evening?",
+        "id": "Dari tabel, berapa output sektor Utara pada waktu Sore?"
+      },
+      "answer": "8",
+      "hint": {
+        "en": "Find the row labeled North, then move across to the Evening column.",
+        "id": "Cari baris berlabel Utara, lalu geser ke kolom Sore."
+      },
+      "solutionText": {
+        "en": "Row North, column Evening: 8 kWh",
+        "id": "Pada baris Utara dan kolom Sore, nilainya 8 kWh."
+      },
+      "diagram": {
+        "type": "data_table",
+        "params": {
+          "columns": [
+            "Sector",
+            "Morning",
+            "Noon",
+            "Evening"
+          ],
+          "rows": [
+            [
+              "North",
+              34,
+              20,
+              8
+            ],
+            [
+              "East",
+              32,
+              22,
+              18
+            ],
+            [
+              "South",
+              12,
+              39,
+              24
+            ],
+            [
+              "West",
+              38,
+              27,
+              33
+            ]
+          ],
+          "title": "Solar Panel Output (kWh)"
+        }
+      },
+      "diagramNote": "data_table (columns=[Sector Morning Noon Evening], rows=[[North 34 20 8] [East 32 22 18] [South 12 39 24] [West 38 27 33]], title=Solar Panel Output (kWh))",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_table_read",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-263",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-table-line-match",
+      "skillName": {
+        "en": "Match a Table to a Line Graph",
+        "id": "Mencocokkan Tabel ke Grafik Garis"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "inputType": "mcq",
+      "stem": {
+        "en": "Which table row matches the plotted line graph for Rover Signal Readings?",
+        "id": "Baris tabel manakah yang sesuai dengan grafik garis untuk Sinyal Rover?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "P1: 25, P2: 40, P3: 35, P4: 15",
+            "id": "P1: 25, P2: 40, P3: 35, P4: 15"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "P1: 25, P2: 35, P3: 35, P4: 15",
+            "id": "P1: 25, P2: 35, P3: 35, P4: 15"
+          }
+        },
+        {
+          "id": "C",
+          "label": {
+            "en": "P1: 15, P2: 35, P3: 35, P4: 25",
+            "id": "P1: 15, P2: 35, P3: 35, P4: 25"
+          }
+        },
+        {
+          "id": "D",
+          "label": {
+            "en": "P1: 25, P2: 35, P3: 40, P4: 15",
+            "id": "P1: 25, P2: 35, P3: 40, P4: 15"
+          }
+        }
+      ],
+      "answer": "B",
+      "answerDisplay": {
+        "en": "P1: 25, P2: 35, P3: 35, P4: 15",
+        "id": "P1: 25, P2: 35, P3: 35, P4: 15"
+      },
+      "hint": {
+        "en": "Read each dot straight across to the vertical axis (steps of 5).",
+        "id": "Tarik garis lurus dari setiap titik ke sumbu tegak (skala 5)."
+      },
+      "solutionText": {
+        "en": "P1: 25, P2: 35, P3: 35, P4: 15",
+        "id": "P1: 25, P2: 35, P3: 35, P4: 15"
+      },
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Rover Signal Readings",
+          "points": [
+            {
+              "label": "P1",
+              "value": 25
+            },
+            {
+              "label": "P2",
+              "value": 35
+            },
+            {
+              "label": "P3",
+              "value": 35
+            },
+            {
+              "label": "P4",
+              "value": 15
+            }
+          ],
+          "tickCount": 8,
+          "tickStep": 5,
+          "title": "Rover Signal Readings",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "diagramNote": "line_graph (legend=Rover Signal Readings, points=[map[label:P1 value:25] map[label:P2 value:35] map[label:P3 value:35] map[label:P4 value:15]], tickCount=8, tickStep=5, title=Ro...",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_table_line_match",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-264",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-table-line-match",
+      "skillName": {
+        "en": "Match a Table to a Line Graph",
+        "id": "Mencocokkan Tabel ke Grafik Garis"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "mcq",
+      "stem": {
+        "en": "Which table row matches the plotted line graph for Solar Panel Output?",
+        "id": "Baris tabel manakah yang sesuai dengan grafik garis untuk Keluaran Panel Surya?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "P1: 32, P2: 8, P3: 8, P4: 28",
+            "id": "P1: 32, P2: 8, P3: 8, P4: 28"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "P1: 28, P2: 12, P3: 8, P4: 28",
+            "id": "P1: 28, P2: 12, P3: 8, P4: 28"
+          }
+        },
+        {
+          "id": "C",
+          "label": {
+            "en": "P1: 28, P2: 8, P3: 12, P4: 28",
+            "id": "P1: 28, P2: 8, P3: 12, P4: 28"
+          }
+        },
+        {
+          "id": "D",
+          "label": {
+            "en": "P1: 28, P2: 8, P3: 8, P4: 28",
+            "id": "P1: 28, P2: 8, P3: 8, P4: 28"
+          }
+        }
+      ],
+      "answer": "D",
+      "answerDisplay": {
+        "en": "P1: 28, P2: 8, P3: 8, P4: 28",
+        "id": "P1: 28, P2: 8, P3: 8, P4: 28"
+      },
+      "hint": {
+        "en": "Read each dot straight across to the vertical axis (steps of 4).",
+        "id": "Tarik garis lurus dari setiap titik ke sumbu tegak (skala 4)."
+      },
+      "solutionText": {
+        "en": "P1: 28, P2: 8, P3: 8, P4: 28",
+        "id": "P1: 28, P2: 8, P3: 8, P4: 28"
+      },
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Solar Panel Output",
+          "points": [
+            {
+              "label": "P1",
+              "value": 28
+            },
+            {
+              "label": "P2",
+              "value": 8
+            },
+            {
+              "label": "P3",
+              "value": 8
+            },
+            {
+              "label": "P4",
+              "value": 28
+            }
+          ],
+          "tickCount": 8,
+          "tickStep": 4,
+          "title": "Solar Panel Output",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "diagramNote": "line_graph (legend=Solar Panel Output, points=[map[label:P1 value:28] map[label:P2 value:8] map[label:P3 value:8] map[label:P4 value:28]], tickCount=8, tickStep=4, title=Solar P...",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_table_line_match",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-265",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-line-graph-change",
+      "skillName": {
+        "en": "Calculate Adjacent Changes",
+        "id": "Menghitung Perubahan Berurutan"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "By how many units did the reading increase from P1 to P2?",
+        "id": "Berapa satuan kenaikan nilai dari P1 ke P2?"
+      },
+      "answer": "10",
+      "hint": {
+        "en": "Read both P1 and P2 from the vertical axis, then subtract the smaller value from the larger.",
+        "id": "Baca nilai P1 dan P2 pada sumbu tegak, lalu kurangkan nilai besar dengan nilai kecil."
+      },
+      "solutionText": {
+        "en": "35 − 25 = 10",
+        "id": "35 − 25 = 10"
+      },
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Sensor Output",
+          "points": [
+            {
+              "label": "P1",
+              "value": 25
+            },
+            {
+              "label": "P2",
+              "value": 35
+            },
+            {
+              "label": "P3",
+              "value": 25
+            },
+            {
+              "label": "P4",
+              "value": 30
+            }
+          ],
+          "tickCount": 8,
+          "tickStep": 5,
+          "title": "Orbital Sensor Readings",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "diagramNote": "line_graph (legend=Sensor Output, points=[map[label:P1 value:25] map[label:P2 value:35] map[label:P3 value:25] map[label:P4 value:30]], tickCount=8, tickStep=5, title=Orbital Se...",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_line_graph_change",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-266",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-line-graph-change",
+      "skillName": {
+        "en": "Calculate Adjacent Changes",
+        "id": "Menghitung Perubahan Berurutan"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "single_numeric",
+      "stem": {
+        "en": "By how many units did the reading increase from P3 to P4?",
+        "id": "Berapa satuan kenaikan nilai dari P3 ke P4?"
+      },
+      "answer": "12",
+      "hint": {
+        "en": "Read both P3 and P4 from the vertical axis, then subtract the smaller value from the larger.",
+        "id": "Baca nilai P3 dan P4 pada sumbu tegak, lalu kurangkan nilai besar dengan nilai kecil."
+      },
+      "solutionText": {
+        "en": "20 − 8 = 12",
+        "id": "20 − 8 = 12"
+      },
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Sensor Output",
+          "points": [
+            {
+              "label": "P1",
+              "value": 16
+            },
+            {
+              "label": "P2",
+              "value": 16
+            },
+            {
+              "label": "P3",
+              "value": 8
+            },
+            {
+              "label": "P4",
+              "value": 20
+            }
+          ],
+          "tickCount": 6,
+          "tickStep": 4,
+          "title": "Orbital Sensor Readings",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "diagramNote": "line_graph (legend=Sensor Output, points=[map[label:P1 value:16] map[label:P2 value:16] map[label:P3 value:8] map[label:P4 value:20]], tickCount=6, tickStep=4, title=Orbital Sen...",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_line_graph_change",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-267",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-line-graph-largest-rise",
+      "skillName": {
+        "en": "Identify the Largest Rise",
+        "id": "Menentukan Kenaikan Terbesar"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 2,
+      "inputType": "mcq",
+      "stem": {
+        "en": "On the Water Tank Level line graph, between which two consecutive points is the largest rise?",
+        "id": "Pada grafik garis Ketinggian Tangki Air, di antara dua titik berurutan manakah kenaikan terbesar terjadi?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "All rises are equal",
+            "id": "Semua kenaikan sama besar"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "Point 3 to Point 4",
+            "id": "Titik 3 ke Titik 4"
+          }
+        },
+        {
+          "id": "C",
+          "label": {
+            "en": "Point 1 to Point 2",
+            "id": "Titik 1 ke Titik 2"
+          }
+        },
+        {
+          "id": "D",
+          "label": {
+            "en": "Point 2 to Point 3",
+            "id": "Titik 2 ke Titik 3"
+          }
+        }
+      ],
+      "answer": "C",
+      "answerDisplay": {
+        "en": "Point 1 to Point 2",
+        "id": "Titik 1 ke Titik 2"
+      },
+      "hint": {
+        "en": "Find the upward jump between each pair of consecutive points and pick the steepest rise.",
+        "id": "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi."
+      },
+      "solutionText": {
+        "en": "P1→P2: +8, P2→P3: -2, P3→P4: +4 → Point 1 to Point 2 (+8)",
+        "id": "T1→T2: +8, T2→T3: -2, T3→T4: +4 → Titik 1 ke Titik 2 (+8)"
+      },
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Water",
+          "points": [
+            {
+              "label": "P1",
+              "value": 6
+            },
+            {
+              "label": "P2",
+              "value": 14
+            },
+            {
+              "label": "P3",
+              "value": 12
+            },
+            {
+              "label": "P4",
+              "value": 16
+            }
+          ],
+          "tickCount": 9,
+          "tickStep": 2,
+          "title": "Water Tank Level",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "diagramNote": "line_graph (legend=Water, points=[map[label:P1 value:6] map[label:P2 value:14] map[label:P3 value:12] map[label:P4 value:16]], tickCount=9, tickStep=2, title=Water Tank Level, x...",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_line_graph_largest_rise",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
+    },
+    {
+      "code": "PL-CUR-G4-268",
+      "grade": 4,
+      "topicCode": "g4-data-hots",
+      "topicName": {
+        "en": "Tables, Graphs \u0026 HOTS",
+        "id": "Tabel, Grafik \u0026 HOTS"
+      },
+      "skillCode": "data-line-graph-largest-rise",
+      "skillName": {
+        "en": "Identify the Largest Rise",
+        "id": "Menentukan Kenaikan Terbesar"
+      },
+      "curricula": [
+        "KURIKULUM_MERDEKA",
+        "SINGAPORE_MOE",
+        "CAMBRIDGE_0096"
+      ],
+      "category": "CORE",
+      "difficulty": 3,
+      "inputType": "mcq",
+      "stem": {
+        "en": "On the Library Books Borrowed line graph, between which two consecutive points is the largest rise?",
+        "id": "Pada grafik garis Buku Perpustakaan Dipinjam, di antara dua titik berurutan manakah kenaikan terbesar terjadi?"
+      },
+      "options": [
+        {
+          "id": "A",
+          "label": {
+            "en": "Point 1 to Point 2",
+            "id": "Titik 1 ke Titik 2"
+          }
+        },
+        {
+          "id": "B",
+          "label": {
+            "en": "All rises are equal",
+            "id": "Semua kenaikan sama besar"
+          }
+        },
+        {
+          "id": "C",
+          "label": {
+            "en": "Point 2 to Point 3",
+            "id": "Titik 2 ke Titik 3"
+          }
+        },
+        {
+          "id": "D",
+          "label": {
+            "en": "Point 3 to Point 4",
+            "id": "Titik 3 ke Titik 4"
+          }
+        }
+      ],
+      "answer": "C",
+      "answerDisplay": {
+        "en": "Point 2 to Point 3",
+        "id": "Titik 2 ke Titik 3"
+      },
+      "hint": {
+        "en": "Find the upward jump between each pair of consecutive points and pick the steepest rise.",
+        "id": "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi."
+      },
+      "solutionText": {
+        "en": "P1→P2: +5, P2→P3: +15, P3→P4: -5 → Point 2 to Point 3 (+15)",
+        "id": "T1→T2: +5, T2→T3: +15, T3→T4: -5 → Titik 2 ke Titik 3 (+15)"
+      },
+      "diagram": {
+        "type": "line_graph",
+        "params": {
+          "legend": "Books",
+          "points": [
+            {
+              "label": "P1",
+              "value": 5
+            },
+            {
+              "label": "P2",
+              "value": 10
+            },
+            {
+              "label": "P3",
+              "value": 25
+            },
+            {
+              "label": "P4",
+              "value": 20
+            }
+          ],
+          "tickCount": 6,
+          "tickStep": 5,
+          "title": "Library Books Borrowed",
+          "xLabel": "Point",
+          "yLabel": "Units"
+        }
+      },
+      "diagramNote": "line_graph (legend=Books, points=[map[label:P1 value:5] map[label:P2 value:10] map[label:P3 value:25] map[label:P4 value:20]], tickCount=6, tickStep=5, title=Library Books Borro...",
+      "source": "TEMPLATE_CURATED",
+      "templateCode": "g4_line_graph_largest_rise",
+      "qaStatus": "PENDING_HUMAN_QA",
+      "qaReviewer": "",
+      "qaReviewedAt": "",
+      "qaNotes": ""
     },
     {
       "code": "PL-CUR-G5-001",
