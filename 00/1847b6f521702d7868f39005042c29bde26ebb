@@ -1,0 +1,16 @@
+apps/web/src/routes/$locale/star-crew/StarCrewPage.tsx
+  h_cd75ea2bdd5ed4 51-56,100,182,197
+tests/e2e/badge-month.spec.ts
+  h_cd75ea2bdd5ed4 20,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "001847b6f521702d7868f39005042c29bde26ebb",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
