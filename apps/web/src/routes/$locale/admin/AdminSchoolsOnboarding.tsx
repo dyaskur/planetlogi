@@ -562,7 +562,11 @@ export function AdminSchoolsOnboarding() {
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-400">{t("admin.credentialLabelRole")}</dt>
-                <dd className="font-semibold text-indigo-200">{credModal.member.role}</dd>
+                <dd className="font-semibold text-indigo-200">
+                  {credModal.member.role === "SCHOOL_ADMIN"
+                    ? t("admin.roleSchoolAdmin")
+                    : t("admin.roleTeacher")}
+                </dd>
               </div>
               <div className="flex flex-col gap-1 border-t border-white/10 pt-2">
                 <dt className="text-xs uppercase text-slate-400">
