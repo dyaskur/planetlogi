@@ -1,0 +1,18 @@
+apps/api/db/migrations/202612290202_student_profile_onboarding.sql
+  h_cd75ea2bdd5ed4 3,10-11
+apps/api/internal/modules/auth/store.go
+  h_cd75ea2bdd5ed4 141,247
+apps/api/internal/modules/profile/onboarding.go
+  h_cd75ea2bdd5ed4 116,121-122,128,138-142,147,150-152,186,195,220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c4fd38ac1e3dd5d8faa33af93aad6301f345f2e5",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
