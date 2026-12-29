@@ -1,0 +1,24 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 46-49
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  h_cd75ea2bdd5ed4 4,34,40,419,513,758,946,963,969,990-1016
+apps/web/src/routes/$locale/training/practiceContext.test.ts
+  h_cd75ea2bdd5ed4 1,4,9,16,127,129,416-477
+apps/web/src/routes/$locale/training/practiceContext.ts
+  h_cd75ea2bdd5ed4 18-41
+packages/i18n/locales/en/training.json
+  h_cd75ea2bdd5ed4 108-109
+packages/i18n/locales/id/training.json
+  h_cd75ea2bdd5ed4 108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6302f3bcbff2f61288696d83ad0b372cf12c1ea0",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
