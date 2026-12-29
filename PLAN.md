@@ -54,12 +54,12 @@ All UI copy, code identifiers, database models, and assets MUST use **PlanetLogi
 
 ## 3. Documentation Map (A–Z Specifications)
 
-Read ONLY the documents relevant to your assigned track, plus [`AGENTS.md`](./AGENTS.md) and [`TASKS.md`](./TASKS.md).
+Read ONLY the documents relevant to your assigned track, plus [`AGENTS.md`](./AGENTS.md). Active work is tracked in GitHub Issues and Pull Requests.
 
 | Document | Scope | Primary Audience (Agent Tracks) |
 |---|---|---|
-| [`AGENTS.md`](./AGENTS.md) | **Multi-agent operating protocol**, task claiming/status rules, file ownership, PR/commit standards, QA gates | **ALL Agents (Mandatory First Read)** |
-| [`TASKS.md`](./TASKS.md) | **Master parallel execution board** (Phase 0–5, atomic Task IDs, dependencies, status checkboxes, handoff log) | **ALL Agents (Live Coordination Board)** |
+| [`AGENTS.md`](./AGENTS.md) | **Multi-agent operating protocol**, GitHub Issue/PR workflow, file ownership, PR/commit standards, QA gates | **ALL Agents (Mandatory First Read)** |
+| [`TASKS.md`](./TASKS.md) | **Historical Phase 0–5 task archive (frozen / read-only — do not edit)** | Historical reference only |
 | [`docs/01-product-vision-and-theme.md`](./docs/01-product-vision-and-theme.md) | Vision, personas, Galaxy UI/UX design system, color tokens, responsive/PWA rules, accessibility | Design, Frontend, Product |
 | [`docs/02-features-student-portal.md`](./docs/02-features-student-portal.md) | Exhaustive Student Portal specs (Shell, 4 Pillars, Daily Orbit, Super Nova, Training, Academy, Stories, AstroQuiz, Duels, Leaderboards, Brain Galaxy, Reports, Settings) | Frontend, Backend, QA |
 | [`docs/03-question-engine-and-math-tools.md`](./docs/03-question-engine-and-math-tools.md) | Question Player (4 mode behaviors), input widgets, Procedural Question Generator, 4 Interactive Tools (Scratchpad, Equation Pad, Bar Model, Column Calc), TTS, Printables | Engine, Frontend, Content |
@@ -88,7 +88,7 @@ Read ONLY the documents relevant to your assigned track, plus [`AGENTS.md`](./AG
 ## 5. Quick Start for Agents
 
 1. **Read [`AGENTS.md`](./AGENTS.md)** in full before touching any code or task.
-2. **Open [`TASKS.md`](./TASKS.md)**, locate an unclaimed task (`[ ]`) whose dependencies are all marked `[x]`.
-3. **Claim the task immediately** by updating its status in `TASKS.md` from `[ ]` to `[~]` with your `Agent ID` and UTC timestamp BEFORE writing any code.
+2. **Pick an open GitHub Issue** (or assigned task) and create a clean branch from latest `origin/main`.
+3. **Do NOT edit `TASKS.md`** — coordinate ownership, dependencies, and blockers directly on the GitHub Issue / PR.
 4. **Stay strictly within the task's File Ownership boundaries** so parallel agents do not collide.
-5. **Run all verification checks** listed in the task's Acceptance Criteria, then update `TASKS.md` from `[~]` to `[x]` and append a concise entry to the **Handoff & Activity Log**.
+5. **Run all verification checks** listed in the issue's Acceptance Criteria and [`AGENTS.md`](./AGENTS.md), then include a concise handoff and verification summary in the **PR description**.

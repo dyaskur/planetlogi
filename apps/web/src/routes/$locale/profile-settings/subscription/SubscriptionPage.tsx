@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Receipt } from "lucide-react";
@@ -8,15 +9,17 @@ import { apiClient, useAuthStore } from "../../../../store/authStore";
 export function SubscriptionPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("marketing");
   const accountId = useAuthStore((s) => s.user?.id);
+  const role = useAuthStore((s) => s.user?.role);
   const hydrated = useAuthStore((s) => s.hydrated);
   const hydrationError = useAuthStore((s) => s.hydrationError);
   const subQuery = useQuery({
     queryKey: ["billing-subscription", accountId, locale],
     queryFn: () => apiClient.getBillingSubscription(locale),
-    enabled: !!accountId,
+    enabled: !!accountId && role === "PARENT",
   });
 
   const sub = subQuery.data;
+  if (accountId && role !== "PARENT") return <div className="space-y-4"><p>{t("subscription.parentManaged")}</p><Link className="inline-flex min-h-11 items-center text-cyan-300 underline" to="/$locale/profile-settings" params={{ locale }}>{t("subscription.backToSettings")}</Link></div>;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

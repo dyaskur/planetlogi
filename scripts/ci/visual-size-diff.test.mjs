@@ -1,4 +1,5 @@
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -29,6 +30,7 @@ import {
   renderShotsMarkdown,
   sanitizeGalleryUrl,
 } from "./build-shot-gallery.mjs";
+import { MOVIE_SHOTS } from "./movie-shots.mjs";
 import { startStaticServer } from "./capture-and-compare-shots.mjs";
 import {
   hasManifestLinkInHead,
@@ -1022,4 +1024,37 @@ test("renderShotsMarkdown embeds inline before/after/diff images and gallery lin
     readFileSync(join(outDir, "shots-comment.md"), "utf8"),
     /View all screenshots/
   );
+});
+
+test("movie captures hold the challenge through gestures and settle independently of refresh timing", async () => {
+  const callbacks = [];
+  const window = { requestAnimationFrame: (fn) => callbacks.push(fn) };
+  const dialog = { textContent: "" };
+  const document = { querySelector: () => dialog };
+  // Playwright serializes the init script into a fresh page.
+  runInNewContext(`(${MOVIE_SHOTS[0].init})()`, { window, document });
+  let time = 0;
+  function refresh(delay) {
+    const times = [];
+    window.requestAnimationFrame((t) => times.push(t));
+    window.requestAnimationFrame((t) => times.push(t));
+    time += delay;
+    for (const fn of callbacks.splice(0)) fn(time);
+    assert.equal(times[0], times[1]);
+    return times[0];
+  }
+
+  const start = refresh(16);
+  const turn = refresh(300);
+  assert.equal(turn - start, 100);
+  dialog.textContent = "Giliranmu!";
+  assert.equal(refresh(20), turn);
+  dialog.textContent = "";
+  assert.equal(refresh(900), turn);
+  const settled = window.advanceMovie(60);
+  let end;
+  for (let i = 0; i < 60; i++) end = refresh(i + 1);
+  await settled;
+  assert.equal(end - turn, 6000);
+  assert.equal(refresh(300), end);
 });

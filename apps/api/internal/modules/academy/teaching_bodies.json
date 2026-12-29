@@ -931,6 +931,405 @@
         "en": "Cut a paper strip into quarters. Mark 3/4 of it, then count how many eighth-size pieces fit in the marked part.",
         "id": "Potong strip kertas menjadi perempat. Tandai 3/4 darinya, lalu hitung berapa potongan ukuran seperdelapan muat di bagian yang ditandai."
       }
+    },
+    "g5-aa-l6": {
+      "objective": {
+        "en": "Find a missing observation from the mean and known values.",
+        "id": "Mencari data yang hilang dari rata-rata dan data yang diketahui."
+      },
+      "prerequisiteSkillCode": "data-average",
+      "prerequisite": {
+        "en": "Find a mean by dividing a total by the number of values.",
+        "id": "Cari rata-rata dengan membagi jumlah dengan banyak data."
+      },
+      "concept": {
+        "en": "Find the total using mean × count. Subtract the sum of the known values.",
+        "id": "Cari jumlah dengan rata-rata × banyak data. Kurangi jumlah data yang diketahui."
+      },
+      "representations": [
+        {
+          "kind": "text",
+          "title": {
+            "en": "Total and known values",
+            "id": "Jumlah dan data diketahui"
+          },
+          "text": {
+            "en": "The missing value completes the total.",
+            "id": "Data yang hilang melengkapi jumlah."
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "A number line",
+            "id": "Garis bilangan"
+          },
+          "text": {
+            "en": "The known values 6 and 9 sum to 15.",
+            "id": "Data yang diketahui 6 dan 9 berjumlah 15."
+          },
+          "diagram": {
+            "type": "number_line",
+            "params": {
+              "start": 6,
+              "jump": 9,
+              "end": 15
+            }
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "Three values average 8. Two values are 6 and 9. Find the missing value.",
+            "id": "Tiga data memiliki rata-rata 8. Dua data adalah 6 dan 9. Cari data yang hilang."
+          },
+          "steps": [
+            {
+              "en": "The total is 3 × 8 = 24.",
+              "id": "Jumlahnya 3 × 8 = 24."
+            },
+            {
+              "en": "Subtract the known values: 24 − 6 − 9 = 9.",
+              "id": "Kurangi data yang diketahui: 24 − 6 − 9 = 9."
+            }
+          ],
+          "answer": "9"
+        },
+        {
+          "prompt": {
+            "en": "Three values average 7. Two are 5 and 8. Find the missing value.",
+            "id": "Tiga data memiliki rata-rata 7. Dua data adalah 5 dan 8. Cari data yang hilang."
+          },
+          "steps": [
+            {
+              "en": "3 × 7 = 21.",
+              "id": "3 × 7 = 21."
+            },
+            {
+              "en": "21 − 5 − 8 = 8.",
+              "id": "21 − 5 − 8 = 8."
+            }
+          ],
+          "answer": "8"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Subtract the known values from the mean.",
+          "id": "Kurangi data yang diketahui dari rata-rata."
+        },
+        "correction": {
+          "en": "Subtract them from the total, not the mean.",
+          "id": "Kurangi dari jumlah, bukan dari rata-rata."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "Three values average 9. Two are 7 and 10. Find the missing value.",
+            "id": "Tiga data memiliki rata-rata 9. Dua data adalah 7 dan 10. Cari data yang hilang."
+          },
+          "answer": "10",
+          "hint": {
+            "en": "Find 3 × 9 first.",
+            "id": "Cari 3 × 9 dahulu."
+          },
+          "feedbackWrong": {
+            "en": "3 × 9 − 7 − 10 = 10.",
+            "id": "3 × 9 − 7 − 10 = 10."
+          }
+        },
+        {
+          "question": {
+            "en": "Three values average 5. Two are 4 and 6. What is the missing value?",
+            "id": "Tiga data memiliki rata-rata 5. Dua data adalah 4 dan 6. Berapa data yang hilang?"
+          },
+          "answer": "5",
+          "hint": {
+            "en": "Find the total first.",
+            "id": "Cari jumlah dahulu."
+          },
+          "feedbackWrong": {
+            "en": "3 × 5 − 4 − 6 = 5.",
+            "id": "3 × 5 − 4 − 6 = 5."
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "How can you check the missing value?",
+        "id": "Bagaimana memeriksa data yang hilang?"
+      },
+      "handsOn": {
+        "en": "Arrange 24 counters in groups of 6, 9 and the remainder.",
+        "id": "Susun 24 benda dalam kelompok 6, 9, dan sisanya."
+      }
+    },
+    "g5-aa-l7": {
+      "objective": {
+        "en": "Recover a total from a mean and a count.",
+        "id": "Mencari jumlah dari rata-rata dan banyak data."
+      },
+      "prerequisiteSkillCode": "data-average",
+      "prerequisite": {
+        "en": "Find a mean by dividing a total by the number of values.",
+        "id": "Cari rata-rata dengan membagi jumlah dengan banyak data."
+      },
+      "concept": {
+        "en": "A mean is the equal share per value. Multiply it by the count to recover the total.",
+        "id": "Rata-rata adalah bagian sama besar per data. Kalikan dengan banyak data untuk mencari jumlah."
+      },
+      "representations": [
+        {
+          "kind": "text",
+          "title": {
+            "en": "Equal shares",
+            "id": "Bagian sama besar"
+          },
+          "text": {
+            "en": "Three equal shares of 8 make 24 in total.",
+            "id": "Tiga bagian sama besar yang masing-masing 8 berjumlah 24."
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "A number line",
+            "id": "Garis bilangan"
+          },
+          "text": {
+            "en": "Two shares of 8 make 16; add the third share of 8 to reach 24.",
+            "id": "Dua bagian sebesar 8 berjumlah 16; tambah bagian ketiga sebesar 8 menjadi 24."
+          },
+          "diagram": {
+            "type": "number_line",
+            "params": {
+              "start": 16,
+              "jump": 8,
+              "end": 24
+            }
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "Three scores have a mean of 8 points. Find their total.",
+            "id": "Tiga nilai memiliki rata-rata 8 poin. Cari jumlahnya."
+          },
+          "steps": [
+            {
+              "en": "Each value contributes one equal share.",
+              "id": "Setiap data menyumbang satu bagian sama besar."
+            },
+            {
+              "en": "Multiply 8 by 3: 8 × 3 = 24 points.",
+              "id": "Kalikan 8 dengan 3: 8 × 3 = 24 poin."
+            }
+          ],
+          "answer": "24"
+        },
+        {
+          "prompt": {
+            "en": "Four scores average 6 points. Find their total.",
+            "id": "Empat nilai memiliki rata-rata 6 poin. Cari jumlahnya."
+          },
+          "steps": [
+            {
+              "en": "There are four equal shares of 6.",
+              "id": "Ada empat bagian sama besar yaitu 6."
+            },
+            {
+              "en": "4 × 6 = 24 points.",
+              "id": "4 × 6 = 24 poin."
+            }
+          ],
+          "answer": "24"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Divide the mean by the count.",
+          "id": "Membagi rata-rata dengan banyak data."
+        },
+        "correction": {
+          "en": "The total is the mean multiplied by the count.",
+          "id": "Jumlah adalah rata-rata dikalikan banyak data."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "Five scores have a mean of 7 points. What is their total?",
+            "id": "Lima nilai memiliki rata-rata 7 poin. Berapa jumlahnya?"
+          },
+          "answer": "35",
+          "hint": {
+            "en": "Multiply 7 by 5.",
+            "id": "Kalikan 7 dengan 5."
+          },
+          "feedbackWrong": {
+            "en": "7 × 5 = 35 points.",
+            "id": "7 × 5 = 35 poin."
+          }
+        },
+        {
+          "question": {
+            "en": "Five scores average 4 points. What is their total?",
+            "id": "Lima nilai memiliki rata-rata 4 poin. Berapa jumlahnya?"
+          },
+          "answer": "20",
+          "hint": {
+            "en": "Multiply 5 by 4.",
+            "id": "Kalikan 5 dengan 4."
+          },
+          "feedbackWrong": {
+            "en": "5 × 4 = 20 points.",
+            "id": "5 × 4 = 20 poin."
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Why does multiplication undo division here?",
+        "id": "Mengapa perkalian membalik pembagian di sini?"
+      },
+      "handsOn": {
+        "en": "Make three equal groups of 8 counters and count them.",
+        "id": "Buat tiga kelompok masing-masing 8 benda dan hitung jumlahnya."
+      }
+    },
+    "g5-aa-l8": {
+      "objective": {
+        "en": "Update a mean after adding a value.",
+        "id": "Mengubah rata-rata setelah menambah data."
+      },
+      "prerequisiteSkillCode": "data-average",
+      "prerequisite": {
+        "en": "Find a mean by dividing a total by the number of values.",
+        "id": "Cari rata-rata dengan membagi jumlah dengan banyak data."
+      },
+      "concept": {
+        "en": "Recover the old total, add the new value, and divide by the new count.",
+        "id": "Cari jumlah lama, tambahkan data baru, lalu bagi dengan banyak data yang baru."
+      },
+      "representations": [
+        {
+          "kind": "text",
+          "title": {
+            "en": "The count changes",
+            "id": "Banyak data berubah"
+          },
+          "text": {
+            "en": "Adding one value adds one to the count as well as changing the total.",
+            "id": "Menambah satu data menambah banyak data satu dan juga mengubah jumlah."
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": {
+            "en": "A number line",
+            "id": "Garis bilangan"
+          },
+          "text": {
+            "en": "The old total 24 plus 12 makes 36.",
+            "id": "Jumlah lama 24 ditambah 12 menjadi 36."
+          },
+          "diagram": {
+            "type": "number_line",
+            "params": {
+              "start": 24,
+              "jump": 12,
+              "end": 36
+            }
+          }
+        }
+      ],
+      "workedExamples": [
+        {
+          "prompt": {
+            "en": "Three values average 8. A fourth value is 12. Find the new mean.",
+            "id": "Tiga data memiliki rata-rata 8. Data keempat adalah 12. Cari rata-rata baru."
+          },
+          "steps": [
+            {
+              "en": "The old total is 3 × 8 = 24.",
+              "id": "Jumlah lama adalah 3 × 8 = 24."
+            },
+            {
+              "en": "Add 12 and divide by 4: 36 ÷ 4 = 9.",
+              "id": "Tambah 12 dan bagi dengan 4: 36 ÷ 4 = 9."
+            }
+          ],
+          "answer": "9"
+        },
+        {
+          "prompt": {
+            "en": "Three values average 6. A fourth value is 10. Find the new mean.",
+            "id": "Tiga data memiliki rata-rata 6. Data keempat adalah 10. Cari rata-rata baru."
+          },
+          "steps": [
+            {
+              "en": "The old total is 3 × 6 = 18.",
+              "id": "Jumlah lama adalah 3 × 6 = 18."
+            },
+            {
+              "en": "(18 + 10) ÷ 4 = 7.",
+              "id": "(18 + 10) ÷ 4 = 7."
+            }
+          ],
+          "answer": "7"
+        }
+      ],
+      "misconception": {
+        "mistake": {
+          "en": "Divide the new total by the old count.",
+          "id": "Bagi jumlah baru dengan banyak data lama."
+        },
+        "correction": {
+          "en": "There is one more value now, so divide by the new count.",
+          "id": "Sekarang ada satu data tambahan, jadi bagi dengan banyak data yang baru."
+        }
+      },
+      "tryIt": [
+        {
+          "question": {
+            "en": "Three values average 5. A fourth value is 9. Find the new mean.",
+            "id": "Tiga data memiliki rata-rata 5. Data keempat adalah 9. Cari rata-rata baru."
+          },
+          "answer": "6",
+          "hint": {
+            "en": "Find 3 × 5 + 9, then divide by 4.",
+            "id": "Cari 3 × 5 + 9, lalu bagi dengan 4."
+          },
+          "feedbackWrong": {
+            "en": "(3 × 5 + 9) ÷ 4 = 6.",
+            "id": "(3 × 5 + 9) ÷ 4 = 6."
+          }
+        },
+        {
+          "question": {
+            "en": "Three values average 4. A fourth value is 8. Find the new mean.",
+            "id": "Tiga data memiliki rata-rata 4. Data keempat adalah 8. Cari rata-rata baru."
+          },
+          "answer": "5",
+          "hint": {
+            "en": "Find the new total and divide by 4.",
+            "id": "Cari jumlah baru dan bagi dengan 4."
+          },
+          "feedbackWrong": {
+            "en": "(3 × 4 + 8) ÷ 4 = 5.",
+            "id": "(3 × 4 + 8) ÷ 4 = 5."
+          }
+        }
+      ],
+      "talkPrompt": {
+        "en": "Why does the count increase?",
+        "id": "Mengapa banyak data bertambah?"
+      },
+      "handsOn": {
+        "en": "Share 24 counters and 12 more equally into four groups.",
+        "id": "Bagi rata 24 benda dan 12 lagi menjadi empat kelompok."
+      }
     }
   }
 }

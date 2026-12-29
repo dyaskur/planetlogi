@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, PlayCircle, Timer } from "lucide-react";
+import { Bookmark, ChevronDown, PlayCircle, Target, Timer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import type {
@@ -31,11 +31,13 @@ import {
   buildAcademySearch,
   buildTrainingSearch,
   collectHotsWheelSkillCodes,
+  loadSavedCurriculum,
   loadSavedDifficulty,
   needsHotsWheelLookup,
   parseTrainingSearch,
   pickSupportedCurriculum,
   resolveTrainingContext,
+  saveCurriculumPreference,
   saveDifficultyPreference,
   type TrainingSearch,
 } from "./practiceContext";
@@ -284,7 +286,10 @@ function ActivePracticeSession({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
+          <StarRating
+            stars={session.starsEarned as 0 | 1 | 2 | 3}
+            label={t("common:a11y.stars", { stars: session.starsEarned })}
+          />
           <GalaxyButton
             variant="secondary"
             className="min-h-11"
@@ -414,6 +419,7 @@ function TrainingPageContent({
     search.difficulty ? search.difficulty : search.skill ? "all" : loadSavedDifficulty()
   );
   const [ageBand, setAgeBand] = useState("ALL");
+  const [showMobileGoal, setShowMobileGoal] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
   const [activeStartIdx, setActiveStartIdx] = useState(0);
@@ -507,7 +513,7 @@ function TrainingPageContent({
       locale,
       profileCurriculum: profileQuery.data?.settings.dailyOrbitCurricula?.length === 1
         ? profileQuery.data.settings.dailyOrbitCurricula[0] : undefined,
-      savedCurriculum: user?.id ? (() => { try { return localStorage.getItem(`pl_training_curriculum:${user.id}`); } catch { return null; } })() : null,
+      savedCurriculum: loadSavedCurriculum(user?.id),
       curricula: curricula ?? [],
       allSkills: allSkillsQuery.data?.skills,
       hotsWheelSkillCodes,
@@ -687,7 +693,7 @@ function TrainingPageContent({
   }, [targetKey, focusedSkillCode, targetRowVisible, activeSession]);
 
   const startMutation = useMutation({
-    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter }) => {
+    mutationFn: (vars: { skillCode: string; difficulty?: DifficultyFilter; heuristicCode?: string }) => {
       const difficulty =
         vars.difficulty && vars.difficulty !== "all" ? vars.difficulty : undefined;
       return apiClient.startPracticeSession(
@@ -695,7 +701,8 @@ function TrainingPageContent({
         locale,
         difficulty,
         activeCurriculum,
-        !isMasteryCheck
+        !isMasteryCheck,
+        ...(vars.heuristicCode ? [vars.heuristicCode] : [])
       );
     },
     onSuccess: (sess) => {
@@ -752,7 +759,7 @@ function TrainingPageContent({
   }
 
   function handleSelectCurriculum(curCode: string) {
-    if (user?.id) { try { localStorage.setItem(`pl_training_curriculum:${user.id}`, curCode); } catch { /* Storage may be unavailable. */ } }
+    saveCurriculumPreference(user?.id, curCode);
     void navigate({
       to: "/$locale/training",
       params: { locale },
@@ -940,7 +947,7 @@ function TrainingPageContent({
 
         {practiceTab === "SKILLS" ? (
           /* 6 Curriculum Track Selector */
-          <div className="flex gap-3 overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
             {(curriculaQuery.data?.curricula ?? []).map((cur) => {
               const active =
                 !isResolvingContext &&
@@ -957,13 +964,13 @@ function TrainingPageContent({
                   key={cur.code}
                   type="button"
                   onClick={() => handleSelectCurriculum(cur.code)}
-                  className={`min-h-11 min-w-40 shrink-0 rounded-2xl border-2 p-3 text-left transition-all cursor-pointer sm:min-w-0 sm:p-4 ${
+                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border-2 px-3 py-2 text-left transition-all cursor-pointer sm:min-w-0 sm:whitespace-normal sm:rounded-2xl sm:p-4 ${
                     active || activeInValidRecovery
                       ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
                       : "border-indigo-400/20 bg-[#1E2A55]/70 hover:border-indigo-400/50"
                   }`}
                 >
-                  <p className="text-base font-extrabold text-white">{cur.name}</p>
+                  <p className="text-sm font-extrabold text-white sm:text-base">{cur.name}</p>
                   <p className="mt-1 hidden text-xs text-slate-300 sm:block">{cur.description}</p>
                 </button>
               );
@@ -984,7 +991,33 @@ function TrainingPageContent({
         />
       ) : (
         <>
-          <WeeklyGoalCard locale={locale} compact />
+          <div className="space-y-2">
+            <div className="flex min-h-11 w-full items-center justify-between rounded-xl border border-indigo-400/20 bg-[#131B3A]/80 px-3.5 sm:hidden">
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-200">
+                <Target className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
+                <span>{t("training:weeklyGoal.title")}</span>
+              </span>
+              <button
+                type="button"
+                aria-expanded={showMobileGoal}
+                onClick={() => setShowMobileGoal((v) => !v)}
+                className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-bold text-cyan-200 cursor-pointer"
+              >
+                <span>
+                  {showMobileGoal
+                    ? t("training:weeklyGoal.hideBtn")
+                    : t("training:weeklyGoal.showBtn")}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${showMobileGoal ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <div className={showMobileGoal ? "block" : "hidden sm:block"}>
+              <WeeklyGoalCard locale={locale} compact />
+            </div>
+          </div>
           <ReviewQueueCard
             locale={locale}
             onPractice={startPracticeSkill}
@@ -1227,7 +1260,7 @@ function TrainingPageContent({
             /* Interactive 4-Quadrant SVG Wheel + Strategy Grid */
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-center">
               <div className="lg:col-span-5 flex justify-center">
-                <svg viewBox="0 0 260 260" className="w-64 h-64" role="img" aria-label="HOTS 4-Quadrant Wheel">
+                <svg viewBox="0 0 260 260" className="w-64 h-64" role="img" aria-label={t("hotsWheelAria")}>
                   <path d="M130,130 L130,12 A118,118 0 0,1 248,130 Z" fill={QUADRANT_COLORS[0]} opacity="0.85" />
                   <path d="M130,130 L248,130 A118,118 0 0,1 130,248 Z" fill={QUADRANT_COLORS[1]} opacity="0.85" />
                   <path d="M130,130 L130,248 A118,118 0 0,1 12,130 Z" fill={QUADRANT_COLORS[2]} opacity="0.85" />
@@ -1305,7 +1338,7 @@ function TrainingPageContent({
                                           if (startingSkillRef.current || startMutation.isPending) return;
                                           startingSkillRef.current = true;
                                           setStartError(null);
-                                          startMutation.mutate({ skillCode: sk.code, difficulty });
+                                          startMutation.mutate({ skillCode: sk.code, difficulty, heuristicCode: h.code });
                                         }}
                                         disabled={startMutation.isPending}
                                         className="min-h-11 shrink-0 rounded-lg bg-[#6366F1] px-3 py-1 font-bold text-white hover:bg-[#5558E6] cursor-pointer disabled:opacity-60"
@@ -1467,6 +1500,9 @@ function TrainingPageContent({
                                   <h4 className="text-base font-bold text-white">{sk.name}</h4>
                                   <DifficultyMeter
                                     level={Math.min(5, Math.max(1, sk.difficulty)) as 1 | 2 | 3 | 4 | 5}
+                                    label={t("common:a11y.difficulty", {
+                                      level: Math.min(5, Math.max(1, sk.difficulty)),
+                                    })}
                                   />
                                 </div>
                                 {viewMode === "PROFICIENCY" ? (
@@ -1529,7 +1565,10 @@ function TrainingPageContent({
                                   </div>
                                 ) : (
                                   <div className="flex items-center gap-3 text-xs text-slate-300">
-                                    <StarRating stars={sk.bestStars as 0 | 1 | 2 | 3} />
+                                    <StarRating
+                                      stars={sk.bestStars as 0 | 1 | 2 | 3}
+                                      label={t("common:a11y.stars", { stars: sk.bestStars })}
+                                    />
                                     <span className="planetlogi-tabular">{sk.bestSessionScore} / 10</span>
                                   </div>
                                 )}

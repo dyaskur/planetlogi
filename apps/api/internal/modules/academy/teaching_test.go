@@ -36,9 +36,6 @@ func TestTeachingBodyPilotsComplete(t *testing.T) {
 		if body.PrerequisiteSkillCode != "" && !skillCodes[body.PrerequisiteSkillCode] {
 			t.Errorf("lesson %s prerequisite skill %q not in catalog", code, body.PrerequisiteSkillCode)
 		}
-		if other, dup := grades[lesson.grade]; dup {
-			t.Errorf("grade %d has two pilot bodies: %s and %s", lesson.grade, other, code)
-		}
 		grades[lesson.grade] = code
 		// Worked-example and try-it answers must be present and the final
 		// worked-example step must state the answer in both languages.
@@ -50,7 +47,7 @@ func TestTeachingBodyPilotsComplete(t *testing.T) {
 		}
 	}
 	if len(grades) != 6 {
-		t.Fatalf("pilot bodies cover %d grades, want one per grade 1-6: %v", len(grades), grades)
+		t.Fatalf("pilot bodies cover %d grades, want at least one per grade 1-6: %v", len(grades), grades)
 	}
 }
 

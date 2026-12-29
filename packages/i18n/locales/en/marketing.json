@@ -57,7 +57,13 @@
     "unavailable": "Subscription information is unavailable.",
     "currentPlan": "Current Plan",
     "statusLabel": "Status",
-    "status": { "ACTIVE": "Active", "GRACE_PERIOD": "Grace period", "CANCELLED": "Cancelled", "EXPIRED": "Expired", "FREE": "Free" },
+    "status": {
+      "ACTIVE": "Active",
+      "GRACE_PERIOD": "Grace period",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired",
+      "FREE": "Free"
+    },
     "validUntil": "Valid Until",
     "allUnlocked": "All Features Unlocked",
     "cancelAutoRenew": "Cancel Auto-Renewal",
@@ -65,6 +71,8 @@
     "invoicesTitle": "Invoice & Receipt History",
     "noInvoices": "No payment receipts yet.",
     "exportDataBtn": "Export My Data (UU PDP / COPPA)",
-    "exportReady": "Data export ready: {{compliance}} • Status: {{status}}"
+    "exportReady": "Data export ready: {{compliance}} • Status: {{status}}",
+    "parentManaged": "Subscriptions are managed by a parent.",
+    "backToSettings": "Back to profile & settings"
   }
 }

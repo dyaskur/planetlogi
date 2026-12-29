@@ -198,7 +198,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Preview a procedural mathengine template side-by-side in EN and ID */
+        /** Preview a generator or published curated question in EN and ID */
         get: operations["admin-cms-generator-preview"];
         put?: never;
         post?: never;
@@ -492,6 +492,23 @@ export interface paths {
         get: operations["astroquiz-print"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/astro-quiz/papers/{code}/retake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a new attempt for a previously submitted AstroQuiz paper */
+        post: operations["astroquiz-retake"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1516,6 +1533,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm or update student first-login profile check (locale, curricula, and grade/school if not school-managed) */
+        post: operations["profile-check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/children": {
         parameters: {
             query?: never;
@@ -2105,7 +2139,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a 10-question Galaxy Training practice session for a skill */
+        /** Start a Galaxy Training practice session with up to 10 questions */
         post: operations["training-start-session"];
         delete?: never;
         options?: never;
@@ -3110,12 +3144,19 @@ export interface components {
         ChildProfile: {
             avatarItemId: string;
             birthday: string;
+            classroomId?: string;
             firstName: string;
             gender: string;
             /** Format: int64 */
             grade: number;
             loginId?: string;
             nextPromotionDate: string;
+            /** Format: date-time */
+            onboardingCompletedAt?: string;
+            /** Format: date-time */
+            profileCheckedAt?: string;
+            schoolId?: string;
+            schoolManaged: boolean;
             schoolName: string;
             studentId: string;
         };
@@ -3299,6 +3340,7 @@ export interface components {
             adjectives: string[] | null;
             avatarPacks: components["schemas"]["AvatarPack"][] | null;
             buddy: components["schemas"]["AstroBuddyConfig"];
+            buddySaved: boolean;
             colors: string[] | null;
         };
         "Daily-orbit-change-questionRequest": {
@@ -4305,11 +4347,17 @@ export interface components {
              * @example https://example.com/schemas/PaperAttemptView.json
              */
             readonly $schema?: string;
+            /** Format: int64 */
+            attemptNumber: number;
+            /** Format: int64 */
+            bestScore: number;
             category: string;
             /** Format: int64 */
             elapsedSec: number;
             /** Format: int64 */
             grade: number;
+            /** Format: int64 */
+            latestScore: number;
             paperCode: string;
             questions: components["schemas"]["PaperQuestion"][] | null;
             /** Format: int64 */
@@ -4335,11 +4383,15 @@ export interface components {
         };
         PaperSummary: {
             /** Format: int64 */
+            attemptCount: number;
+            /** Format: int64 */
             bestScore: number;
             category: string;
             code: string;
             /** Format: int64 */
             grade: number;
+            /** Format: int64 */
+            latestScore: number;
             /** Format: int64 */
             questionCount: number;
             status: string;
@@ -4519,6 +4571,7 @@ export interface components {
             starsEarned: number;
         };
         Principal: {
+            activeCurricula?: string[] | null;
             /** Format: int64 */
             astroCoins: number;
             avatarItemId?: string;
@@ -4528,11 +4581,17 @@ export interface components {
             /** Format: int64 */
             grade?: number;
             id: string;
+            /** Format: date-time */
+            onboardingCompletedAt?: string;
             otpEnabled?: boolean;
             /** Format: int64 */
             pilotLevel?: number;
             preferredLocale: string;
+            /** Format: date-time */
+            profileCheckedAt?: string;
             role: string;
+            schoolManaged?: boolean;
+            schoolName?: string;
             timezone: string;
             /** Format: int64 */
             totalSp: number;
@@ -4641,6 +4700,40 @@ export interface components {
             parent: components["schemas"]["ParentProfile"];
             settings: components["schemas"]["FamilySettings"];
         };
+        ProfileCheckInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ProfileCheckInput.json
+             */
+            readonly $schema?: string;
+            activeCurricula?: string[] | null;
+            completeOnboarding?: boolean;
+            /** Format: int64 */
+            grade?: number;
+            /** @enum {string} */
+            preferredLocale?: "en" | "id";
+            schoolName?: string;
+        };
+        ProfileCheckResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ProfileCheckResponse.json
+             */
+            readonly $schema?: string;
+            activeCurricula: string[] | null;
+            /** Format: int64 */
+            grade: number;
+            /** Format: date-time */
+            onboardingCompletedAt?: string;
+            preferredLocale: string;
+            /** Format: date-time */
+            profileCheckedAt?: string;
+            schoolManaged: boolean;
+            schoolName: string;
+            studentId: string;
+        };
         QuestionReportInput: {
             /**
              * Format: uri
@@ -4667,7 +4760,7 @@ export interface components {
             reason?: "WRONG_ANSWER" | "UNCLEAR" | "PICTURE" | "SOUND";
             /** @description Generator seed as a decimal string, because some seeds exceed exact JavaScript integers */
             seed: string;
-            /** @description Generator template code of the reported question */
+            /** @description Generator or published curated question code */
             templateCode: string;
         };
         RecommendedLesson: {
@@ -4819,6 +4912,20 @@ export interface components {
             sundayMeteor: number;
             /** Format: int64 */
             totalToday: number;
+        };
+        SceneObject: {
+            accent?: string;
+            color: string;
+            id: string;
+            kind: string;
+            /** Format: double */
+            rotation: number;
+            /** Format: double */
+            scale: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
         };
         SchoolMemberResult: {
             /**
@@ -5290,6 +5397,8 @@ export interface components {
             /** Format: int64 */
             maxWrong: number;
             puzzleId: string;
+            sceneA: components["schemas"]["SceneObject"][] | null;
+            sceneB: components["schemas"]["SceneObject"][] | null;
             /** Format: int64 */
             score: number;
             sessionId: string;
@@ -5669,6 +5778,7 @@ export interface components {
             difficulty?: string;
             /** Format: int64 */
             grade?: number;
+            heuristicCode?: string;
             resumeEligible?: boolean;
             skillCode: string;
         };
@@ -6506,6 +6616,15 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7555,6 +7674,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrintablePaper"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "astroquiz-retake": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAttemptView"];
                 };
             };
             /** @description Error */
@@ -10100,6 +10256,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileBundle"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-check": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCheckInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileCheckResponse"];
                 };
             };
             /** @description Error */

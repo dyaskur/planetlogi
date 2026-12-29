@@ -502,7 +502,7 @@ func (s *Service) buildPracticeReviewView(sess *activePractice, locale string) (
 	items := make([]PracticeReviewItem, 0, len(sess.seeds))
 	for i, seed := range sess.seeds {
 		idx := i + 1
-		prob, ok := mathengine.GenerateByCodeVersion(sess.templateCode, sess.generatorVersion, seed, locale)
+		prob, ok := sess.curated[i].Problem(sess.templateCode, sess.generatorVersion, seed, locale)
 		if !ok {
 			return PracticeReviewView{}, fmt.Errorf("generate review question: template %q not found", sess.templateCode)
 		}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Clock, Lock, Trophy } from "lucide-react";
+import { Clock, Coins, Lock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError, type BrainGalaxyHeartbeat, type MiniGameZone } from "@planetlogi/api-client";
 import {
@@ -19,10 +19,13 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import {
   enterBrainGalaxySession,
   exitBrainGalaxySession,
+  fetchAstroCoinBalance,
   fetchBrainGalaxyHub,
   sendSessionHeartbeat,
   submitSessionScore,
 } from "./brainGalaxyApi";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { RoundFeedbackBanner, useRoundFeedback } from "./useRoundFeedback";
 import {
   applyHubRefreshState,
   applyReconciledSyncResult,
@@ -35,9 +38,7 @@ import {
   resolveFinalSyncOutcome,
   resolveLeavingSessionAfterDrain,
   resolveScoreDisplayAfterSubmit,
-  scheduleSessionTimeout,
   type LeavingSessionSnapshot,
-  type SessionScopedTimeoutHandle,
 } from "./brainGalaxyFlow";
 
 function formatClock(sec: number): string {
@@ -79,6 +80,9 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [pendingScore, setPendingScore] = useState<PendingScoreState | null>(null);
   const [syncFailure, setSyncFailure] = useState<SyncFailureState | null>(null);
   const [exitDrainPending, setExitDrainPending] = useState(false);
+  const [pendingUnlockZone, setPendingUnlockZone] = useState<MiniGameZone | null>(null);
+  const roundFeedback = useRoundFeedback();
+  const clearFeedback = roundFeedback.clearFeedback;
 
   const finalHeartbeatSent = useRef(false);
   const localTimerExpired = useRef(false);
@@ -91,33 +95,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const submissionSeqRef = useRef(0);
   const lastAppliedSubmissionSeqRef = useRef(0);
   const [submissionGate] = useState(() => new PendingSubmissionGate());
-  const memoryBoardTimerRef = useRef<SessionScopedTimeoutHandle | null>(null);
-  const flipBackTimerRef = useRef<SessionScopedTimeoutHandle | null>(null);
   const leavingSessionRef = useRef<LeavingSessionSnapshot | null>(null);
 
-  function clearMemoryBoardTimer() {
-    memoryBoardTimerRef.current?.cancel();
-    memoryBoardTimerRef.current = null;
-  }
-
-  function clearFlipBackTimer() {
-    flipBackTimerRef.current?.cancel();
-    flipBackTimerRef.current = null;
-  }
-
   function clearStageTimers() {
-    clearMemoryBoardTimer();
-    clearFlipBackTimer();
+    clearFeedback();
   }
-
-  useEffect(() => {
-    return () => {
-      memoryBoardTimerRef.current?.cancel();
-      memoryBoardTimerRef.current = null;
-      flipBackTimerRef.current?.cancel();
-      flipBackTimerRef.current = null;
-    };
-  }, []);
 
   // Per-game interactive state
   const [memoryBoard, setMemoryBoard] = useState(0);
@@ -147,6 +129,14 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     queryKey: ["brain-galaxy-hub", locale],
     queryFn: () => fetchBrainGalaxyHub(locale),
   });
+  const balanceQuery = useQuery({
+    queryKey: ["brain-galaxy-balance"],
+    queryFn: fetchAstroCoinBalance,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+  const coinBalance = balanceQuery.data;
+  const feedbackShowingRef = useRef(false);
   const refetchHub = hubQuery.refetch;
   const lastHubDate = useRef<string | undefined>(undefined);
   const closedDuringGameRef = useRef(false);
@@ -306,7 +296,9 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setChosenWeights([]);
       setPathLvl(0);
       setChosenTileIdxs([]);
+      setPendingUnlockZone(null);
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+      void qc.invalidateQueries({ queryKey: ["brain-galaxy-balance"] });
     },
     onError: (err: Error) => {
       if (err instanceof ApiError) {
@@ -613,12 +605,19 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     });
   }
 
-  // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing
+  useEffect(() => {
+    feedbackShowingRef.current = roundFeedback.isShowing;
+  }, [roundFeedback.isShowing]);
+
+  // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing.
+  // Pauses only the HUD round clock during the brief right/wrong feedback window so
+  // fast answers never reset the 10s authoritative server heartbeat cadence.
   useEffect(() => {
     if (!activeGame || timerLocked) return;
     const session = gameSession.current;
     const sessionId = activeSession?.sessionId;
     const tick = window.setInterval(() => {
+      if (feedbackShowingRef.current) return;
       setRemainingSec((r) => {
         const cur = r ?? 1500;
         if (cur <= 1) {
@@ -714,7 +713,15 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
   // Memory card tap
   function handleMemoryTap(card: MemoryCard) {
-    if (timerLocked || card.matched || flippedIds.includes(card.id) || flippedIds.length >= 2) return;
+    if (
+      timerLocked ||
+      roundFeedback.isShowing ||
+      card.matched ||
+      flippedIds.includes(card.id) ||
+      flippedIds.length >= 2
+    ) {
+      return;
+    }
     const next = [...flippedIds, card.id];
     setFlippedIds(next);
     if (next.length === 2) {
@@ -731,43 +738,37 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           c.pairId === first.pairId ? { ...c, matched: true } : c
         );
         setDeck(updated);
-        if (updated.every((c) => c.matched)) {
-          const nextBoard = memoryBoard + 1;
-          const seed = activeSessionRef.current?.seed ?? 0;
-          const capturedGeneration = gameSession.current;
-          clearMemoryBoardTimer();
-          memoryBoardTimerRef.current = scheduleSessionTimeout({
-            delayMs: 350,
-            capturedGeneration,
-            getCurrentGeneration: () => gameSession.current,
-            onFire: () => {
-              memoryBoardTimerRef.current = null;
-              setMemoryBoard(nextBoard);
-              setDeck(
-                createMemoryDeck(seed > 0 ? seed + nextBoard : (Date.now() % 100) + nextBoard)
-              );
-            },
-          });
-        }
+        const boardCleared = updated.every((c) => c.matched);
+        const nextBoard = memoryBoard + 1;
+        const seed = activeSessionRef.current?.seed ?? 0;
+        const capturedGeneration = gameSession.current;
         setScore((s) => {
           const v = s + 25;
           scoreRef.current = v;
           return v;
         });
-        clearFlipBackTimer();
         setFlippedIds([]);
+        roundFeedback.showFeedback(
+          { tone: "correct", text: t("feedback.points", { points: 25 }) },
+          boardCleared
+            ? () => {
+                if (gameSession.current !== capturedGeneration) return;
+                setMemoryBoard(nextBoard);
+                setDeck(
+                  createMemoryDeck(seed > 0 ? seed + nextBoard : (Date.now() % 100) + nextBoard)
+                );
+              }
+            : undefined
+        );
       } else {
-        clearFlipBackTimer();
         const capturedGeneration = gameSession.current;
-        flipBackTimerRef.current = scheduleSessionTimeout({
-          delayMs: 650,
-          capturedGeneration,
-          getCurrentGeneration: () => gameSession.current,
-          onFire: () => {
-            flipBackTimerRef.current = null;
+        roundFeedback.showFeedback(
+          { tone: "wrong", text: t("feedback.orbitMismatch") },
+          () => {
+            if (gameSession.current !== capturedGeneration) return;
             setFlippedIds([]);
-          },
-        });
+          }
+        );
       }
     }
   }
@@ -847,6 +848,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         {activeGame.gameId === "orbit-pairs" ? (
           <GalaxyCard className="space-y-4">
             <p className="text-sm text-slate-200">{t("instructions.orbitPairs")}</p>
+            <RoundFeedbackBanner
+              feedback={roundFeedback.feedback}
+              reducedMotion={roundFeedback.reducedMotion}
+            />
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
               {deck.map((card) => {
                 const open = card.matched || flippedIds.includes(card.id);
@@ -854,8 +859,9 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                   <button
                     key={card.id}
                     type="button"
+                    disabled={roundFeedback.isShowing}
                     onClick={() => handleMemoryTap(card)}
-                    className={`min-h-20 rounded-2xl border text-lg font-extrabold transition-all cursor-pointer ${
+                    className={`min-h-20 rounded-2xl border text-lg font-extrabold transition-all cursor-pointer disabled:cursor-not-allowed ${
                       card.matched
                         ? "border-emerald-400 bg-emerald-500/25 text-emerald-100"
                         : open
@@ -888,40 +894,58 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               </div>
             </div>
             <p className="text-sm font-bold text-white">{t(`meteorColor.${flexRound.color}`)}</p>
+            <RoundFeedbackBanner
+              feedback={roundFeedback.feedback}
+              reducedMotion={roundFeedback.reducedMotion}
+            />
             <div className="flex justify-center gap-3">
-              <GalaxyButton
-                className="min-h-11"
-                onClick={() => {
-                  appendMove({ kind: "flex_answer", round: flexIdx, accept: true });
-                  if (flexRound.expectedAccept) {
-                    setScore((s) => {
-                      const v = s + 15;
-                      scoreRef.current = v;
-                      return v;
-                    });
-                  }
-                  setFlexIdx((i) => i + 1);
-                }}
-              >
-                {t("yesBtn")}
-              </GalaxyButton>
-              <GalaxyButton
-                className="min-h-11"
-                variant="secondary"
-                onClick={() => {
-                  appendMove({ kind: "flex_answer", round: flexIdx, accept: false });
-                  if (!flexRound.expectedAccept) {
-                    setScore((s) => {
-                      const v = s + 15;
-                      scoreRef.current = v;
-                      return v;
-                    });
-                  }
-                  setFlexIdx((i) => i + 1);
-                }}
-              >
-                {t("noBtn")}
-              </GalaxyButton>
+              {(
+                [
+                  { accept: true, label: t("yesBtn"), variant: "primary" as const },
+                  { accept: false, label: t("noBtn"), variant: "secondary" as const },
+                ] as const
+              ).map(({ accept, label, variant }) => (
+                <GalaxyButton
+                  key={String(accept)}
+                  className="min-h-11"
+                  variant={variant}
+                  disabled={roundFeedback.isShowing}
+                  onClick={() => {
+                    if (roundFeedback.isShowing) return;
+                    const capturedGeneration = gameSession.current;
+                    appendMove({ kind: "flex_answer", round: flexIdx, accept });
+                    const isCorrect = accept === flexRound.expectedAccept;
+                    if (isCorrect) {
+                      setScore((s) => {
+                        const v = s + 15;
+                        scoreRef.current = v;
+                        return v;
+                      });
+                    }
+                    const reason =
+                      flexRound.rule === "EVEN"
+                        ? flexRound.number % 2 === 0
+                          ? t("feedback.ruleEvenYes", { number: flexRound.number })
+                          : t("feedback.ruleEvenNo", { number: flexRound.number })
+                        : flexRound.color === "cyan"
+                          ? t("feedback.ruleCyanYes")
+                          : t("feedback.ruleCyanNo");
+                    roundFeedback.showFeedback(
+                      {
+                        tone: isCorrect ? "correct" : "wrong",
+                        text: isCorrect ? t("feedback.points", { points: 15 }) : reason,
+                        shake: !isCorrect,
+                      },
+                      () => {
+                        if (gameSession.current !== capturedGeneration) return;
+                        setFlexIdx((i) => i + 1);
+                      }
+                    );
+                  }}
+                >
+                  {label}
+                </GalaxyButton>
+              ))}
             </div>
           </GalaxyCard>
         ) : null}
@@ -930,41 +954,66 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         {activeGame.gameId === "comet-blitz" ? (
           <GalaxyCard className="space-y-5 text-center py-6">
             <p className="text-sm text-slate-300">{t("instructions.cometBlitz")}</p>
+            <RoundFeedbackBanner
+              feedback={roundFeedback.feedback}
+              reducedMotion={roundFeedback.reducedMotion}
+            />
             <div className="grid grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => {
-                  appendMove({ kind: "speed_pick", round: speedIdx, side: "left" });
-                  if (speedRound.winner === "left") {
-                    setScore((s) => {
-                      const v = s + 20;
-                      scoreRef.current = v;
-                      return v;
-                    });
-                  }
-                  setSpeedIdx((i) => i + 1);
-                }}
-                className="min-h-28 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/15 text-2xl font-extrabold text-white hover:bg-cyan-500/30 cursor-pointer"
-              >
-                ☄️ {speedRound.leftExpr}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  appendMove({ kind: "speed_pick", round: speedIdx, side: "right" });
-                  if (speedRound.winner === "right") {
-                    setScore((s) => {
-                      const v = s + 20;
-                      scoreRef.current = v;
-                      return v;
-                    });
-                  }
-                  setSpeedIdx((i) => i + 1);
-                }}
-                className="min-h-28 rounded-2xl border-2 border-amber-400/50 bg-amber-500/15 text-2xl font-extrabold text-white hover:bg-amber-500/30 cursor-pointer"
-              >
-                ☄️ {speedRound.rightExpr}
-              </button>
+              {(
+                [
+                  {
+                    side: "left" as const,
+                    expr: speedRound.leftExpr,
+                    borderClass: "border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/30",
+                  },
+                  {
+                    side: "right" as const,
+                    expr: speedRound.rightExpr,
+                    borderClass: "border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/30",
+                  },
+                ] as const
+              ).map(({ side, expr, borderClass }) => (
+                <button
+                  key={side}
+                  type="button"
+                  disabled={roundFeedback.isShowing}
+                  onClick={() => {
+                    if (roundFeedback.isShowing) return;
+                    const capturedGeneration = gameSession.current;
+                    appendMove({ kind: "speed_pick", round: speedIdx, side });
+                    const isCorrect = speedRound.winner === side;
+                    if (isCorrect) {
+                      setScore((s) => {
+                        const v = s + 20;
+                        scoreRef.current = v;
+                        return v;
+                      });
+                    }
+                    roundFeedback.showFeedback(
+                      {
+                        tone: isCorrect ? "correct" : "wrong",
+                        text: isCorrect
+                          ? t("feedback.points", { points: 20 })
+                          : t("feedback.cometWrong", {
+                              leftExpr: speedRound.leftExpr,
+                              leftVal: speedRound.leftVal,
+                              rightExpr: speedRound.rightExpr,
+                              rightVal: speedRound.rightVal,
+                              winnerVal: Math.max(speedRound.leftVal, speedRound.rightVal),
+                            }),
+                        shake: !isCorrect,
+                      },
+                      () => {
+                        if (gameSession.current !== capturedGeneration) return;
+                        setSpeedIdx((i) => i + 1);
+                      }
+                    );
+                  }}
+                  className={`min-h-28 rounded-2xl border-2 text-2xl font-extrabold text-white cursor-pointer disabled:cursor-not-allowed ${borderClass}`}
+                >
+                  ☄️ {expr}
+                </button>
+              ))}
             </div>
           </GalaxyCard>
         ) : null}
@@ -988,32 +1037,68 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                 </p>
               </div>
             </div>
+            <RoundFeedbackBanner
+              feedback={roundFeedback.feedback}
+              reducedMotion={roundFeedback.reducedMotion}
+            />
             <div className="flex flex-wrap gap-2">
               {balPuzzle.availableWeights.map((w) => (
                 <button
                   key={w}
                   type="button"
+                  disabled={roundFeedback.isShowing}
                   onClick={() => {
+                    if (roundFeedback.isShowing) return;
+                    const capturedGeneration = gameSession.current;
                     const next = [...chosenWeights, w];
+                    const nextSum = next.reduce((a, b) => a + b, 0);
                     if (isScaleBalanced(balPuzzle.targetWeight, next)) {
+                      setChosenWeights(next);
                       appendMove({ kind: "balance_solve", level: balanceLvl, weights: next });
                       setScore((s) => {
                         const v = s + 30;
                         scoreRef.current = v;
                         return v;
                       });
-                      setChosenWeights([]);
-                      setBalanceLvl((l) => l + 1);
+                      roundFeedback.showFeedback(
+                        { tone: "correct", text: t("feedback.points", { points: 30 }) },
+                        () => {
+                          if (gameSession.current !== capturedGeneration) return;
+                          setChosenWeights([]);
+                          setBalanceLvl((l) => l + 1);
+                        }
+                      );
+                    } else if (nextSum > balPuzzle.targetWeight) {
+                      setChosenWeights(next);
+                      roundFeedback.showFeedback(
+                        {
+                          tone: "wrong",
+                          text: t("feedback.balanceOver", {
+                            sum: nextSum,
+                            target: balPuzzle.targetWeight,
+                          }),
+                          shake: true,
+                        },
+                        () => {
+                          if (gameSession.current !== capturedGeneration) return;
+                          setChosenWeights([]);
+                        }
+                      );
                     } else {
                       setChosenWeights(next);
                     }
                   }}
-                  className="min-h-12 min-w-16 rounded-xl bg-[#6366F1] px-4 text-base font-extrabold text-white hover:bg-indigo-400 cursor-pointer"
+                  className="min-h-12 min-w-16 rounded-xl bg-[#6366F1] px-4 text-base font-extrabold text-white hover:bg-indigo-400 cursor-pointer disabled:cursor-not-allowed"
                 >
                   +{w}
                 </button>
               ))}
-              <GalaxyButton className="min-h-11" variant="secondary" onClick={() => setChosenWeights([])}>
+              <GalaxyButton
+                className="min-h-11"
+                variant="secondary"
+                disabled={roundFeedback.isShowing}
+                onClick={() => setChosenWeights([])}
+              >
                 {t("resetScale")}
               </GalaxyButton>
             </div>
@@ -1032,6 +1117,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                 {t("currentSum")}: {chosenPathSum} ({chosenTileIdxs.length}/3)
               </span>
             </div>
+            <RoundFeedbackBanner
+              feedback={roundFeedback.feedback}
+              reducedMotion={roundFeedback.reducedMotion}
+            />
             <div className="grid grid-cols-3 gap-3">
               {pathLevel.tiles.map((val, idx) => {
                 const selected = chosenTileIdxs.includes(idx);
@@ -1039,7 +1128,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                   <button
                     key={idx}
                     type="button"
+                    disabled={roundFeedback.isShowing}
                     onClick={() => {
+                      if (roundFeedback.isShowing) return;
+                      const capturedGeneration = gameSession.current;
                       const next = selected
                         ? chosenTileIdxs.filter((i) => i !== idx)
                         : chosenTileIdxs.length < 3
@@ -1047,19 +1139,44 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                           : chosenTileIdxs;
                       const sum = next.reduce((acc, i) => acc + (pathLevel.tiles[i] ?? 0), 0);
                       if (next.length === 3 && sum === pathLevel.targetSum) {
+                        setChosenTileIdxs(next);
                         appendMove({ kind: "pathfinder_solve", level: pathLvl, tileIndices: next });
                         setScore((s) => {
                           const v = s + 35;
                           scoreRef.current = v;
                           return v;
                         });
-                        setChosenTileIdxs([]);
-                        setPathLvl((l) => l + 1);
+                        roundFeedback.showFeedback(
+                          { tone: "correct", text: t("feedback.points", { points: 35 }) },
+                          () => {
+                            if (gameSession.current !== capturedGeneration) return;
+                            setChosenTileIdxs([]);
+                            setPathLvl((l) => l + 1);
+                          }
+                        );
+                      } else if (next.length === 3) {
+                        setChosenTileIdxs(next);
+                        const expr = next.map((i) => pathLevel.tiles[i] ?? 0).join(" + ");
+                        roundFeedback.showFeedback(
+                          {
+                            tone: "wrong",
+                            text: t("feedback.pathfinderWrong", {
+                              expr,
+                              sum,
+                              target: pathLevel.targetSum,
+                            }),
+                            shake: true,
+                          },
+                          () => {
+                            if (gameSession.current !== capturedGeneration) return;
+                            setChosenTileIdxs([]);
+                          }
+                        );
                       } else {
                         setChosenTileIdxs(next);
                       }
                     }}
-                    className={`min-h-16 rounded-2xl border text-xl font-extrabold cursor-pointer ${
+                    className={`min-h-16 rounded-2xl border text-xl font-extrabold cursor-pointer disabled:cursor-not-allowed ${
                       selected
                         ? "border-pink-400 bg-pink-500/35 text-white"
                         : "border-indigo-400/30 bg-[#1E2A55] text-slate-100"
@@ -1155,15 +1272,26 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             </>
           ) : null}
         </div>
-        <GalaxyCard className="flex items-center gap-3 px-5 py-3 border-emerald-400/35">
-          <Clock className="h-6 w-6 text-emerald-300" />
-          <div>
-            <p className="text-xs font-semibold text-slate-300">{t("timerLabel")}</p>
-            <p className="text-2xl font-extrabold text-white planetlogi-tabular">
-              {formatClock(remainingSec)}
-            </p>
-          </div>
-        </GalaxyCard>
+        <div className="flex flex-wrap gap-3">
+          <GalaxyCard className="flex items-center gap-3 px-5 py-3 border-amber-400/35">
+            <Coins className="h-6 w-6 text-amber-300" />
+            <div>
+              <p className="text-xs font-semibold text-slate-300">{t("coinBalanceLabel")}</p>
+              <p className="text-2xl font-extrabold text-white planetlogi-tabular">
+                {coinBalance !== undefined ? t("coinBalanceShort", { balance: coinBalance }) : "—"}
+              </p>
+            </div>
+          </GalaxyCard>
+          <GalaxyCard className="flex items-center gap-3 px-5 py-3 border-emerald-400/35">
+            <Clock className="h-6 w-6 text-emerald-300" />
+            <div>
+              <p className="text-xs font-semibold text-slate-300">{t("timerLabel")}</p>
+              <p className="text-2xl font-extrabold text-white planetlogi-tabular">
+                {formatClock(remainingSec)}
+              </p>
+            </div>
+          </GalaxyCard>
+        </div>
       </div>
 
       {errorNotice ? (
@@ -1229,52 +1357,122 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(hub?.zones ?? []).map((z) => (
-          <GalaxyCard key={z.gameId} className="flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="rounded-lg px-2.5 py-1 text-xs font-extrabold text-slate-950"
-                  style={{ backgroundColor: z.accentColor }}
-                >
-                  {t(`zones.${z.zone}`)}
-                </span>
-                <span className="text-xs font-bold text-amber-200">
-                  {z.unlockedToday ? t("unlockedToday") : t("entryCost")}
-                </span>
-              </div>
-              <h2 className="text-xl font-extrabold text-white">
-                {z.icon} {z.title}
-              </h2>
-              <p className="text-sm text-slate-300">{z.description}</p>
-              <p className="text-xs font-semibold text-cyan-300">
-                {t("bestScore", { score: z.bestScore })}
-              </p>
-              {(z.legacyBestScore ?? 0) > 0 ? (
-                <p className="text-xs font-semibold text-amber-200/80">
-                  {t("legacyBestScore", { score: z.legacyBestScore })}
+        {(hub?.zones ?? []).map((z) => {
+          const needsUnlock = !z.unlockedToday;
+          const balanceUnknown = needsUnlock && coinBalance === undefined;
+          const insufficientCoins =
+            needsUnlock && coinBalance !== undefined && coinBalance < z.entryCostAc;
+          return (
+            <GalaxyCard key={z.gameId} className="flex flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="rounded-lg px-2.5 py-1 text-xs font-extrabold text-slate-950"
+                    style={{ backgroundColor: z.accentColor }}
+                  >
+                    {t(`zones.${z.zone}`)}
+                  </span>
+                  <span className="text-xs font-bold text-amber-200">
+                    {z.unlockedToday
+                      ? t("unlockedToday")
+                      : t("entryCost", { cost: z.entryCostAc })}
+                  </span>
+                </div>
+                <h2 className="text-xl font-extrabold text-white">
+                  {z.icon} {z.title}
+                </h2>
+                <p className="text-sm text-slate-300">{z.description}</p>
+                <p className="text-xs font-semibold text-cyan-300">
+                  {t("bestScore", { score: z.bestScore })}
                 </p>
-              ) : null}
-            </div>
-            <GalaxyButton
-              className="min-h-11"
-              onClick={() => enterMut.mutate(z.gameId)}
-              disabled={
-                enterMut.isPending ||
-                exitDrainPending ||
-                closedDuringGame ||
-                timerLocked ||
-                Boolean(pendingScore) ||
-                syncPending ||
-                syncBlocksToday ||
-                hub?.isOpen === false
-              }
-            >
-              {t("playButton")}
-            </GalaxyButton>
-          </GalaxyCard>
-        ))}
+                {(z.legacyBestScore ?? 0) > 0 ? (
+                  <p className="text-xs font-semibold text-amber-200/80">
+                    {t("legacyBestScore", { score: z.legacyBestScore })}
+                  </p>
+                ) : null}
+              </div>
+              <div className="space-y-2">
+                <GalaxyButton
+                  className="w-full min-h-11"
+                  onClick={() => {
+                    if (needsUnlock) {
+                      setPendingUnlockZone(z);
+                    } else {
+                      enterMut.mutate(z.gameId);
+                    }
+                  }}
+                  disabled={
+                    enterMut.isPending ||
+                    exitDrainPending ||
+                    closedDuringGame ||
+                    timerLocked ||
+                    Boolean(pendingScore) ||
+                    syncPending ||
+                    syncBlocksToday ||
+                    hub?.isOpen === false ||
+                    balanceUnknown ||
+                    insufficientCoins
+                  }
+                >
+                  {z.unlockedToday
+                    ? t("playButton")
+                    : t("unlockButton", { cost: z.entryCostAc })}
+                </GalaxyButton>
+                {balanceUnknown && balanceQuery.isError ? (
+                  <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-rose-300">
+                    <span>{t("balanceLoadError")}</span>
+                    <button
+                      type="button"
+                      className="min-h-11 px-1 underline cursor-pointer"
+                      onClick={() => void balanceQuery.refetch()}
+                    >
+                      {t("retry")}
+                    </button>
+                  </div>
+                ) : balanceUnknown ? (
+                  <p role="status" className="text-xs font-semibold text-slate-300">{t("balanceLoading")}</p>
+                ) : insufficientCoins ? (
+                  <p className="text-xs font-semibold text-amber-200">{t("noCoinsHint")}</p>
+                ) : null}
+              </div>
+            </GalaxyCard>
+          );
+        })}
       </div>
+
+      <ConfirmDialog
+        open={pendingUnlockZone !== null}
+        title={
+          pendingUnlockZone ? t("unlockConfirmTitle", { game: pendingUnlockZone.title }) : ""
+        }
+        description={
+          pendingUnlockZone
+            ? t("unlockConfirmBody", {
+                game: pendingUnlockZone.title,
+                cost: pendingUnlockZone.entryCostAc,
+                balance: coinBalance !== undefined ? coinBalance : "—",
+              })
+            : ""
+        }
+        confirmLabel={
+          pendingUnlockZone ? t("unlockButton", { cost: pendingUnlockZone.entryCostAc }) : ""
+        }
+        cancelLabel={t("cancel")}
+        confirmVariant="primary"
+        confirmDisabled={
+          enterMut.isPending ||
+          !pendingUnlockZone ||
+          coinBalance === undefined ||
+          coinBalance < pendingUnlockZone.entryCostAc
+        }
+        onCancel={() => setPendingUnlockZone(null)}
+        onConfirm={() => {
+          if (!pendingUnlockZone) return;
+          const gameId = pendingUnlockZone.gameId;
+          setPendingUnlockZone(null);
+          enterMut.mutate(gameId);
+        }}
+      />
     </div>
   );
 }

@@ -73,7 +73,10 @@ export function PracticeReviewView({
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <StarRating stars={review.starsEarned as 0 | 1 | 2 | 3} />
+            <StarRating
+              stars={review.starsEarned as 0 | 1 | 2 | 3}
+              label={t("common:a11y.stars", { stars: review.starsEarned })}
+            />
             <span className="rounded-full bg-indigo-500/25 px-3 py-1 text-xs font-bold text-cyan-200 planetlogi-tabular">
               {review.correct} / {review.totalQuestions}
             </span>

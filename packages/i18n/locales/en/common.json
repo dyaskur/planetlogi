@@ -20,7 +20,7 @@
     "noNotifications": "No new notifications!",
     "appLauncher": "Galaxy Apps",
     "moreMenu": "More Options",
-    "editAvatar": "Edit Avatar",
+    "editAvatar": "Edit Astro Buddy",
     "editProfile": "Edit Profile",
     "settings": "Settings",
     "mySubscription": "My Subscription",
@@ -32,7 +32,8 @@
     "logout": "Logout",
     "signIn": "Sign In",
     "accountMenu": "Account menu",
-    "primaryNav": "Primary navigation"
+    "primaryNav": "Primary navigation",
+    "profileSettings": "Profile & Settings"
   },
   "apps": {
     "spaceAcademy": "Space Academy",
@@ -43,7 +44,10 @@
     "assignments": "Assignments",
     "brainGalaxy": "Brain Galaxy",
     "planetStories": "Planet Stories",
-    "galaxyTraining": "Galaxy Training"
+    "galaxyTraining": "Galaxy Training",
+    "superNova": "Super Nova",
+    "starCrew": "Star Crew",
+    "showcase": "Galaxy Showcase"
   },
   "currencies": {
     "sp": "SP",

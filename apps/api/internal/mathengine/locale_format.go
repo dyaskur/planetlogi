@@ -31,3 +31,19 @@ func trimDecimalFraction(s, sep string) string {
 	}
 	return intPart + sep + frac
 }
+
+// trimTrailingDecimalZeros drops insignificant trailing fractional zeros from a
+// dot-decimal number string (e.g. "7.0" -> "7", "23.90" -> "23.9").
+func trimTrailingDecimalZeros(raw string) string {
+	s := strings.TrimSpace(raw)
+	if strings.Count(s, ".") != 1 {
+		return s
+	}
+	idx := strings.LastIndex(s, ".")
+	intPart := s[:idx]
+	frac := strings.TrimRight(s[idx+1:], "0")
+	if frac == "" {
+		return intPart
+	}
+	return intPart + "." + frac
+}

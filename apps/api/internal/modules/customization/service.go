@@ -212,6 +212,26 @@ func (s *Service) GetBuddy(ctx context.Context, studentID, firstName string) Ast
 	}
 }
 
+// HasSavedBuddy uses the same persisted sources as the showcase eligibility query.
+func (s *Service) HasSavedBuddy(ctx context.Context, studentID string) (bool, error) {
+	if s.pool != nil {
+		var saved bool
+		err := s.pool.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM student_profiles sp
+			LEFT JOIN phase2_state ps ON ps.student_id = sp.id AND ps.module = $2
+			WHERE sp.id = $1 AND (
+				(jsonb_typeof(ps.payload->'buddy') = 'object' AND ps.payload->'buddy' <> '{}'::jsonb)
+				OR (jsonb_typeof(sp.astro_buddy_config) = 'object' AND sp.astro_buddy_config <> '{}'::jsonb)
+			)
+		)`, studentID, customizationProgressModule).Scan(&saved)
+		return saved, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, saved := s.buddies[studentID]
+	return saved, nil
+}
+
 // SaveBuddy persists the sanitized Astro Buddy config durably (PG mode) into
 // both phase2_state (preserving Daily Star Badges) and student_profiles in one
 // transaction; a persistence failure is propagated so the client never sees a
@@ -410,6 +430,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *AuthIn) (*struct {
 		Body struct {
 			Buddy       AstroBuddyConfig `json:"buddy"`
+			BuddySaved  bool             `json:"buddySaved"`
 			AvatarPacks []AvatarPack     `json:"avatarPacks"`
 			Colors      []string         `json:"colors"`
 			Adjectives  []string         `json:"adjectives"`
@@ -422,11 +443,17 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out := &struct {
 			Body struct {
 				Buddy       AstroBuddyConfig `json:"buddy"`
+				BuddySaved  bool             `json:"buddySaved"`
 				AvatarPacks []AvatarPack     `json:"avatarPacks"`
 				Colors      []string         `json:"colors"`
 				Adjectives  []string         `json:"adjectives"`
 			}
 		}{}
+		saved, err := h.svc.HasSavedBuddy(ctx, ident.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("Unable to load Buddy status", err)
+		}
+		out.Body.BuddySaved = saved
 		out.Body.Buddy = h.svc.GetBuddy(ctx, ident.ID, name)
 		out.Body.AvatarPacks = AvatarPacks(locale)
 		out.Body.Colors = CosmicColors

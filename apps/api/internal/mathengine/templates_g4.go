@@ -239,7 +239,10 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					},
 					map[string]string{"whole": fmt.Sprintf("%d", whole), "numerator": fmt.Sprintf("%d", rem)},
 					[]string{LocaleText{EN: fmt.Sprintf("Divide %d by %d.", improper, den), ID: fmt.Sprintf("Bagi %d dengan %d.", improper, den)}.For(locale)},
-					[]SolutionStep{{Text: fmt.Sprintf("%d ÷ %d = %d R %d → %d %d/%d", improper, den, whole, rem, whole, rem, den)}}),
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("%d ÷ %d = %d R %d → %d %d/%d", improper, den, whole, rem, whole, rem, den),
+						ID: fmt.Sprintf("%d ÷ %d = %d sisa %d → %d %d/%d", improper, den, whole, rem, whole, rem, den),
+					}.For(locale)}}),
 					StagedHintSpec{Kind: "frac_improper_to_mixed", N1: improper, D1: den})
 			},
 		},
@@ -712,6 +715,409 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					locale, stem, fmt.Sprintf("%d", correct), LocaleText{EN: "questions", ID: "soal"}.For(locale),
 					[]string{LocaleText{EN: "Test a guess for correct answers, compute score = 4×correct − 1×wrong, and adjust.", ID: "Coba tebak jumlah benar, hitung skor = 4×benar − 1×salah, lalu sesuaikan."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d×4 − %d×1 = %d → %d", correct, wrong, score, correct)}})
+			},
+		},
+		{
+			Code: "g4_table_read", Grade: 4, SkillCode: "data-table-read",
+			SkillName: LocaleText{EN: "Read a Data Table Cell", ID: "Membaca Sel Tabel Data"},
+			TopicCode: "g4-data-hots", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 2, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				type tableTheme struct {
+					title   LocaleText
+					rowHdr  LocaleText
+					rows    []LocaleText
+					cols    []LocaleText
+					unit    LocaleText
+					stemTpl LocaleText
+				}
+				themes := []tableTheme{
+					{
+						title:   LocaleText{EN: "Station Crystal Log", ID: "Catatan Kristal Stasiun"},
+						rowHdr:  LocaleText{EN: "Day", ID: "Hari"},
+						rows:    []LocaleText{{EN: "Mon", ID: "Sen"}, {EN: "Tue", ID: "Sel"}, {EN: "Wed", ID: "Rab"}, {EN: "Thu", ID: "Kam"}},
+						cols:    []LocaleText{{EN: "Alpha", ID: "Alfa"}, {EN: "Beta", ID: "Beta"}, {EN: "Gamma", ID: "Gamma"}},
+						unit:    LocaleText{EN: "crystals", ID: "kristal"},
+						stemTpl: LocaleText{EN: "According to the table, how many crystals were logged by Team %s on %s?", ID: "Berdasarkan tabel, berapa kristal yang dicatat Tim %s pada hari %s?"},
+					},
+					{
+						title:   LocaleText{EN: "Solar Panel Output (kWh)", ID: "Output Panel Surya (kWh)"},
+						rowHdr:  LocaleText{EN: "Sector", ID: "Sektor"},
+						rows:    []LocaleText{{EN: "North", ID: "Utara"}, {EN: "East", ID: "Timur"}, {EN: "South", ID: "Selatan"}, {EN: "West", ID: "Barat"}},
+						cols:    []LocaleText{{EN: "Morning", ID: "Pagi"}, {EN: "Noon", ID: "Siang"}, {EN: "Evening", ID: "Sore"}},
+						unit:    LocaleText{EN: "kWh", ID: "kWh"},
+						stemTpl: LocaleText{EN: "From the table, what was the output of the %s sector during %s?", ID: "Dari tabel, berapa output sektor %s pada waktu %s?"},
+					},
+					{
+						title:   LocaleText{EN: "Library Star Books Borrowed", ID: "Buku Bintang Dipinjam"},
+						rowHdr:  LocaleText{EN: "Grade", ID: "Kelas"},
+						rows:    []LocaleText{{EN: "Grade 1", ID: "Kelas 1"}, {EN: "Grade 2", ID: "Kelas 2"}, {EN: "Grade 3", ID: "Kelas 3"}, {EN: "Grade 4", ID: "Kelas 4"}},
+						cols:    []LocaleText{{EN: "Space", ID: "Antariksa"}, {EN: "Nature", ID: "Alam"}, {EN: "Math", ID: "Matematika"}},
+						unit:    LocaleText{EN: "books", ID: "buku"},
+						stemTpl: LocaleText{EN: "Read the table: how many %s books were borrowed by %s?", ID: "Baca tabel: berapa buku %s yang dipinjam oleh %s?"},
+					},
+				}
+				themeIdx := rng.Intn(len(themes))
+				th := themes[themeIdx]
+				tableRows := make([][]any, len(th.rows))
+				values := make([][]int, len(th.rows))
+				used := map[int]bool{}
+				for r := range th.rows {
+					row := make([]any, 1+len(th.cols))
+					row[0] = th.rows[r].For(locale)
+					values[r] = make([]int, len(th.cols))
+					for c := range th.cols {
+						v := 8 + rng.Intn(40)
+						for used[v] {
+							v = 8 + rng.Intn(40)
+						}
+						used[v] = true
+						values[r][c] = v
+						row[c+1] = v
+					}
+					tableRows[r] = row
+				}
+				colHeader := make([]string, 1+len(th.cols))
+				colHeader[0] = th.rowHdr.For(locale)
+				for c, col := range th.cols {
+					colHeader[c+1] = col.For(locale)
+				}
+				targetR := rng.Intn(len(th.rows))
+				targetC := rng.Intn(len(th.cols))
+				ans := values[targetR][targetC]
+				rowName := th.rows[targetR].For(locale)
+				colName := th.cols[targetC].For(locale)
+				var stem string
+				if themeIdx == 1 {
+					stem = fmt.Sprintf(th.stemTpl.For(locale), rowName, colName)
+				} else {
+					stem = fmt.Sprintf(th.stemTpl.For(locale), colName, rowName)
+				}
+				diag := &DiagramSpec{
+					Type: "data_table",
+					Params: map[string]any{
+						"title":   th.title.For(locale),
+						"columns": colHeader,
+						"rows":    tableRows,
+					},
+				}
+				return buildSingleNumeric("g4_table_read", seed, 4, "data-table-read",
+					LocaleText{EN: "Read a Data Table Cell", ID: "Membaca Sel Tabel Data"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", ans), th.unit.For(locale),
+					[]string{LocaleText{
+						EN: fmt.Sprintf("Find the row labeled %s, then move across to the %s column.", rowName, colName),
+						ID: fmt.Sprintf("Cari baris berlabel %s, lalu geser ke kolom %s.", rowName, colName),
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: LocaleText{
+						EN: fmt.Sprintf("Row %s, column %s: %d %s", rowName, colName, ans, th.unit.For(locale)),
+						ID: fmt.Sprintf("Pada baris %s dan kolom %s, nilainya %d %s.", rowName, colName, ans, th.unit.For(locale)),
+					}.For(locale)}})
+			},
+		},
+		{
+			Code: "g4_table_line_match", Grade: 4, SkillCode: "data-table-line-match",
+			SkillName: LocaleText{EN: "Match a Table to a Line Graph", ID: "Mencocokkan Tabel ke Grafik Garis"},
+			TopicCode: "g4-data-hots", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 3, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				step := []int{2, 4, 5}[rng.Intn(3)]
+				labels := []string{"P1", "P2", "P3", "P4"}
+				vals := make([]int, 4)
+				for i := range vals {
+					vals[i] = step * (2 + rng.Intn(6))
+				}
+				// Ensure not all flat so graph interpretation is meaningful.
+				if vals[0] == vals[1] && vals[1] == vals[2] && vals[2] == vals[3] {
+					vals[3] += step
+				}
+				maxVal := vals[0]
+				for _, v := range vals[1:] {
+					if v > maxVal {
+						maxVal = v
+					}
+				}
+				tickCount := maxVal/step + 1
+				formatSeries := func(s []int) string {
+					parts := make([]string, len(s))
+					for i, v := range s {
+						parts[i] = fmt.Sprintf("%s: %d", labels[i], v)
+					}
+					return strings.Join(parts, ", ")
+				}
+				d1 := []int{vals[0], vals[2], vals[1], vals[3]}
+				if formatSeries(d1) == formatSeries(vals) {
+					d1[1] += step
+				}
+				d2 := []int{vals[0], vals[1], vals[2] + step, vals[3]}
+				d3 := []int{vals[3], vals[2], vals[1], vals[0]}
+				if formatSeries(d3) == formatSeries(vals) || formatSeries(d3) == formatSeries(d1) || formatSeries(d3) == formatSeries(d2) {
+					d3 = []int{vals[0] + step, vals[1], vals[2], vals[3]}
+				}
+				// Deduplicate distractors defensively.
+				seen := map[string]bool{formatSeries(vals): true}
+				fixUnique := func(s []int, idx int) []int {
+					out := append([]int(nil), s...)
+					for attempts := 0; seen[formatSeries(out)] && attempts < 10; attempts++ {
+						out[idx] += step
+					}
+					seen[formatSeries(out)] = true
+					return out
+				}
+				d1 = fixUnique(d1, 2)
+				d2 = fixUnique(d2, 1)
+				d3 = fixUnique(d3, 0)
+				candidates := [][]int{vals, d1, d2, d3}
+				perm := rng.Perm(4)
+				keys := []string{"A", "B", "C", "D"}
+				opts := make([]MCQOption, 4)
+				correctKey := "A"
+				for i, idx := range perm {
+					opts[i] = MCQOption{Key: keys[i], Label: formatSeries(candidates[idx])}
+					if idx == 0 {
+						correctKey = keys[i]
+					}
+				}
+				points := make([]map[string]any, len(vals))
+				for i, v := range vals {
+					points[i] = map[string]any{"label": labels[i], "value": v}
+				}
+				titles := []LocaleText{
+					{EN: "Rover Signal Readings", ID: "Sinyal Rover"},
+					{EN: "Comet Dust Collected", ID: "Debu Komet Terkumpul"},
+					{EN: "Beacon Charge Level", ID: "Daya Suar"},
+					{EN: "Solar Panel Output", ID: "Keluaran Panel Surya"},
+				}
+				title := titles[rng.Intn(len(titles))]
+				diag := &DiagramSpec{
+					Type: "line_graph",
+					Params: map[string]any{
+						"title":     title.For(locale),
+						"xLabel":    LocaleText{EN: "Point", ID: "Titik"}.For(locale),
+						"yLabel":    LocaleText{EN: "Units", ID: "Satuan"}.For(locale),
+						"points":    points,
+						"tickStep":  step,
+						"tickCount": tickCount,
+						"legend":    title.For(locale),
+					},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("Which table row matches the plotted line graph for %s?", title.For(locale)),
+					ID: fmt.Sprintf("Baris tabel manakah yang sesuai dengan grafik garis untuk %s?", title.For(locale)),
+				}.For(locale)
+				return buildMCQWithDiagram("g4_table_line_match", seed, 4, "data-table-line-match",
+					LocaleText{EN: "Match a Table to a Line Graph", ID: "Mencocokkan Tabel ke Grafik Garis"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, stem, opts, correctKey,
+					[]string{LocaleText{
+						EN: fmt.Sprintf("Read each dot straight across to the vertical axis (steps of %d).", step),
+						ID: fmt.Sprintf("Tarik garis lurus dari setiap titik ke sumbu tegak (skala %d).", step),
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: formatSeries(vals)}})
+			},
+		},
+		{
+			Code: "g4_line_graph_change", Grade: 4, SkillCode: "data-line-graph-change",
+			SkillName: LocaleText{EN: "Calculate Adjacent Changes", ID: "Menghitung Perubahan Berurutan"},
+			TopicCode: "g4-data-hots", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 3, InputType: InputSingleNumeric,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				step := []int{2, 4, 5}[rng.Intn(3)]
+				labels := []string{"P1", "P2", "P3", "P4"}
+				vals := []int{
+					step * (2 + rng.Intn(4)),
+					step * (4 + rng.Intn(4)),
+					step * (2 + rng.Intn(4)),
+					step * (5 + rng.Intn(4)),
+				}
+				// Pick an adjacent pair with a non-zero change.
+				idx := rng.Intn(len(vals) - 1)
+				if vals[idx+1] == vals[idx] {
+					vals[idx+1] += step
+				}
+				v1, v2 := vals[idx], vals[idx+1]
+				diff := v2 - v1
+				var stem string
+				var stepText string
+				if diff > 0 {
+					stem = LocaleText{
+						EN: fmt.Sprintf("By how many units did the reading increase from %s to %s?", labels[idx], labels[idx+1]),
+						ID: fmt.Sprintf("Berapa satuan kenaikan nilai dari %s ke %s?", labels[idx], labels[idx+1]),
+					}.For(locale)
+					stepText = fmt.Sprintf("%d − %d = %d", v2, v1, diff)
+				} else {
+					diff = -diff
+					stem = LocaleText{
+						EN: fmt.Sprintf("By how many units did the reading decrease from %s to %s?", labels[idx], labels[idx+1]),
+						ID: fmt.Sprintf("Berapa satuan penurunan nilai dari %s ke %s?", labels[idx], labels[idx+1]),
+					}.For(locale)
+					stepText = fmt.Sprintf("%d − %d = %d", v1, v2, diff)
+				}
+				maxVal := vals[0]
+				for _, v := range vals[1:] {
+					if v > maxVal {
+						maxVal = v
+					}
+				}
+				tickCount := maxVal/step + 1
+				points := make([]map[string]any, len(vals))
+				for i, v := range vals {
+					points[i] = map[string]any{"label": labels[i], "value": v}
+				}
+				diag := &DiagramSpec{
+					Type: "line_graph",
+					Params: map[string]any{
+						"title":     LocaleText{EN: "Orbital Sensor Readings", ID: "Pembacaan Sensor Orbit"}.For(locale),
+						"xLabel":    LocaleText{EN: "Point", ID: "Titik"}.For(locale),
+						"yLabel":    LocaleText{EN: "Units", ID: "Satuan"}.For(locale),
+						"points":    points,
+						"tickStep":  step,
+						"tickCount": tickCount,
+						"legend":    LocaleText{EN: "Sensor Output", ID: "Output Sensor"}.For(locale),
+					},
+				}
+				return buildSingleNumeric("g4_line_graph_change", seed, 4, "data-line-graph-change",
+					LocaleText{EN: "Calculate Adjacent Changes", ID: "Menghitung Perubahan Berurutan"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, stem, fmt.Sprintf("%d", diff), LocaleText{EN: "units", ID: "satuan"}.For(locale),
+					[]string{LocaleText{
+						EN: fmt.Sprintf("Read both %s and %s from the vertical axis, then subtract the smaller value from the larger.", labels[idx], labels[idx+1]),
+						ID: fmt.Sprintf("Baca nilai %s dan %s pada sumbu tegak, lalu kurangkan nilai besar dengan nilai kecil.", labels[idx], labels[idx+1]),
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: stepText}})
+			},
+		},
+		{
+			Code: "g4_line_graph_largest_rise", Grade: 4, SkillCode: "data-line-graph-largest-rise",
+			SkillName: LocaleText{EN: "Identify the Largest Rise", ID: "Menentukan Kenaikan Terbesar"},
+			TopicCode: "g4-data-hots", CurriculumCode: "KURIKULUM_MERDEKA",
+			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
+			Difficulty: 3, InputType: InputMCQ,
+			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				// Canonical datasets with strictly unique positive largest rise across adjacent intervals.
+				// Entry 0 matches issue #128 acceptance example: 8, 12, 10, 16 -> largest rise 6 between points 3 and 4.
+				type riseCase struct {
+					vals     []int
+					tickStep int
+				}
+				baseCases := []riseCase{
+					{vals: []int{8, 12, 10, 16}, tickStep: 2},
+					{vals: []int{6, 14, 12, 16}, tickStep: 2},
+					{vals: []int{10, 12, 18, 16}, tickStep: 2},
+					{vals: []int{4, 8, 6, 16}, tickStep: 2},
+					{vals: []int{10, 20, 15, 35}, tickStep: 5},
+					{vals: []int{15, 35, 25, 40}, tickStep: 5},
+					{vals: []int{5, 10, 25, 20}, tickStep: 5},
+					{vals: []int{12, 16, 12, 24}, tickStep: 4},
+					{vals: []int{8, 20, 16, 24}, tickStep: 4},
+					{vals: []int{4, 8, 24, 20}, tickStep: 4},
+				}
+				chosen := baseCases[rng.Intn(len(baseCases))]
+				vals := append([]int(nil), chosen.vals...)
+				step := chosen.tickStep
+				// Mild shift keeps differences identical (strictly unique largest rise) while expanding variety.
+				shift := rng.Intn(3) * step
+				for i := range vals {
+					vals[i] += shift
+				}
+				bestIdx := 0
+				bestRise := vals[1] - vals[0]
+				for i := 1; i < len(vals)-1; i++ {
+					rise := vals[i+1] - vals[i]
+					if rise > bestRise {
+						bestRise = rise
+						bestIdx = i
+					}
+				}
+				maxVal := vals[0]
+				for _, v := range vals[1:] {
+					if v > maxVal {
+						maxVal = v
+					}
+				}
+				tickCount := maxVal/step + 1
+				labels := []string{"1", "2", "3", "4"}
+				pointLabels := make([]string, len(vals))
+				points := make([]map[string]any, len(vals))
+				for i, v := range vals {
+					pointLabels[i] = LocaleText{EN: "P" + labels[i], ID: "T" + labels[i]}.For(locale)
+					points[i] = map[string]any{
+						"label": pointLabels[i],
+						"value": v,
+					}
+				}
+				intervalLabel := func(a, b int) string {
+					return LocaleText{
+						EN: fmt.Sprintf("Point %d to Point %d", a+1, b+1),
+						ID: fmt.Sprintf("Titik %d ke Titik %d", a+1, b+1),
+					}.For(locale)
+				}
+				optionsText := []struct {
+					label   string
+					correct bool
+				}{
+					{label: intervalLabel(0, 1), correct: bestIdx == 0},
+					{label: intervalLabel(1, 2), correct: bestIdx == 1},
+					{label: intervalLabel(2, 3), correct: bestIdx == 2},
+					{label: LocaleText{EN: "All rises are equal", ID: "Semua kenaikan sama besar"}.For(locale), correct: false},
+				}
+				perm := rng.Perm(4)
+				keys := []string{"A", "B", "C", "D"}
+				opts := make([]MCQOption, 4)
+				correctKey := "A"
+				for i, idx := range perm {
+					opts[i] = MCQOption{Key: keys[i], Label: optionsText[idx].label}
+					if optionsText[idx].correct {
+						correctKey = keys[i]
+					}
+				}
+				changeNotes := make([]string, len(vals)-1)
+				for i := 0; i < len(vals)-1; i++ {
+					d := vals[i+1] - vals[i]
+					if d >= 0 {
+						changeNotes[i] = fmt.Sprintf("%s→%s: +%d", pointLabels[i], pointLabels[i+1], d)
+					} else {
+						changeNotes[i] = fmt.Sprintf("%s→%s: %d", pointLabels[i], pointLabels[i+1], d)
+					}
+				}
+				riseTitles := []struct {
+					title  LocaleText
+					legend LocaleText
+				}{
+					{title: LocaleText{EN: "Energy Capsule Level", ID: "Level Kapsul Energi"}, legend: LocaleText{EN: "Energy", ID: "Energi"}},
+					{title: LocaleText{EN: "Water Tank Level", ID: "Ketinggian Tangki Air"}, legend: LocaleText{EN: "Water", ID: "Air"}},
+					{title: LocaleText{EN: "Library Books Borrowed", ID: "Buku Perpustakaan Dipinjam"}, legend: LocaleText{EN: "Books", ID: "Buku"}},
+					{title: LocaleText{EN: "Greenhouse Plant Growth", ID: "Pertumbuhan Tanaman"}, legend: LocaleText{EN: "Height", ID: "Tinggi"}},
+				}
+				riseTheme := riseTitles[rng.Intn(len(riseTitles))]
+				diag := &DiagramSpec{
+					Type: "line_graph",
+					Params: map[string]any{
+						"title":     riseTheme.title.For(locale),
+						"xLabel":    LocaleText{EN: "Point", ID: "Titik"}.For(locale),
+						"yLabel":    LocaleText{EN: "Units", ID: "Satuan"}.For(locale),
+						"points":    points,
+						"tickStep":  step,
+						"tickCount": tickCount,
+						"legend":    riseTheme.legend.For(locale),
+					},
+				}
+				stem := LocaleText{
+					EN: fmt.Sprintf("On the %s line graph, between which two consecutive points is the largest rise?", riseTheme.title.For(locale)),
+					ID: fmt.Sprintf("Pada grafik garis %s, di antara dua titik berurutan manakah kenaikan terbesar terjadi?", riseTheme.title.For(locale)),
+				}.For(locale)
+				return buildMCQWithDiagram("g4_line_graph_largest_rise", seed, 4, "data-line-graph-largest-rise",
+					LocaleText{EN: "Identify the Largest Rise", ID: "Menentukan Kenaikan Terbesar"}, "KURIKULUM_MERDEKA", 3, "", LocaleText{},
+					locale, stem, opts, correctKey,
+					[]string{LocaleText{
+						EN: "Find the upward jump between each pair of consecutive points and pick the steepest rise.",
+						ID: "Hitung kenaikan di antara setiap pasang titik berurutan, lalu pilih lonjakan tertinggi.",
+					}.For(locale)},
+					diag,
+					[]SolutionStep{{Text: fmt.Sprintf("%s → %s (+%d)", strings.Join(changeNotes, ", "), intervalLabel(bestIdx, bestIdx+1), bestRise)}})
 			},
 		},
 	}

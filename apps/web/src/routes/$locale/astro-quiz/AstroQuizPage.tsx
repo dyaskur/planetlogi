@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Check, Clock, Gift, Printer } from "lucide-react";
+import { Check, Clock, Gift, Printer, RotateCcw } from "lucide-react";
 import type { AstroQuizAttemptView, RenderedQuestion } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
@@ -411,6 +411,33 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
     },
   });
 
+  const retakeMutation = useMutation({
+    networkMode: "always",
+    mutationFn: (paperCode: string) => apiClient.retakeAstroQuizPaper(paperCode, locale),
+    onSuccess: (nextAttempt, paperCode) => {
+      queryClient.setQueryData<AstroQuizAttemptView>(
+        ["astro-quiz-attempt", account, paperCode, locale],
+        nextAttempt
+      );
+      void queryClient.invalidateQueries({
+        queryKey: ["astro-quiz-attempt", account, paperCode],
+        predicate: (q) => q.queryKey[3] !== locale,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["astro-quiz-papers", account] });
+      paperVisitRef.current += 1;
+      setSubmitConfirmOpen(false);
+      setActivePaperCode(paperCode);
+      setQIdx(1);
+      setSessionSec(0);
+      updateDraftEdits({});
+      setActionError(null);
+      setSaveFailed(false);
+    },
+    onError: () => {
+      setActionError(t("astro-quiz:retakeError"));
+    },
+  });
+
   function submitPaperRequest() {
     if (submitInFlightRef.current || submitMutation.isPending) return;
     submitInFlightRef.current = true;
@@ -564,27 +591,56 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
 
         {submitted ? (
           <GalaxyCard className="border-emerald-400/50 bg-emerald-500/15 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-base font-extrabold text-emerald-200">
-              🎉{" "}
-              {t("astro-quiz:scoreBanner", {
-                score: attempt.score,
-                total: attempt.totalQuestions,
-              })}
-            </p>
-            {attempt.supplyPodAwarded ? (
-              <span className="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-200">
-                {t("astro-quiz:supplyPodBadge")}
-              </span>
-            ) : attempt.supplyPodRetryable ? (
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-base font-extrabold text-emerald-200">
+                  🎉{" "}
+                  {t("astro-quiz:scoreBanner", {
+                    score: attempt.score,
+                    total: attempt.totalQuestions,
+                  })}
+                </p>
+                {(attempt.attemptNumber ?? 1) > 1 ? (
+                  <span className="rounded-full bg-indigo-500/30 px-2.5 py-0.5 text-xs font-bold text-indigo-100">
+                    {t("astro-quiz:attemptBadge", { number: attempt.attemptNumber })}
+                  </span>
+                ) : null}
+              </div>
+              {(attempt.attemptNumber ?? 1) > 1 ||
+              (attempt.bestScore !== undefined && attempt.bestScore !== attempt.score) ? (
+                <p className="text-xs font-semibold text-emerald-100">
+                  {t("astro-quiz:bestAndLatestScore", {
+                    best: attempt.bestScore ?? attempt.score,
+                    latest: attempt.latestScore ?? attempt.score,
+                    total: attempt.totalQuestions,
+                  })}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {attempt.supplyPodAwarded ? (
+                <span className="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-200">
+                  {t("astro-quiz:supplyPodBadge")}
+                </span>
+              ) : attempt.supplyPodRetryable ? (
+                <GalaxyButton
+                  variant="gold"
+                  onClick={submitPaperRequest}
+                  disabled={submitMutation.isPending}
+                >
+                  <Gift className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("astro-quiz:retrySupplyPod")}</span>
+                </GalaxyButton>
+              ) : null}
               <GalaxyButton
-                variant="gold"
-                onClick={submitPaperRequest}
-                disabled={submitMutation.isPending}
+                variant="secondary"
+                onClick={() => retakeMutation.mutate(attempt.paperCode)}
+                disabled={retakeMutation.isPending}
               >
-                <Gift className="h-4 w-4" aria-hidden="true" />
-                <span>{t("astro-quiz:retrySupplyPod")}</span>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <span>{t("astro-quiz:retakePaper")}</span>
               </GalaxyButton>
-            ) : null}
+            </div>
             {attempt.supplyPodPendingPaper ? (
               <p className="w-full text-xs font-semibold text-amber-200">
                 {t("astro-quiz:supplyPodPendingOn", { paper: attempt.supplyPodPendingPaper })}
@@ -768,6 +824,12 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
         </div>
       </GalaxyCard>
 
+      {actionError ? (
+        <div role="alert" className="rounded-xl border border-rose-400/50 bg-rose-500/20 px-4 py-3 text-sm font-bold text-rose-100">
+          {actionError}
+        </div>
+      ) : null}
+
       {papersQuery.isError ? (
         <GalaxyCard className="space-y-3 text-center">
           <p role="alert" className="text-sm font-bold text-red-300">
@@ -795,7 +857,23 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
               <p className="text-xs text-slate-300">
                 {t("astro-quiz:questionShort", { count: paper.questionCount })} •{" "}
                 {t(`astro-quiz:statuses.${paper.status}`)}
-                {paper.status === "SUBMITTED" ? ` (${paper.bestScore}/${paper.questionCount})` : ""}
+                {paper.status === "SUBMITTED"
+                  ? (paper.attemptCount ?? 1) > 1 ||
+                    (paper.latestScore !== undefined && paper.latestScore !== paper.bestScore)
+                    ? ` (${t("astro-quiz:bestAndLatestScore", {
+                        best: paper.bestScore,
+                        latest: paper.latestScore ?? paper.bestScore,
+                        total: paper.questionCount,
+                      })})`
+                    : ` (${paper.bestScore}/${paper.questionCount})`
+                  : paper.status === "IN_PROGRESS" &&
+                      (paper.attemptCount ?? 1) > 1 &&
+                      paper.bestScore > 0
+                    ? ` (${t("astro-quiz:bestScoreOnly", {
+                        best: paper.bestScore,
+                        total: paper.questionCount,
+                      })})`
+                    : ""}
               </p>
             </div>
 
@@ -819,6 +897,16 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
               >
                 {t("astro-quiz:openPaper")}
               </GalaxyButton>
+              {paper.status === "SUBMITTED" ? (
+                <GalaxyButton
+                  variant="secondary"
+                  onClick={() => retakeMutation.mutate(paper.code)}
+                  disabled={retakeMutation.isPending}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("astro-quiz:retakePaper")}</span>
+                </GalaxyButton>
+              ) : null}
               <Link
                 to="/$locale/astro-quiz/print/$paperCode"
                 params={{ locale, paperCode: paper.code }}

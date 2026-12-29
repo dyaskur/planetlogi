@@ -21,6 +21,11 @@ export interface Principal {
   astroCoins?: number;
   pilotLevel?: number;
   currentStreak?: number;
+  schoolName?: string;
+  schoolManaged?: boolean;
+  activeCurricula?: string[];
+  profileCheckedAt?: string | null;
+  onboardingCompletedAt?: string | null;
 }
 
 export interface LiveFeedItem {
@@ -728,6 +733,8 @@ export interface AstroQuizPaperSummary {
   questionCount: number;
   status: "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
   bestScore: number;
+  latestScore?: number;
+  attemptCount?: number;
   weeklyDeadline: string;
 }
 
@@ -737,8 +744,11 @@ export interface AstroQuizAttemptView {
   grade: number;
   category: "ESSENTIAL" | "TOP_SCHOOL" | "HOTS";
   status: "IN_PROGRESS" | "SUBMITTED";
+  attemptNumber?: number;
   elapsedSec: number;
   score: number;
+  bestScore?: number;
+  latestScore?: number;
   totalQuestions: number;
   supplyPodAwarded: boolean;
   supplyPodClaimedThisWeek: boolean;
@@ -823,6 +833,25 @@ export interface ResetChildPasswordPayload {
   otpCode?: string;
 }
 
+export interface ProfileCheckInput {
+  schoolName?: string;
+  grade?: number;
+  preferredLocale?: "en" | "id";
+  activeCurricula?: string[];
+  completeOnboarding?: boolean;
+}
+
+export interface ProfileCheckResponse {
+  studentId: string;
+  schoolName: string;
+  schoolManaged: boolean;
+  grade: number;
+  preferredLocale: "en" | "id";
+  activeCurricula: string[];
+  profileCheckedAt?: string | null;
+  onboardingCompletedAt?: string | null;
+}
+
 export interface ProfileBundle {
   parent: { name: string; maskedEmail: string; maskedPhone: string };
   child: {
@@ -830,11 +859,16 @@ export interface ProfileBundle {
     loginId?: string;
     firstName: string;
     grade: number;
+    schoolId?: string;
+    classroomId?: string;
     schoolName: string;
+    schoolManaged?: boolean;
     nextPromotionDate: string;
     birthday: string;
     gender: string;
     avatarItemId: string;
+    profileCheckedAt?: string | null;
+    onboardingCompletedAt?: string | null;
   };
   settings: {
     otpEnabled: boolean;
@@ -871,6 +905,17 @@ export interface DiffTarget {
   found: boolean;
 }
 
+export interface SceneObject {
+  id: string;
+  kind: string;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  color: string;
+  accent?: string;
+}
+
 export interface SuperSightSession {
   sessionId: string;
   puzzleId: string;
@@ -881,6 +926,8 @@ export interface SuperSightSession {
   score: number;
   completed: boolean;
   foundPoints: DiffTarget[];
+  sceneA: SceneObject[];
+  sceneB: SceneObject[];
   timeLimitSec: number;
 }
 
@@ -1681,12 +1728,20 @@ export interface ErasureReceipt {
 export class ApiError extends Error {
   status: number;
   detail?: string;
+  code?: string;
   readonly sessionExpired: boolean;
 
-  constructor(status: number, message: string, detail?: string, sessionExpired = false) {
+  constructor(
+    status: number,
+    message: string,
+    detail?: string,
+    sessionExpired = false,
+    code?: string
+  ) {
     super(message);
     this.status = status;
     this.detail = detail;
+    this.code = code;
     this.sessionExpired = sessionExpired;
   }
 }
@@ -1728,13 +1783,15 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
 
   async function parseApiError(res: Response, sessionExpired = false): Promise<ApiError> {
     let detail: string | undefined;
+    let code: string | undefined;
     try {
-      const body = (await res.json()) as { detail?: string; title?: string };
+      const body = (await res.json()) as { detail?: string; title?: string; code?: string };
       detail = body.detail ?? body.title;
+      code = body.code;
     } catch {
       // ignore non-json errors
     }
-    return new ApiError(res.status, detail ?? `HTTP ${res.status}`, detail, sessionExpired);
+    return new ApiError(res.status, detail ?? `HTTP ${res.status}`, detail, sessionExpired, code);
   }
 
   function performRefresh(expectedToken?: number): Promise<RefreshOutcome> {
@@ -2060,10 +2117,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       locale: string,
       difficulty?: DifficultyFilter,
       curriculum?: string,
-      resumeEligible?: boolean
+      resumeEligible?: boolean,
+      heuristicCode?: string
     ) {
-      const body: { skillCode: string; difficulty?: string; curriculum?: string; resumeEligible?: boolean } = {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string; heuristicCode?: string; resumeEligible?: boolean } = {
         skillCode,
+        heuristicCode,
         resumeEligible,
       };
       if (difficulty && difficulty !== "all") {
@@ -2396,6 +2455,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         { method: "POST", body: JSON.stringify({ elapsedSec, drafts }) }
       );
     },
+    retakeAstroQuizPaper(code: string, locale: string) {
+      return request<AstroQuizAttemptView>(
+        `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/retake?locale=${locale}`,
+        { method: "POST" }
+      );
+    },
     getPrintablePaper(code: string, locale: string, includeKey = false) {
       return request<PrintablePaper>(
         `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/print?locale=${locale}&includeKey=${includeKey}`
@@ -2437,6 +2502,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<ProfileBundle>(
         `/api/v1/profile/bundle${childId ? `?childId=${encodeURIComponent(childId)}` : ""}`
       );
+    },
+    confirmProfileCheck(payload: ProfileCheckInput) {
+      return request<ProfileCheckResponse>("/api/v1/profile/check", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
     },
     getProfileChildren() {
       return request<{ children: ProfileBundle["child"][] }>("/api/v1/profile/children");
@@ -2551,6 +2622,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getCustomizationOptions(locale: string) {
       return request<{
         buddy: AstroBuddyConfig;
+        buddySaved: boolean;
         avatarPacks: AvatarPack[];
         colors: string[];
         adjectives: string[];

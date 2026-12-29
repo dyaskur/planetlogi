@@ -24,7 +24,7 @@ type practiceSubmitBody struct {
 	SubmittedAnswer map[string]string      `json:"submittedAnswer"`
 }
 
-// checkSecondAnswerIsNotGraded answers question 1 wrongly and then correctly.
+// checkSecondAnswerIsNotGraded answers question 2 wrongly and then correctly.
 // The second submission must return the first result and change no numbers.
 func checkSecondAnswerIsNotGraded(t *testing.T, svc *Service, studentID string, xp func() int64) {
 	t.Helper()
@@ -38,8 +38,26 @@ func checkSecondAnswerIsNotGraded(t *testing.T, svc *Service, studentID string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	q := sess.Questions[0]
-	prob, ok := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+	q := sess.Questions[1]
+	var prob mathengine.GeneratedProblem
+	var ok bool
+	if svc.pool != nil {
+		tx, err := svc.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := svc.loadSessionPG(ctx, tx, sess.SessionID)
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		prob, ok = saved.curated[1].Problem(saved.templateCode, saved.generatorVersion, saved.seeds[1], "en")
+	} else {
+		prob, ok = mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+	}
 	if !ok || len(prob.Solution.CorrectAnswers) != 2 {
 		t.Fatalf("expected a question with two parts, got %+v", prob.Solution.CorrectAnswers)
 	}
@@ -48,7 +66,7 @@ func checkSecondAnswerIsNotGraded(t *testing.T, svc *Service, studentID string, 
 	submit := func(answers map[string]string) practiceSubmitBody {
 		t.Helper()
 		resp := api.Post("/api/v1/training/sessions/submit?locale=en", header, map[string]any{
-			"sessionId": sess.SessionID, "questionIndex": 1, "answers": answers,
+			"sessionId": sess.SessionID, "questionIndex": 2, "answers": answers,
 		})
 		if resp.Code != http.StatusOK {
 			t.Fatalf("submit: status=%d body=%s", resp.Code, resp.Body.String())
@@ -78,8 +96,8 @@ func checkSecondAnswerIsNotGraded(t *testing.T, svc *Service, studentID string, 
 	if first.Result.IsCorrect || first.AlreadyAnswered || first.SubmittedAnswer != nil {
 		t.Fatalf("first submission: %+v", first)
 	}
-	if !reflect.DeepEqual(first.Session.AnsweredIndexes, []int{1}) {
-		t.Fatalf("answered indexes=%v, want [1]", first.Session.AnsweredIndexes)
+	if !reflect.DeepEqual(first.Session.AnsweredIndexes, []int{2}) {
+		t.Fatalf("answered indexes=%v, want [2]", first.Session.AnsweredIndexes)
 	}
 	xpAfterFirst, skillAfterFirst := xp(), skill()
 	if xpAfterFirst == 0 || skillAfterFirst.AttemptsCount != 1 {
@@ -109,7 +127,7 @@ func checkSecondAnswerIsNotGraded(t *testing.T, svc *Service, studentID string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if item := review.Items[0]; !reflect.DeepEqual(item.SubmittedAnswer, wrong) || *item.IsCorrect {
+	if item := review.Items[1]; !reflect.DeepEqual(item.SubmittedAnswer, wrong) || *item.IsCorrect {
 		t.Fatalf("review does not show the first answer: %+v", item)
 	}
 }

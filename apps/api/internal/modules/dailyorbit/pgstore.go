@@ -10,10 +10,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 )
 
 type pgExecutor interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
@@ -59,16 +61,17 @@ func (s *Service) commitPG(ctx context.Context) error {
 }
 
 type pgSlotPayload struct {
-	Index            int               `json:"index"`
-	StageName        string            `json:"stageName"`
-	NodeShape        string            `json:"nodeShape"`
-	RewardSP         int               `json:"rewardSp"`
-	TemplateCode     string            `json:"templateCode"`
-	GeneratorVersion int               `json:"generatorVersion,omitempty"`
-	Seed             int64             `json:"seed"`
-	Status           SlotStatus        `json:"status"`
-	EarnedSP         int               `json:"earnedSp"`
-	Submitted        map[string]string `json:"submitted,omitempty"`
+	Curated          *practicebank.Item `json:"curated,omitempty"`
+	Index            int                `json:"index"`
+	StageName        string             `json:"stageName"`
+	NodeShape        string             `json:"nodeShape"`
+	RewardSP         int                `json:"rewardSp"`
+	TemplateCode     string             `json:"templateCode"`
+	GeneratorVersion int                `json:"generatorVersion,omitempty"`
+	Seed             int64              `json:"seed"`
+	Status           SlotStatus         `json:"status"`
+	EarnedSP         int                `json:"earnedSp"`
+	Submitted        map[string]string  `json:"submitted,omitempty"`
 }
 
 type pgSessionPayload struct {
@@ -256,6 +259,7 @@ func (s *Service) loadSessionPG(ctx context.Context, studentID, localDate string
 			nodeShape:        ps.NodeShape,
 			rewardSP:         ps.RewardSP,
 			templateCode:     ps.TemplateCode,
+			curated:          ps.Curated,
 			generatorVersion: ps.GeneratorVersion,
 			seed:             ps.Seed,
 			status:           ps.Status,
@@ -319,6 +323,7 @@ func (s *Service) saveSessionPG(ctx context.Context, studentID string, sess *int
 			NodeShape:        sl.nodeShape,
 			RewardSP:         sl.rewardSP,
 			TemplateCode:     sl.templateCode,
+			Curated:          sl.curated,
 			GeneratorVersion: sl.generatorVersion,
 			Seed:             sl.seed,
 			Status:           sl.status,
@@ -344,4 +349,42 @@ func (s *Service) saveSessionPG(ctx context.Context, studentID string, sess *int
 			completed_at = COALESCE(daily_orbit_sessions.completed_at, EXCLUDED.completed_at)
 	`, studentID, subjID, sess.localDate, string(sess.tier), raw, sess.changeQuestionUsed, sess.correctCount, sess.totalSPEarned, sess.completedCount)
 	return err
+}
+
+func (s *Service) loadTodaySPBreakdownPG(ctx context.Context, studentID, tz, localDate string) (starDuels int, sundayMeteor int, err error) {
+	if s.pool == nil || !isUUID(studentID) {
+		return 0, 0, nil
+	}
+	if tz == "" {
+		tz = "UTC"
+	}
+	rows, err := s.dbPG().Query(ctx, `
+		SELECT source_type, COALESCE(SUM(delta), 0)::bigint
+		FROM currency_transactions
+		WHERE student_id = $1::uuid
+		  AND currency = 'SP'
+		  AND delta > 0
+		  AND (created_at AT TIME ZONE $2)::date = $3::date
+		  AND source_type IN ('STAR_DUEL_WIN', 'STAR_DUEL_DRAW', 'STAR_DUEL_LOSS', 'STAR_DUELS', 'SUNDAY_METEOR')
+		GROUP BY source_type
+	`, studentID, tz, localDate)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var sourceType string
+		var sum int64
+		if err := rows.Scan(&sourceType, &sum); err != nil {
+			return 0, 0, err
+		}
+		switch sourceType {
+		case "STAR_DUEL_WIN", "STAR_DUEL_DRAW", "STAR_DUEL_LOSS", "STAR_DUELS":
+			starDuels += int(sum)
+		case "SUNDAY_METEOR":
+			sundayMeteor += int(sum)
+		}
+	}
+	return starDuels, sundayMeteor, rows.Err()
 }
