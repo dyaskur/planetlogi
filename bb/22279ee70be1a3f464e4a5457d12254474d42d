@@ -1,0 +1,20 @@
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.test.tsx
+  h_cd75ea2bdd5ed4 379
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx
+  h_cd75ea2bdd5ed4 137,606-607,609-610,612,616,639,1358,1409,1417-1430,1449,1461-1462
+packages/i18n/locales/en/brain-galaxy.json
+  h_cd75ea2bdd5ed4 33-34
+packages/i18n/locales/id/brain-galaxy.json
+  h_cd75ea2bdd5ed4 33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb22279ee70be1a3f464e4a5457d12254474d42d",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
