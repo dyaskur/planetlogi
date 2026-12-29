@@ -1,0 +1,35 @@
+packages/i18n/locales/en/social.json
+  s_d174430a0344ef::t_53f0e3c87e8b8f 75,116-125
+apps/api/internal/modules/leaderboards/service_test.go
+  s_d174430a0344ef::t_b1483c1b4e7b95 30-31,565,584,608-612
+apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx
+  s_d174430a0344ef::t_53f0e3c87e8b8f 25,125,146,155,221-237,270,289,305,315
+  s_d174430a0344ef::t_a52fb986f1d27a 102,123,150
+  s_d174430a0344ef::t_c31c9e70a91c6d 27
+apps/web/src/routes/$locale/leaderboard/LeaderboardPage.test.tsx
+  s_d174430a0344ef::t_53f0e3c87e8b8f 93-94,143
+  s_d174430a0344ef::t_72f4cf569bc59f 175
+  s_d174430a0344ef::t_5b1b18fc4ead07 41,45,50,171-174,176-188
+TASKS.md
+  s_d174430a0344ef::t_53f0e3c87e8b8f 11
+  s_d174430a0344ef::t_1aaf2a1c738652 10,12
+  s_d174430a0344ef::t_b8795a82fb9e56 663-664
+packages/i18n/locales/id/social.json
+  s_d174430a0344ef::t_53f0e3c87e8b8f 75,116-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "731fd804b7ca8c94f25c62ef1fa1fbab5808d45f",
+  "prompts": {},
+  "sessions": {
+    "s_d174430a0344ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf50-c7b6-7d22-8fd0-3d42a7908224",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
