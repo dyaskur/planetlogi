@@ -2537,6 +2537,9 @@
           "buddy": {
             "$ref": "#/components/schemas/AstroBuddyConfig"
           },
+          "buddySaved": {
+            "type": "boolean"
+          },
           "colors": {
             "items": {
               "type": "string"
@@ -2549,6 +2552,7 @@
         },
         "required": [
           "buddy",
+          "buddySaved",
           "avatarPacks",
           "colors",
           "adjectives"
@@ -6659,7 +6663,7 @@
             "type": "string"
           },
           "templateCode": {
-            "description": "Generator template code of the reported question",
+            "description": "Generator or published curated question code",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
@@ -7144,6 +7148,49 @@
           "starDuels",
           "sundayMeteor",
           "totalToday"
+        ],
+        "type": "object"
+      },
+      "SceneObject": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rotation": {
+            "format": "double",
+            "type": "number"
+          },
+          "scale": {
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "x",
+          "y",
+          "scale",
+          "rotation",
+          "color"
         ],
         "type": "object"
       },
@@ -8531,6 +8578,24 @@
           "puzzleId": {
             "type": "string"
           },
+          "sceneA": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sceneB": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "score": {
             "format": "int64",
             "type": "integer"
@@ -8560,6 +8625,8 @@
           "score",
           "completed",
           "foundPoints",
+          "sceneA",
+          "sceneB",
           "timeLimitSec"
         ],
         "type": "object"
@@ -9583,6 +9650,9 @@
           "grade": {
             "format": "int64",
             "type": "integer"
+          },
+          "heuristicCode": {
+            "type": "string"
           },
           "resumeEligible": {
             "type": "boolean"
@@ -11273,9 +11343,19 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Preview a procedural mathengine template side-by-side in EN and ID",
+        "summary": "Preview a generator or published curated question in EN and ID",
         "tags": [
           "AdminCMS"
         ]
@@ -19814,7 +19894,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Start a 10-question Galaxy Training practice session for a skill",
+        "summary": "Start a Galaxy Training practice session with up to 10 questions",
         "tags": [
           "Training"
         ]

@@ -1,0 +1,194 @@
+// Package practicebank selects published bilingual questions for student sessions.
+package practicebank
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
+	"github.com/jackc/pgx/v5"
+)
+
+type Reader interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+// Item is a private session snapshot. Only Problem(...).Question may be
+// returned before grading. Persist both languages so locale switches are safe.
+type Item struct {
+	Code, Skill, Heuristic string
+	Grade, Difficulty      int
+	Input                  mathengine.InputType
+	Text                   struct {
+		Stem, Hint, SolutionText mathengine.LocaleText
+		Options                  []struct {
+			ID    string
+			Label mathengine.LocaleText
+		}
+	}
+	Media struct{ Diagram *mathengine.DiagramSpec }
+	Rule  struct {
+		Answer  string
+		Parts   []mathengine.InputPart
+		Answers map[string]string
+	}
+}
+
+func Load(ctx context.Context, db Reader, grade int, skills []string) ([]Item, error) {
+	return load(ctx, db, grade, skills, "")
+}
+
+// ByCode resolves a report reference through the same publication gate as practice.
+func ByCode(ctx context.Context, db Reader, code string) (*Item, error) {
+	if code == "" {
+		return nil, nil
+	}
+	items, err := load(ctx, db, 0, nil, code)
+	if err != nil || len(items) == 0 {
+		return nil, err
+	}
+	return &items[0], nil
+}
+
+func load(ctx context.Context, db Reader, grade int, skills []string, code string) ([]Item, error) {
+	var items []Item
+	err := db.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(jsonb_build_object(
+ 'code',q.code,'skill',s.canonical_code,'grade',q.grade,'difficulty',q.difficulty,
+ 'heuristic',q.heuristic_code,'input',q.input_type,'text',q.translations,
+ 'media',q.media,'rule',q.grading_rule) ORDER BY q.code),'[]'::jsonb)
+ FROM questions q JOIN skills s ON s.id=q.skill_id
+ WHERE q.kind='STATIC' AND q.status='PUBLISHED' AND (($3='' AND q.grade=$1 AND s.canonical_code=ANY($2::text[])) OR ($3<>'' AND q.code=$3))`, grade, skills, code).Scan(&items)
+	if err != nil {
+		return nil, fmt.Errorf("load published practice questions: %w", err)
+	}
+	valid := items[:0]
+	for _, item := range items {
+		if item.valid() {
+			valid = append(valid, item)
+		}
+	}
+	return valid, nil
+}
+
+func (i Item) valid() bool {
+	if i.Text.Stem.EN == "" || i.Text.Stem.ID == "" || i.Difficulty < 1 || i.Difficulty > 5 {
+		return false
+	}
+	switch i.Input {
+	case mathengine.InputMultiNumeric:
+		if len(i.Rule.Parts) < 2 || len(i.Rule.Parts) != len(i.Rule.Answers) {
+			return false
+		}
+		seen := map[string]bool{}
+		for _, p := range i.Rule.Parts {
+			if p.Key == "" || seen[p.Key] || strings.TrimSpace(i.Rule.Answers[p.Key]) == "" {
+				return false
+			}
+			seen[p.Key] = true
+		}
+		return true
+	case mathengine.InputMCQ:
+		found := false
+		for _, o := range i.Text.Options {
+			if o.Label.EN == "" || o.Label.ID == "" {
+				return false
+			}
+			found = found || o.ID == i.Rule.Answer
+		}
+		return found && len(i.Text.Options) > 1
+	case mathengine.InputFraction:
+		return strings.Contains(i.Rule.Answer, "/")
+	case mathengine.InputSingleNumeric:
+		return strings.TrimSpace(i.Rule.Answer) != ""
+	}
+	return false
+}
+
+// Pick keeps the procedural slot's skill (and therefore topic), grade and level.
+func Pick(items []Item, code string, seed int64, used map[string]bool) *Item {
+	for _, m := range mathengine.Registry() {
+		if m.Code != code {
+			continue
+		}
+		for j := range items {
+			i := &items[(j+int(uint64(seed)%uint64(len(items))))%len(items)]
+			if i.Skill == m.SkillCode && i.Grade == m.Grade && i.Difficulty == m.Difficulty && !used[i.Code] {
+				return i
+			}
+		}
+	}
+	return nil
+}
+
+func (i *Item) Problem(code string, version int, seed int64, locale string) (mathengine.GeneratedProblem, bool) {
+	if i == nil {
+		return mathengine.GenerateByCodeVersion(code, version, seed, locale)
+	}
+	q := mathengine.RenderedQuestion{
+		ID: i.Code, TemplateCode: i.Code, Seed: seed,
+		Grade: i.Grade, SkillCode: i.Skill, Difficulty: i.Difficulty,
+		Locale: locale, InputType: i.Input, HeuristicCode: i.Heuristic,
+		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: i.Media.Diagram,
+	}
+	for _, m := range mathengine.Registry() {
+		if m.Code == code || (code == i.Code && m.SkillCode == i.Skill) {
+			q.SkillName = m.SkillName.For(locale)
+			q.CurriculumCode = m.CurriculumCode
+		}
+		if i.Heuristic != "" && m.HeuristicCode == i.Heuristic {
+			q.HeuristicName = m.HeuristicName.For(locale)
+		}
+	}
+	q.TTSText = mathengine.VerbalizeMath(q.Stem, locale)
+	if h := i.Text.Hint.For(locale); h != "" {
+		q.Hints = append(q.Hints, h)
+	}
+	answers := map[string]string{"answer": i.Rule.Answer}
+	strategy := "exact_numeric"
+	switch i.Input {
+	case mathengine.InputMultiNumeric:
+		answers = i.Rule.Answers
+		for _, p := range i.Rule.Parts {
+			if name, ok := partNames[p.Key]; ok {
+				p.Label = name.For(locale)
+			}
+			q.Parts = append(q.Parts, p)
+		}
+	case mathengine.InputFraction:
+		strategy = "equivalent_fraction"
+		n, d, _ := strings.Cut(i.Rule.Answer, "/")
+		answers = map[string]string{"numerator": n, "denominator": d}
+		for _, key := range []string{"numerator", "denominator"} {
+			q.Parts = append(q.Parts, mathengine.InputPart{Key: key, Label: partNames[key].For(locale)})
+		}
+	case mathengine.InputMCQ:
+		strategy = "mcq"
+		answers = map[string]string{"choice": i.Rule.Answer}
+		for _, o := range i.Text.Options {
+			q.Options = append(q.Options, mathengine.MCQOption{Key: o.ID, Label: o.Label.For(locale)})
+		}
+	}
+	return mathengine.GeneratedProblem{Question: q, GradingStrategy: strategy, Solution: mathengine.WorkedSolution{CorrectAnswers: answers, Steps: []mathengine.SolutionStep{{Text: i.Text.SolutionText.For(locale)}}}}, true
+}
+
+var partNames = map[string]mathengine.LocaleText{
+	"less":          {EN: "One less", ID: "Satu kurangnya"},
+	"more":          {EN: "One more", ID: "Satu lebihnya"},
+	"numerator":     {EN: "Numerator", ID: "Pembilang"},
+	"denominator":   {EN: "Denominator", ID: "Penyebut"},
+	"whole":         {EN: "Whole", ID: "Bilangan bulat"},
+	"ones":          {EN: "Ones", ID: "Satuan"},
+	"tens":          {EN: "Tens", ID: "Puluhan"},
+	"hundreds":      {EN: "Hundreds", ID: "Ratusan"},
+	"area":          {EN: "Area", ID: "Luas"},
+	"perimeter":     {EN: "Perimeter", ID: "Keliling"},
+	"circumference": {EN: "Circumference", ID: "Keliling"},
+	"hours":         {EN: "Hours", ID: "Jam"},
+	"minutes":       {EN: "Minutes", ID: "Menit"},
+	"volume":        {EN: "Volume", ID: "Volume"},
+	"face":          {EN: "Face area", ID: "Luas sisi"},
+	"edge":          {EN: "Edge length", ID: "Panjang rusuk"},
+	"quotient":      {EN: "Quotient", ID: "Hasil bagi"},
+	"remainder":     {EN: "Remainder", ID: "Sisa"},
+}

@@ -64,6 +64,14 @@ it("does not show misleading points after a hit in Super Sight practice mode", a
     weeklyDiamondScore: 0,
     history: [],
   } as SuperNovaHubSummary);
+  const mockSceneA = [
+    { id: "obj-1", kind: "ringed_planet", x: 0.18, y: 0.25, scale: 1, rotation: 0, color: "#6366F1", accent: "#FBBF24" },
+    { id: "obj-2", kind: "star", x: 0.5, y: 0.22, scale: 1, rotation: 0, color: "#FBBF24", accent: "#FEF08A" },
+  ];
+  const mockSceneB = [
+    { id: "obj-1", kind: "ringed_planet", x: 0.18, y: 0.25, scale: 1, rotation: 0, color: "#22D3EE", accent: "#FBBF24" },
+    { id: "obj-2", kind: "star", x: 0.5, y: 0.22, scale: 1, rotation: 0, color: "#FBBF24", accent: "#FEF08A" },
+  ];
   const start = vi.spyOn(apiClient, "startSuperSight").mockResolvedValue({
     sessionId: "sight-1",
     puzzleId: "p1",
@@ -74,6 +82,8 @@ it("does not show misleading points after a hit in Super Sight practice mode", a
     score: 0,
     completed: false,
     foundPoints: [],
+    sceneA: mockSceneA,
+    sceneB: mockSceneB,
     timeLimitSec: 300,
   } as SuperSightSession);
   vi.spyOn(apiClient, "tapSuperSight").mockResolvedValue({
@@ -88,6 +98,8 @@ it("does not show misleading points after a hit in Super Sight practice mode", a
       score: 10,
       completed: true,
       foundPoints: [{ id: 1, x: 0.18, y: 0.25, radius: 0.08, found: true }],
+      sceneA: mockSceneA,
+      sceneB: mockSceneB,
       timeLimitSec: 300,
     } as SuperSightSession,
   });
@@ -439,4 +451,72 @@ it("tells a sprint that came in too late apart from one without right answers", 
   await vi.waitFor(() => expect(container.textContent).toContain(warpUi.expiredTitle));
   expect(container.textContent).toContain(warpUi.expiredBody);
   expect(container.textContent).not.toContain(ui.warpResultScore.replace("{{score}}", "0"));
+});
+
+it("shows ended-game message and Start Again without safely-locked copy on Warp SESSION_NOT_FOUND", async () => {
+  vi.spyOn(apiClient, "finishSuperWarp").mockRejectedValue(
+    new ApiError(404, "super warp session not found", "super warp session not found", false, "SESSION_NOT_FOUND")
+  );
+  const container = await startWarp([numeric("1 + 1 = ?")]);
+  await press(container, ui.warpFinish);
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.sessionNotFoundTitle));
+  expect(container.textContent).toContain(ui.sessionNotFoundBody);
+  expect(findButton(container, ui.startAgain)).toBeTruthy();
+  expect(container.textContent).not.toContain(warpUi.finishErrorBody);
+  expect(container.textContent).not.toContain("safely locked");
+});
+
+it("renders two procedural object lists and handles Sight SESSION_NOT_FOUND cleanly", async () => {
+  vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
+    isOpen: true,
+    weeklyDiamondScore: 0,
+    history: [],
+  } as SuperNovaHubSummary);
+  const sceneA = [
+    { id: "obj-planet", kind: "ringed_planet", x: 0.14, y: 0.22, scale: 1, rotation: 0, color: "#6366F1", accent: "#FBBF24" },
+    { id: "obj-flag", kind: "flag", x: 0.89, y: 0.84, scale: 1, rotation: 0, color: "#FBBF24", accent: "#EF4444" },
+  ];
+  const sceneB = [
+    { id: "obj-planet", kind: "ringed_planet", x: 0.14, y: 0.22, scale: 1, rotation: 0, color: "#22D3EE", accent: "#FBBF24" },
+  ];
+  vi.spyOn(apiClient, "startSuperSight").mockResolvedValue({
+    sessionId: "sight-proc-1",
+    puzzleId: "ss-2026-W50-a1",
+    title: "Cosmic Observatory #1",
+    foundCount: 0,
+    wrongCount: 0,
+    maxWrong: 5,
+    score: 0,
+    completed: false,
+    foundPoints: [],
+    sceneA,
+    sceneB,
+    timeLimitSec: 300,
+  } as SuperSightSession);
+  vi.spyOn(apiClient, "tapSuperSight").mockRejectedValue(
+    new ApiError(404, "super sight session not found", "super sight session not found", false, "SESSION_NOT_FOUND")
+  );
+
+  const container = await renderPage();
+  await vi.waitFor(() => expect(findButton(container, ui.sightStart)).toBeTruthy());
+  await act(async () => {
+    findButton(container, ui.sightStart)!.click();
+  });
+
+  await vi.waitFor(() => expect(container.querySelector('[data-testid="super-sight-scene-a"]')).toBeTruthy());
+  const svgA = container.querySelector('[data-testid="super-sight-scene-a"]')!;
+  const svgB = container.querySelector('[data-testid="super-sight-scene-b"]')!;
+  expect(svgA.querySelectorAll("[data-object-id]").length).toBe(2);
+  expect(svgB.querySelectorAll("[data-object-id]").length).toBe(1);
+  // Keyboard hotspot still exists for the missing object in Scene B.
+  expect(svgB.querySelectorAll('rect[role="button"]').length).toBe(2);
+
+  await act(async () => {
+    svgB
+      .querySelector('rect[role="button"]')!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.sessionNotFoundTitle));
+  expect(findButton(container, ui.startAgain)).toBeTruthy();
+  expect(container.textContent).not.toContain("safely locked");
 });

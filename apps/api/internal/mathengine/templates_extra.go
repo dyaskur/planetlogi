@@ -717,7 +717,7 @@ func extraTemplates() []TemplateMeta {
 				tenth := 2 + rng.Intn(7)
 				qty := 4
 				ansTimes10 := (whole*10 + tenth) * qty
-				ansStr := fmt.Sprintf("%d.%d", ansTimes10/10, ansTimes10%10)
+				ansStr := trimTrailingDecimalZeros(fmt.Sprintf("%d.%d", ansTimes10/10, ansTimes10%10))
 				stem := LocaleText{
 					EN: fmt.Sprintf("One energy cell weighs %d.%d kg. What is the total mass of %d identical cells in kg?", whole, tenth, qty),
 					ID: fmt.Sprintf("Satu sel energi bermassa %d,%d kg. Berapa total massa %d sel identik dalam kg?", whole, tenth, qty),

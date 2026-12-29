@@ -28,7 +28,7 @@ for (const locale of ["en", "id"] as const) {
     await expect(page.getByText(id ? /berhasil disimpan/ : /has been saved/)).toBeVisible();
 
     await page.goto(`/${locale}/showcase`);
-    await expect(page.getByText("Turbo Raka", { exact: true })).toBeVisible();
+    await expect(page.getByText(id ? "Raka Turbo" : "Turbo Raka", { exact: true })).toBeVisible();
     await expect(page.getByText("Raka S.", { exact: true }).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });

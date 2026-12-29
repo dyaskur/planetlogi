@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CalendarClock, Lock, Orbit, Sparkles, Star } from "lucide-react";
-import { formatNumber, type Locale } from "@planetlogi/i18n";
+import { formatMonthYear, formatNumber, type Locale } from "@planetlogi/i18n";
 import type { DailyBadgeCard } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient, useAccountScope } from "../../../store/authStore";
@@ -270,6 +270,29 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
 
   const cards = calendarQuery.data?.cards ?? [];
   const recoverCard = cards.find((c) => c.date === recoverDate && c.state === "RECOVERABLE");
+  const currentUtcMonth = new Date().toISOString().slice(0, 7);
+  const [initialServerMonth, setInitialServerMonth] = useState<string | null>(null);
+  const serverMonth = !month ? cards[0]?.date.slice(0, 7) ?? null : null;
+  if (serverMonth && initialServerMonth !== serverMonth) {
+    setInitialServerMonth(serverMonth);
+  }
+  const activeMonth = month || cards[0]?.date.slice(0, 7) || currentUtcMonth;
+  const anchorMonth = initialServerMonth && initialServerMonth > currentUtcMonth ? initialServerMonth : currentUtcMonth;
+  const monthOptions = (() => {
+    const match = /^(\d{4})-(\d{2})$/.exec(anchorMonth);
+    const now = new Date();
+    const baseYear = match ? Number(match[1]) : now.getUTCFullYear();
+    const baseMonthIndex = match ? Number(match[2]) - 1 : now.getUTCMonth();
+    const options: string[] = [];
+    for (let i = 0; i < 24; i++) {
+      const d = new Date(Date.UTC(baseYear, baseMonthIndex - i, 1));
+      options.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+    }
+    if (!options.includes(activeMonth)) {
+      options.push(activeMonth);
+    }
+    return options;
+  })();
 
   return (
     <div className="space-y-6">
@@ -280,12 +303,17 @@ export function AchievementBadgesPage({ locale }: { locale: Locale }) {
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-200">
           <span>{t("badges.monthLabel")}</span>
-          <input
-            type="month"
-            value={month || cards[0]?.date.slice(0, 7) || ""}
+          <select
+            value={activeMonth}
             onChange={(e) => setMonth(e.target.value)}
             className="min-h-11 rounded-xl border border-indigo-400/35 bg-[#131B3A] px-3 text-white"
-          />
+          >
+            {monthOptions.map((key) => (
+              <option key={key} value={key}>
+                {formatMonthYear(key, locale)}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
 

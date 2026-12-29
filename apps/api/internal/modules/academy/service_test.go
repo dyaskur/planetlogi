@@ -792,11 +792,20 @@ func TestPR107ReviewedLessonsMatchGenerators(t *testing.T) {
 		if !ok {
 			t.Fatalf("g5-fo-l2 seed %d failed", seed)
 		}
-		if !reG5.MatchString(prob.Question.Stem) {
+		m := reG5.FindStringSubmatch(prob.Question.Stem)
+		if m == nil {
 			t.Fatalf("expected whole number divided by 10 or 100 for g5-fo-l2, got %q", prob.Question.Stem)
 		}
-		if !strings.Contains(prob.Solution.CorrectAnswers["answer"], ".") {
-			t.Fatalf("expected decimal result for g5-fo-l2, got %q", prob.Solution.CorrectAnswers["answer"])
+		n, _ := strconv.Atoi(m[1])
+		div, _ := strconv.Atoi(m[2])
+		ans := prob.Solution.CorrectAnswers["answer"]
+		if n%div == 0 {
+			want := strconv.Itoa(n / div)
+			if ans != want {
+				t.Fatalf("expected %q for %d ÷ %d, got %q", want, n, div, ans)
+			}
+		} else if !strings.Contains(ans, ".") {
+			t.Fatalf("expected decimal result for %d ÷ %d, got %q", n, div, ans)
 		}
 	}
 	if !strings.Contains(strings.ToLower(g5.title.EN), "whole numbers") || !strings.Contains(strings.ToLower(g5.title.ID), "bilangan bulat") {

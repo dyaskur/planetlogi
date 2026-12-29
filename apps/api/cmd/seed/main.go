@@ -367,8 +367,14 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 		}
 
 		var skillID string
-		err := pool.QueryRow(ctx, `SELECT id::text FROM skills WHERE canonical_code = $1 LIMIT 1`, sk.Code).Scan(&skillID)
-		if err != nil {
+		err := pool.QueryRow(ctx, `
+			UPDATE skills SET heuristic_code = NULLIF($2,''), difficulty = $3, age_band = NULLIF($4,'')
+			WHERE canonical_code = $1 RETURNING id::text
+		`, sk.Code, sk.HeuristicCode, sk.Difficulty, sk.AgeBand).Scan(&skillID)
+		if err != nil && err != pgx.ErrNoRows {
+			return fmt.Errorf("update skill %s: %w", sk.Code, err)
+		}
+		if err == pgx.ErrNoRows {
 			trRaw, _ := json.Marshal(sk.Translations)
 			var heur, band any
 			if sk.HeuristicCode != "" {
@@ -536,6 +542,7 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 			VALUES ($1, $2::uuid, $3::uuid, 'PROCEDURAL', $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, 'PUBLISHED')
 			ON CONFLICT (code) DO UPDATE SET
 				skill_id = EXCLUDED.skill_id,
+				heuristic_code = EXCLUDED.heuristic_code,
 				template_config = EXCLUDED.template_config,
 				translations = EXCLUDED.translations,
 				status = 'PUBLISHED',

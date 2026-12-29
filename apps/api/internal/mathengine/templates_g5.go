@@ -217,7 +217,7 @@ func grade5ExpandedTemplates() []TemplateMeta {
 				p := pows[rng.Intn(len(pows))]
 				hundredths := 125 + rng.Intn(350)
 				ans := float64(hundredths) * float64(p) / 100.0
-				ansStr := fmt.Sprintf("%.2f", ans)
+				ansStr := trimTrailingDecimalZeros(fmt.Sprintf("%.2f", ans))
 				if p >= 100 {
 					ansStr = fmt.Sprintf("%d", int(ans))
 				}
@@ -248,10 +248,10 @@ func grade5ExpandedTemplates() []TemplateMeta {
 				n := 12 + rng.Intn(85)
 				is100 := rng.Intn(2) == 1
 				div := 10
-				ans := fmt.Sprintf("%d.%d", n/10, n%10)
+				ans := trimTrailingDecimalZeros(fmt.Sprintf("%d.%d", n/10, n%10))
 				if is100 {
 					div = 100
-					ans = fmt.Sprintf("0.%02d", n)
+					ans = trimTrailingDecimalZeros(fmt.Sprintf("0.%02d", n))
 				}
 				stem := LocaleText{
 					EN: fmt.Sprintf("Calculate %d ÷ %d = ?", n, div),

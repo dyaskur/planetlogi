@@ -11,6 +11,18 @@
   - **Depends On**: P1-BE-03. **Scope**: Grade 5 mathengine templates/tests, curriculum and Academy manifests and generated Grade 5 content, TASKS.md. **Spec**: docs/02-features-student-portal.md §§6–7, docs/04-curriculum-and-pedagogy.md §2, issue #129.
   - **Acceptance Criteria**: Separate total, missing value and updated mean objectives with bilingual instruction, deterministic practice and verified Training/Academy mapping.
 
+- [!] **ISSUE-212** `[BE/FE/SHARED]` Fix Astro Buddy and Galaxy Showcase (#212) *(Owner: agent-buddy-212 | Blocked: repository-wide golangci-lint reports 27 pre-existing findings outside changed lines)*
+  - **Depends On**: P3-BE-03, P3-FE-03. **Spec**: docs/02-features-student-portal.md, docs/05-gamification-social-and-safety.md, docs/07-i18n-multilanguage-architecture.md.
+  - **Scope**: customization API and generated contract, Astro Buddy and Showcase routes, stories locale files, tests, TASKS.md. Shared contract coordination: #212 adds a saved-Buddy flag; avoid shell shared with PR #236.
+  - **Acceptance Criteria**: Visible or hidden avatar choices, localized names and ordering, recoverable save errors and unsaved warning, distinct Showcase states, bilingual responsive verification.
+  - **Handoff**: PR #236 also edits common locale files; #212 changes only `nav.editAvatar` to name Astro Buddy. Indonesian wording awaits native-speaker review.
+
+- [x] **ISSUE-95-MERGE** Reconcile #231 content and QA records in content/questions, tests and TASKS.md. *(Owner: agent-practice-95 | Done: 2026-12-28T11:53Z)*
+- [x] **ISSUE-95-CONFLICT** Reconcile practice changes with current main, resume and Mistake Bank. *(Owner: agent-practice-95 | Done: 2026-12-29T01:43Z)*
+  - Scope: API practice modules, migrations, question player, Training routes, API client and tests. Spec docs/02, 04, 07.
+- [x] **ISSUE-95-QA** Apply owner approval to the 24 Grade 2 replacements from #225 in content/questions and review CSVs. *(Owner: agent-practice-95 | Done: 2026-12-28T10:06Z)*
+- [x] **ISSUE-95** Curated student practice, strategies and inline answers *(Owner: agent-practice-95 | Done: 2026-12-28T09:49Z)*
+  - Scope: content/questions, API seed, mathengine, practicebank, training, dailyorbit, academy, admincms report and preview, API client, web practice routes and question player, i18n, tests. Spec docs/02, 04, 07.
 - [!] **ISSUE-209** `[BE/FE]` Repair leaderboard availability and empty states *(Owner: agent-issue-209 | Blocked: repository-wide golangci-lint reports 27 existing findings outside this change; implementation and targeted checks complete)*
   - **Depends On**: P3-BE-05, P3-FE-05. **Scope**: `apps/api/internal/modules/leaderboards/`, `apps/web/src/routes/$locale/leaderboard/`, `packages/i18n/locales/{en,id}/social.json`, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` (leaderboards).
 
@@ -696,6 +708,9 @@
 
 
 ## Section 7 — Handoff & Activity Log
+- 2026-12-29T01:43Z · `agent-practice-95` · `ISSUE-95-CONFLICT` [x] Merged current main, connected curated sessions to resume and Mistake Bank, and preserved updated Daily Orbit selection and hints. Added migration `202612290201_curated_mistake_snapshot.sql` for bilingual retry snapshots. Verified PostgreSQL Training, Daily Orbit, Academy and seed tests, curated resume and retries, Go vet/build/lint, typecheck and 250 frontend tests.
+- 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
+- 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
 
 - **ISSUE-129 partial**: Grade 5 mean generators, teaching bodies, Academy mappings and bilingual examples implemented; curated entries remain pending human review. Targeted math and Training tests, i18n, web typecheck, and worked-example tests passed; full verification and responsive checks remain outstanding. No migrations, environment variables or API endpoints.
 
@@ -762,6 +777,9 @@
   - **Scope**: `.github/workflows/`, `scripts/ci/`
   - **Acceptance Criteria**: Preserve the full screenshot matrix, ordered reports and gallery output with two CI workers. Keep race coverage across all Go packages and serialize packages that may use the shared PostgreSQL service.
 
+- 2026-12-28T09:49Z · `agent-practice-95` · `ISSUE-95` [x] Kept owner approval on 1,536 unchanged items and left 24 new Grade 2 replacements from #225 pending in `content/questions`, corrected 16 strategy tags and stale seed metadata. Run the existing seed pipeline to publish. No migration or env changes.
+  - `apps/api/internal/practicebank` supplies published bilingual snapshots to Training, Daily Orbit and Academy. HOTS sends optional `heuristicCode` on session start. Static-only sets may be shorter than ten. Updated reporting, preview, generated client and inline QuestionPlayer fields.
+  - Passed Go vet/build/tests, changed-line golangci-lint, PostgreSQL seed/reseed and Daily Orbit tests, pnpm api:gen/i18n:check/typecheck/lint/build, 521 web tests and 6 Chromium EN/ID checks at 375/768/1440 px.
 - 2026-12-28T22:22Z · `agent-reports-203` · `ISSUE-203` `[x]` Reports tell practised skills from untouched ones and advise on the weak ones first (`reports/`, `training/`, `ReportPage.tsx`, `StudentReportCardPrintPage.tsx`). Verified by GitHub Actions on PR #240: Go vet and race tests with PostgreSQL, API contract, i18n parity, lint, typecheck, web tests, build, and `scripts/ci/report-shots.mjs`, which opens the report, the card and a skill in Chromium with sample data. Not tried: a real phone or tablet, and a real printout.
 - 2026-12-28T12:45Z · `agent-quiz-196` · `ISSUE-196` `[x]` AstroQuiz answers survive leaving a paper (`AstroQuizPage.tsx`, `QuestionPlayer.tsx`, api-client `keepalive`). Verified by GitHub Actions on PR #232 at `cf3379a`: i18n parity, lint, typecheck, web and api-client tests, build, and `scripts/ci/quiz-shots.mjs`, which plays a paper in Chromium with a stand-in API (reload, closed tab, header link, Back/Forward, lost connection, language switch). Not tried: a real phone or tablet.
 - 2026-12-28T06:28Z · `agent-academy-114` · `ISSUE-114` `[x]` Implemented #114 Space Academy resume + skill progress: `Service.ListHub` batches `resume`, `progress`, `skillProgress`, lesson next-step metadata, and per-student `lastActivityAt` (mutations only; GET never writes) with stable `updatedAt DESC, lessonId ASC` selection, legacy timestamp fallback, deleted-lesson/track-change recovery, and `completionPct: null` for unassessed skills. Synced OpenAPI/TS client, added EN/ID `academy.json` keys, `AcademyProgressPanel`/`SkillProgressList` on the Academy hub and lazily fetched Dashboard Academy card, and `question`/`step` deep links to the first unsolved step. Verified `gofmt -l`, `go vet ./...`, `go build ./...`, `CI=true go test -count=1 ./...`, `go test -race -count=1 ./internal/modules/academy/...`, `golangci-lint` (touched files clean; 3 pre-existing untouched findings), `pnpm api:gen`, `pnpm i18n:check`, `pnpm typecheck`, `pnpm lint`, web Vitest 59 files/495 tests, `pnpm build`, and Playwright Chromium desktop+tablet 26/26 (`academy-resume-progress` 12 + existing round-trip 14). No migrations or env vars.

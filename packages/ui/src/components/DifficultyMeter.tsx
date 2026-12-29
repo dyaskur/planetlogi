@@ -1,6 +1,6 @@
 export interface DifficultyMeterProps {
   level: 1 | 2 | 3 | 4 | 5;
-  label?: string;
+  label: string;
 }
 
 export function DifficultyMeter({ level, label }: DifficultyMeterProps) {
@@ -8,7 +8,7 @@ export function DifficultyMeter({ level, label }: DifficultyMeterProps) {
     <span
       className="inline-flex items-center gap-0.5"
       role="img"
-      aria-label={label ?? `Difficulty ${level} of 5`}
+      aria-label={label}
     >
       {[1, 2, 3, 4, 5].map((idx) => (
         <span

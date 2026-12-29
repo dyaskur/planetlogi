@@ -16,12 +16,13 @@ for (const locale of ["en", "id"]) {
           date: `${month ?? "2027-02"}-01`, dayOfMonth: 1, tier: 0, state: "EXPIRED", recoverCostAc: 20,
         }] } });
       });
+      await page.clock.setFixedTime(new Date("2027-02-01T00:00:00Z"));
       await page.goto(`/${locale}/achievement`);
-      const picker = page.locator('input[type="month"]');
+      const picker = page.getByRole("combobox");
       await expect(picker).toHaveValue("2027-02");
       expect(months[0]).toBeNull();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      await picker.fill("2026-12");
+      await picker.selectOption("2026-12");
       await expect.poll(() => months.at(-1)).toBe("2026-12");
       await expect(picker).toHaveValue("2026-12");
     });

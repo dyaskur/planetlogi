@@ -110,9 +110,6 @@ export const LEGACY_BASELINE = {
   "routes/$locale/super-nova/SuperNovaPage.tsx": [
     { kind: "attr:aria-label", text: "Target {{}}", reason: "Pre-existing Super Nova hotspot fallback copy." },
   ],
-  "routes/$locale/training/TrainingPage.tsx": [
-    { kind: "attr:aria-label", text: "HOTS 4-Quadrant Wheel", reason: "Pre-existing HOTS wheel aria copy." },
-  ],
 };
 
 function normalizeText(value) {
