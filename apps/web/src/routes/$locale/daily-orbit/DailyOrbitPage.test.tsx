@@ -331,6 +331,31 @@ describe("DailyOrbitPage", () => {
       nextBtn?.click();
     });
     expect(container.textContent).toContain("What is 8 + 8?");
+
+    // Answering the last pending slot switches Next to "See Results" and opens summary.
+    const allDone = makeSession(Array(10).fill("CORRECT"));
+    submitSpy.mockResolvedValueOnce({
+      slot: allDone.slots[7]!,
+      session: allDone,
+    });
+    const q8Input = container.querySelector("input") as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(q8Input, "16");
+      q8Input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const q8Form = container.querySelector("form") as HTMLFormElement;
+    await act(async () => {
+      q8Form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await flushPromises();
+    const seeResultsBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("See Results")
+    );
+    expect(seeResultsBtn).toBeDefined();
+    await act(async () => {
+      seeResultsBtn?.click();
+    });
+    expect(container.querySelector('[data-testid="daily-orbit-summary"]')).not.toBeNull();
   });
 
   it("loads curricula from API, includes Explorer Series, and disables unchecking the last one", async () => {

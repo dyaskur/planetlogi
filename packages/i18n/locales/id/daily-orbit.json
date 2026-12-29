@@ -74,6 +74,8 @@
     "bonusCoinsNone": "0 Koin Astro",
     "streakLabel": "Runtutan Saat Ini",
     "streakDays": "{{count}} hari",
+    "streakDays_one": "{{count}} hari",
+    "streakDays_other": "{{count}} hari",
     "wrongTitle": "Soal untuk Ditinjau",
     "viewSolution": "Lihat Pembahasan",
     "allCorrect": "Hebat! Semua soal berhasil dijawab dengan benar.",

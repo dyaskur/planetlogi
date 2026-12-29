@@ -74,6 +74,8 @@
     "bonusCoinsNone": "0 Astro Coins",
     "streakLabel": "Current Streak",
     "streakDays": "{{count}} days",
+    "streakDays_one": "{{count}} day",
+    "streakDays_other": "{{count}} days",
     "wrongTitle": "Questions to Review",
     "viewSolution": "See Solution",
     "allCorrect": "Amazing! Every question was answered correctly.",
