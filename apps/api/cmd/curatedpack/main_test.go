@@ -963,15 +963,8 @@ func TestCommittedPackG4(t *testing.T) {
 			continue
 		}
 		count++
-		switch q.Code {
-		case "PL-CUR-G5-261", "PL-CUR-G5-262":
-			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
-				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
-			}
-		default:
-			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
-				t.Errorf("%s missing approval metadata", q.Code)
-			}
+		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+			t.Errorf("%s missing approval metadata", q.Code)
 		}
 
 		nEN := normalizeStem(q.Stem.EN)
@@ -1526,15 +1519,8 @@ func TestCommittedPackG6(t *testing.T) {
 		patsEN[digitsRe.ReplaceAllString(q.Stem.EN, "N")] = true
 		patsID[digitsRe.ReplaceAllString(q.Stem.ID, "N")] = true
 
-		switch q.Code {
-		case "PL-CUR-G5-261", "PL-CUR-G5-262":
-			if q.QaStatus != QAPendingHuman || q.QaReviewer != "" || q.QaReviewedAt != "" {
-				t.Errorf("%s must stay PENDING_HUMAN_QA awaiting human review", q.Code)
-			}
-		default:
-			if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
-				t.Errorf("%s missing approval metadata", q.Code)
-			}
+		if q.QaStatus != QAApproved || q.QaReviewer == "" || q.QaReviewedAt == "" {
+			t.Errorf("%s missing approval metadata", q.Code)
 		}
 		if strings.HasPrefix(q.QaNotes, "Soal tantangan:") {
 			challengeCount++
