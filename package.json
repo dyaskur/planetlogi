@@ -25,6 +25,7 @@
     "measure:admin": "pnpm --filter @planetlogi/admin exec node scripts/measure-bundle.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "test:e2e:admin": "playwright test --config tests/e2e/playwright.admin.config.ts",
+    "test:e2e:isolation": "playwright test --config tests/e2e/playwright.admin.config.ts tests/e2e/admin-session-isolation.spec.ts",
     "i18n:check": "pnpm --filter @planetlogi/i18n check && node scripts/changelog.mjs check",
     "changelog:release": "node scripts/changelog.mjs release",
     "pwa:verify": "node scripts/ci/verify-pwa-dist.mjs",

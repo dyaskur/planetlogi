@@ -15,6 +15,19 @@ test("selects only admin track for admin-only changes", () => {
     web: false,
     admin: true,
   });
+  for (const path of [
+    ".github/workflows/deploy-admin.yml",
+    "scripts/ci/validate-admin-deploy.mjs",
+    "scripts/ci/validate-admin-deploy.test.mjs",
+    "tests/e2e/admin-global-setup.ts",
+    "tests/e2e/admin-session-isolation.spec.ts",
+  ]) {
+    assert.deepEqual(
+      classifyChangedPaths([path]),
+      { go: false, contract: false, web: false, admin: true },
+      path
+    );
+  }
 });
 
 test("selects only web track for web-only, brain-games, and pwa script changes", () => {

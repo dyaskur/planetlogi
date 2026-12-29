@@ -21,7 +21,8 @@ Start at [main.tsx](../apps/web/src/main.tsx) and [router.tsx](../apps/web/src/r
 - **Admin app (`apps/admin`, Phase 3 / #268)** — Separate Vite + React SPA (no PWA manifest, service worker, or marketing prerender) running in parallel with `apps/web/src/routes/$locale/admin/` until #270 cutover. [router.tsx](../apps/admin/src/app/router.tsx) serves `/en` and `/id` (plus `/$locale/login` and `/$locale/admin` redirect). [authStore.ts](../apps/admin/src/auth/authStore.ts) always uses same-origin `/api` in the browser (never inheriting shared `VITE_API_BASE_URL`), instantiates `@planetlogi/auth`, and clears **all** cached admin queries and mutations on expiry, logout, and account switch; `queryClient.ts` sets `networkMode: "always"`, `gcTime: 0` (immediate eviction once unobserved), and `retry: false`, while sensitive school mutations reset on settle and strip temporary passwords before returning. [AdminLoginPage.tsx](../apps/admin/src/auth/AdminLoginPage.tsx) gates login submission on hydration completion with transient-error retry. [AdminRoleGate.tsx](../apps/admin/src/auth/AdminRoleGate.tsx) unmounts private views immediately on expiry and enforces `ADMIN` / `CONTENT_EDITOR` for CMS (`ADMIN` only for school onboarding in `src/features/schools/AdminSchoolsOnboarding.tsx`; [StaffCredentialModal.tsx](../apps/admin/src/features/schools/StaffCredentialModal.tsx) is owned by `AdminCmsPage` so one-time credentials survive CMS tab switches while clearing on expiry/account switch). `src/i18n/init.ts` imports only `common`, `auth`, and `teacher-admin` namespaces alongside local `admin-app` and `admin-cms`.
 - **Verified deployment** — The [deploy workflow](../.github/workflows/deploy-web.yml) reads `SITE_ORIGIN` and `VITE_API_BASE_URL`, which resolve to `https://planetlogi.yaskur.net` and `https://api.yaskur.net` in production (verified from the public `/en/login` entry and manifest). The [manifest](https://planetlogi.yaskur.net/manifest.webmanifest) starts at `/` with root scope. The SPA redirects the root to localized login. [Vite](../apps/web/vite.config.ts) registers the auto-updating worker and proxies local `/api` to port 8080.
 - **Verify before deployment** — The browser receives production auth responses from `api.yaskur.net`. Locally, the Vite proxy responds on the web host. Go sets HttpOnly `pl_access` at `/` and `pl_refresh` at `/api/v1/auth`. With empty `COOKIE_DOMAIN`, both are host-only. Live cookie attributes and proxy rewrites were not checked with credentials. Inspect domain, paths, Secure, SameSite and logout expirations using approved test accounts before cutover. Never record cookie values. See [origin checks](../apps/api/internal/server/server.go) and [configuration](../apps/api/internal/config/config.go).
-- **Planned** — `apps/admin` needs its own browser-facing API proxy, Pages deployment workflow, and isolated production session (#269). Web cutover removes `apps/web/src/routes/$locale/admin/` (#270). Family and teacher builds come later (#272–275). Keep one Go API.
+- **Planned** — Web cutover removes `apps/web/src/routes/$locale/admin/` (#270). Family and teacher builds come later (#272–275). Keep one Go API.
+- **Admin deployment & proxy (Phase 4 / #269)** — [apps/admin/functions/api/[[path]].ts](../apps/admin/functions/api/[[path]].ts) delegates to [proxy.ts](../apps/admin/functions/_lib/proxy.ts) (`proxy.test.ts`), paired with [apps/admin/public/_headers](../apps/admin/public/_headers) (`X-Robots-Tag: noindex, nofollow`) and [apps/admin/public/_routes.json](../apps/admin/public/_routes.json) (`/api/*`). [deploy-admin.yml](../.github/workflows/deploy-admin.yml) validates explicit origins and dist artifacts via [validate-admin-deploy.mjs](../scripts/ci/validate-admin-deploy.mjs) (`validate-admin-deploy.test.mjs`) before deploying to the separate `planetlogi-admin` Cloudflare Pages project; previews require an isolated `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` strictly different from production. See [admin-deployment-runbook.md](./admin-deployment-runbook.md) for provisioning, live smoke tests, and rollback.
 
 ## Root commands and local hosts
 
@@ -39,7 +40,8 @@ Start the shared Go API on `http://localhost:8080` with host-only cookies (`COOK
 | `pnpm check:admin` | Boundaries, i18n, and Turbo typecheck/lint/test/build for `@planetlogi/admin...` |
 | `pnpm check:shared` | Boundaries, i18n, and Turbo typecheck/lint/test/build across `packages/*`, `apps/web`, and `apps/admin` |
 | `pnpm measure:admin` | Build `apps/admin` in a temp dir, assert no PWA/web/game modules, and report JS/CSS/`@planetlogi/api-client` sizes |
-| `pnpm test:e2e:admin` | Run `tests/e2e/admin-app.spec.ts` via `tests/e2e/playwright.admin.config.ts` |
+| `pnpm test:e2e:admin` | Run `tests/e2e/admin-app.spec.ts` and `tests/e2e/admin-session-isolation.spec.ts` via `tests/e2e/playwright.admin.config.ts` |
+| `pnpm test:e2e:isolation` | Run two-host web (`localhost`) vs admin (`127.0.0.1` + real Pages Function proxy) session isolation E2E test |
 
 CI track selection lives in [detect-changed-tracks.mjs](../scripts/ci/detect-changed-tracks.mjs) (`detect-changed-tracks.test.mjs`): `apps/admin/**` selects only `admin-app`, `apps/web/**` selects only `web-packages`, shared frontend packages select both, and `packages/api-client/**` selects all four tracks.
 
@@ -64,8 +66,8 @@ The live entry filename matched the local build. Gzip uses level 9 per file. Wor
 
 | Metric | Raw bytes | Gzip bytes |
 |---|---:|---:|
-| Admin entry & total JS (`assets/index-19qD2t3m.js`) | 553,459 | 164,312 |
-| Admin CSS (`assets/index-CVdHLmj.css`) | 42,768 | 7,980 |
+| Admin entry & total JS (`assets/index-B_illckW.js`) | 553,459 | 164,312 |
+| Admin CSS (`assets/index-pFqCytbk.css`) | 42,817 | 7,988 |
 | `@planetlogi/api-client` rendered share | 33,750 / 1,181,060 (2.86%) | — |
 
 Zero PWA artifacts (`sw.js`, `manifest.webmanifest`), zero `apps/web` or `@planetlogi/brain-games` modules, and only `["auth", "common", "teacher-admin"]` from `@planetlogi/i18n` were emitted. Splitting `@planetlogi/api-client` is intentionally skipped because its share is 2.86%.
