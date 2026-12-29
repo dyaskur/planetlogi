@@ -1,0 +1,33 @@
+apps/api/cmd/curatedpack/main_test.go
+  s_c69d618ce7bf7d::t_6019618eec308c 622-623,923-924,1119-1120
+apps/api/internal/mathengine/templates_g4.go
+  s_c69d618ce7bf7d::t_a21a2d829b0a09 810-813,860,888,904-905,1040,1043,1045,1062,1078,1080,1083-1092,1096,1102,1106-1107
+apps/web/src/routes/$locale/academy/examples/data/en/g4.json
+  s_c69d618ce7bf7d::t_9a895afeb4c48b 310,324,441-442,450,454,458,462,466,469,471,479,483,487,491,496,499
+apps/web/src/routes/$locale/academy/examples/data/id/g4.json
+  s_c69d618ce7bf7d::t_d62a43b9623fa5 310,324,441-442,450,454,458,462,466,469,471,479,483,487,491,496,499
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  s_c69d618ce7bf7d::t_f2bb0809a1de40 1681
+content/questions/g1-g6-curated-pack.json
+  s_c69d618ce7bf7d::t_823b29198a822b 7,12,18,20-21,26,49309-50030
+content/questions/review/all-g1-g6-curated-review.csv
+  s_c69d618ce7bf7d::t_17bde01fb5adb6 1042-1049
+content/questions/review/g4-curated-review.csv
+  s_c69d618ce7bf7d::t_296066e0588e00 262-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0ecf04a6c83513149efd3f1ed4987abb20867832",
+  "prompts": {},
+  "sessions": {
+    "s_c69d618ce7bf7d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c084-0c41-7761-8803-f45084c90cf4",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
