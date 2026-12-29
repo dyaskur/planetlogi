@@ -2537,6 +2537,9 @@
           "buddy": {
             "$ref": "#/components/schemas/AstroBuddyConfig"
           },
+          "buddySaved": {
+            "type": "boolean"
+          },
           "colors": {
             "items": {
               "type": "string"
@@ -2549,6 +2552,7 @@
         },
         "required": [
           "buddy",
+          "buddySaved",
           "avatarPacks",
           "colors",
           "adjectives"

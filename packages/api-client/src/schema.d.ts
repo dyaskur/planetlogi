@@ -3203,6 +3203,7 @@ export interface components {
             adjectives: string[] | null;
             avatarPacks: components["schemas"]["AvatarPack"][] | null;
             buddy: components["schemas"]["AstroBuddyConfig"];
+            buddySaved: boolean;
             colors: string[] | null;
         };
         "Daily-orbit-change-questionRequest": {
