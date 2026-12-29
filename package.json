@@ -12,6 +12,8 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "check:boundaries": "node --test scripts/ci/check-boundaries.test.mjs && node scripts/ci/check-boundaries.mjs",
+    "measure:portal": "pnpm --filter @planetlogi/web exec node scripts/measure-portal.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "i18n:check": "pnpm --filter @planetlogi/i18n check && node scripts/changelog.mjs check",
     "changelog:release": "node scripts/changelog.mjs release",

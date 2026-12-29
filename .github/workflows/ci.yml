@@ -68,7 +68,7 @@ jobs:
                 GO_CHANGED=true; CONTRACT_CHANGED=true ;;
               packages/api-client/*)
                 GO_CHANGED=true; CONTRACT_CHANGED=true; WEB_CHANGED=true ;;
-              apps/web/*|packages/*|scripts/ci/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|turbo.json|tsconfig.json)
+              apps/*|packages/*|scripts/ci/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|turbo.json|tsconfig.json)
                 WEB_CHANGED=true ;;
             esac
           done < "${DIFF_FILE}"
@@ -212,6 +212,8 @@ jobs:
         run: |
           pnpm --filter @planetlogi/api-client gen
           git diff --exit-code -- packages/api-client/src/schema.d.ts
+      - name: Check workspace import boundaries and fixtures
+        run: pnpm check:boundaries
       - name: Check i18n Key Parity (en & id)
         run: pnpm i18n:check
       - name: Lint
