@@ -70,7 +70,7 @@ func TestSupernovaLegacyAndCurrentPlaceValueVersions(t *testing.T) {
 	svc := NewService(nil)
 	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
 	svc.SetClockForTest(func() time.Time { return now })
-	started, err := svc.StartSuperWarp("new-student", "UTC", "en", 3, true)
+	started, err := svc.StartSuperWarp(context.Background(), "new-student", "UTC", "en", 3, true)
 	if err != nil {
 		t.Fatalf("StartSuperWarp: %v", err)
 	}

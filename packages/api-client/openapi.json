@@ -2537,6 +2537,9 @@
           "buddy": {
             "$ref": "#/components/schemas/AstroBuddyConfig"
           },
+          "buddySaved": {
+            "type": "boolean"
+          },
           "colors": {
             "items": {
               "type": "string"
@@ -2549,6 +2552,7 @@
         },
         "required": [
           "buddy",
+          "buddySaved",
           "avatarPacks",
           "colors",
           "adjectives"
@@ -7147,6 +7151,49 @@
         ],
         "type": "object"
       },
+      "SceneObject": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rotation": {
+            "format": "double",
+            "type": "number"
+          },
+          "scale": {
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "x",
+          "y",
+          "scale",
+          "rotation",
+          "color"
+        ],
+        "type": "object"
+      },
       "ScoreHistoryEntry": {
         "additionalProperties": false,
         "properties": {
@@ -8531,6 +8578,24 @@
           "puzzleId": {
             "type": "string"
           },
+          "sceneA": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sceneB": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "score": {
             "format": "int64",
             "type": "integer"
@@ -8560,6 +8625,8 @@
           "score",
           "completed",
           "foundPoints",
+          "sceneA",
+          "sceneB",
           "timeLimitSec"
         ],
         "type": "object"

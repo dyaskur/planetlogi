@@ -39,10 +39,18 @@ const (
 	WarpMaxPauses      = 3
 	HubHistoryPageSize = 20
 	HistoryCap         = 100
+
+	// CodeSessionNotFound is returned in the HTTP 404 body when a Super Sight
+	// or Super Warp session does not exist, has already been deleted, or was
+	// purged after expiring.
+	CodeSessionNotFound = "SESSION_NOT_FOUND"
+
+	staleSessionRetention = 24 * time.Hour
 )
 
 var (
 	ErrSuperNovaClosed = errors.New("super nova challenge is open Mon-Sat 06:00-22:00 local time")
+	ErrSightNotFound   = errors.New("super sight session not found")
 	ErrSessionEnded    = errors.New("super sight session already ended")
 	// ErrRewardPending signals the ledger could not be reached, so the score
 	// was not recorded; the client can safely retry.
@@ -58,17 +66,97 @@ var (
 	ErrWarpPauseOrder = errors.New("super warp pause number is out of order")
 )
 
+type sessionErrorModel struct {
+	huma.ErrorModel
+	Code string `json:"code"`
+}
+
+func (e *sessionErrorModel) Error() string {
+	return e.Detail
+}
+
+func (e *sessionErrorModel) GetStatus() int {
+	return e.Status
+}
+
+func errSessionNotFound(msg string) huma.StatusError {
+	return &sessionErrorModel{
+		ErrorModel: huma.ErrorModel{
+			Title:  http.StatusText(http.StatusNotFound),
+			Status: http.StatusNotFound,
+			Detail: msg,
+		},
+		Code: CodeSessionNotFound,
+	}
+}
+
+// stateStore is the subset of state.PGStore needed by Super Nova. Using an
+// interface lets unit tests verify restart/multi-instance persistence without
+// requiring a live PostgreSQL instance.
+type stateStore interface {
+	Load(ctx context.Context, studentID, module string, dest any) (bool, error)
+	SaveMerged(ctx context.Context, studentID, module string, merge func(current []byte) (any, error)) error
+}
+
 // supernovaProgressDoc is the durable weekly score + score history document
 // per student, so diamond S totals survive restarts. Recorded keeps the
 // session IDs already persisted, so a ledger duplicate (a previous attempt
 // applied the reward but the durable write failed) is written exactly once.
 type supernovaProgressDoc struct {
-	Weekly   map[string]int      `json:"weekly"`
-	History  []ScoreHistoryEntry `json:"history"`
-	Recorded map[string]bool     `json:"recorded,omitempty"`
+	Weekly        map[string]int      `json:"weekly"`
+	History       []ScoreHistoryEntry `json:"history"`
+	Recorded      map[string]bool     `json:"recorded,omitempty"`
+	SightAttempts map[string]int      `json:"sightAttempts,omitempty"`
 }
 
-const supernovaProgressModule = "supernova_progress_v1"
+type persistedSightState struct {
+	ID         string        `json:"id"`
+	StudentID  string        `json:"studentId"`
+	PuzzleID   string        `json:"puzzleId"`
+	Seed       int64         `json:"seed"`
+	TitleEN    string        `json:"titleEn"`
+	TitleID    string        `json:"titleId"`
+	Targets    []DiffTarget  `json:"targets"`
+	SceneA     []SceneObject `json:"sceneA,omitempty"`
+	SceneB     []SceneObject `json:"sceneB,omitempty"`
+	Found      int           `json:"found"`
+	Wrong      int           `json:"wrong"`
+	Score      int           `json:"score"`
+	Completed  bool          `json:"completed"`
+	Ending     bool          `json:"ending"`
+	IsPractice bool          `json:"isPractice"`
+	Deadline   time.Time     `json:"deadline"`
+	WeekKey    string        `json:"weekKey,omitempty"`
+	Timezone   string        `json:"timezone,omitempty"`
+}
+
+type persistedWarpState struct {
+	ID               string    `json:"id"`
+	StudentID        string    `json:"studentId"`
+	IsPractice       bool      `json:"isPractice"`
+	Templates        []string  `json:"templates"`
+	TemplateVersions []int     `json:"templateVersions,omitempty"`
+	Seeds            []int64   `json:"seeds"`
+	Score            int       `json:"score"`
+	Finished         bool      `json:"finished"`
+	Graded           bool      `json:"graded"`
+	OnTime           bool      `json:"onTime"`
+	Deadline         time.Time `json:"deadline"`
+	PausedAt         time.Time `json:"pausedAt,omitempty"`
+	PauseCount       int       `json:"pauseCount"`
+	WeekKey          string    `json:"weekKey,omitempty"`
+	Timezone         string    `json:"timezone,omitempty"`
+}
+
+type supernovaSessionsDoc struct {
+	Sight map[string]*persistedSightState `json:"sight,omitempty"`
+	Warp  map[string]*persistedWarpState  `json:"warp,omitempty"`
+}
+
+const (
+	supernovaProgressModule = "supernova_progress_v1"
+	supernovaSessionsModule = "supernova_sessions_v1"
+)
 
 type DiffTarget struct {
 	ID     int     `json:"id"`
@@ -79,16 +167,18 @@ type DiffTarget struct {
 }
 
 type SuperSightSession struct {
-	SessionID   string       `json:"sessionId"`
-	PuzzleID    string       `json:"puzzleId"`
-	Title       string       `json:"title"`
-	FoundCount  int          `json:"foundCount"`
-	WrongCount  int          `json:"wrongCount"`
-	MaxWrong    int          `json:"maxWrong"`
-	Score       int          `json:"score"`
-	Completed   bool         `json:"completed"`
-	FoundPoints []DiffTarget `json:"foundPoints"`
-	TimeLimitS  int          `json:"timeLimitSec"`
+	SessionID   string        `json:"sessionId"`
+	PuzzleID    string        `json:"puzzleId"`
+	Title       string        `json:"title"`
+	FoundCount  int           `json:"foundCount"`
+	WrongCount  int           `json:"wrongCount"`
+	MaxWrong    int           `json:"maxWrong"`
+	Score       int           `json:"score"`
+	Completed   bool          `json:"completed"`
+	FoundPoints []DiffTarget  `json:"foundPoints"`
+	SceneA      []SceneObject `json:"sceneA"`
+	SceneB      []SceneObject `json:"sceneB"`
+	TimeLimitS  int           `json:"timeLimitSec"`
 }
 
 type ScoreHistoryEntry struct {
@@ -137,8 +227,11 @@ type sightState struct {
 	id        string
 	studentID string
 	puzzleID  string
+	seed      int64
 	title     mathengine.LocaleText
 	targets   []DiffTarget
+	sceneA    []SceneObject
+	sceneB    []SceneObject
 	found     int
 	wrong     int
 	score     int
@@ -149,6 +242,70 @@ type sightState struct {
 	ending     bool
 	isPractice bool
 	deadline   time.Time
+	weekKey    string
+	timezone   string
+}
+
+func (st *sightState) toPersisted() *persistedSightState {
+	targets := make([]DiffTarget, len(st.targets))
+	copy(targets, st.targets)
+	return &persistedSightState{
+		ID:         st.id,
+		StudentID:  st.studentID,
+		PuzzleID:   st.puzzleID,
+		Seed:       st.seed,
+		TitleEN:    st.title.EN,
+		TitleID:    st.title.ID,
+		Targets:    targets,
+		Found:      st.found,
+		Wrong:      st.wrong,
+		Score:      st.score,
+		Completed:  st.completed,
+		Ending:     st.ending,
+		IsPractice: st.isPractice,
+		Deadline:   st.deadline,
+		WeekKey:    st.weekKey,
+		Timezone:   st.timezone,
+	}
+}
+
+func sightFromPersisted(ps *persistedSightState) *sightState {
+	puzzle := generateSightPuzzle(ps.Seed, ps.IsPractice, ps.PuzzleID)
+	targets := ps.Targets
+	if len(targets) == 0 {
+		targets = puzzle.targets
+	} else {
+		copied := make([]DiffTarget, len(targets))
+		copy(copied, targets)
+		targets = copied
+	}
+	sceneA := ps.SceneA
+	if len(sceneA) == 0 {
+		sceneA = puzzle.sceneA
+	}
+	sceneB := ps.SceneB
+	if len(sceneB) == 0 {
+		sceneB = puzzle.sceneB
+	}
+	return &sightState{
+		id:         ps.ID,
+		studentID:  ps.StudentID,
+		puzzleID:   ps.PuzzleID,
+		seed:       ps.Seed,
+		title:      mathengine.LocaleText{EN: ps.TitleEN, ID: ps.TitleID},
+		targets:    targets,
+		sceneA:     sceneA,
+		sceneB:     sceneB,
+		found:      ps.Found,
+		wrong:      ps.Wrong,
+		score:      ps.Score,
+		completed:  ps.Completed,
+		ending:     ps.Ending,
+		isPractice: ps.IsPractice,
+		deadline:   ps.Deadline,
+		weekKey:    ps.WeekKey,
+		timezone:   ps.Timezone,
+	}
 }
 
 type warpState struct {
@@ -170,6 +327,60 @@ type warpState struct {
 	pausedAt time.Time
 	// pauseCount is the number of the latest pause, counted from 1.
 	pauseCount int
+	weekKey    string
+	timezone   string
+}
+
+func (ws *warpState) toPersisted() *persistedWarpState {
+	tpls := make([]string, len(ws.templates))
+	copy(tpls, ws.templates)
+	vers := make([]int, len(ws.templateVersions))
+	copy(vers, ws.templateVersions)
+	seeds := make([]int64, len(ws.seeds))
+	copy(seeds, ws.seeds)
+	return &persistedWarpState{
+		ID:               ws.id,
+		StudentID:        ws.studentID,
+		IsPractice:       ws.isPractice,
+		Templates:        tpls,
+		TemplateVersions: vers,
+		Seeds:            seeds,
+		Score:            ws.score,
+		Finished:         ws.finished,
+		Graded:           ws.graded,
+		OnTime:           ws.onTime,
+		Deadline:         ws.deadline,
+		PausedAt:         ws.pausedAt,
+		PauseCount:       ws.pauseCount,
+		WeekKey:          ws.weekKey,
+		Timezone:         ws.timezone,
+	}
+}
+
+func warpFromPersisted(pw *persistedWarpState) *warpState {
+	tpls := make([]string, len(pw.Templates))
+	copy(tpls, pw.Templates)
+	vers := make([]int, len(pw.TemplateVersions))
+	copy(vers, pw.TemplateVersions)
+	seeds := make([]int64, len(pw.Seeds))
+	copy(seeds, pw.Seeds)
+	return &warpState{
+		id:               pw.ID,
+		studentID:        pw.StudentID,
+		isPractice:       pw.IsPractice,
+		templates:        tpls,
+		templateVersions: vers,
+		seeds:            seeds,
+		score:            pw.Score,
+		finished:         pw.Finished,
+		graded:           pw.Graded,
+		onTime:           pw.OnTime,
+		deadline:         pw.Deadline,
+		pausedAt:         pw.PausedAt,
+		pauseCount:       pw.PauseCount,
+		weekKey:          pw.WeekKey,
+		timezone:         pw.Timezone,
+	}
 }
 
 // clockNow is the moment the sprint's own clock shows.
@@ -194,8 +405,9 @@ type Service struct {
 	mu               sync.Mutex
 	ledger           economy.Ledger
 	pool             *pgxpool.Pool
-	store            *state.PGStore
+	store            stateStore
 	weeklyScores     map[string]int // studentID:weekKey -> diamond S score
+	sightAttempts    map[string]int // studentID:weekKey -> challenge sight attempts
 	history          map[string][]ScoreHistoryEntry
 	progressLoaded   map[string]bool
 	recordedSessions map[string]bool // studentID:sessionID -> already added to score/history
@@ -210,6 +422,7 @@ func NewService(ledger economy.Ledger) *Service {
 	return &Service{
 		ledger:           ledger,
 		weeklyScores:     make(map[string]int),
+		sightAttempts:    make(map[string]int),
 		history:          make(map[string][]ScoreHistoryEntry),
 		progressLoaded:   make(map[string]bool),
 		recordedSessions: make(map[string]bool),
@@ -224,12 +437,20 @@ func NewService(ledger economy.Ledger) *Service {
 	}
 }
 
-// NewServiceWithPG wires the durable phase2_state store, so weekly diamond S
-// scores and history survive restarts.
-func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
+// NewServiceWithStore wires a durable state store (PGStore in production, or
+// an in-memory fake in tests) so active sessions, weekly scores, and history
+// survive restarts.
+func NewServiceWithStore(store stateStore, ledger economy.Ledger) *Service {
 	s := NewService(ledger)
+	s.store = store
+	return s
+}
+
+// NewServiceWithPG wires the durable phase2_state store, so active sessions,
+// weekly diamond S scores, and history survive restarts.
+func NewServiceWithPG(pool *pgxpool.Pool, ledger economy.Ledger) *Service {
+	s := NewServiceWithStore(state.NewPGStore(pool), ledger)
 	s.pool = pool
-	s.store = state.NewPGStore(pool)
 	return s
 }
 
@@ -273,9 +494,148 @@ func randSeed() int64 {
 	return v
 }
 
-func (s *Service) weekKey() string {
-	yr, wk := s.nowClock().UTC().ISOWeek()
-	return fmt.Sprintf("%04d-W%02d", yr, wk)
+func (s *Service) weekKey(tz string) string {
+	return timewindow.ISOWeekKey(s.nowClock(), tz)
+}
+
+func pruneStaleSessions(doc *supernovaSessionsDoc, now time.Time) {
+	for id, st := range doc.Sight {
+		if st == nil || st.Completed || now.After(st.Deadline.Add(staleSessionRetention)) {
+			delete(doc.Sight, id)
+		}
+	}
+	for id, ws := range doc.Warp {
+		if ws == nil || ws.Finished || (ws.PausedAt.IsZero() && now.After(ws.Deadline.Add(staleSessionRetention))) {
+			delete(doc.Warp, id)
+		}
+	}
+}
+
+func (s *Service) persistSightLocked(ctx context.Context, studentID string, st *sightState, deleteSession bool) error {
+	if s.store == nil {
+		return nil
+	}
+	now := s.nowClock()
+	return s.store.SaveMerged(ctx, studentID, supernovaSessionsModule, func(current []byte) (any, error) {
+		var doc supernovaSessionsDoc
+		if len(current) > 0 {
+			if err := json.Unmarshal(current, &doc); err != nil {
+				return nil, err
+			}
+		}
+		if doc.Sight == nil {
+			doc.Sight = map[string]*persistedSightState{}
+		}
+		if doc.Warp == nil {
+			doc.Warp = map[string]*persistedWarpState{}
+		}
+		pruneStaleSessions(&doc, now)
+		if deleteSession {
+			delete(doc.Sight, st.id)
+		} else {
+			doc.Sight[st.id] = st.toPersisted()
+		}
+		return doc, nil
+	})
+}
+
+func (s *Service) persistWarpLocked(ctx context.Context, studentID string, ws *warpState, deleteSession bool) error {
+	if s.store == nil {
+		return nil
+	}
+	now := s.nowClock()
+	return s.store.SaveMerged(ctx, studentID, supernovaSessionsModule, func(current []byte) (any, error) {
+		var doc supernovaSessionsDoc
+		if len(current) > 0 {
+			if err := json.Unmarshal(current, &doc); err != nil {
+				return nil, err
+			}
+		}
+		if doc.Sight == nil {
+			doc.Sight = map[string]*persistedSightState{}
+		}
+		if doc.Warp == nil {
+			doc.Warp = map[string]*persistedWarpState{}
+		}
+		pruneStaleSessions(&doc, now)
+		if deleteSession {
+			delete(doc.Warp, ws.id)
+		} else {
+			doc.Warp[ws.id] = ws.toPersisted()
+		}
+		return doc, nil
+	})
+}
+
+func (s *Service) loadSightLocked(ctx context.Context, studentID, sessionID string) (*sightState, bool, error) {
+	now := s.nowClock()
+	if st, ok := s.sightSess[sessionID]; ok {
+		if st.studentID != studentID || now.After(st.deadline.Add(staleSessionRetention)) {
+			if st.studentID == studentID && now.After(st.deadline.Add(staleSessionRetention)) {
+				delete(s.sightSess, sessionID)
+			}
+			return nil, false, nil
+		}
+		return st, true, nil
+	}
+	if s.store == nil {
+		return nil, false, nil
+	}
+	var doc supernovaSessionsDoc
+	found, err := s.store.Load(ctx, studentID, supernovaSessionsModule, &doc)
+	if err != nil {
+		return nil, false, err
+	}
+	if !found || doc.Sight == nil {
+		return nil, false, nil
+	}
+	ps, ok := doc.Sight[sessionID]
+	if !ok || ps == nil || ps.StudentID != studentID {
+		return nil, false, nil
+	}
+	if now.After(ps.Deadline.Add(staleSessionRetention)) {
+		// Best-effort cleanup of expired stale session.
+		_ = s.persistSightLocked(ctx, studentID, &sightState{id: sessionID}, true)
+		return nil, false, nil
+	}
+	st := sightFromPersisted(ps)
+	s.sightSess[sessionID] = st
+	return st, true, nil
+}
+
+func (s *Service) loadWarpLocked(ctx context.Context, studentID, sessionID string) (*warpState, bool, error) {
+	now := s.nowClock()
+	if ws, ok := s.warpSess[sessionID]; ok {
+		if ws.studentID != studentID || (ws.pausedAt.IsZero() && now.After(ws.deadline.Add(staleSessionRetention))) {
+			if ws.studentID == studentID && ws.pausedAt.IsZero() && now.After(ws.deadline.Add(staleSessionRetention)) {
+				delete(s.warpSess, sessionID)
+			}
+			return nil, false, nil
+		}
+		return ws, true, nil
+	}
+	if s.store == nil {
+		return nil, false, nil
+	}
+	var doc supernovaSessionsDoc
+	found, err := s.store.Load(ctx, studentID, supernovaSessionsModule, &doc)
+	if err != nil {
+		return nil, false, err
+	}
+	if !found || doc.Warp == nil {
+		return nil, false, nil
+	}
+	pw, ok := doc.Warp[sessionID]
+	if !ok || pw == nil || pw.StudentID != studentID {
+		return nil, false, nil
+	}
+	if pw.PausedAt.IsZero() && now.After(pw.Deadline.Add(staleSessionRetention)) {
+		_ = s.persistWarpLocked(ctx, studentID, &warpState{id: sessionID}, true)
+		return nil, false, nil
+	}
+	ws := warpFromPersisted(pw)
+	s.warpSess[sessionID] = ws
+	return ws, true, nil
 }
 
 func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) HubSummary {
@@ -314,7 +674,7 @@ func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) Hu
 		IsOpen:             isOpen,
 		WindowNotice:       eval.Reason,
 		NextOpenAt:         nextOpenAt,
-		WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey()],
+		WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey(tz)],
 		History:            hist[start:end],
 		HistoryPage:        page,
 		HistoryPages:       pages,
@@ -334,9 +694,11 @@ func (s *Service) ensureProgressLocked(ctx context.Context, studentID string) {
 	if err != nil || !found {
 		return
 	}
-	week := s.weekKey()
-	if doc.Weekly != nil {
-		s.weeklyScores[studentID+":"+week] = doc.Weekly[week]
+	for wk, val := range doc.Weekly {
+		s.weeklyScores[studentID+":"+wk] = val
+	}
+	for wk, att := range doc.SightAttempts {
+		s.sightAttempts[studentID+":"+wk] = att
 	}
 	s.history[studentID] = doc.History
 	for id := range doc.Recorded {
@@ -344,29 +706,93 @@ func (s *Service) ensureProgressLocked(ctx context.Context, studentID string) {
 	}
 }
 
-func (s *Service) StartSuperSight(studentID, tz, locale string, isPractice bool) (SuperSightSession, error) {
+func (s *Service) nextChallengeSightAttemptLocked(ctx context.Context, studentID, week string) int {
+	key := studentID + ":" + week
+	if s.store != nil {
+		var attempt int
+		err := s.store.SaveMerged(ctx, studentID, supernovaProgressModule, func(current []byte) (any, error) {
+			var doc supernovaProgressDoc
+			if len(current) > 0 {
+				if err := json.Unmarshal(current, &doc); err != nil {
+					return nil, err
+				}
+			}
+			if doc.SightAttempts == nil {
+				doc.SightAttempts = map[string]int{}
+			}
+			doc.SightAttempts[week]++
+			attempt = doc.SightAttempts[week]
+			return doc, nil
+		})
+		if err == nil {
+			s.sightAttempts[key] = attempt
+			return attempt
+		}
+	}
+	s.sightAttempts[key]++
+	return s.sightAttempts[key]
+}
+
+func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale string, isPractice bool) (SuperSightSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	eval := timewindow.Evaluate(s.nowClock(), tz, timewindow.SuperNovaWindow)
+	now := s.nowClock()
+	eval := timewindow.Evaluate(now, tz, timewindow.SuperNovaWindow)
 	if !isPractice && s.enforceOpen && !eval.IsOpen {
 		return SuperSightSession{}, ErrSuperNovaClosed
 	}
+	week := s.weekKey(tz)
+	s.ensureProgressLocked(ctx, studentID)
 	s.seq++
 	id := newSessionID("sight")
+
+	var puzzle sightPuzzle
+	var title mathengine.LocaleText
+	if isPractice {
+		// Avoid revealing any of this week's first few challenge layouts.
+		challengeSigs := make(map[string]bool, 5)
+		for att := 1; att <= 5; att++ {
+			cp := generateSightPuzzle(challengeSightSeed(week, att), false, "check")
+			challengeSigs[cp.spotSig] = true
+		}
+		for try := 0; try < 32; try++ {
+			seed := practiceSightSeed(randSeed())
+			cand := generateSightPuzzle(seed, true, fmt.Sprintf("ss-practice-%x", seed&0xFFFFFF))
+			if !challengeSigs[cand.spotSig] || try == 31 {
+				puzzle = cand
+				break
+			}
+		}
+		title = mathengine.LocaleText{
+			EN: "Cosmic Observatory (Practice)",
+			ID: "Observatorium Kosmik (Latihan)",
+		}
+	} else {
+		attempt := s.nextChallengeSightAttemptLocked(ctx, studentID, week)
+		seed := challengeSightSeed(week, attempt)
+		puzzle = generateSightPuzzle(seed, false, fmt.Sprintf("ss-%s-a%d", week, attempt))
+		title = mathengine.LocaleText{
+			EN: fmt.Sprintf("Cosmic Observatory #%d", attempt),
+			ID: fmt.Sprintf("Observatorium Kosmik #%d", attempt),
+		}
+	}
+
 	st := &sightState{
 		id:         id,
 		studentID:  studentID,
-		puzzleID:   "ss-puzzle-01",
-		title:      mathengine.LocaleText{EN: "Cosmic Observatory #01", ID: "Observatorium Kosmik #01"},
+		puzzleID:   puzzle.id,
+		seed:       puzzle.seed,
+		title:      title,
 		isPractice: isPractice,
-		deadline:   s.nowClock().Add(SuperSightTimeLimitS * time.Second),
-		targets: []DiffTarget{
-			{ID: 1, X: 0.18, Y: 0.25, Radius: 0.08},
-			{ID: 2, X: 0.50, Y: 0.22, Radius: 0.08},
-			{ID: 3, X: 0.82, Y: 0.28, Radius: 0.08},
-			{ID: 4, X: 0.30, Y: 0.72, Radius: 0.08},
-			{ID: 5, X: 0.74, Y: 0.75, Radius: 0.08},
-		},
+		deadline:   now.Add(SuperSightTimeLimitS * time.Second),
+		targets:    puzzle.targets,
+		sceneA:     puzzle.sceneA,
+		sceneB:     puzzle.sceneB,
+		weekKey:    week,
+		timezone:   tz,
+	}
+	if err := s.persistSightLocked(ctx, studentID, st, false); err != nil {
+		return SuperSightSession{}, err
 	}
 	s.sightSess[id] = st
 	return renderSight(st, locale), nil
@@ -375,9 +801,12 @@ func (s *Service) StartSuperSight(studentID, tz, locale string, isPractice bool)
 func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string, x, y float64, locale string) (bool, SuperSightSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st, ok := s.sightSess[sessionID]
-	if !ok || st.studentID != studentID {
-		return false, SuperSightSession{}, fmt.Errorf("super sight session not found")
+	st, ok, err := s.loadSightLocked(ctx, studentID, sessionID)
+	if err != nil {
+		return false, SuperSightSession{}, err
+	}
+	if !ok {
+		return false, SuperSightSession{}, ErrSightNotFound
 	}
 	if st.completed {
 		return false, renderSight(st, locale), ErrSessionEnded
@@ -387,10 +816,13 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 	// score is still pending in the ledger: no further tap may change the
 	// score — this attempt only retries recording it.
 	if st.ending {
-		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id); err != nil {
+		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
+		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			return false, renderSight(st, locale), err
+		}
 		return false, renderSight(st, locale), ErrSessionEnded
 	}
 
@@ -398,16 +830,25 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 	// session with whatever score was reached, and no further taps count.
 	if now := s.nowClock(); now.After(st.deadline) {
 		st.ending = true
-		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id); err != nil {
+		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
+			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
+				return false, renderSight(st, locale), pErr
+			}
 			// The score was not recorded; the session stays frozen on its
 			// reached score and the next tap retries the record only.
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
+		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			return false, renderSight(st, locale), err
+		}
 		return false, renderSight(st, locale), ErrSessionEnded
 	}
 
 	hit := false
+	hitIdx := -1
+	prevFound, prevScore, prevWrong := st.found, st.score, st.wrong
+	prevEnding, prevCompleted := st.ending, st.completed
 	for i := range st.targets {
 		if st.targets[i].Found {
 			continue
@@ -418,21 +859,42 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 			st.found++
 			st.score += SuperSightPointsEach
 			hit = true
+			hitIdx = i
 			break
 		}
 	}
 	if !hit {
 		st.wrong++
 	}
+	rollbackTap := func() {
+		if hitIdx >= 0 {
+			st.targets[hitIdx].Found = false
+		}
+		st.found, st.score, st.wrong = prevFound, prevScore, prevWrong
+		st.ending, st.completed = prevEnding, prevCompleted
+	}
 
 	if st.found >= SuperSightDiffCount || st.wrong >= SuperSightMaxWrong {
 		// End condition reached: freeze the session first so a failed record
 		// cannot be extended by further taps, then try to record.
 		st.ending = true
-		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id); err != nil {
+		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
+			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
+				rollbackTap()
+				return false, renderSight(st, locale), pErr
+			}
 			return false, renderSight(st, locale), err
 		}
 		st.completed = true
+		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+			rollbackTap()
+			return false, renderSight(st, locale), err
+		}
+	} else {
+		if err := s.persistSightLocked(ctx, studentID, st, false); err != nil {
+			rollbackTap()
+			return false, renderSight(st, locale), err
+		}
 	}
 
 	return hit, renderSight(st, locale), nil
@@ -441,10 +903,11 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 // warpQuestionCount is the number of questions in one sprint.
 const warpQuestionCount = 15
 
-func (s *Service) StartSuperWarp(studentID, tz, locale string, grade int, isPractice bool) (SuperWarpStart, error) {
+func (s *Service) StartSuperWarp(ctx context.Context, studentID, tz, locale string, grade int, isPractice bool) (SuperWarpStart, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	eval := timewindow.Evaluate(s.nowClock(), tz, timewindow.SuperNovaWindow)
+	now := s.nowClock()
+	eval := timewindow.Evaluate(now, tz, timewindow.SuperNovaWindow)
 	if !isPractice && s.enforceOpen && !eval.IsOpen {
 		return SuperWarpStart{}, ErrSuperNovaClosed
 	}
@@ -466,15 +929,21 @@ func (s *Service) StartSuperWarp(studentID, tz, locale string, grade int, isPrac
 		prob, _ := mathengine.GenerateByCodeVersion(t.Code, versions[i], seed, locale)
 		qs[i] = WarpQuestion{Index: i + 1, Question: prob.Question}
 	}
-	s.warpSess[id] = &warpState{
+	ws := &warpState{
 		id:               id,
 		studentID:        studentID,
 		isPractice:       isPractice,
 		templates:        codes,
 		templateVersions: versions,
 		seeds:            seeds,
-		deadline:         s.nowClock().Add((WarpDurationS + WarpFinishGraceS) * time.Second),
+		deadline:         now.Add((WarpDurationS + WarpFinishGraceS) * time.Second),
+		weekKey:          s.weekKey(tz),
+		timezone:         tz,
 	}
+	if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+		return SuperWarpStart{}, err
+	}
+	s.warpSess[id] = ws
 	return SuperWarpStart{
 		SessionID:  id,
 		IsPractice: isPractice,
@@ -486,9 +955,12 @@ func (s *Service) StartSuperWarp(studentID, tz, locale string, grade int, isPrac
 }
 
 // runningWarpLocked finds a sprint of this student that still takes answers.
-func (s *Service) runningWarpLocked(studentID, sessionID string) (*warpState, error) {
-	ws, ok := s.warpSess[sessionID]
-	if !ok || ws.studentID != studentID {
+func (s *Service) runningWarpLocked(ctx context.Context, studentID, sessionID string) (*warpState, error) {
+	ws, ok, err := s.loadWarpLocked(ctx, studentID, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
 		return nil, ErrWarpNotFound
 	}
 	if ws.graded || ws.finished {
@@ -501,10 +973,10 @@ func (s *Service) runningWarpLocked(studentID, sessionID string) (*warpState, er
 // from 1. Repeating the pause that is on changes nothing, so a request whose
 // reply was lost can be sent again. A pause that is over, or one that skips a
 // number, is refused.
-func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpClock, error) {
+func (s *Service) PauseSuperWarp(ctx context.Context, studentID, sessionID string, pause int) (WarpClock, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ws, err := s.runningWarpLocked(studentID, sessionID)
+	ws, err := s.runningWarpLocked(ctx, studentID, sessionID)
 	if err != nil {
 		return WarpClock{}, err
 	}
@@ -521,11 +993,16 @@ func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpCl
 	if pause != ws.pauseCount+1 {
 		return WarpClock{}, ErrWarpPauseOrder
 	}
+	prevPauseCount, prevPausedAt := ws.pauseCount, ws.pausedAt
 	ws.pauseCount = pause
 	// If the resume before this pause never arrived, the clock still stands
 	// where that earlier pause stopped it.
 	if ws.pausedAt.IsZero() {
 		ws.pausedAt = now
+	}
+	if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+		ws.pauseCount, ws.pausedAt = prevPauseCount, prevPausedAt
+		return WarpClock{}, err
 	}
 	return ws.view(now), nil
 }
@@ -533,10 +1010,10 @@ func (s *Service) PauseSuperWarp(studentID, sessionID string, pause int) (WarpCl
 // ResumeSuperWarp ends the given pause and starts the clock again with the time
 // that was left. Repeating it changes nothing. A resume of any other pause is
 // refused, so one that arrives late can't end a later pause.
-func (s *Service) ResumeSuperWarp(studentID, sessionID string, pause int) (WarpClock, error) {
+func (s *Service) ResumeSuperWarp(ctx context.Context, studentID, sessionID string, pause int) (WarpClock, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ws, err := s.runningWarpLocked(studentID, sessionID)
+	ws, err := s.runningWarpLocked(ctx, studentID, sessionID)
 	if err != nil {
 		return WarpClock{}, err
 	}
@@ -545,10 +1022,15 @@ func (s *Service) ResumeSuperWarp(studentID, sessionID string, pause int) (WarpC
 	}
 	now := s.nowClock()
 	if !ws.pausedAt.IsZero() {
+		prevPausedAt, prevDeadline := ws.pausedAt, ws.deadline
 		if paused := now.Sub(ws.pausedAt); paused > 0 {
 			ws.deadline = ws.deadline.Add(paused)
 		}
 		ws.pausedAt = time.Time{}
+		if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
+			ws.pausedAt, ws.deadline = prevPausedAt, prevDeadline
+			return WarpClock{}, err
+		}
 	}
 	return ws.view(now), nil
 }
@@ -558,9 +1040,16 @@ func (s *Service) ResumeSuperWarp(studentID, sessionID string, pause int) (WarpC
 func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID string, locale string, answers map[int]map[string]string) (int, HubSummary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ws, ok := s.warpSess[sessionID]
-	if !ok || ws.studentID != studentID {
+	ws, ok, err := s.loadWarpLocked(ctx, studentID, sessionID)
+	if err != nil {
+		return 0, HubSummary{}, err
+	}
+	if !ok {
 		return 0, HubSummary{}, ErrWarpNotFound
+	}
+	week := ws.weekKey
+	if week == "" {
+		week = s.weekKey(ws.timezone)
 	}
 	if ws.finished {
 		hist := s.history[studentID]
@@ -573,24 +1062,27 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 		}
 		return ws.score, HubSummary{
 			IsOpen:             true,
-			WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey()],
+			WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
 			History:            hist,
 		}, expired
 	}
 	// Already graded (on time or expired): the score is frozen and new input
 	// is no longer accepted — this attempt only (re)records the ledger entry.
 	if ws.graded {
-		if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id); err != nil {
+		if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week); err != nil {
 			return 0, HubSummary{}, err
 		}
 		ws.finished = true
+		if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+			return 0, HubSummary{}, err
+		}
 		hist := s.history[studentID]
 		if hist == nil {
 			hist = []ScoreHistoryEntry{}
 		}
 		return ws.score, HubSummary{
 			IsOpen:             true,
-			WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey()],
+			WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
 			History:            hist,
 		}, nil
 	}
@@ -602,13 +1094,16 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 		ws.onTime = false
 		ws.score = 0
 		ws.finished = true
+		if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+			return 0, HubSummary{}, err
+		}
 		hist := s.history[studentID]
 		if hist == nil {
 			hist = []ScoreHistoryEntry{}
 		}
 		return 0, HubSummary{
 			IsOpen:             true,
-			WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey()],
+			WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
 			History:            hist,
 		}, ErrWarpExpired
 	}
@@ -629,17 +1124,23 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	ws.graded = true
 	ws.onTime = true
 	ws.score = score
-	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id); err != nil {
+	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id, ws.timezone, week); err != nil {
+		if pErr := s.persistWarpLocked(ctx, studentID, ws, false); pErr != nil {
+			return 0, HubSummary{}, pErr
+		}
 		return 0, HubSummary{}, err
 	}
 	ws.finished = true
+	if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+		return 0, HubSummary{}, err
+	}
 	hist := s.history[studentID]
 	if hist == nil {
 		hist = []ScoreHistoryEntry{}
 	}
 	return ws.score, HubSummary{
 		IsOpen:             true,
-		WeeklyDiamondScore: s.weeklyScores[studentID+":"+s.weekKey()],
+		WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
 		History:            hist,
 	}, nil
 }
@@ -651,7 +1152,7 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 // The durable write is itself idempotent per session (Recorded set): if a
 // previous attempt applied the ledger reward but failed to persist, a retry
 // writes the score/history exactly once instead of double-counting.
-func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID string) error {
+func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string) error {
 	// Practice mode NEVER alters weekly diamond S score or the ledger!
 	duplicated := false
 	if !isPractice && score > 0 && s.ledger != nil {
@@ -684,7 +1185,10 @@ func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPra
 		Score:      score,
 		RecordedAt: s.nowClock().UTC(),
 	}
-	week := s.weekKey()
+	week := sessionWeekKey
+	if week == "" {
+		week = s.weekKey(tz)
+	}
 
 	if s.store != nil {
 		var weeklyValue int
@@ -751,6 +1255,14 @@ func renderSight(st *sightState, locale string) SuperSightSession {
 			foundOnly = append(foundOnly, t)
 		}
 	}
+	sceneA := st.sceneA
+	if sceneA == nil {
+		sceneA = []SceneObject{}
+	}
+	sceneB := st.sceneB
+	if sceneB == nil {
+		sceneB = []SceneObject{}
+	}
 	return SuperSightSession{
 		SessionID:   st.id,
 		PuzzleID:    st.puzzleID,
@@ -761,6 +1273,8 @@ func renderSight(st *sightState, locale string) SuperSightSession {
 		Score:       st.score,
 		Completed:   st.completed,
 		FoundPoints: foundOnly,
+		SceneA:      sceneA,
+		SceneB:      sceneB,
 		TimeLimitS:  SuperSightTimeLimitS,
 	}
 }
@@ -830,9 +1344,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		sess, err := h.svc.StartSuperSight(ident.ID, ident.Timezone, locale, in.Body.IsPractice)
+		sess, err := h.svc.StartSuperSight(ctx, ident.ID, ident.Timezone, locale, in.Body.IsPractice)
 		if err != nil {
-			return nil, huma.Error403Forbidden(err.Error())
+			if errors.Is(err, ErrSuperNovaClosed) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error500InternalServerError(err.Error())
 		}
 		return &struct{ Body SuperSightSession }{Body: sess}, nil
 	})
@@ -862,6 +1379,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		hit, sess, err := h.svc.TapSuperSight(ctx, ident.ID, in.Body.SessionID, in.Body.X, in.Body.Y, locale)
 		if err != nil && !errors.Is(err, ErrSessionEnded) {
+			if errors.Is(err, ErrSightNotFound) {
+				return nil, errSessionNotFound(err.Error())
+			}
 			if errors.Is(err, ErrRewardPending) {
 				return nil, huma.Error503ServiceUnavailable(err.Error())
 			}
@@ -894,14 +1414,17 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		start, err := h.svc.StartSuperWarp(ident.ID, ident.Timezone, locale, ident.Grade, in.Body.IsPractice)
+		start, err := h.svc.StartSuperWarp(ctx, ident.ID, ident.Timezone, locale, ident.Grade, in.Body.IsPractice)
 		if err != nil {
-			return nil, huma.Error403Forbidden(err.Error())
+			if errors.Is(err, ErrSuperNovaClosed) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error500InternalServerError(err.Error())
 		}
 		return &struct{ Body SuperWarpStart }{Body: start}, nil
 	})
 
-	registerClock := func(id, path, summary string, change func(studentID, sessionID string, pause int) (WarpClock, error)) {
+	registerClock := func(id, path, summary string, change func(ctx context.Context, studentID, sessionID string, pause int) (WarpClock, error)) {
 		huma.Register(api, huma.Operation{
 			OperationID: id,
 			Method:      http.MethodPost,
@@ -919,12 +1442,15 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			clock, err := change(ident.ID, in.Body.SessionID, in.Body.Pause)
+			clock, err := change(ctx, ident.ID, in.Body.SessionID, in.Body.Pause)
 			if errors.Is(err, ErrWarpNotFound) {
-				return nil, huma.Error404NotFound(err.Error())
+				return nil, errSessionNotFound(err.Error())
+			}
+			if errors.Is(err, ErrWarpFinished) || errors.Is(err, ErrWarpExpired) || errors.Is(err, ErrWarpPauseLimit) || errors.Is(err, ErrWarpPauseOrder) {
+				return nil, huma.Error409Conflict(err.Error())
 			}
 			if err != nil {
-				return nil, huma.Error409Conflict(err.Error())
+				return nil, huma.Error500InternalServerError(err.Error())
 			}
 			return &struct{ Body WarpClock }{Body: clock}, nil
 		})
@@ -960,6 +1486,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		score, hub, err := h.svc.FinishSuperWarp(ctx, ident.ID, in.Body.SessionID, locale, in.Body.Answers)
 		expired := errors.Is(err, ErrWarpExpired)
 		if err != nil && !expired {
+			if errors.Is(err, ErrWarpNotFound) {
+				return nil, errSessionNotFound(err.Error())
+			}
 			if errors.Is(err, ErrRewardPending) {
 				return nil, huma.Error503ServiceUnavailable(err.Error())
 			}

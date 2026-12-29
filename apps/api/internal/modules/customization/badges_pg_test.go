@@ -299,12 +299,18 @@ func TestShowcaseRealStudentsEligibilityPrivacyAndIsolationPG(t *testing.T) {
 			t.Fatalf("student without saved buddy leaked into showcase: err=%v got=%+v", err, got)
 		}
 
+		if saved, err := svc2.HasSavedBuddy(ctx, noBuddyID); err != nil || saved {
+			t.Fatalf("unsaved status: saved=%v err=%v", saved, err)
+		}
 		// 3. Student saving buddy with 0 SP is hidden until earning >= 1 SP.
 		zeroID := env.createStudentProfile(t, "Alya", "Alya M.", 1, 0, 20)
 		if _, err := svc1.SaveBuddy(ctx, zeroID, "Alya", AstroBuddyConfig{
 			BodyShape: "cube", ColorHex: "#10B981", HornsStyle: "cat_ears", EyesStyle: "bright", MouthStyle: "cat", Adjective: "Nova",
 		}); err != nil {
 			t.Fatalf("SaveBuddy zeroID: %v", err)
+		}
+		if saved, err := svc2.HasSavedBuddy(ctx, zeroID); err != nil || !saved {
+			t.Fatalf("saved status: saved=%v err=%v", saved, err)
 		}
 		if got, err := svc2.GetShowcase(ctx, 1); err != nil || len(got) != 0 {
 			t.Fatalf("0-SP student leaked into showcase: err=%v got=%+v", err, got)

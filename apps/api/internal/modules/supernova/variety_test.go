@@ -12,7 +12,7 @@ func TestSuperWarpSprintsVary(t *testing.T) {
 		svc := NewService(nil)
 		seen, sprints := map[string]bool{}, map[string]bool{}
 		for n := 0; n < 20; n++ {
-			start, err := svc.StartSuperWarp("warp-variety", "UTC", "en", grade, true)
+			start, err := svc.StartSuperWarp(t.Context(), "warp-variety", "UTC", "en", grade, true)
 			if err != nil {
 				t.Fatal(err)
 			}

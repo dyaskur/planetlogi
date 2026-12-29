@@ -383,3 +383,23 @@ func TestShowcaseNeverPublishesPrivateProfileOrFreeText(t *testing.T) {
 		}
 	}
 }
+
+func TestHasSavedBuddy(t *testing.T) {
+	svc := NewService(nil)
+	ctx := context.Background()
+	saved, err := svc.HasSavedBuddy(ctx, "student")
+	if err != nil || saved {
+		t.Fatalf("default Buddy must not count as saved: saved=%v err=%v", saved, err)
+	}
+	if _, err := svc.SaveBuddy(ctx, "student", "Raka", AstroBuddyConfig{}); err != nil {
+		t.Fatal(err)
+	}
+	saved, err = svc.HasSavedBuddy(ctx, "student")
+	if err != nil || !saved {
+		t.Fatalf("saved Buddy must count as saved: saved=%v err=%v", saved, err)
+	}
+	other, err := svc.HasSavedBuddy(ctx, "other")
+	if err != nil || other {
+		t.Fatalf("saved state must be student-scoped: saved=%v err=%v", other, err)
+	}
+}
