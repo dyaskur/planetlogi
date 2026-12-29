@@ -50,9 +50,9 @@
     "noStreakYet": "Belum ada aktivitas runtutan yang tercatat",
     "weeklyTitle": "Konsistensi Mingguan (7 Hari Terakhir)",
     "weeklyActiveSummary": "{{active}} dari {{window}} hari aktif",
-    "weeklyOrbitCompleted": "Daily Orbit selesai: {{count}} hari",
+    "weeklyOrbitCompleted": "Orbit Harian selesai: {{count}} hari",
     "weeklyFrozen": "Hari Perisai Krio: {{count}}",
-    "weeklyNoHistory": "Belum ada aktivitas Daily Orbit atau runtutan yang tercatat dalam 7 hari terakhir.",
+    "weeklyNoHistory": "Belum ada aktivitas Orbit Harian atau runtutan yang tercatat dalam 7 hari terakhir.",
     "dayStatus": {
       "COMPLETED": "Aktif",
       "FROZEN": "Dilindungi",

@@ -108,3 +108,18 @@ Before switching any task from `[~]` to `[x]` in `TASKS.md`, confirm:
   - Example: `feat(daily-orbit): [P1-BE-02] implement 10-question tiered scoring and 3x change-question limit`
 - **Small, Frequent Merges**: Merge completed atomic tasks into `main` promptly so downstream dependent tasks unblock quickly.
 - **Squash Merge Only**: ALWAYS use **squash merge** (`gh pr merge --squash` / GitHub `squash` method) when merging PRs into `main` to keep commit history clean and linear. Never use regular merge commits or messy multi-commit merges into `main`.
+
+---
+
+## 6. Canonical Bilingual Terminology Glossary (`en` / `id`)
+
+Use these exact terms across UI strings, reports, and new copy so every page stays consistent:
+
+| Concept | English (`en`) | Indonesian (`id`) |
+|---|---|---|
+| Daily Orbit | Daily Orbit | Orbit Harian |
+| Streak / Orbit Streak | Streak / Orbit Streak | Runtutan / Runtutan Orbit |
+| Star Crew | Star Crew | Kru Bintang |
+| Super Nova Games | Super Sight, Super Warp | Super Sight, Super Warp |
+| Division Remainder | `R` (e.g. `2 R 5`) | `sisa` (e.g. `2 sisa 5`) |
+| Weekday Labels | Mon Tue Wed Thu Fri Sat Sun | Sen Sel Rab Kam Jum Sab Min |
