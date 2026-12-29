@@ -2242,7 +2242,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			storyVideo:   mathengine.LocaleText{EN: "Scores on Lumina", ID: "Nilai di Lumina"},
 			conceptVideo: mathengine.LocaleText{EN: "Recover a Total from a Mean", ID: "Mencari Total dari Rata-rata"},
 			selfCheck: []selfCheckDef{
-				{key: "data_mean_total", text: mathengine.LocaleText{EN: "I can recover a Total from a Mean.", ID: "Saya bisa mencari Total dari Rata-rata."}},
+				{key: "data_mean_total", text: mathengine.LocaleText{EN: "I can recover a total from a mean.", ID: "Saya bisa mencari total dari rata-rata."}},
 			},
 		},
 		{

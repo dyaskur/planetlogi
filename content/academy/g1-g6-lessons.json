@@ -4798,17 +4798,17 @@
             "tryIt": [
               {
                 "question": {
-                  "en": "Three values average 7. Two are 5 and 8. Find the missing value.",
-                  "id": "Tiga data memiliki rata-rata 7. Dua data adalah 5 dan 8. Cari data yang hilang."
+                  "en": "Three values average 9. Two are 7 and 10. Find the missing value.",
+                  "id": "Tiga data memiliki rata-rata 9. Dua data adalah 7 dan 10. Cari data yang hilang."
                 },
-                "answer": "8",
+                "answer": "10",
                 "hint": {
-                  "en": "Find 3 × 7 first.",
-                  "id": "Cari 3 × 7 dahulu."
+                  "en": "Find 3 × 9 first.",
+                  "id": "Cari 3 × 9 dahulu."
                 },
                 "feedbackWrong": {
-                  "en": "3 × 7 − 5 − 8 = 8.",
-                  "id": "3 × 7 − 5 − 8 = 8."
+                  "en": "3 × 9 − 7 − 10 = 10.",
+                  "id": "3 × 9 − 7 − 10 = 10."
                 }
               },
               {
@@ -4857,8 +4857,8 @@
           "selfCheck": [
             {
               "key": "data_mean_total",
-              "en": "I can recover a Total from a Mean.",
-              "id": "Saya bisa mencari Total dari Rata-rata."
+              "en": "I can recover a total from a mean.",
+              "id": "Saya bisa mencari total dari rata-rata."
             }
           ],
           "teachingBody": {
@@ -4956,17 +4956,17 @@
             "tryIt": [
               {
                 "question": {
-                  "en": "Four scores have a mean of 6 points. What is their total?",
-                  "id": "Empat nilai memiliki rata-rata 6 poin. Berapa jumlahnya?"
+                  "en": "Five scores have a mean of 7 points. What is their total?",
+                  "id": "Lima nilai memiliki rata-rata 7 poin. Berapa jumlahnya?"
                 },
-                "answer": "24",
+                "answer": "35",
                 "hint": {
-                  "en": "Multiply 6 by 4.",
-                  "id": "Kalikan 6 dengan 4."
+                  "en": "Multiply 7 by 5.",
+                  "id": "Kalikan 7 dengan 5."
                 },
                 "feedbackWrong": {
-                  "en": "6 × 4 = 24 points.",
-                  "id": "6 × 4 = 24 poin."
+                  "en": "7 × 5 = 35 points.",
+                  "id": "7 × 5 = 35 poin."
                 }
               },
               {
@@ -5107,24 +5107,24 @@
                 "id": "Bagi jumlah baru dengan banyak data lama."
               },
               "correction": {
-                "en": "There are now four values, so divide by four.",
-                "id": "Sekarang ada empat data, jadi bagi dengan empat."
+                "en": "There is one more value now, so divide by the new count.",
+                "id": "Sekarang ada satu data tambahan, jadi bagi dengan banyak data yang baru."
               }
             },
             "tryIt": [
               {
                 "question": {
-                  "en": "Three values average 6. A fourth value is 10. Find the new mean.",
-                  "id": "Tiga data memiliki rata-rata 6. Data keempat adalah 10. Cari rata-rata baru."
+                  "en": "Three values average 5. A fourth value is 9. Find the new mean.",
+                  "id": "Tiga data memiliki rata-rata 5. Data keempat adalah 9. Cari rata-rata baru."
                 },
-                "answer": "7",
+                "answer": "6",
                 "hint": {
-                  "en": "Find 3 × 6 + 10, then divide by 4.",
-                  "id": "Cari 3 × 6 + 10, lalu bagi dengan 4."
+                  "en": "Find 3 × 5 + 9, then divide by 4.",
+                  "id": "Cari 3 × 5 + 9, lalu bagi dengan 4."
                 },
                 "feedbackWrong": {
-                  "en": "(3 × 6 + 10) ÷ 4 = 7.",
-                  "id": "(3 × 6 + 10) ÷ 4 = 7."
+                  "en": "(3 × 5 + 9) ÷ 4 = 6.",
+                  "id": "(3 × 5 + 9) ÷ 4 = 6."
                 }
               },
               {
