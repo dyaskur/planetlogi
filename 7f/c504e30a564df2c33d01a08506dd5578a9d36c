@@ -1,0 +1,20 @@
+apps/api/internal/modules/dailyorbit/service.go
+  h_cd75ea2bdd5ed4 516-520,660-664,747-751,931-935,984-988,1043-1047,1053,1058-1059,1061-1062,1075,1078,1121-1124,1138-1140
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.test.tsx
+  h_cd75ea2bdd5ed4 334-358
+packages/i18n/locales/en/daily-orbit.json
+  h_cd75ea2bdd5ed4 77-78
+packages/i18n/locales/id/daily-orbit.json
+  h_cd75ea2bdd5ed4 77-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7fc504e30a564df2c33d01a08506dd5578a9d36c",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
