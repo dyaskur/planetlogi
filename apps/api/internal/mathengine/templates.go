@@ -78,6 +78,32 @@ func Registry() []TemplateMeta {
 	return out
 }
 
+func generateAdditionWithin20(rng *rand.Rand, locale string, seed int64, legacy bool) GeneratedProblem {
+	name := pickName(rng)
+	a := 4 + rng.Intn(8)
+	b := 2 + rng.Intn(9)
+	if !legacy && a+b > 20 {
+		b = 20 - a
+	}
+	ans := a + b
+	stem := LocaleText{
+		EN: fmt.Sprintf("%s collects %d blue stars and %d gold stars. How many stars does %s have altogether?", name, a, b, name),
+		ID: fmt.Sprintf("%s mengumpulkan %d bintang biru dan %d bintang emas. Berapa jumlah bintang %s seluruhnya?", name, a, b, name),
+	}.For(locale)
+	questionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": "?"}}
+	solutionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": ans}}
+	return AttachStagedHints(buildSingleNumeric("g1_add_within_20", seed, 1, "num-add-within-20",
+		LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"}, "SINGAPORE_MOE", 1, "", LocaleText{},
+		locale, stem, fmt.Sprintf("%d", ans),
+		LocaleText{EN: "stars", ID: "bintang"}.For(locale),
+		[]string{LocaleText{EN: "Count on from the larger number.", ID: "Hitung maju dari bilangan yang lebih besar."}.For(locale)},
+		questionDiag,
+		[]SolutionStep{
+			{Text: LocaleText{EN: fmt.Sprintf("Start at %d on the number line and jump forward %d steps.", a, b), ID: fmt.Sprintf("Mulai dari %d pada garis bilangan lalu lompat maju %d langkah.", a, b)}.For(locale), Diagram: solutionDiag},
+			{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)},
+		}), StagedHintSpec{Kind: "add", A: a, B: b})
+}
+
 func buildBaseTemplates() []TemplateMeta {
 	base := []TemplateMeta{
 		// ==================== GRADE 1 ====================
@@ -85,27 +111,12 @@ func buildBaseTemplates() []TemplateMeta {
 			Code: "g1_add_within_20", Grade: 1, SkillCode: "num-add-within-20",
 			SkillName:      LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"},
 			CurriculumCode: "SINGAPORE_MOE", Difficulty: 1, InputType: InputSingleNumeric,
+			Version: 2,
+			LegacyGenerate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				return generateAdditionWithin20(rng, locale, seed, true)
+			},
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
-				name := pickName(rng)
-				a := 4 + rng.Intn(8)
-				b := 2 + rng.Intn(9)
-				ans := a + b
-				stem := LocaleText{
-					EN: fmt.Sprintf("%s collects %d blue stars and %d gold stars. How many stars does %s have altogether?", name, a, b, name),
-					ID: fmt.Sprintf("%s mengumpulkan %d bintang biru dan %d bintang emas. Berapa jumlah bintang %s seluruhnya?", name, a, b, name),
-				}.For(locale)
-				questionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": "?"}}
-				solutionDiag := &DiagramSpec{Type: "number_line", Params: map[string]any{"start": a, "jump": b, "end": ans}}
-				return AttachStagedHints(buildSingleNumeric("g1_add_within_20", seed, 1, "num-add-within-20",
-					LocaleText{EN: "Addition within 20", ID: "Penjumlahan sampai 20"}, "SINGAPORE_MOE", 1, "", LocaleText{},
-					locale, stem, fmt.Sprintf("%d", ans),
-					LocaleText{EN: "stars", ID: "bintang"}.For(locale),
-					[]string{LocaleText{EN: "Count on from the larger number.", ID: "Hitung maju dari bilangan yang lebih besar."}.For(locale)},
-					questionDiag,
-					[]SolutionStep{
-						{Text: LocaleText{EN: fmt.Sprintf("Start at %d on the number line and jump forward %d steps.", a, b), ID: fmt.Sprintf("Mulai dari %d pada garis bilangan lalu lompat maju %d langkah.", a, b)}.For(locale), Diagram: solutionDiag},
-						{Text: fmt.Sprintf("%d + %d = %d", a, b, ans)},
-					}), StagedHintSpec{Kind: "add", A: a, B: b})
+				return generateAdditionWithin20(rng, locale, seed, false)
 			},
 		},
 		{

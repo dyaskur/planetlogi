@@ -8,6 +8,7 @@ import { ApiError, type SkillView } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, StarRating, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
+import { HOTS_CURRICULUM_CODE, buildTrainingSearch } from "../training/practiceContext";
 
 export function ReportPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["training", "common", "reports", "portals"]);
@@ -334,7 +335,16 @@ export function ReportPage({ locale }: { locale: Locale }) {
                       <Link
                         to="/$locale/training"
                         params={{ locale }}
-                        className="min-h-10 shrink-0 rounded-xl bg-[#6366F1] px-3 py-2 text-xs font-bold text-white hover:bg-[#5558E6]"
+                        search={buildTrainingSearch({
+                          // Without a list track in the filter, Training picks one that has the skill.
+                          curriculum:
+                            curriculum === "ALL" || curriculum === HOTS_CURRICULUM_CODE
+                              ? undefined
+                              : curriculum,
+                          grade: sk.grade,
+                          skill: sk.code,
+                        })}
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[#6366F1] px-3 text-xs font-bold text-white hover:bg-[#5558E6]"
                       >
                         {t("training:reports.practiceNow")}
                       </Link>
@@ -355,7 +365,8 @@ export function ReportPage({ locale }: { locale: Locale }) {
               ["tier6To8", hs.tier6To8, 2],
               ["tier4To5", hs.tier4To5, 1],
               ["tier1To3", hs.tier1To3, 0],
-              ["unplayed", hs.unplayed, 0],
+              ["practiced", hs.practiced ?? [], null],
+              ["unplayed", hs.unplayed, null],
             ] as const
           ).map(([key, list, stars]) => (
             <GalaxyCard key={key} className="space-y-3">
@@ -363,7 +374,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
                 <h2 className="text-base font-extrabold text-white">
                   {t(`training:reports.${key}`)} ({list.length})
                 </h2>
-                {key !== "unplayed" ? <StarRating stars={stars} /> : null}
+                {stars !== null ? <StarRating stars={stars} /> : null}
               </div>
               <div className="flex flex-wrap gap-2">
                 {list.map((sk) => (
@@ -371,7 +382,15 @@ export function ReportPage({ locale }: { locale: Locale }) {
                     key={sk.code}
                     className="rounded-xl border border-indigo-400/20 bg-[#1E2A55] px-3 py-1.5 text-xs font-semibold text-slate-200"
                   >
-                    {sk.name} ({sk.bestSessionScore}/10)
+                    {sk.name}
+                    {key === "practiced"
+                      ? ` (${t("training:reports.correctOfAttempts", {
+                          correct: sk.correctCount,
+                          attempts: sk.attemptsCount,
+                        })})`
+                      : key === "unplayed"
+                        ? null
+                        : ` (${sk.bestSessionScore}/10)`}
                   </span>
                 ))}
               </div>

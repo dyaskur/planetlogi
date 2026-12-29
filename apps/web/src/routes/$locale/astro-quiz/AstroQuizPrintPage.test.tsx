@@ -261,6 +261,26 @@ describe("AstroQuizPrintPage", () => {
     expect(keyItem.textContent).not.toContain("area");
   });
 
+  it("prints fractions as fractions in the answer key", async () => {
+    const question = makeQuestion({
+      id: "fraction-1",
+      inputType: "fraction",
+      parts: [
+        { key: "numerator", label: "Numerator" },
+        { key: "denominator", label: "Denominator" },
+      ],
+    });
+    mockPrintablePaper(
+      makePaper([question]),
+      makePaper([question], [{ denominator: "8", numerator: "5" }])
+    );
+
+    const container = await renderPrintPage("en");
+    await vi.waitFor(() => expect(container.querySelector("article ol li")).not.toBeNull());
+    await openAnswerKey(container);
+    expect(container.querySelector("section ol li")!.textContent).toContain("5/8");
+  });
+
   it("prints a short blank line for multiple-choice worksheet answers", async () => {
     const question = makeQuestion({
       id: "mcq-2",

@@ -119,6 +119,7 @@ export function AssignmentsPage({ locale }: { locale: Locale }) {
       // Write under the request's own identity so a late response never lands elsewhere.
       queryClient.setQueryData(["assignment-detail", vars.account, vars.assignmentId, vars.locale], data.assignment);
       void queryClient.invalidateQueries({ queryKey: ["assignments", vars.account] });
+      void queryClient.invalidateQueries({ queryKey: ["shell-notifications"] });
       setActionError(null);
     },
     onError: (err, vars) => {

@@ -21,6 +21,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
@@ -542,6 +543,11 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 			return err
 		}
 		gradeRes := mathengine.Grade(prob, submitted)
+		if !gradeRes.IsCorrect && s.tx != nil {
+			if err := mistakes.Capture(ctx, s.tx, studentID, "daily-orbit", sess.localDate, slot.index, slot.templateCode, slot.generatorVersion, slot.seed); err != nil {
+				return err
+			}
+		}
 
 		xpDelta := int64(1)
 		if gradeRes.IsCorrect {

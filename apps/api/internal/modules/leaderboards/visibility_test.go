@@ -21,26 +21,3 @@ func TestCreatorSubmissionStaysOutOfPublicHubUntilModerated(t *testing.T) {
 		}
 	}
 }
-
-func TestMarkNotificationsReadOnlyChangesCurrentStudent(t *testing.T) {
-	svc := NewService(nil)
-	for _, student := range []string{"pilot", "other-pilot"} {
-		items := svc.ListNotifications(student, "en")
-		if len(items) == 0 || items[0].Read {
-			t.Fatalf("expected an unread notification for %s, got %+v", student, items)
-		}
-	}
-	svc.MarkAllNotificationsRead("pilot")
-	items := svc.ListNotifications("pilot", "en")
-	if len(items) == 0 {
-		t.Fatal("marking notifications as read cleared the list")
-	}
-	for _, item := range items {
-		if !item.Read {
-			t.Errorf("notification %s remained unread", item.ID)
-		}
-	}
-	if svc.ListNotifications("other-pilot", "en")[0].Read {
-		t.Fatal("marking notifications as read affected another student")
-	}
-}

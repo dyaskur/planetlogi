@@ -13,7 +13,7 @@ import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, expect, it, vi } from "vitest";
-import { ApiError } from "@planetlogi/api-client";
+import { ApiError, type HighScoreReport, type SkillView } from "@planetlogi/api-client";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { ReportPage } from "./ReportPage";
 
@@ -446,4 +446,115 @@ it("localizes curriculum options and filter labels for Indonesian", async () => 
   expect(curriculumLabels).toContain("Seri Eksplorasi Dunia Nyata");
   expect(container.textContent).not.toContain("HOTS Constellation");
   expect(container.textContent).not.toContain("Real-World Explorer Series");
+});
+
+function reportSkill(overrides: Partial<SkillView> & Pick<SkillView, "code" | "name">): SkillView {
+  return {
+    grade: 1,
+    topicCode: "g1-add-sub",
+    topicName: "Addition & Subtraction",
+    curricula: ["SINGAPORE_MOE", "HOTS_WHEEL"],
+    category: "CORE",
+    difficulty: 1,
+    templateCode: "g1_add_within_20",
+    nationalAvgPct: null,
+    attemptsCount: 0,
+    correctCount: 0,
+    proficiencyPct: 0,
+    proficiencyTier: "INCOMPLETE",
+    bestSessionScore: 0,
+    bestStars: 0,
+    hasFullSession: false,
+    ...overrides,
+  };
+}
+
+function mockStudentReport(skills: SkillView[], scores: Partial<HighScoreReport> = {}) {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 1 } as User);
+  vi.spyOn(apiClient, "getProficiencyReport").mockResolvedValue({
+    studentId: "student-1",
+    masteryCount: 0,
+    competentCount: 0,
+    beginningCount: 0,
+    incompleteCount: skills.length,
+    skills,
+  });
+  vi.spyOn(apiClient, "getHighScoreReport").mockResolvedValue({
+    studentId: "student-1",
+    tier9To10: [],
+    tier6To8: [],
+    tier4To5: [],
+    tier1To3: [],
+    practiced: [],
+    unplayed: [],
+    ...scores,
+  });
+}
+
+it("links each Practice Now button to its own skill", async () => {
+  mockStudentReport([
+    reportSkill({ code: "num-add-within-20", name: "Addition within 20" }),
+    reportSkill({ code: "measure-money-coins", name: "Counting Coins" }),
+  ]);
+  const { container } = await renderReportPage();
+  const searches = () =>
+    Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href*="/training"]')).map((link) =>
+      Object.fromEntries(new URL(link.href).searchParams)
+    );
+  await vi.waitFor(() => expect(searches()).toHaveLength(2));
+  expect(searches()).toEqual([
+    { grade: "1", skill: "num-add-within-20" },
+    { grade: "1", skill: "measure-money-coins" },
+  ]);
+
+  const pickCurriculum = async (code: string) =>
+    act(async () => {
+      const select = container.querySelector<HTMLSelectElement>(
+        `select[aria-label="${resources.en.reports.filters.curriculum}"]`
+      )!;
+      select.value = code;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  await pickCurriculum("SINGAPORE_MOE");
+  await vi.waitFor(() =>
+    expect(searches()[1]).toEqual({
+      curriculum: "SINGAPORE_MOE",
+      grade: "1",
+      skill: "measure-money-coins",
+    })
+  );
+  // Not every HOTS skill sits on the wheel, so Training chooses the track itself.
+  await pickCurriculum("HOTS_WHEEL");
+  await vi.waitFor(() => expect(searches()[1]).toEqual({ grade: "1", skill: "measure-money-coins" }));
+});
+
+it("never calls a skill with answers not done, and shows a real 0 of 10", async () => {
+  mockStudentReport([], {
+    tier1To3: [
+      reportSkill({ code: "zero", name: "Pengurangan sampai 20", attemptsCount: 10, hasFullSession: true }),
+    ],
+    practiced: [
+      reportSkill({ code: "practiced", name: "Penjumlahan sampai 20", attemptsCount: 14, correctCount: 12 }),
+    ],
+    unplayed: [reportSkill({ code: "untouched", name: "Membaca Jam" })],
+  });
+  const { container } = await renderReportPage("id");
+  const text = resources.id.training.reports;
+  await act(async () => {
+    Array.from(container.querySelectorAll("button"))
+      .find((button) => button.textContent === text.tabHighScore)!
+      .click();
+  });
+  const group = (title: string) =>
+    Array.from(container.querySelectorAll("h2")).find((h) => h.textContent?.startsWith(title))
+      ?.parentElement?.parentElement;
+
+  await vi.waitFor(() => expect(group(text.practiced)).toBeTruthy());
+  expect(group(text.practiced)!.textContent).toContain("Penjumlahan sampai 20 (12 dari 14 benar)");
+  expect(group(text.practiced)!.textContent).not.toContain("/10");
+  expect(group(text.practiced)!.querySelector('[role="img"]')).toBeNull();
+  expect(group(text.tier1To3)!.textContent).toContain("Pengurangan sampai 20 (0/10)");
+  expect(group(text.unplayed)!.textContent).toContain("Membaca Jam");
+  expect(group(text.unplayed)!.textContent).not.toContain("0/10");
 });

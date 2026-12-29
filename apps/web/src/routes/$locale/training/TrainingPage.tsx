@@ -22,6 +22,7 @@ import { apiClient, useAuthStore } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
 import { PracticeReviewView } from "./PracticeReviewView";
+import { MistakeBank } from "./MistakeBank";
 import { ReviewQueueCard } from "./ReviewQueueCard";
 import { SpeedDrillView } from "./SpeedDrillView";
 import {
@@ -71,7 +72,9 @@ function ActivePracticeSession({
   guidedLessonCode?: string;
   onBookmarksChange?: (indexes: number[]) => void;
   onSessionUpdate?: (
-    totals: Pick<PracticeSession, "sessionId" | "answered" | "correct" | "starsEarned"> & { questionIndex: number }
+    totals: Pick<PracticeSession, "sessionId" | "answered" | "correct" | "starsEarned"> & {
+      answeredIndexes: number[];
+    }
   ) => void;
   onExit: () => void;
   onReview: (sessionId: string) => void;
@@ -82,6 +85,7 @@ function ActivePracticeSession({
   const [qIdx, setQIdx] = useState(initialQuestionIndex);
   const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
   const [submittedAnswers, setSubmittedAnswers] = useState<Record<string, string>>({});
+  const [alreadyAnswered, setAlreadyAnswered] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [bookmarkError, setBookmarkError] = useState<string | null>(null);
   const [bookmarkedIndexes, setBookmarkedIndexes] = useState<number[]>(
@@ -100,10 +104,10 @@ function ActivePracticeSession({
 
   useLayoutEffect(() => {
     activeQuestionIdxRef.current = qIdx + 1;
-    const isLastQuestionGraded =
-      qIdx + 1 >= session.questions.length && lastGrade !== null;
-    isUnfinishedRef.current = !isLastQuestionGraded;
-  }, [qIdx, session.questions.length, lastGrade]);
+    isUnfinishedRef.current = session.questions.some(
+      (_, index) => !session.answeredIndexes?.includes(index + 1)
+    );
+  }, [qIdx, session.questions, session.answeredIndexes]);
 
   useEffect(() => {
     return registerLocaleSwitchGuard(() => {
@@ -125,7 +129,9 @@ function ActivePracticeSession({
         locale
       ),
     onSuccess: (data, vars) => {
-      void queryClient.invalidateQueries({ queryKey: ["training-session-review", vars.sessionId] });
+      // Reset, not invalidate: an old copy would list this question as not answered
+      // until the new one arrives, with a button to answer it again.
+      void queryClient.resetQueries({ queryKey: ["training-session-review", vars.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["training-active-session"] });
       void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
       void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
@@ -135,7 +141,15 @@ function ActivePracticeSession({
       if (!mountedRef.current) return;
       if (activeQuestionIdxRef.current !== vars.questionIndex) return;
       setSubmitError(null);
-      setSubmittedAnswers(vars.answers);
+      // The question may have been answered in another tab or on another device.
+      // The first answer counts, so that one is shown.
+      const firstAnswer = data.alreadyAnswered ? data.submittedAnswer : undefined;
+      const answeredIndexes = [...(data.session.answeredIndexes ?? []), vars.questionIndex];
+      setSubmittedAnswers(firstAnswer ?? vars.answers);
+      setAlreadyAnswered(
+        firstAnswer !== undefined &&
+          Object.entries(firstAnswer).some(([key, value]) => vars.answers[key]?.trim() !== value.trim())
+      );
       setLastGrade(data.result);
       setSession((prev) => {
         if (prev.sessionId !== vars.sessionId) return prev;
@@ -144,7 +158,7 @@ function ActivePracticeSession({
           answered: data.session.answered,
           correct: data.session.correct,
           starsEarned: data.session.starsEarned,
-          answeredIndexes: Array.from(new Set([...(prev.answeredIndexes ?? []), vars.questionIndex])),
+          answeredIndexes: Array.from(new Set([...(prev.answeredIndexes ?? []), ...answeredIndexes])),
         };
       });
       onSessionUpdate?.({
@@ -152,7 +166,7 @@ function ActivePracticeSession({
         answered: data.session.answered,
         correct: data.session.correct,
         starsEarned: data.session.starsEarned,
-        questionIndex: vars.questionIndex,
+        answeredIndexes,
       });
       if (data.session.bookmarkedIndexes) {
         setBookmarkedIndexes(data.session.bookmarkedIndexes);
@@ -169,6 +183,7 @@ function ActivePracticeSession({
     mutationFn: (vars: { questionIndex: number; bookmarked: boolean }) =>
       apiClient.bookmarkPracticeQuestion(session.sessionId, vars.questionIndex, vars.bookmarked),
     onSuccess: (res) => {
+      void queryClient.resetQueries({ queryKey: ["training-session-review", res.sessionId] });
       if (!mountedRef.current) return;
       setBookmarkError(null);
       setBookmarkedIndexes(res.bookmarkedIndexes);
@@ -309,6 +324,7 @@ function ActivePracticeSession({
         locked={lastGrade !== null}
         isCorrect={lastGrade ? lastGrade.isCorrect : null}
         submittedAnswer={submittedAnswers}
+        resultNote={alreadyAnswered ? t("training:alreadyAnswered") : undefined}
         workedSolution={lastGrade?.workedSolution ?? null}
         submitting={submitMutation.isPending}
         extraHeaderActions={
@@ -347,14 +363,18 @@ function ActivePracticeSession({
           });
         }}
         onNext={() => {
-          const nextIndex = session.questions.findIndex(
-            (_, index) => index > qIdx && !session.answeredIndexes?.includes(index + 1)
-          );
-          if (nextIndex !== -1) {
+          // The next question without an answer; after the last one, back to any
+          // that were jumped over from the review.
+          const open = session.questions
+            .map((_, index) => index)
+            .filter((index) => index !== qIdx && !session.answeredIndexes?.includes(index + 1));
+          const nextIndex = open.find((index) => index > qIdx) ?? open[0];
+          if (nextIndex !== undefined) {
             activeQuestionIdxRef.current = nextIndex + 1;
             setQIdx(nextIndex);
             setLastGrade(null);
             setSubmittedAnswers({});
+            setAlreadyAnswered(false);
             setSubmitError(null);
           } else {
             onReview(session.sessionId);
@@ -389,7 +409,7 @@ function TrainingPageContent({
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [topicCurriculum, setTopicCurriculum] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
-  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL">("SKILLS");
+  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL" | "MISTAKES">("SKILLS");
   const [localDifficulty, setLocalDifficulty] = useState<DifficultyFilter>(() =>
     search.difficulty ? search.difficulty : search.skill ? "all" : loadSavedDifficulty()
   );
@@ -819,7 +839,9 @@ function TrainingPageContent({
                   answered: totals.answered,
                   correct: totals.correct,
                   starsEarned: totals.starsEarned,
-                  answeredIndexes: Array.from(new Set([...(prev.answeredIndexes ?? []), totals.questionIndex])),
+                  answeredIndexes: Array.from(
+                    new Set([...(prev.answeredIndexes ?? []), ...totals.answeredIndexes])
+                  ),
                 }
               : prev
           )
@@ -883,11 +905,19 @@ function TrainingPageContent({
               <Timer className="h-4 w-4" aria-hidden="true" />
               <span>{t("training:modeSpeedDrill")}</span>
             </button>
+            <button
+              type="button"
+              aria-pressed={practiceTab === "MISTAKES"}
+              onClick={() => setPracticeTab("MISTAKES")}
+              className="min-h-11 rounded-lg px-3.5 text-xs font-bold text-slate-200 aria-pressed:bg-cyan-300 aria-pressed:text-slate-950"
+            >
+              {t("training:mistakes.title")}
+            </button>
           </div>
         </div>
 
         {/* Difficulty Tier Filter (Combined with curriculum & grade, persisted safely) */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={practiceTab === "MISTAKES" ? "hidden" : "flex flex-wrap items-center gap-2"}>
           <span className="text-xs font-bold uppercase tracking-wider text-cyan-200">
             {t("training:difficulty.label")}:
           </span>
@@ -942,7 +972,9 @@ function TrainingPageContent({
         ) : null}
       </GalaxyCard>
 
-      {practiceTab === "SPEED_DRILL" ? (
+      {practiceTab === "MISTAKES" ? (
+        <MistakeBank key={JSON.stringify([user?.id, locale])} locale={locale} />
+      ) : practiceTab === "SPEED_DRILL" ? (
         <SpeedDrillView
           locale={locale}
           grade={grade}

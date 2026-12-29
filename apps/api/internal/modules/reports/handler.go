@@ -34,8 +34,9 @@ type HighScoreBuckets struct {
 	Tier9To10 []training.SkillView `json:"tier9To10"`
 	Tier6To8  []training.SkillView `json:"tier6To8"`
 	Tier4To5  []training.SkillView `json:"tier4To5"`
-	Tier1To3  []training.SkillView `json:"tier1To3"`
-	Unplayed  []training.SkillView `json:"unplayed"`
+	Tier1To3  []training.SkillView `json:"tier1To3" doc:"Best full session of 0 to 3 correct; the name predates counting 0"`
+	Practiced []training.SkillView `json:"practiced" doc:"Skills with answers but no finished 10-question session"`
+	Unplayed  []training.SkillView `json:"unplayed" doc:"Skills without a single answer"`
 }
 
 type Handler struct {
@@ -204,6 +205,12 @@ func (h *Handler) BuildProficiencyContext(ctx context.Context, studentID, curric
 	return out, nil
 }
 
+// hasSessionScore reports whether the best score comes from a finished 10-question
+// session, so 0 of 10 stays apart from a skill without a session.
+func hasSessionScore(sk training.SkillView) bool {
+	return sk.HasFullSession || sk.BestSessionScore > 0
+}
+
 func (h *Handler) BuildHighScores(studentID, curriculum string, grade int, locale string) (HighScoreBuckets, error) {
 	return h.BuildHighScoresContext(context.Background(), studentID, curriculum, grade, locale)
 }
@@ -219,6 +226,7 @@ func (h *Handler) BuildHighScoresContext(ctx context.Context, studentID, curricu
 		Tier6To8:  []training.SkillView{},
 		Tier4To5:  []training.SkillView{},
 		Tier1To3:  []training.SkillView{},
+		Practiced: []training.SkillView{},
 		Unplayed:  []training.SkillView{},
 	}
 	for _, sk := range skills {
@@ -229,8 +237,10 @@ func (h *Handler) BuildHighScoresContext(ctx context.Context, studentID, curricu
 			out.Tier6To8 = append(out.Tier6To8, sk)
 		case sk.BestSessionScore >= 4:
 			out.Tier4To5 = append(out.Tier4To5, sk)
-		case sk.BestSessionScore >= 1:
+		case hasSessionScore(sk):
 			out.Tier1To3 = append(out.Tier1To3, sk)
+		case sk.AttemptsCount > 0:
+			out.Practiced = append(out.Practiced, sk)
 		default:
 			out.Unplayed = append(out.Unplayed, sk)
 		}
@@ -269,7 +279,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		OperationID: "reports-high-score",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/reports/high-score",
-		Summary:     "Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3)",
+		Summary:     "Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3)",
 		Tags:        []string{"Reports"},
 		Security:    authSecurity,
 		Errors:      []int{http.StatusUnauthorized},

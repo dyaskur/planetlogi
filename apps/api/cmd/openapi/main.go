@@ -17,6 +17,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/customization"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/dailyorbit"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/leaderboards"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/notifications"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/profile"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/reports"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
@@ -49,6 +50,7 @@ func main() {
 	customSvc := customization.NewService(nil)
 	socialSvc := social.NewService(nil)
 	lbSvc := leaderboards.NewService(nil)
+	notifSvc := notifications.NewService(nil, notifications.Sources(socialSvc, assignSvc, lbSvc, trainingSvc)...)
 	brainSvc := braingalaxy.NewService(nil)
 	schoolSvc := school.NewService()
 	reportsH.SetSchoolService(schoolSvc)
@@ -74,6 +76,7 @@ func main() {
 			customization.NewHandler(customSvc, authSvc).RegisterRoutes,
 			social.NewHandler(socialSvc, authSvc).RegisterRoutes,
 			leaderboards.NewHandler(lbSvc, authSvc).RegisterRoutes,
+			notifications.NewHandler(notifSvc, authSvc).RegisterRoutes,
 			braingalaxy.NewHandler(brainSvc, authSvc).RegisterRoutes,
 			school.NewHandler(schoolSvc, authSvc).RegisterRoutes,
 			admincms.NewHandler(cmsSvc, authSvc).RegisterRoutes,

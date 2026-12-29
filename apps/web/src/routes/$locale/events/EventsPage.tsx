@@ -65,6 +65,7 @@ export function EventsPage({ locale }: { locale: Locale }) {
       setMeteorSess(null);
       setMeteorResult(res);
       setMeteorError(null);
+      void qc.invalidateQueries({ queryKey: ["shell-notifications"] });
     },
     onError: (err) => {
       setMeteorError(meteorErrorMessage(err, "events.sundaySubmitError"));

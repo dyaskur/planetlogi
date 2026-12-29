@@ -145,6 +145,7 @@ Docked as a sleek right-side vertical toolbar on tablets/desktops (and slide-up 
   - Opens a clean, distraction-free embedded player (self-hosted HLS/MP4 via CDN or curated privacy-enhanced YouTube embed with `rel=0`) matched to the skill ID and locale.
 - **Visual Worked Solutions**:
   - Supports multi-step collapsible/stepped explanations combining plain bilingual text, aligned equations, and programmatic SVG visual aids (number lines, place-value charts, bar models, fraction circles, clock faces, geometry labels).
+- **Answers in Words**: "Your answer", "Correct answer", the Training review and the printed answer key all use `answerText()` (`apps/web/src/components/question-player/answerText.ts`). Parts follow the order of the boxes and carry their label and unit ("Tens: 3, Ones: 8"), fractions read as fractions ("5/8"), options show letter and text ("B. 48"). The internal keys of an answer are never shown, so every part of a multi-part template needs a label.
 
 ---
 

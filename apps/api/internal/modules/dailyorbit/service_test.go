@@ -561,3 +561,35 @@ func TestDailyOrbitPGCurriculumFollowsParentSettings(t *testing.T) {
 	}
 	assertCurricula(svc, []string{"KURIKULUM_MERDEKA"})
 }
+
+func TestDailyOrbitMistakeCapture(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires seeded PostgreSQL")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	student := newTestStudent(t, pool)
+	svc := NewServiceWithPG(pool, nil, nil)
+	svc.nowClock = func() time.Time {
+		return time.Date(2099, 1, 2, 10, 0, 0, 0, timewindow.LoadLocationSafe("Asia/Jakarta"))
+	}
+	slot := getToday(t, svc, student).Slots[0]
+	q := slot.Question
+	problem, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+	answers := map[string]string{}
+	for key := range problem.Solution.CorrectAnswers {
+		answers[key] = "9999"
+	}
+	if _, _, err := svc.SubmitAnswer(ctx, student, 1, "Asia/Jakarta", "en", slot.Index, answers, q.TemplateCode, q.Seed); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM practice_mistakes WHERE student_id=$1 AND source='daily-orbit' AND seed=$2 AND status='open'`, student, q.Seed).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("daily mistake count %d: %v", count, err)
+	}
+}
