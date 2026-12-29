@@ -1,0 +1,38 @@
+apps/api/cmd/onboard-school/main.go
+  h_cd75ea2bdd5ed4 1-164
+apps/api/cmd/onboard-school/main_test.go
+  h_cd75ea2bdd5ed4 1-114
+apps/api/internal/modules/school/onboarding.go
+  h_cd75ea2bdd5ed4 1-924
+apps/api/internal/modules/school/onboarding_test.go
+  h_cd75ea2bdd5ed4 1-259
+apps/api/internal/modules/school/service.go
+  h_cd75ea2bdd5ed4 52-54,143,147-148,180-188,193-203,213-221,1101,1103,1316-1317
+apps/web/src/routes/$locale/admin/AdminCmsPage.tsx
+  h_cd75ea2bdd5ed4 6,27,80,372-374,1399-1400
+apps/web/src/routes/$locale/admin/AdminSchoolsOnboarding.test.tsx
+  h_cd75ea2bdd5ed4 1-179
+apps/web/src/routes/$locale/admin/AdminSchoolsOnboarding.tsx
+  h_cd75ea2bdd5ed4 1-613
+packages/api-client/openapi.json
+  h_cd75ea2bdd5ed4 625-758,2514-2552,7298-7346,10079-10106,12380-12602
+packages/api-client/src/index.ts
+  h_cd75ea2bdd5ed4 1213-1261,2745-2767
+packages/api-client/src/schema.d.ts
+  h_cd75ea2bdd5ed4 330-381,2602-2645,3232-3248,4823-4839,5770-5780,7161-7303
+packages/i18n/locales/en/teacher-admin.json
+  h_cd75ea2bdd5ed4 129-179
+packages/i18n/locales/id/teacher-admin.json
+  h_cd75ea2bdd5ed4 129-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a89a75430b19d0c6d4a933c0a6c8259ca73f5545",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
