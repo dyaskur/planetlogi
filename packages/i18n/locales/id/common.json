@@ -89,5 +89,15 @@
   "a11y": {
     "stars": "{{stars}} dari 3 bintang",
     "difficulty": "Tingkat kesulitan {{level}} dari 5"
+  },
+  "adminRedirect": {
+    "badge": "Portal Admin",
+    "title": "CMS Admin telah dipindahkan",
+    "body": "Admin & CMS Konten PlanetLogi kini berjalan di portal tersendiri dengan proses masuk terpisah.",
+    "redirecting": "Mengarahkanmu ke Portal Admin…",
+    "offlineNotice": "Kamu tampak sedang offline. Sambungkan kembali internet untuk membuka Portal Admin.",
+    "unavailable": "Alamat Portal Admin belum dikonfigurasi pada build ini.",
+    "openButton": "Buka Portal Admin",
+    "backHome": "Kembali ke PlanetLogi"
   }
 }

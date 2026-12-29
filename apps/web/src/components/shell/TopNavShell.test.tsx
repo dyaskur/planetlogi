@@ -347,6 +347,28 @@ describe("TopNavShell guest vs authenticated header", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it.each(["ADMIN", "CONTENT_EDITOR"])(
+    "links %s to the standalone admin portal in both locales while preserving ADMIN teacher access",
+    async (role) => {
+      for (const locale of ["en", "id"] as const) {
+        mocks.authState.user = { id: `${role.toLowerCase()}-1`, role, displayName: "Staff" };
+        mocks.authState.hydrated = true;
+        await renderShell(locale);
+        const button = container.querySelector<HTMLButtonElement>(
+          `button[aria-label="${resources[locale].common.nav.accountMenu}"]`
+        )!;
+        await act(async () => button.click());
+        expect(
+          container.querySelector(`[data-menu="account"] a[href="http://127.0.0.1:5174/${locale}"]`)
+        ).not.toBeNull();
+        expect(
+          Boolean(container.querySelector(`[data-menu="account"] a[href="/${locale}/teacher"]`))
+        ).toBe(role === "ADMIN");
+        await act(async () => button.click());
+      }
+    }
+  );
+
   it("links the additional student activities from the launcher", async () => {
     await renderShell("en");
     await act(async () => container.querySelector<HTMLButtonElement>('[data-menu="launcher"] button')!.click());

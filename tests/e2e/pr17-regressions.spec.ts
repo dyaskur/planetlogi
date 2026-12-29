@@ -50,21 +50,6 @@ for (const locale of ["en", "id"] as const) {
   });
 }
 
-for (const locale of ["en", "id"] as const) test(`CMS feedback displays a triage failure (${locale})`, async ({ page }) => {
-  const id = locale === "id";
-  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: {
-    id: "editor", role: "CONTENT_EDITOR", displayName: "Editor", preferredLocale: locale, timezone: "UTC",
-  } } }));
-  await page.route("**/api/v1/admin/cms/overview", (route) => route.fulfill({ json: {
-    questions: [], templates: [], auditLogs: [], feedback: [{ id: "fb-1", questionCode: "q1", locale: "en", status: "OPEN", message: "Example" }],
-  } }));
-  await page.route("**/api/v1/admin/cms/feedback/fb-1", (route) => route.fulfill({ status: 500, json: { detail: "error" } }));
-  await page.goto(`/${locale}/admin`);
-  await page.getByRole("button", { name: id ? "Antrean Masukan" : "Feedback Queue" }).click();
-  await page.getByRole("button", { name: id ? "Tandai Selesai" : "Mark Resolved" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: id ? "Masukan tidak dapat diperbarui" : "Could not update feedback" })).toBeVisible();
-});
-
 test("session network failure offers a retry without bypassing the role gate", async ({ page }) => {
   let attempts = 0;
   await page.route("**/api/v1/auth/me", (route) => {
@@ -81,9 +66,9 @@ test("session network failure offers a retry without bypassing the role gate", a
 
 test("role gates wait for the session and redirect unauthorized users", async ({ page }) => {
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: {
-    id: "student", role: "STUDENT", displayName: "Pilot", preferredLocale: "en", timezone: "UTC",
+    id: "parent", role: "PARENT", displayName: "Parent", preferredLocale: "en", timezone: "UTC",
   } } }));
-  await page.goto("/en/admin");
+  await page.goto("/en/brain-galaxy");
   await expect(page).toHaveURL(/\/en\/dashboard$/);
   await page.goto("/en/teacher");
   await expect(page).toHaveURL(/\/en\/dashboard$/);

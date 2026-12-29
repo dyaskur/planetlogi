@@ -50,6 +50,7 @@ export function classifyChangedPaths(files) {
       file === "tests/e2e/playwright.admin.config.ts" ||
       file === "tests/e2e/admin-global-setup.ts" ||
       file === "tests/e2e/admin-app.spec.ts" ||
+      file === "tests/e2e/admin-cms-durable.spec.ts" ||
       file === "tests/e2e/admin-session-isolation.spec.ts"
     ) {
       tracks.admin = true;

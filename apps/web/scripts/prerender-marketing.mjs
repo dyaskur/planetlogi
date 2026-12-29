@@ -1,13 +1,33 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { createServer } from "vite";
+import { validateHttpsOrigin } from "../../../scripts/ci/validate-admin-deploy.mjs";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 const distDir = resolve(webDir, "dist");
 const baseHtml = readFileSync(resolve(distDir, "index.html"), "utf8");
 const siteOrigin = (process.env.SITE_ORIGIN || "https://planetlogi.com").replace(/\/+$/, "");
+const rawAdminUrl = process.env.VITE_ADMIN_URL ?? "";
+const redirectsPath = resolve(distDir, "_redirects");
+
+if (rawAdminUrl !== "") {
+  const adminOrigin = validateHttpsOrigin(rawAdminUrl, "VITE_ADMIN_URL");
+  if (adminOrigin.toLowerCase() === siteOrigin.toLowerCase()) {
+    throw new Error("prerender-marketing: VITE_ADMIN_URL must differ from SITE_ORIGIN");
+  }
+  const redirects = [
+    `/en/admin ${adminOrigin}/en 302`,
+    `/en/admin/* ${adminOrigin}/en 302`,
+    `/id/admin ${adminOrigin}/id 302`,
+    `/id/admin/* ${adminOrigin}/id 302`,
+    "",
+  ].join("\n");
+  writeFileSync(redirectsPath, redirects, "utf8");
+} else {
+  rmSync(redirectsPath, { force: true });
+}
 
 function escapeHtml(text) {
   return String(text)

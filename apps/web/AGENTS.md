@@ -11,10 +11,10 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 | Goal | Command |
 |---|---|
 | Start web with a running API on port 8080 | `pnpm --filter @planetlogi/web dev` |
-| Focus on school onboarding | `pnpm --filter @planetlogi/web test AdminSchoolsOnboarding` |
+| Focus on school onboarding | `pnpm test:admin AdminSchoolsOnboarding` |
 | Check JS/TS imports and test fixtures | `pnpm check:boundaries` |
 | Check translations | `pnpm i18n:check` |
 | Build and verify the web PWA | `pnpm --filter @planetlogi/web build && pnpm pwa:verify` |
-| Exercise admin workflows | `pnpm test:e2e admin-cms-durable.spec.ts` with `E2E_LIVE_API=1` and a seeded test API for live cases |
+| Exercise admin workflows | `pnpm test:e2e:admin` (set `E2E_LIVE_API=1` with a seeded test API for live `admin-cms-durable.spec.ts` cases) |
 
 The import checker reads literal imports, re-exports, dynamic imports, type imports, CommonJS calls, Vite import.meta.glob patterns and CSS @import statements. Keep aliases in TypeScript paths so CI can resolve them. Computed import paths require review. Before review run the full root checks, including consumers of any shared code you changed.

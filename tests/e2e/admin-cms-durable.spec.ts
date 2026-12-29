@@ -104,7 +104,7 @@ function buildValidation(q: {
 for (const locale of ["en", "id"] as const) {
   const id = locale === "id";
 
-  test(`CMS RBAC redirects unauthorized roles (${locale})`, async ({ page }) => {
+  test(`CMS RBAC rejects unauthorized roles (${locale})`, async ({ page }) => {
     for (const role of ["STUDENT", "TEACHER"] as const) {
       await page.route("**/api/v1/auth/me", (route) =>
         route.fulfill({
@@ -119,10 +119,47 @@ for (const locale of ["en", "id"] as const) {
           },
         })
       );
-      await page.goto(`/${locale}/admin`);
-      await expect(page).toHaveURL(new RegExp(`/${locale}/dashboard$`));
+      await page.goto(`/${locale}`);
+      await expect(
+        page.getByRole("heading", { name: id ? "Akses Ditolak" : "Access Denied" })
+      ).toBeVisible();
       await page.unroute("**/api/v1/auth/me");
     }
+  });
+
+  test(`CMS feedback displays a triage failure (${locale})`, async ({ page }) => {
+    await page.route("**/api/v1/auth/me", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: "editor",
+            role: "CONTENT_EDITOR",
+            displayName: "Editor",
+            preferredLocale: locale,
+            timezone: "UTC",
+          },
+        },
+      })
+    );
+    await page.route("**/api/v1/admin/cms/overview", (route) =>
+      route.fulfill({
+        json: {
+          questions: [],
+          templates: [],
+          auditLogs: [],
+          feedback: [{ id: "fb-1", questionCode: "q1", locale: "en", status: "OPEN", message: "Example" }],
+        },
+      })
+    );
+    await page.route("**/api/v1/admin/cms/feedback/fb-1", (route) =>
+      route.fulfill({ status: 500, json: { detail: "error" } })
+    );
+    await page.goto(`/${locale}`);
+    await page.getByRole("button", { name: id ? "Antrean Masukan" : "Feedback Queue" }).click();
+    await page.getByRole("button", { name: id ? "Tandai Selesai" : "Mark Resolved" }).click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: id ? "Masukan tidak dapat diperbarui" : "Could not update feedback" })
+    ).toBeVisible();
   });
 
   test(`CMS editorial workflow, separation of duties, feedback, audit persistence across reload (${locale})`, async ({
@@ -312,7 +349,7 @@ for (const locale of ["en", "id"] as const) {
       return route.fulfill({ json: ticket });
     });
 
-    await page.goto(`/${locale}/admin`);
+    await page.goto(`/${locale}`);
     // Honest structural-only disclaimer is clearly shown.
     await expect(
       page.getByText(
@@ -399,7 +436,9 @@ for (const locale of ["en", "id"] as const) {
     await page.getByRole("button", { name: id ? "Tambah Tiket" : "Add Ticket" }).click();
     await expect(page.getByText(id ? "Cek satuan kg." : "Check kg unit.")).toBeVisible();
     await page.getByRole("button", { name: id ? "Tandai Selesai" : "Mark Resolved" }).click();
-    await expect(page.getByText(new RegExp(`${code}.*RESOLVED`))).toBeVisible();
+    await expect(
+      page.getByText(new RegExp(`${code}.*${id ? "Selesai" : "Resolved"}`))
+    ).toBeVisible();
 
     // Reload and confirm published question + audit logs survive.
     await page.reload();
@@ -476,7 +515,7 @@ for (const locale of ["en", "id"] as const) {
       })
     );
 
-    await page.goto(`/${locale}/admin`);
+    await page.goto(`/${locale}`);
     await page
       .getByRole("button", { name: id ? "Status & Pratinjau TTS" : "TTS Status & Preview" })
       .click();
@@ -525,7 +564,7 @@ for (const locale of ["en", "id"] as const) {
     await page.route("**/api/v1/admin/cms/overview", (route) =>
       route.fulfill({ json: { questions: [], templates: [], feedback: [], auditLogs: [] } })
     );
-    await page.goto(`/${locale}/admin`);
+    await page.goto(`/${locale}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -547,10 +586,10 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
     const uniqueCode = `g4_live_e2e_${Date.now()}`;
 
     await page.goto("/en/login");
-    await page.locator("#loginId").fill("admin@planetlogi.local");
-    await page.locator("#password").fill("planet123");
+    await page.locator("#admin-identifier").fill("admin@planetlogi.local");
+    await page.locator("#admin-password").fill("planet123");
     await page.locator('button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/(en|id)\/admin$/);
+    await expect(page).toHaveURL(/\/(en|id)$/);
 
     await page.getByLabel(/Question Code|Kode Soal/i).fill(uniqueCode);
     await page.getByRole("button", { name: /Save Draft|Simpan Draf/i }).click();
@@ -575,18 +614,16 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
   });
 
   test("a question reported in Training reaches the Admin CMS with its exact question", async ({ page }) => {
-    const login = async (loginId: string, landing: RegExp) => {
-      await page.context().clearCookies();
-      await page.goto("/en/login");
-      await page.locator("#loginId").fill(loginId);
-      await page.locator("#password").fill("planet123");
-      await page.locator('button[type="submit"]').click();
-      await expect(page).toHaveURL(landing);
-    };
+    const webBaseUrl = (process.env.E2E_WEB_BASE_URL ?? "http://localhost:5173").replace(/\/+$/, "");
     const note = `Live report ${Date.now()}`;
 
-    await login("pilot1", /\/(en|id)\/dashboard$/);
-    await page.goto("/en/training");
+    await page.context().clearCookies();
+    await page.goto(`${webBaseUrl}/en/login`);
+    await page.locator("#loginId").fill("pilot1");
+    await page.locator("#password").fill("planet123");
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/(en|id)\/dashboard$/);
+    await page.goto(`${webBaseUrl}/en/training`);
     const started = page.waitForResponse(
       (r) => r.url().endsWith("/api/v1/training/sessions") && r.request().method() === "POST" && r.ok()
     );
@@ -602,8 +639,13 @@ test.describe("Live PostgreSQL Admin CMS E2E", () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await expect(dialog).toHaveCount(0);
 
-    await login("admin@planetlogi.local", /\/(en|id)\/admin$/);
-    await page.goto("/en/admin");
+    await page.context().clearCookies();
+    await page.goto("/en/login");
+    await page.locator("#admin-identifier").fill("admin@planetlogi.local");
+    await page.locator("#admin-password").fill("planet123");
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/(en|id)$/);
+    await page.goto("/en");
     await page.getByRole("button", { name: "Feedback Queue" }).click();
     await expect(page.getByText(note)).toBeVisible();
     await expect(

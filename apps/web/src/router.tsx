@@ -51,7 +51,7 @@ import { LeaderboardPage } from "./routes/$locale/leaderboard/LeaderboardPage";
 import { EventsPage } from "./routes/$locale/events/EventsPage";
 import { BrainGalaxyPage } from "./routes/$locale/brain-galaxy/BrainGalaxyPage";
 import { TeacherPortalPage } from "./routes/$locale/teacher/TeacherPortalPage";
-import { AdminCmsPage } from "./routes/$locale/admin/AdminCmsPage";
+import { AdminPortalRedirectPage } from "./routes/$locale/admin-redirect/AdminPortalRedirectPage";
 import { LandingPage } from "./routes/$locale/(marketing)/LandingPage";
 import { PricingPage } from "./routes/$locale/pricing/PricingPage";
 import { SubscriptionPage } from "./routes/$locale/profile-settings/subscription/SubscriptionPage";
@@ -481,13 +481,21 @@ const teacherRoute = createRoute({
   },
 });
 
-const adminRoute = createRoute({
-  getParentRoute: () => appShellRoute,
+const adminRedirectRoute = createRoute({
+  getParentRoute: () => localeRoute,
   path: "/admin",
-  component: function AdminRouteView() {
-    const { locale } = useParams({ from: "/$locale/shell/admin" });
-    const normalized = normalizeLocale(locale);
-    return <RoleGate locale={normalized} roles={["ADMIN", "CONTENT_EDITOR"]}><AdminCmsPage locale={normalized} /></RoleGate>;
+  component: function AdminRedirectRouteView() {
+    const { locale } = useParams({ from: "/$locale/admin" });
+    return <AdminPortalRedirectPage locale={normalizeLocale(locale)} />;
+  },
+});
+
+const adminRedirectSplatRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/admin/$",
+  component: function AdminRedirectSplatRouteView() {
+    const { locale } = useParams({ from: "/$locale/admin/$" });
+    return <AdminPortalRedirectPage locale={normalizeLocale(locale)} />;
   },
 });
 
@@ -521,6 +529,8 @@ const routeTree = rootRoute.addChildren([
     loginRoute,
     registerRoute,
     forgotPasswordRoute,
+    adminRedirectRoute,
+    adminRedirectSplatRoute,
     localeIndexRoute,
     landingRoute,
     astroQuizPrintRoute,
@@ -552,7 +562,6 @@ const routeTree = rootRoute.addChildren([
       eventsRoute,
       brainGalaxyRoute,
       teacherRoute,
-      adminRoute,
       pricingRoute,
       subscriptionRoute,
       notFoundSplatRoute,

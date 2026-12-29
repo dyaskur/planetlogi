@@ -196,9 +196,6 @@ async function mockApi(page: Page, locale: Locale, role: MockRole) {
     }
     if (pathname === "/api/v1/parent/overview") return json(parentOverview);
     if (pathname === "/api/v1/teacher/classes") return json({ classes: [] });
-    if (pathname === "/api/v1/admin/cms/overview") {
-      return json({ questions: [], templates: [], auditLogs: [], feedback: [] });
-    }
     return json({});
   });
 }
@@ -261,11 +258,15 @@ for (const locale of LOCALES) {
 
       await page.unrouteAll({ behavior: "wait" });
       await mockApi(page, locale, "ADMIN");
-      await page.goto(`/${locale}/admin`);
-      await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`));
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        id ? "Admin & CMS Konten Bilingual v2" : "Admin & Bilingual Content CMS v2"
+      await page.route(`http://127.0.0.1:5174/${locale}`, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html; charset=utf-8",
+          body: "<!doctype html><html><body><h1>Admin Portal Redirect</h1></body></html>",
+        })
       );
+      await page.goto(`/${locale}/admin`);
+      await expect(page).toHaveURL(`http://127.0.0.1:5174/${locale}`);
     });
   });
 }

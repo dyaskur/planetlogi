@@ -161,7 +161,9 @@ test.describe("Help Center (#102)", () => {
         await page.getByTestId("help-feedback-submit").click();
         await expect(page.getByTestId("help-feedback-success")).toContainText("fb-stu-1");
         await expect(
-          page.getByTestId("help-feedback-success").locator(`a[href="/${locale}/admin"]`)
+          page
+            .getByTestId("help-feedback-success")
+            .locator(`a[href="/${locale}/admin"], a[href^="http://127.0.0.1:5174"]`)
         ).toHaveCount(0);
         expect(helpPostCount).toBe(1);
         expect(cmsPostCount).toBe(0);
@@ -280,7 +282,9 @@ test.describe("Help Center (#102)", () => {
     await submitBtn.dblclick();
     await expect(page.getByTestId("help-feedback-success")).toBeVisible();
     await expect(page.getByTestId("help-feedback-success")).toContainText("fb-99");
-    await expect(page.getByTestId("help-feedback-success").locator('a[href="/en/admin"]')).toBeVisible();
+    await expect(
+      page.getByTestId("help-feedback-success").locator('a[href="http://127.0.0.1:5174/en"]')
+    ).toBeVisible();
     expect(postCount).toBe(2);
   });
 

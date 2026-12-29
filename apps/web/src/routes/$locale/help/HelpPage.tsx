@@ -15,6 +15,7 @@ import {
 import { ApiError } from "@planetlogi/api-client";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
+import { buildAdminPortalUrl } from "../../../config/adminUrl";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
 type FaqGroup = "student" | "parent" | "teacher";
@@ -265,13 +266,22 @@ function HelpFeedbackForm({ locale, isStaff }: FeedbackSectionProps) {
         </div>
         <div className="flex flex-wrap gap-3">
           {isStaff ? (
-            <Link
-              to="/$locale/admin"
-              params={{ locale }}
-              className={galaxyButtonClass("primary")}
-            >
-              {t("help.feedback.openAdminCms")}
-            </Link>
+            (() => {
+              const adminPortalUrl = buildAdminPortalUrl(locale);
+              return adminPortalUrl ? (
+                <a href={adminPortalUrl} className={galaxyButtonClass("primary")}>
+                  {t("help.feedback.openAdminCms")}
+                </a>
+              ) : (
+                <Link
+                  to="/$locale/admin"
+                  params={{ locale }}
+                  className={galaxyButtonClass("primary")}
+                >
+                  {t("help.feedback.openAdminCms")}
+                </Link>
+              );
+            })()
           ) : null}
           <GalaxyButton
             variant="secondary"

@@ -204,6 +204,32 @@ export function main() {
       "expected localized landing navigateFallbackDenylist regex in sw.js"
     );
     record("sw.js has a Workbox runtime chunk or inlined precache manifest", /workbox-[A-Za-z0-9_-]+\.js|precacheAndRoute/.test(swJs));
+    record(
+      "sw.js excludes retired AdminCmsPage and AdminSchoolsOnboarding modules",
+      !/AdminCmsPage|AdminSchoolsOnboarding/.test(swJs),
+      "retired admin CMS modules must not appear in sw.js precache"
+    );
+  }
+
+  // 3b. Legacy /admin redirect rules when VITE_ADMIN_URL is configured.
+  const rawAdminUrl = process.env.VITE_ADMIN_URL ?? "";
+  if (rawAdminUrl !== "") {
+    const normalizedAdmin = rawAdminUrl.replace(/\/+$/, "");
+    const redirects = readRequired("_redirects");
+    if (redirects) {
+      for (const expectedLine of [
+        `/en/admin ${normalizedAdmin}/en 302`,
+        `/en/admin/* ${normalizedAdmin}/en 302`,
+        `/id/admin ${normalizedAdmin}/id 302`,
+        `/id/admin/* ${normalizedAdmin}/id 302`,
+      ]) {
+        record(
+          `_redirects maps ${expectedLine.split(" ")[0]}`,
+          redirects.split(/\r?\n/).some((line) => line.trim() === expectedLine),
+          `expected line "${expectedLine}"`
+        );
+      }
+    }
   }
 
   // 4. Prerendered localized marketing HTML is crawlable and never accidentally noindex.

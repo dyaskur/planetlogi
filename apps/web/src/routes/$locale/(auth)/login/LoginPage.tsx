@@ -6,6 +6,7 @@ import { Eye, EyeOff, Globe, Rocket, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, CurrencyPill } from "@planetlogi/ui";
 import { ApiError, type LiveFeedItem } from "@planetlogi/api-client";
+import { navigateToAdminPortal } from "../../../../config/adminUrl";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 
@@ -57,7 +58,9 @@ export function LoginPage({ locale }: { locale: Locale }) {
       } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
       } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {
-        void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });
+        if (!navigateToAdminPortal(targetLocale)) {
+          void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });
+        }
       } else {
         void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
       }
