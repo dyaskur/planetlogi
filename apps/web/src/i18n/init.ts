@@ -12,7 +12,14 @@ import { resources } from "@planetlogi/i18n";
 
 function readLocaleCookie(): Locale | null {
   if (typeof document === "undefined") return null;
-  return parseLocaleCookie(document.cookie);
+  const parsed = parseLocaleCookie(document.cookie);
+  if (parsed) return parsed;
+  const prefix = `${LOCALE_COOKIE_NAME}=`;
+  const match = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((row) => row.startsWith(prefix));
+  return match ? DEFAULT_LOCALE : null;
 }
 
 export function persistLocaleCookie(locale: Locale): void {
