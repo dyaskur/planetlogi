@@ -50,6 +50,14 @@ func LocalDateString(now time.Time, tz string) string {
 	return now.In(LoadLocationSafe(tz)).Format("2006-01-02")
 }
 
+// ISOWeekKey returns the ISO 8601 week key ("YYYY-Www") in the given IANA
+// timezone (falling back to Asia/Jakarta like LoadLocationSafe), rolling over
+// at local Monday 00:00.
+func ISOWeekKey(now time.Time, tz string) string {
+	yr, wk := now.In(LoadLocationSafe(tz)).ISOWeek()
+	return fmt.Sprintf("%04d-W%02d", yr, wk)
+}
+
 // Evaluate checks if the given instant falls within the operating window in tz.
 func Evaluate(now time.Time, tz string, w Window) Evaluation {
 	local := now.In(LoadLocationSafe(tz))
