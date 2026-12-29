@@ -1,0 +1,35 @@
+apps/web/src/routes/$locale/showcase/GalaxyShowcaseIssue212.test.tsx
+  s_4afa06c5a1e048::t_f10c6ca8a34fb4 46
+TASKS.md
+  s_4afa06c5a1e048::t_f10c6ca8a34fb4 14
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.tsx
+  s_4afa06c5a1e048::t_057c205ca3f872 74
+packages/i18n/locales/en/common.json
+  s_4afa06c5a1e048::t_35541eb06149ac 23
+packages/i18n/locales/en/stories.json
+  s_4afa06c5a1e048::t_e24bfec4231fb5 224-225
+packages/i18n/locales/id/common.json
+  s_4afa06c5a1e048::t_15a80b7f50a3fd 23
+packages/i18n/locales/id/stories.json
+  s_4afa06c5a1e048::t_a7d3eef8392778 161,179,188,193,224-225
+tests/e2e/buddy-showcase-212.spec.ts
+  s_4afa06c5a1e048::t_b131fbe9aa8ed5 8,14
+tests/e2e/stories-showcase.spec.ts
+  s_4afa06c5a1e048::t_bcc7bb9d4b3a19 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2d6ee3f08d9ec508387c9a1fffa6e708304b462a",
+  "prompts": {},
+  "sessions": {
+    "s_4afa06c5a1e048": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf0c-87d9-7082-9417-eefe9d80a3ce",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
