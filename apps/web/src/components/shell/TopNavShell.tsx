@@ -162,6 +162,10 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           locale={locale}
           onOpen={(n) => {
             if (!n.read) markReadMut.mutate({ ids: [n.id], accountKey });
+            if (n.type === "BONUS_GIFT") {
+              const target = notifOriginRef.current === "mobile" ? moreButtonRef.current : bellButtonRef.current;
+              if (target) menuTriggerRef.current = target;
+            }
             closeNotif(false);
           }}
           onOpenGift={() => {
@@ -294,7 +298,12 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       {/* Persistent Responsive Top Navigation Bar (docs/02 §2.1) */}
       {openMenu ? <div data-menu-backdrop aria-hidden="true" className="fixed inset-0 z-40 sm:hidden" onClick={() => setOpenMenu(null)} /> : null}
-      <header onClickCapture={(e) => { const button = (e.target as Element).closest<HTMLButtonElement>("button"); if (button) menuTriggerRef.current = button; }} className="sticky top-0 z-50 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
+      <header onClickCapture={(e) => {
+        const button = (e.target as Element).closest<HTMLButtonElement>("button");
+        if (!button) return;
+        if (button !== bellButtonRef.current && button.closest('[data-menu="notif"]')) return;
+        menuTriggerRef.current = button;
+      }} className="sticky top-0 z-50 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
         <div className="relative z-50 mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 xl:px-5">
           {/* Left Cluster: Logo + Subject Switcher */}
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">

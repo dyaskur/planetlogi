@@ -63,7 +63,7 @@
     "reminderOff": "Nonaktif",
     "reminderTimeUnavailable": "Waktu tidak tersedia",
     "reminderLoadError": "Pengaturan pengingat tidak dapat dimuat.",
-    "readOnlyNotice": "Hanya orang tua yang dapat mengubah pengaturan ini.",
+    "readOnlyNotice": "Nilai di halaman ini hanya dapat dilihat. Hanya orang tua yang dapat mengubah bahasa dan batas Galaksi Otak.",
     "parentPortalGuidance": "Minta orang tuamu masuk dengan akun mereka sendiri untuk membuka Portal Orang Tua.",
     "otpCodeLabel": "Kode OTP 6 digit",
     "otpCodePlaceholder": "000000",

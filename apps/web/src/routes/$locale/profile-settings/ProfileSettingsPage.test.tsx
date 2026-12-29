@@ -123,7 +123,8 @@ it("does not invent student settings while the profile is loading", async () => 
   const container = await renderPage();
   expect(container.textContent).toContain(resources.en.common.common.loading);
   expect(container.textContent).not.toContain(resources.en.portals.profile.readOnlyNotice);
-  expect(container.textContent).not.toContain("25 minutes");
+  expect(container.textContent).not.toContain("25 min");
+  expect(container.querySelector("input, select")).toBeNull();
 });
 
 it.each(["STUDENT", "TEACHER", "ADMIN"])("does not request subscriptions for %s", async (role) => {

@@ -381,12 +381,12 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
           <p>{t("common:language.label")}: {t(`common:language.${bundle?.settings.language ?? locale}`)}</p>
           <p>{t("portals:profile.brainCapLabel")}: {t("portals:profile.minutesShort", { count: bundle?.settings.brainGalaxyDailyCapMin ?? 25 })}</p>
           <p>{t("portals:profile.brainWindowLabel")}: {bundle.settings.brainGalaxyWindowStart} – {bundle.settings.brainGalaxyWindowEnd}</p>
+          <p>{t("portals:profile.readOnlyNotice")}</p>
           {role === "STUDENT" ? (
             reminderQuery.isPending ? <p role="status">{t("common:common.loading")}</p> :
             reminderQuery.isError ? <div><p role="alert">{t("portals:profile.reminderLoadError")}</p><GalaxyButton variant="secondary" onClick={() => void reminderQuery.refetch()}>{t("common:common.retry")}</GalaxyButton></div> :
             <p>{t("portals:profile.reminderLabel")}: {reminderQuery.data.reminderEnabled ? (reminderQuery.data.reminderTimeLocal ?? t("portals:profile.reminderTimeUnavailable")) : t("portals:profile.reminderOff")}</p>
           ) : null}
-          <p>{t("portals:profile.readOnlyNotice")}</p>
         </div> : null}
       </GalaxyCard>
 
