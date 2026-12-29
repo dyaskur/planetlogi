@@ -1,0 +1,42 @@
+apps/api/cmd/worker/main.go
+  h_cd75ea2bdd5ed4 18,29,45-47,111-126,141-144
+apps/api/db/migrations/202612290401_parent_weekly_digest_and_self_serve_school.sql
+  h_cd75ea2bdd5ed4 1-51
+apps/api/internal/modules/profile/digest.go
+  h_cd75ea2bdd5ed4 1-987
+apps/api/internal/modules/profile/digest_pg_test.go
+  h_cd75ea2bdd5ed4 1-167
+apps/api/internal/modules/profile/digest_test.go
+  h_cd75ea2bdd5ed4 1-331
+apps/api/internal/modules/profile/self_serve_profile.go
+  h_cd75ea2bdd5ed4 1-209
+apps/api/internal/modules/profile/service.go
+  h_cd75ea2bdd5ed4 49-59,110-125,130-139,245-246,256-258,268,278-279,1294-1438
+apps/web/src/routes/$locale/parent/ParentDigestSettingsSection.test.tsx
+  h_cd75ea2bdd5ed4 1-220
+apps/web/src/routes/$locale/parent/ParentDigestSettingsSection.tsx
+  h_cd75ea2bdd5ed4 1-308
+apps/web/src/routes/$locale/parent/ParentPortalPage.tsx
+  h_cd75ea2bdd5ed4 11,314-317,320
+packages/api-client/openapi.json
+  h_cd75ea2bdd5ed4 2000-2002,2012-2014,2024,5661-5681,6585-6605,9851-9903,9959-9994,10178-10220,16630-16709,17465-17684
+packages/api-client/src/index.ts
+  h_cd75ea2bdd5ed4 834-835,867-889,2461-2487
+packages/api-client/src/schema.d.ts
+  h_cd75ea2bdd5ed4 1367-1384,1520-1554,3074,3078,4291-4299,4584-4592,5695-5716,5735-5749,5804-5819,9711-9774,10138-10253
+packages/i18n/locales/en/portals.json
+  h_cd75ea2bdd5ed4 107-138
+packages/i18n/locales/id/portals.json
+  h_cd75ea2bdd5ed4 107-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7728e316321370a8cf78c9dd14461f1246bc92f5",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
