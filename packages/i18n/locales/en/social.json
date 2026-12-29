@@ -6,7 +6,7 @@
     "lobbyError": "We couldn’t load your duels.",
     "retry": "Try again",
     "classmateLimit": "You already challenged this classmate today. Choose another pilot.",
-    "noOpponent": "No eligible pilot is available for this mode right now. Try another mode.",
+    "noOpponent": "That pilot can’t be challenged right now. Choose another pilot.",
     "startError": "We couldn’t start this duel. Check your active duels and try again.",
     "scoreUnavailable": "Score unavailable",
     "loading": "Loading duels…",
@@ -21,10 +21,11 @@
       "history": "History",
       "rules": "Rules"
     },
-    "modes": {
+    "filterLabel": "Choose which pilots to show",
+    "filters": {
+      "ALL": "All Pilots",
       "CLASSMATE": "My Classmate",
-      "CREW": "My Star Crew",
-      "RANDOM": "Random Match"
+      "CREW": "My Star Crew"
     },
     "launchDuel": "Launch Duel",
     "acceptDuel": "Accept Duel",
@@ -45,7 +46,23 @@
       "DRAW": "Draw",
       "LOSS": "Defeat"
     },
-    "answerInput": "Answer for question {{n}}"
+    "answerInput": "Answer for question {{n}}",
+    "randomDuel": "Challenge a Random Pilot · 1 ⚡",
+    "noOpponents": {
+      "ALL": "There are no other pilots in your grade yet. Try again later.",
+      "CLASSMATE": "None of your classmates are here yet. Try a random pilot.",
+      "CREW": "No crew friends in your grade yet. Invite your friends to your Star Crew."
+    },
+    "confirmStartTitle": "Start a duel against {{name}}?",
+    "confirmRandomTitle": "Start a duel against a random pilot?",
+    "confirmStartBody": "A duel uses 1 energy cell. Your energy now: {{left}}.",
+    "confirmStartBack": "Not yet",
+    "confirmStartGo": "Start · 1 ⚡",
+    "answeredCount": "{{answered}} of {{total}} filled in",
+    "confirmSubmitTitle": "Send it now?",
+    "confirmSubmitBody": "Questions still empty: {{empty}} of {{total}}. Empty questions earn no points.",
+    "confirmSubmitBack": "Keep answering",
+    "confirmSubmitSend": "Send"
   },
   "crew": {
     "title": "Star Crew (BFF)",
@@ -151,7 +168,32 @@
     "bonusGiftClaimed": "Already claimed today! Come back tomorrow.",
     "bonusGiftSuccess": "Yay! +{{ac}} Astro Coins added to your wallet!",
     "markAllRead": "Mark all read",
-    "close": "Close"
+    "close": "Close",
+    "notificationsError": "We couldn’t load your notifications.",
+    "notificationsRetry": "Try again",
+    "unread": "New",
+    "notifications": {
+      "DUEL_INCOMING": {
+        "title": "{{pilotName}} challenged you!",
+        "body": "A Star Duel with 5 questions is waiting for you."
+      },
+      "ASSIGNMENT_NEW": {
+        "title": "You have a new assignment",
+        "body": "{{assignment}}"
+      },
+      "SUNDAY_METEOR": {
+        "title": "The Sunday Meteor Challenge is open",
+        "body": "Answer 10 bonus questions before 22:00."
+      },
+      "BONUS_GIFT": {
+        "title": "Your daily gift is ready",
+        "body": "Collect +{{rewardAc}} Astro Coins today."
+      },
+      "WEEKLY_GOAL_REACHED": {
+        "title": "You reached this week’s goal!",
+        "body": "See your practice on the Home page."
+      }
+    }
   },
   "superWarp": {
     "finalizingTitle": "Locking In Your Super Warp Answers...",

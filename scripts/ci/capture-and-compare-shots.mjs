@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { BELL_DUEL_SHOTS, bellDuelFixture } from "./bell-duel-shots.mjs";
 import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
@@ -117,6 +118,7 @@ export const SHOT_MATRIX = [
     readyText: "Orbit Pairs",
   },
   ...QUICK_GAME_SHOTS,
+  ...BELL_DUEL_SHOTS,
   ...BADGE_SHOTS,
   ...QUIZ_SHOTS,
   ...MOVIE_SHOTS,
@@ -451,7 +453,7 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   }
   if (pathname === "/api/v1/notifications" || pathname === "/api/v1/notifications/read") {
     if (pathname.endsWith("/read")) return { status: 200, body: { ok: true } };
-    return { status: 200, body: { items: [] } };
+    return { status: 200, body: { items: shot.notifications ?? [] } };
   }
   if (pathname === "/api/v1/bonus-gift" || pathname === "/api/v1/bonus-gift/claim") {
     return {
@@ -469,6 +471,8 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   if (pathname === "/api/v1/brain-galaxy/hub") {
     return { status: 200, body: makeBrainGalaxyHub() };
   }
+  const bellDuel = bellDuelFixture(pathname, shot);
+  if (bellDuel) return { status: 200, body: bellDuel };
   const quickGame = quickGameFixture(pathname, shot);
   if (quickGame) return { status: 200, body: quickGame };
 

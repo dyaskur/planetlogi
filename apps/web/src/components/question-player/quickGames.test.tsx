@@ -40,7 +40,7 @@ const api = vi.hoisted(() => ({
   submitSundayMeteor: vi.fn(),
 }));
 
-vi.mock("../../store/authStore", () => ({ apiClient: api }));
+vi.mock("../../store/authStore", () => ({ apiClient: api, useAccountScope: () => "pilot" }));
 
 function question(extra: Partial<RenderedQuestion>): RenderedQuestion {
   return {
@@ -91,6 +91,7 @@ let root: Root;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  window.localStorage.clear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -183,7 +184,7 @@ async function startDuel(questions: RenderedQuestion[]) {
     localDate: "2026-12-28",
     energyLeft: 3,
     energyMax: 3,
-    opponents: [],
+    opponents: [{ id: "o1", maskedName: "Nova K.", grade: 1, relation: "RANDOM", buddyColor: "#22D3EE", buddyName: "Nova", weeklySp: 0 }],
     incoming: [],
     history: [],
     rules: [],
@@ -193,7 +194,8 @@ async function startDuel(questions: RenderedQuestion[]) {
     energyLeft: 2,
   });
   await render(<StarDuelsPage locale="id" />);
-  await press(resources.id.social.duels.modes.RANDOM);
+  await press(resources.id.social.duels.randomDuel);
+  await press(resources.id.social.duels.confirmStartGo);
 }
 
 async function startMeteor(questions: RenderedQuestion[]) {

@@ -986,6 +986,8 @@ export interface OpponentProfile {
   maskedName: string;
   grade: number;
   relation: "CLASSMATE" | "CREW" | "RANDOM";
+  /** In the student's Star Crew; also set for a classmate. */
+  crewmate?: boolean;
   buddyColor: string;
   buddyName: string;
   weeklySp: number;
@@ -1075,14 +1077,7 @@ export interface LeaderboardBoard {
   }>;
 }
 
-export interface NotificationItem {
-  id: string;
-  title: string;
-  body: string;
-  category: string;
-  read: boolean;
-  createdAt: string;
-}
+export type NotificationItem = components["schemas"]["NotificationItem"];
 
 export interface BonusGiftStatus {
   localDate: string;
@@ -2568,11 +2563,14 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/leaderboards/${encodeURIComponent(challenge)}?scope=${opts.scope}&filterGrade=${opts.filterGrade}&viewMode=${opts.viewMode}&locale=${opts.locale}`
       );
     },
-    getNotifications(locale: string) {
-      return request<{ items: NotificationItem[] }>(`/api/v1/notifications?locale=${locale}`);
+    getNotifications() {
+      return request<{ items: NotificationItem[] }>("/api/v1/notifications");
     },
-    markNotificationsRead() {
-      return request<{ ok: boolean }>("/api/v1/notifications/read", { method: "POST" });
+    markNotificationsRead(ids: string[]) {
+      return request<{ ok: boolean }>("/api/v1/notifications/read", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
     },
     getBonusGift() {
       return request<BonusGiftStatus>("/api/v1/bonus-gift");
