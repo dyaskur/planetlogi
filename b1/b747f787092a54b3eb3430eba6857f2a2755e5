@@ -1,0 +1,76 @@
+AGENTS.md
+  h_cd75ea2bdd5ed4 111-125
+apps/api/internal/mathengine/locale_format.go
+  h_cd75ea2bdd5ed4 34-49
+apps/api/internal/mathengine/localization_test.go
+  h_cd75ea2bdd5ed4 96,331
+apps/api/internal/mathengine/templates.go
+  h_cd75ea2bdd5ed4 171-184,443-446,589
+apps/api/internal/mathengine/templates_extra.go
+  h_cd75ea2bdd5ed4 720
+apps/api/internal/mathengine/templates_g4.go
+  h_cd75ea2bdd5ed4 242-245
+apps/api/internal/mathengine/templates_g5.go
+  h_cd75ea2bdd5ed4 195,226,229
+apps/web/src/components/question-player/QuestionPlayer.tsx
+  h_cd75ea2bdd5ed4 280-282
+apps/web/src/routes/$locale/achievement/AchievementBadgesPage.tsx
+  h_cd75ea2bdd5ed4 6,273-285,296-297,300-306
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  h_cd75ea2bdd5ed4 331
+apps/web/src/routes/$locale/report/ReportPage.tsx
+  h_cd75ea2bdd5ed4 377-382
+apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx
+  h_cd75ea2bdd5ed4 7,251
+apps/web/src/routes/$locale/star-crew/StarCrewPage.tsx
+  h_cd75ea2bdd5ed4 94-101
+apps/web/src/routes/$locale/training/PracticeReviewView.tsx
+  h_cd75ea2bdd5ed4 76-79
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  h_cd75ea2bdd5ed4 287-290,1233,1473-1475,1538-1541
+packages/i18n/locales/en/daily-orbit.json
+  h_cd75ea2bdd5ed4 14
+packages/i18n/locales/en/dashboard.json
+  h_cd75ea2bdd5ed4 53-59
+packages/i18n/locales/en/social.json
+  h_cd75ea2bdd5ed4 69
+packages/i18n/locales/en/training.json
+  h_cd75ea2bdd5ed4 27
+packages/i18n/locales/id/common.json
+  h_cd75ea2bdd5ed4 17
+packages/i18n/locales/id/daily-orbit.json
+  h_cd75ea2bdd5ed4 14,26,52-53
+packages/i18n/locales/id/dashboard.json
+  h_cd75ea2bdd5ed4 17,53-59,77-80
+packages/i18n/locales/id/portals.json
+  h_cd75ea2bdd5ed4 156-157
+packages/i18n/locales/id/reports.json
+  h_cd75ea2bdd5ed4 53,55
+packages/i18n/locales/id/social.json
+  h_cd75ea2bdd5ed4 69
+packages/i18n/locales/id/stories.json
+  h_cd75ea2bdd5ed4 88
+packages/i18n/locales/id/training.json
+  h_cd75ea2bdd5ed4 27
+packages/i18n/src/format.test.ts
+  h_cd75ea2bdd5ed4 3-10,34-40
+packages/i18n/src/format.ts
+  h_cd75ea2bdd5ed4 33-72
+packages/ui/src/components/DifficultyMeter.tsx
+  h_cd75ea2bdd5ed4 3,11
+packages/ui/src/components/StarRating.tsx
+  h_cd75ea2bdd5ed4 3,11
+packages/ui/src/components/ratingLabels.test.tsx
+  h_cd75ea2bdd5ed4 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1b747f787092a54b3eb3430eba6857f2a2755e5",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
