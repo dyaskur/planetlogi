@@ -1,0 +1,14 @@
+apps/web/src/routes/$locale/admin/AdminSchoolsOnboarding.tsx
+  h_cd75ea2bdd5ed4 1,64,67-86,101-105,554-555,559
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d79062bf5022f9aaf74f7aa4da561500253417d",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
