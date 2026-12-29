@@ -1,4 +1,9 @@
 {
+  "placementIntro": "Optional • Try 5 questions to find your starting level. No points are at stake.",
+  "placementStart": "Find my level",
+  "placementProgress": "Level check · {{current}} of {{total}}",
+  "placementExit": "Back to Daily Orbit",
+  "placementResult": "You got {{correct}} out of 5 right. Your starting level is set!",
   "title": "Daily Orbit",
   "subtitle": "Complete 10 tiered questions between 6:00 AM and 10:00 PM to earn up to 17 SP + 5 Astro Coins.",
   "closedTitle": "Our planets are recharging!",

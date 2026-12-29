@@ -106,7 +106,9 @@ When generating a student's 10-question Daily Orbit set:
 3. Map question difficulty (`1–5` flames) across the 10-node path and student's selected Tier (**Elementary** = diff 1–3, **Intermediate** = diff 2–4, **Advanced** = diff 3–5, **Master** = diff 4–5 + HOTS).
 4. Guarantee zero duplicate question IDs or `(templateId, seed)` pairs seen by the student in the last 30 days.
 
-**Current state**: `mathengine.PickTemplates` covers points 1 and 3 and rotates through all skills by the time since each was last used (the student's last 14 paths). It is shared with Star Duels, Super Warp and Sunday Meteor. Weighting by proficiency (point 2) is not built yet, see issue #61.
+Daily Orbit applies these weights as targets within the available pool. Due reviews use the student's local date and take priority on the review draw. If a group is missing, the seeded picker fills the gap using its usual variety and level rules. Without training history, the original rotation over the last 14 paths applies.
+
+Before answering or changing a question on their first path, students may take a five-question placement check. The server assigns Elementary for 0–2 correct, Intermediate for 3, Advanced for 4 and Master for 5. The assigned tier and lower tiers stay available alongside regular SP unlocks. Placement awards no points and cannot be repeated.
 
 ---
 

@@ -127,6 +127,23 @@ describe("QuestionPlayer staged hints", () => {
     });
   }
 
+  it.each(["en", "id"] as const)("offers the zero-point answer after both Orbit hints (%s)", async (locale) => {
+    const copy = resources[locale].player;
+    const onSkip = vi.fn();
+    await renderPlayer(locale, {
+      mode: "DAILY_ORBIT",
+      question: { ...stagedQuestion, stagedHints: stagedQuestion.stagedHints!.slice(0, 2) },
+      onSkip,
+    });
+    expect(findButton(copy.orbitShowAnswer)).toBeUndefined();
+    await act(async () => findButton(copy.hint)!.click());
+    expect(findButton(copy.orbitShowAnswer)).toBeUndefined();
+    await waitForHintCooldown();
+    await act(async () => findButton(copy.nextHint)!.click());
+    expect(findButton(copy.orbitShowAnswer)).toBeDefined();
+    expect(onSkip).not.toHaveBeenCalled();
+  });
+
   async function waitForHintCooldown() {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 260));

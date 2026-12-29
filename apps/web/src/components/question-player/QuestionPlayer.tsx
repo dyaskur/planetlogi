@@ -578,13 +578,13 @@ function QuestionPlayerInner({
               </GalaxyButton>
             ) : null}
 
-            {!effectiveLocked && onSkip ? (
+            {!effectiveLocked && onSkip && (mode !== "DAILY_ORBIT" || !hasStagedHints || stagedHintsExhausted) ? (
               <button
                 type="button"
                 onClick={() => setShowSkipConfirm(true)}
                 className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
-                {t("showAnswer")}
+                {t(mode === "DAILY_ORBIT" ? "orbitShowAnswer" : "showAnswer")}
               </button>
             ) : null}
 

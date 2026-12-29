@@ -127,7 +127,18 @@ export interface DailyOrbitSlot {
   workedSolution?: WorkedSolution;
 }
 
+export interface DailyOrbitPlacementAnswer {
+  questionId: string;
+  answers: Record<string, string>;
+}
+
+export interface DailyOrbitPlacementResult {
+  correct: number;
+  session: DailyOrbitSession;
+}
+
 export interface DailyOrbitSession {
+  placementAvailable?: boolean;
   localDate: string;
   isOpen: boolean;
   windowNotice?: string;
@@ -2048,6 +2059,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
 
     // Daily Orbit
+    getDailyOrbitPlacement(locale: string, grade = 1) {
+      return request<{ questions: RenderedQuestion[] }>(
+        `/api/v1/daily-orbit/placement?locale=${locale}&grade=${grade}`
+      );
+    },
+    submitDailyOrbitPlacement(answers: DailyOrbitPlacementAnswer[], locale: string, grade = 1) {
+      return request<DailyOrbitPlacementResult>(
+        `/api/v1/daily-orbit/placement?locale=${locale}&grade=${grade}`,
+        { method: "POST", body: JSON.stringify({ answers }) }
+      );
+    },
     getDailyOrbitToday(locale: string, grade = 1) {
       return request<DailyOrbitSession>(`/api/v1/daily-orbit/today?locale=${locale}&grade=${grade}`);
     },

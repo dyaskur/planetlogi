@@ -13,6 +13,7 @@ import {
 import type { Locale } from "@planetlogi/i18n";
 import {
   ApiError,
+  type DailyOrbitPlacementAnswer,
   type DailyOrbitSession,
   type DailyOrbitSlot,
   type DailyOrbitTier,
@@ -46,6 +47,8 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const grade = user?.grade ?? 1;
   const sessionCacheKey = ["daily-orbit-today", user?.id ?? "guest", locale, grade] as const;
 
+  const [placing, setPlacing] = useState(false);
+  const [placementScore, setPlacementScore] = useState<number | null>(null);
   const [activeSlotIdx, setActiveSlotIdx] = useState(1);
   const [showSummary, setShowSummary] = useState(false);
   const [showTierModal, setShowTierModal] = useState(false);
@@ -119,6 +122,8 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const initKey = session ? `${user?.id ?? "guest"}:${session.localDate}` : null;
   if (session && initKey !== null && initializedFor !== initKey) {
     setInitializedFor(initKey);
+    setPlacementScore(null);
+    setPlacing(false);
     const firstPending = findFirstPendingSlot(session.slots);
     if (firstPending !== null) {
       setActiveSlotIdx(firstPending);
@@ -312,6 +317,23 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
     );
   }
 
+  if (placing && session.placementAvailable) {
+    return (
+      <Placement
+        key={sessionCacheKey.join("-")}
+        locale={locale}
+        grade={grade}
+        onExit={() => setPlacing(false)}
+        onComplete={(updated, correct) => {
+          queryClient.setQueryData(sessionCacheKey, updated);
+          setPlacementScore(correct);
+          setPlacing(false);
+          setActiveSlotIdx(1);
+        }}
+      />
+    );
+  }
+
   const activeSlot = session.slots[activeSlotIdx - 1] ?? session.slots[0]!;
   const nextPendingIdx = findNextPendingSlot(session.slots, activeSlot.index);
   const allAnswered = session.slots.every((s) => s.status !== "PENDING");
@@ -341,6 +363,18 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-5">
+      {session.placementAvailable ? (
+        <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-200">{t("daily-orbit:placementIntro")}</p>
+          <GalaxyButton className="min-h-12" onClick={() => setPlacing(true)}>
+            {t("daily-orbit:placementStart")}
+          </GalaxyButton>
+        </GalaxyCard>
+      ) : placementScore !== null && session.completedCount === 0 ? (
+        <p role="status" className="font-bold text-cyan-200">
+          {t("daily-orbit:placementResult", { correct: placementScore })}
+        </p>
+      ) : null}
       {/* Header & Controls Bar */}
       <GalaxyCard className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -812,6 +846,58 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
             </div>
           </GalaxyCard>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Placement({ locale, grade, onExit, onComplete }: {
+  locale: Locale;
+  grade: number;
+  onExit: () => void;
+  onComplete: (session: DailyOrbitSession, correct: number) => void;
+}) {
+  const { t } = useTranslation("daily-orbit");
+  const [answers, setAnswers] = useState<DailyOrbitPlacementAnswer[]>([]);
+  const userId = useAuthStore((s) => s.user?.id);
+  const preview = useQuery({
+    queryKey: ["daily-orbit-placement", userId, locale, grade],
+    queryFn: () => apiClient.getDailyOrbitPlacement(locale, grade),
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const submit = useMutation({
+    mutationFn: (batch: DailyOrbitPlacementAnswer[]) =>
+      apiClient.submitDailyOrbitPlacement(batch, locale, grade),
+    onSuccess: (result) => onComplete(result.session, result.correct),
+  });
+  const questions = preview.data?.questions ?? [];
+  const question = questions[answers.length];
+  return (
+    <div className="space-y-4" aria-busy={preview.isPending || submit.isPending}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-bold text-white">
+          {question ? t("placementProgress", { current: answers.length + 1, total: questions.length }) : t("placementStart")}
+        </h2>
+        <GalaxyButton variant="secondary" className="min-h-12" disabled={submit.isPending} onClick={onExit}>
+          {t("placementExit")}
+        </GalaxyButton>
+      </div>
+      {preview.isError || submit.isError ? <p role="alert">{t("errorGenericAction")}</p> : null}
+      {question ? (
+        <QuestionPlayer
+          mode="DAILY_ORBIT"
+          locale={locale}
+          question={question}
+          hintsEnabled={false}
+          submitting={submit.isPending}
+          onSubmit={(draft) => {
+            const batch = [...answers, { questionId: question.id, answers: draft }];
+            if (batch.length === questions.length) submit.mutate(batch);
+            else setAnswers(batch);
+          }}
+        />
       ) : null}
     </div>
   );
