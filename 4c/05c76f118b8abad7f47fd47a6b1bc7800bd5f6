@@ -1,0 +1,14 @@
+apps/api/internal/modules/reports/parent_insights_test.go
+  h_cd75ea2bdd5ed4 34-41,46-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4c05c76f118b8abad7f47fd47a6b1bc7800bd5f6",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
