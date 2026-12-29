@@ -1,0 +1,16 @@
+apps/api/internal/modules/academy/teaching_bodies.json
+  h_cd75ea2bdd5ed4 1101-1102,1107,1109
+content/academy/g1-g6-lessons.json
+  h_cd75ea2bdd5ed4 4897-4898,4903,4905
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f127850fec6fb978b128c2b36bbfab98956c9140",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
