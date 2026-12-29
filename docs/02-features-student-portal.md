@@ -34,7 +34,10 @@
 - **Right Utility Cluster** (auto-collapses secondary actions—and primary navigation links at narrower widths—into a **3-dot overflow menu** on viewports `<1280px`):
   1. **Orbit Streak Counter** (glowing flame icon + active streak count; links to `/streak/daily-orbit`).
   2. **Bonus Gift Icon** (cosmic gift capsule; opens Daily Login / Mystery Bonus modal when claimable).
-  3. **Notification Bell**: Popover dropdown listing live notifications (incoming Star Duels, new Parent/Teacher Assignments, Event announcements, Streak warnings; displays localized *"No new notifications!"* when empty).
+  3. **Notification Bell**: Popover dropdown listing only what happened or can be done now: an incoming Star Duel, an assignment that was not started, the Sunday Meteor while it is open and not finished, today's gift until it is taken, and a reached weekly goal. Displays localized *"No new notifications!"* when empty.
+     - The list is worked out on every request from the data of those modules (`apps/api/internal/modules/notifications`); nothing is stored but the IDs that were read (`phase2_state`, module `notifications_read_v1`). An item disappears by itself once there is nothing left to do.
+     - The API sends a type and values; the web app writes the text in the active language. Pressing a message marks it as read and opens its page.
+     - To add a message: a type and a source in `notifications/`, then its icon, target and `social:shell.notifications.<TYPE>` texts in the web app.
   4. **9-Dot App Launcher**: Quick-jump grid modal linking directly to:
      - **Space Academy** (`/academy`)
      - **Star Duels** (`/star-duels`)
@@ -166,6 +169,11 @@ Students can toggle every curriculum skill list between two visual modes:
   - Displays **Your Proficiency % (`X out of Y`)**; only shows **PlanetLogi Avg** (`PlanetLogi Avg: X%` / `Rata-rata PlanetLogi: X%`) beside it when a real value computed from qualifying student data is available (`>= 10` attempts per student, minimum `50` qualifying students per skill, refreshed nightly), and hides it when `nationalAvgPct` is `null` — never displays a static or fallback benchmark as an average.
 - Each skill row includes direct **Video Tutorial** modal button and **Practice** CTA (launches a 10-question Galaxy Training session with progress bar *"Complete 10 questions to unlock rewards"*).
 
+### Answering Once & Session Review
+- **Only the first answer to a question counts.** A second submission (another tab or device, or a repeated request) is not graded: `POST /api/v1/training/sessions/submit` returns the stored result with `alreadyAnswered: true` and the first answer in `submittedAnswer`, and changes no totals. The page shows the first answer, and says that it is the first one when the child just sent something else. (Sessions from before answers were stored have no first answer to return and are graded as before.)
+- **Next Question** opens the next question without an answer, then any that were jumped over, then the review.
+- **Session Review** always loads the current state after an answer or a flag. It shows the question with its picture, if it has one, the child's answer, the correct answer and the steps.
+
 ---
 
 ## 7. Space Academy (`/academy`)
@@ -233,15 +241,13 @@ Structured exam and revision paper hub across **Grades 1–6**:
 ## 11. Social Features: Star Duels, Star Crew & Galaxy Leaderboards
 
 ### 11.1 Star Duels — 1v1 Peer Challenge (`/star-duels`)
-- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Unsubmitted answers remain in the current page only. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
+- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Typed answers are kept on the device per account and duel (`localStorage`, `pl_duel_<account>_<duel>`) until the duel is sent. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
 - After a failed submission, the player checks the refreshed lobby. A frozen grade offers only the save-result action. When grading rolled back, the student can edit the original answers and resubmit.
 - If the lobby cannot load, show a retry action and withhold launch controls until the server confirms the balance.
 - **Daily Energy Cap**: **3 energy cells per day** (prevents grinding; resets midnight user TZ).
-- **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules**.
-- **3 Matchmaking Options**:
-  1. **My Classmate** (select from class roster dropdown)
-  2. **My Star Crew** (select from friend crew list)
-  3. **Random Pilot** (`Match` button pairing with a same-grade opponent using masked identity)
+- **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules** (`?tab=incoming` opens a tab directly).
+- **Choosing an opponent**: **All Pilots**, **My Classmate** and **My Star Crew** only filter the list (crewmates and classmates come first, at most 30 pilots). A duel starts from the card of a pilot or with the separate **Random Pilot** button (same-grade opponent, masked identity).
+- **Confirmation first**: starting and accepting a duel both ask for confirmation and show the energy left. The energy cell is used as soon as the student confirms. Sending a duel with empty boxes asks for confirmation too.
 - Awards **Star Points (SP)** based on duel score & win bonus (counted in Today's SP breakdown).
 
 ### 11.2 Star Crew — Best Friends Team (`/star-crew`)
@@ -259,11 +265,10 @@ Structured exam and revision paper hub across **Grades 1–6**:
   4. **Star Crew** (Weekly Mon–Sun)
   5. **Super Nova** (Weekly Mon–Sat, ranked by diamond `S` score)
   6. **Orbit Streak** (Daily `06:00–22:00`)
-- **4 Seasonal / Closed Event Challenges**:
-  - *Zodiac Warp*, *Comet vs Meteor*, *Star Academy Cup*, *Galactic City Race* (activated on schedule via Admin CMS).
+- Seasonal challenges are hidden until scheduled events and score sources are available.
 - **Drill-Down Controls**:
   - Scopes: **My Class**, **My School**, **National** (e.g., *Indonesia Schools* / *Global*).
-  - Views: **Show Top 50**, **See Who is Nearby** (`±5` positions around student), **Grade Filter** (`Grade 1–6`), and **Hall of Fame** archive.
+  - Views: **Show Top 50** and **See Who is Nearby** (`±5` positions around student). Rankings use the student’s grade, displayed beside the board title. The Hall of Fame is hidden while empty.
   - **Privacy**: Peer names are always masked (e.g., `Amr S.` or `Pilot A***`).
 
 ---
@@ -313,9 +318,10 @@ Structured exam and revision paper hub across **Grades 1–6**:
 
 - **Proficiency Report Tab**:
   - Filters: All **6 Curricula** & **Grade Level (G1–G6)**.
-  - Categorizes every skill into **Mastery (80–100%)**, **Competent (60–79%)**, **Beginning (0–59%)**, and **Incomplete (<10 Qs)** with expandable per-topic grids and direct "Practice Now" deep links.
+  - Categorizes every skill into **Mastery (80–100%)**, **Competent (60–79%)**, **Beginning (0–59%)**, and **Incomplete (<10 Qs)** with expandable per-topic grids and "Practice Now" links that open that skill in Galaxy Training.
 - **High Score Report Tab**:
-  - Visualizes best scores across **star tiers** (`9–10`, `6–8`, `4–5`, `1–3` out of 10) for every practiced skill.
+  - Visualizes best scores across **star tiers** (`9–10`, `6–8`, `4–5`, `0–3` out of 10) for every skill with a finished 10-question session.
+  - Skills with answers but no finished session are listed as *Practiced, No 10-Question Session Yet* with their recent correct answers; only skills without a single answer are *Not Practiced Yet*.
 
 ---
 

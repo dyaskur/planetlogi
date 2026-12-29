@@ -125,6 +125,26 @@ describe("practiceContext helpers", () => {
     expect(resolveTrainingContext({ ...base, locale: "en", savedCurriculum: null, profileCurriculum: null, curricula: CURRICULA.slice(1), search: {} }).curriculum).toBe("SINGAPORE_MOE");
   });
 
+  it("opens a linked skill on the student's own track when that track has it", () => {
+    const linked = (savedCurriculum: string | null) =>
+      resolveTrainingContext({
+        search: { grade: 3, skill: "num-div-remainder" },
+        defaultGrade: 3,
+        curricula: CURRICULA,
+        allSkills: SKILLS,
+        savedCurriculum,
+        locale: "en",
+      });
+    expect(linked("SINGAPORE_MOE")).toMatchObject({
+      mode: "ready",
+      curriculum: "SINGAPORE_MOE",
+      focusedSkillCode: "num-div-remainder",
+    });
+    for (const elsewhere of [null, "CAMBRIDGE_0096", "HOTS_WHEEL"]) {
+      expect(linked(elsewhere)).toMatchObject({ mode: "ready", curriculum: "KURIKULUM_MERDEKA" });
+    }
+  });
+
   it("returns ordinary mode when no context params exist", () => {
     expect(resolveTrainingContext({ search: {}, defaultGrade: 2, curricula: CURRICULA })).toEqual({
       mode: "ordinary",

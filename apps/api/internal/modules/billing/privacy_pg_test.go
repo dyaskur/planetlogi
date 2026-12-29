@@ -178,6 +178,9 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 		if _, err := pool.Exec(ctx, `INSERT INTO star_duels (subject_id, challenger_id, opponent_id, match_type, grade, local_date) VALUES ($1::uuid, $2::uuid, $2::uuid, 'RANDOM', 3, '2026-12-23')`, mathID, childID); err != nil {
 			t.Fatalf("seed duel failed: %v", err)
 		}
+		if _, err := pool.Exec(ctx, `INSERT INTO practice_mistakes (student_id, source, instance, template_code, generator_version, seed, grade, topic, skill_code) VALUES ($1::uuid, 'training', $2, 'g1_add_within_20', 1, 42, 1, 'number-sense', 'num-add-within-20')`, childID, "priv-"+suffix); err != nil {
+			t.Fatalf("seed practice_mistakes failed: %v", err)
+		}
 	}
 	seedFamilyData(parentA, childA1, "a1")
 	seedFamilyData(parentB, childB1, "b1")
@@ -353,6 +356,7 @@ func TestPrivacyCrossStoreExportErasureAndIsolationPGRedis(t *testing.T) {
 		"training_skill_stats":       "training_skill_stats",
 		"training_practice_sessions": "training_practice_sessions",
 		"training_attempt_receipts":  "training_attempt_receipts",
+		"practice_mistakes":          "practice_mistakes",
 		"academy_lesson_progress":    "academy_lesson_progress",
 		"astro_quiz_attempts":        "astro_quiz_attempts",
 		"student_assignments":        "student_assignments",

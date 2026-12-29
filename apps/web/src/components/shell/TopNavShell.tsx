@@ -13,12 +13,14 @@ import {
   Rocket,
   WifiOff,
 } from "lucide-react";
+import type { NotificationItem } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { confirmLocaleSwitch } from "../../store/navigationGuard";
 import { SessionExpiredModal } from "../auth/SessionExpiredModal";
+import { NotificationList, knownNotifications } from "./NotificationList";
 
 interface TopNavShellProps {
   locale: Locale;
@@ -63,15 +65,36 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     typeof navigator !== "undefined" ? !navigator.onLine : false
   );
 
+  const accountKey = user?.id ?? "guest";
   const notifQuery = useQuery({
-    queryKey: ["shell-notifications", locale],
-    queryFn: () => apiClient.getNotifications(locale),
-    enabled: Boolean(user) && !sessionExpired,
+    queryKey: ["shell-notifications", accountKey],
+    queryFn: () => apiClient.getNotifications(),
+    enabled: isStudent && !sessionExpired,
   });
   const markReadMut = useMutation({
-    mutationFn: () => apiClient.markNotificationsRead(),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["shell-notifications"] }),
+    mutationFn: (vars: { ids: string[]; accountKey: string }) =>
+      apiClient.markNotificationsRead(vars.ids),
+    onMutate: async ({ ids, accountKey }) => {
+      const queryKey = ["shell-notifications", accountKey];
+      await qc.cancelQueries({ queryKey });
+      const previous = qc.getQueryData<{ items: NotificationItem[] }>(queryKey);
+      if (previous) {
+        qc.setQueryData(queryKey, {
+          items: previous.items.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)),
+        });
+      }
+      return { queryKey, previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) qc.setQueryData(context.queryKey, context.previous);
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["shell-notifications"] }),
   });
+  // What a message was about can be over by the time the panel opens.
+  const notifPanelOpen = openMenu === "notif";
+  useEffect(() => {
+    if (notifPanelOpen) void qc.invalidateQueries({ queryKey: ["shell-notifications"] });
+  }, [notifPanelOpen, qc]);
 
   const bonusQuery = useQuery({
     queryKey: ["shell-bonus-gift", user?.id ?? "guest"],
@@ -83,11 +106,13 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
     onSuccess: (status) => {
       qc.setQueryData(["shell-bonus-gift", user?.id ?? "guest"], status);
       setBonusToast(t("social:shell.bonusGiftSuccess", { ac: status.rewardAc }));
+      void qc.invalidateQueries({ queryKey: ["shell-notifications"] });
     },
   });
 
-  const notifications = notifQuery.data?.items ?? [];
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const notifications = knownNotifications(notifQuery.data?.items);
+  const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
+  const unreadCount = unreadIds.length;
   const streakCount = user ? (user.currentStreak ?? 0) : 0;
   const nextLocale: Locale = locale === "en" ? "id" : "en";
   const nextLocaleName = locale === "en" ? t("language.id") : t("language.en");
@@ -116,7 +141,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
           {unreadCount > 0 ? (
             <button
               type="button"
-              onClick={() => markReadMut.mutate()}
+              onClick={() => markReadMut.mutate({ ids: unreadIds, accountKey })}
               className={`min-h-11 min-w-11 text-xs font-semibold text-cyan-300 hover:underline cursor-pointer ${focusRing}`}
             >
               {t("social:shell.markAllRead")}
@@ -132,18 +157,32 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
         </div>
       </div>
       {notifications.length > 0 ? (
-        <div className="max-h-72 space-y-2 overflow-y-auto">
-          {notifications.map((n) => (
-            <div
-              key={n.id}
-              className={`rounded-xl p-2.5 text-xs ${
-                n.read ? "bg-white/5 text-slate-300" : "bg-indigo-500/20 text-white"
-              }`}
-            >
-              <p className="font-bold">{n.title}</p>
-              <p className="mt-0.5 text-slate-300">{n.body}</p>
-            </div>
-          ))}
+        <NotificationList
+          items={notifications}
+          locale={locale}
+          onOpen={(n) => {
+            if (!n.read) markReadMut.mutate({ ids: [n.id], accountKey });
+            closeNotif(false);
+          }}
+          onOpenGift={() => {
+            setBonusToast(null);
+            setShowBonusModal(true);
+          }}
+        />
+      ) : notifQuery.isLoading ? (
+        <p role="status" className="text-sm text-slate-400">
+          {t("common.loading")}
+        </p>
+      ) : notifQuery.isError ? (
+        <div role="alert" className="text-sm text-slate-300">
+          <p>{t("social:shell.notificationsError")}</p>
+          <button
+            type="button"
+            onClick={() => void notifQuery.refetch()}
+            className={`min-h-11 min-w-11 font-semibold text-cyan-300 hover:underline cursor-pointer ${focusRing}`}
+          >
+            {t("social:shell.notificationsRetry")}
+          </button>
         </div>
       ) : (
         <p className="text-sm text-slate-400">{t("nav.noNotifications")}</p>

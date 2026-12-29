@@ -449,4 +449,59 @@ describe("Reports i18n namespace & helpers", () => {
       await act(async () => classPage.root.unmount());
     }
   });
+
+  it("marks early weak skills softly and shows a dash without a finished session", async () => {
+    type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+    useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 1 } as User);
+    const skill = (code: string, attemptsCount: number, correctCount: number, hasFullSession: boolean) => ({
+      code,
+      name: code,
+      grade: 1,
+      curricula: ["SINGAPORE_MOE"],
+      category: "CORE",
+      difficulty: 1,
+      templateCode: code,
+      nationalAvgPct: null,
+      attemptsCount,
+      correctCount,
+      proficiencyPct: Math.floor((correctCount * 100) / attemptsCount),
+      proficiencyTier: attemptsCount < 10 ? ("INCOMPLETE" as const) : ("BEGINNING" as const),
+      bestSessionScore: 0,
+      bestStars: 0,
+      hasFullSession,
+    });
+    const early = skill("early-weak", 4, 2, false);
+    const zero = skill("zero-of-ten", 10, 0, true);
+    vi.spyOn(apiClient, "getStudentReportCard").mockResolvedValue({
+      grade: 1,
+      curriculum: "ALL",
+      studentName: "Raka P.",
+      localDate: "2026-12-28",
+      attemptedSkills: 2,
+      totalSkills: 2,
+      streak: { hasRecord: false },
+      weeklyConsistency: { hasRecordedHistory: false, days: [] },
+      strengths: [],
+      focusAreas: [zero, early],
+      recommendedLessons: [],
+      skills: [early, zero],
+    } as unknown as Awaited<ReturnType<typeof apiClient.getStudentReportCard>>);
+    const { root, container } = await renderPrintRoute(
+      <StudentReportCardPrintPage
+        locale="en"
+        search={{ curriculum: "ALL", grade: 1, from: "report" }}
+      />
+    );
+    try {
+      await vi.waitFor(() => expect(container.querySelectorAll("tbody tr")).toHaveLength(2));
+      const bestScores = Array.from(container.querySelectorAll("tbody tr")).map(
+        (row) => row.lastElementChild?.textContent
+      );
+      expect(bestScores).toEqual(["–", "0/10"]);
+      const focus = Array.from(container.querySelectorAll("li")).map((li) => li.textContent);
+      expect(focus).toEqual(["zero-of-ten0%", "early-weakWorth another look: 2 of 4 correct"]);
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
 });

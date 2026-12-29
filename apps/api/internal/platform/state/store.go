@@ -185,6 +185,27 @@ func (s *PGStore) SaveMerged(ctx context.Context, studentID, module string, merg
 	return tx.Commit(ctx)
 }
 
+// SaveMergedWith commits a merged document and related writes together.
+func (s *PGStore) SaveMergedWith(ctx context.Context, studentID, module string, merge func([]byte) (any, error), after func(pgx.Tx, any) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var result any
+	if err := s.SaveMergedTx(ctx, tx, studentID, module, func(raw []byte) (any, error) {
+		var e error
+		result, e = merge(raw)
+		return result, e
+	}); err != nil {
+		return err
+	}
+	if err := after(tx, result); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // SaveMergedTx performs the same locked read-merge-write inside the caller's
 // transaction so Phase 3 state can commit atomically with ledger mutations
 // (wallet debits) applied through ApplyBatchTx on the same tx. Merge errors
