@@ -8,7 +8,7 @@ function hasWhitespaceOrControlChar(value) {
   if (/\s/.test(value)) return true;
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
-    if (code <= 0x1f || code === 0x7f) return true;
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return true;
   }
   return false;
 }
@@ -17,29 +17,66 @@ export function validateHttpsOrigin(raw, label) {
   if (typeof raw !== "string") {
     throw new Error(`${label} must be a non-empty https:// origin`);
   }
-  const trimmed = raw.trim();
-  if (!trimmed || hasWhitespaceOrControlChar(trimmed)) {
+  if (!raw || hasWhitespaceOrControlChar(raw)) {
     throw new Error(`${label} must not be empty or contain whitespace or control characters`);
   }
-  if (!/^https:\/\//i.test(trimmed)) {
+  if (!/^https:\/\//i.test(raw)) {
     throw new Error(`${label} must be an https:// origin`);
   }
-  const afterScheme = trimmed.slice("https://".length);
+  const afterScheme = raw.slice("https://".length);
   const authority = afterScheme.endsWith("/") ? afterScheme.slice(0, -1) : afterScheme;
   if (!authority || /[/?#@\\%]/.test(authority) || authority.endsWith(":")) {
     throw new Error(`${label} must be an exact https:// origin without path, credentials, or trailing delimiters`);
   }
+  let rawHost = authority;
+  if (authority.startsWith("[")) {
+    const closeIdx = authority.indexOf("]");
+    if (closeIdx === -1) {
+      throw new Error(`${label} has an unterminated IPv6 literal`);
+    }
+    rawHost = authority.slice(0, closeIdx + 1);
+    const remainder = authority.slice(closeIdx + 1);
+    if (remainder !== "" && !/^:[1-9]\d*$/.test(remainder)) {
+      throw new Error(`${label} has an invalid port`);
+    }
+  } else {
+    const colonIdx = authority.indexOf(":");
+    if (colonIdx !== -1) {
+      rawHost = authority.slice(0, colonIdx);
+      const rawPort = authority.slice(colonIdx + 1);
+      if (!/^[1-9]\d*$/.test(rawPort)) {
+        throw new Error(`${label} has an invalid port`);
+      }
+    }
+  }
+  if (!rawHost) {
+    throw new Error(`${label} must include a hostname`);
+  }
+  if (!rawHost.startsWith("[")) {
+    if (
+      /[\u3002\uff0e\uff61]/.test(rawHost) ||
+      rawHost.startsWith(".") ||
+      rawHost.endsWith(".") ||
+      rawHost.includes("..")
+    ) {
+      throw new Error(`${label} hostname must not contain empty labels, leading/trailing dots, or non-ASCII dot separators`);
+    }
+  }
   let parsed;
   try {
-    parsed = new URL(trimmed);
+    parsed = new URL(raw);
   } catch {
     throw new Error(`${label} is not a valid URL`);
   }
   if (parsed.protocol !== "https:" || !parsed.hostname) {
     throw new Error(`${label} must be an https:// origin`);
   }
-  if (parsed.hostname.startsWith(".") || parsed.hostname.endsWith(".")) {
-    throw new Error(`${label} hostname must not start or end with a dot`);
+  if (
+    parsed.hostname.startsWith(".") ||
+    parsed.hostname.endsWith(".") ||
+    parsed.hostname.includes("..")
+  ) {
+    throw new Error(`${label} hostname must not contain empty labels or start/end with a dot`);
   }
   if (parsed.username !== "" || parsed.password !== "") {
     throw new Error(`${label} must not contain credentials`);

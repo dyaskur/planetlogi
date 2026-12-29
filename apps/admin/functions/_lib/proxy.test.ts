@@ -30,6 +30,15 @@ describe("admin Pages Function /api/* proxy", () => {
     expect(parseUpstreamOrigin("https://api.example.test//")).toBeNull();
     expect(parseUpstreamOrigin("https://api.example.test:")).toBeNull();
     expect(parseUpstreamOrigin("https://api%2eexample.test")).toBeNull();
+    expect(parseUpstreamOrigin(" https://api.example.test")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test\r\n")).toBeNull();
+    expect(parseUpstreamOrigin("\thttps://api.example.test")).toBeNull();
+    expect(parseUpstreamOrigin("https://192.0.2.1.:443")).toBeNull();
+    expect(parseUpstreamOrigin("https://192.0.2.1.")).toBeNull();
+    expect(parseUpstreamOrigin("https://api..example.test")).toBeNull();
+    expect(parseUpstreamOrigin("https://.api.example.test")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test:0443")).toBeNull();
+    expect(parseUpstreamOrigin("https://api.example.test:0")).toBeNull();
     expect(parseUpstreamOrigin("http://api.yaskur.net")).toBeNull();
     expect(parseUpstreamOrigin("http://127.0.0.1:8080", false)).toBeNull();
     expect(parseUpstreamOrigin("http://127.0.0.1:8080", true)).toBe("http://127.0.0.1:8080");
@@ -70,6 +79,15 @@ describe("admin Pages Function /api/* proxy", () => {
       "https://api.example.test//",
       "https://api.example.test:",
       "https://api%2eexample.test",
+      " https://api.example.test",
+      "https://api.example.test\r\n",
+      "\thttps://api.example.test",
+      "https://192.0.2.1.:443",
+      "https://192.0.2.1.",
+      "https://api..example.test",
+      "https://.api.example.test",
+      "https://api.example.test:0443",
+      "https://api.example.test:0",
     ]) {
       expect(
         resolveUpstreamOrigin(previewUrl, {
