@@ -1,0 +1,58 @@
+TASKS.md
+  h_cd75ea2bdd5ed4 13-15
+apps/api/cmd/curatedpack/main_test.go
+  h_cd75ea2bdd5ed4 622-623,638-640,644,931-932,969-977,1134-1135,1532-1540
+apps/api/cmd/curatedpack/types.go
+  h_cd75ea2bdd5ed4 148-150
+apps/api/internal/mathengine/templates_g4.go
+  h_cd75ea2bdd5ed4 720-1122
+apps/api/internal/mathengine/templates_g4_issue128_test.go
+  h_cd75ea2bdd5ed4 1-286
+apps/api/internal/modules/academy/catalog_gen.go
+  h_cd75ea2bdd5ed4 2808-2863,3158-3159,3173-3174
+apps/api/internal/modules/academy/curriculum_browse_test.go
+  h_cd75ea2bdd5ed4 147,152-153,398,409-410
+apps/api/internal/modules/academy/issue128_test.go
+  h_cd75ea2bdd5ed4 1-95
+apps/api/internal/modules/academy/service_test.go
+  h_cd75ea2bdd5ed4 847-848
+apps/api/internal/modules/training/issue128_test.go
+  h_cd75ea2bdd5ed4 1-125
+apps/api/internal/modules/training/service_test.go
+  h_cd75ea2bdd5ed4 422-423,425-426
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  h_cd75ea2bdd5ed4 971-1063
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  h_cd75ea2bdd5ed4 1359-1656
+apps/web/src/routes/$locale/academy/examples/data/en/g4.json
+  h_cd75ea2bdd5ed4 257-501
+apps/web/src/routes/$locale/academy/examples/data/id/g4.json
+  h_cd75ea2bdd5ed4 257-501
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  h_cd75ea2bdd5ed4 3,8,13,1629-1688
+content/academy/g1-g6-lessons.json
+  h_cd75ea2bdd5ed4 6365-6464,6467
+content/curricula/g1-g6-curricula.json
+  h_cd75ea2bdd5ed4 2247-2314
+content/questions/g1-g6-curated-pack.json
+  h_cd75ea2bdd5ed4 7,12,18,20-21,25-40,25955,26014,26055,26096,26137,26196,26297,26339,49329-50050,64714,64755,64796,64837,64896,64937,64978,65019
+content/questions/review/all-g1-g6-curated-review.csv
+  h_cd75ea2bdd5ed4 1042-1049
+content/questions/review/g4-curated-review.csv
+  h_cd75ea2bdd5ed4 262-269
+packages/i18n/locales/en/player.json
+  h_cd75ea2bdd5ed4 105-110
+packages/i18n/locales/id/player.json
+  h_cd75ea2bdd5ed4 105-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c78a4754a212bad3612084657ec499ce8cc7624a",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
