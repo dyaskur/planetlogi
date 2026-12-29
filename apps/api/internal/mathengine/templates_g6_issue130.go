@@ -67,7 +67,7 @@ func grade6PieSynthesisTemplates() []TemplateMeta {
 						ID: fmt.Sprintf("100%% − %d%% − %d%% = %d%%; %d%% dari %d = %d siswa.", known1, known2, targetPct, targetPct, total, answer),
 					}
 				case 1:
-					targetIdx := rng.Intn(2)
+					targetIdx := rng.Intn(3)
 					targetPct := split[targetIdx]
 					targetLabel := labels[targetIdx]
 					other := total + 40*(1+rng.Intn(4))
@@ -87,7 +87,7 @@ func grade6PieSynthesisTemplates() []TemplateMeta {
 						ID: fmt.Sprintf("%d%% dari %d = %d dan %d%% dari %d = %d. Selisihnya %d siswa.", targetPct, total, countX, targetPct, other, countY, answer),
 					}
 				case 2:
-					targetIdx := rng.Intn(2)
+					targetIdx := rng.Intn(3)
 					targetPct := split[targetIdx]
 					targetLabel := labels[targetIdx]
 					extra := 5 + rng.Intn(20)

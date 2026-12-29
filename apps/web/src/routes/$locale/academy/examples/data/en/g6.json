@@ -318,7 +318,7 @@
       "conceptTitle": "Compare Equal Percentages of Different Totals",
       "source": "mathengine",
       "seed": 792771,
-      "stem": "Both schools have the same pie chart of student choices. School X surveyed 560 students and school Y surveyed 600. How many more students chose B at school Y than at school X?",
+      "stem": "Both schools have the same pie chart of student choices. School X surveyed 560 students and school Y surveyed 600. How many more students chose A at school Y than at school X?",
       "conceptSummary": "Find 25% of each school's total before comparing.",
       "hints": [
         "Find 25% of each school's total before comparing."
@@ -361,10 +361,10 @@
       "conceptTitle": "Combine a Pie Chart and a Table",
       "source": "mathengine",
       "seed": 792772,
-      "stem": "The pie chart shows choices from 280 students in school X. In school Y's survey record, 19 students chose category B. How many students chose B across both schools?",
-      "conceptSummary": "Find the number choosing B in school X from the chart, then add school Y's count.",
+      "stem": "The pie chart shows choices from 280 students in school X. In school Y's survey record, 19 students chose category C. How many students chose C across both schools?",
+      "conceptSummary": "Find the number choosing C in school X from the chart, then add school Y's count.",
       "hints": [
-        "Find the number choosing B in school X from the chart, then add school Y's count."
+        "Find the number choosing C in school X from the chart, then add school Y's count."
       ],
       "diagram": {
         "type": "pie_chart",
@@ -390,10 +390,10 @@
       },
       "steps": [
         {
-          "text": "25% of 280 = 70. Adding school Y's count gives 70 + 19 = 89 students."
+          "text": "50% of 280 = 140. Adding school Y's count gives 140 + 19 = 159 students."
         }
       ],
-      "answer": "89 students",
+      "answer": "159 students",
       "recap": "Now try similar problems for Combine a Pie Chart and a Table in Guided Practice."
     },
     "g6-dp-l2": {
