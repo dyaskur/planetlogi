@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -61,9 +61,29 @@ export function AdminSchoolsOnboarding() {
     queryFn: () => apiClient.getAdminSchools(),
   });
 
+  const credDialogRef = useRef<HTMLDivElement | null>(null);
   const schools: AdminSchoolSummary[] = schoolsQuery.data?.schools ?? [];
   const activeSchool =
-    schools.find((s) => s.id === selectedSchoolId) ?? schools[0] ?? null;
+    selectedSchoolId === ""
+      ? (schools[0] ?? null)
+      : (schools.find((s) => s.id === selectedSchoolId) ?? null);
+
+  useEffect(() => {
+    if (!credModal) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    credDialogRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCredModal(null);
+        setCopied(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      prevFocus?.focus?.();
+    };
+  }, [credModal]);
 
   const createSchoolMut = useMutation({
     mutationFn: () =>
@@ -78,6 +98,11 @@ export function AdminSchoolsOnboarding() {
     onMutate: () => setSchoolMsg(null),
     onSuccess: (created) => {
       setName("");
+      qc.setQueryData<{ schools: AdminSchoolSummary[] }>(["admin-schools"], (prev) => {
+        const existing = prev?.schools ?? [];
+        if (existing.some((s) => s.id === created.id)) return prev;
+        return { schools: [...existing, created] };
+      });
       setSelectedSchoolId(created.id);
       setSchoolMsg({
         kind: "ok",
@@ -526,10 +551,12 @@ export function AdminSchoolsOnboarding() {
       {/* One-time printable/copyable staff credential modal */}
       {credModal ? (
         <div
+          ref={credDialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="staff-cred-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 outline-none"
         >
           <GalaxyCard className="w-full max-w-md space-y-4 border border-amber-400/40 bg-[#131C3E]">
             <div className="flex items-start gap-3">
