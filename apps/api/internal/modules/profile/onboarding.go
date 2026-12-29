@@ -113,18 +113,19 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 
 	var currentGrade int
 	var currentLocale string
-	var schoolID, classroomID, schoolName string
+	var schoolID, classroomID, rosterSchoolName, selfSchoolName string
 	var dailyRaw []byte
 	var checkedAt, completedAt *time.Time
 	err = tx.QueryRow(ctx, `
 		SELECT sp.grade, sp.preferred_locale, COALESCE(sp.school_id::text, ''), COALESCE(sp.classroom_id::text, ''),
-		       COALESCE(sc.name, ''), sp.active_daily_curricula_by_subject,
+		       COALESCE(sc.name, ''), COALESCE(sp.self_reported_school_name, ''),
+		       sp.active_daily_curricula_by_subject,
 		       sp.profile_checked_at, sp.onboarding_completed_at
 		FROM student_profiles sp
 		LEFT JOIN schools sc ON sc.id = sp.school_id
 		WHERE sp.id = $1::uuid
 		FOR UPDATE OF sp
-	`, studentID).Scan(&currentGrade, &currentLocale, &schoolID, &classroomID, &schoolName, &dailyRaw, &checkedAt, &completedAt)
+	`, studentID).Scan(&currentGrade, &currentLocale, &schoolID, &classroomID, &rosterSchoolName, &selfSchoolName, &dailyRaw, &checkedAt, &completedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ProfileCheckResponse{}, ErrProfileNotFound
 	}
@@ -134,13 +135,21 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 
 	schoolManaged := schoolID != "" || classroomID != ""
 	trimmedSchool := strings.TrimSpace(in.SchoolName)
+	nextSchoolName := rosterSchoolName
+	if nextSchoolName == "" {
+		nextSchoolName = selfSchoolName
+	}
+	nextSelfSchool := selfSchoolName
 	if schoolManaged {
 		if in.Grade != nil && *in.Grade != currentGrade {
 			return ProfileCheckResponse{}, ErrSchoolManagedLock
 		}
-		if trimmedSchool != "" && !strings.EqualFold(trimmedSchool, strings.TrimSpace(schoolName)) {
+		if trimmedSchool != "" && !strings.EqualFold(trimmedSchool, strings.TrimSpace(rosterSchoolName)) {
 			return ProfileCheckResponse{}, ErrSchoolManagedLock
 		}
+	} else if trimmedSchool != "" {
+		nextSelfSchool = trimmedSchool
+		nextSchoolName = trimmedSchool
 	}
 
 	nextGrade := currentGrade
@@ -174,6 +183,7 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 		SET grade = $2,
 		    preferred_locale = $3,
 		    active_daily_curricula_by_subject = $4::jsonb,
+		    self_reported_school_name = NULLIF($6, ''),
 		    profile_checked_at = COALESCE(profile_checked_at, NOW()),
 		    onboarding_completed_at = CASE
 		        WHEN $5::boolean THEN COALESCE(onboarding_completed_at, NOW())
@@ -182,7 +192,7 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 		    updated_at = NOW()
 		WHERE id = $1::uuid
 		RETURNING profile_checked_at, onboarding_completed_at
-	`, studentID, nextGrade, nextLocale, dailyJSON, in.CompleteOnboarding).Scan(&checkedAt, &completedAt)
+	`, studentID, nextGrade, nextLocale, dailyJSON, in.CompleteOnboarding, nextSelfSchool).Scan(&checkedAt, &completedAt)
 	if err != nil {
 		return ProfileCheckResponse{}, fmt.Errorf("persist profile check: %w", err)
 	}
@@ -207,7 +217,7 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 
 	return ProfileCheckResponse{
 		StudentID:             studentID,
-		SchoolName:            schoolName,
+		SchoolName:            nextSchoolName,
 		SchoolManaged:         schoolManaged,
 		Grade:                 nextGrade,
 		PreferredLocale:       nextLocale,

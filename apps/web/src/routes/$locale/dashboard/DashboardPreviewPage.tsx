@@ -55,7 +55,6 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const shouldAutoOpenTour =
     !quickCheckOpen &&
     user?.role === "STUDENT" &&
-    Boolean(user.profileCheckedAt) &&
     (user.totalSp ?? 0) === 0 &&
     (user.currentStreak ?? 0) === 0 &&
     !tourDismissed;
