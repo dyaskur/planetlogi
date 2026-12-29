@@ -605,7 +605,9 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     });
   }
 
-  feedbackShowingRef.current = roundFeedback.isShowing;
+  useEffect(() => {
+    feedbackShowingRef.current = roundFeedback.isShowing;
+  }, [roundFeedback.isShowing]);
 
   // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing.
   // Pauses only the HUD round clock during the brief right/wrong feedback window so
