@@ -1,0 +1,14 @@
+apps/api/internal/modules/academy/service.go
+  h_cd75ea2bdd5ed4 1555,1558
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea2f85e2a7eab46a672c84ccfdd9250e1e4d887b",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
