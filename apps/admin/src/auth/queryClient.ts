@@ -8,8 +8,10 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
     },
     mutations: {
-      // Never pause admin writes offline to resume under a different account later,
-      // and never retain settled mutation payloads/results in MutationCache.
+      // Never pause admin writes offline to resume under a different account later.
+      // gcTime: 0 evicts unobserved mutations immediately; active sensitive mutations are
+      // explicitly reset after settling, and clearAdminQueries() clears MutationCache on
+      // every identity transition.
       networkMode: "always",
       gcTime: 0,
       retry: false,

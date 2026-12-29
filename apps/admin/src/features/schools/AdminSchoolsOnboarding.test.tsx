@@ -287,14 +287,13 @@ describe("AdminSchoolsOnboarding", () => {
     await submitFormContaining("Add Staff Member");
 
     expect(container.textContent).toContain("pl-NeverInCache77");
-    expect(JSON.stringify(qc.getMutationCache().getAll().map((m) => m.state))).not.toContain(
-      "pl-NeverInCache77"
-    );
+    const serialized = JSON.stringify(qc.getMutationCache().getAll().map((m) => m.state));
+    expect(serialized).not.toContain("pl-NeverInCache77");
+    expect(serialized).not.toContain("principal@galaksi.sch.id");
+    expect(serialized).not.toContain("Pak Budi");
 
     await act(async () => root.unmount());
-    expect(JSON.stringify(qc.getMutationCache().getAll().map((m) => m.state))).not.toContain(
-      "pl-NeverInCache77"
-    );
+    expect(qc.getMutationCache().getAll()).toHaveLength(0);
     root = createRoot(container);
   });
 
@@ -414,5 +413,31 @@ describe("AdminSchoolsOnboarding", () => {
     await submitFormContaining("Tambah Staf");
     expect(container.textContent).toContain(adminAppId.schoolErrors.displayNameRequired);
     expect(container.textContent).not.toContain("for a new account");
+  });
+
+  it("distinguishes missing membership vs missing school 404 on staff revoke in EN and ID", async () => {
+    mocks.revokeAdminSchoolMember.mockRejectedValueOnce(
+      new ApiError(404, "not found", "school member not found")
+    );
+    await i18n.changeLanguage("en");
+    await render();
+    let revokeBtn = [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("Revoke")
+    )!;
+    await act(async () => revokeBtn.click());
+    await flush();
+    expect(container.textContent).toContain(adminAppEn.schoolErrors.memberNotFound);
+
+    mocks.revokeAdminSchoolMember.mockRejectedValueOnce(
+      new ApiError(404, "not found", "school not found")
+    );
+    await i18n.changeLanguage("id");
+    await render();
+    revokeBtn = [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("Cabut Akses")
+    )!;
+    await act(async () => revokeBtn.click());
+    await flush();
+    expect(container.textContent).toContain(adminAppId.schoolErrors.schoolNotFound);
   });
 });

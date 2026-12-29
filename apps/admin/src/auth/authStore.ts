@@ -8,11 +8,11 @@ import {
 } from "@planetlogi/auth";
 import { queryClient } from "./queryClient";
 
-// Default to same-origin relative URLs in the browser so Vite's dev proxy and the
-// production Pages Function proxy keep admin HttpOnly cookies first-party and isolated.
-const API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
-  (typeof window !== "undefined" ? "" : "http://localhost:8080");
+// Always use same-origin relative `/api` in the browser so Vite's dev proxy and the
+// production Pages Function proxy keep admin HttpOnly cookies host-only and isolated.
+// Never inherit shared `VITE_API_BASE_URL` (used by apps/web), so exporting the repo
+// `.env` cannot bypass the admin proxy or share cookies across hosts.
+const API_BASE = typeof window !== "undefined" ? "" : "http://localhost:8080";
 
 // Unlike apps/web (which preserves actively observed assignment drafts on expiry),
 // apps/admin holds sensitive CMS, support, and school credential data, so every

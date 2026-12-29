@@ -34,6 +34,10 @@ export function staffAddErrorKey(err: unknown): string {
 export function staffRevokeErrorKey(err: unknown): string {
   if (!(err instanceof ApiError)) return "teacher-admin:admin.revokeStaffError";
   if (err.status === 403) return "admin-app:schoolErrors.permissionDenied";
-  if (err.status === 404) return "admin-app:schoolErrors.schoolNotFound";
+  if (err.status === 404) {
+    const detail = (err.detail ?? "").toLowerCase();
+    if (detail.includes("member")) return "admin-app:schoolErrors.memberNotFound";
+    if (detail.includes("school")) return "admin-app:schoolErrors.schoolNotFound";
+  }
   return "teacher-admin:admin.revokeStaffError";
 }

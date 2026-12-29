@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   createCmsFeedback: vi.fn(),
   triageCmsFeedback: vi.fn(),
   getAdminSchools: vi.fn(),
+  addAdminSchoolMember: vi.fn(),
 }));
 const authState = vi.hoisted(() => ({
   user: { id: "admin-1", role: "ADMIN" as "ADMIN" | "CONTENT_EDITOR", displayName: "Admin" },
@@ -29,7 +30,8 @@ vi.mock("../../auth/authStore", () => ({
   isSessionCurrent: () => true,
   useAccountScope: () => authState.user.id,
   resolveApiUrl: (path: string) => path,
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: authState.user }),
+  useAuthStore: (selector: (s: { user: typeof authState.user; sessionExpired: boolean }) => unknown) =>
+    selector({ user: authState.user, sessionExpired: false }),
 }));
 
 const overview: AdminCmsOverviewDTO = {
@@ -425,5 +427,94 @@ describe("AdminCmsPage question reports", () => {
     expect(overrideInput).toBeTruthy();
     await act(async () => setInputValue(overrideInput!, "Solo reviewer offline today"));
     expect(approveBtn?.disabled).toBe(false);
+  });
+
+  it("displays one-time staff credentials even after switching away from the Schools tab mid-request", async () => {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    const pendingMember = deferred<Record<string, unknown>>();
+    mocks.getAdminSchools.mockResolvedValue({
+      schools: [
+        {
+          id: "sch-tab",
+          name: "SDN Tab Switch",
+          countryCode: "ID",
+          timezone: "Asia/Jakarta",
+          rolloverMonth: 7,
+          rolloverDay: 1,
+          licenseSeats: 50,
+          classroomCount: 0,
+          studentCount: 0,
+          staffCount: 0,
+          staff: [],
+          createdAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+    });
+    mocks.addAdminSchoolMember.mockReturnValueOnce(pendingMember.promise);
+
+    await i18n.changeLanguage("en");
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <AdminCmsPage locale="en" />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+
+    const schoolsTabBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes(i18n.t("teacher-admin:admin.schoolsTab"))
+    )!;
+    await act(async () => schoolsTabBtn.click());
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("SDN Tab Switch"));
+    });
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+    const nameInput = [...container.querySelectorAll<HTMLInputElement>("input[type='text']")].find(
+      (el) => el.closest("label")?.textContent?.includes(i18n.t("teacher-admin:admin.staffDisplayNameLabel"))
+    )!;
+    await act(async () => {
+      setInputValue(emailInput, "kepsek@tabswitch.sch.id");
+      setInputValue(nameInput, "Pak Budi");
+    });
+
+    const submitBtn = [...container.querySelectorAll<HTMLButtonElement>("button[type='submit']")].find((b) =>
+      b.textContent?.includes(i18n.t("teacher-admin:admin.addStaffBtn"))
+    )!;
+    await act(async () => submitBtn.click());
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.addAdminSchoolMember).toHaveBeenCalledTimes(1));
+    });
+
+    // Switch back to editor tab before POST completes (unmounts AdminSchoolsOnboarding).
+    const editorTabBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes(i18n.t("teacher-admin:admin.editorTab"))
+    )!;
+    await act(async () => editorTabBtn.click());
+    expect(container.textContent).not.toContain("SDN Tab Switch");
+
+    await act(async () => {
+      pendingMember.resolve({
+        schoolId: "sch-tab",
+        userId: "usr-tab-1",
+        email: "kepsek@tabswitch.sch.id",
+        displayName: "Pak Budi",
+        role: "SCHOOL_ADMIN",
+        createdNew: true,
+        tempPassword: "pl-SurvivesTabSwitch99",
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+    });
+
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(container.querySelector("[role='dialog']")?.textContent).toContain(
+          "pl-SurvivesTabSwitch99"
+        );
+      });
+    });
   });
 });

@@ -28,8 +28,11 @@ async function mockAdminApi(
 ) {
   let currentUser = initialUser;
   let force401 = false;
-  let gateSchoolsGet = false;
-  let releaseGatedSchoolsGet: (() => void) | null = null;
+  let pendingSchoolsGate: {
+    onArrived: () => void;
+    releasePromise: Promise<void>;
+    release: () => void;
+  } | null = null;
 
   await page.route("**/api/v1/**", async (route) => {
     const req = route.request();
@@ -109,11 +112,11 @@ async function mockAdminApi(
     }
 
     if (path === "/api/v1/admin/schools" && req.method() === "GET") {
-      if (gateSchoolsGet) {
-        gateSchoolsGet = false;
-        await new Promise<void>((resolve) => {
-          releaseGatedSchoolsGet = resolve;
-        });
+      if (pendingSchoolsGate) {
+        const gate = pendingSchoolsGate;
+        pendingSchoolsGate = null;
+        gate.onArrived();
+        await gate.releasePromise;
       }
       if (!currentUser || force401) {
         return route.fulfill({
@@ -185,11 +188,16 @@ async function mockAdminApi(
       force401 = true;
     },
     gateNextSchoolsGet: () => {
-      gateSchoolsGet = true;
-    },
-    releaseSchoolsGet: () => {
-      releaseGatedSchoolsGet?.();
-      releaseGatedSchoolsGet = null;
+      let onArrived!: () => void;
+      const waitForArrival = new Promise<void>((resolve) => {
+        onArrived = resolve;
+      });
+      let release!: () => void;
+      const releasePromise = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      pendingSchoolsGate = { onArrived, releasePromise, release };
+      return { waitForArrival, release };
     },
   };
 }
@@ -212,7 +220,7 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     }
   });
 
-  test("non-staff account sees localized Access Denied and can sign out", async ({ page }) => {
+  test("non-staff account sees localized Access Denied in EN and ID across all viewports and can sign out", async ({ page }) => {
     await mockAdminApi(page, {
       id: "stu-1",
       role: "STUDENT",
@@ -220,15 +228,22 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       preferredLocale: "id",
     });
 
-    await page.goto("/id");
-    await expect(page.getByRole("heading", { name: "Akses Ditolak" })).toBeVisible();
-    await assertNoHorizontalOverflow(page, "denied-id");
+    for (const locale of ["en", "id"] as const) {
+      await page.goto(`/${locale}`);
+      await expect(
+        page.getByRole("heading", { name: locale === "en" ? "Access Denied" : "Akses Ditolak" })
+      ).toBeVisible();
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await assertNoHorizontalOverflow(page, `denied-${locale}-${vp.name}`);
+      }
+    }
 
     await page.getByRole("button", { name: "Keluar & Ganti Akun" }).click();
     await expect(page).toHaveURL(/\/id\/login$/);
   });
 
-  test("CONTENT_EDITOR sees CMS without schools tab; ADMIN sees schools and clears temp password on expiry", async ({ page }) => {
+  test("CONTENT_EDITOR sees CMS without schools tab; ADMIN verifies EN/ID viewports and clears open temp password on gated 401", async ({ page }) => {
     const api = await mockAdminApi(page, {
       id: "edt-1",
       role: "CONTENT_EDITOR",
@@ -248,29 +263,33 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await page.getByRole("button", { name: "Sign In to Admin" }).click();
 
     await expect(page.getByRole("button", { name: "Schools Onboarding" })).toBeVisible();
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await assertNoHorizontalOverflow(page, `cms-en-${vp.name}`);
+    for (const locale of ["en", "id"] as const) {
+      await page.goto(`/${locale}`);
+      const schoolsTabLabel = locale === "en" ? "Schools Onboarding" : "Onboarding Sekolah";
+      await expect(page.getByRole("button", { name: schoolsTabLabel })).toBeVisible();
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await assertNoHorizontalOverflow(page, `cms-${locale}-${vp.name}`);
+      }
+
+      await page.getByRole("button", { name: schoolsTabLabel }).click();
+      await expect(page.getByText("SDN Bintang Galaksi 01").first()).toBeVisible();
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await assertNoHorizontalOverflow(page, `schools-${locale}-${vp.name}`);
+      }
     }
 
-    // Open schools tab in Indonesian and verify responsiveness + credential dialog expiry clear
-    await page.goto("/id");
-    await page.getByRole("button", { name: "Onboarding Sekolah" }).click();
-    await expect(page.getByText("SDN Bintang Galaksi 01").first()).toBeVisible();
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await assertNoHorizontalOverflow(page, `schools-id-${vp.name}`);
-    }
-
-    api.gateNextSchoolsGet();
+    const gated = api.gateNextSchoolsGet();
     await page.locator("input[type='email']").fill("kepsek@galaksi.sch.id");
     await page.getByLabel("Nama Tampilan").fill("Pak Budi");
     await page.getByRole("button", { name: "Tambah Staf" }).click();
     await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
 
-    // Keep the credential dialog open, expire session, and release the pending schools GET with 401.
+    // Explicitly wait for the post-POST schools GET to arrive before expiring and releasing it.
+    await gated.waitForArrival;
     api.expireSession();
-    api.releaseSchoolsGet();
+    gated.release();
     await expect(page.getByRole("heading", { name: "Sesi Admin Berakhir" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText("pl-E2ETempPassword99")).toHaveCount(0);

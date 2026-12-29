@@ -33,6 +33,10 @@ import {
 } from "./cmsApi";
 import { CMS_NAMESPACE, cmsErrorKey, ensureAdminCmsI18n } from "./cmsI18n";
 import { AdminSchoolsOnboarding } from "../schools/AdminSchoolsOnboarding";
+import {
+  StaffCredentialModal,
+  type CredentialModalData,
+} from "../schools/StaffCredentialModal";
 
 ensureAdminCmsI18n();
 
@@ -84,7 +88,26 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   }
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const scope = useAccountScope();
+  const isAdmin = canManageSchools(user);
+
+  const [provisionedCred, setProvisionedCred] = useState<CredentialModalData | null>(null);
+  const [trackedCredState, setTrackedCredState] = useState({
+    scope,
+    sessionExpired,
+    isAdmin,
+  });
+  if (
+    trackedCredState.scope !== scope ||
+    trackedCredState.sessionExpired !== sessionExpired ||
+    trackedCredState.isAdmin !== isAdmin
+  ) {
+    setTrackedCredState({ scope, sessionExpired, isAdmin });
+    if (trackedCredState.scope !== scope || sessionExpired || !isAdmin) {
+      setProvisionedCred(null);
+    }
+  }
 
   const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit" | "schools">("editor");
   const [draft, setDraft] = useState<AdminCMSQuestion>(initialDraft);
@@ -184,7 +207,6 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const currentStatus = (draft.status ?? activePersisted?.status ?? "DRAFT") as "DRAFT" | "REVIEW" | "PUBLISHED";
   const authorId = draft.authorId ?? activePersisted?.authorId ?? "";
   const isSameAuthor = Boolean(user && authorId && user.id === authorId);
-  const isAdmin = canManageSchools(user);
   const allChecklistChecked =
     checklist.mathCorrectnessVerified &&
     checklist.bilingualAccuracyVerified &&
@@ -1597,7 +1619,14 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
       ) : null}
 
-      {tab === "schools" && isAdmin ? <AdminSchoolsOnboarding /> : null}
+      {tab === "schools" && isAdmin ? (
+        <AdminSchoolsOnboarding onProvisionedCredential={setProvisionedCred} />
+      ) : null}
+
+      <StaffCredentialModal
+        credModal={provisionedCred}
+        onClose={() => setProvisionedCred(null)}
+      />
     </div>
   );
 }
