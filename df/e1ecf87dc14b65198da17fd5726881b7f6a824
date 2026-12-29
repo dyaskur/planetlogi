@@ -1,0 +1,14 @@
+apps/api/internal/modules/supernova/service.go
+  h_cd75ea2bdd5ed4 815-817,826-828,834-836,863-865,869-871,873-875,977-979,1002-1004,1044-1046,1065-1067,1096-1098,1102-1104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dfe1ecf87dc14b65198da17fd5726881b7f6a824",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
