@@ -1,0 +1,16 @@
+apps/api/db/migrations/202612290301_schools_unique_name.sql
+  h_cd75ea2bdd5ed4 1-5
+apps/web/src/routes/$locale/admin/AdminSchoolsOnboarding.tsx
+  h_cd75ea2bdd5ed4 565-569
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5af447dd921e66dab78e720e9ce8c85b7f7a3e58",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
