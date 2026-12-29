@@ -1,0 +1,58 @@
+apps/api/internal/modules/academy/catalog_gen.go
+  s_d5efb8968cb723::t_8fbf62287f54db 2234-2261,3102-3103
+apps/api/internal/modules/training/service_test.go
+  s_d5efb8968cb723::t_4fb48b7849bd56 407-408
+content/questions/g1-g6-curated-pack.json
+  s_d5efb8968cb723::t_4fb48b7849bd56 7,13,18,20-21,26,73384-73463
+TASKS.md
+  s_d5efb8968cb723::t_77945a2760cedf 11-13
+  s_d5efb8968cb723::t_9b62638dd4dc85 10,700-701
+  s_d5efb8968cb723::t_4d0542ec31ffb6 702
+apps/web/src/routes/$locale/academy/examples/data/id/g5.json
+  s_d5efb8968cb723::t_5f3f04f84333ad 164-205
+apps/api/internal/modules/academy/teaching_bodies.json
+  s_d5efb8968cb723::t_1317d2f5c83c9c 950,952,955-956,959-1322
+  s_d5efb8968cb723::t_ac90fbe63448e3 934-949,951,953-954,957-958,1323-1332
+content/curricula/g1-g6-curricula.json
+  s_d5efb8968cb723::t_8fbf62287f54db 2707-2738
+apps/api/cmd/curatedpack/main_test.go
+  s_d5efb8968cb723::t_4fb48b7849bd56 1336,1340-1342
+  s_d5efb8968cb723::t_a4f220ededea19 622-623
+apps/web/src/routes/$locale/academy/examples/data/en/g5.json
+  s_d5efb8968cb723::t_5f3f04f84333ad 164-205
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  s_d5efb8968cb723::t_5f3f04f84333ad 3,9,13,1999-2028
+apps/api/internal/modules/training/issue129_test.go
+  s_d5efb8968cb723::t_250ee3ea94f863 1-64
+content/questions/review/all-g1-g6-curated-review.csv
+  s_d5efb8968cb723::t_4fb48b7849bd56 1562-1563
+content/questions/review/g5-curated-review.csv
+  s_d5efb8968cb723::t_4fb48b7849bd56 262-263
+apps/api/internal/mathengine/templates_g5.go
+  s_d5efb8968cb723::t_e404b0ce5f0371 10-34
+content/academy/g1-g6-lessons.json
+  s_d5efb8968cb723::t_8fbf62287f54db 4551,4705-4730,4750-4768,4786-4811,4827-4887,4907-4917,4922-4923,4941-4969,4985-5045,5065-5084,5102-5127,5143-5154
+  s_d5efb8968cb723::t_1317d2f5c83c9c 4731-4749,4769-4785,4812-4826,4888-4906,4918-4921,4924-4940,4970-4984,5046-5064,5085-5101,5128-5142
+apps/api/internal/mathengine/templates_g5_issue129_test.go
+  s_d5efb8968cb723::t_d0bead4c16287a 1-76
+apps/api/internal/modules/academy/service_test.go
+  s_d5efb8968cb723::t_0e2d69010988fc 838-839
+apps/api/internal/modules/academy/teaching_test.go
+  s_d5efb8968cb723::t_00cc25aead97de 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51c05cc1b40f44c92456fe093e9598b063ecc997",
+  "prompts": {},
+  "sessions": {
+    "s_d5efb8968cb723": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c082-a976-76a2-befc-06f46656b11a",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
