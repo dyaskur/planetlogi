@@ -1,0 +1,18 @@
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx
+  h_cd75ea2bdd5ed4 135-136
+tests/e2e/brain-galaxy-authority.spec.ts
+  h_cd75ea2bdd5ed4 18
+tests/e2e/pr17-regressions.spec.ts
+  h_cd75ea2bdd5ed4 149,199,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e35b894ff051fe357ac938f0e380d3d76d3212d1",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
